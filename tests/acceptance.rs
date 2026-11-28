@@ -285,6 +285,7 @@ impl Live {
     const INTEGERS: &'static str = include_str!("programs/integers.rs");
     const EXOTIC: &'static str = include_str!("programs/exotic.rs");
     const UNWINDING: &'static str = include_str!("programs/unwinding.rs");
+    const HOOK: &'static str = include_str!("programs/hook.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
@@ -1109,6 +1110,15 @@ fn panics_are_caught_and_destructors_run_like_native_rust() {
         reply.body
     );
     assert!(reply.body.contains("the program aborted"), "{}", reply.body);
+    live.write(Live::HOOK);
+    for (x, expected) in [(1, "true 1501 true 1501"), (0, "false 0 false 0")] {
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, expected),
+            "x={x}"
+        );
+    }
     live.write(Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
 }
