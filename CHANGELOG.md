@@ -347,6 +347,14 @@ target would have duplicated it. It is an ignored test and only runs when asked 
 
 Published on 2026-11-28 after the owner's approval: the repository https://github.com/LEVOGNE/rusterpret with the tag `v0.0.1`, and the crate `rusterpret` 0.0.1 on crates.io.
 
+Afterwards the installation was run the way a new user runs it, outside the checkout:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.0.1 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 7 seconds, the build 5.4 seconds. The installed command served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/site/`: the start page with `21 doubled is 42.`, and `42` for `/double?x=21`.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain (1.0 GB), which rustup made the default, then `rusterpret` 0.0.1. 113 seconds in total, most of it the download, 6.1 seconds for the build. A new zsh in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, whose history starts with this version, passed `cargo test` with 23 tests.
+
+Nothing on the machine was replaced.
+
 ### Mistakes and what they taught
 
 - **Tests ran against a stale program, and cargo said nothing.** `cargo package` verifies the crate

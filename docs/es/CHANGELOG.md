@@ -376,6 +376,14 @@ benchmark aparte la habría duplicado. Es una prueba ignorada y solo se ejecuta 
 
 Publicado el 2026-11-28 tras la aprobación del propietario: el repositorio https://github.com/LEVOGNE/rusterpret con la etiqueta `v0.0.1` y el crate `rusterpret` 0.0.1 en crates.io.
 
+Después se ejecutó la instalación como la ejecuta un usuario nuevo, fuera del checkout:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.0.1 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 7 segundos y la compilación 5,4 segundos. El comando instalado sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/site/`: la página de inicio con `21 doubled is 42.` y `42` para `/double?x=21`.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain (1,0 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.0.1. 113 segundos en total, casi todo la descarga, 6,1 segundos de compilación. Una zsh nueva en ese directorio personal encontró `rusterpret`, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio, cuyo historial empieza con esta versión, pasó `cargo test` con 23 pruebas.
+
+No se reemplazó nada en la máquina.
+
 ### Errores cometidos y lo que enseñaron
 
 - **Las pruebas se ejecutaron contra un programa obsoleto, y cargo no dijo nada.** `cargo package`

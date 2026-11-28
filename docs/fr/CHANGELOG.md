@@ -381,6 +381,14 @@ séparée l'aurait dupliqué. C'est un test ignoré, qui ne s'exécute que sur d
 
 Publié le 2026-11-28 après l'accord du propriétaire : le dépôt https://github.com/LEVOGNE/rusterpret avec l'étiquette `v0.0.1`, et le crate `rusterpret` 0.0.1 sur crates.io.
 
+Ensuite, l'installation a été exécutée comme un nouvel utilisateur l'exécute, en dehors du checkout :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.0.1 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 7 secondes, la compilation 5,4 secondes. La commande installée a servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/site/` : la page d'accueil avec `21 doubled is 42.`, et `42` pour `/double?x=21`.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain (1,0 Go), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.0.1. 113 secondes au total, surtout le téléchargement, 6,1 secondes pour la compilation. Un nouveau zsh dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt, dont l'historique commence avec cette version, a passé `cargo test` avec 23 tests.
+
+Rien n'a été remplacé sur la machine.
+
 ### Erreurs et leurs enseignements
 
 - **Les tests ont tourné sur un programme périmé, et cargo n'a rien dit.** `cargo package` vérifie la

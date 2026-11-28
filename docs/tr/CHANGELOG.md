@@ -359,6 +359,14 @@ hedefi bu düzeneği yinelemiş olurdu. Benchmark, yok sayılan bir testtir ve y
 
 2026-11-28 tarihinde sahibinin onayıyla yayımlandı: `v0.0.1` etiketli https://github.com/LEVOGNE/rusterpret deposu ve crates.io üzerindeki `rusterpret` 0.0.1 crate'i.
 
+Ardından kurulum, yeni bir kullanıcının yaptığı gibi, checkout dışında çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.0.1'i crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 7 saniye, derleme 5,4 saniye sürdü. Kurulan komut yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/site/` klasörünü de sundu: `21 doubled is 42.` içeren başlangıç sayfası ve `/double?x=21` için `42`.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3'ü, ardından rustup'ın varsayılan yaptığı araç zincirini (1,0 GB), sonra `rusterpret` 0.0.1'i kurdu. Toplam 113 saniye, çoğu indirme, derleme 6,1 saniye. O ana dizinde açılan yeni bir zsh `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Geçmişi bu sürümle başlayan deponun yeni bir klonu `cargo test` ile 23 testi geçti.
+
+Makinede hiçbir şey değiştirilmedi.
+
 ### Hatalar ve öğrettikleri
 
 - **Testler eski bir programa karşı çalıştı ve cargo hiçbir şey söylemedi.** `cargo package`, crate'i

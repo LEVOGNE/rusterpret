@@ -368,6 +368,14 @@ Benchmark-Target hätte es dupliziert. Er ist ein ignorierter Test und läuft nu
 
 Veröffentlicht am 2026-11-28 nach Freigabe durch den Inhaber: das Repository https://github.com/LEVOGNE/rusterpret mit dem Tag `v0.0.1` und das Crate `rusterpret` 0.0.1 auf crates.io.
 
+Danach wurde die Installation so ausgeführt, wie ein neuer Nutzer sie ausführt, außerhalb des Checkouts:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.0.1 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 7 Sekunden, der Build 5,4 Sekunden. Der installierte Befehl lieferte für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/site/`: die Startseite mit `21 doubled is 42.` und `42` für `/double?x=21`.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain (1,0 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.0.1. 113 Sekunden insgesamt, das meiste davon der Download, 6,1 Sekunden für den Build. Eine neue zsh in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, dessen Verlauf mit dieser Version beginnt, bestand `cargo test` mit 23 Tests.
+
+Auf dem Rechner wurde nichts ersetzt.
+
 ### Fehler und was sie gelehrt haben
 
 - **Tests liefen gegen ein veraltetes Programm, und cargo sagte nichts.** `cargo package` prüft das
