@@ -10,12 +10,12 @@ extern crate rustc_span;
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -30,11 +30,197 @@ use rustc_middle::ty::{self, Ty, TyCtxt};
 use rustc_span::source_map::FileLoader;
 use rustc_span::{ExpnKind, Span, Spanned};
 
+#[derive(Default)]
+struct Packet(Vec<u8>);
+
+impl Packet {
+    const LIMIT: usize = 1 << 30;
+
+    fn of(content: &impl Wire) -> Packet {
+        let mut packet = Packet::default();
+        content.put(&mut packet);
+        packet
+    }
+
+    fn send(&self, mut out: impl Write) -> io::Result<()> {
+        out.write_all(&(self.0.len() as u64).to_le_bytes())?;
+        out.write_all(&self.0)?;
+        out.flush()
+    }
+
+    fn receive<T: Wire>(mut input: impl Read) -> io::Result<T> {
+        let mut size = [0u8; 8];
+        input.read_exact(&mut size)?;
+        let size = usize::try_from(u64::from_le_bytes(size))
+            .ok()
+            .filter(|size| *size <= Self::LIMIT)
+            .ok_or_else(|| io::Error::other("a message of impossible size"))?;
+        let mut bytes = vec![0; size];
+        input.read_exact(&mut bytes)?;
+        T::take(&mut Reader(&bytes)).ok_or_else(|| io::Error::other("a malformed message"))
+    }
+}
+
+struct Reader<'a>(&'a [u8]);
+
+trait Wire: Sized {
+    fn put(&self, packet: &mut Packet);
+    fn take(reader: &mut Reader<'_>) -> Option<Self>;
+}
+
+impl Wire for u64 {
+    fn put(&self, packet: &mut Packet) {
+        packet.0.extend_from_slice(&self.to_le_bytes());
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<u64> {
+        let (number, rest) = reader.0.split_first_chunk::<8>()?;
+        reader.0 = rest;
+        Some(u64::from_le_bytes(*number))
+    }
+}
+
+impl Wire for usize {
+    fn put(&self, packet: &mut Packet) {
+        (*self as u64).put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<usize> {
+        usize::try_from(u64::take(reader)?).ok()
+    }
+}
+
+impl Wire for u32 {
+    fn put(&self, packet: &mut Packet) {
+        u64::from(*self).put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<u32> {
+        u32::try_from(u64::take(reader)?).ok()
+    }
+}
+
+impl Wire for i32 {
+    fn put(&self, packet: &mut Packet) {
+        (*self as u32).put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<i32> {
+        u32::take(reader).map(|number| number as i32)
+    }
+}
+
+impl Wire for u8 {
+    fn put(&self, packet: &mut Packet) {
+        packet.0.push(*self);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<u8> {
+        let (byte, rest) = reader.0.split_first()?;
+        reader.0 = rest;
+        Some(*byte)
+    }
+}
+
+impl Wire for bool {
+    fn put(&self, packet: &mut Packet) {
+        u8::from(*self).put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<bool> {
+        match u8::take(reader)? {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        }
+    }
+}
+
+impl Wire for String {
+    fn put(&self, packet: &mut Packet) {
+        self.len().put(packet);
+        packet.0.extend_from_slice(self.as_bytes());
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<String> {
+        let length = usize::take(reader)?;
+        let (text, rest) = reader.0.split_at_checked(length)?;
+        reader.0 = rest;
+        String::from_utf8(text.to_vec()).ok()
+    }
+}
+
+impl<T: Wire> Wire for Vec<T> {
+    fn put(&self, packet: &mut Packet) {
+        self.len().put(packet);
+        for item in self {
+            item.put(packet);
+        }
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<Vec<T>> {
+        let length = usize::take(reader)?;
+        (0..length).map(|_| T::take(reader)).collect()
+    }
+}
+
+impl<A: Wire, B: Wire> Wire for (A, B) {
+    fn put(&self, packet: &mut Packet) {
+        self.0.put(packet);
+        self.1.put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<(A, B)> {
+        Some((A::take(reader)?, B::take(reader)?))
+    }
+}
+
+macro_rules! wire {
+    (struct $name:ident { $($field:ident),* $(,)? }) => {
+        impl Wire for $name {
+            fn put(&self, packet: &mut Packet) {
+                $(self.$field.put(packet);)*
+            }
+
+            fn take(reader: &mut Reader<'_>) -> Option<$name> {
+                Some($name { $($field: Wire::take(reader)?),* })
+            }
+        }
+    };
+    (enum $name:ident { $($tag:literal => $variant:ident $(($($part:ident),*))? $({$($field:ident),*})?),* $(,)? }) => {
+        impl Wire for $name {
+            fn put(&self, packet: &mut Packet) {
+                match self {
+                    $($name::$variant $(($($part),*))? $({$($field),*})? => {
+                        ($tag as u8).put(packet);
+                        $($($part.put(packet);)*)?
+                        $($($field.put(packet);)*)?
+                    })*
+                }
+            }
+
+            fn take(reader: &mut Reader<'_>) -> Option<$name> {
+                Some(match u8::take(reader)? {
+                    $($tag => $name::$variant
+                        $(($({
+                            let $part = Wire::take(reader)?;
+                            $part
+                        }),*))?
+                        $({$($field: Wire::take(reader)?),*})?,)*
+                    _ => return None,
+                })
+            }
+        }
+    };
+}
+
 enum Piece {
     Text(String),
     Next,
     At(usize),
 }
+
+wire!(enum Piece { 0 => Text(text), 1 => Next, 2 => At(index) });
 
 impl Piece {
     fn decode(bytes: &[u8]) -> Result<Vec<Piece>, &'static str> {
@@ -87,7 +273,7 @@ enum Value {
     Unit,
     I32(i32),
     Bool(bool),
-    Checked(i32, bool),
+    Pair(i32, bool),
     Literal(u32),
     Text(u32),
     Template(u32),
@@ -95,20 +281,43 @@ enum Value {
     Ref(u32),
 }
 
+wire!(enum Value {
+    0 => Uninit,
+    1 => Unit,
+    2 => I32(number),
+    3 => Bool(flag),
+    4 => Pair(number, flag),
+    5 => Literal(index),
+    6 => Text(index),
+    7 => Template(index),
+    8 => Group(index),
+    9 => Ref(slot),
+});
+
 #[derive(Clone, Copy, PartialEq)]
 enum Step {
     Field(usize),
     Deref,
 }
 
+wire!(enum Step { 0 => Field(field), 1 => Deref });
+
 #[derive(Clone, Copy)]
 enum Operand {
     Local(usize),
-    Result(usize),
-    Overflow(usize),
+    Number(usize),
+    Flag(usize),
     Place(u32, u32),
     Const(Value),
 }
+
+wire!(enum Operand {
+    0 => Local(local),
+    1 => Number(local),
+    2 => Flag(local),
+    3 => Place(local, path),
+    4 => Const(value),
+});
 
 #[derive(Clone, Copy)]
 enum Arithmetic {
@@ -116,6 +325,8 @@ enum Arithmetic {
     Sub,
     Mul,
 }
+
+wire!(enum Arithmetic { 0 => Add, 1 => Sub, 2 => Mul });
 
 impl Arithmetic {
     fn apply(self, left: i32, right: i32) -> (i32, bool) {
@@ -145,6 +356,8 @@ enum Comparison {
     Ge,
 }
 
+wire!(enum Comparison { 0 => Eq, 1 => Ne, 2 => Lt, 3 => Le, 4 => Gt, 5 => Ge });
+
 impl Comparison {
     fn holds<T: PartialOrd>(self, left: T, right: T) -> bool {
         match self {
@@ -162,14 +375,26 @@ enum Rvalue {
     Use(Operand),
     Checked(Arithmetic, Operand, Operand),
     Compare(Comparison, Operand, Operand),
+    Pair(Operand, Operand),
     Group(Vec<Operand>),
     Borrow(usize),
 }
+
+wire!(enum Rvalue {
+    0 => Use(operand),
+    1 => Checked(operation, left, right),
+    2 => Compare(comparison, left, right),
+    3 => Pair(number, flag),
+    4 => Group(operands),
+    5 => Borrow(local),
+});
 
 struct Assign {
     target: usize,
     rvalue: Rvalue,
 }
+
+wire!(struct Assign { target, rvalue });
 
 #[derive(Clone, Copy)]
 enum Builtin {
@@ -183,11 +408,24 @@ enum Builtin {
     Equal(bool),
 }
 
+wire!(enum Builtin {
+    0 => Empty,
+    1 => Display,
+    2 => View,
+    3 => Append,
+    4 => Concat,
+    5 => Render,
+    6 => Same,
+    7 => Equal(expected),
+});
+
 #[derive(Clone, Copy)]
 enum Callee {
     Function(usize),
     Builtin(Builtin),
 }
+
+wire!(enum Callee { 0 => Function(function), 1 => Builtin(builtin) });
 
 enum Terminator {
     Goto(usize),
@@ -214,10 +452,21 @@ enum Terminator {
     Unreachable,
 }
 
+wire!(enum Terminator {
+    0 => Goto(next),
+    1 => Switch { value, cases, otherwise },
+    2 => Call { callee, arguments, target, next },
+    3 => Assert { condition, expected, operation, left, right, next },
+    4 => Return,
+    5 => Unreachable,
+});
+
 struct Block {
     assigns: Vec<Assign>,
     terminator: Terminator,
 }
+
+wire!(struct Block { assigns, terminator });
 
 struct Function {
     name: String,
@@ -225,12 +474,16 @@ struct Function {
     blocks: Vec<Block>,
 }
 
+wire!(struct Function { name, locals, blocks });
+
 #[derive(Default)]
 struct Tables {
     texts: Vec<String>,
     templates: Vec<Vec<Piece>>,
     paths: Vec<Vec<Step>>,
 }
+
+wire!(struct Tables { texts, templates, paths });
 
 impl Tables {
     fn text(&mut self, text: &str) -> Value {
@@ -267,6 +520,8 @@ struct Program {
     parameters: usize,
     tables: Tables,
 }
+
+wire!(struct Program { functions, entry, parameters, tables });
 
 #[derive(Clone, Copy)]
 struct Limits {
@@ -464,15 +719,13 @@ impl<'p> Machine<'p> {
         match operand {
             Operand::Const(value) => Ok(value),
             Operand::Local(local) => self.slot(base + local),
-            Operand::Result(local) => match self.locals[base + local] {
-                Value::Checked(result, _) => Ok(Value::I32(result)),
-                _ => Err(Fault::Internal("result read from a non-checked local")),
+            Operand::Number(local) => match self.locals[base + local] {
+                Value::Pair(number, _) => Ok(Value::I32(number)),
+                _ => Err(Fault::Internal("number read from a local without a pair")),
             },
-            Operand::Overflow(local) => match self.locals[base + local] {
-                Value::Checked(_, overflow) => Ok(Value::Bool(overflow)),
-                _ => Err(Fault::Internal(
-                    "overflow flag read from a non-checked local",
-                )),
+            Operand::Flag(local) => match self.locals[base + local] {
+                Value::Pair(_, flag) => Ok(Value::Bool(flag)),
+                _ => Err(Fault::Internal("flag read from a local without a pair")),
             },
             Operand::Place(local, path) => self.walk(base + local as usize, path),
         }
@@ -487,8 +740,8 @@ impl<'p> Machine<'p> {
 
     fn step(&self, value: Value, step: Step) -> Result<Value, Fault> {
         match (step, value) {
-            (Step::Field(0), Value::Checked(result, _)) => Ok(Value::I32(result)),
-            (Step::Field(1), Value::Checked(_, overflow)) => Ok(Value::Bool(overflow)),
+            (Step::Field(0), Value::Pair(number, _)) => Ok(Value::I32(number)),
+            (Step::Field(1), Value::Pair(_, flag)) => Ok(Value::Bool(flag)),
             (Step::Field(field), Value::Group(group)) => self.groups[group as usize]
                 .get(field)
                 .copied()
@@ -532,8 +785,12 @@ impl<'p> Machine<'p> {
             Rvalue::Checked(operation, left, right) => {
                 let (result, overflow) =
                     operation.apply(self.number(base, *left)?, self.number(base, *right)?);
-                Ok(Value::Checked(result, overflow))
+                Ok(Value::Pair(result, overflow))
             }
+            Rvalue::Pair(number, flag) => Ok(Value::Pair(
+                self.number(base, *number)?,
+                self.flag(base, *flag)?,
+            )),
             Rvalue::Compare(comparison, left, right) => {
                 match (self.read(base, *left)?, self.read(base, *right)?) {
                     (Value::I32(left), Value::I32(right)) => {
@@ -778,7 +1035,7 @@ enum Kind {
     Bool,
     Unit,
     Never,
-    Checked,
+    Pair,
     Text,
     Other,
 }
@@ -799,7 +1056,7 @@ impl Kind {
                     if Kind::of(tcx, *number) == Some(Kind::I32)
                         && Kind::of(tcx, *flag) == Some(Kind::Bool) =>
                 {
-                    Some(Kind::Checked)
+                    Some(Kind::Pair)
                 }
                 parts => parts
                     .iter()
@@ -1124,14 +1381,14 @@ impl<'tcx> Lowering<'tcx> {
         projection: &[mir::PlaceElem<'tcx>],
         span: Span,
     ) -> Option<Operand> {
-        let checked = Kind::of(self.tcx, body.local_decls[local].ty) == Some(Kind::Checked);
+        let pair = Kind::of(self.tcx, body.local_decls[local].ty) == Some(Kind::Pair);
         let local = local.as_usize();
         match projection {
             [] => Some(Operand::Local(local)),
-            [mir::ProjectionElem::Field(field, _)] if checked => Some(if field.as_usize() == 0 {
-                Operand::Result(local)
+            [mir::ProjectionElem::Field(field, _)] if pair => Some(if field.as_usize() == 0 {
+                Operand::Number(local)
             } else {
-                Operand::Overflow(local)
+                Operand::Flag(local)
             }),
             projection => {
                 let steps: Option<Vec<Step>> = projection
@@ -1327,14 +1584,21 @@ impl<'tcx> Lowering<'tcx> {
                     mir::AggregateKind::Tuple | mir::AggregateKind::Array(_)
                 ) =>
             {
+                let kinds: Vec<Option<Kind>> = operands
+                    .iter()
+                    .map(|operand| Kind::of(self.tcx, operand.ty(body, self.tcx)))
+                    .collect();
+                let pair = matches!(**kind, mir::AggregateKind::Tuple)
+                    && kinds == [Some(Kind::I32), Some(Kind::Bool)];
                 let operands: Vec<Option<Operand>> = operands
                     .iter()
                     .map(|operand| self.operand(body, operand, span))
                     .collect();
-                return operands
-                    .into_iter()
-                    .collect::<Option<Vec<Operand>>>()
-                    .map(Rvalue::Group);
+                let operands = operands.into_iter().collect::<Option<Vec<Operand>>>()?;
+                return Some(match operands.as_slice() {
+                    [number, flag] if pair => Rvalue::Pair(*number, *flag),
+                    _ => Rvalue::Group(operands),
+                });
             }
             mir::Rvalue::Aggregate(..) | mir::Rvalue::Repeat(..) => (
                 Finding::PLAIN,
@@ -1609,9 +1873,85 @@ impl FileLoader for Snapshot {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Trouble {
+    Diagnostic,
+    Unsupported,
+    Runtime,
+    Compiler,
+}
+
+wire!(enum Trouble { 0 => Diagnostic, 1 => Unsupported, 2 => Runtime, 3 => Compiler });
+
+impl Trouble {
+    const HEADER: &'static str = "X-Rusterpret-Error";
+
+    fn status(self) -> Status {
+        match self {
+            Trouble::Diagnostic | Trouble::Runtime => Status::InternalServerError,
+            Trouble::Unsupported => Status::NotImplemented,
+            Trouble::Compiler => Status::ServiceUnavailable,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Trouble::Diagnostic => "diagnostic",
+            Trouble::Unsupported => "unsupported",
+            Trouble::Runtime => "runtime",
+            Trouble::Compiler => "compiler",
+        }
+    }
+
+    fn response(self, report: impl Into<String>) -> Response {
+        Response::text(self.status(), report).header(Self::HEADER, self.name())
+    }
+}
+
 enum Outcome {
     Ready(Program),
-    Rejected(Status, String),
+    Rejected(Trouble, String),
+}
+
+wire!(enum Outcome { 0 => Ready(program), 1 => Rejected(trouble, report) });
+
+struct Job {
+    path: String,
+    source: String,
+}
+
+wire!(struct Job { path, source });
+
+struct Verdict {
+    outcome: Outcome,
+    retire: bool,
+}
+
+wire!(struct Verdict { outcome, retire });
+
+struct Gate;
+
+impl Gate {
+    const SETTING: &'static str = "RUSTERPRET_GATE";
+
+    fn pass(path: &str) {
+        let Ok(address) = std::env::var(Self::SETTING) else {
+            return;
+        };
+        let Ok(mut stream) = TcpStream::connect(address) else {
+            return;
+        };
+        if writeln!(stream, "analysis {path}").is_err() {
+            return;
+        }
+        let mut answer = String::new();
+        let _ = BufReader::new(stream).read_line(&mut answer);
+        match answer.trim() {
+            "abort" => std::process::abort(),
+            "panic" => panic!("the gate asked the analysis of {path} to panic"),
+            _ => {}
+        }
+    }
 }
 
 struct Frontend {
@@ -1627,7 +1967,19 @@ impl Frontend {
         `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. \
         A page returns `i32` (sent as plain text) or text (sent as HTML).";
 
-    fn prepare(path: &str, source: &str) -> Outcome {
+    fn work() -> ExitCode {
+        loop {
+            let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
+                return ExitCode::SUCCESS;
+            };
+            let verdict = Self::prepare(&job.path, &job.source);
+            if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
+                return ExitCode::SUCCESS;
+            }
+        }
+    }
+
+    fn prepare(path: &str, source: &str) -> Verdict {
         let mut frontend = Frontend {
             path: path.to_owned(),
             source: source.to_owned(),
@@ -1651,7 +2003,8 @@ impl Frontend {
             })
         }));
         let report = frontend.diagnostics.take();
-        match (compiled, frontend.lowered) {
+        let retire = compiled.is_err();
+        let outcome = match (compiled, frontend.lowered) {
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
                     eprint!("{report}");
@@ -1659,23 +2012,24 @@ impl Frontend {
                 Outcome::Ready(program)
             }
             (Ok(Ok(())), Some(Err(findings))) => {
-                Outcome::Rejected(Status::NotImplemented, Self::unsupported(path, &findings))
+                Outcome::Rejected(Trouble::Unsupported, Self::unsupported(path, &findings))
             }
             (Ok(Ok(())), None) => Outcome::Rejected(
-                Status::InternalServerError,
+                Trouble::Compiler,
                 format!("rusterpret: the compiler stopped before analysing {path}.\n\n{report}"),
             ),
             (Ok(Err(_)), _) => Outcome::Rejected(
-                Status::InternalServerError,
+                Trouble::Diagnostic,
                 format!("rusterpret: {path} does not compile.\n\n{report}"),
             ),
             (Err(_), _) => Outcome::Rejected(
-                Status::InternalServerError,
+                Trouble::Compiler,
                 format!(
-                    "rusterpret: the Rust compiler crashed while analysing {path}.\n\n{report}"
+                    "rusterpret: the Rust compiler crashed while analysing {path}. A new analysis process serves the next request.\n\n{report}"
                 ),
             ),
-        }
+        };
+        Verdict { outcome, retire }
     }
 
     fn unsupported(path: &str, findings: &[Finding]) -> String {
@@ -1706,8 +2060,142 @@ impl Callbacks for Frontend {
     }
 
     fn after_analysis<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+        Gate::pass(&self.path);
         self.lowered = Some(Lowering::program(tcx));
         Compilation::Stop
+    }
+}
+
+struct Worker {
+    child: Child,
+    input: ChildStdin,
+    output: ChildStdout,
+}
+
+impl Worker {
+    const FLAG: &'static str = "--worker";
+
+    fn start() -> io::Result<Worker> {
+        let mut child = Command::new(std::env::current_exe()?)
+            .arg(Self::FLAG)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        match (child.stdin.take(), child.stdout.take()) {
+            (Some(input), Some(output)) => Ok(Worker {
+                child,
+                input,
+                output,
+            }),
+            _ => Err(io::Error::other("the analysis process has no pipes")),
+        }
+    }
+
+    fn alive(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn analyse(&mut self, job: &Job) -> io::Result<Verdict> {
+        Packet::of(job).send(&mut self.input)?;
+        Packet::receive(&mut self.output)
+    }
+
+    fn end(mut self) -> String {
+        let _ = self.child.kill();
+        match self.child.wait() {
+            Ok(status) => status.to_string(),
+            Err(error) => error.to_string(),
+        }
+    }
+}
+
+#[derive(Default)]
+struct Pool {
+    idle: Vec<Worker>,
+    alive: usize,
+}
+
+#[derive(Default)]
+struct Workers {
+    pool: Mutex<Pool>,
+    freed: Condvar,
+}
+
+impl Workers {
+    const LIMIT: usize = 4;
+
+    fn warm(&self) {
+        if let Ok(worker) = self.take() {
+            self.give(worker);
+        }
+    }
+
+    fn take(&self) -> io::Result<Worker> {
+        let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            while let Some(mut worker) = pool.idle.pop() {
+                if worker.alive() {
+                    return Ok(worker);
+                }
+                worker.end();
+                pool.alive -= 1;
+            }
+            if pool.alive < Self::LIMIT {
+                pool.alive += 1;
+                drop(pool);
+                return Worker::start().inspect_err(|_| self.lose());
+            }
+            pool = self
+                .freed
+                .wait(pool)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    fn give(&self, worker: Worker) {
+        let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        pool.idle.push(worker);
+        self.freed.notify_one();
+    }
+
+    fn lose(&self) {
+        let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        pool.alive -= 1;
+        self.freed.notify_one();
+    }
+
+    fn analyse(&self, job: &Job) -> Outcome {
+        let mut worker = match self.take() {
+            Ok(worker) => worker,
+            Err(error) => {
+                return Outcome::Rejected(
+                    Trouble::Compiler,
+                    format!("rusterpret: the analysis process cannot be started: {error}"),
+                );
+            }
+        };
+        match worker.analyse(job) {
+            Ok(verdict) if verdict.retire => {
+                worker.end();
+                self.lose();
+                verdict.outcome
+            }
+            Ok(verdict) => {
+                self.give(worker);
+                verdict.outcome
+            }
+            Err(_) => {
+                let end = worker.end();
+                self.lose();
+                Outcome::Rejected(
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
+                        job.path
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -1717,41 +2205,188 @@ struct Prepared {
     outcome: Outcome,
 }
 
+impl Prepared {
+    fn lasting(&self) -> bool {
+        !matches!(self.outcome, Outcome::Rejected(Trouble::Compiler, _))
+    }
+}
+
+struct Pending {
+    version: u64,
+    source: String,
+    result: Mutex<Option<Arc<Prepared>>>,
+    done: Condvar,
+}
+
+impl Pending {
+    fn wait(&self) -> Arc<Prepared> {
+        let mut result = self.result.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if let Some(prepared) = result.as_ref() {
+                return Arc::clone(prepared);
+            }
+            result = self
+                .done
+                .wait(result)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    fn settled(&self) -> bool {
+        self.result
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    }
+
+    fn complete(&self, prepared: Arc<Prepared>) {
+        *self.result.lock().unwrap_or_else(PoisonError::into_inner) = Some(prepared);
+        self.done.notify_all();
+    }
+}
+
+#[derive(Default)]
+struct Slot {
+    issued: u64,
+    current: Option<Arc<Prepared>>,
+    pending: Option<Arc<Pending>>,
+}
+
+struct Claim<'a> {
+    slot: &'a Mutex<Slot>,
+    pending: &'a Arc<Pending>,
+}
+
+impl Claim<'_> {
+    fn settle(&self, outcome: Outcome) -> Arc<Prepared> {
+        let prepared = Arc::new(Prepared {
+            version: self.pending.version,
+            source: self.pending.source.clone(),
+            outcome,
+        });
+        let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
+        let newest = slot
+            .current
+            .as_ref()
+            .is_none_or(|current| current.version < prepared.version);
+        if newest && prepared.lasting() {
+            slot.current = Some(Arc::clone(&prepared));
+        }
+        if slot
+            .pending
+            .as_ref()
+            .is_some_and(|pending| Arc::ptr_eq(pending, self.pending))
+        {
+            slot.pending = None;
+        }
+        drop(slot);
+        self.pending.complete(Arc::clone(&prepared));
+        prepared
+    }
+}
+
+impl Drop for Claim<'_> {
+    fn drop(&mut self) {
+        if !self.pending.settled() {
+            self.settle(Outcome::Rejected(
+                Trouble::Compiler,
+                String::from("rusterpret: the preparation was interrupted."),
+            ));
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Share {
+    Fresh,
+    Shared,
+    Reused,
+}
+
+impl Share {
+    fn name(self) -> &'static str {
+        match self {
+            Share::Fresh => "fresh",
+            Share::Shared => "shared",
+            Share::Reused => "reused",
+        }
+    }
+}
+
 #[derive(Default)]
 struct Workshop {
-    shelf: Mutex<HashMap<PathBuf, Arc<Prepared>>>,
+    shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
+    workers: Workers,
 }
 
 impl Workshop {
-    fn prepared(&self, page: &Script) -> io::Result<(Arc<Prepared>, bool)> {
-        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
-        let source = fs::read_to_string(&page.file)?;
-        let earlier = shelf.get(&page.file);
-        if let Some(prepared) = earlier.filter(|prepared| prepared.source == source) {
-            return Ok((Arc::clone(prepared), false));
+    fn prepared(&self, page: &Script) -> io::Result<(Arc<Prepared>, Share)> {
+        let slot = Arc::clone(
+            self.shelf
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(page.file.clone())
+                .or_default(),
+        );
+        let (pending, fresh) = {
+            let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
+            let source = fs::read_to_string(&page.file)?;
+            if let Some(current) = slot
+                .current
+                .as_ref()
+                .filter(|current| current.source == source)
+            {
+                return Ok((Arc::clone(current), Share::Reused));
+            }
+            match slot
+                .pending
+                .as_ref()
+                .filter(|pending| pending.source == source)
+            {
+                Some(pending) => (Arc::clone(pending), false),
+                None => {
+                    slot.issued += 1;
+                    let pending = Arc::new(Pending {
+                        version: slot.issued,
+                        source,
+                        result: Mutex::new(None),
+                        done: Condvar::new(),
+                    });
+                    slot.pending = Some(Arc::clone(&pending));
+                    (pending, true)
+                }
+            }
+        };
+        if !fresh {
+            println!(
+                "{} waits for the preparation of version {}",
+                page.name, pending.version
+            );
+            return Ok((pending.wait(), Share::Shared));
         }
-        let version = earlier.map_or(1, |prepared| prepared.version + 1);
+        let claim = Claim {
+            slot: &slot,
+            pending: &pending,
+        };
         let started = Instant::now();
-        let outcome = Frontend::prepare(&page.name, &source);
+        let outcome = self.workers.analyse(&Job {
+            path: page.name.clone(),
+            source: pending.source.clone(),
+        });
         let state = match &outcome {
             Outcome::Ready(_) => "ready",
-            Outcome::Rejected(status, _) => status.line(),
+            Outcome::Rejected(trouble, _) => trouble.name(),
         };
         println!(
-            "prepared {} version {version} in {} ms ({state})",
+            "prepared {} version {} in {} ms ({state})",
             page.name,
+            pending.version,
             started.elapsed().as_millis()
         );
         if let Some(hidden) = &page.hidden {
             println!("note: {} takes precedence over {hidden}", page.name);
         }
-        let prepared = Arc::new(Prepared {
-            version,
-            source,
-            outcome,
-        });
-        shelf.insert(page.file.clone(), Arc::clone(&prepared));
-        Ok((prepared, true))
+        Ok((claim.settle(outcome), Share::Fresh))
     }
 }
 
@@ -1936,6 +2571,7 @@ enum Status {
     HeaderTooLarge,
     InternalServerError,
     NotImplemented,
+    ServiceUnavailable,
 }
 
 impl Status {
@@ -1950,6 +2586,7 @@ impl Status {
             Status::HeaderTooLarge => "431 Request Header Fields Too Large",
             Status::InternalServerError => "500 Internal Server Error",
             Status::NotImplemented => "501 Not Implemented",
+            Status::ServiceUnavailable => "503 Service Unavailable",
         }
     }
 }
@@ -2188,6 +2825,7 @@ impl Server {
             self.site.label()
         );
         println!("http://{}/", listener.local_addr()?);
+        self.workshop.workers.warm();
         let server = Arc::new(self);
         for connection in listener.incoming() {
             let stream = match connection {
@@ -2265,7 +2903,7 @@ impl Server {
             Ok(x) => x,
             Err(message) => return Response::text(Status::BadRequest, message),
         };
-        let (prepared, fresh) = match self.workshop.prepared(script) {
+        let (prepared, share) = match self.workshop.prepared(script) {
             Ok(prepared) => prepared,
             Err(error) => {
                 return Response::text(
@@ -2276,14 +2914,11 @@ impl Server {
         };
         let response = match &prepared.outcome {
             Outcome::Ready(program) => self.execute(program, x),
-            Outcome::Rejected(status, report) => Response::text(*status, report.clone()),
+            Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
         };
         let response = response
             .header("X-Rusterpret-Version", prepared.version.to_string())
-            .header(
-                "X-Rusterpret-Prepared",
-                if fresh { "fresh" } else { "reused" },
-            );
+            .header("X-Rusterpret-Prepared", share.name());
         match &script.hidden {
             Some(hidden) => response.header("X-Rusterpret-Hidden", hidden.clone()),
             None => response,
@@ -2309,7 +2944,7 @@ impl Server {
                 };
                 response.header("X-Rusterpret-Steps", run.steps.to_string())
             }
-            Err(failure) => Response::text(Status::InternalServerError, failure.to_string()),
+            Err(failure) => Trouble::Runtime.response(failure.to_string()),
         }
     }
 }
@@ -2325,6 +2960,9 @@ impl Cli {
             .filter_map(|argument| argument.into_string().ok())
             .collect();
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        if arguments == [Worker::FLAG] {
+            return Frontend::work();
+        }
         let rest = match arguments.as_slice() {
             ["serve", rest @ ..] => rest,
             rest => rest,

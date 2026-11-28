@@ -232,13 +232,15 @@ functions above. A second source file per page (`mod other;`, `include!`) is ref
 ## How it works
 
 1. Rusterpret reads the file of the requested page and keeps a snapshot of its content.
-2. The Rust compiler front end runs inside the Rusterpret process: parsing, type checking, borrow
-   checking. Rusterpret links the compiler as a library (`rustc_driver`). No object code is generated.
-3. Rusterpret asks the compiler for the typed MIR of every function.
+2. The Rust compiler front end runs in a separate analysis process that Rusterpret starts and keeps:
+   parsing, type checking, borrow checking. Rusterpret links the compiler as a library
+   (`rustc_driver`). No object code is generated.
+3. The analysis process asks the compiler for the typed MIR of every function.
 4. The MIR is translated into a small representation owned by Rusterpret: assignments, checked
    arithmetic, comparisons, tuples, references, jumps, branches, calls, text operations and returns.
-5. Rusterpret's own interpreter executes that representation: one call frame per call, basic blocks,
-   local variables.
+   The analysis process sends it back to the server.
+5. Rusterpret's own interpreter executes that representation inside the server: one call frame per
+   call, basic blocks, local variables.
 6. The result is sent as the HTTP response: a number as plain text, text as HTML.
 
 For user code the server never runs `cargo run`, never starts a generated native program and never
@@ -252,12 +254,16 @@ Only new content is prepared again. The prepared instructions are reused for eve
 A broken or unsupported file is remembered in the same way, so it is not analysed again on every
 request.
 
-Four response headers make this visible:
+Every page is prepared on its own. While one page is being analysed, the prepared pages keep
+answering, and requests for the same new content wait for one shared preparation.
+
+Five response headers make this visible:
 
 | Header | Meaning |
 | --- | --- |
 | `X-Rusterpret-Version` | counter of prepared file contents since the server started |
-| `X-Rusterpret-Prepared` | `fresh` if this request prepared the content, `reused` otherwise |
+| `X-Rusterpret-Prepared` | `fresh` if this request prepared the content, `shared` if it waited for the preparation of another request, `reused` otherwise |
+| `X-Rusterpret-Error` | the kind of failure: `diagnostic`, `unsupported`, `runtime` or `compiler`. Absent on success |
 | `X-Rusterpret-Steps` | executed interpreter steps of this request |
 | `X-Rusterpret-Hidden` | the `.html` file that a `.rs` file of the same name hides |
 
@@ -278,11 +284,14 @@ Four response headers make this visible:
 | Runtime error (`i32` overflow, limit reached) | 500 | function and cause |
 | File not readable | 500 | the reason |
 | Valid Rust outside the supported part | 501 | position and construct |
+| The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
 
 A connection that never sends anything is closed without an answer. Browsers open such connections in
 advance.
 
-After a correction the same address works again without a restart.
+After a correction the same address works again without a restart. A failure of the analysis process
+never ends the server: prepared pages keep answering, and the failed content is analysed again by the
+next request.
 
 ### Runtime errors and limits
 

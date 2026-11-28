@@ -32,6 +32,76 @@ Règles pour des exécutions comparables :
 - au sein d'une exécution, rapporter le minimum, la médiane, le 95e centile et le maximum, jamais une
   moyenne seule
 
+## 0.0.2 (en développement)
+
+Mesuré le 2026-11-28 sur une seconde machine, une tour Linux. Les chiffres de la 0.0.1, plus bas,
+viennent d'un Mac et ne peuvent pas être comparés à ceux-ci. La 0.0.1 publiée a donc d'abord été
+mesurée de nouveau sur cette machine, et chaque comparaison ci-dessous porte sur deux builds sur la
+même machine, le même après-midi.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-43, `x86_64-unknown-linux-gnu` |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les réglages par défaut de cargo |
+| Limites | 10,000,000 pas et 1,000 appels imbriqués par requête |
+| Charge | au repos : charge moyenne de 0.1 à 0.8, rien d'autre ne tournait |
+
+### Le processus d'analyse séparé
+
+Le front-end du compilateur est passé du processus du serveur à un processus d'analyse à longue durée
+de vie (voir [`CHANGELOG.md`](CHANGELOG.md)). La question était de savoir ce que cela coûte pour la
+première requête après une modification. Chaque build a exécuté le benchmark trois fois. Le tableau
+donne la valeur la plus basse et la plus haute des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons par exécution | Médiane 0.0.1 | p95 0.0.1 | Processus séparé, médiane | Processus séparé, p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Du démarrage du processus à l'ouverture du port | 20 | 4.971 à 5.002 | 5.211 à 5.636 | 4.988 à 5.027 | 5.109 à 5.606 |
+| Première requête d'un processus neuf (première préparation comprise) | 20 | 8.402 à 8.591 | 8.840 à 9.356 | 12.997 à 13.316 | 13.234 à 16.824 |
+| Requête sur une version réutilisée, programme de 7 lignes, `x=7` | 5000 | 0.129 à 0.147 | 0.161 à 0.163 | 0.127 à 0.146 | 0.163 à 0.166 |
+| Requête après une modification, programme de 7 lignes | 300 | 6.100 à 6.312 | 7.223 à 7.629 | 4.640 à 4.899 | 5.718 à 6.705 |
+| Requête après une modification, programme de 59 lignes | 300 | 6.999 à 7.594 | 8.561 à 9.293 | 5.901 à 6.078 | 6.360 à 6.711 |
+| Requête après une modification, erreur de type (la réponse est le diagnostic) | 300 | 8.706 à 9.056 | 10.909 à 13.462 | 8.762 à 9.018 | 9.440 à 9.540 |
+| Requête `fib(27)`, interprétée | 30 | 75.558 à 76.202 | 77.351 à 77.890 | 78.466 à 80.338 | 82.014 à 85.262 |
+| Requête arrêtée par la limite de pas | 10 | 95.609 à 101.246 | 103.001 à 106.004 | 100.841 à 102.378 | 107.007 à 111.141 |
+
+Les programmes sont les mêmes que pour la 0.0.1 : `tests/programs/doubled.rs` (7 lignes), `scope.rs`
+(59 lignes) et `fib.rs`.
+
+Ce que disent les chiffres :
+
+- **La première requête après une modification n'est pas devenue plus lente.** Sa médiane a baissé de
+  0.9 à 1.7 ms pour les deux programmes qui compilent. Envoyer le fichier à l'autre processus et
+  recevoir le programme traduit coûte moins que ce qui est économisé : l'analyse s'exécute désormais
+  sur un thread qui reste, alors que la 0.0.1 l'exécutait sur le nouveau thread de chaque connexion.
+  Cette explication concorde avec les chiffres et n'a pas été mesurée séparément.
+- **La toute première requête après le démarrage est devenue plus lente de 4.4 à 4.9 ms.** Le
+  processus d'analyse est lancé en même temps que le serveur, et il est encore en train de charger la
+  bibliothèque du compilateur lorsqu'une requête arrive dans les premières millisecondes.
+- **Les requêtes isolées les plus lentes sont comparables.** La plus lente de 300 requêtes après une
+  modification a pris 7 à 34 ms avec le processus séparé et 11 à 28 ms pour la 0.0.1. Une série
+  antérieure de trois exécutions montrait des requêtes isolées allant jusqu'à 147 ms, mais un
+  téléchargement et une décompression tournaient alors sur la machine, cette série a donc été écartée
+  et mesurée de nouveau.
+- **`fib(27)` est 3 à 6 pour cent plus lent.** La boucle de l'interpréteur n'a pas changé, à part un
+  genre de valeur supplémentaire. La cause n'a pas été recherchée, parce que l'interpréteur est
+  remplacé dans cette version.
+
+### Mémoire avec le processus séparé
+
+| Mesure | 0.0.1 | Processus séparé |
+| --- | ---: | ---: |
+| Mémoire résidente du serveur avant 2,000 préparations supplémentaires | 134.1 à 141.4 MiB | 82.2 à 82.3 MiB |
+| Mémoire résidente du serveur après 2,000 préparations supplémentaires | 136.1 à 148.7 MiB | 82.2 à 82.3 MiB |
+| Croissance du serveur par préparation | -1.71 à 3.75 KiB | 0.00 KiB |
+| Binaire release | 329,696 octets | 402,664 octets |
+
+Le serveur ne grossit plus avec les préparations, parce que la mémoire du compilateur appartient
+désormais au processus d'analyse. La mémoire du processus d'analyse lui-même n'est **pas encore
+mesurée** : un relevé pendant une exécution montrait 198 MiB résidents pour un processus d'analyse.
+Savoir s'il grossit au fil de nombreuses préparations reste une question ouverte.
+
 ## 0.0.1
 
 Mesuré le 2026-11-28.

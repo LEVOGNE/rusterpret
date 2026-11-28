@@ -31,6 +31,75 @@ Regeln für vergleichbare Läufe:
 - innerhalb eines Laufs Minimum, Median, 95. Perzentil und Maximum angeben, nie nur einen
   Durchschnitt
 
+## 0.0.2 (in Entwicklung)
+
+Gemessen am 2026-11-28 auf einer zweiten Maschine, einem Linux-Tower. Die Zahlen von 0.0.1 weiter unten
+stammen von einem Mac und lassen sich mit diesen nicht vergleichen. Deshalb wurde das veröffentlichte
+0.0.1 zuerst auf dieser Maschine erneut gemessen, und jeder Vergleich unten ist einer zwischen zwei
+Builds auf derselben Maschine am selben Nachmittag.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-43, `x86_64-unknown-linux-gnu` |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Standardwerten von cargo |
+| Limits | 10,000,000 Schritte und 1,000 verschachtelte Aufrufe pro Anfrage |
+| Last | ruhig: Load Average 0.1 bis 0.8, sonst lief nichts |
+
+### Der eigene Analyseprozess
+
+Das Compiler-Frontend ist aus dem Serverprozess in einen langlebigen Analyseprozess umgezogen (siehe
+[`CHANGELOG.md`](CHANGELOG.md)). Die Frage war, was das für die erste Anfrage nach einer Änderung
+kostet. Jeder Build ließ den Benchmark dreimal laufen. Die Tabelle nennt den niedrigsten und den
+höchsten Wert der drei Läufe, in Millisekunden.
+
+| Messung | Messwerte pro Lauf | 0.0.1 Median | 0.0.1 p95 | Eigener Prozess, Median | Eigener Prozess, p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 4.971 bis 5.002 | 5.211 bis 5.636 | 4.988 bis 5.027 | 5.109 bis 5.606 |
+| Erste Anfrage eines frischen Prozesses (einschließlich der ersten Vorbereitung) | 20 | 8.402 bis 8.591 | 8.840 bis 9.356 | 12.997 bis 13.316 | 13.234 bis 16.824 |
+| Anfrage auf eine wiederverwendete Version, Programm mit 7 Zeilen, `x=7` | 5000 | 0.129 bis 0.147 | 0.161 bis 0.163 | 0.127 bis 0.146 | 0.163 bis 0.166 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 300 | 6.100 bis 6.312 | 7.223 bis 7.629 | 4.640 bis 4.899 | 5.718 bis 6.705 |
+| Anfrage nach einer Änderung, Programm mit 59 Zeilen | 300 | 6.999 bis 7.594 | 8.561 bis 9.293 | 5.901 bis 6.078 | 6.360 bis 6.711 |
+| Anfrage nach einer Änderung, Typfehler (die Antwort ist die Diagnose) | 300 | 8.706 bis 9.056 | 10.909 bis 13.462 | 8.762 bis 9.018 | 9.440 bis 9.540 |
+| Anfrage `fib(27)`, interpretiert | 30 | 75.558 bis 76.202 | 77.351 bis 77.890 | 78.466 bis 80.338 | 82.014 bis 85.262 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 95.609 bis 101.246 | 103.001 bis 106.004 | 100.841 bis 102.378 | 107.007 bis 111.141 |
+
+Die Programme sind dieselben wie bei 0.0.1: `tests/programs/doubled.rs` (7 Zeilen), `scope.rs`
+(59 Zeilen) und `fib.rs`.
+
+Was die Zahlen sagen:
+
+- **Die erste Anfrage nach einer Änderung ist nicht langsamer geworden.** Ihr Median sank bei den beiden
+  Programmen, die kompilieren, um 0.9 bis 1.7 ms. Die Datei an den anderen Prozess zu senden und das
+  übersetzte Programm zu empfangen kostet weniger, als gespart wird: Die Analyse läuft jetzt auf einem
+  Thread, der bleibt, während 0.0.1 sie auf dem neuen Thread jeder Verbindung laufen ließ. Diese
+  Erklärung passt zu den Zahlen und wurde nicht gesondert gemessen.
+- **Die allererste Anfrage nach dem Start ist 4.4 bis 4.9 ms langsamer geworden.** Der Analyseprozess
+  wird zusammen mit dem Server gestartet und lädt noch die Compiler-Bibliothek, wenn eine Anfrage
+  innerhalb der ersten Millisekunden eintrifft.
+- **Die langsamsten Einzelanfragen sind ähnlich.** Die langsamste von 300 Anfragen nach einer Änderung
+  brauchte 7 bis 34 ms mit dem eigenen Prozess und 11 bis 28 ms bei 0.0.1. Eine frühere Serie von drei
+  Läufen zeigte Einzelanfragen von bis zu 147 ms, aber zu dieser Zeit liefen auf der Maschine ein
+  Download und ein Entpacken, deshalb wurde diese Serie verworfen und neu gemessen.
+- **`fib(27)` ist 3 bis 6 Prozent langsamer.** Die Interpreterschleife hat sich nicht geändert,
+  abgesehen von einer weiteren Art von Wert. Nach der Ursache wurde nicht gesucht, weil der Interpreter
+  in dieser Version ersetzt wird.
+
+### Speicher mit dem eigenen Prozess
+
+| Messung | 0.0.1 | Eigener Prozess |
+| --- | ---: | ---: |
+| Residenter Speicher des Servers vor 2,000 weiteren Vorbereitungen | 134.1 bis 141.4 MiB | 82.2 bis 82.3 MiB |
+| Residenter Speicher des Servers nach 2,000 weiteren Vorbereitungen | 136.1 bis 148.7 MiB | 82.2 bis 82.3 MiB |
+| Wachstum des Servers pro Vorbereitung | -1.71 bis 3.75 KiB | 0.00 KiB |
+| Release-Binärdatei | 329,696 Bytes | 402,664 Bytes |
+
+Der Server wächst nicht mehr mit den Vorbereitungen, weil der Speicher des Compilers jetzt dem
+Analyseprozess gehört. Der Speicher des Analyseprozesses selbst ist **noch nicht gemessen**: Eine
+einzelne Ablesung während eines Laufs zeigte 198 MiB residenten Speicher für einen Analyseprozess. Ob er
+über viele Vorbereitungen wächst, ist offen.
+
 ## 0.0.1
 
 Gemessen am 2026-11-28.

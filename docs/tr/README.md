@@ -235,14 +235,15 @@ kaynak dosya (`mod other;`, `include!`) reddedilir.
 ## Nasıl çalışır
 
 1. Rusterpret istenen sayfanın dosyasını okur ve içeriğinin anlık görüntüsünü saklar.
-2. Rust derleyicisinin ön ucu Rusterpret sürecinin içinde çalışır: ayrıştırma, tip denetimi, borrow
-   denetimi. Rusterpret derleyiciyi bir kütüphane olarak bağlar (`rustc_driver`). Nesne kodu üretilmez.
-3. Rusterpret derleyiciden her fonksiyonun tipli MIR'ini ister.
+2. Rust derleyicisinin ön ucu, Rusterpret'ın başlatıp açık tuttuğu ayrı bir analiz sürecinde çalışır:
+   ayrıştırma, tip denetimi, borrow denetimi. Rusterpret derleyiciyi bir kütüphane olarak bağlar
+   (`rustc_driver`). Nesne kodu üretilmez.
+3. Analiz süreci derleyiciden her fonksiyonun tipli MIR'ini ister.
 4. MIR, Rusterpret'a ait küçük bir gösterime çevrilir: atamalar, denetimli aritmetik,
    karşılaştırmalar, tuple'lar, referanslar, atlamalar, dallanmalar, çağrılar, metin işlemleri ve
-   dönüşler.
-5. Rusterpret'ın kendi yorumlayıcısı bu gösterimi yürütür: çağrı başına bir çağrı çerçevesi, temel
-   bloklar, yerel değişkenler.
+   dönüşler. Analiz süreci bu gösterimi sunucuya geri gönderir.
+5. Rusterpret'ın kendi yorumlayıcısı bu gösterimi sunucunun içinde yürütür: çağrı başına bir çağrı
+   çerçevesi, temel bloklar, yerel değişkenler.
 6. Sonuç HTTP yanıtı olarak gönderilir: bir sayı düz metin olarak, metin HTML olarak.
 
 Sunucu, kullanıcı kodu için asla `cargo run` çalıştırmaz, asla üretilmiş bir native program başlatmaz
@@ -255,12 +256,16 @@ karşılaştırır. Yalnızca yeni içerik yeniden hazırlanır. Hazırlanmış 
 yeniden kullanılır. Bozuk ya da desteklenmeyen bir dosya da aynı şekilde hatırlanır, böylece her
 istekte yeniden analiz edilmez.
 
-Dört yanıt başlığı bunu görünür kılar:
+Her sayfa kendi başına hazırlanır. Bir sayfa analiz edilirken hazırlanmış sayfalar yanıt vermeye devam
+eder, aynı yeni içerik için gelen istekler de tek bir ortak hazırlamayı bekler.
+
+Beş yanıt başlığı bunu görünür kılar:
 
 | Başlık | Anlamı |
 | --- | --- |
 | `X-Rusterpret-Version` | sunucu başladığından beri hazırlanan dosya içeriklerinin sayacı |
-| `X-Rusterpret-Prepared` | içeriği bu istek hazırladıysa `fresh`, aksi hâlde `reused` |
+| `X-Rusterpret-Prepared` | içeriği bu istek hazırladıysa `fresh`, başka bir isteğin hazırlamasını beklediyse `shared`, aksi hâlde `reused` |
+| `X-Rusterpret-Error` | başarısızlığın türü: `diagnostic`, `unsupported`, `runtime` veya `compiler`. Başarılı yanıtta bulunmaz |
 | `X-Rusterpret-Steps` | bu istekte yürütülen yorumlayıcı adımları |
 | `X-Rusterpret-Hidden` | aynı adlı bir `.rs` dosyasının gizlediği `.html` dosyası |
 
@@ -281,11 +286,14 @@ Dört yanıt başlığı bunu görünür kılar:
 | Çalışma zamanı hatası (`i32` taşması, sınıra ulaşıldı) | 500 | fonksiyon ve neden |
 | Dosya okunamıyor | 500 | nedeni |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
+| Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
 
 Hiçbir şey göndermeyen bir bağlantı yanıt verilmeden kapatılır. Tarayıcılar bu tür bağlantıları
 önceden açar.
 
-Düzeltmeden sonra aynı adres, yeniden başlatmaya gerek kalmadan tekrar çalışır.
+Düzeltmeden sonra aynı adres, yeniden başlatmaya gerek kalmadan tekrar çalışır. Analiz sürecinin
+başarısız olması sunucuyu asla sonlandırmaz: hazırlanmış sayfalar yanıt vermeye devam eder ve
+başarısız olan içerik sonraki istekle yeniden analiz edilir.
 
 ### Çalışma zamanı hataları ve sınırlar
 

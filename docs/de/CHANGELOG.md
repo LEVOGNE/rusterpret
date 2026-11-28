@@ -10,6 +10,135 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.0.2 (in Entwicklung)
+
+Noch nicht veröffentlicht. Dieser Abschnitt wächst, während die Version gebaut wird. Alles darin liegt im
+Arbeitsstand und ist durch Tests abgedeckt.
+
+Seit dieser Version wird Rusterpret auch unter Linux entwickelt und getestet
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 war nur auf einem einzigen Mac gelaufen.
+
+### Ein Paar aus Zahl und Flag hat eine Darstellung
+
+Eine Durchsicht von 0.0.1 nannte einen konkreten Verdacht: Der Interpreter könnte ein gewöhnliches Tupel
+vom Typ `(i32, bool)` mit dem internen Ergebnis einer geprüften Rechnung verwechseln. Der Verdacht war
+richtig. Dieses Programm ist gültiges Rust und liefert für `x = 21` den Wert `21`, wenn es nativ
+kompiliert wird:
+
+```rust
+fn wert(paar: (i32, bool)) -> i32 {
+    paar.0
+}
+
+pub fn run(x: i32) -> i32 {
+    wert((x, true))
+}
+```
+
+Rusterpret 0.0.1 beantwortete `/?x=21` mit HTTP 500:
+
+```console
+$ curl 'http://127.0.0.1:8787/?x=21'
+rusterpret: runtime error in `wert`: internal interpreter error: result read from a non-checked local
+```
+
+**Ursache.** In der MIR hat ein geprüftes `+`, `-` oder `*` den Typ `(i32, bool)`: das Ergebnis und das
+Überlauf-Flag. Der Interpreter hielt einen solchen Wert in einer eigenen kompakten Form und jedes andere
+Tupel als Gruppe auf seinem Heap. Die Übersetzung entschied allein anhand des Typs, wie ein Feld gelesen
+wird, also erwartete `paar.0` auf einem `(i32, bool)` immer die kompakte Form, während `(x, true)` eine
+Gruppe gebaut hatte. Ein Typ hatte zwei Darstellungen, und der Leser kannte nur eine davon.
+
+**Korrektur.** Der Typ entscheidet über die Darstellung und sonst nichts. Jedes `(i32, bool)` ist das
+kompakte Paar, egal ob eine Rechnung oder ein gewöhnlicher Tupelausdruck es erzeugt hat. Die Namen im
+Code folgen dem: Der Wert ist ein `Pair`, seine Felder werden als `Number` und `Flag` gelesen.
+
+**Test.** Das Programm oben ist `tests/programs/pair.rs`, unverändert, nativ kompiliert und
+interpretiert. Drei weitere Programme decken das zweite Feld mit `true`, `false` und einem berechneten
+Flag über eine Funktionsgrenze hinweg ab, ein echtes geprüftes `x + 1` neben einem gewöhnlichen Paar (es
+läuft bei `i32::MAX` nativ und in Rusterpret über) sowie Paare als lokale Variable, als Kopie, als
+Rückgabewert, hinter einer Referenz und verschachtelt in einem anderen Tupel. Der Test scheiterte vor
+der Korrektur und besteht danach. Kein Test von 0.0.1 enthielt ein Tupel vom Typ `(i32, bool)`.
+
+### Seiten warten nicht mehr aufeinander
+
+In 0.0.1 schützte eine einzige Sperre den ganzen Cache, und sie wurde gehalten, während der Compiler
+eine Datei analysierte. Während `a.rs` analysiert wurde, musste eine Anfrage nach dem schon
+vorbereiteten `b.rs` warten.
+
+- **Jede Seite hat ihren eigenen Platz.** Die Sperre des ganzen Caches wird nur gehalten, um den Platz
+  zu finden. Die Sperre eines Platzes wird nur gehalten, um die Datei zu lesen und zu vergleichen.
+  Während der Analyse wird keine Sperre gehalten.
+- **Anfragen nach demselben neuen Inhalt teilen sich eine Vorbereitung.** Eine Anfrage, deren Inhalt
+  bereits vorbereitet wird, wartet auf diese Vorbereitung und bekommt deren Ergebnis. Eine solche Antwort
+  trägt `X-Rusterpret-Prepared: shared`, und das Log nennt die Version, auf die die Anfrage wartet.
+- **Ein älteres Ergebnis ersetzt nie ein neueres.** Jede Vorbereitung bekommt ihre Nummer in dem Moment,
+  in dem die Datei gelesen wird, unter der Sperre ihrer Seite. Eine abgeschlossene Vorbereitung wird nur
+  behalten, wenn ihre Nummer höher ist als die Nummer der behaltenen. Eine ältere Vorbereitung, die spät
+  fertig wird, beantwortet noch die Anfragen, die auf sie warten, und ändert sonst nichts.
+
+**So wird es getestet.** Eine feste Wartezeit würde nichts beweisen, deshalb halten die Tests die
+Analyse an einer genauen Stelle an. Enthält die Umgebungsvariable `RUSTERPRET_GATE` eine Adresse,
+verbindet sich jede Analyse nach der Typprüfung damit, sagt, welche Seite sie analysiert, und wartet auf
+die Antwort. Der Test ist das andere Ende: Er weiß, dass `a.rs` im Compiler steckt, sendet echte
+Anfragen an `b.rs`, eine statische Datei, eine fehlende Seite und eine dritte Seite, die ihre eigene
+Analyse braucht, und lässt `a.rs` erst dann weiterlaufen. Der Reihenfolgetest hält eine ältere
+Vorbereitung fest, lässt eine neuere fertig werden und gibt die ältere zuletzt frei. Ohne den Vergleich
+der Nummern scheitert dieser Test, das wurde einmal ausprobiert. Das Gate gibt es für die Tests, und es
+tut nichts, wenn die Variable nicht gesetzt ist.
+
+### Der Compiler läuft in einem eigenen Prozess
+
+0.0.1 ließ den Compiler im Serverprozess laufen und fing dessen Panics mit `catch_unwind` ab. Das fängt
+nur Panics, die den Stack abwickeln. Ein Abort, ein Stacküberlauf, eine fehlgeschlagene Allokation oder
+ein Signal hätten den ganzen Server beendet.
+
+Die Analyse läuft jetzt in einem eigenen, langlebigen Prozess: dasselbe Programm, vom Server mit
+`--worker` gestartet. Der Server sendet Namen und Inhalt einer Datei und erhält entweder das übersetzte
+Programm oder einen Bericht. Ein Analyseprozess wird zusammen mit dem Server gestartet, weitere werden
+gestartet, wenn mehrere Seiten gleichzeitig analysiert werden, höchstens vier. Der Interpreter bleibt im
+Serverprozess, eine Anfrage nach einer vorbereiteten Seite berührt den Analyseprozess also nie.
+
+Was durch Tests belegt ist, jeweils mit echten Anfragen:
+
+| Was während der Analyse passiert | Antwort auf die wartende Anfrage | Danach |
+| --- | --- | --- |
+| Der Compiler meldet einen Fehler in der Datei | 500 mit der Diagnose, `X-Rusterpret-Error: diagnostic` | die Antwort wird behalten, bis sich die Datei ändert |
+| Die Datei ist gültiges Rust außerhalb des unterstützten Teils | 501 mit Position und Konstrukt, `X-Rusterpret-Error: unsupported` | die Antwort wird behalten, bis sich die Datei ändert |
+| Der Compiler bricht mit einer Panic ab und wickelt den Stack ab | 503, `X-Rusterpret-Error: compiler` | dieser Prozess wird ausgemustert, die nächste Anfrage startet einen neuen und wird beantwortet |
+| Der Analyseprozess bricht im Compiler hart ab (`abort`, Signal 6) | 503 mit dem Exit-Status, `X-Rusterpret-Error: compiler` | die nächste Anfrage startet einen neuen Prozess und wird beantwortet |
+| Der Analyseprozess wird von außen beendet (Signal 9) | 503 mit dem Exit-Status, `X-Rusterpret-Error: compiler` | die nächste Anfrage startet einen neuen Prozess und wird beantwortet |
+| Der Analyseprozess stirbt, während er untätig ist | höchstens eine Anfrage bekommt die 503 | die nächste Anfrage wird beantwortet |
+| Das Programm scheitert, während es läuft (Überlauf, ein Limit) | 500 mit Funktion und Ursache, `X-Rusterpret-Error: runtime` | nichts zu reparieren, das vorbereitete Programm bleibt erhalten |
+
+Vorbereitete Seiten antworten während all dem weiter. Ein Ausfall des Compilerprozesses wird nicht
+behalten: Derselbe Inhalt wird von der nächsten Anfrage erneut analysiert, weil der Ausfall
+möglicherweise nichts mit der Datei zu tun hatte.
+
+**Nicht garantiert.** Eine Analyse, die nie endet, wird nicht gestoppt. Die Anfrage, die sie gestartet
+hat, wartet, und ebenso Anfragen nach demselben Inhalt. Andere Seiten werden beantwortet. Ein Fehler im
+Interpreter selbst würde den Thread dieser einen Anfrage ohne Antwort beenden. Die Limits für Schritte,
+Aufruftiefe und Speicher gibt es, damit ein Programm das nicht auslösen kann.
+
+**Die Kosten, gemessen.** Auf der Linux-Testmaschine brauchte die erste Anfrage nach einer Änderung des
+Programms mit 7 Zeilen 6.1 bis 6.3 ms (Median aus 300, drei Läufe) mit dem Compiler im Server und 4.6 bis
+4.9 ms mit dem eigenen Prozess. Die Datei zu senden und das Programm zu empfangen kostet weniger, als
+dadurch gespart wird, dass auf einem Thread analysiert wird, der bleibt, statt auf einem neuen Thread
+für jede Verbindung. Die allererste Anfrage nach dem Start des Servers wurde langsamer, 13.0 bis 13.3 ms
+statt 8.4 bis 8.6 ms, weil der Analyseprozess in diesem Moment noch die Compiler-Bibliothek lädt. Alle
+Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+### Fehler in 0.0.2 und was sie gelehrt haben
+
+- **Ein Typ, zwei Darstellungen.** Der Paar-Fehler oben kam aus einer Optimierung: ein kompakter Wert
+  für das Ergebnis geprüfter Arithmetik, neben dem allgemeinen Tupel. Regel: Die Darstellung eines Werts
+  folgt allein aus seinem Typ. Wo zwei Darstellungen eines Typs nützlich erscheinen, muss für jede
+  Stelle, die den Wert liest, durch einen Test gezeigt sein, dass sie beide annimmt.
+- **Ein Test wartete auf eine Analyse, die nie startete.** Die erste Fassung des
+  Tests für einen ausfallenden Compilerprozess stellte zwischen ihren Runden denselben Dateiinhalt
+  wieder her. Der Server verwendete zu Recht das behaltene Ergebnis wieder, keine Analyse startete, und
+  der Test wartete auf eine. Regel: Ein Test, der eine frische Vorbereitung braucht, muss den Inhalt
+  ändern, weil der Cache nach Inhalt arbeitet.
+
 ## 0.0.1 (2026-11-28)
 
 Der erste vollständige Weg: Eine echte `.rs`-Datei durchläuft das Frontend des Rust-Compilers, wird zu

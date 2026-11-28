@@ -29,6 +29,74 @@ Rules for comparable runs:
 - within a run, report the minimum, the median, the 95th percentile and the maximum, never an average
   alone
 
+## 0.0.2 (in development)
+
+Measured on 2026-11-28 on a second machine, a Linux tower. The numbers of 0.0.1 further down come
+from a Mac and cannot be compared with these. So the published 0.0.1 was measured again on this
+machine first, and every comparison below is between two builds on the same machine on the same
+afternoon.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-43, `x86_64-unknown-linux-gnu` |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults |
+| Limits | 10,000,000 steps and 1,000 nested calls per request |
+| Load | quiet: load average 0.1 to 0.8, nothing else was running |
+
+### The separate analysis process
+
+The compiler front end moved from the server process into a long-lived analysis process (see
+[`CHANGELOG.md`](CHANGELOG.md)). The question was what that costs for the first request after an edit.
+Each build ran the benchmark three times. The table gives the lowest and the highest value of the
+three runs, in milliseconds.
+
+| Measurement | Samples per run | 0.0.1 median | 0.0.1 p95 | Separate process, median | Separate process, p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 4.971 to 5.002 | 5.211 to 5.636 | 4.988 to 5.027 | 5.109 to 5.606 |
+| First request of a fresh process (includes the first preparation) | 20 | 8.402 to 8.591 | 8.840 to 9.356 | 12.997 to 13.316 | 13.234 to 16.824 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.129 to 0.147 | 0.161 to 0.163 | 0.127 to 0.146 | 0.163 to 0.166 |
+| Request after an edit, 7-line program | 300 | 6.100 to 6.312 | 7.223 to 7.629 | 4.640 to 4.899 | 5.718 to 6.705 |
+| Request after an edit, 59-line program | 300 | 6.999 to 7.594 | 8.561 to 9.293 | 5.901 to 6.078 | 6.360 to 6.711 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 8.706 to 9.056 | 10.909 to 13.462 | 8.762 to 9.018 | 9.440 to 9.540 |
+| Request `fib(27)`, interpreted | 30 | 75.558 to 76.202 | 77.351 to 77.890 | 78.466 to 80.338 | 82.014 to 85.262 |
+| Request stopped by the step limit | 10 | 95.609 to 101.246 | 103.001 to 106.004 | 100.841 to 102.378 | 107.007 to 111.141 |
+
+The programs are the same as for 0.0.1: `tests/programs/doubled.rs` (7 lines), `scope.rs` (59 lines)
+and `fib.rs`.
+
+What the numbers say:
+
+- **The first request after an edit did not become slower.** Its median fell by 0.9 to 1.7 ms for the
+  two programs that compile. Sending the file to the other process and receiving the translated
+  program costs less than what is saved: the analysis now runs on a thread that stays, while 0.0.1
+  ran it on the new thread of each connection. That explanation fits the numbers and was not measured
+  separately.
+- **The very first request after the start became 4.4 to 4.9 ms slower.** The analysis process is
+  started together with the server, and it is still loading the compiler library when a request
+  arrives within the first milliseconds.
+- **The slowest single requests are similar.** The slowest of 300 requests after an edit took 7 to
+  34 ms with the separate process and 11 to 28 ms for 0.0.1. An earlier series of three runs showed
+  single requests of up to 147 ms, but a download and an unpacking ran on the machine at that time,
+  so that series was discarded and measured again.
+- **`fib(27)` is 3 to 6 percent slower.** The interpreter loop did not change apart from one more
+  kind of value. The cause was not looked for, because the interpreter is replaced in this version.
+
+### Memory with the separate process
+
+| Measurement | 0.0.1 | Separate process |
+| --- | ---: | ---: |
+| Resident memory of the server before 2,000 further preparations | 134.1 to 141.4 MiB | 82.2 to 82.3 MiB |
+| Resident memory of the server after 2,000 further preparations | 136.1 to 148.7 MiB | 82.2 to 82.3 MiB |
+| Growth of the server per preparation | -1.71 to 3.75 KiB | 0.00 KiB |
+| Release binary | 329,696 bytes | 402,664 bytes |
+
+The server no longer grows with preparations, because the compiler's memory now belongs to the
+analysis process. The memory of the analysis process itself is **not measured yet**: one reading
+during a run showed 198 MiB resident for one analysis process. Whether it grows over many
+preparations is open.
+
 ## 0.0.1
 
 Measured on 2026-11-28.

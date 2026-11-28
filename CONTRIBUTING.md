@@ -28,7 +28,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-20 tests, about 5 seconds. 19 of them start the real server as a separate process on a free port and
+29 tests, about 5 seconds. 28 of them start the real server as a separate process on a free port and
 talk to it over real HTTP. One checks the documentation and the installer.
 
 How the results are checked: the example and the programs in `tests/programs/` are compiled natively
@@ -48,7 +48,7 @@ $ cargo test
 
 | Path | Content |
 | --- | --- |
-| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, cache, folders and files, HTTP, command line |
+| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted |
 | `examples/calculator.rs` | the example from the README |
@@ -62,9 +62,8 @@ $ cargo test
 ## Rules of the code
 
 - **One file per concern.** The program is one file, the tests are one file. Structure comes from
-  types (`Machine`, `Lowering`, `Frontend`, `Workshop`, `Site`, `MediaType`, `Request`, `Response`,
-  `Server`, `Cli`), not from
-  files. No utility modules, no helper folders.
+  types (`Machine`, `Lowering`, `Frontend`, `Workers`, `Workshop`, `Site`, `MediaType`, `Request`,
+  `Response`, `Server`, `Cli`), not from files. No utility modules, no helper folders.
 - **Everything belongs to a type.** No free functions except `main` and the test functions the test
   framework requires.
 - **No comments in the code.** Names and structure carry the meaning.
@@ -72,6 +71,11 @@ $ cargo test
 - **No `unsafe`.** If that ever changes, Miri tests come first.
 - **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
   generated native program or Miri for it.
+- **The compiler never runs inside the server process.** The analysis runs in a process of its own
+  (`rusterpret --worker`), which the server starts, keeps and replaces when it fails. What crosses
+  the boundary is declared with `wire!` next to the type.
+- **The representation of a value follows from its type alone.** Two representations of one type
+  need a test for every place that reads the value.
 - **Valid Rust outside the supported part is reported, never guessed.** Every path of the translation
   that produces nothing must have reported a finding with a position first.
 - **Compiler interfaces are read, not remembered.** Rusterpret uses `rustc_private`. Before writing
@@ -114,11 +118,11 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `aarch64-apple-darwin`, nothing else is checked |
+| Platforms | `aarch64-apple-darwin` (0.0.1) and `x86_64-unknown-linux-gnu` (since 0.0.2), nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 23 tests and the ignored benchmark |
+| Tests | `tests/acceptance.rs`, 29 tests and the ignored benchmark |
 | `unsafe` | none |
-| Own synchronisation | none, only `Mutex` and `Arc` from the standard library |
+| Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, no atomics, no lock-free code |
 | Persistence | none |
 
 ### Critical areas
@@ -126,6 +130,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Area | Why it is critical | Checked by | Maximum age |
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
+| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic) | 7 days |
 | Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases) and `random-deep` (random requests with new seeds) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
@@ -193,8 +198,8 @@ does not mean the code is correct.
 | --- | --- | --- |
 | Miri | not applicable | no `unsafe`. The program needs `librustc_driver`, sockets and child processes, which Miri does not run |
 | cargo-fuzz | missing | not installed. `random-deep` with new seeds stands in. This is open |
-| Loom | not applicable | no own synchronisation |
-| Other platforms | not checked | only one Mac is available |
+| Loom | not set up | the coordination uses only `Mutex` and `Condvar`. It is tested with real requests and an analysis stopped at the gate, not with a model |
+| Other platforms | not checked | one Mac and one Linux machine are available. Windows is open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Deep runs use the working tree, not a separate worktree. The tests change no project files, and
@@ -209,6 +214,16 @@ cargo reported the program as `Fresh` although the source had changed. Since the
 - Every test checks, before it starts the server, that the program is not older than `src/main.rs`.
 - When in doubt: `cargo clean`.
 
+### Stopping an analysis in a test
+
+Tests that need an analysis to be in progress do not wait for a fixed time. When the environment
+variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after type checking, sends
+`analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process inside
+the compiler callback, `panic` panics there. `Gate` in `tests/acceptance.rs` is the other end. The
+server log is the second signal: a request that joins a running preparation logs
+`<file> waits for the preparation of version <n>`, and the tests read that line instead of sleeping.
+Without the variable the gate does nothing.
+
 ### Found errors stay as tests
 
 Every error that was found stays as a test. If `random-deep` fails, the seed is in the log and in the
@@ -218,6 +233,10 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 
 - The name is Rusterpret, the crate and the command are `rusterpret`.
 - The toolchain is pinned to `nightly-2026-11-14` with `rustc-dev` and `llvm-tools`.
+- The compiler runs in analysis processes, at most four, never in the server. A failure of the
+  compiler process is answered with 503 and is not kept, so the next request tries again.
+- Failures have four kinds, named in `X-Rusterpret-Error`: `diagnostic` (500), `unsupported` (501),
+  `runtime` (500) and `compiler` (503).
 - The address is the bare `/`. The value lives in the file (`pub fn run() -> i32`). A parameter
   `run(x: i32)` takes its value from `?x=`. `/run` is a second name for `/`.
 - A folder is a website. Every `.rs` file is a page addressed without `.rs`, `index` answers for a
@@ -267,7 +286,9 @@ A published version can never be replaced. Steps 1 to 6 exist because of that.
 ## Open work
 
 - Run the benchmark several times on a quiet machine and record it in `BENCHMARKS.md`.
-- Test on Linux. Decide what to do about Windows.
+- Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
+- An analysis that never ends is not stopped. Decide on a time limit for the analysis.
+- Measure the memory of the analysis process over many preparations.
 - Install `cargo-fuzz` and fuzz the HTTP parser.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.

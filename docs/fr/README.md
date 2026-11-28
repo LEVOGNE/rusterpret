@@ -241,15 +241,15 @@ Un second fichier source par page (`mod other;`, `include!`) est refusé.
 ## Fonctionnement
 
 1. Rusterpret lit le fichier de la page demandée et conserve un instantané de son contenu.
-2. Le front-end du compilateur Rust s'exécute dans le processus Rusterpret : analyse syntaxique,
-   vérification des types, vérification des emprunts. Rusterpret lie le compilateur comme une
-   bibliothèque (`rustc_driver`). Aucun code objet n'est généré.
-3. Rusterpret demande au compilateur le MIR typé de chaque fonction.
+2. Le front-end du compilateur Rust s'exécute dans un processus d'analyse séparé que Rusterpret lance
+   et conserve : analyse syntaxique, vérification des types, vérification des emprunts. Rusterpret lie
+   le compilateur comme une bibliothèque (`rustc_driver`). Aucun code objet n'est généré.
+3. Le processus d'analyse demande au compilateur le MIR typé de chaque fonction.
 4. Le MIR est traduit en une petite représentation propre à Rusterpret : affectations, arithmétique
    vérifiée, comparaisons, tuples, références, sauts, branchements, appels, opérations sur le texte et
-   retours.
-5. L'interpréteur de Rusterpret exécute cette représentation : un cadre de pile par appel, des blocs de
-   base, des variables locales.
+   retours. Le processus d'analyse la renvoie au serveur.
+5. L'interpréteur de Rusterpret exécute cette représentation dans le serveur : un cadre de pile par
+   appel, des blocs de base, des variables locales.
 6. Le résultat est envoyé comme réponse HTTP : un nombre en texte brut, du texte en HTML.
 
 Pour le code utilisateur, le serveur n'exécute jamais `cargo run`, ne lance jamais de programme natif
@@ -263,12 +263,17 @@ préparé en dernier pour ce fichier. Seul un contenu nouveau est préparé à n
 préparées sont réutilisées pour toutes les requêtes suivantes. Un fichier cassé ou non pris en charge
 est mémorisé de la même façon, il n'est donc pas analysé de nouveau à chaque requête.
 
-Quatre en-têtes de réponse rendent cela visible :
+Chaque page est préparée séparément. Pendant qu'une page est analysée, les pages déjà préparées
+continuent de répondre, et les requêtes portant sur le même nouveau contenu attendent une seule
+préparation partagée.
+
+Cinq en-têtes de réponse rendent cela visible :
 
 | En-tête | Signification |
 | --- | --- |
 | `X-Rusterpret-Version` | compteur des contenus de fichier préparés depuis le démarrage du serveur |
-| `X-Rusterpret-Prepared` | `fresh` si cette requête a préparé le contenu, `reused` sinon |
+| `X-Rusterpret-Prepared` | `fresh` si cette requête a préparé le contenu, `shared` si elle a attendu la préparation d'une autre requête, `reused` sinon |
+| `X-Rusterpret-Error` | le type d'échec : `diagnostic`, `unsupported`, `runtime` ou `compiler`. Absent en cas de succès |
 | `X-Rusterpret-Steps` | pas d'interprétation exécutés par cette requête |
 | `X-Rusterpret-Hidden` | le fichier `.html` qu'un fichier `.rs` du même nom masque |
 
@@ -289,11 +294,14 @@ Quatre en-têtes de réponse rendent cela visible :
 | Erreur d'exécution (dépassement de capacité `i32`, limite atteinte) | 500 | fonction et cause |
 | Fichier illisible | 500 | la raison |
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
+| Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
 
 Une connexion qui n'envoie jamais rien est fermée sans réponse. Les navigateurs ouvrent de telles
 connexions par anticipation.
 
-Après une correction, la même adresse fonctionne de nouveau sans redémarrage.
+Après une correction, la même adresse fonctionne de nouveau sans redémarrage. Un échec du processus
+d'analyse ne met jamais fin au serveur : les pages préparées continuent de répondre, et le contenu en
+échec est analysé de nouveau par la requête suivante.
 
 ### Erreurs d'exécution et limites
 

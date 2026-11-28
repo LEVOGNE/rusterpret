@@ -239,15 +239,15 @@ página (`mod other;`, `include!`) se rechaza.
 ## Cómo funciona
 
 1. Rusterpret lee el archivo de la página pedida y guarda una instantánea de su contenido.
-2. El front end del compilador de Rust se ejecuta dentro del proceso de Rusterpret: análisis
-   sintáctico, comprobación de tipos, comprobación de préstamos. Rusterpret enlaza el compilador como
-   biblioteca (`rustc_driver`). No se genera código objeto.
-3. Rusterpret le pide al compilador el MIR tipado de cada función.
+2. El front end del compilador de Rust se ejecuta en un proceso de análisis aparte que Rusterpret
+   inicia y mantiene: análisis sintáctico, comprobación de tipos, comprobación de préstamos. Rusterpret
+   enlaza el compilador como biblioteca (`rustc_driver`). No se genera código objeto.
+3. El proceso de análisis le pide al compilador el MIR tipado de cada función.
 4. El MIR se traduce a una representación pequeña que pertenece a Rusterpret: asignaciones, aritmética
    comprobada, comparaciones, tuplas, referencias, saltos, bifurcaciones, llamadas, operaciones de
-   texto y retornos.
-5. El intérprete propio de Rusterpret ejecuta esa representación: un marco de llamada por cada
-   llamada, bloques básicos, variables locales.
+   texto y retornos. El proceso de análisis la envía de vuelta al servidor.
+5. El intérprete propio de Rusterpret ejecuta esa representación dentro del servidor: un marco de
+   llamada por cada llamada, bloques básicos, variables locales.
 6. El resultado se envía como respuesta HTTP: un número como texto plano, el texto como HTML.
 
 Para el código del usuario, el servidor nunca ejecuta `cargo run`, nunca inicia un programa nativo
@@ -261,12 +261,16 @@ preparó para ese archivo. Solo se vuelve a preparar el contenido nuevo. Las ins
 reutilizan en todas las peticiones siguientes. Un archivo roto o no admitido se recuerda del mismo
 modo, así que no se analiza de nuevo en cada petición.
 
-Cuatro cabeceras de respuesta lo hacen visible:
+Cada página se prepara por separado. Mientras se analiza una página, las páginas ya preparadas siguen
+respondiendo, y las peticiones del mismo contenido nuevo esperan una única preparación compartida.
+
+Cinco cabeceras de respuesta lo hacen visible:
 
 | Cabecera | Significado |
 | --- | --- |
 | `X-Rusterpret-Version` | contador de contenidos de archivo preparados desde que se inició el servidor |
-| `X-Rusterpret-Prepared` | `fresh` si esta petición preparó el contenido, `reused` en caso contrario |
+| `X-Rusterpret-Prepared` | `fresh` si esta petición preparó el contenido, `shared` si esperó la preparación de otra petición, `reused` en caso contrario |
+| `X-Rusterpret-Error` | el tipo de fallo: `diagnostic`, `unsupported`, `runtime` o `compiler`. Ausente si no hubo fallo |
 | `X-Rusterpret-Steps` | pasos del intérprete ejecutados en esta petición |
 | `X-Rusterpret-Hidden` | el archivo `.html` que oculta un archivo `.rs` del mismo nombre |
 
@@ -287,11 +291,14 @@ Cuatro cabeceras de respuesta lo hacen visible:
 | Error en tiempo de ejecución (desbordamiento de `i32`, límite alcanzado) | 500 | función y causa |
 | Archivo no legible | 500 | el motivo |
 | Rust válido fuera de la parte admitida | 501 | posición y construcción |
+| El proceso de análisis falló (pánico del compilador, aborto, proceso matado) | 503 | qué ocurrió. La siguiente petición inicia un nuevo proceso de análisis |
 
 Una conexión que nunca envía nada se cierra sin respuesta. Los navegadores abren conexiones así por
 adelantado.
 
-Tras una corrección, la misma dirección vuelve a funcionar sin reiniciar.
+Tras una corrección, la misma dirección vuelve a funcionar sin reiniciar. Un fallo del proceso de
+análisis nunca termina el servidor: las páginas preparadas siguen respondiendo, y el contenido que
+falló lo vuelve a analizar la siguiente petición.
 
 ### Errores en tiempo de ejecución y límites
 

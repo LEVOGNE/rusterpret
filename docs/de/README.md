@@ -240,14 +240,15 @@ Standardbibliothek außer den Textfunktionen oben. Eine zweite Quelldatei pro Se
 ## So funktioniert es
 
 1. Rusterpret liest die Datei der angefragten Seite und behält einen Snapshot ihres Inhalts.
-2. Das Frontend des Rust-Compilers läuft im Rusterpret-Prozess: Parsen, Typprüfung, Borrow-Prüfung.
-   Rusterpret linkt den Compiler als Bibliothek (`rustc_driver`). Objektcode wird nicht erzeugt.
-3. Rusterpret fragt den Compiler nach der typisierten MIR jeder Funktion.
+2. Das Frontend des Rust-Compilers läuft in einem eigenen Analyseprozess, den Rusterpret startet und
+   behält: Parsen, Typprüfung, Borrow-Prüfung. Rusterpret linkt den Compiler als Bibliothek
+   (`rustc_driver`). Objektcode wird nicht erzeugt.
+3. Der Analyseprozess fragt den Compiler nach der typisierten MIR jeder Funktion.
 4. Die MIR wird in eine kleine, Rusterpret-eigene Darstellung übersetzt: Zuweisungen, geprüfte
    Arithmetik, Vergleiche, Tupel, Referenzen, Sprünge, Verzweigungen, Aufrufe, Textoperationen und
-   Rücksprünge.
-5. Der eigene Interpreter von Rusterpret führt diese Darstellung aus: ein Stackframe pro Aufruf,
-   Basisblöcke, lokale Variablen.
+   Rücksprünge. Der Analyseprozess schickt sie an den Server zurück.
+5. Der eigene Interpreter von Rusterpret führt diese Darstellung im Server aus: ein Stackframe pro
+   Aufruf, Basisblöcke, lokale Variablen.
 6. Das Ergebnis wird als HTTP-Antwort gesendet: eine Zahl als reiner Text, Text als HTML.
 
 Für Nutzercode führt der Server nie `cargo run` aus, startet nie ein erzeugtes natives Programm und
@@ -261,12 +262,16 @@ es zuletzt für diese Datei vorbereitet hat. Nur neuer Inhalt wird erneut vorber
 Instruktionen werden für jede folgende Anfrage wiederverwendet. Eine fehlerhafte oder nicht unterstützte
 Datei merkt sich Rusterpret auf dieselbe Weise, damit sie nicht bei jeder Anfrage neu analysiert wird.
 
-Vier Antwort-Header machen das sichtbar:
+Jede Seite wird für sich vorbereitet. Während eine Seite analysiert wird, antworten die vorbereiteten
+Seiten weiter, und Anfragen nach demselben neuen Inhalt warten auf eine gemeinsame Vorbereitung.
+
+Fünf Antwort-Header machen das sichtbar:
 
 | Header | Bedeutung |
 | --- | --- |
 | `X-Rusterpret-Version` | Zähler der vorbereiteten Dateiinhalte seit dem Start des Servers |
-| `X-Rusterpret-Prepared` | `fresh`, wenn diese Anfrage den Inhalt vorbereitet hat, sonst `reused` |
+| `X-Rusterpret-Prepared` | `fresh`, wenn diese Anfrage den Inhalt vorbereitet hat, `shared`, wenn sie auf die Vorbereitung einer anderen Anfrage gewartet hat, sonst `reused` |
+| `X-Rusterpret-Error` | die Art des Fehlschlags: `diagnostic`, `unsupported`, `runtime` oder `compiler`. Fehlt bei Erfolg |
 | `X-Rusterpret-Steps` | ausgeführte Interpreterschritte dieser Anfrage |
 | `X-Rusterpret-Hidden` | die `.html`-Datei, die eine gleichnamige `.rs`-Datei verdeckt |
 
@@ -287,11 +292,14 @@ Vier Antwort-Header machen das sichtbar:
 | Laufzeitfehler (`i32`-Überlauf, Limit erreicht) | 500 | Funktion und Ursache |
 | Datei nicht lesbar | 500 | der Grund |
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
+| Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
 
 Eine Verbindung, die nie etwas sendet, wird ohne Antwort geschlossen. Browser öffnen solche Verbindungen
 vorab.
 
-Nach einer Korrektur funktioniert dieselbe Adresse wieder, ohne Neustart.
+Nach einer Korrektur funktioniert dieselbe Adresse wieder, ohne Neustart. Ein Ausfall des
+Analyseprozesses beendet nie den Server: Vorbereitete Seiten antworten weiter, und der fehlgeschlagene
+Inhalt wird von der nächsten Anfrage erneut analysiert.
 
 ### Laufzeitfehler und Limits
 

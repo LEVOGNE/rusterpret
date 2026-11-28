@@ -10,6 +10,130 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.0.2 (in development)
+
+Not published yet. This section grows while the version is built. Everything in it is in the working
+tree and covered by tests.
+
+Since this version Rusterpret is also developed and tested on Linux (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04). 0.0.1 had only been run on one Mac.
+
+### A pair of a number and a flag has one representation
+
+A review of 0.0.1 named a concrete suspicion: the interpreter might confuse an ordinary tuple of type
+`(i32, bool)` with the internal result of a checked calculation. The suspicion was right. This program
+is valid Rust and returns `21` for `x = 21` when it is compiled natively:
+
+```rust
+fn wert(paar: (i32, bool)) -> i32 {
+    paar.0
+}
+
+pub fn run(x: i32) -> i32 {
+    wert((x, true))
+}
+```
+
+Rusterpret 0.0.1 answered `/?x=21` with HTTP 500:
+
+```console
+$ curl 'http://127.0.0.1:8787/?x=21'
+rusterpret: runtime error in `wert`: internal interpreter error: result read from a non-checked local
+```
+
+**Cause.** In MIR a checked `+`, `-` or `*` has the type `(i32, bool)`: the result and the overflow
+flag. The interpreter kept such a value in a compact form of its own and every other tuple as a group
+on its heap. The translation decided from the type alone how a field is read, so `paar.0` on a
+`(i32, bool)` always expected the compact form, while `(x, true)` had built a group. One type had two
+representations and the reader knew only one of them.
+
+**Fix.** The type decides the representation and nothing else does. Every `(i32, bool)` is the compact
+pair, whether a calculation or an ordinary tuple expression produced it. The names in the code follow:
+the value is a `Pair`, its fields are read as `Number` and `Flag`.
+
+**Test.** The program above is `tests/programs/pair.rs`, unchanged, compiled natively and interpreted.
+Three more programs cover the second field with `true`, `false` and a computed flag across a function
+boundary, a real checked `x + 1` next to an ordinary pair (it overflows at `i32::MAX` natively and in
+Rusterpret), and pairs as a local variable, as a copy, as a return value, behind a reference and nested
+in another tuple. The test failed before the fix and passes after it. No test of 0.0.1 contained a
+tuple of type `(i32, bool)`.
+
+### Pages no longer wait for each other
+
+In 0.0.1 one lock protected the whole cache, and it was held while the compiler analysed a file. While
+`a.rs` was being analysed, a request for the already prepared `b.rs` had to wait.
+
+- **Each page has its own slot.** The lock of the whole cache is held only to find the slot. The lock
+  of a slot is held only to read the file and compare it. No lock is held during the analysis.
+- **Requests for the same new content share one preparation.** A request that finds its content
+  already being prepared waits for that preparation and gets its result. Such an answer carries
+  `X-Rusterpret-Prepared: shared`, and the log names the version the request waits for.
+- **An older result never replaces a newer one.** Every preparation gets its number at the moment the
+  file is read, under the lock of its page. A finished preparation is kept only if its number is
+  higher than the number of the one that is kept. An older preparation that finishes late still
+  answers the requests that wait for it, and changes nothing else.
+
+**How it is tested.** A fixed waiting time would prove nothing, so the tests stop the analysis at an
+exact point. When the environment variable `RUSTERPRET_GATE` holds an address, every analysis connects
+to it after type checking, says which page it analyses and waits for the answer. The test is the other
+end: it knows that `a.rs` is inside the compiler, sends real requests to `b.rs`, a static file, a
+missing page and a third page that needs its own analysis, and only then lets `a.rs` continue. The
+order test holds an older preparation, lets a newer one finish and releases the older one last. With
+the comparison of the numbers removed that test fails, which was tried once. The gate exists for the
+tests and does nothing when the variable is not set.
+
+### The compiler runs in a process of its own
+
+0.0.1 ran the compiler inside the server process and caught its panics with `catch_unwind`. That
+catches only panics that unwind the stack. An abort, a stack overflow, a failed allocation or a signal
+would have ended the whole server.
+
+The analysis now runs in a separate, long-lived process: the same program, started by the server with
+`--worker`. The server sends the name and the content of a file and receives either the translated
+program or a report. One analysis process is started together with the server, more are started when
+several pages are analysed at the same time, at most four. The interpreter stays in the server
+process, so a request for a prepared page never touches the analysis process.
+
+What is proven by tests, each with real requests:
+
+| What happens during the analysis | Answer to the waiting request | Afterwards |
+| --- | --- | --- |
+| The compiler reports an error in the file | 500 with the diagnostic, `X-Rusterpret-Error: diagnostic` | the answer is kept until the file changes |
+| The file is valid Rust outside the supported part | 501 with position and construct, `X-Rusterpret-Error: unsupported` | the answer is kept until the file changes |
+| The compiler panics and unwinds | 503, `X-Rusterpret-Error: compiler` | that process is retired, the next request starts a new one and is served |
+| The analysis process aborts inside the compiler (`abort`, signal 6) | 503 with the exit status, `X-Rusterpret-Error: compiler` | the next request starts a new process and is served |
+| The analysis process is killed from outside (signal 9) | 503 with the exit status, `X-Rusterpret-Error: compiler` | the next request starts a new process and is served |
+| The analysis process dies while it is idle | at most one request gets the 503 | the next request is served |
+| The program fails while it runs (overflow, a limit) | 500 with function and cause, `X-Rusterpret-Error: runtime` | nothing to repair, the prepared program is kept |
+
+Prepared pages keep answering through all of this. A failure of the compiler process is not kept: the
+same content is analysed again by the next request, because the failure may have had nothing to do
+with the file.
+
+**Not guaranteed.** An analysis that never ends is not stopped. The request that started it waits, and
+so do requests for the same content. Other pages are served. A fault inside the interpreter itself
+would end the thread of that one request without an answer. The limits for steps, call depth and
+memory exist so that a program cannot cause that.
+
+**The cost, measured.** On the Linux test machine the first request after an edit of the 7-line
+program took 6.1 to 6.3 ms (median of 300, three runs) with the compiler inside the server, and 4.6 to
+4.9 ms with the separate process. Sending the file and receiving the program costs less than what is
+saved by analysing on a thread that stays, instead of on a new thread for every connection. The very
+first request after the server started became slower, 13.0 to 13.3 ms instead of 8.4 to 8.6 ms,
+because the analysis process is still loading the compiler library at that moment. All numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+### Mistakes and what they taught in 0.0.2
+
+- **One type, two representations.** The pair error above came from an optimisation: a compact value
+  for the result of checked arithmetic, next to the general tuple. Rule: the representation of a value
+  follows from its type alone. Where two representations of one type seem useful, every place that
+  reads the value must be shown to accept both, by a test.
+- **A test waited for an analysis that never started.** The first version of the test
+  for a failing compiler process restored the same file content between its rounds. The server
+  rightly reused the kept result, no analysis started, and the test waited for one. Rule: a test that
+  needs a fresh preparation must change the content, because the cache works by content.
+
 ## 0.0.1 (2026-11-28)
 
 The first complete path: a real `.rs` file goes through the Rust compiler front end, becomes MIR, is

@@ -32,6 +32,72 @@ Karşılaştırılabilir çalıştırmalar için kurallar:
 - bir çalıştırma içinde en küçük değeri, medyanı, 95. yüzdelik dilimi ve en büyük değeri bildir, asla
   tek başına ortalamayı değil
 
+## 0.0.2 (geliştirme aşamasında)
+
+2026-11-28 tarihinde ikinci bir makinede, kule tipi bir Linux bilgisayarda ölçüldü. Aşağıdaki 0.0.1
+sayıları bir Mac'ten gelir ve bunlarla karşılaştırılamaz. Bu yüzden yayımlanan 0.0.1 önce bu makinede
+yeniden ölçüldü ve aşağıdaki her karşılaştırma, aynı makinede aynı öğleden sonra yapılan iki derleme
+arasındadır.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-43, `x86_64-unknown-linux-gnu` |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili |
+| Sınırlar | istek başına 10,000,000 adım ve 1,000 iç içe çağrı |
+| Yük | sakin: yük ortalaması 0.1 ila 0.8, başka hiçbir şey çalışmıyordu |
+
+### Ayrı analiz süreci
+
+Derleyici ön ucu, sunucu sürecinden uzun ömürlü bir analiz sürecine taşındı (bkz.
+[`CHANGELOG.md`](CHANGELOG.md)). Soru, bunun bir düzenlemeden sonraki ilk isteğe neye mal olduğuydu.
+Her derleme benchmark'ı üç kez çalıştırdı. Tablo, üç çalıştırmanın en düşük ve en yüksek değerini
+milisaniye cinsinden verir.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.0.1 medyan | 0.0.1 p95 | Ayrı süreç, medyan | Ayrı süreç, p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 4.971 ila 5.002 | 5.211 ila 5.636 | 4.988 ila 5.027 | 5.109 ila 5.606 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 8.402 ila 8.591 | 8.840 ila 9.356 | 12.997 ila 13.316 | 13.234 ila 16.824 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.129 ila 0.147 | 0.161 ila 0.163 | 0.127 ila 0.146 | 0.163 ila 0.166 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.100 ila 6.312 | 7.223 ila 7.629 | 4.640 ila 4.899 | 5.718 ila 6.705 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 6.999 ila 7.594 | 8.561 ila 9.293 | 5.901 ila 6.078 | 6.360 ila 6.711 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 8.706 ila 9.056 | 10.909 ila 13.462 | 8.762 ila 9.018 | 9.440 ila 9.540 |
+| `fib(27)` isteği, yorumlanmış | 30 | 75.558 ila 76.202 | 77.351 ila 77.890 | 78.466 ila 80.338 | 82.014 ila 85.262 |
+| Adım sınırının durdurduğu istek | 10 | 95.609 ila 101.246 | 103.001 ila 106.004 | 100.841 ila 102.378 | 107.007 ila 111.141 |
+
+Programlar 0.0.1'dekilerle aynı: `tests/programs/doubled.rs` (7 satır), `scope.rs` (59 satır) ve
+`fib.rs`.
+
+Sayılar ne söylüyor:
+
+- **Düzenlemeden sonraki ilk istek yavaşlamadı.** Derlenen iki programda medyanı 0.9 ila 1.7 ms düştü.
+  Dosyayı diğer sürece göndermek ve çevrilmiş programı almak, kazanılandan daha azına mal olur: analiz
+  artık kalıcı bir thread üzerinde çalışıyor, 0.0.1 ise onu her bağlantının yeni thread'inde
+  çalıştırıyordu. Bu açıklama sayılara uyuyor ve ayrı olarak ölçülmedi.
+- **Başlangıçtan sonraki en ilk istek 4.4 ila 4.9 ms yavaşladı.** Analiz süreci sunucuyla birlikte
+  başlatılır ve bir istek ilk milisaniyeler içinde geldiğinde hâlâ derleyici kütüphanesini yüklüyordur.
+- **En yavaş tekil istekler birbirine yakın.** Düzenlemeden sonraki 300 isteğin en yavaşı, ayrı
+  süreçle 7 ila 34 ms, 0.0.1'de 11 ila 28 ms sürdü. Daha önceki üç çalıştırmalık bir seri 147 ms'ye
+  varan tekil istekler gösterdi, ancak o sırada makinede bir indirme ve bir arşiv açma işlemi
+  çalışıyordu. Bu yüzden o seri atıldı ve yeniden ölçüldü.
+- **`fib(27)` yüzde 3 ila 6 daha yavaş.** Yorumlayıcı döngüsü, bir değer türünün daha eklenmesi
+  dışında değişmedi. Neden aranmadı, çünkü yorumlayıcı bu sürümde yenisiyle değiştiriliyor.
+
+### Ayrı süreçle bellek
+
+| Ölçüm | 0.0.1 | Ayrı süreç |
+| --- | ---: | ---: |
+| 2,000 ek hazırlamadan önce sunucunun yerleşik belleği | 134.1 ila 141.4 MiB | 82.2 ila 82.3 MiB |
+| 2,000 ek hazırlamadan sonra sunucunun yerleşik belleği | 136.1 ila 148.7 MiB | 82.2 ila 82.3 MiB |
+| Hazırlama başına sunucudaki artış | -1.71 ila 3.75 KiB | 0.00 KiB |
+| Release çalıştırılabilir dosyası | 329,696 bayt | 402,664 bayt |
+
+Sunucu artık hazırlamalarla büyümüyor, çünkü derleyicinin belleği artık analiz sürecine ait. Analiz
+sürecinin kendi belleği **henüz ölçülmedi**: bir çalıştırma sırasındaki tek bir okuma, bir analiz
+süreci için 198 MiB yerleşik bellek gösterdi. Çok sayıda hazırlama boyunca büyüyüp büyümediği açık bir
+soru.
+
 ## 0.0.1
 
 2026-11-28 tarihinde ölçüldü.

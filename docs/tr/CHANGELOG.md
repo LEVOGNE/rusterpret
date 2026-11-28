@@ -10,6 +10,135 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.0.2 (geliştirme aşamasında)
+
+Henüz yayımlanmadı. Bu bölüm, sürüm inşa edildikçe büyür. İçindeki her şey çalışma kopyasında bulunur
+ve testlerle kapsanır.
+
+Bu sürümden itibaren Rusterpret Linux üzerinde de geliştiriliyor ve test ediliyor
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 yalnızca tek bir Mac'te çalıştırılmıştı.
+
+### Bir sayı ile bir bayraktan oluşan çiftin tek bir gösterimi var
+
+0.0.1'in bir gözden geçirmesi somut bir şüpheyi dile getirdi: yorumlayıcı, `(i32, bool)` tipindeki
+sıradan bir tuple'ı denetimli bir hesaplamanın dahili sonucuyla karıştırıyor olabilirdi. Şüphe
+doğruydu. Bu program geçerli Rust'tır ve native derlendiğinde `x = 21` için `21` döndürür:
+
+```rust
+fn wert(paar: (i32, bool)) -> i32 {
+    paar.0
+}
+
+pub fn run(x: i32) -> i32 {
+    wert((x, true))
+}
+```
+
+Rusterpret 0.0.1, `/?x=21` isteğini HTTP 500 ile yanıtlıyordu:
+
+```console
+$ curl 'http://127.0.0.1:8787/?x=21'
+rusterpret: runtime error in `wert`: internal interpreter error: result read from a non-checked local
+```
+
+**Neden.** MIR'de denetimli bir `+`, `-` veya `*` işleminin tipi `(i32, bool)` olur: sonuç ve taşma
+bayrağı. Yorumlayıcı böyle bir değeri kendine ait kompakt bir biçimde, diğer her tuple'ı ise heap'inde
+bir grup olarak tutuyordu. Çeviri, bir alanın nasıl okunacağına yalnızca tipe bakarak karar veriyordu.
+Bu yüzden bir `(i32, bool)` üzerindeki `paar.0` her zaman kompakt biçimi bekliyordu, oysa `(x, true)`
+bir grup oluşturmuştu. Tek bir tipin iki gösterimi vardı ve okuyan taraf bunlardan yalnızca birini
+biliyordu.
+
+**Düzeltme.** Gösterime tip karar verir, başka hiçbir şey değil. Her `(i32, bool)`, onu ister bir
+hesaplama ister sıradan bir tuple ifadesi üretmiş olsun, kompakt çifttir. Koddaki adlar da buna uyar:
+değer bir `Pair` olur, alanları `Number` ve `Flag` olarak okunur.
+
+**Test.** Yukarıdaki program, değiştirilmeden `tests/programs/pair.rs` dosyasıdır; hem native derlenir
+hem yorumlanır. Üç program daha şunları kapsar: bir fonksiyon sınırının ötesinde `true`, `false` ve
+hesaplanmış bir bayrakla ikinci alan; sıradan bir çiftin yanında gerçek bir denetimli `x + 1` (hem
+native'de hem Rusterpret'ta `i32::MAX` değerinde taşar); yerel değişken, kopya ve dönüş değeri olarak,
+bir referansın arkasında ve başka bir tuple'ın içine yerleştirilmiş çiftler. Test düzeltmeden önce
+başarısız oluyordu, düzeltmeden sonra geçiyor. 0.0.1'in hiçbir testi `(i32, bool)` tipinde bir tuple
+içermiyordu.
+
+### Sayfalar artık birbirini beklemiyor
+
+0.0.1'de tek bir kilit önbelleğin tamamını koruyordu ve derleyici bir dosyayı analiz ederken
+tutuluyordu. `a.rs` analiz edilirken, çoktan hazırlanmış `b.rs` için gelen bir istek beklemek
+zorundaydı.
+
+- **Her sayfanın kendi yuvası var.** Önbelleğin tamamının kilidi yalnızca yuvayı bulmak için tutulur.
+  Bir yuvanın kilidi yalnızca dosyayı okumak ve karşılaştırmak için tutulur. Analiz sırasında hiçbir
+  kilit tutulmaz.
+- **Aynı yeni içerik için gelen istekler tek bir hazırlamayı paylaşır.** İçeriğinin zaten
+  hazırlanmakta olduğunu gören bir istek o hazırlamayı bekler ve onun sonucunu alır. Böyle bir yanıt
+  `X-Rusterpret-Prepared: shared` taşır ve log, isteğin beklediği sürümü belirtir.
+- **Daha eski bir sonuç asla daha yenisinin yerini almaz.** Her hazırlama numarasını, dosyanın
+  okunduğu anda, sayfasının kilidi altında alır. Biten bir hazırlama, yalnızca numarası saklanan
+  hazırlamanın numarasından büyükse saklanır. Geç biten daha eski bir hazırlama, kendisini bekleyen
+  istekleri yine yanıtlar ve başka hiçbir şeyi değiştirmez.
+
+**Nasıl test ediliyor.** Sabit bir bekleme süresi hiçbir şeyi kanıtlamazdı, bu yüzden testler analizi
+kesin bir noktada durdurur. `RUSTERPRET_GATE` ortam değişkeni bir adres içerdiğinde her analiz, tip
+denetiminden sonra o adrese bağlanır, hangi sayfayı analiz ettiğini söyler ve yanıtı bekler. Test
+diğer uçtur: `a.rs` dosyasının derleyicinin içinde olduğunu bilir; `b.rs` sayfasına, statik bir
+dosyaya, var olmayan bir sayfaya ve kendi analizine ihtiyaç duyan üçüncü bir sayfaya gerçek istekler
+gönderir ve ancak ondan sonra `a.rs` analizinin devam etmesine izin verir. Sıralama testi daha eski
+bir hazırlamayı bekletir, daha yenisinin bitmesine izin verir ve eskisini en son serbest bırakır.
+Numaraların karşılaştırılması kaldırıldığında bu test başarısız olur, bu bir kez denendi. Kapı testler
+için vardır ve değişken ayarlanmamışsa hiçbir şey yapmaz.
+
+### Derleyici kendi sürecinde çalışıyor
+
+0.0.1, derleyiciyi sunucu sürecinin içinde çalıştırıyor ve panic'lerini `catch_unwind` ile
+yakalıyordu. Bu yalnızca yığını geri saran panic'leri yakalar. Bir abort, bir yığın taşması, başarısız
+bir bellek ayırma ya da bir sinyal sunucunun tamamını sonlandırırdı.
+
+Analiz artık ayrı, uzun ömürlü bir süreçte çalışıyor: sunucunun `--worker` ile başlattığı aynı
+program. Sunucu bir dosyanın adını ve içeriğini gönderir, karşılığında ya çevrilmiş programı ya da bir
+rapor alır. Bir analiz süreci sunucuyla birlikte başlatılır; birkaç sayfa aynı anda analiz edildiğinde
+başkaları da başlatılır, en fazla dört. Yorumlayıcı sunucu sürecinde kalır, bu yüzden hazırlanmış bir
+sayfaya gelen istek analiz sürecine hiç dokunmaz.
+
+Testlerle kanıtlananlar, her biri gerçek isteklerle:
+
+| Analiz sırasında ne olur | Bekleyen isteğe verilen yanıt | Sonrası |
+| --- | --- | --- |
+| Derleyici dosyada bir hata bildirir | tanılama mesajıyla 500, `X-Rusterpret-Error: diagnostic` | yanıt, dosya değişene kadar saklanır |
+| Dosya, desteklenen bölümün dışında kalan geçerli Rust'tır | konum ve yapıyla 501, `X-Rusterpret-Error: unsupported` | yanıt, dosya değişene kadar saklanır |
+| Derleyici panic verir ve yığını geri sarar | 503, `X-Rusterpret-Error: compiler` | o süreç kullanımdan kaldırılır, sonraki istek yeni bir süreç başlatır ve yanıtlanır |
+| Analiz süreci derleyicinin içinde abort ile sonlanır (`abort`, sinyal 6) | çıkış durumuyla 503, `X-Rusterpret-Error: compiler` | sonraki istek yeni bir süreç başlatır ve yanıtlanır |
+| Analiz süreci dışarıdan öldürülür (sinyal 9) | çıkış durumuyla 503, `X-Rusterpret-Error: compiler` | sonraki istek yeni bir süreç başlatır ve yanıtlanır |
+| Analiz süreci boştayken ölür | en fazla bir istek 503 alır | sonraki istek yanıtlanır |
+| Program çalışırken başarısız olur (taşma, bir sınır) | fonksiyon ve nedenle 500, `X-Rusterpret-Error: runtime` | onarılacak bir şey yok, hazırlanmış program saklanır |
+
+Hazırlanmış sayfalar bütün bunlar boyunca yanıt vermeye devam eder. Derleyici sürecinin başarısızlığı
+saklanmaz: aynı içerik sonraki istekle yeniden analiz edilir, çünkü başarısızlığın dosyayla hiçbir
+ilgisi olmayabilir.
+
+**Garanti edilmeyenler.** Hiç bitmeyen bir analiz durdurulmaz. Onu başlatan istek bekler, aynı içerik
+için gelen istekler de bekler. Diğer sayfalar yanıtlanır. Yorumlayıcının kendi içindeki bir hata, o
+tek isteğin thread'ini yanıt vermeden sonlandırırdı. Adım, çağrı derinliği ve bellek sınırları, bir
+programın buna yol açamaması için vardır.
+
+**Maliyet, ölçülmüş hâliyle.** Linux test makinesinde, 7 satırlık programın düzenlenmesinden sonraki
+ilk istek, derleyici sunucunun içindeyken 6.1 ila 6.3 ms (300 örneğin medyanı, üç çalıştırma), ayrı
+süreçle 4.6 ila 4.9 ms sürdü. Dosyayı göndermek ve programı almak, her bağlantı için yeni bir thread
+yerine kalıcı bir thread üzerinde analiz yapmanın kazandırdığından daha azına mal olur. Sunucu
+başladıktan sonraki en ilk istek yavaşladı: 8.4 ila 8.6 ms yerine 13.0 ila 13.3 ms, çünkü analiz süreci
+o anda hâlâ derleyici kütüphanesini yüklüyor. Tüm sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında.
+
+### 0.0.2'deki hatalar ve öğrettikleri
+
+- **Tek tip, iki gösterim.** Yukarıdaki çift hatası bir optimizasyondan doğdu: genel tuple'ın yanında,
+  denetimli aritmetiğin sonucu için kompakt bir değer. Kural: bir değerin gösterimi yalnızca tipinden
+  çıkar. Tek bir tipin iki gösteriminin yararlı göründüğü yerde, değeri okuyan her yerin ikisini de
+  kabul ettiği bir testle gösterilmek zorundadır.
+- **Bir test, hiç başlamayan bir analizi bekledi.** Başarısız olan bir derleyici
+  süreci için yazılan testin ilk sürümü, turları arasında aynı dosya içeriğini geri yüklüyordu. Sunucu
+  haklı olarak saklanan sonucu yeniden kullandı, hiçbir analiz başlamadı ve test bir analiz bekledi.
+  Kural: taze bir hazırlamaya ihtiyaç duyan bir test içeriği değiştirmek zorundadır, çünkü önbellek
+  içeriğe göre çalışır.
+
 ## 0.0.1 (2026-11-28)
 
 İlk eksiksiz yol: gerçek bir `.rs` dosyası Rust derleyicisinin ön ucundan geçer, MIR'e dönüşür,

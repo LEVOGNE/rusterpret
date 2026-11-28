@@ -29,6 +29,74 @@ Reglas para que las ejecuciones sean comparables:
 - dentro de una ejecución, informa del mínimo, la mediana, el percentil 95 y el máximo, nunca solo de
   un promedio
 
+## 0.0.2 (en desarrollo)
+
+Medido el 2026-11-28 en una segunda máquina, una torre con Linux. Las cifras de la 0.0.1, más abajo,
+proceden de un Mac y no se pueden comparar con estas. Por eso la 0.0.1 publicada se midió primero de
+nuevo en esta máquina, y cada comparación de abajo es entre dos compilaciones en la misma máquina y en
+la misma tarde.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-43, `x86_64-unknown-linux-gnu` |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo |
+| Límites | 10,000,000 de pasos y 1,000 llamadas anidadas por petición |
+| Carga | en reposo: carga media de 0.1 a 0.8, no se ejecutaba nada más |
+
+### El proceso de análisis aparte
+
+El front end del compilador pasó del proceso del servidor a un proceso de análisis de larga vida
+(consulta [`CHANGELOG.md`](CHANGELOG.md)). La pregunta era qué cuesta eso para la primera petición tras
+una edición. Cada compilación ejecutó el benchmark tres veces. La tabla da el valor más bajo y el más
+alto de las tres ejecuciones, en milisegundos.
+
+| Medición | Muestras por ejecución | Mediana 0.0.1 | p95 0.0.1 | Proceso aparte, mediana | Proceso aparte, p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desde el arranque del proceso hasta que el puerto está abierto | 20 | 4.971 a 5.002 | 5.211 a 5.636 | 4.988 a 5.027 | 5.109 a 5.606 |
+| Primera petición de un proceso recién iniciado (incluye la primera preparación) | 20 | 8.402 a 8.591 | 8.840 a 9.356 | 12.997 a 13.316 | 13.234 a 16.824 |
+| Petición sobre una versión reutilizada, programa de 7 líneas, `x=7` | 5000 | 0.129 a 0.147 | 0.161 a 0.163 | 0.127 a 0.146 | 0.163 a 0.166 |
+| Petición tras una edición, programa de 7 líneas | 300 | 6.100 a 6.312 | 7.223 a 7.629 | 4.640 a 4.899 | 5.718 a 6.705 |
+| Petición tras una edición, programa de 59 líneas | 300 | 6.999 a 7.594 | 8.561 a 9.293 | 5.901 a 6.078 | 6.360 a 6.711 |
+| Petición tras una edición, error de tipos (la respuesta es el diagnóstico) | 300 | 8.706 a 9.056 | 10.909 a 13.462 | 8.762 a 9.018 | 9.440 a 9.540 |
+| Petición `fib(27)`, interpretada | 30 | 75.558 a 76.202 | 77.351 a 77.890 | 78.466 a 80.338 | 82.014 a 85.262 |
+| Petición detenida por el límite de pasos | 10 | 95.609 a 101.246 | 103.001 a 106.004 | 100.841 a 102.378 | 107.007 a 111.141 |
+
+Los programas son los mismos que para la 0.0.1: `tests/programs/doubled.rs` (7 líneas), `scope.rs`
+(59 líneas) y `fib.rs`.
+
+Qué dicen las cifras:
+
+- **La primera petición tras una edición no se volvió más lenta.** Su mediana bajó entre 0.9 y 1.7 ms
+  en los dos programas que compilan. Enviar el archivo al otro proceso y recibir el programa traducido
+  cuesta menos de lo que se ahorra: el análisis se ejecuta ahora en un hilo que permanece, mientras que
+  la 0.0.1 lo ejecutaba en el hilo nuevo de cada conexión. Esa explicación encaja con las cifras y no
+  se midió por separado.
+- **La primerísima petición tras el arranque se volvió entre 4.4 y 4.9 ms más lenta.** El proceso de
+  análisis se inicia junto con el servidor, y todavía está cargando la biblioteca del compilador cuando
+  llega una petición en los primeros milisegundos.
+- **Las peticiones individuales más lentas son parecidas.** La más lenta de 300 peticiones tras una
+  edición tardó de 7 a 34 ms con el proceso aparte y de 11 a 28 ms en la 0.0.1. Una serie anterior de
+  tres ejecuciones mostró peticiones individuales de hasta 147 ms, pero en ese momento se ejecutaban en
+  la máquina una descarga y una descompresión, así que esa serie se descartó y se midió de nuevo.
+- **`fib(27)` es entre un 3 y un 6 por ciento más lento.** El bucle del intérprete no cambió, salvo por
+  un tipo de valor más. No se buscó la causa, porque el intérprete se sustituye en esta versión.
+
+### Memoria con el proceso aparte
+
+| Medición | 0.0.1 | Proceso aparte |
+| --- | ---: | ---: |
+| Memoria residente del servidor antes de otras 2,000 preparaciones | 134.1 a 141.4 MiB | 82.2 a 82.3 MiB |
+| Memoria residente del servidor después de otras 2,000 preparaciones | 136.1 a 148.7 MiB | 82.2 a 82.3 MiB |
+| Crecimiento del servidor por preparación | -1.71 a 3.75 KiB | 0.00 KiB |
+| Binario release | 329,696 bytes | 402,664 bytes |
+
+El servidor ya no crece con las preparaciones, porque la memoria del compilador pertenece ahora al
+proceso de análisis. La memoria del propio proceso de análisis **todavía no se ha medido**: una única
+lectura durante una ejecución mostró 198 MiB residentes para un proceso de análisis. Queda abierto si
+crece a lo largo de muchas preparaciones.
+
 ## 0.0.1
 
 Medido el 2026-11-28.

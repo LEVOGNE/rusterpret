@@ -1,10 +1,12 @@
 use std::fs;
 use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::panic;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -31,6 +33,21 @@ mod extras;
 #[allow(clippy::all)]
 #[path = "programs/page.rs"]
 mod page;
+
+#[path = "programs/pair.rs"]
+mod pair;
+
+#[allow(clippy::all)]
+#[path = "programs/pair_flag.rs"]
+mod pair_flag;
+
+#[allow(clippy::all)]
+#[path = "programs/pair_overflow.rs"]
+mod pair_overflow;
+
+#[allow(clippy::all)]
+#[path = "programs/pair_shapes.rs"]
+mod pair_shapes;
 
 struct Reply {
     status: u16,
@@ -118,11 +135,68 @@ impl Random {
     }
 }
 
+struct Held {
+    page: String,
+    stream: TcpStream,
+}
+
+impl Held {
+    fn answer(mut self, word: &str) {
+        writeln!(self.stream, "{word}").expect("answer of the gate");
+    }
+
+    fn release(self) {
+        self.answer("go");
+    }
+}
+
+struct Gate {
+    address: String,
+    held: Mutex<Receiver<Held>>,
+}
+
+impl Gate {
+    const PATIENCE: Duration = Duration::from_secs(60);
+
+    fn open() -> Gate {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
+        let address = listener.local_addr().expect("gate address").to_string();
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut line = String::new();
+                let mut reader = BufReader::new(stream.try_clone().expect("gate stream"));
+                reader.read_line(&mut line).expect("announcement");
+                let page = line.trim().trim_start_matches("analysis ").to_owned();
+                if sender.send(Held { page, stream }).is_err() {
+                    break;
+                }
+            }
+        });
+        Gate {
+            address,
+            held: Mutex::new(receiver),
+        }
+    }
+
+    fn next(&self, page: &str) -> Held {
+        let held = self
+            .held
+            .lock()
+            .expect("gate")
+            .recv_timeout(Self::PATIENCE)
+            .expect("an analysis must reach the gate");
+        assert_eq!(held.page, page);
+        held
+    }
+}
+
 struct Live {
     child: Child,
     address: String,
     directory: PathBuf,
     file: PathBuf,
+    log: Mutex<Receiver<String>>,
 }
 
 impl Live {
@@ -135,6 +209,10 @@ impl Live {
     const FIB: &'static str = include_str!("programs/fib.rs");
     const EXTRAS: &'static str = include_str!("programs/extras.rs");
     const PAGE: &'static str = include_str!("programs/page.rs");
+    const PAIR: &'static str = include_str!("programs/pair.rs");
+    const PAIR_FLAG: &'static str = include_str!("programs/pair_flag.rs");
+    const PAIR_OVERFLOW: &'static str = include_str!("programs/pair_overflow.rs");
+    const PAIR_SHAPES: &'static str = include_str!("programs/pair_shapes.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
 
     fn start(name: &str, source: &str) -> Live {
@@ -154,6 +232,20 @@ impl Live {
         }
         let mut command = Command::new(Self::BINARY);
         command.current_dir(&site).args(["--port", "0"]);
+        Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn gated(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
+        let directory = Self::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Self::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Command::new(Self::BINARY);
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .env("RUSTERPRET_GATE", &gate.address);
         Self::launch(command, directory, site.join("index.rs"))
     }
 
@@ -196,13 +288,48 @@ impl Live {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
         }
-        thread::spawn(move || std::io::copy(&mut output, &mut std::io::sink()));
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            for line in output.lines().map_while(Result::ok) {
+                let _ = sender.send(line);
+            }
+        });
         Live {
             child,
             address,
             directory,
             file,
+            log: Mutex::new(receiver),
         }
+    }
+
+    fn logged(&self, expected: &str) -> String {
+        let log = self.log.lock().expect("log");
+        loop {
+            let line = log
+                .recv_timeout(Gate::PATIENCE)
+                .unwrap_or_else(|_| panic!("the server never logged `{expected}`"));
+            if line.contains(expected) {
+                return line;
+            }
+        }
+    }
+
+    fn through(&self, gate: &Gate, target: &str, page: &str) -> Reply {
+        thread::scope(|scope| {
+            let reply = scope.spawn(|| self.get(target));
+            gate.next(page).release();
+            reply.join().expect("request")
+        })
+    }
+
+    fn state(reply: &Reply) -> (u16, &str, &str, &str) {
+        (
+            reply.status,
+            reply.body.as_str(),
+            reply.header("x-rusterpret-version"),
+            reply.header("x-rusterpret-prepared"),
+        )
     }
 
     fn write(&self, source: &str) {
@@ -306,6 +433,7 @@ impl Live {
         self.write(source);
         let reply = self.run(7);
         assert_eq!(reply.status, 501, "{source}\n{}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error"), "unsupported");
         assert!(
             reply.body.contains(expected),
             "{source}\nexpected `{expected}` in:\n{}",
@@ -428,6 +556,7 @@ fn type_error_returns_the_diagnostic_and_recovers() {
         broken.body
     );
     assert!(broken.body.contains("live.rs:2:23"), "{}", broken.body);
+    assert_eq!(broken.header("x-rusterpret-error"), "diagnostic");
     assert_eq!(broken.header("x-rusterpret-prepared"), "fresh");
     let again = live.run(7);
     assert_eq!(
@@ -440,6 +569,7 @@ fn type_error_returns_the_diagnostic_and_recovers() {
     let fixed = live.run(7);
     assert_eq!((fixed.status, fixed.body.as_str()), (200, "14"));
     assert_eq!(fixed.header("x-rusterpret-version"), "3");
+    assert_eq!(fixed.header("x-rusterpret-error"), "");
 }
 
 #[test]
@@ -590,6 +720,47 @@ fn constructs_beyond_the_promised_scope_answer_like_native_rust() {
     for x in 0..=20 {
         live.agrees(fib::run, x);
     }
+}
+
+#[test]
+fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
+    let live = Live::start("pair", Live::PAIR);
+    assert_eq!(Live::native(pair::run, 21), Some(21));
+    let reply = live.run(21);
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "21"),
+        "{}",
+        reply.body
+    );
+    live.agrees_on_samples(pair::run);
+
+    live.write(Live::PAIR_FLAG);
+    for (x, expected) in [(-3, 1), (0, 1), (4, 101)] {
+        assert_eq!(Live::native(pair_flag::run, x), Some(expected), "x={x}");
+        let reply = live.run(x);
+        assert_eq!(
+            (reply.status, reply.body),
+            (200, expected.to_string()),
+            "x={x}"
+        );
+    }
+    live.agrees_on_samples(pair_flag::run);
+
+    live.write(Live::PAIR_OVERFLOW);
+    assert_eq!(Live::native(pair_overflow::run, i32::MAX), None);
+    let overflow = live.run(i32::MAX);
+    assert_eq!(overflow.status, 500, "{}", overflow.body);
+    assert_eq!(
+        overflow.body,
+        "rusterpret: runtime error in `next`: i32 overflow: 2147483647 + 1 does not fit in i32"
+    );
+    assert_eq!(Live::native(pair_overflow::run, 41), Some(42));
+    assert_eq!(live.run(41).body, "42");
+    live.agrees_on_samples(pair_overflow::run);
+
+    live.write(Live::PAIR_SHAPES);
+    live.agrees_on_samples(pair_shapes::run);
 }
 
 #[test]
@@ -784,6 +955,7 @@ fn overflow_is_a_runtime_error() {
     let live = Live::start("overflow", Live::DOUBLED);
     let reply = live.run(2_000_000_000);
     assert_eq!(reply.status, 500);
+    assert_eq!(reply.header("x-rusterpret-error"), "runtime");
     assert_eq!(
         reply.body,
         "rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit in i32"
@@ -956,6 +1128,168 @@ fn parallel_requests_share_one_prepared_version() {
             });
         }
     });
+}
+
+#[test]
+fn prepared_page_answers_while_another_page_is_in_analysis() {
+    let gate = Gate::open();
+    let live = Live::gated(
+        "independent",
+        &[
+            ("a.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+            ("b.rs", "pub fn run() -> i32 {\n    2\n}\n"),
+            ("c.rs", "pub fn run() -> i32 {\n    3\n}\n"),
+            ("note.html", "<p>note</p>\n"),
+        ],
+        &gate,
+    );
+    let prepared = live.through(&gate, "/b", "b.rs");
+    assert_eq!(Live::state(&prepared), (200, "2", "1", "fresh"));
+    thread::scope(|scope| {
+        let analysed = scope.spawn(|| live.get("/a"));
+        let held = gate.next("a.rs");
+        for _ in 0..3 {
+            assert_eq!(Live::state(&live.get("/b")), (200, "2", "1", "reused"));
+        }
+        assert_eq!(live.get("/note").body, "<p>note</p>\n");
+        assert_eq!(live.get("/missing").status, 404);
+        let third = live.through(&gate, "/c", "c.rs");
+        assert_eq!(Live::state(&third), (200, "3", "1", "fresh"));
+        held.release();
+        let analysed = analysed.join().expect("request");
+        assert_eq!(Live::state(&analysed), (200, "1", "1", "fresh"));
+    });
+}
+
+#[test]
+fn requests_for_the_same_new_content_share_one_preparation() {
+    let gate = Gate::open();
+    let live = Live::gated(
+        "shared",
+        &[("a.rs", "pub fn run() -> i32 {\n    1\n}\n")],
+        &gate,
+    );
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/a"));
+        let held = gate.next("a.rs");
+        let others: Vec<_> = (0..3).map(|_| scope.spawn(|| live.get("/a"))).collect();
+        for _ in 0..3 {
+            live.logged("a.rs waits for the preparation of version 1");
+        }
+        held.release();
+        let first = first.join().expect("request");
+        assert_eq!(Live::state(&first), (200, "1", "1", "fresh"));
+        for other in others {
+            let other = other.join().expect("request");
+            assert_eq!(Live::state(&other), (200, "1", "1", "shared"));
+        }
+    });
+    assert_eq!(Live::state(&live.get("/a")), (200, "1", "1", "reused"));
+    fs::write(live.site("a.rs"), "pub fn run() -> i32 {\n    2\n}\n").expect("edit");
+    let edited = live.through(&gate, "/a", "a.rs");
+    assert_eq!(Live::state(&edited), (200, "2", "2", "fresh"));
+}
+
+#[test]
+fn older_preparation_never_replaces_a_newer_one() {
+    let gate = Gate::open();
+    let live = Live::gated(
+        "order",
+        &[("a.rs", "pub fn run() -> i32 {\n    1\n}\n")],
+        &gate,
+    );
+    let first = live.through(&gate, "/a", "a.rs");
+    assert_eq!(Live::state(&first), (200, "1", "1", "fresh"));
+    thread::scope(|scope| {
+        fs::write(live.site("a.rs"), "pub fn run() -> i32 {\n    2\n}\n").expect("edit");
+        let older = scope.spawn(|| live.get("/a"));
+        let held_older = gate.next("a.rs");
+        fs::write(live.site("a.rs"), "pub fn run() -> i32 {\n    3\n}\n").expect("edit");
+        let newer = scope.spawn(|| live.get("/a"));
+        let held_newer = gate.next("a.rs");
+        held_newer.release();
+        let newer = newer.join().expect("request");
+        assert_eq!(Live::state(&newer), (200, "3", "3", "fresh"));
+        assert_eq!(Live::state(&live.get("/a")), (200, "3", "3", "reused"));
+        held_older.release();
+        let older = older.join().expect("request");
+        assert_eq!(Live::state(&older), (200, "2", "2", "fresh"));
+    });
+    assert_eq!(Live::state(&live.get("/a")), (200, "3", "3", "reused"));
+}
+
+#[test]
+fn compiler_failures_are_answered_and_the_next_request_is_served() {
+    let gate = Gate::open();
+    let live = Live::gated(
+        "failure",
+        &[
+            ("a.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+            ("b.rs", "pub fn run() -> i32 {\n    2\n}\n"),
+        ],
+        &gate,
+    );
+    let prepared = live.through(&gate, "/b", "b.rs");
+    assert_eq!(Live::state(&prepared), (200, "2", "1", "fresh"));
+    let server = live.child.id().to_string();
+    let cases = [
+        ("abort", "the analysis process ended while analysing a.rs"),
+        ("kill", "the analysis process ended while analysing a.rs"),
+        ("panic", "the Rust compiler crashed while analysing a.rs"),
+    ];
+    for (round, (failure, expected)) in cases.into_iter().enumerate() {
+        let source = format!("pub fn run() -> i32 {{\n    {round}\n}}\n");
+        fs::write(live.site("a.rs"), source).expect("edit");
+        let failed = thread::scope(|scope| {
+            let reply = scope.spawn(|| live.get("/a"));
+            let held = gate.next("a.rs");
+            if failure == "kill" {
+                let killed = Command::new("pkill")
+                    .args(["-KILL", "-P", &server])
+                    .status()
+                    .expect("pkill must run");
+                assert!(killed.success(), "no analysis process was found");
+            } else {
+                held.answer(failure);
+            }
+            reply.join().expect("request")
+        });
+        assert_eq!(failed.status, 503, "{failure}: {}", failed.body);
+        assert_eq!(failed.header("x-rusterpret-error"), "compiler", "{failure}");
+        assert!(failed.body.contains(expected), "{failure}: {}", failed.body);
+        match failure {
+            "abort" => assert!(failed.body.contains("signal: 6"), "{}", failed.body),
+            "kill" => assert!(failed.body.contains("signal: 9"), "{}", failed.body),
+            _ => {}
+        }
+        assert_eq!(Live::state(&live.get("/b")), (200, "2", "1", "reused"));
+        let (body, version) = (round.to_string(), (round * 2 + 2).to_string());
+        let served = live.through(&gate, "/a", "a.rs");
+        assert_eq!(
+            Live::state(&served),
+            (200, body.as_str(), version.as_str(), "fresh")
+        );
+        assert_eq!(served.header("x-rusterpret-error"), "");
+    }
+}
+
+#[test]
+fn analysis_process_killed_while_idle_is_replaced() {
+    let live = Live::start("idle-kill", Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
+    let killed = Command::new("pkill")
+        .args(["-KILL", "-P", &live.child.id().to_string()])
+        .status()
+        .expect("pkill must run");
+    assert!(killed.success(), "no analysis process was found");
+    live.write(Live::TRIPLED);
+    let first = live.run(7);
+    if first.status != 200 {
+        assert_eq!(first.status, 503, "{}", first.body);
+        assert_eq!(first.header("x-rusterpret-error"), "compiler");
+    }
+    let second = live.run(7);
+    assert_eq!((second.status, second.body.as_str()), (200, "21"));
 }
 
 #[test]
