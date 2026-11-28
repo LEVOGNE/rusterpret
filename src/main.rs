@@ -357,6 +357,11 @@ enum Host {
     Random,
     Write,
     Clock,
+    Unwind,
+    Resume,
+    Caught,
+    Variable,
+    Kernel,
 }
 
 impl Host {
@@ -394,7 +399,12 @@ impl Host {
     const PAIRS: u8 = 100;
     const TRIPLES: u8 = 200;
     const POWER: u8 = 250;
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 9] = [
+    const THREAD: u64 = if cfg!(target_arch = "aarch64") {
+        178
+    } else {
+        186
+    };
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 15] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -403,6 +413,12 @@ impl Host {
         ("write", &[4, 8, 8], 8, Host::Write),
         ("clock_gettime", &[4, 8], 4, Host::Clock),
         ("abort", &[], 0, Host::Abort),
+        ("miri_start_unwind", &[8], 0, Host::Unwind),
+        ("_Unwind_RaiseException", &[8], 4, Host::Unwind),
+        ("getenv", &[8], 8, Host::Variable),
+        ("syscall", &[8], 8, Host::Kernel),
+        ("miri_backtrace_size", &[8], 8, Host::Nothing),
+        ("miri_get_backtrace", &[8, 8], 0, Host::Nothing),
         ("__cxa_thread_atexit_impl", &[8, 8, 8], 4, Host::Nothing),
     ];
 
@@ -456,6 +472,11 @@ wire!(enum Host {
     18 => Random,
     19 => Write,
     20 => Clock,
+    21 => Unwind,
+    22 => Resume,
+    23 => Caught,
+    24 => Variable,
+    25 => Kernel,
 });
 
 #[derive(Clone, Copy)]
@@ -654,9 +675,10 @@ struct Function {
     code: Vec<Op>,
     lists: Vec<Vec<u32>>,
     tables: Vec<Table>,
+    landings: Vec<(u32, u32)>,
 }
 
-wire!(struct Function { name, local, frame, parameters, result, code, lists, tables });
+wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings });
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
@@ -773,6 +795,7 @@ enum Fault {
     Abort,
     Unsupported(String),
     Internal(&'static str),
+    Unwind,
 }
 
 impl fmt::Display for Fault {
@@ -801,6 +824,7 @@ impl fmt::Display for Fault {
                 )
             }
             Fault::Internal(reason) => write!(out, "internal interpreter error: {reason}"),
+            Fault::Unwind => write!(out, "internal interpreter error: an unwinding left alone"),
         }
     }
 }
@@ -878,6 +902,8 @@ struct Machine<'p> {
     heap: Heap,
     deepest: usize,
     printed: Vec<u8>,
+    payload: u64,
+    panic: Option<(String, String)>,
 }
 
 #[derive(Default)]
@@ -944,9 +970,15 @@ impl<'p> Machine<'p> {
             },
             deepest: stack,
             printed: Vec::new(),
+            payload: 0,
+            panic: None,
         };
         let outcome = machine.answer(inputs);
-        let culprit = outcome.as_ref().err().map(|_| machine.culprit());
+        let blamed = machine.panic.take().map(|(function, _)| function);
+        let culprit = outcome
+            .as_ref()
+            .err()
+            .map(|_| blamed.unwrap_or_else(|| machine.culprit()));
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
             (Ok(answer), _) => Ok(Run {
@@ -1036,9 +1068,35 @@ impl<'p> Machine<'p> {
             self.bytes_mut(top + *offset as usize, bytes.len())?
                 .copy_from_slice(bytes);
         }
-        self.execute()?;
+        self.drive()?;
         let (offset, size) = target.result;
         Ok(self.bytes(top + offset as usize, size as usize)?.to_vec())
+    }
+
+    fn drive(&mut self) -> Result<(), Fault> {
+        loop {
+            match self.execute() {
+                Err(Fault::Unwind) => self.unwind()?,
+                done => return done,
+            }
+        }
+    }
+
+    fn unwind(&mut self) -> Result<(), Fault> {
+        loop {
+            self.frames.pop();
+            let Some(frame) = self.frames.last_mut() else {
+                let text = self.panic.as_ref().map(|(_, text)| text.clone());
+                return Err(Fault::Panic(text.unwrap_or_else(|| {
+                    String::from("a panic without a message left the page")
+                })));
+            };
+            let landings = &self.program.functions[frame.function as usize].landings;
+            if let Ok(found) = landings.binary_search_by_key(&frame.pc, |(back, _)| *back) {
+                frame.pc = landings[found].1;
+                return Ok(());
+            }
+        }
     }
 
     #[inline(always)]
@@ -1499,7 +1557,35 @@ impl<'p> Machine<'p> {
                 )?;
                 self.write(target, 8, address)
             }
-            Host::Panic => Err(Fault::Panic(self.text(word(self, 0)?, word(self, 1)?)?)),
+            Host::Panic => {
+                let text = self.text(word(self, 0)?, word(self, 1)?)?;
+                self.panic = Some((self.culprit(), text));
+                Ok(())
+            }
+            Host::Unwind => {
+                self.payload = word(self, 0)?;
+                Err(Fault::Unwind)
+            }
+            Host::Resume => Err(Fault::Unwind),
+            Host::Caught => {
+                self.panic = None;
+                self.write(target, 8, self.payload)
+            }
+            Host::Kernel => match word(self, 0)? {
+                Host::THREAD => self.write(target, 8, u64::from(std::process::id())),
+                number => Err(Fault::Unsupported(format!("the system call {number}"))),
+            },
+            Host::Variable => {
+                let start = Self::place(word(self, 0)?);
+                let wanted = b"RUST_BACKTRACE\0";
+                if self.bytes(start, wanted.len())? == wanted {
+                    self.write(target, 8, 0)
+                } else {
+                    Err(Fault::Unsupported(String::from(
+                        "a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE`",
+                    )))
+                }
+            }
             Host::Abort => Err(Fault::Abort),
             Host::Fill => {
                 let (address, byte, count) = (word(self, 0)?, word(self, 1)? as u8, word(self, 2)?);
@@ -2313,7 +2399,12 @@ impl<'tcx> Lowering<'tcx> {
         if !self.pure(instance) {
             return None;
         }
-        let key = self.tcx.symbol_name(instance).name.to_owned();
+        let declared = if self.tcx.is_foreign_item(instance.def_id()) {
+            " declared"
+        } else {
+            ""
+        };
+        let key = format!("{}{declared}", self.tcx.symbol_name(instance).name);
         if let Some(index) = self.stock.indices.get(&key) {
             return Some(*index);
         }
@@ -2329,6 +2420,7 @@ impl<'tcx> Lowering<'tcx> {
                     code: Vec::new(),
                     lists: Vec::new(),
                     tables: Vec::new(),
+                    landings: Vec::new(),
                 });
                 self.stock.indices.insert(key, index);
                 self.queue.push_back((instance, index));
@@ -2484,9 +2576,36 @@ impl<'tcx> Lowering<'tcx> {
         found.map(|definition| Instance::mono(tcx, definition))
     }
 
+    fn linked(&self, instance: Instance<'tcx>) -> Option<Instance<'tcx>> {
+        let tcx = self.tcx;
+        let definition = instance.def_id();
+        let name = tcx
+            .is_foreign_item(definition)
+            .then(|| tcx.item_name(definition))?;
+        if !name.as_str().starts_with("__rust_") || Host::system(name.as_str()).is_some() {
+            return None;
+        }
+        tcx.crates(())
+            .iter()
+            .flat_map(|krate| tcx.module_children(krate.as_def_id()))
+            .find_map(|child| match child.res {
+                rustc_hir::def::Res::Def(DefKind::Fn, found)
+                    if child.ident.name == name && !tcx.is_foreign_item(found) =>
+                {
+                    Some(Instance::mono(tcx, found))
+                }
+                _ => None,
+            })
+    }
+
     fn function(&mut self, instance: Instance<'tcx>) -> u32 {
         if let Some(index) = self.indices.get(&instance) {
             return *index;
+        }
+        if let Some(defined) = self.linked(instance) {
+            let index = self.function(defined);
+            self.indices.insert(instance, index);
+            return index;
         }
         let index = match self.kept(instance) {
             Some(index) => index,
@@ -2652,6 +2771,7 @@ impl<'tcx> Lowering<'tcx> {
             ],
             lists: vec![slots],
             tables: Vec::new(),
+            landings: Vec::new(),
         }
     }
 
@@ -2717,6 +2837,7 @@ impl<'tcx> Lowering<'tcx> {
             code: vec![Op::Trap { reason }],
             lists: Vec::new(),
             tables: Vec::new(),
+            landings: Vec::new(),
         }
     }
 
@@ -2767,6 +2888,7 @@ impl<'tcx> Lowering<'tcx> {
             code,
             lists,
             tables: Vec::new(),
+            landings: Vec::new(),
         }
     }
 
@@ -2794,6 +2916,11 @@ impl<'tcx> Lowering<'tcx> {
             DUMMY_SP,
         );
         let view = self.viewer()?;
+        let handler = tcx
+            .lang_items()
+            .panic_impl()
+            .filter(|handler| !tcx.is_foreign_item(*handler))?;
+        let handler = self.function(Instance::mono(tcx, handler));
         let (describe, view) = (self.function(describe), self.function(view));
         let (text, reference, shown) = (top, top + 32, top + 48);
         let code = vec![
@@ -2819,6 +2946,12 @@ impl<'tcx> Lowering<'tcx> {
                 arguments: 2,
                 dst: 0,
             },
+            Op::Call {
+                function: handler,
+                arguments: 0,
+                dst: 0,
+                next: 5,
+            },
             Op::Return,
         ];
         let lists = vec![vec![slot], vec![reference], vec![shown, shown + 8]];
@@ -2840,6 +2973,9 @@ struct Scope<'a, 'tcx> {
     labels: Vec<u32>,
     lists: Vec<Vec<u32>>,
     tables: Vec<Table>,
+    landing: Option<u32>,
+    landings: Vec<(u32, u32)>,
+    fatal: Option<u32>,
 }
 
 impl<'a, 'tcx> Scope<'a, 'tcx> {
@@ -2862,6 +2998,9 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             labels: vec![Self::UNBOUND; body.basic_blocks.len()],
             lists: Vec::new(),
             tables: Vec::new(),
+            landing: None,
+            landings: Vec::new(),
+            fatal: None,
         };
         let mut sizes = Vec::new();
         for declaration in body.local_decls.iter() {
@@ -2880,10 +3019,6 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         scope.floor = scope.top;
         for (block, data) in body.basic_blocks.iter_enumerated() {
             scope.bind(block.as_u32());
-            if data.is_cleanup {
-                scope.trap(String::from("unwinding after a panic"));
-                continue;
-            }
             for statement in &data.statements {
                 scope.top = scope.floor;
                 scope.statement(statement);
@@ -2922,6 +3057,10 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             .reason(String::from("the return of a call that never returns"));
         let end = self.code.len() as u32;
         self.code.push(Op::Trap { reason });
+        if let Some(fatal) = self.fatal {
+            self.bind(fatal);
+            self.signal(Host::Abort);
+        }
         let labels = &self.labels;
         let at = |label: u32| match labels.get(label as usize) {
             Some(pc) if *pc != Self::UNBOUND => *pc,
@@ -2946,6 +3085,12 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             }
             table.otherwise = at(table.otherwise);
         }
+        let mut landings: Vec<(u32, u32)> = self
+            .landings
+            .iter()
+            .map(|(back, cleanup)| (at(*back), at(*cleanup)))
+            .collect();
+        landings.sort();
         Function {
             name,
             local: self.local,
@@ -2955,6 +3100,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             code: self.code,
             lists: self.lists,
             tables: self.tables,
+            landings,
         }
     }
 
@@ -2993,7 +3139,61 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 
     fn emit(&mut self, op: Op) {
+        let (op, target) = match (op, self.landing) {
+            (
+                Op::Call {
+                    function,
+                    arguments,
+                    dst,
+                    next,
+                },
+                Some(_),
+            ) => {
+                let back = self.label();
+                let call = Op::Call {
+                    function,
+                    arguments,
+                    dst,
+                    next: back,
+                };
+                (call, Some((back, next)))
+            }
+            (
+                Op::CallPointer {
+                    pointer,
+                    arguments,
+                    dst,
+                    next,
+                },
+                Some(_),
+            ) => {
+                let back = self.label();
+                let call = Op::CallPointer {
+                    pointer,
+                    arguments,
+                    dst,
+                    next: back,
+                };
+                (call, Some((back, next)))
+            }
+            (op, _) => (op, None),
+        };
         self.code.push(op);
+        if let (Some((back, next)), Some(cleanup)) = (target, self.landing) {
+            self.bind(back);
+            self.landings.push((back, cleanup));
+            self.code.push(Op::Jump { target: next });
+        }
+    }
+
+    fn signal(&mut self, function: Host) {
+        let arguments = self.list(Vec::new());
+        self.code.push(Op::Host {
+            function,
+            size: 0,
+            arguments,
+            dst: 0,
+        });
     }
 
     fn label(&mut self) -> u32 {
@@ -3998,10 +4198,27 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 
     fn terminator(&mut self, terminator: &mir::Terminator<'tcx>) -> Option<()> {
+        self.landing = match terminator.unwind() {
+            Some(mir::UnwindAction::Cleanup(block)) => Some(block.as_u32()),
+            Some(mir::UnwindAction::Terminate(_)) => {
+                let fatal = self.fatal.unwrap_or_else(|| self.label());
+                self.fatal = Some(fatal);
+                Some(fatal)
+            }
+            _ => None,
+        };
+        let done = self.ending(terminator);
+        self.landing = None;
+        done
+    }
+
+    fn ending(&mut self, terminator: &mir::Terminator<'tcx>) -> Option<()> {
         let info = terminator.source_info;
         let span = info.span;
         let tcx = self.owner.tcx;
         match &terminator.kind {
+            mir::TerminatorKind::UnwindResume => self.signal(Host::Resume),
+            mir::TerminatorKind::UnwindTerminate(_) => self.signal(Host::Abort),
             mir::TerminatorKind::Goto { target, .. } => self.emit(Op::Jump {
                 target: target.as_u32(),
             }),
@@ -4630,16 +4847,40 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             "type_id_eq" => self.arithmetic(Binary::Eq, Kind::Unsigned, 16, dst, slot(0), slot(1)),
             "catch_unwind" => {
                 let arguments = self.list(vec![slot(1)]);
-                let (scratch, landed) = (self.temp(0, 1), self.label());
+                let (scratch, payload) = (self.temp(0, 1), self.temp(8, 8));
+                let (landed, caught, handled, done) =
+                    (self.label(), self.label(), self.label(), self.label());
+                let outer = self.landing.replace(caught);
                 self.emit(Op::CallPointer {
                     pointer: slot(0),
                     arguments,
                     dst: scratch,
                     next: landed,
                 });
+                self.landing = outer;
                 self.bind(landed);
                 let zero = self.owner.scalar(&0u32.to_le_bytes());
                 self.copy(dst, zero, 4);
+                self.code.push(Op::Jump { target: done });
+                self.bind(caught);
+                let nothing = self.list(Vec::new());
+                self.code.push(Op::Host {
+                    function: Host::Caught,
+                    size: 8,
+                    arguments: nothing,
+                    dst: payload,
+                });
+                let arguments = self.list(vec![slot(1), payload]);
+                self.emit(Op::CallPointer {
+                    pointer: slot(2),
+                    arguments,
+                    dst: scratch,
+                    next: handled,
+                });
+                self.bind(handled);
+                let one = self.owner.scalar(&1u32.to_le_bytes());
+                self.copy(dst, one, 4);
+                self.bind(done);
             }
             "const_eval_select" => {
                 let chosen = instance.args.types().nth(2);

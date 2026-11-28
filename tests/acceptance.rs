@@ -99,6 +99,10 @@ mod exotic;
 #[path = "programs/arithmetic.rs"]
 mod arithmetic;
 
+#[allow(clippy::all)]
+#[path = "programs/unwinding.rs"]
+mod unwinding;
+
 #[path = "../examples/vorgaenge/vorgaenge.rs"]
 mod vorgaenge;
 
@@ -280,6 +284,7 @@ impl Live {
     const DETAILS: &'static str = include_str!("programs/details.rs");
     const INTEGERS: &'static str = include_str!("programs/integers.rs");
     const EXOTIC: &'static str = include_str!("programs/exotic.rs");
+    const UNWINDING: &'static str = include_str!("programs/unwinding.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
@@ -1066,6 +1071,45 @@ fn library_functions_are_translated_once_per_analysis_process() {
     live.agrees_on_text(abstractions::run, 39);
     live.write(Live::SYSTEM);
     live.agrees_on_text(system::run, -7);
+}
+
+#[test]
+fn panics_are_caught_and_destructors_run_like_native_rust() {
+    let live = Live::start("unwinding", Live::UNWINDING);
+    live.agrees_on_text_samples(unwinding::run);
+    live.write(
+        "struct Loud(i32);\n\nimpl Drop for Loud {\n    fn drop(&mut self) {\n        println!(\"dropped {}\", self.0);\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    let _kept = Loud(x);\n    let values = [1, 2, 3];\n    values[x as usize]\n}\n",
+    );
+    assert_eq!(live.run(1).body, "2");
+    live.logged("dropped 1");
+    let reply = live.run(9);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "runtime"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .ends_with(":\nindex out of bounds: the len is 3 but the index is 9"),
+        "{}",
+        reply.body
+    );
+    live.logged("dropped 9");
+    live.write(
+        "struct Twice;\n\nimpl Drop for Twice {\n    fn drop(&mut self) {\n        panic!(\"second\");\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    let _kept = Twice;\n    if x > 0 {\n        panic!(\"first\");\n    }\n    x\n}\n",
+    );
+    let reply = live.run(1);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "runtime"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("the program aborted"), "{}", reply.body);
+    live.write(Live::DOUBLED);
+    assert_eq!(live.run(7).body, "14");
 }
 
 #[test]
