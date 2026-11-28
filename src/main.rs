@@ -4788,17 +4788,17 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
 
     fn warm(&self) {
-        if let Ok(worker) = self.take() {
+        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience) {
             self.give(worker);
         }
     }
 
-    fn take(&self) -> io::Result<Worker> {
+    fn take(&self, deadline: Instant) -> io::Result<Option<Worker>> {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             while let Some(mut worker) = pool.idle.pop() {
                 if worker.alive() {
-                    return Ok(worker);
+                    return Ok(Some(worker));
                 }
                 worker.end();
                 pool.alive -= 1;
@@ -4806,12 +4806,19 @@ impl Workers {
             if pool.alive < Self::LIMIT {
                 pool.alive += 1;
                 drop(pool);
-                return Worker::start(&self.library).inspect_err(|_| self.lose());
+                return Worker::start(&self.library)
+                    .map(Some)
+                    .inspect_err(|_| self.lose());
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(None);
             }
             pool = self
                 .freed
-                .wait(pool)
-                .unwrap_or_else(PoisonError::into_inner);
+                .wait_timeout(pool, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
         }
     }
 
@@ -4829,15 +4836,24 @@ impl Workers {
 
     fn analyse(&self, job: &Job) -> (Outcome, Vec<Seen>) {
         let failed = |report: String| (Outcome::Rejected(Trouble::Compiler, report), Vec::new());
-        let mut worker = match self.take() {
-            Ok(worker) => worker,
+        let deadline = Instant::now() + self.patience;
+        let mut worker = match self.take(deadline) {
+            Ok(Some(worker)) => worker,
+            Ok(None) => {
+                return failed(format!(
+                    "rusterpret: no analysis process became free within the limit of {} s, so {} was not analysed. The limit is set with {} <seconds>.",
+                    self.patience.as_secs(),
+                    job.path,
+                    Self::SETTING
+                ));
+            }
             Err(error) => {
                 return failed(format!(
                     "rusterpret: the analysis process cannot be started: {error}"
                 ));
             }
         };
-        match worker.analyse(job, self.patience) {
+        match worker.analyse(job, deadline.saturating_duration_since(Instant::now())) {
             Ok(verdict) if verdict.retire => {
                 worker.end();
                 self.lose();
@@ -5475,6 +5491,25 @@ impl Request {
     }
 }
 
+struct Tether;
+
+impl Tether {
+    const SETTING: &'static str = "RUSTERPRET_TETHER";
+
+    fn hold() {
+        if std::env::var_os(Self::SETTING).is_none() {
+            return;
+        }
+        let watch = || {
+            let _ = io::copy(&mut io::stdin().lock(), &mut io::sink());
+            std::process::exit(0);
+        };
+        if let Err(error) = thread::Builder::new().spawn(watch) {
+            eprintln!("rusterpret: the standard input cannot be watched: {error}");
+        }
+    }
+}
+
 struct Server {
     site: Site,
     workshop: Workshop,
@@ -5495,6 +5530,7 @@ impl Server {
             self.site.label()
         );
         println!("http://{}/", listener.local_addr()?);
+        Tether::hold();
         self.workshop.workers.warm();
         let server = Arc::new(self);
         for connection in listener.incoming() {

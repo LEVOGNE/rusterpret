@@ -357,6 +357,20 @@ impl Live {
     }
 
     fn launch(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        command.env("RUSTERPRET_TETHER", "1");
+        Self::attach(command, directory, file)
+    }
+
+    fn loose(name: &str, source: &str) -> Live {
+        let directory = Self::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, source).expect("source file");
+        let mut command = Command::new(Self::BINARY);
+        command.arg("serve").arg(&file).args(["--port", "0"]);
+        Self::attach(command, directory, file)
+    }
+
+    fn attach(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
         let changed = |path: &str| fs::metadata(path).and_then(|data| data.modified()).ok();
         assert!(
             changed(Self::BINARY) >= changed(Self::PROGRAM),
@@ -364,6 +378,7 @@ impl Live {
         );
         let mut child = command
             .env("RUSTERPRET_CACHE", Self::CACHE)
+            .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -403,6 +418,18 @@ impl Live {
                 .unwrap_or_else(|_| panic!("the server never logged `{expected}`"));
             if line.contains(expected) {
                 return line;
+            }
+        }
+    }
+
+    fn ended(&mut self) -> bool {
+        drop(self.child.stdin.take());
+        let log = self.log.lock().expect("log");
+        loop {
+            match log.recv_timeout(Gate::PATIENCE) {
+                Ok(_) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => return true,
+                Err(mpsc::RecvTimeoutError::Timeout) => return false,
             }
         }
     }
@@ -1765,7 +1792,7 @@ fn analysis_that_never_ends_is_stopped_at_the_limit() {
 }
 
 #[test]
-fn more_endless_analyses_than_processes_all_end() {
+fn waiting_for_an_analysis_process_counts_against_the_limit() {
     let gate = Gate::open();
     let pages: Vec<(String, String)> = (0..5)
         .map(|number| {
@@ -1779,7 +1806,7 @@ fn more_endless_analyses_than_processes_all_end() {
         .iter()
         .map(|(name, source)| (name.as_str(), source.as_str()))
         .collect();
-    let live = Live::limited("crowd", &files, &gate, 2);
+    let live = Live::limited("crowd", &files, &gate, 3);
     let started = Instant::now();
     thread::scope(|scope| {
         let replies: Vec<_> = (0..5)
@@ -1788,29 +1815,52 @@ fn more_endless_analyses_than_processes_all_end() {
                 scope.spawn(move || live.get(&format!("/p{number}")))
             })
             .collect();
-        let held: Vec<Held> = (0..5).map(|_| gate.any()).collect();
+        let held: Vec<Held> = (0..4).map(|_| gate.any()).collect();
+        let stuck = live.analysers();
+        assert_eq!(stuck.len(), 4, "{stuck:?}");
         for reply in replies {
             let reply = reply.join().expect("request");
             assert_eq!(reply.status, 503, "{}", reply.body);
             assert_eq!(reply.header("x-rusterpret-error"), "compiler");
-            assert!(
-                reply
-                    .body
-                    .contains("took longer than the limit of 2 s and was stopped"),
-                "{}",
-                reply.body
-            );
+            assert!(reply.body.contains("the limit of 3 s"), "{}", reply.body);
         }
         let waited = started.elapsed();
         assert!(
-            (Duration::from_secs(4)..Duration::from_secs(30)).contains(&waited),
+            (Duration::from_secs(3)..Duration::from_secs(6)).contains(&waited),
             "{waited:?}"
         );
-        assert!(live.analysers().is_empty());
+        let left = live.analysers();
+        assert!(
+            left.iter().all(|process| !stuck.contains(process)),
+            "{left:?}"
+        );
         drop(held);
     });
-    let served = live.through(&gate, "/p0", "p0.rs");
-    assert_eq!(Live::state(&served), (200, "0", "2", "fresh"));
+    fs::write(live.site("later.rs"), "pub fn run() -> i32 {\n    9\n}\n").expect("new page");
+    let served = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/later"));
+        loop {
+            let held = gate.any();
+            if held.page == "later.rs" {
+                held.release();
+                break;
+            }
+        }
+        reply.join().expect("request")
+    });
+    assert_eq!(Live::state(&served), (200, "9", "1", "fresh"));
+}
+
+#[test]
+fn server_ends_when_its_starter_is_gone() {
+    let mut tied = Live::start("tied", Live::DOUBLED);
+    assert_eq!(tied.run(7).body, "14");
+    assert!(tied.ended(), "the server kept running without its starter");
+    assert!(tied.child.wait().expect("server").success());
+    let mut loose = Live::loose("loose", Live::DOUBLED);
+    drop(loose.child.stdin.take());
+    assert_eq!(loose.run(7).body, "14");
+    assert_eq!(loose.run(8).body, "16");
 }
 
 #[test]
