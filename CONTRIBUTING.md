@@ -127,9 +127,11 @@ $ uv run --no-project testctl.py quick
 $ uv run --no-project testctl.py quick --force
 $ uv run --no-project testctl.py nightly
 $ uv run --no-project testctl.py full
+$ uv run --no-project testctl.py nightly --scheduled
 ```
 
 The script is plain Python without dependencies. `uv run` is how it is run on the development machine.
+`--scheduled` is what a timer or CI passes, see [Not run](#not-run).
 
 ### What is there
 
@@ -139,7 +141,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 38 tests and the ignored benchmark |
+| Tests | `tests/acceptance.rs`, 40 tests, the ignored benchmark and the ignored measurement `endurance` |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, no atomics, no lock-free code |
 | Persistence | none |
@@ -149,7 +151,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Area | Why it is critical | Checked by | Maximum age |
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
-| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic) | 7 days |
+| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more endless analyses than processes) | 7 days |
 | Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
@@ -177,13 +179,22 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | --- | --- | --- | --- |
 | `quick` | after every finished change | `format`, `lint`, `acceptance`. Unchanged, valid results are reused | 5 minutes |
 | `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
-| `nightly` | at night | only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed | 90 minutes |
-| `full` | weekly and before every release | everything, nothing reused | 60 minutes |
+| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed | 90 minutes |
+| `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
 
-The benchmark belongs to no profile. It runs separately and its results go to `BENCHMARKS.md`:
+`nightly` and `full` do not run in the working tree. `testctl.py` takes a snapshot of the working
+tree, tracked and untracked files, through an index of its own, so neither the files nor the real
+index are touched. It checks the snapshot out as a git worktree in `.teststatus/deep` and runs there.
+An edit made during a long run does not reach it. If the working tree is clean, the result belongs to
+the commit. If it is not, the report says so and the result belongs to no commit. `quick` runs in the
+working tree, where the change is.
+
+The benchmark and the measurement of memory belong to no profile. They run separately on a quiet
+machine and their results go to `BENCHMARKS.md`:
 
 ```console
 $ cargo test --release --test acceptance benchmark -- --ignored --nocapture
+$ cargo test --release --test acceptance endurance -- --ignored --nocapture
 ```
 
 ### Changes that need more than `quick`
@@ -192,23 +203,28 @@ $ cargo test --release --test acceptance benchmark -- --ignored --nocapture
 | --- | --- |
 | HTTP parser (`Request`) | `quick`, then `nightly` for `random-deep` |
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep` |
+| Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
-| New `unsafe` | would be new in the project: set up Miri tests first |
+| New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
 
 ### Recorded state
 
 `.teststatus/status.json`, written atomically, not in git. For each area: last attempt, last success,
 checked state (hash), commit (only if the working tree is clean), command, configuration, tool
-versions, duration, result, log file, next due date, and for `random-deep` the seeds and the
-cumulative rounds. Logs are in `.teststatus/logs/`. A lock file prevents two runs at once.
+versions, duration, result, log file, next due date, whether it ran on the isolated copy, and for
+`random-deep` the seeds and the cumulative rounds. Besides the areas: for Miri, Loom and fuzzing the
+moment of the last check, the version of the tool on this machine and since when the area is due, and
+for `nightly` and `full` the last run a schedule started. Logs are in `.teststatus/logs/`. A lock file
+prevents two runs at once.
 
 If the state is missing or damaged, all areas of the profile run.
 
 ### Report
 
-Every run lists separately: `executed`, `reused` (explicitly taken over), `skipped` (with the reason)
-and `incomplete` (failed, aborted, out of budget). An incomplete area stays due and the run ends with
-an error code.
+Every run lists separately: `executed`, `reused` (explicitly taken over), `skipped` (with the reason),
+`due` (a check that should exist and cannot run yet, with the date since when), `schedule` (the state
+of the schedule of `nightly` and `full`) and `incomplete` (failed, aborted, out of budget). An
+incomplete area stays due and the run ends with an error code.
 
 `random-deep` reports "nothing found in budget". That means nothing was found within the budget. It
 does not mean the code is correct.
@@ -217,14 +233,15 @@ does not mean the code is correct.
 
 | Tool | State | Reason |
 | --- | --- | --- |
-| Miri | not applicable | no `unsafe`. The program needs `librustc_driver`, sockets and child processes, which Miri does not run |
-| cargo-fuzz | missing | not installed. `random-deep` with new seeds stands in. This is open |
-| Loom | not set up | the coordination uses only `Mutex` and `Condvar`. It is tested with real requests and an analysis stopped at the gate, not with a model |
+| Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
+| cargo-fuzz | due since 2026-11-28 | not installed. The HTTP parser has no coverage-guided fuzzing. `random-deep` with new seeds stands in. Every run reports the area as `due` |
+| Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
 | Other platforms | not checked | one Linux machine is available. Since 2026-11-28 there is no Mac for this project. macOS and Windows are open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
-them. Deep runs use the working tree, not a separate worktree. The tests change no project files, and
-a result is assigned to a commit only if the working tree is clean.
+them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
+was started with `--scheduled` counts for it, and a schedule is active after the first such run, not
+when it is written down. The tests change no project files.
 
 ### Protection against a stale program
 

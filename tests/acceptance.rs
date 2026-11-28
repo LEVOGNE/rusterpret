@@ -2232,15 +2232,7 @@ impl Benchmark {
     const RUNAWAY: &'static str = "fn slow(n: i32) -> i32 {\n    if n < 2 { n } else { slow(n - 1) + slow(n - 2) }\n}\n\npub fn run(x: i32) -> i32 {\n    slow(x + 33)\n}\n";
 
     fn memory(live: &Live) -> u64 {
-        let process = live.child.id().to_string();
-        let output = Command::new("ps")
-            .args(["-o", "rss=", "-p", &process])
-            .output()
-            .expect("ps must run");
-        String::from_utf8_lossy(&output.stdout)
-            .trim()
-            .parse()
-            .expect("resident set size")
+        Tree::of(live).server
     }
 
     const INPUT: i32 = 39;
@@ -2464,4 +2456,199 @@ impl Benchmark {
 #[ignore = "benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`"]
 fn benchmark() {
     Benchmark::run();
+}
+
+struct Tree {
+    server: u64,
+    analysers: Vec<u64>,
+    proportional: Option<u64>,
+}
+
+impl Tree {
+    fn resident(process: &str) -> u64 {
+        let output = Command::new("ps")
+            .args(["-o", "rss=", "-p", process])
+            .output()
+            .expect("ps must run");
+        String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .parse()
+            .unwrap_or(0)
+    }
+
+    fn proportional(process: &str) -> Option<u64> {
+        fs::read_to_string(format!("/proc/{process}/smaps_rollup"))
+            .ok()?
+            .lines()
+            .find_map(|line| line.strip_prefix("Pss:"))?
+            .trim()
+            .trim_end_matches("kB")
+            .trim()
+            .parse()
+            .ok()
+    }
+
+    fn of(live: &Live) -> Tree {
+        let server = live.child.id().to_string();
+        let analysers = live.analysers();
+        Tree {
+            server: Self::resident(&server),
+            analysers: analysers
+                .iter()
+                .map(|process| Self::resident(process))
+                .collect(),
+            proportional: analysers
+                .iter()
+                .chain([&server])
+                .map(|process| Self::proportional(process))
+                .sum(),
+        }
+    }
+
+    fn print(&self, preparations: usize, clients: usize) {
+        let mebibytes = |kibibytes: u64| kibibytes as f64 / 1024.0;
+        let each: Vec<String> = self
+            .analysers
+            .iter()
+            .map(|size| format!("{:.1}", mebibytes(*size)))
+            .collect();
+        println!(
+            "| {preparations} | {clients} | {:.1} | {} | {} | {:.1} | {} |",
+            mebibytes(self.server),
+            self.analysers.len(),
+            each.join(", "),
+            mebibytes(self.server + self.analysers.iter().sum::<u64>()),
+            self.proportional
+                .map_or(String::from("-"), |size| format!("{:.1}", mebibytes(size)))
+        );
+    }
+}
+
+struct Busy(Vec<Child>);
+
+impl Busy {
+    fn start() -> Busy {
+        let processors = thread::available_parallelism().map_or(1, |count| count.get());
+        Busy(
+            (0..processors)
+                .map(|_| {
+                    Command::new("sh")
+                        .args(["-c", "while :; do :; done"])
+                        .spawn()
+                        .expect("sh must run")
+                })
+                .collect(),
+        )
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        for child in &mut self.0 {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+struct Endurance;
+
+impl Endurance {
+    const SOURCE: &'static str = Live::ABSTRACTIONS;
+    const CLIENTS: usize = 4;
+
+    fn site(name: &str) -> Live {
+        let pages: Vec<String> = (0..Self::CLIENTS)
+            .map(|page| format!("p{page}.rs"))
+            .collect();
+        let files: Vec<(&str, &str)> = pages
+            .iter()
+            .map(|page| (page.as_str(), Self::SOURCE))
+            .collect();
+        Live::folder(name, &files)
+    }
+
+    fn edit(live: &Live, page: usize, mark: usize) -> Duration {
+        fs::write(
+            live.site(&format!("p{page}.rs")),
+            format!("{}\n// {mark}\n", Self::SOURCE),
+        )
+        .expect("edit");
+        let started = Instant::now();
+        let reply = live.get(&format!("/p{page}?x=7"));
+        let taken = started.elapsed();
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-prepared")),
+            (200, "fresh"),
+            "{}",
+            reply.body
+        );
+        taken
+    }
+
+    fn edits(live: &Live, clients: usize, from: usize, rounds: usize) -> Samples {
+        Samples(thread::scope(|scope| {
+            let clients: Vec<_> = (0..clients)
+                .map(|page| {
+                    scope.spawn(move || {
+                        (0..rounds)
+                            .map(|round| Self::edit(live, page, from + round))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            clients
+                .into_iter()
+                .flat_map(|client| client.join().expect("client"))
+                .collect()
+        }))
+    }
+
+    fn trend(clients: usize, blocks: usize, rounds: usize) {
+        let live = Self::site("endurance-trend");
+        Tree::of(&live).print(0, clients);
+        Self::edits(&live, clients, 0, 1);
+        Tree::of(&live).print(clients, clients);
+        for block in 0..blocks {
+            Self::edits(&live, clients, 1 + block * rounds, rounds);
+            Tree::of(&live).print(clients * (1 + (block + 1) * rounds), clients);
+        }
+    }
+
+    fn run() {
+        let lines = Self::SOURCE.lines().count();
+        println!("| measurement | samples | min ms | median ms | p95 ms | max ms |");
+        println!("| --- | ---: | ---: | ---: | ---: | ---: |");
+        let cold = (0..20)
+            .map(|_| Self::edit(&Self::site("endurance-cold"), 0, 0))
+            .collect();
+        Samples(cold).print(&format!(
+            "first preparation of a fresh analysis process, {lines}-line program"
+        ));
+        let live = Self::site("endurance-times");
+        Self::edits(&live, Self::CLIENTS, 0, 1);
+        Self::edits(&live, 1, 1, 300).print("preparation, one client, quiet machine");
+        Self::edits(&live, Self::CLIENTS, 301, 300)
+            .print("preparation, four clients on four pages, quiet machine");
+        {
+            let _busy = Busy::start();
+            Self::edits(&live, 1, 601, 300).print("preparation, one client, every processor busy");
+            Self::edits(&live, Self::CLIENTS, 901, 300)
+                .print("preparation, four clients on four pages, every processor busy");
+        }
+        drop(live);
+        println!();
+        println!(
+            "| preparations | clients | server MiB | analysis processes | each MiB | sum MiB | proportional MiB |"
+        );
+        println!("| ---: | ---: | ---: | ---: | --- | ---: | ---: |");
+        Self::trend(1, 5, 1_000);
+        Self::trend(Self::CLIENTS, 5, 1_000);
+    }
+}
+
+#[test]
+#[ignore = "measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`"]
+fn endurance() {
+    Endurance::run();
 }
