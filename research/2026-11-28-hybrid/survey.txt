@@ -1,0 +1,51 @@
+LAYOUT probe::Card size=32 align=8 offsets=0,24
+instances visited: 384
+interpreted (MIR available): 291 functions, 9 of them in user code, 2328 blocks
+native calls (exported symbol): 30
+  NATIVE <alloc::raw_vec::RawVec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <std::string::String as std::clone::Clone>::clone  args=direct:8 ret=indirect:24
+  NATIVE <std::vec::Vec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::<A>::reserve::do_reserve_and_handle::<std::alloc::Global>  args=direct:8,direct:8,direct:8,pair:16 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::deallocate  args=direct:8,pair:16 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::try_allocate_in  args=direct:8,direct:1,ignore,pair:16 ret=indirect:24
+  NATIVE alloc::raw_vec::handle_error  args=pair:16 ret=ignore
+  NATIVE core::num::imp::int_log10::panic_for_nonpositive_argument  args=direct:8 ret=ignore
+  NATIVE core::panicking::panic  args=pair:16,direct:8 ret=ignore
+  NATIVE core::panicking::panic_nounwind  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic_nounwind_fmt  args=pair:16,direct:1,direct:8 ret=ignore
+  NATIVE core::slice::<impl [u8]>::starts_with  args=pair:16,pair:16 ret=direct:1
+  NATIVE core::slice::copy_from_slice_impl::len_mismatch_fail  args=direct:8,direct:8,direct:8 ret=ignore
+  NATIVE core::slice::index::slice_index_fail  args=direct:8,direct:8,direct:8,direct:8 ret=ignore
+  NATIVE core::slice::sort::shared::smallsort::panic_on_ord_violation  args=- ret=ignore
+  NATIVE core::slice::sort::stable::drift::sqrt_approx  args=direct:8 ret=direct:8
+  NATIVE hashbrown::raw::Fallibility::alloc_err  args=direct:1,pair:16 ret=pair:16
+  NATIVE hashbrown::raw::Fallibility::capacity_overflow  args=direct:1 ret=pair:16
+  NATIVE probe::render  args=direct:8 ret=indirect:24
+  NATIVE probe::shout  args=indirect:24 ret=indirect:24
+  NATIVE probe::total  args=indirect:24 ret=direct:4
+  NATIVE probe::words  args=pair:16 ret=indirect:24
+  NATIVE std::alloc::handle_alloc_error  args=pair:16 ret=ignore
+  NATIVE std::fmt::Formatter::<'_>::debug_struct_field1_finish  args=direct:8,pair:16,pair:16 ret=direct:1
+  NATIVE std::fmt::Formatter::<'_>::write_str  args=direct:8,pair:16 ret=direct:1
+  NATIVE std::fmt::format::format_inner  args=pair:16 ret=indirect:24
+  NATIVE std::option::expect_failed  args=pair:16,direct:8 ret=ignore
+  NATIVE std::rt::panic_fmt  args=pair:16,direct:8 ret=ignore
+  NATIVE std::thread::local::panic_access_error  args=ignore,direct:8 ret=ignore
+  NATIVE std::vec::Vec::<u8>::reserve  args=direct:8,direct:8 ret=ignore
+intrinsics: 26 distinct (33 uses)
+  abort_immediate, align_of_val, arith_offset, assert_inhabited, cold_path, compare_bytes, copy, ctlz, ctlz_nonzero, ctpop, cttz_nonzero, integer_max, integer_min, ptr_offset_from_unsigned, rotate_left, saturating_sub, select_unpredictable, simd_eq, simd_extract, simd_ge, simd_lt, simd_or, simd_splat, size_of_val, typed_swap_nonoverlapping, write_bytes
+foreign functions: 4
+  FOREIGN _RNvCseLJZi906U4A_7___rustc12___rust_alloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc14___rust_dealloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc19___rust_alloc_zeroed exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc35___rust_no_alloc_shim_is_unstable_v2 exported=true
+virtual calls (dyn Trait): 2
+  VIRTUAL <dyn for<'a> std::ops::Fn(&'a mut hashbrown::raw::RawTableInner, usize) -> u64 as std::ops::Fn<(&mut hashbrown::raw::RawTableInner, usize)>>::call
+  VIRTUAL <dyn std::ops::FnMut(usize) -> bool as std::ops::FnMut<(usize,)>>::call_mut
+indirect calls (fn pointers): 2
+constructors used as functions: 0
+GAPS (neither MIR nor symbol): 0
+PLAN probe::shout _RNvCskJxTOM6omoB_5probe5shout args=indirect:24 ret=indirect:24
+PLAN probe::total _RNvCskJxTOM6omoB_5probe5total args=indirect:24 ret=direct:4
+PLAN probe::words _RNvCskJxTOM6omoB_5probe5words args=pair:16 ret=indirect:24
+PLAN probe::render _RNvCskJxTOM6omoB_5probe6render args=direct:8 ret=indirect:24

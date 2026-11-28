@@ -1,0 +1,27 @@
+[package]
+name = "rusterpret"
+version = "0.0.1"
+description = "A Rust interpreter and development server that reloads Rust code on request."
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/LEVOGNE/rusterpret"
+readme = "README.md"
+keywords = ["interpreter", "mir", "live-reload", "development-server", "rustc"]
+categories = ["development-tools", "web-programming::http-server"]
+autoexamples = false
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/docs",
+    "/build.rs",
+    "/install.sh",
+    "/rust-toolchain.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/BENCHMARKS.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "!.DS_Store",
+]

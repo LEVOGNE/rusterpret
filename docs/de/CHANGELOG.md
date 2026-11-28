@@ -1,0 +1,444 @@
+# Changelog
+
+[English](../../CHANGELOG.md) · **Deutsch** · [Español](../es/CHANGELOG.md) · [Français](../fr/CHANGELOG.md) · [Türkçe](../tr/CHANGELOG.md) · [العربية](../ar/CHANGELOG.md)
+
+Das Entwicklungsgedächtnis von Rusterpret. Es hält fest, was jede Version enthält und auch, warum sie so
+gebaut ist, wie sie ist: Entscheidungen mit ihren Gründen, Sicherheitsmaßnahmen, Fehler auf dem Weg und
+was daraus gelernt wurde. Neueste Version zuerst. Datumsangaben haben das Format `YYYY-MM-DD`.
+
+Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+---
+
+## 0.0.1 (2026-11-28)
+
+Der erste vollständige Weg: Eine echte `.rs`-Datei durchläuft das Frontend des Rust-Compilers, wird zu
+MIR, wird in Rusterprets eigene Instruktionen übersetzt, vom eigenen Interpreter ausgeführt und antwortet
+über HTTP. Die Datei lässt sich bearbeiten, während der Server läuft. Ein Ordner mit solchen Dateien ist
+eine kleine Website: in Rust geschriebene Seiten, die mit HTML antworten, neben gewöhnlichen Dateien.
+
+Der Name verbindet Rust und interpretieren. Vor der Wahl wurden crates.io und GitHub geprüft: `rusti`,
+`irust` und `rustint` sind vergeben, `rusterpret` war auf beiden frei.
+
+### Seiten und Websites
+
+- `rusterpret serve <folder>` stellt einen Ordner als Website bereit. Jede `.rs`-Datei ist eine Seite:
+  `/` ist `index.rs`, `/about` ist `about.rs`, `/blog/` ist `blog/index.rs`. Wo es keine `.rs`-Datei
+  gibt, antwortet die gleichnamige `.html`-Datei. Jede andere Datei wird so ausgeliefert, wie sie ist,
+  mit einem Content-Type, der ihrer Endung folgt. Ohne Ziel wird der aktuelle Ordner ausgeliefert, und
+  das Wort `serve` darf wegfallen.
+- `run` darf `String` oder `&str` zurückgeben. Der Text wird als `text/html; charset=utf-8` gesendet,
+  eine in Rust geschriebene Seite antwortet also mit HTML. Ein `i32` wird weiterhin als reiner Text
+  gesendet.
+- Der unterstützte Sprachumfang wuchs um Text und das, was Seiten brauchen: `&str` und `String`,
+  `String::new`, `String::from`, `push_str`, `as_str`, `clone`, `to_owned`, `to_string` auf `i32`,
+  `bool` und Text, `+ &str`, `==` und `!=` auf Text, `format!` mit `{}`, benannten (`{x}`) und
+  nummerierten (`{0}`) Argumenten und `{{ }}`, Tupel, Referenzen auf lokale Variablen und `*`.
+- Jede Seite wird für sich vorbereitet und zwischengespeichert. Eine Änderung an einer Seite lässt die
+  anderen unberührt.
+- `examples/site/` ist eine kleine Website: eine mit `format!` gebaute Startseite in Rust, eine Seite,
+  die eine Zahl zurückgibt, eine statische HTML-Seite, ein Icon und ein Web-Manifest.
+
+**Die Adresse nennt die Seite, nicht die Datei.** `/about`, nicht `/about.rs`. Eine `.rs`-Datei wird nie
+als Datei ausgeliefert, in keiner Schreibweise (`.RS`, `.r%73`), der Quelltext einer Seite lässt sich
+über den Server also nicht lesen. Die 404 für `/about.rs` nennt die richtige Adresse.
+
+**Ein Programm gewinnt gegen eine gleichnamige HTML-Datei.** Beide existieren eine Weile, wenn aus einer
+statischen Seite eine Rust-Seite wird. Die Antwort trägt dann `X-Rusterpret-Hidden` mit der verdeckten
+Datei, und das Log sagt, welche Datei Vorrang hat, damit die Verdeckung sichtbar ist.
+
+**Ausgeliefert wird nur, was sichtbar im Ordner liegt.** Jeder Pfad wird dekodiert, mit `canonicalize`
+aufgelöst und muss danach noch im Ordner liegen. Namen, die mit einem Punkt beginnen (`.env`, `.git`),
+werden auf jeder Ebene abgelehnt, ebenso Backslashes und NUL-Bytes. Einem symbolischen Link, der aus dem
+Ordner hinaus oder auf eine `.rs`-Datei führt, wird nicht gefolgt.
+
+**Eine Ordneradresse ohne Schrägstrich wird weitergeleitet.** `/blog` antwortet mit 301 auf `/blog/`,
+mit erhaltener Query, damit relative Links in `blog/index.html` im Ordner bleiben.
+
+**Dateien werden gestreamt.** Eine Datei wird mit ihrer Länge direkt aus ihrem offenen Handle gesendet
+und nicht zuerst in den Speicher gelesen. Ein Test sendet eine Datei von 24 MiB.
+
+**HTML bekommt eine eigene Content Security Policy.** Text einer Seite und `.html`-Dateien werden mit
+`default-src 'self'; frame-ancestors 'none'` gesendet: Eine Seite darf Styles, Skripte und Bilder vom
+selben Server laden und sonst nichts, und keine andere Website kann sie einrahmen. Jede andere Antwort
+behält `default-src 'none'`.
+
+**`format!` wird aus der eigenen Vorlage des Compilers gelesen.** Am festgelegten Commit wird `format!`
+zu einem Aufruf von `Arguments::new` mit einer byte-kodierten Vorlage: Stücke wörtlichen Texts mit ihrer
+Länge (ein Byte bis 127, darüber zwei Bytes), Marker für das nächste Argument und für ein Argument nach
+Nummer sowie ein Endbyte. Rusterpret dekodiert diese Vorlage einmal, während die Datei vorbereitet wird,
+und füllt sie zur Laufzeit aus. Alles andere (`{:?}`, `{:x}`, Breite, Genauigkeit, Ausrichtung) wird mit
+seiner Position gemeldet.
+
+**Text hat ein Speicherlimit.** Text und Tupel einer Anfrage zählen gegen 64 MiB, dazu feste Kosten pro
+Stück. Eine Seite, die einen Text in einer Endlosschleife verdoppelt, endet mit
+`memory limit of 64 MiB for text and tuples exceeded`, und der Server bleibt erreichbar.
+
+### Installation mit einem Befehl
+
+Das README verlangte zwei Befehle: den Installer von Rust, dann den von Rusterpret. Der Eigentümer wollte eine einzige Zeile. `install.sh` erledigt jetzt beides:
+
+- Fehlt `rustup`, führt das Skript den offiziellen Installer von rustup.rs ohne Rückfragen aus: `sh -s -- -y --default-toolchain none`. Ohne Standard-Toolchain wird nur die festgelegte Nightly heruntergeladen, keine zusätzliche stabile. rustup trägt `~/.cargo/bin` wie immer in den PATH neuer Terminals ein. Das Standardprofil von rustup bleibt unberührt.
+- Unter macOS prüft das Skript zuerst `xcode-select -p`. Jedes Rust-Programm braucht den Linker des Systems aus den Command Line Tools. Ohne sie würde `cargo install` erst nach dem Download von 1 GB scheitern. Jetzt hört das Skript sofort auf und nennt `xcode-select --install`.
+- Ist rustup nach seinem Installer immer noch nicht zu finden (zum Beispiel ohne Netz), hört das Skript mit einer klaren Meldung auf, statt später an `rustup: not found` zu scheitern.
+- Das README beginnt mit einem Befehl. Die beiden Befehle zum Selbsteintippen bleiben, und der Linker des Systems steht bei den Voraussetzungen.
+
+Vor der Veröffentlichung geprüft:
+
+- Ohne Command Line Tools (nachgestellt mit einem `xcode-select`, das fehlschlägt): Das Skript hörte mit Exit-Code 1 auf, bevor es etwas herunterlud, und legte keine Datei an.
+- Ohne Rust, in einem leeren Home-Ordner: rustup installierte sich selbst, dann die festgelegte Toolchain (1.0 GB), und machte diese Toolchain zum Standard, wie rustup es tut, wenn kein Standard gesetzt ist. Das README sagt das, zusammen mit `rustup default stable`, um es zu ändern. Ein Satz darüber, was ein Installer hinterlässt, wird erst geschrieben, nachdem der Installer in einem leeren Home-Ordner gelaufen ist.
+
+Der Lauf der veröffentlichten Version von crates.io steht unter „Veröffentlichung“.
+
+### Was 0.0.1 leistet
+
+- `rusterpret serve <folder>` stellt einen Ordner als Website bereit, `rusterpret serve <file.rs>` eine
+  einzelne Rust-Quelldatei, beide auf `127.0.0.1`, standardmäßig auf Port `8787`. Mit `--port 0` wählt
+  das System einen freien Port.
+- Bei einer einzelnen Datei ruft `GET /` die Funktion `pub fn run()` dieser Datei auf. Bei einem Ordner
+  wählt die Adresse die Seite. Ein zurückgegebenes `i32` wird als reiner Text gesendet, zurückgegebener
+  Text als HTML.
+- Ist der Einstiegspunkt `pub fn run(x: i32)`, kommt der Wert aus der Adresse: `GET /?x=7`. Bei einer
+  einzelnen Datei ist `/run` ein zweiter Name für `/`.
+- Parsen, Typprüfung und Borrow-Prüfung übernimmt das echte Compiler-Frontend, im selben Prozess, über
+  `rustc_driver`. Die Diagnosen des Compilers werden unverändert zurückgegeben.
+- Unterstützter Sprachumfang: Funktionen (auch verschachtelt und rekursiv), `i32`, `bool`, Literale,
+  `const`-Items, lokale Variablen mit `mut` und Shadowing, `+`, `-`, `*`, die sechs Vergleiche, `&&`, `||`,
+  `if`/`else`, vorzeitiges `return`, direkte Aufrufe nicht generischer Funktionen derselben Datei und
+  für Seiten Text, Tupel, Referenzen und `format!` (siehe „Seiten und Websites“).
+- Funktioniert ebenfalls und ist getestet, weil daraus dieselben MIR-Operationen entstehen: `while`,
+  `loop` mit `break`, `match` auf `i32` und `bool`, Funktionen ohne Rückgabewert.
+- Ein `i32`-Überlauf ist ein Laufzeitfehler, der die Funktion, die Operation und beide Operanden nennt.
+- Gültiges Rust außerhalb dieses Teils wird mit Zeile, Spalte und Konstrukt gemeldet (HTTP 501), statt
+  falsch ausgeführt zu werden.
+- Der Inhalt einer Seitendatei wird bei jeder Anfrage verglichen. Nur neuer Inhalt wird vorbereitet.
+  Vorbereitete Instruktionen werden für alle folgenden Anfragen wiederverwendet. Fehlschläge merkt sich
+  Rusterpret auf dieselbe Weise.
+- Jede Anfrage ist auf 10,000,000 Interpreterschritte, 1,000 verschachtelte Aufrufe und 64 MiB an Text
+  und Tupeln begrenzt.
+- Die Antwort-Header `X-Rusterpret-Version`, `X-Rusterpret-Prepared` (`fresh` oder `reused`),
+  `X-Rusterpret-Steps` und `X-Rusterpret-Hidden` zeigen, was passiert ist.
+- `install.sh` installiert die festgelegte Toolchain und den Befehl `rusterpret` mit einer Zeile.
+- README, Changelog und Benchmarks gibt es in sechs Sprachen: Englisch, Deutsch, Spanisch, Französisch,
+  Türkisch und Arabisch.
+- Lizenziert unter `MIT OR Apache-2.0`.
+
+### Abnahme
+
+Alle Punkte wurden mit echten HTTP-Aufrufen gegen den Release-Build gezeigt, gestartet mit
+`cargo run --release -- serve ./examples/calculator.rs`. Der Serverprozess war vom ersten bis zum letzten
+Aufruf derselbe. Damals nahm das Beispiel seinen Wert aus der Adresse (`run(x: i32)`, `x * 2`) und wurde
+als `/run?x=` aufgerufen. Dieses Programm bleibt als `tests/programs/doubled.rs` erhalten.
+
+| Schritt | Anfrage | Antwort |
+| --- | --- | --- |
+| Ursprüngliche Datei, `x * 2` | `/run?x=7` | `14` |
+| | `/run?x=-1` | `0` |
+| Datei bei laufendem Server auf `x * 3` geändert | `/run?x=7` | `21`, Version 2, `fresh` |
+| | `/run?x=8` | `24`, Version 2, `reused` |
+| Datei auf `x * true` geändert | `/run?x=7` | HTTP 500 mit `error[E0277]: cannot multiply i32 by bool`, Version 3 |
+| Datei auf `x * 2` korrigiert | `/run?x=7` | `14`, Version 4, kein Neustart |
+| Ungültiges `x` | `/run?x=abc`, `/run?x=2147483648`, `/run?` | jeweils HTTP 400 |
+
+Das Serverlog dieser Sitzung zeigt eine Vorbereitung pro Dateiinhalt: Version 1 in 6 ms,
+Version 2 in 3 ms, Version 3 (abgelehnt) in 8 ms, Version 4 in 3 ms.
+
+### Der erste Einsatz im Browser und was er verändert hat
+
+Die erste Person, die Rusterpret im Browser benutzte, änderte das Beispiel auf `x * 4` und bekam `32` für
+`x=8`. Aus dieser Sitzung folgten zwei Dinge.
+
+**Die Adresse wurde zu `/`, und der Wert wanderte in die Datei.** `/run?x=...` einzutippen ist nicht der
+Rhythmus, den Rusterpret sucht. Das Beispiel lautet jetzt `pub fn run() -> i32` mit `let x = 8;` darin,
+und die Adresse ist das bloße `http://127.0.0.1:8787/`. Gezeigt mit echten Aufrufen:
+
+| Schritt | Anfrage | Antwort |
+| --- | --- | --- |
+| Beispiel wie mitgeliefert (`let x = 8;`, `x * 4`) | `/` | `32` |
+| `let x = 8;` in `let x = 9;` geändert | `/` | `36` |
+| Einstiegspunkt auf `run(x: i32)` geändert | `/?x=7`, `/?x=-1` | `28`, `0` |
+| | `/` | HTTP 400, `Parameter x is missing: run takes x: i32` |
+| | `/?x=2000000000` | HTTP 500, `i32 overflow: 2000000000 * 4 does not fit in i32` |
+| | `/run?x=7` | `28` |
+
+**Ungenutzte Browserverbindungen wurden als kaputte Anfragen behandelt.** Siehe „Fehler“ weiter unten.
+
+Das Beispiel wurde danach auf `x * 2` zurückgesetzt. Das mitgelieferte `examples/calculator.rs` antwortet
+also mit `16`, und mit `let x = 9;` mit `18`.
+
+### Entscheidungen vor der Veröffentlichung
+
+**Die Installation muss so einfach sein wie bei den Skriptsprachen.** Rusterpret braucht eine exakte
+Nightly-Toolchain mit zwei zusätzlichen Komponenten, und niemand soll das wissen müssen. `install.sh`
+erledigt es in einer Zeile: Es installiert diese Toolchain neben dem Rust, das schon da ist, und baut
+den Befehl. Das README beginnt mit der Installation und einer ersten Seite, nicht mit den Interna. Übrig
+bleibt eine ehrliche Voraussetzung, Rusts eigener Installer `rustup`, und etwa 1 GB für die Toolchain.
+Eine Version, die gar kein Rust auf der Maschine braucht, müsste die Compiler-Bibliotheken selbst
+mitliefern. Das gehört nicht zu 0.0.1.
+
+**Der Installer nennt seine Version und seine Toolchain.** `install.sh` installiert `rusterpret@0.0.1` mit
+`nightly-2026-11-14`, nicht „die neueste“. Eine neuere Version des Crates kann eine neuere Toolchain
+brauchen, und beide dürfen nie auseinanderlaufen. Ein Test vergleicht beide Werte mit `Cargo.toml` und
+`rust-toolchain.toml`.
+
+**Sechs Sprachen, von einem Test synchron gehalten.** Die öffentlichen Dokumente werden auf Englisch
+geschrieben und unter `docs/<language>/` auf Deutsch, Spanisch, Französisch, Türkisch und Arabisch
+gepflegt. Übersetzungen veralten unbemerkt, deshalb vergleicht ein Test jede Übersetzung mit dem
+englischen Original: dieselben Codeblöcke Byte für Byte, dieselben Überschriften nach Ebene und Anzahl,
+dieselbe Anzahl an Tabellenzeilen. Eine Änderung in einer Sprache lässt den Test scheitern, bis die
+anderen nachziehen. Die Meldungen des Programms selbst bleiben in 0.0.1 englisch, ebenso die Diagnosen
+des Compilers.
+
+**Ein englisches Dokument für alle, die testen oder mitarbeiten wollen.** Aus den Arbeitsnotizen des
+ersten Tages (Projektnotizen, Testplan, Aufgabenliste, Lehren) wurde `CONTRIBUTING.md`. Die Fehler und
+ihre Regeln bleiben in diesem Changelog. Nichts liegt nur auf der Maschine des Autors: Repository und
+Arbeitsordner sind dasselbe.
+
+**Doppellizenz `MIT OR Apache-2.0`.** Das ist die Lizenz von Rust selbst und des größten Teils seines
+Ökosystems. Die Nutzer wählen: MIT ist kurz und mit fast allem kompatibel, Apache-2.0 ergänzt eine
+ausdrückliche Patentlizenz.
+
+**Englische Namen im Beispiel.** Der Beispielordner, seine Datei und seine Funktion hießen am ersten Tag `beispiele/rechner.rs` und `doppelt` und wurden vor der Veröffentlichung in `examples/calculator.rs` und `double` umbenannt. Die Befehle und Ausgaben in diesem Changelog zeigen die neuen Namen. Cargo würde Dateien in `examples/` als eigene Programme behandeln, deshalb ist `autoexamples = false` gesetzt.
+
+### Architekturentscheidungen
+
+**Das Compiler-Frontend wird gelinkt, nicht aufgerufen.** Rusterpret ist ein `rustc_private`-Programm. Es
+ruft `rustc_driver::compiler_entrypoint` mit eigenen `Callbacks` auf, lässt den Compiler laufen, bis die
+Analyse abgeschlossen ist, und hält ihn dann an (`Compilation::Stop`). Keine Codeerzeugung, kein Linker,
+keine Ausgabedateien. Deshalb kostet eine Vorbereitung 2 bis 4 ms statt der Sekunden, die ein Build
+braucht.
+
+**MIR nach der Borrow-Prüfung, ohne Optimierungen.** Rusterpret liest `optimized_mir` mit
+`-Zmir-opt-level=0`. Diese MIR hat Typprüfung und Borrow-Prüfung durchlaufen und ist noch ein direktes
+Abbild des Quelltexts. Der Interpreter führt deshalb jede Operation selbst aus, und der Compiler faltet
+nichts weg. `-Coverflow-checks=on` ist fest eingestellt, damit die Arithmetik die Semantik eines
+Debug-Builds hat, egal wie Rusterpret selbst gebaut wurde.
+
+**Eine eigene kleine Darstellung.** Die MIR wird einmal in `Program`, `Function`, `Block`, `Assign`,
+`Rvalue`, `Terminator` und `Operand` übersetzt. Diese Darstellung hat keine Lifetimes und keine Referenz
+in den Compiler, überlebt also die Compiler-Sitzung und wird von den Anfragen gemeinsam genutzt. Sie
+kennt genau das, was 0.0.1 unterstützt: `Use`, geprüfte Arithmetik, Vergleich, Tupel, Borrows lokaler
+Variablen, `Goto`, `Switch`, `Call`, `Assert`, `Return`, `Unreachable`. Ein Aufruf geht entweder an eine
+Funktion derselben Datei oder an eine aus einer festen Menge von Bibliotheksfunktionen für Text und
+Formatierung. Wörtliche Texte und `format!`-Vorlagen liegen in Tabellen des Programms, zur Laufzeit
+erzeugter Text lebt in der Maschine der Anfrage.
+
+**Geprüfte Arithmetik folgt der MIR genau.** Der Compiler macht aus `x * 2` eine Multiplikation, die ein
+Paar aus Ergebnis und Überlauf-Flag liefert, gefolgt von einer Assertion auf das Flag. Rusterpret behält
+diese Form bei: `Value::Checked(i32, bool)`, Operanden, die das Ergebnis oder das Flag lesen, und ein
+`Assert`-Terminator, der die Operation und beide Operanden für die Fehlermeldung mitführt. Der
+Laufzeitfehler entsteht deshalb an derselben Stelle, an der natives Rust mit einer Panic abbrechen
+würde.
+
+**Der Interpreter hat einen expliziten Call-Stack.** Ein `Frame` pro Aufruf mit Funktion, aktuellem
+Block, Basis seiner lokalen Variablen und der Stelle, an der der Aufrufer das Ergebnis haben will. Alle
+lokalen Variablen aller Frames liegen in einem einzigen Vektor. Ein Aufruf verlängert ihn, eine Rückkehr
+kürzt ihn. Ein Aufruf alloziert also nur, wenn der Vektor wachsen muss. Der Interpreter nutzt nie
+Rekursion auf dem Host-Stack, tiefe Rekursion im Nutzercode kann den Stack des Servers also nicht zum
+Überlauf bringen.
+
+**Limits werden pro Basisblock gezählt.** Ein Schritt ist eine Zuweisung oder ein Terminator. Der Zähler
+wird einmal pro Block um die Zahl seiner Zuweisungen plus eins erhöht und einmal verglichen. Das
+Tiefenlimit wird geprüft, wenn ein Frame auf den Stack gelegt wird.
+
+**Die Änderungserkennung vergleicht Inhalte, nicht Zeitstempel.** Jede Anfrage liest die Datei und
+vergleicht den Text mit dem vorbereiteten Text. Zeitstempel können bei verschiedenen Inhalten gleich und
+bei gleichen Inhalten verschieden sein. Die Datei ist klein, und sie zu lesen ist weit billiger als eine
+Anfrage.
+
+**Der Compiler bekommt genau den Text, der verglichen wurde.** Ein eigener `FileLoader` übergibt dem
+Compiler den Snapshot, der für den Vergleich gelesen wurde. Sonst könnte sich die Datei zwischen
+Vergleichen und Kompilieren ändern, und der Cache enthielte Instruktionen, die nicht zum gemerkten Text
+passen.
+
+**Genau eine Quelldatei pro Seite wird erzwungen, nicht angenommen.** Derselbe Loader lehnt jede andere
+Datei ab. `mod other;` und `include!` scheitern deshalb mit der Meldung
+`rusterpret 0.0.1 reads exactly one source file`. Ohne das könnte sich eine zweite Datei ändern, ohne dass
+der Server es bemerkt.
+
+**Ein Cache-Platz pro Seitendatei, und auch Fehlschläge werden gecacht.** `Workshop` hält den neuesten
+vorbereiteten Inhalt jeder Seitendatei hinter einem Mutex. Eine Datei, die nicht kompiliert oder nicht
+unterstützt wird, wird wie ein Programm abgelegt, damit eine fehlerhafte Datei nicht bei jedem Neuladen
+erneut analysiert wird. Der Mutex wird während der Vorbereitung gehalten, parallele Anfragen nach neuem
+Inhalt bereiten ihn also nur einmal vor. Interpretiert wird außerhalb der Sperre.
+
+**Nicht unterstütztes Rust wird bei der Übersetzung gefunden.** Jede MIR-Anweisung, jeder Wert, Operand,
+Terminator und Typ einer lokalen Variable, den Rusterpret nicht kennt, erzeugt einen Befund mit
+Quelltextposition. Jeder Befund hat ein Gewicht. Eine Division erzeugt Hilfsprüfungen an derselben
+Position, die sonst als eigene, verwirrende Befunde erscheinen würden. Der schwerere Befund („Division“)
+verdeckt die leichteren an derselben Position. Alles, was aus einem Makro oder einem Desugaring stammt,
+wird einmal als dieses Makro oder Konstrukt gemeldet, an der Stelle, an der der Nutzer es geschrieben
+hat.
+
+**Auch die Arten von Items werden geprüft.** Structs, Enums, Traits, Impls, Module, Statics, Makros und
+Closures werden gemeldet, auch wenn `run` sie nie benutzt. So sind die Grenzen der Version sofort
+sichtbar.
+
+**Der Einstiegspunkt entscheidet, ob die Adresse einen Wert trägt.** `run()` braucht nichts,
+`run(x: i32)` braucht `?x=`. Ein vorhandenes `x` muss immer ein gültiges `i32` sein. Das wird geprüft,
+bevor die Datei angesehen wird, ein fehlerhaftes `x` ergibt also auch dann 400, wenn die Datei kaputt
+ist. Ob ein fehlendes `x` ein Fehler ist, steht erst fest, nachdem die Datei vorbereitet wurde. Ein `x`
+für ein `run()` ohne Parameter wird ignoriert.
+
+**HTTP ist von Hand auf `std::net` geschrieben.** Rusterpret behandelt HTTP selbst, wie es das Ziel
+verlangt, und hat keine Abhängigkeit von crates.io. Ein Thread pro Verbindung, Lese- und Schreib-Timeouts
+von 5 Sekunden, ein Anfragekopf von höchstens 8 KiB, `Connection: close`. Nach der Antwort schließt der
+Server seine Senderichtung und liest aus, was der Client noch sendet, damit eine frühe Fehlerantwort
+(zum Beispiel 431) nicht durch einen Connection-Reset verloren geht.
+
+**Statuscodes trennen Ursachen.** 301 für eine Ordneradresse ohne Schrägstrich, 400 für ein fehlerhaftes
+`x`, 404 für eine Adresse ohne Seite oder Datei, 500 für eine Datei, die nicht kompiliert, und für
+Laufzeitfehler, 501 für gültiges Rust, das diese Version nicht ausführen kann.
+
+**Eine Datei pro Sache.** Das ganze Programm ist `src/main.rs`, die ganze Testsuite ist
+`tests/acceptance.rs`. Die Struktur kommt aus Typen: `Machine`, `Lowering`, `Frontend`, `Workshop`,
+`Site`, `MediaType`, `Request`, `Response`, `Server`, `Cli`. Der Code hat keine Kommentare. Die Namen
+tragen die Bedeutung.
+
+**Der Benchmark liegt bei den Tests.** Er braucht dasselbe Server-Testgerüst. Ein eigenes
+Benchmark-Target hätte es dupliziert. Er ist ein ignorierter Test und läuft nur auf Anforderung.
+
+### Toolchain
+
+- In `rust-toolchain.toml` festgelegt auf `nightly-2026-11-14` (rustc 1.102.0-nightly, Commit
+  `5f4effd57`, 2026-11-13), Profil `minimal`, Komponenten `rustc-dev`, `llvm-tools`, `rustfmt`, `clippy`.
+- `rustc-dev` liefert die Compiler-Crates. Dass `llvm-tools` nötig ist, wurde getestet: Ohne die
+  Komponente scheitert der Build beim Linken mit `ld: library 'LLVM' not found`.
+- `build.rs` fragt den Compiler nach seinem Sysroot und trägt dessen `lib`-Verzeichnis als rpath ein. So
+  findet das Programm `librustc_driver` ohne Umgebungsvariablen, auch wenn es ohne cargo gestartet wird
+  und wenn es installiert ist.
+- Die Compiler-Schnittstellen wurden aus den Compiler-Quellen genau des festgelegten Commits gelesen,
+  nicht aus dem Gedächtnis. Das war wichtig: An diesem Commit heißt der Einstiegspunkt des Drivers
+  `compiler_entrypoint` (nicht `run_compiler`), `Rvalue::Use` hat ein zweites Feld,
+  `TerminatorKind::Goto` trägt Schleifenhinweise, der Diagnose-Emitter ist `AnnotateSnippetEmitter` und
+  schreibt in einen `AutoStream`, und `DefKind` hat kein `InlineConst`.
+- Den Compiler viele Male in einem Prozess aufzurufen funktioniert. 2,000 Vorbereitungen hintereinander
+  zeigten kein nennenswertes Speicherwachstum (siehe `BENCHMARKS.md`).
+
+### Sicherheit
+
+- Der Server bindet nur an `127.0.0.1`.
+- Alle Antworten tragen `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` und
+  `Referrer-Policy: no-referrer`, gesetzt an einer einzigen Stelle. Zahlen, Compiler-Diagnosen,
+  Fehlermeldungen und wiedergegebene Eingaben sind `text/plain` mit
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, ein Browser kann sie also nicht
+  als Markup interpretieren. Nur Text, den eine Seite zurückgibt, und `.html`-Dateien sind HTML, mit
+  `default-src 'self'; frame-ancestors 'none'`.
+- Anfrageköpfe sind in Größe und Zeit begrenzt. Aus Anfragezeilen werden Steuerzeichen entfernt, bevor
+  sie ins Log geschrieben werden.
+- Nutzercode kann den Server nicht blockieren: Schrittlimit, Tiefenlimit, keine Rekursion auf dem Host.
+- Nutzercode kann den Server nicht dazu bringen, andere Dateien zu lesen: Loader für genau eine Datei
+  pro Seite.
+- Der Server liefert nur Dateien aus, die im ausgelieferten Ordner liegen, nie `.rs`-Quellen, nie Namen,
+  die mit einem Punkt beginnen, und nie das Ziel eines Links aus dem Ordner hinaus (siehe „Seiten und
+  Websites“).
+- Ein Absturz im Compiler wird abgefangen und als Fehler beantwortet, der Server läuft also weiter.
+  Dieser Pfad ist implementiert, aber nicht durch einen Test abgedeckt, weil es keinen verlässlichen Weg
+  gibt, den Compiler absichtlich abstürzen zu lassen.
+- Rusterpret enthält keinen `unsafe`-Code.
+
+### Überprüfung
+
+- 23 Tests in `tests/acceptance.rs`. Davon laufen 22 gegen den echten Server über echtes HTTP, einer
+  hält die sechs Sprachen und den Installer synchron.
+- Ergebnisse werden mit nativ ausgeführtem Rust verglichen. Das Beispiel und sechs Testprogramme werden
+  in das Testprogramm kompiliert (`#[path]`-Module) und von Rusterpret aus demselben Text interpretiert.
+  Beide müssen für -150 bis 150, für Randwerte um `i32::MIN`, `i32::MAX` und die Überlaufgrenze sowie
+  für Zufallseingaben mit Seed übereinstimmen. Wo natives Rust bei einem Überlauf mit einer Panic
+  abbricht, muss Rusterpret mit einem Überlauffehler antworten.
+- Seiten, die Text zurückgeben, werden Zeichen für Zeichen mit nativem Rust verglichen:
+  `tests/programs/page.rs` für -20 bis 20, Randwerte und Zufallseingaben mit Seed, eine mit `format!`
+  gebaute Tabelle mit 20,000 Zeilen, eine Seite, die `&'static str` zurückgibt, und das Speicherlimit.
+- Ordner: Adressen von Seiten, HTML-Dateien und anderen Dateien mit ihren Content-Types und Policies,
+  Weiterleitungen, eine Datei von 24 MiB, 18 Adressen, die mit 404 antworten müssen (Quellen in jeder
+  Schreibweise, versteckte Dateien, Links aus dem Ordner hinaus, auf mehrere Arten kodiertes `..`, NUL,
+  Backslash), getrennt gecachte Seiten, eine entfernte und wiederhergestellte Seite, eine bearbeitete
+  HTML-Datei und eine kaputte Seite, deren Diagnose den Ort des Ordners auf der Festplatte nicht verrät.
+- Weitere Tests: die Wurzeladresse mit und ohne Parameter, Änderung im laufenden Betrieb und
+  Wiederverwendung, Typfehler und Erholung, Borrow-Fehler, 18 ungültige Formen von `x`, 22 Arten von
+  nicht unterstütztem Rust mit ihren genauen Meldungen, zweite Quelldateien, beide Limits,
+  HTTP-Randfälle, ein langsamer Client, ein stummer Client, zufällige und fehlerhafte Anfragen,
+  parallele Anfragen vor und nach einer Änderung, eine nicht lesbare Datei, die Kommandozeile.
+- Jeder Test prüft zuerst, dass das zu testende Programm nicht älter ist als `src/main.rs`.
+- `cargo fmt --check` und `cargo clippy --all-targets -- -D warnings` laufen sauber durch.
+- `testctl.py` hält fest, welche Prüfungen auf welchem Stand der Eingaben gelaufen sind. Siehe
+  `CONTRIBUTING.md`.
+
+### Veröffentlichung
+
+Veröffentlicht am 2026-11-28 nach Freigabe durch den Inhaber: das Repository https://github.com/LEVOGNE/rusterpret mit dem Tag `v0.0.1` und das Crate `rusterpret` 0.0.1 auf crates.io.
+
+### Fehler und was sie gelehrt haben
+
+- **Tests liefen gegen ein veraltetes Programm, und cargo sagte nichts.** `cargo package` prüft das
+  Crate, indem es eine Kopie unter `target/package/` baut. Mit dem cargo der festgelegten Nightly teilt
+  sich dieser Build seinen Platz im Target-Verzeichnis mit dem normalen Build des Programms. Danach
+  beobachtete cargo die unberührte Kopie statt `src/main.rs` und meldete das Programm nach jeder
+  Änderung als `Fresh`. Der nächste Testlauf startete das alte Programm, und fast jeder Test scheiterte
+  mit Antworten der alten Version. Wäre die Änderung kleiner gewesen, hätten Tests gegen Code bestehen
+  können, den es nicht mehr gab. Der Fehler wurde gezielt reproduziert: `cargo package`,
+  `touch src/main.rs`, `cargo build -v` gibt `Fresh` aus. Mit
+  `cargo package --target-dir target/verify` gibt es `Dirty` aus und baut neu. Regeln: Die Paketprüfung
+  bekommt immer ein eigenes Target-Verzeichnis, auch bei `cargo publish`. Und jeder Test weigert sich,
+  ein Programm zu starten, das älter ist als sein Quelltext.
+- **Ungenutzte Browserverbindungen wurden als kaputte Anfragen behandelt.** Browser öffnen vorab eine
+  zweite Verbindung und benutzen sie oft nie. Nach 5 Sekunden beantwortete Rusterpret sie mit 408 und
+  schrieb `unreadable request -> 408 Request Timeout` ins Log, einmal pro Seitenaufruf. Kein Test hatte
+  eine Verbindung abgedeckt, die nichts sendet, weil `curl` das nie tut. Der Fehler wurde im Log der
+  ersten Browsersitzung gefunden, durch einen Test reproduziert und behoben: Eine Verbindung, die nie
+  ein Byte sendet, wird kommentarlos geschlossen. Eine Anfrage, die begonnen und nicht beendet wurde,
+  bekommt weiterhin 408. Regel: Teste, was Browser tun, nicht nur, was `curl` tut.
+- **Die Korrektur für stumme Verbindungen brach eine Erwartung des Zufallstests, und der vertiefte Lauf
+  fand es.** Mit einem frischen Seed erzeugte der Zufallstest in Runde 261 eine völlig leere Anfrage.
+  Seit der Korrektur oben wird eine solche Verbindung ohne Antwort geschlossen, der Test erwartete aber
+  noch eine. Mit dem festen Seed des normalen Testlaufs kommt diese Anfrage nie vor, nur der vertiefte
+  Lauf mit frischen Seeds konnte sie also finden. Die Erwartung wurde korrigiert und der Lauf mit
+  demselben Seed wiederholt.
+- **Eine Ursache wurde nach einer einzigen Messung aufgeschrieben.** Ein Benchmark-Lauf zeigte die halbe
+  Zeit für eine Anfrage auf eine wiederverwendete Version, direkt nachdem der Testclient korrigiert
+  worden war, und der Unterschied wurde dem Client zugeschrieben. Fünf weitere Läufe widerlegten das.
+  Regel: Eine Ursache wird erst aufgeschrieben, nachdem sie reproduziert wurde, und eine
+  Benchmark-Aussage braucht mehrere Läufe. Siehe den letzten Abschnitt von `BENCHMARKS.md`.
+- **Der Testclient schloss die Verbindung zuerst.** Er schloss seine Senderichtung direkt nach der
+  Anfrage. Jede Verbindung ließ dann einen Client-Port 30 Sekunden lang in `TIME_WAIT` zurück. Der erste
+  vertiefte Lauf von `testctl.py` (80,000 Anfragen) verbrauchte alle 16,384 ephemeren Ports und
+  scheiterte mit `Can't assign requested address`. Der Server war nicht schuld. Regel: Ein Testclient
+  verhält sich wie ein Browser und lässt den Server zuerst schließen. Seine Senderichtung schließt er
+  nur bei Anfragen, die absichtlich unvollständig sind.
+- **Der Test mit Zufallsanfragen hätte an einer korrekten Antwort scheitern können.** Er akzeptierte nur
+  die Antworten 200, 400, 404, 405 und 431. Eine zufällige Query kann eine gültige große Zahl sein, und
+  dann ist ein Überlauffehler (500) die richtige Antwort. In den bisherigen Läufen kam das nicht vor,
+  und der Test akzeptiert es jetzt.
+- **Von Hand berechnete Erwartungswerte waren falsch.** Die ersten Ankerwerte für das Scope-Testprogramm
+  wurden im Kopf gerechnet, und drei von vier waren falsch, während Rusterpret richtig lag. Regel:
+  Erwartungswerte in Tests kommen aus nativem Rust, und auch feste Ankerwerte werden gegen natives Rust
+  geprüft.
+- **`curl --retry` wiederholt bei HTTP 500.** Ein Laufzeitfehler erschien sechsmal in einer Mitschrift.
+  Das sah nach einem Fehler im Server aus und war der Client, der es erneut versuchte. Regel: kein
+  `--retry`, wenn die erwartete Antwort ein Fehler ist.
+- **Ein Befund zeigte auf Zeile 1, Spalte 1.** Die String-Konstante in `assert!` hat keine brauchbare
+  eigene Position. Regel: Befunde verwenden die Position der umgebenden Anweisung, nie die in einer
+  Konstante gespeicherte Position.
+- **Tests liefen gegen Testprogramme, die in einem anderen Ordner gebaut waren.** Nach dem Verschieben
+  des Projektordners hat `cargo test` Testprogramme wiederverwendet, die im alten Ordner gebaut waren.
+  Sie tragen `CARGO_MANIFEST_DIR` und `CARGO_TARGET_TMPDIR` des alten Pfads, fanden `README.md` nicht und
+  legten den alten Ordner für ihre temporären Dateien neu an. Regel: Nach dem Verschieben eines Checkouts
+  vor den Tests `cargo clean` ausführen.
+- **Compiler-Schnittstellen verschieben sich zwischen Nightlies.** Mehrere Namen wichen von dem ab, was
+  frühere Versionen des Compilers hatten. Regel: die Quellen des festgelegten Commits lesen, bevor
+  dagegen programmiert wird, und das genaue Datum festlegen.
+
+### Bekannte Grenzen
+
+- Ein Einstiegspunkt pro Seite mit höchstens einem Parameter, `x: i32`. Eine Seite antwortet nur mit
+  dem Wert, den `run` zurückgibt: keine eigenen Statuscodes, Header oder Cookies und keine Formulare,
+  weil nur `GET` angenommen wird.
+- Kein Watcher im Hintergrund. Eine Datei wird geprüft, wenn eine Anfrage eintrifft.
+- Nur der neueste Inhalt jeder Seite wird gecacht.
+- Ein Thread pro Verbindung, kein Keep-Alive, kein TLS. Ein Entwicklungsserver für eine einzelne Maschine.
+- Nur unter macOS 27 auf Apple Silicon getestet.
+- Die Installation braucht die exakte Nightly-Toolchain mit `rustc-dev` und `llvm-tools`, etwa 1.0 GB.
+- Der Interpreter ist nicht optimiert. `fib(27)` ist 75- bis 76-mal langsamer als optimiertes natives
+  Rust.
+- Alle Messungen entstanden auf einer Maschine, die in Benutzung war. Ein Lauf auf einer ruhigen
+  Maschine steht noch aus.

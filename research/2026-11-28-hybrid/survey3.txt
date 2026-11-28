@@ -1,0 +1,64 @@
+warning: field `0` is never read
+ --> user3.rs:4:10
+  |
+4 |     High(i32),
+  |     ---- ^^^
+  |     |
+  |     field in this variant
+  |
+note: `0` is used in the expansion of the derive macro `Debug`, but this is intentionally ignored during dead code analysis
+ --> user3.rs:1:10
+  |
+1 | #[derive(Debug)]
+  |          ^^^^^
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+4 -     High(i32),
+4 +     High(()),
+  |
+
+COERCION ReifyFnPointer(Safe) fn(i32) -> i32 {tenfold} -> fn(i32) -> i32
+  CALLBACK tenfold args=direct:4 ret=direct:4
+COERCION Unsize &Level -> &dyn std::fmt::Debug
+  VTABLE Level as dyn std::fmt::Debug [0] MetadataDropInPlace
+  VTABLE Level as dyn std::fmt::Debug [1] MetadataSize
+  VTABLE Level as dyn std::fmt::Debug [2] MetadataAlign
+  VTABLE Level as dyn std::fmt::Debug [3] method <Level as std::fmt::Debug>::fmt args=direct:8,direct:8 ret=direct:1
+COERCION Unsize &[i32; 3] -> &[i32]
+COERCION Unsize &mut {closure@user3.rs:16:34: 16:41} -> &mut dyn std::ops::FnMut(i32)
+  VTABLE {closure@user3.rs:16:34: 16:41} as dyn std::ops::FnMut(i32) [0] MetadataDropInPlace
+  VTABLE {closure@user3.rs:16:34: 16:41} as dyn std::ops::FnMut(i32) [1] MetadataSize
+  VTABLE {closure@user3.rs:16:34: 16:41} as dyn std::ops::FnMut(i32) [2] MetadataAlign
+  VTABLE {closure@user3.rs:16:34: 16:41} as dyn std::ops::FnMut(i32) [3] method <{closure@user3.rs:16:34: 16:41} as std::ops::FnOnce<(i32,)>>::call_once args=direct:8,direct:4 ret=ignore
+  VTABLE {closure@user3.rs:16:34: 16:41} as dyn std::ops::FnMut(i32) [4] method run::{closure#0} args=direct:8,direct:4 ret=ignore
+instances visited: 41
+interpreted (MIR available): 23 functions, 3 of them in user code, 140 blocks
+native calls (exported symbol): 14
+  NATIVE <alloc::raw_vec::RawVec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <std::vec::Vec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::try_allocate_in  args=direct:8,direct:1,ignore,pair:16 ret=indirect:24
+  NATIVE alloc::raw_vec::handle_error  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic_nounwind  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic_nounwind_fmt  args=pair:16,direct:1,direct:8 ret=ignore
+  NATIVE probe::apply  args=direct:8,direct:4 ret=direct:4
+  NATIVE probe::boom  args=direct:4 ret=direct:4
+  NATIVE probe::describe  args=pair:16 ret=indirect:24
+  NATIVE probe::each  args=pair:16,pair:16 ret=ignore
+  NATIVE std::fmt::Formatter::<'_>::debug_struct_field1_finish  args=direct:8,pair:16,pair:16 ret=direct:1
+  NATIVE std::fmt::Formatter::<'_>::write_str  args=direct:8,pair:16 ret=direct:1
+  NATIVE std::fmt::format::format_inner  args=pair:16 ret=indirect:24
+  NATIVE std::rt::panic_fmt  args=pair:16,direct:8 ret=ignore
+intrinsics: 2 distinct (2 uses)
+  cold_path, ctpop
+foreign functions: 0
+virtual calls (dyn Trait): 0
+indirect calls (fn pointers): 0
+constructors used as functions: 0
+GAPS (neither MIR nor symbol): 0
+PLAN probe::apply _RNvCskJxTOM6omoB_5probe5apply args=direct:8,direct:4 ret=direct:4
+PLAN probe::describe _RNvCskJxTOM6omoB_5probe8describe args=pair:16 ret=indirect:24
+PLAN probe::each _RNvCskJxTOM6omoB_5probe4each args=pair:16,pair:16 ret=ignore
+PLAN probe::boom _RNvCskJxTOM6omoB_5probe4boom args=direct:4 ret=direct:4
+warning: 1 warning emitted
+

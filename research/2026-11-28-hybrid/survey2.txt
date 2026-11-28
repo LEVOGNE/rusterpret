@@ -1,0 +1,50 @@
+instances visited: 517
+interpreted (MIR available): 406 functions, 8 of them in user code, 3549 blocks
+native calls (exported symbol): 35
+  NATIVE <alloc::raw_vec::RawVec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <core::io::error::CustomOwner as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <deps::serde_json::Error as deps::serde::de::Error>::invalid_type  args=indirect:24,pair:16 ret=direct:8
+  NATIVE <deps::serde_json::Error as deps::serde::de::Error>::invalid_value  args=indirect:24,pair:16 ret=direct:8
+  NATIVE <deps::serde_json::de::StrRead<'_> as deps::serde_json::de::Read<'_>>::ignore_str  args=direct:8 ret=direct:8
+  NATIVE <deps::serde_json::de::StrRead<'_> as deps::serde_json::de::Read<'_>>::parse_str  args=direct:8,direct:8 ret=indirect:24
+  NATIVE <deps::serde_json::de::StrRead<'_> as deps::serde_json::de::Read<'_>>::peek_position  args=direct:8 ret=pair:16
+  NATIVE <deps::serde_json::de::StrRead<'_> as deps::serde_json::de::Read<'_>>::position  args=direct:8 ret=pair:16
+  NATIVE <std::vec::Vec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <str as deps::serde_json::value::Index>::index_into  args=pair:16,direct:8 ret=direct:8
+  NATIVE <u32 as itoa::Unsigned>::fmt  args=direct:4,direct:8 ret=direct:8
+  NATIVE alloc::raw_vec::RawVec::<deps::serde_json::Value>::grow_one  args=direct:8 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::deallocate  args=direct:8,pair:16 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::grow_amortized  args=direct:8,direct:8,direct:8,pair:16 ret=pair:16
+  NATIVE alloc::raw_vec::RawVecInner::try_allocate_in  args=direct:8,direct:1,ignore,pair:16 ret=indirect:24
+  NATIVE alloc::raw_vec::handle_error  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic  args=pair:16,direct:8 ret=ignore
+  NATIVE core::panicking::panic_nounwind  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic_nounwind_fmt  args=pair:16,direct:1,direct:8 ret=ignore
+  NATIVE core::panicking::unreachable_default_msg  args=direct:8 ret=ignore
+  NATIVE core::slice::index::slice_index_fail  args=direct:8,direct:8,direct:8,direct:8 ret=ignore
+  NATIVE deps::serde_json::Deserializer::<deps::serde_json::de::StrRead<'_>>::parse_decimal_overflow  args=direct:8,direct:1,direct:8,direct:4 ret=indirect:16
+  NATIVE deps::serde_json::Deserializer::<deps::serde_json::de::StrRead<'_>>::parse_exponent_overflow  args=direct:8,direct:1,direct:1,direct:1 ret=indirect:16
+  NATIVE deps::serde_json::Deserializer::<deps::serde_json::de::StrRead<'_>>::parse_long_integer  args=direct:8,direct:1,direct:8 ret=indirect:16
+  NATIVE deps::serde_json::Error::io  args=direct:8 ret=direct:8
+  NATIVE deps::serde_json::Error::syntax  args=indirect:24,direct:8,direct:8 ret=direct:8
+  NATIVE deps::serde_json::de::ParserNumber::invalid_type  args=indirect:16,pair:16 ret=direct:8
+  NATIVE deps::serde_json::error::make_error  args=indirect:24 ret=direct:8
+  NATIVE std::alloc::handle_alloc_error  args=pair:16 ret=ignore
+  NATIVE std::fmt::Formatter::<'_>::debug_struct_field3_finish  args=direct:8,pair:16,pair:16,pair:16,pair:16 ret=direct:1
+  NATIVE std::fmt::format::format_inner  args=pair:16 ret=indirect:24
+  NATIVE std::option::unwrap_failed  args=direct:8 ret=ignore
+  NATIVE std::result::unwrap_failed::unwrap_failed_inner  args=pair:16,pair:16,direct:8 ret=ignore
+  NATIVE std::rt::panic_fmt  args=pair:16,direct:8 ret=ignore
+  NATIVE std::vec::Vec::<u8>::reserve  args=direct:8,direct:8 ret=ignore
+intrinsics: 14 distinct (25 uses)
+  abort_immediate, align_of_val, arith_offset, assert_inhabited, cold_path, compare_bytes, copy, ctpop, fabs, integer_min, ptr_offset_from_unsigned, saturating_add, saturating_sub, size_of_val
+foreign functions: 4
+  FOREIGN _RNvCseLJZi906U4A_7___rustc12___rust_alloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc14___rust_dealloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc19___rust_alloc_zeroed exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc35___rust_no_alloc_shim_is_unstable_v2 exported=true
+virtual calls (dyn Trait): 0
+indirect calls (fn pointers): 0
+constructors used as functions: 1
+  CONSTRUCTOR deps::serde_json::Value::Number
+GAPS (neither MIR nor symbol): 0

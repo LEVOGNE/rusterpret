@@ -1,0 +1,90 @@
+== Lauf 1, 2,39 2,45 1,94
+overflow interpreter B                                         Err(Overflow)
+overflow JIT memory counter                                    Err(Overflow)
+overflow JIT register counter                                  Err(Overflow)
+endless loop interpreter B                                     Err(Steps)
+endless loop JIT memory counter                                Err(Steps)
+endless loop JIT register counter                              Err(Steps)
+endless recursion interpreter B                                Err(Depth)
+endless recursion JIT memory counter                           Err(Depth)
+endless recursion JIT register counter                         Err(Depth)
+fib(27) native LLVM release                                        0.281 ms
+fib(27) native LLVM checked                                        0.767 ms
+fib(27) B typed words                                              6.882 ms
+fib(27) E fused, unchecked slots                                   5.001 ms
+fib(27) JIT checked, counter in memory, none                       0.913 ms   compile    59.3 us   368 bytes
+fib(27) JIT checked, counter in memory, speed                      1.210 ms   compile    71.8 us   380 bytes
+fib(27) JIT checked, counter in register, none                     0.912 ms   compile    59.8 us   380 bytes
+fib(27) JIT checked, counter in register, speed                    0.914 ms   compile    70.3 us   372 bytes
+fib(27) JIT unchecked, none                                        0.905 ms   compile    38.1 us   184 bytes
+fib(27) JIT unchecked, speed                                       0.908 ms   compile    47.3 us   184 bytes
+sum loop 1,000,000 native LLVM release                             0.232 ms
+sum loop 1,000,000 native LLVM checked                             0.233 ms
+sum loop 1,000,000 B typed words                                   4.802 ms
+sum loop 1,000,000 E fused, unchecked slots                        4.634 ms
+sum loop 1,000,000 JIT checked, counter in memory, none            0.703 ms   compile    39.2 us   176 bytes
+sum loop 1,000,000 JIT checked, counter in memory, speed           0.584 ms   compile    49.1 us   172 bytes
+sum loop 1,000,000 JIT checked, counter in register, none          0.700 ms   compile    39.8 us   184 bytes
+sum loop 1,000,000 JIT checked, counter in register, speed         0.540 ms   compile    47.6 us   180 bytes
+sum loop 1,000,000 JIT unchecked, none                             0.467 ms   compile    29.8 us   76 bytes
+sum loop 1,000,000 JIT unchecked, speed                            0.233 ms   compile    35.6 us   76 bytes
+== Lauf 2, 2,39 2,45 1,94
+overflow interpreter B                                         Err(Overflow)
+overflow JIT memory counter                                    Err(Overflow)
+overflow JIT register counter                                  Err(Overflow)
+endless loop interpreter B                                     Err(Steps)
+endless loop JIT memory counter                                Err(Steps)
+endless loop JIT register counter                              Err(Steps)
+endless recursion interpreter B                                Err(Depth)
+endless recursion JIT memory counter                           Err(Depth)
+endless recursion JIT register counter                         Err(Depth)
+fib(27) native LLVM release                                        0.278 ms
+fib(27) native LLVM checked                                        0.803 ms
+fib(27) B typed words                                              7.027 ms
+fib(27) E fused, unchecked slots                                   5.152 ms
+fib(27) JIT checked, counter in memory, none                       0.918 ms   compile    62.2 us   368 bytes
+fib(27) JIT checked, counter in memory, speed                      1.200 ms   compile    68.2 us   380 bytes
+fib(27) JIT checked, counter in register, none                     0.919 ms   compile    59.7 us   380 bytes
+fib(27) JIT checked, counter in register, speed                    0.935 ms   compile    71.5 us   372 bytes
+fib(27) JIT unchecked, none                                        0.921 ms   compile    38.6 us   184 bytes
+fib(27) JIT unchecked, speed                                       0.916 ms   compile    44.4 us   184 bytes
+sum loop 1,000,000 native LLVM release                             0.233 ms
+sum loop 1,000,000 native LLVM checked                             0.238 ms
+sum loop 1,000,000 B typed words                                   4.881 ms
+sum loop 1,000,000 E fused, unchecked slots                        4.639 ms
+sum loop 1,000,000 JIT checked, counter in memory, none            0.700 ms   compile    41.0 us   176 bytes
+sum loop 1,000,000 JIT checked, counter in memory, speed           0.700 ms   compile    47.3 us   172 bytes
+sum loop 1,000,000 JIT checked, counter in register, none          0.700 ms   compile    40.2 us   184 bytes
+sum loop 1,000,000 JIT checked, counter in register, speed         0.538 ms   compile    49.9 us   180 bytes
+sum loop 1,000,000 JIT unchecked, none                             0.466 ms   compile    28.6 us   76 bytes
+sum loop 1,000,000 JIT unchecked, speed                            0.233 ms   compile    34.0 us   76 bytes
+== Lauf 3, 2,52 2,47 1,95
+overflow interpreter B                                         Err(Overflow)
+overflow JIT memory counter                                    Err(Overflow)
+overflow JIT register counter                                  Err(Overflow)
+endless loop interpreter B                                     Err(Steps)
+endless loop JIT memory counter                                Err(Steps)
+endless loop JIT register counter                              Err(Steps)
+endless recursion interpreter B                                Err(Depth)
+endless recursion JIT memory counter                           Err(Depth)
+endless recursion JIT register counter                         Err(Depth)
+fib(27) native LLVM release                                        0.279 ms
+fib(27) native LLVM checked                                        0.763 ms
+fib(27) B typed words                                              6.982 ms
+fib(27) E fused, unchecked slots                                   5.273 ms
+fib(27) JIT checked, counter in memory, none                       0.920 ms   compile    59.3 us   368 bytes
+fib(27) JIT checked, counter in memory, speed                      1.212 ms   compile    70.3 us   380 bytes
+fib(27) JIT checked, counter in register, none                     0.926 ms   compile    60.5 us   380 bytes
+fib(27) JIT checked, counter in register, speed                    0.934 ms   compile    71.2 us   372 bytes
+fib(27) JIT unchecked, none                                        0.921 ms   compile    39.7 us   184 bytes
+fib(27) JIT unchecked, speed                                       0.917 ms   compile    44.7 us   184 bytes
+sum loop 1,000,000 native LLVM release                             0.232 ms
+sum loop 1,000,000 native LLVM checked                             0.245 ms
+sum loop 1,000,000 B typed words                                   4.802 ms
+sum loop 1,000,000 E fused, unchecked slots                        3.877 ms
+sum loop 1,000,000 JIT checked, counter in memory, none            0.700 ms   compile    39.2 us   176 bytes
+sum loop 1,000,000 JIT checked, counter in memory, speed           0.699 ms   compile    47.7 us   172 bytes
+sum loop 1,000,000 JIT checked, counter in register, none          0.560 ms   compile    39.7 us   184 bytes
+sum loop 1,000,000 JIT checked, counter in register, speed         0.701 ms   compile    48.5 us   180 bytes
+sum loop 1,000,000 JIT unchecked, none                             0.232 ms   compile    29.9 us   76 bytes
+sum loop 1,000,000 JIT unchecked, speed                            0.232 ms   compile    33.9 us   76 bytes

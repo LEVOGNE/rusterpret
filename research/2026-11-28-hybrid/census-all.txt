@@ -1,0 +1,99 @@
+  16873 layout (0)
+   3347 layout (1)
+    138 layout (3)
+   4349 layout (4)
+    462 projection Deref
+      2 projection Downcast
+    528 projection Field
+      6 rvalue [const
+   2027 rvalue Aggregate Adt
+     34 rvalue Aggregate Array
+     70 rvalue Aggregate Closure
+    185 rvalue Aggregate RawPtr
+    221 rvalue Aggregate Tuple
+    339 rvalue BinaryOp Add
+     45 rvalue BinaryOp AddUnchecked
+     32 rvalue BinaryOp AddWithOverflow
+    141 rvalue BinaryOp BitAnd
+    144 rvalue BinaryOp BitOr
+     66 rvalue BinaryOp BitXor
+      9 rvalue BinaryOp Cmp
+     66 rvalue BinaryOp Div
+    314 rvalue BinaryOp Eq
+     81 rvalue BinaryOp Ge
+    130 rvalue BinaryOp Gt
+    159 rvalue BinaryOp Le
+    218 rvalue BinaryOp Lt
+     56 rvalue BinaryOp Mul
+      1 rvalue BinaryOp MulUnchecked
+     19 rvalue BinaryOp MulWithOverflow
+     36 rvalue BinaryOp Ne
+    457 rvalue BinaryOp Offset
+     12 rvalue BinaryOp Rem
+    131 rvalue BinaryOp Shl
+     45 rvalue BinaryOp Shr
+    269 rvalue BinaryOp Sub
+     94 rvalue BinaryOp SubUnchecked
+      4 rvalue BinaryOp SubWithOverflow
+     52 rvalue Cast BoxDerefTransmute
+      3 rvalue Cast IntToFloat
+    334 rvalue Cast IntToInt
+      2 rvalue Cast PointerCoercion ClosureFnPointer(Unsafe)
+     37 rvalue Cast PointerCoercion ReifyFnPointer(Safe)
+      2 rvalue Cast PointerCoercion ReifyFnPointer(Unsafe)
+    157 rvalue Cast PointerCoercion Unsize
+      6 rvalue Cast PointerExposeProvenance
+    985 rvalue Cast PtrToPtr
+   1819 rvalue Cast Transmute
+   2012 rvalue const
+   3109 rvalue copy
+    720 rvalue discriminant
+   1399 rvalue move
+    300 rvalue no_retag
+    342 rvalue RawPtr Const
+      4 rvalue RawPtr FakeForPtrMetadata
+    238 rvalue RawPtr Mut
+      1 rvalue Ref Mut { kind: ClosureCapture }
+    502 rvalue Ref Mut { kind: Default }
+    356 rvalue Ref Mut { kind: TwoPhaseBorrow }
+    957 rvalue Ref Shared
+      2 rvalue UnaryOp Neg
+     67 rvalue UnaryOp Not
+    334 rvalue UnaryOp PtrMetadata
+    123 statement assume
+     77 statement copy_nonoverlapping
+  16285 statement StorageDead
+  14516 statement StorageLive
+     62 terminator "Assert"
+   1023 terminator "Drop"
+   3020 terminator "Goto"
+   1625 terminator "Return"
+   2676 terminator "SwitchInt"
+    318 terminator "Unreachable"
+    332 terminator "UnwindResume"
+   3447 terminator Call
+     88 type array
+   1462 type bool
+     28 type char
+    210 type closure
+     25 type f64
+     23 type fn item
+     84 type fn pointer
+    122 type i32
+     58 type i64
+     25 type i8
+    829 type isize
+    285 type never
+      2 type other pattern_type!(*const alloc::c
+     33 type other pattern_type!(u64 is 1..)
+     60 type other pattern_type!(usize is 0..=92
+   3477 type raw pointer
+   5865 type reference
+   5661 type struct/enum/union
+    396 type tuple
+     40 type u16
+    142 type u32
+    549 type u64
+    173 type u8
+   1862 type unit
+   3208 type usize

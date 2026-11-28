@@ -1,0 +1,271 @@
+# Contributing to Rusterpret
+
+Everything you need to try Rusterpret from source, to test it and to change it. This document also
+holds the test plan, the rules of the code, the decisions taken so far, the release procedure and the
+open work. It is the one working document of the project. Nothing is kept outside the repository.
+
+The story behind each decision and every mistake made so far is in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Set up a checkout
+
+You need [rustup](https://rustup.rs). Everything else is pinned by the repository.
+
+```console
+$ git clone https://github.com/LEVOGNE/rusterpret
+$ cd rusterpret
+$ rustup toolchain install
+$ cargo run --release -- serve ./examples/calculator.rs
+```
+
+`rustup toolchain install` reads `rust-toolchain.toml` and installs `nightly-2026-11-14` with
+`rustc-dev`, `llvm-tools`, `rustfmt` and `clippy` (about 1 GB). Your default toolchain is not changed.
+
+Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server runs.
+
+## Run the tests
+
+```console
+$ cargo test
+```
+
+20 tests, about 5 seconds. 19 of them start the real server as a separate process on a free port and
+talk to it over real HTTP. One checks the documentation and the installer.
+
+How the results are checked: the example and the programs in `tests/programs/` are compiled natively
+into the test program (as `#[path]` modules) and interpreted by Rusterpret from the same text. Both must
+give the same result. Where native Rust panics with an overflow, Rusterpret must answer with an overflow
+error. Expected values are never calculated by hand.
+
+Before you open a pull request:
+
+```console
+$ cargo fmt --check
+$ cargo clippy --all-targets -- -D warnings
+$ cargo test
+```
+
+## Layout
+
+| Path | Content |
+| --- | --- |
+| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, cache, folders and files, HTTP, command line |
+| `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
+| `tests/programs/*.rs` | test programs, compiled natively and interpreted |
+| `examples/calculator.rs` | the example from the README |
+| `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
+| `research/` | records of experiments, in the repository but not in the published crate |
+| `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
+| `install.sh` | the one-line installer |
+| `testctl.py` | test control: decides what has to run and records what ran |
+| `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
+
+## Rules of the code
+
+- **One file per concern.** The program is one file, the tests are one file. Structure comes from
+  types (`Machine`, `Lowering`, `Frontend`, `Workshop`, `Site`, `MediaType`, `Request`, `Response`,
+  `Server`, `Cli`), not from
+  files. No utility modules, no helper folders.
+- **Everything belongs to a type.** No free functions except `main` and the test functions the test
+  framework requires.
+- **No comments in the code.** Names and structure carry the meaning.
+- **No dependencies from crates.io** in 0.0.x. HTTP is written by hand on `std::net`.
+- **No `unsafe`.** If that ever changes, Miri tests come first.
+- **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
+  generated native program or Miri for it.
+- **Valid Rust outside the supported part is reported, never guessed.** Every path of the translation
+  that produces nothing must have reported a finding with a position first.
+- **Compiler interfaces are read, not remembered.** Rusterpret uses `rustc_private`. Before writing
+  against an interface, read the compiler source at exactly the pinned commit
+  (`https://raw.githubusercontent.com/rust-lang/rust/<commit>/compiler/...`). A new nightly is a task of
+  its own and invalidates all earlier test results.
+- **Errors never end the server silently.** Catch, answer clearly, keep serving.
+- **Measurements only from the release profile**, several runs, with the load of the machine noted, and
+  only in `BENCHMARKS.md`.
+
+## Languages
+
+The public documents are maintained in six languages: English, German, Spanish, French, Turkish and
+Arabic. English is in the repository root, the others in `docs/de`, `docs/es`, `docs/fr`, `docs/tr`
+and `docs/ar`. This applies to `README.md`, `CHANGELOG.md` and `BENCHMARKS.md`.
+
+A change to one of these documents is made in all six languages in the same commit. The test
+`documents_and_installer_stay_in_step` enforces the mechanical part: identical code blocks, the same
+headings by level and count, the same number of table rows. It cannot judge the wording. If you cannot
+write one of the languages, say so in the pull request.
+
+This document, the code and the program's messages are English only.
+
+## Test plan
+
+Tests are selected by `testctl.py` from a recorded state, not by reading the whole project again.
+
+```console
+$ uv run --no-project testctl.py quick
+$ uv run --no-project testctl.py quick --force
+$ uv run --no-project testctl.py nightly
+$ uv run --no-project testctl.py full
+```
+
+The script is plain Python without dependencies. `uv run` is how it is run on the development machine.
+
+### What is there
+
+| Item | State |
+| --- | --- |
+| Crates | one: `rusterpret` (binary), no dependencies from crates.io |
+| Features | none |
+| Platforms | `aarch64-apple-darwin`, nothing else is checked |
+| Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rustfmt`, `clippy` |
+| Tests | `tests/acceptance.rs`, 23 tests and the ignored benchmark |
+| `unsafe` | none |
+| Own synchronisation | none, only `Mutex` and `Arc` from the standard library |
+| Persistence | none |
+
+### Critical areas
+
+| Area | Why it is critical | Checked by | Maximum age |
+| --- | --- | --- | --- |
+| Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust) | 7 days |
+| HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases) and `random-deep` (random requests with new seeds) | 7 days |
+| Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
+| Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) | 7 days |
+
+### Areas
+
+All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `docs/`, `build.rs`,
+`install.sh`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the three public documents,
+`rustc -vV` and `cargo -V`. With a single crate nothing finer is distinguished, on purpose.
+
+| Area | Command | Profiles | Kind |
+| --- | --- | --- | --- |
+| `format` | `cargo fmt --check` | quick, nightly, full | deterministic |
+| `lint` | `cargo clippy --all-targets -- -D warnings` | quick, nightly, full | deterministic |
+| `acceptance` | `cargo test` | quick, nightly, full | deterministic (fixed seed) |
+| `random-deep` | `cargo test --test acceptance -- like_native_rust random_requests` with `RUSTERPRET_SEED=<new>` and `RUSTERPRET_ROUNDS=20000` | nightly, full | varying, cumulative |
+| `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
+
+### Profiles
+
+| Profile | When | What | Budget |
+| --- | --- | --- | --- |
+| `quick` | after every finished change | `format`, `lint`, `acceptance`. Unchanged, valid results are reused | 5 minutes |
+| `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
+| `nightly` | at night | only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed | 90 minutes |
+| `full` | weekly and before every release | everything, nothing reused | 60 minutes |
+
+The benchmark belongs to no profile. It runs separately and its results go to `BENCHMARKS.md`:
+
+```console
+$ cargo test --release --test acceptance benchmark -- --ignored --nocapture
+```
+
+### Changes that need more than `quick`
+
+| Change | Run at once |
+| --- | --- |
+| HTTP parser (`Request`) | `quick`, then `nightly` for `random-deep` |
+| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep` |
+| `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
+| New `unsafe` | would be new in the project: set up Miri tests first |
+
+### Recorded state
+
+`.teststatus/status.json`, written atomically, not in git. For each area: last attempt, last success,
+checked state (hash), commit (only if the working tree is clean), command, configuration, tool
+versions, duration, result, log file, next due date, and for `random-deep` the seeds and the
+cumulative rounds. Logs are in `.teststatus/logs/`. A lock file prevents two runs at once.
+
+If the state is missing or damaged, all areas of the profile run.
+
+### Report
+
+Every run lists separately: `executed`, `reused` (explicitly taken over), `skipped` (with the reason)
+and `incomplete` (failed, aborted, out of budget). An incomplete area stays due and the run ends with
+an error code.
+
+`random-deep` reports "nothing found in budget". That means nothing was found within the budget. It
+does not mean the code is correct.
+
+### Not run
+
+| Tool | State | Reason |
+| --- | --- | --- |
+| Miri | not applicable | no `unsafe`. The program needs `librustc_driver`, sockets and child processes, which Miri does not run |
+| cargo-fuzz | missing | not installed. `random-deep` with new seeds stands in. This is open |
+| Loom | not applicable | no own synchronisation |
+| Other platforms | not checked | only one Mac is available |
+
+No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
+them. Deep runs use the working tree, not a separate worktree. The tests change no project files, and
+a result is assigned to a commit only if the working tree is clean.
+
+### Protection against a stale program
+
+On 2026-11-28 tests ran against a stale program. After `cargo package` in the shared target directory,
+cargo reported the program as `Fresh` although the source had changed. Since then:
+
+- `cargo package` and `cargo publish` always run with `--target-dir target/verify`.
+- Every test checks, before it starts the server, that the program is not older than `src/main.rs`.
+- When in doubt: `cargo clean`.
+
+### Found errors stay as tests
+
+Every error that was found stays as a test. If `random-deep` fails, the seed is in the log and in the
+recorded state. It becomes a fixed case in `tests/acceptance.rs`.
+
+## Decisions so far
+
+- The name is Rusterpret, the crate and the command are `rusterpret`.
+- The toolchain is pinned to `nightly-2026-11-14` with `rustc-dev` and `llvm-tools`.
+- The address is the bare `/`. The value lives in the file (`pub fn run() -> i32`). A parameter
+  `run(x: i32)` takes its value from `?x=`. `/run` is a second name for `/`.
+- A folder is a website. Every `.rs` file is a page addressed without `.rs`, `index` answers for a
+  folder, a program wins over an `.html` file of the same name, every other file is delivered as it
+  is. `.rs` sources, names starting with a dot and anything outside the folder are never delivered.
+- A page that returns text answers with HTML, a page that returns `i32` with plain text.
+- `examples/calculator.rs` is the example of the README. The example of the very first version, which
+  took `x` from the address, is `tests/programs/doubled.rs`.
+- Installation is one command. `install.sh` installs rustup itself when it is missing (official
+  installer, `-y --default-toolchain none`, so only the pinned toolchain is downloaded, and rustup then
+  makes it the default) and on macOS checks for the Command Line Tools first, before anything is
+  downloaded.
+- The README hints at where the idea comes from and names no other language.
+- Public documents in six languages, working documents in English.
+- The changelog records content, decisions and lessons thoroughly. The benchmarks record every
+  measurement of every version.
+- Licence `MIT OR Apache-2.0`, copyright "The Rusterpret Authors".
+- The first published version is `rusterpret` 0.0.1, in the repository `LEVOGNE/rusterpret`, whose
+  history starts with that version.
+- After every successful 0.0.x the version is published on GitHub and crates.io. Nothing is published
+  before the owner of the project has seen and approved it.
+- The repository and the owner's working folder are identical. No file of the project lives only on
+  one machine.
+
+## Release procedure
+
+1. All six languages of README, changelog and benchmarks are up to date.
+2. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
+   the README agree with `rust-toolchain.toml`. The test checks this.
+3. `examples/calculator.rs` is the example shown in the README.
+4. `uv run --no-project testctl.py full` passes.
+5. The owner has approved the version.
+6. Commit, tag `v<version>`, push.
+7. `cargo publish --target-dir target/verify`.
+8. GitHub release for the tag.
+9. Run the installation as a user would, outside the checkout, and start the result: the one-line
+   installer from the README into an empty directory (`sh -s -- --root <directory>`). If `install.sh`
+   changed, also run it as on a machine without Rust:
+   `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh install.sh`.
+   Record the result in the changelog, in all six languages.
+
+A published version can never be replaced. Steps 1 to 5 exist because of that.
+
+## Open work
+
+- Run the benchmark several times on a quiet machine and record it in `BENCHMARKS.md`.
+- Test on Linux. Decide what to do about Windows.
+- Install `cargo-fuzz` and fuzz the HTTP parser.
+- Set up a schedule for `nightly` and `full`, or CI.
+- Decide whether the program's own messages should follow the six languages of the documents.
+- Plan 0.0.2.

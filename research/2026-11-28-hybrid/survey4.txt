@@ -1,0 +1,131 @@
+warning: field `0` is never read
+  --> user4.rs:54:11
+   |
+54 |     Parse(std::num::ParseIntError),
+   |     ----- ^^^^^^^^^^^^^^^^^^^^^^^
+   |     |
+   |     field in this variant
+   |
+note: `0` is used in the expansion of the derive macro `Debug`, but this is intentionally ignored during dead code analysis
+  --> user4.rs:51:10
+   |
+51 | #[derive(Debug)]
+   |          ^^^^^
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+54 -     Parse(std::num::ParseIntError),
+54 +     Parse(()),
+   |
+
+COERCION Unsize std::boxed::Box<Circle> -> std::boxed::Box<dyn Shape>
+  VTABLE Circle as dyn Shape [0] MetadataDropInPlace
+  VTABLE Circle as dyn Shape [1] MetadataSize
+  VTABLE Circle as dyn Shape [2] MetadataAlign
+  VTABLE Circle as dyn Shape [3] method <Circle as Shape>::area args=direct:8 ret=direct:8
+  VTABLE Circle as dyn Shape [4] method <Circle as Shape>::name args=direct:8 ret=indirect:24
+COERCION Unsize std::boxed::Box<Square> -> std::boxed::Box<dyn Shape>
+  VTABLE Square as dyn Shape [0] MetadataDropInPlace
+  VTABLE Square as dyn Shape [1] MetadataSize
+  VTABLE Square as dyn Shape [2] MetadataAlign
+  VTABLE Square as dyn Shape [3] method <Square as Shape>::area args=direct:8 ret=direct:8
+  VTABLE Square as dyn Shape [4] method <Square as Shape>::name args=direct:8 ret=indirect:24
+instances visited: 1201
+interpreted (MIR available): 917 functions, 23 of them in user code, 6486 blocks
+native calls (exported symbol): 75
+  NATIVE <alloc::raw_vec::RawVec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <core::io::error::CustomOwner as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <deps::regex::Captures<'_> as std::ops::Index<usize>>::index  args=direct:8,direct:8,direct:8 ret=pair:16
+  NATIVE <std::string::String as std::clone::Clone>::clone  args=direct:8 ret=indirect:24
+  NATIVE <std::sys::pal::unix::sync::mutex::Mutex as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <std::sys::stdio::unix::Stderr as std::io::Write>::write  args=direct:8,pair:16 ret=pair:16
+  NATIVE <std::sys::sync::mutex::pthread::Mutex as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <std::thread::spawnhook::SpawnHooks as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE <std::vec::Vec<u8> as std::ops::Drop>::drop  args=direct:8 ret=ignore
+  NATIVE alloc::raw_vec::RawVec::<std::string::String>::grow_one  args=direct:8 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::<A>::reserve::do_reserve_and_handle::<std::alloc::Global>  args=direct:8,direct:8,direct:8,pair:16 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::deallocate  args=direct:8,pair:16 ret=ignore
+  NATIVE alloc::raw_vec::RawVecInner::grow_amortized  args=direct:8,direct:8,direct:8,pair:16 ret=pair:16
+  NATIVE alloc::raw_vec::RawVecInner::try_allocate_in  args=direct:8,direct:1,ignore,pair:16 ret=indirect:24
+  NATIVE alloc::raw_vec::handle_error  args=pair:16 ret=ignore
+  NATIVE core::io::error::os_functions::get_os_functions  args=- ret=direct:8
+  NATIVE core::num::from_ascii_bytes_radix_panic  args=direct:4,direct:8 ret=ignore
+  NATIVE core::num::imp::int_log10::panic_for_nonpositive_argument  args=direct:8 ret=ignore
+  NATIVE core::panicking::assert_failed::<usize, usize>  args=direct:1,direct:8,direct:8,pair:16,direct:8 ret=ignore
+  NATIVE core::panicking::panic  args=pair:16,direct:8 ret=ignore
+  NATIVE core::panicking::panic_nounwind  args=pair:16 ret=ignore
+  NATIVE core::panicking::panic_nounwind_fmt  args=pair:16,direct:1,direct:8 ret=ignore
+  NATIVE core::panicking::unreachable_default_msg  args=direct:8 ret=ignore
+  NATIVE core::slice::<impl [u8]>::ends_with  args=pair:16,pair:16 ret=direct:1
+  NATIVE core::slice::copy_from_slice_impl::len_mismatch_fail  args=direct:8,direct:8,direct:8 ret=ignore
+  NATIVE core::slice::index::RangeError::report  args=indirect:24,direct:8,direct:8 ret=ignore
+  NATIVE core::slice::index::slice_index_fail  args=direct:8,direct:8,direct:8,direct:8 ret=ignore
+  NATIVE core::slice::memchr::memchr_aligned  args=direct:1,pair:16 ret=pair:16
+  NATIVE core::slice::sort::shared::smallsort::panic_on_ord_violation  args=- ret=ignore
+  NATIVE core::slice::sort::stable::drift::sqrt_approx  args=direct:8 ret=direct:8
+  NATIVE core::str::count::char_count_general_case  args=pair:16 ret=direct:8
+  NATIVE core::str::count::do_count_chars  args=pair:16 ret=direct:8
+  NATIVE deps::regex::Regex::new  args=pair:16 ret=indirect:32
+  NATIVE hashbrown::raw::Fallibility::alloc_err  args=direct:1,pair:16 ret=pair:16
+  NATIVE hashbrown::raw::Fallibility::capacity_overflow  args=direct:1 ret=pair:16
+  NATIVE regex_automata::meta::regex::Regex::create_captures  args=direct:8 ret=indirect:40
+  NATIVE std::alloc::handle_alloc_error  args=pair:16 ret=ignore
+  NATIVE std::cell::panic_already_borrowed  args=ignore,direct:8 ret=ignore
+  NATIVE std::cell::panic_already_mutably_borrowed  args=ignore,direct:8 ret=ignore
+  NATIVE std::fmt::Formatter::<'_>::debug_struct_field1_finish  args=direct:8,pair:16,pair:16 ret=direct:1
+  NATIVE std::fmt::Formatter::<'_>::write_str  args=direct:8,pair:16 ret=direct:1
+  NATIVE std::fmt::format::format_inner  args=pair:16 ret=indirect:24
+  NATIVE std::fmt::write  args=pair:16,pair:16 ret=direct:1
+  NATIVE std::fs::read_to_string::inner  args=pair:16 ret=indirect:24
+  NATIVE std::option::expect_failed  args=pair:16,direct:8 ret=ignore
+  NATIVE std::option::unwrap_failed  args=direct:8 ret=ignore
+  NATIVE std::process::abort  args=- ret=ignore
+  NATIVE std::result::unwrap_failed::<std::fmt::Error>  args=pair:16,ignore,direct:8 ret=ignore
+  NATIVE std::result::unwrap_failed::<std::num::TryFromIntError>  args=pair:16,direct:1,direct:8 ret=ignore
+  NATIVE std::result::unwrap_failed::unwrap_failed_inner  args=pair:16,pair:16,direct:8 ret=ignore
+  NATIVE std::rt::panic_count::is_zero_slow_path  args=- ret=direct:1
+  NATIVE std::rt::panic_fmt  args=pair:16,direct:8 ret=ignore
+  NATIVE std::str::<impl str>::to_uppercase  args=pair:16 ret=indirect:24
+  NATIVE std::str::from_utf8  args=pair:16 ret=indirect:24
+  NATIVE std::sync::Arc::<[u8]>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sync::Arc::<regex_automata::meta::regex::RegexI>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sync::Arc::<regex_automata::util::captures::GroupInfoInner>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sync::Arc::<std::thread::spawnhook::SpawnHook>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sync::Arc::<std::thread::thread::Inner, std::alloc::System>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sync::Arc::<str>::drop_slow  args=direct:8 ret=ignore
+  NATIVE std::sys::env::unix::getenv  args=pair:16 ret=indirect:24
+  NATIVE std::sys::pal::unix::sync::mutex::Mutex::init  args=direct:8 ret=ignore
+  NATIVE std::sys::pal::unix::sync::mutex::Mutex::try_lock  args=direct:8 ret=direct:1
+  NATIVE std::sys::pal::unix::sync::mutex::Mutex::unlock  args=direct:8 ret=ignore
+  NATIVE std::sys::thread::unix::Thread::join  args=direct:8 ret=ignore
+  NATIVE std::sys::thread::unix::Thread::new  args=direct:8,direct:8 ret=pair:16
+  NATIVE std::thread::Thread::new  args=direct:8,indirect:24 ret=direct:8
+  NATIVE std::thread::ThreadId::new  args=- ret=direct:8
+  NATIVE std::thread::local::panic_access_error  args=ignore,direct:8 ret=ignore
+  NATIVE std::thread::scoped::ScopeData::decrement_num_running_threads  args=direct:8,direct:1 ret=ignore
+  NATIVE std::thread::scoped::ScopeData::increment_num_running_threads  args=direct:8 ret=ignore
+  NATIVE std::thread::spawnhook::run_spawn_hooks  args=direct:8 ret=indirect:32
+  NATIVE std::time::Instant::elapsed  args=direct:8 ret=pair:16
+  NATIVE std::time::Instant::now  args=- ret=pair:16
+  NATIVE std::vec::Vec::<u8>::reserve  args=direct:8,direct:8 ret=ignore
+intrinsics: 36 distinct (124 uses)
+  abort_immediate, align_of_val, arith_offset, assert_inhabited, atomic_cxchg, atomic_fence, atomic_load, atomic_store, atomic_xadd, atomic_xsub, catch_unwind, cold_path, compare_bytes, copy, ctlz, ctlz_nonzero, ctpop, cttz, cttz_nonzero, integer_max, integer_min, is_val_statically_known, ptr_offset_from_unsigned, rotate_left, saturating_add, saturating_sub, select_unpredictable, simd_eq, simd_extract, simd_ge, simd_lt, simd_or, simd_splat, size_of_val, typed_swap_nonoverlapping, write_bytes
+foreign functions: 4
+  FOREIGN _RNvCseLJZi906U4A_7___rustc12___rust_alloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc14___rust_dealloc exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc19___rust_alloc_zeroed exported=true
+  FOREIGN _RNvCseLJZi906U4A_7___rustc35___rust_no_alloc_shim_is_unstable_v2 exported=true
+virtual calls (dyn Trait): 7
+  VIRTUAL <dyn Shape as Shape>::area
+  VIRTUAL <dyn Shape as Shape>::name
+  VIRTUAL <dyn for<'a> std::ops::Fn(&'a mut hashbrown::raw::RawTableInner, usize) -> u64 as std::ops::Fn<(&mut hashbrown::raw::RawTableInner, usize)>>::call
+  VIRTUAL <dyn regex_automata::meta::strategy::Strategy as regex_automata::meta::strategy::Strategy>::search_slots
+  VIRTUAL <dyn std::fmt::Write as std::fmt::Write>::write_str
+  VIRTUAL <dyn std::ops::Fn() -> regex_automata::meta::regex::Cache + std::marker::Send + std::marker::Sync + std::panic::RefUnwindSafe + std::panic::UnwindSafe as std::ops::Fn<()>>::call
+  VIRTUAL <dyn std::ops::FnMut(usize) -> bool as std::ops::FnMut<(usize,)>>::call_mut
+indirect calls (fn pointers): 5
+constructors used as functions: 1
+  CONSTRUCTOR Token::Number
+GAPS (neither MIR nor symbol): 0
+warning: 1 warning emitted
+
