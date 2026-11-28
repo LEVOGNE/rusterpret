@@ -11,13 +11,15 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.0.2 (en desarrollo)
+## 0.0.2 (2026-11-28)
 
-Todavía sin publicar. Esta sección crece mientras se construye la versión. Todo lo que contiene está en
-la copia de trabajo y cubierto por pruebas.
+La 0.0.2 hace que el camino de la 0.0.1 sea correcto y fiable. Corrige una respuesta errónea, permite
+que las páginas se preparen de forma independiente unas de otras y traslada el compilador a un proceso
+propio, de modo que un compilador que falla ya no termina el servidor. La parte admitida del lenguaje
+es la misma que en la 0.0.1. El trabajo sobre el propio lenguaje es la siguiente versión.
 
-Desde esta versión, Rusterpret también se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`,
-Ubuntu 26.04). La 0.0.1 solo se había ejecutado en un único Mac.
+La 0.0.2 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). La 0.0.1 solo se
+había ejecutado en un único Mac, y la 0.0.2 todavía no se ha ejecutado en un Mac.
 
 ### Un par de un número y un indicador tiene una sola representación
 
@@ -122,11 +124,53 @@ de llamadas y de memoria existen para que un programa no pueda provocarlo.
 
 **El coste, medido.** En la máquina de pruebas con Linux, la primera petición tras una edición del
 programa de 7 líneas tardó de 6.1 a 6.3 ms (mediana de 300, tres ejecuciones) con el compilador dentro
-del servidor, y de 4.6 a 4.9 ms con el proceso aparte. Enviar el archivo y recibir el programa cuesta
+del servidor, y de 4.7 a 4.9 ms con el proceso aparte. Enviar el archivo y recibir el programa cuesta
 menos de lo que se ahorra al analizar en un hilo que permanece, en lugar de en un hilo nuevo por cada
-conexión. La primerísima petición tras el arranque del servidor se volvió más lenta, de 13.0 a 13.3 ms
+conexión. La primerísima petición tras el arranque del servidor se volvió más lenta, de 13.2 a 14.0 ms
 en lugar de 8.4 a 8.6 ms, porque en ese momento el proceso de análisis todavía está cargando la
 biblioteca del compilador. Todas las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+### El instalador en Linux
+
+La 0.0.1 solo se instaló en un Mac, y el instalador sabía una cosa sobre el sistema: en macOS se
+detiene antes de cualquier descarga cuando faltan las Command Line Tools de Xcode, porque sin ellas no
+se puede enlazar nada. En Linux el mismo problema tiene otro nombre. Rust enlaza con el compilador de C
+`cc`, y un sistema recién instalado no siempre tiene uno. La compilación fallaría entonces después de
+descargar la toolchain. Ahora el instalador comprueba primero en Linux si hay `cc` e indica el paquete
+que hay que instalar. La toolchain necesita 1.4 GB en Linux y 1.0 GB en macOS, y el instalador y el
+README lo dicen.
+
+### Verificación de la 0.0.2
+
+- 29 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 28 se ejecutan contra el servidor real
+  por HTTP real, y una mantiene sincronizados los seis idiomas y el instalador. Seis pruebas son
+  nuevas: pares comparados con Rust nativo, una página preparada que responde mientras otra página está
+  en el compilador, una única preparación compartida por varias peticiones, una preparación más antigua
+  que termina después de una más nueva, las tres formas en que puede fallar un proceso de análisis, y
+  un proceso de análisis al que se mata mientras está inactivo.
+- Los tres tipos de fallo que se conservan o se responden de inmediato (`diagnostic`, `unsupported`,
+  `runtime`) se comprueban por su cabecera en las pruebas que ya existían para ellos.
+- `uv run --no-project testctl.py full` pasó sobre el código final: formato, lint, las pruebas, la
+  ejecución aleatoria en profundidad con una semilla nueva (20,000 rondas tanto para la comparación con
+  Rust nativo como para las peticiones aleatorias, sin encontrar nada dentro de ese presupuesto) y
+  `cargo package`.
+- El benchmark se ejecutó tres veces sobre el código final. Todas las cifras que los documentos citan
+  para la 0.0.2 proceden de esas ejecuciones.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron en la máquina con
+  Linux, con el crate empaquetado instalado fuera de la copia de trabajo. Una línea no se repitió:
+  abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
+- No se ejecutó: nada en macOS ni nada en Windows.
+
+### Límites conocidos de la 0.0.2
+
+- El lenguaje es el de la 0.0.1. Todo lo que figura en «Límites conocidos» de la 0.0.1, más abajo,
+  sigue vigente.
+- Un análisis que nunca termina no se detiene.
+- Cada proceso de análisis mantiene el compilador en memoria. Una lectura mostró 198 MiB para un
+  proceso, y pueden existir hasta cuatro. No se ha medido si un proceso crece a lo largo de muchas
+  preparaciones.
+- Una página cuyo `run` recibe `x` indica el ejemplo `/?x=7` cuando falta `x`, también cuando la página
+  tiene otra dirección, como `/double`.
 
 ### Errores cometidos en la 0.0.2 y lo que enseñaron
 
@@ -139,6 +183,18 @@ biblioteca del compilador. Todas las cifras están en [`BENCHMARKS.md`](BENCHMAR
   entre sus rondas. El servidor reutilizó con razón el resultado guardado, no se inició ningún análisis,
   y la prueba esperaba uno. Regla: una prueba que necesita una preparación nueva debe cambiar el
   contenido, porque la caché funciona por contenido.
+- **Un comando que termina procesos por su línea de comandos terminó la shell que lo ejecutaba.**
+  Mientras se comprobaba el lanzamiento, había que terminar un servidor sobrante con `pkill -f` y una
+  parte de su ruta. La shell que ejecutaba el comando llevaba el mismo texto en su propia línea de
+  comandos y también se terminó. Regla: termina un proceso por su número, que se conoce desde el
+  momento en que se inició.
+- **Un comando en segundo plano ocultó el proceso que había iniciado.** La comprobación de `hello.rs`
+  iniciaba el servidor al final de una cadena de comandos unidos con `&&` y ponía la cadena entera en
+  segundo plano. El número que devolvió la shell pertenecía a la cadena, no al servidor. El servidor
+  siguió vivo en su puerto, la siguiente comprobación no pudo abrir el puerto, y sus peticiones las
+  respondió el servidor antiguo con el archivo antiguo. Las respuestas parecían plausibles y eran
+  erróneas. Regla: pon solo el servidor en segundo plano, y haz que cada comprobación lea la primera
+  línea del log del servidor para ver qué archivo sirve.
 
 ## 0.0.1 (2026-11-28)
 

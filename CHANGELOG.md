@@ -10,13 +10,15 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.0.2 (in development)
+## 0.0.2 (2026-11-28)
 
-Not published yet. This section grows while the version is built. Everything in it is in the working
-tree and covered by tests.
+0.0.2 makes the path of 0.0.1 correct and reliable. It fixes a wrong answer, lets pages be prepared
+independently of each other and moves the compiler into a process of its own, so that a failing
+compiler no longer ends the server. The supported part of the language is the same as in 0.0.1. The
+work on the language itself is the next version.
 
-Since this version Rusterpret is also developed and tested on Linux (`x86_64-unknown-linux-gnu`,
-Ubuntu 26.04). 0.0.1 had only been run on one Mac.
+0.0.2 was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 had only
+been run on one Mac, and 0.0.2 has not been run on a Mac yet.
 
 ### A pair of a number and a flag has one representation
 
@@ -116,12 +118,49 @@ would end the thread of that one request without an answer. The limits for steps
 memory exist so that a program cannot cause that.
 
 **The cost, measured.** On the Linux test machine the first request after an edit of the 7-line
-program took 6.1 to 6.3 ms (median of 300, three runs) with the compiler inside the server, and 4.6 to
+program took 6.1 to 6.3 ms (median of 300, three runs) with the compiler inside the server, and 4.7 to
 4.9 ms with the separate process. Sending the file and receiving the program costs less than what is
 saved by analysing on a thread that stays, instead of on a new thread for every connection. The very
-first request after the server started became slower, 13.0 to 13.3 ms instead of 8.4 to 8.6 ms,
+first request after the server started became slower, 13.2 to 14.0 ms instead of 8.4 to 8.6 ms,
 because the analysis process is still loading the compiler library at that moment. All numbers are in
 [`BENCHMARKS.md`](BENCHMARKS.md).
+
+### The installer on Linux
+
+0.0.1 was installed on a Mac only, and the installer knew one thing about the system: on macOS it
+stops before any download when the Command Line Tools of Xcode are missing, because without them
+nothing can be linked. On Linux the same problem has another name. Rust links with the C compiler
+`cc`, and a fresh system does not always have one. The build would then fail after the download of
+the toolchain. The installer now checks for `cc` on Linux first and names the package to install.
+The toolchain needs 1.4 GB on Linux and 1.0 GB on macOS, and the installer and the README say so.
+
+### Verification of 0.0.2
+
+- 29 tests in `tests/acceptance.rs`, all on Linux. 28 of them run against the real server over real
+  HTTP, one keeps the six languages and the installer in step. Six tests are new: pairs compared
+  with native Rust, a prepared page that answers while another page is in the compiler, one shared
+  preparation for several requests, an older preparation that finishes after a newer one, the three
+  ways an analysis process can fail, and an analysis process killed while idle.
+- The three kinds of failure that are kept or answered at once (`diagnostic`, `unsupported`,
+  `runtime`) are checked by their header in the tests that already existed for them.
+- `uv run --no-project testctl.py full` passed on the final code: format, lint, the tests, the deep
+  random run with a new seed (20,000 rounds each for the comparison with native Rust and for random
+  requests, nothing found in that budget) and `cargo package`.
+- The benchmark ran three times on the final code. Every number the documents quote for 0.0.2 comes
+  from those runs.
+- Every command of the table "What was actually run" in the README was run on the Linux machine,
+  with the packaged crate installed outside the checkout. One line was not repeated: opening a page
+  in a browser. The browser of that machine may not open local addresses.
+- Not run: anything on macOS, and anything on Windows.
+
+### Known limits of 0.0.2
+
+- The language is the one of 0.0.1. Everything in "Known limits" of 0.0.1 below still holds.
+- An analysis that never ends is not stopped.
+- Each analysis process holds the compiler in memory. One reading showed 198 MiB for one process, and
+  up to four can exist. Whether a process grows over many preparations is not measured.
+- A page whose `run` takes `x` names the example `/?x=7` when `x` is missing, also when the page has
+  another address, such as `/double`.
 
 ### Mistakes and what they taught in 0.0.2
 
@@ -133,6 +172,17 @@ because the analysis process is still loading the compiler library at that momen
   for a failing compiler process restored the same file content between its rounds. The server
   rightly reused the kept result, no analysis started, and the test waited for one. Rule: a test that
   needs a fresh preparation must change the content, because the cache works by content.
+- **A command that ends processes by their command line ended the shell that ran it.** While the
+  release was checked, a leftover server was to be ended with `pkill -f` and a part of its path. The
+  shell that ran the command carried the same text in its own command line and was ended too. Rule:
+  end a process by its number, which is known from the moment it was started.
+- **A background command hid the process it started.** The check for `hello.rs` started the server
+  at the end of a chain of commands joined with `&&` and put the whole chain into the background.
+  The number the shell gave back belonged to the chain, not to the server. The server stayed alive
+  on its port, the next check could not open the port, and its requests were answered by the old
+  server with the old file. The answers looked plausible and were wrong. Rule: put the server alone
+  into the background, and let every check read the first line of the server log to see which file
+  it serves.
 
 ## 0.0.1 (2026-11-28)
 

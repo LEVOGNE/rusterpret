@@ -10,13 +10,15 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.0.2 (geliştirme aşamasında)
+## 0.0.2 (2026-11-28)
 
-Henüz yayımlanmadı. Bu bölüm, sürüm inşa edildikçe büyür. İçindeki her şey çalışma kopyasında bulunur
-ve testlerle kapsanır.
+0.0.2, 0.0.1'in yolunu doğru ve güvenilir kılar. Yanlış bir yanıtı düzeltir, sayfaların birbirinden
+bağımsız hazırlanmasını sağlar ve derleyiciyi kendi sürecine taşır; böylece başarısız olan bir derleyici
+artık sunucuyu sonlandırmaz. Dilin desteklenen bölümü 0.0.1'dekiyle aynıdır. Dilin kendisi üzerindeki
+çalışma bir sonraki sürümdür.
 
-Bu sürümden itibaren Rusterpret Linux üzerinde de geliştiriliyor ve test ediliyor
-(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 yalnızca tek bir Mac'te çalıştırılmıştı.
+0.0.2 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1
+yalnızca tek bir Mac'te çalıştırılmıştı, 0.0.2 ise henüz bir Mac'te çalıştırılmadı.
 
 ### Bir sayı ile bir bayraktan oluşan çiftin tek bir gösterimi var
 
@@ -122,10 +124,49 @@ programın buna yol açamaması için vardır.
 
 **Maliyet, ölçülmüş hâliyle.** Linux test makinesinde, 7 satırlık programın düzenlenmesinden sonraki
 ilk istek, derleyici sunucunun içindeyken 6.1 ila 6.3 ms (300 örneğin medyanı, üç çalıştırma), ayrı
-süreçle 4.6 ila 4.9 ms sürdü. Dosyayı göndermek ve programı almak, her bağlantı için yeni bir thread
+süreçle 4.7 ila 4.9 ms sürdü. Dosyayı göndermek ve programı almak, her bağlantı için yeni bir thread
 yerine kalıcı bir thread üzerinde analiz yapmanın kazandırdığından daha azına mal olur. Sunucu
-başladıktan sonraki en ilk istek yavaşladı: 8.4 ila 8.6 ms yerine 13.0 ila 13.3 ms, çünkü analiz süreci
+başladıktan sonraki en ilk istek yavaşladı: 8.4 ila 8.6 ms yerine 13.2 ila 14.0 ms, çünkü analiz süreci
 o anda hâlâ derleyici kütüphanesini yüklüyor. Tüm sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında.
+
+### Linux'ta kurulum betiği
+
+0.0.1 yalnızca bir Mac'e kurulmuştu ve kurulum betiği sistem hakkında tek bir şey biliyordu: macOS'te
+Xcode Command Line Tools eksikse herhangi bir indirmeden önce durur, çünkü onlar olmadan hiçbir şey
+bağlanamaz. Linux'ta aynı sorunun başka bir adı var. Rust, C derleyicisi `cc` ile bağlar ve yeni
+kurulmuş bir sistemde her zaman bir C derleyicisi bulunmaz. O zaman derleme, toolchain indirildikten
+sonra başarısız olurdu. Kurulum betiği artık Linux'ta önce `cc` olup olmadığını denetler ve kurulacak
+paketin adını söyler. Toolchain Linux'ta 1.4 GB, macOS'te 1.0 GB yer tutar; kurulum betiği de README
+de bunu söyler.
+
+### 0.0.2'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 29 test var, hepsi Linux'ta. Bunların 28'i gerçek HTTP üzerinden gerçek
+  sunucuya karşı çalışır, biri altı dili ve kurulum betiğini eşgüdümlü tutar. Altı test yeni: native
+  Rust ile karşılaştırılan çiftler, başka bir sayfa derleyicinin içindeyken yanıt veren hazırlanmış bir
+  sayfa, birkaç istek için tek bir ortak hazırlama, daha yenisinden sonra biten daha eski bir
+  hazırlama, bir analiz sürecinin başarısız olabileceği üç yol ve boştayken öldürülen bir analiz
+  süreci.
+- Saklanan ya da hemen yanıtlanan üç başarısızlık türü (`diagnostic`, `unsupported`, `runtime`), onlar
+  için zaten var olan testlerde başlıklarına bakılarak denetlenir.
+- `uv run --no-project testctl.py full` son kod üzerinde geçti: biçimlendirme, lint, testler, yeni bir
+  seed ile derin rastgele çalıştırma (native Rust ile karşılaştırma ve rastgele istekler için 20,000'er
+  tur, bu bütçede hiçbir şey bulunmadı) ve `cargo package`.
+- Benchmark son kod üzerinde üç kez çalıştırıldı. Belgelerin 0.0.2 için verdiği her sayı bu
+  çalıştırmalardan gelir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu Linux makinesinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta da hiçbir şey.
+
+### 0.0.2 sürümünün bilinen sınırları
+
+- Dil, 0.0.1'in dilidir. Aşağıda 0.0.1'in "Bilinen sınırlar" bölümündeki her şey hâlâ geçerlidir.
+- Hiç bitmeyen bir analiz durdurulmaz.
+- Her analiz süreci derleyiciyi bellekte tutar. Tek bir okuma bir süreç için 198 MiB gösterdi ve en
+  fazla dört süreç olabilir. Bir sürecin çok sayıda hazırlama boyunca büyüyüp büyümediği ölçülmedi.
+- `run` fonksiyonu `x` alan bir sayfa, `x` eksik olduğunda örnek olarak `/?x=7` adresini gösterir;
+  sayfanın `/double` gibi başka bir adresi olsa bile.
 
 ### 0.0.2'deki hatalar ve öğrettikleri
 
@@ -138,6 +179,16 @@ o anda hâlâ derleyici kütüphanesini yüklüyor. Tüm sayılar [`BENCHMARKS.m
   haklı olarak saklanan sonucu yeniden kullandı, hiçbir analiz başlamadı ve test bir analiz bekledi.
   Kural: taze bir hazırlamaya ihtiyaç duyan bir test içeriği değiştirmek zorundadır, çünkü önbellek
   içeriğe göre çalışır.
+- **Süreçleri komut satırlarına göre sonlandıran bir komut, kendisini çalıştıran kabuğu da
+  sonlandırdı.** Sürüm yayını denetlenirken, geride kalmış bir sunucu `pkill -f` ve yolunun bir
+  parçasıyla sonlandırılacaktı. Komutu çalıştıran kabuk kendi komut satırında aynı metni taşıyordu ve
+  o da sonlandırıldı. Kural: bir süreci, başlatıldığı andan itibaren bilinen numarasıyla sonlandır.
+- **Arka plana atılan bir komut, başlattığı süreci gizledi.** `hello.rs` denetimi, sunucuyu `&&` ile
+  birbirine bağlanmış bir komut zincirinin sonunda başlattı ve zincirin tamamını arka plana attı.
+  Kabuğun geri verdiği numara sunucuya değil, zincire aitti. Sunucu portunda yaşamaya devam etti,
+  sonraki denetim portu açamadı ve isteklerini eski sunucu eski dosyayla yanıtladı. Yanıtlar akla
+  yatkın görünüyordu ve yanlıştı. Kural: yalnızca sunucuyu arka plana at ve her denetim, sunucunun
+  hangi dosyayı sunduğunu görmek için sunucu log'unun ilk satırını okusun.
 
 ## 0.0.1 (2026-11-28)
 

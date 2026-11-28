@@ -10,13 +10,15 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.0.2 (in Entwicklung)
+## 0.0.2 (2026-11-28)
 
-Noch nicht veröffentlicht. Dieser Abschnitt wächst, während die Version gebaut wird. Alles darin liegt im
-Arbeitsstand und ist durch Tests abgedeckt.
+0.0.2 macht den Weg von 0.0.1 korrekt und verlässlich. Es behebt eine falsche Antwort, lässt Seiten
+unabhängig voneinander vorbereiten und verlegt den Compiler in einen eigenen Prozess, damit ein
+ausfallender Compiler den Server nicht mehr beendet. Der unterstützte Sprachumfang ist derselbe wie in
+0.0.1. Die Arbeit an der Sprache selbst ist die nächste Version.
 
-Seit dieser Version wird Rusterpret auch unter Linux entwickelt und getestet
-(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 war nur auf einem einzigen Mac gelaufen.
+0.0.2 wurde unter Linux entwickelt und getestet (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). 0.0.1 war
+nur auf einem einzigen Mac gelaufen, und 0.0.2 ist noch nicht auf einem Mac gelaufen.
 
 ### Ein Paar aus Zahl und Flag hat eine Darstellung
 
@@ -120,12 +122,54 @@ Interpreter selbst würde den Thread dieser einen Anfrage ohne Antwort beenden. 
 Aufruftiefe und Speicher gibt es, damit ein Programm das nicht auslösen kann.
 
 **Die Kosten, gemessen.** Auf der Linux-Testmaschine brauchte die erste Anfrage nach einer Änderung des
-Programms mit 7 Zeilen 6.1 bis 6.3 ms (Median aus 300, drei Läufe) mit dem Compiler im Server und 4.6 bis
+Programms mit 7 Zeilen 6.1 bis 6.3 ms (Median aus 300, drei Läufe) mit dem Compiler im Server und 4.7 bis
 4.9 ms mit dem eigenen Prozess. Die Datei zu senden und das Programm zu empfangen kostet weniger, als
 dadurch gespart wird, dass auf einem Thread analysiert wird, der bleibt, statt auf einem neuen Thread
-für jede Verbindung. Die allererste Anfrage nach dem Start des Servers wurde langsamer, 13.0 bis 13.3 ms
+für jede Verbindung. Die allererste Anfrage nach dem Start des Servers wurde langsamer, 13.2 bis 14.0 ms
 statt 8.4 bis 8.6 ms, weil der Analyseprozess in diesem Moment noch die Compiler-Bibliothek lädt. Alle
 Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+### Der Installer unter Linux
+
+0.0.1 wurde nur auf einem Mac installiert, und der Installer wusste eine Sache über das System: Unter
+macOS hört er vor jedem Download auf, wenn die Command Line Tools von Xcode fehlen, weil sich ohne sie
+nichts linken lässt. Unter Linux hat dasselbe Problem einen anderen Namen. Rust linkt mit dem
+C-Compiler `cc`, und ein frisches System hat nicht immer einen. Der Build würde dann nach dem Download
+der Toolchain scheitern. Der Installer prüft unter Linux jetzt zuerst, ob `cc` da ist, und nennt das
+Paket, das zu installieren ist. Die Toolchain braucht unter Linux 1.4 GB und unter macOS 1.0 GB, und
+der Installer und das README sagen das.
+
+### Überprüfung von 0.0.2
+
+- 29 Tests in `tests/acceptance.rs`, alle unter Linux. Davon laufen 28 gegen den echten Server über
+  echtes HTTP, einer hält die sechs Sprachen und den Installer synchron. Sechs Tests sind neu: Paare im
+  Vergleich mit nativem Rust, eine vorbereitete Seite, die antwortet, während eine andere Seite im
+  Compiler steckt, eine gemeinsame Vorbereitung für mehrere Anfragen, eine ältere Vorbereitung, die
+  nach einer neueren fertig wird, die drei Arten, auf die ein Analyseprozess ausfallen kann, und ein
+  Analyseprozess, der beendet wird, während er untätig ist.
+- Die drei Arten von Fehlschlägen, die behalten oder sofort beantwortet werden (`diagnostic`,
+  `unsupported`, `runtime`), werden anhand ihres Headers in den Tests geprüft, die es für sie schon
+  gab.
+- `uv run --no-project testctl.py full` lief auf dem endgültigen Code durch: Formatierung, Lint, die
+  Tests, der vertiefte Zufallslauf mit neuem Seed (je 20,000 Runden für den Vergleich mit nativem Rust
+  und für Zufallsanfragen, in diesem Budget nichts gefunden) und `cargo package`.
+- Der Benchmark lief dreimal auf dem endgültigen Code. Jede Zahl, die die Dokumente für 0.0.2 nennen,
+  stammt aus diesen Läufen.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf der Linux-Maschine
+  ausgeführt, mit dem paketierten Crate, das außerhalb des Checkouts installiert war. Eine Zeile wurde
+  nicht wiederholt: das Öffnen einer Seite im Browser. Der Browser dieser Maschine darf keine lokalen
+  Adressen öffnen.
+- Nicht ausgeführt: alles unter macOS und alles unter Windows.
+
+### Bekannte Grenzen von 0.0.2
+
+- Die Sprache ist die von 0.0.1. Alles unter „Bekannte Grenzen“ von 0.0.1 weiter unten gilt weiterhin.
+- Eine Analyse, die nie endet, wird nicht gestoppt.
+- Jeder Analyseprozess hält den Compiler im Speicher. Eine einzelne Ablesung zeigte 198 MiB für einen
+  Prozess, und bis zu vier kann es geben. Ob ein Prozess über viele Vorbereitungen wächst, ist nicht
+  gemessen.
+- Eine Seite, deren `run` `x` erwartet, nennt das Beispiel `/?x=7`, wenn `x` fehlt, auch dann, wenn die
+  Seite eine andere Adresse hat, etwa `/double`.
 
 ### Fehler in 0.0.2 und was sie gelehrt haben
 
@@ -138,6 +182,18 @@ Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
   wieder her. Der Server verwendete zu Recht das behaltene Ergebnis wieder, keine Analyse startete, und
   der Test wartete auf eine. Regel: Ein Test, der eine frische Vorbereitung braucht, muss den Inhalt
   ändern, weil der Cache nach Inhalt arbeitet.
+- **Ein Befehl, der Prozesse anhand ihrer Kommandozeile beendet, beendete die Shell, die ihn
+  ausführte.** Während das Release geprüft wurde, sollte ein übrig gebliebener Server mit `pkill -f`
+  und einem Teil seines Pfads beendet werden. Die Shell, die den Befehl ausführte, trug denselben Text
+  in ihrer eigenen Kommandozeile und wurde ebenfalls beendet. Regel: Einen Prozess über seine Nummer
+  beenden, die ab dem Moment seines Starts bekannt ist.
+- **Ein Hintergrundbefehl verdeckte den Prozess, den er startete.** Die Prüfung für `hello.rs` startete
+  den Server am Ende einer mit `&&` verbundenen Kette von Befehlen und schickte die ganze Kette in den
+  Hintergrund. Die Nummer, die die Shell zurückgab, gehörte zur Kette, nicht zum Server. Der Server
+  blieb auf seinem Port am Leben, die nächste Prüfung konnte den Port nicht öffnen, und ihre Anfragen
+  beantwortete der alte Server mit der alten Datei. Die Antworten sahen plausibel aus und waren falsch.
+  Regel: Den Server allein in den Hintergrund schicken, und jede Prüfung liest die erste Zeile des
+  Serverlogs, um zu sehen, welche Datei er ausliefert.
 
 ## 0.0.1 (2026-11-28)
 

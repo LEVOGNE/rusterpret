@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="0.0.1"
+version="0.0.2"
 toolchain="nightly-2026-11-14"
 path_before="$PATH"
 PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
@@ -14,6 +14,15 @@ if [ "$(uname -s)" = "Darwin" ] && ! xcode-select -p >/dev/null 2>&1; then
     exit 1
 fi
 
+if [ "$(uname -s)" = "Linux" ] && ! command -v cc >/dev/null 2>&1; then
+    echo "Rusterpret needs a C compiler to link programs, and the command cc was not found." >&2
+    echo "Install the build tools of your distribution, then run the Rusterpret installer again." >&2
+    echo "On Debian and Ubuntu:" >&2
+    echo >&2
+    echo "    sudo apt install build-essential" >&2
+    exit 1
+fi
+
 if ! command -v rustup >/dev/null 2>&1; then
     echo "Rusterpret $version: installing rustup, the official installer of Rust from https://rustup.rs ..."
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
@@ -23,7 +32,7 @@ if ! command -v rustup >/dev/null 2>&1; then
     fi
 fi
 
-echo "Rusterpret $version: installing the Rust toolchain $toolchain (about 1 GB on disk) ..."
+echo "Rusterpret $version: installing the Rust toolchain $toolchain (1.0 to 1.4 GB on disk) ..."
 rustup toolchain install "$toolchain" --profile minimal --component rustc-dev --component llvm-tools
 
 echo "Rusterpret $version: building the rusterpret command ..."

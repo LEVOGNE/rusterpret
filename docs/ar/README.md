@@ -17,19 +17,19 @@ $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/main/install.s
 هذا كل شيء. يجهّز السكربت كل ما يحتاجه Rusterpret:
 
 - إذا لم تكن Rust مثبّتة بعد، يثبّتها أولا ببرنامج التثبيت الرسمي من [rustup.rs](https://rustup.rs). يضيف برنامج التثبيت هذا ‎`~/.cargo/bin`‎ إلى PATH في الطرفيات الجديدة.
-- يجلب toolchain لغة Rust بالنسخة نفسها التي بُني عليها Rusterpret (نحو 1 GB على القرص، ولمرة واحدة). ما لديك من Rust يبقى كما هو. على جهاز ليس فيه Rust تصبح هذه toolchain أيضا الافتراضية، والأمر ‎`rustup default stable`‎ يغيّر ذلك في أي وقت.
+- يجلب toolchain لغة Rust بالنسخة نفسها التي بُني عليها Rusterpret (من 1.0 إلى 1.4 GB على القرص، ولمرة واحدة). ما لديك من Rust يبقى كما هو. على جهاز ليس فيه Rust تصبح هذه toolchain أيضا الافتراضية، والأمر ‎`rustup default stable`‎ يغيّر ذلك في أي وقت.
 - يبني الأمر ‎`rusterpret`‎ في بضع ثوان.
 
-على جهاز Mac يتحقق السكربت أولا من وجود Command Line Tools الخاصة بـ Xcode، التي يحتاجها كل برنامج Rust للربط. إذا كانت مفقودة يتوقف قبل تنزيل أي شيء ويذكر الأمر الذي يثبّتها. إذا اضطر السكربت إلى تثبيت Rust، فافتح طرفية جديدة بعد ذلك حتى يُعثر على الأمر ‎`rusterpret`‎.
+على جهاز Mac يتحقق السكربت أولا من وجود Command Line Tools الخاصة بـ Xcode، التي يحتاجها كل برنامج Rust للربط. إذا كانت مفقودة يتوقف قبل تنزيل أي شيء ويذكر الأمر الذي يثبّتها. وعلى Linux يتحقق بالطريقة نفسها من وجود مصرّف C (‎`cc`‎)، لأن Rust تستخدمه رابطا. إذا اضطر السكربت إلى تثبيت Rust، فافتح طرفية جديدة بعد ذلك حتى يُعثر على الأمر ‎`rusterpret`‎.
 
 إذا فضّلت أن تكتبهما بنفسك، فهذان هما الأمران اللذان ينفّذهما السكربت بعد وجود Rust:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
 ```
 
-اختُبر Rusterpret على macOS على أجهزة Apple Silicon. يُتوقع أن يعمل على Linux، لكنه لم يُختبر عليه بعد. أما Windows فغير مدعوم بعد.
+اختُبر Rusterpret 0.0.2 على Linux على معمارية x86_64. واختُبر 0.0.1 على macOS على أجهزة Apple Silicon، ولم يُشغَّل 0.0.2 على جهاز Mac بعد. أما Windows فغير مدعوم بعد.
 
 ## صفحتك الأولى
 
@@ -45,7 +45,7 @@ pub fn run() -> i32 {
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.1 serving hello.rs
+rusterpret 0.0.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -159,13 +159,13 @@ $ curl 'http://127.0.0.1:8787/double?x=21'
 
 يحاول Rusterpret أن يمنح Rust هذا الإيقاع وأن يحتفظ بأفضل ما في العالمين. تواصل كتابة Rust عادية. كل طلب ينفّذ شيفرة مرّت بالمحلّل النحوي الحقيقي ومدقّق الأنواع الحقيقي ومدقّق الاستعارة الحقيقي. والمسافة بين الفكرة والنتيجة المرئية تتقلص إلى حفظ وإعادة تحميل. ولا يحتاج الزائر إلى شيء سوى متصفّح.
 
-هذا هو الإصدار 0.0.1: أول مسار كامل من ملف ‎`.rs`‎ حقيقي إلى ردّ في المتصفّح، لجزء من اللغة صغير جدا عن قصد. هو أساس يُبنى عليه في العلن، وليس بعد أداة تُبنى عليها المشاريع.
+هذا هو الإصدار 0.0.2. كان 0.0.1 أول مسار كامل من ملف ‎`.rs`‎ حقيقي إلى ردّ في المتصفّح، لجزء من اللغة صغير جدا عن قصد. و0.0.2 يجعل ذلك المسار صحيحا وموثوقا ولا يضيف شيئا إلى اللغة. هو أساس يُبنى عليه في العلن، وليس بعد أداة تُبنى عليها المشاريع.
 
-## ما يستطيع الإصدار 0.0.1 تشغيله
+## ما يستطيع الإصدار 0.0.2 تشغيله
 
-يفسّر Rusterpret 0.0.1 **ملفا مصدريا واحدا لكل صفحة**.
+يفسّر Rusterpret 0.0.2 **ملفا مصدريا واحدا لكل صفحة**.
 
-| المجال | المدعوم في 0.0.1 |
+| المجال | المدعوم في 0.0.2 |
 | --- | --- |
 | الأنواع | ‎`i32`‎، ‎`bool`‎، النص (‎`&str`‎، ‎`String`‎)، tuples مكوّنة منها، مراجع إلى متغيّرات محلية |
 | العناصر | الدوال (والمتداخلة أيضا)، عناصر ‎`const`‎ |
@@ -187,7 +187,7 @@ rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run
 Not supported yet:
   line 3, column 5: division (`/`)
 
-Version 0.0.1 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
 ```
 
 غير مدعوم بعد، ومن ذلك: ‎`/`‎، ‎`%`‎، العاملان الأحاديان ‎`-`‎ و‎`!`‎، عوامل البتات والإزاحة، ‎`as`‎، كل الأنواع الأخرى (الأعداد الصحيحة الأخرى، أعداد الفاصلة العائمة، ‎`char`‎، المصفوفات، الشرائح slices)، structs، enums، traits، impls، modules، statics، generics، closures، حلقات ‎`for`‎، الماكروهات مثل ‎`println!`‎ و‎`assert!`‎، التنسيق بغير ‎`{}`‎ (مثلا ‎`{:?}`‎ أو ‎`{:x}`‎)، والاستدعاءات إلى المكتبة القياسية عدا دوال النص المذكورة أعلاه. ويُرفض أي ملف مصدري ثان للصفحة الواحدة (‎`mod other;`‎، ‎`include!`‎).
@@ -251,7 +251,7 @@ $ curl 'http://127.0.0.1:8787/?x=2000000000'
 rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit in i32
 ```
 
-يحق لكل طلب أن ينفّذ 10,000,000 خطوة على الأكثر، وأن يبلغ عمق استدعاءاته المتداخلة 1,000 استدعاء على الأكثر، وأن يحتفظ بـ 64 MiB على الأكثر من النصوص و tuples. البرنامج المنفلت يُوقَف برسالة واضحة ويبقى الخادم متاحا. على جهاز الاختبار يُبلَغ حدّ الخطوات بعد نحو 28 ms.
+يحق لكل طلب أن ينفّذ 10,000,000 خطوة على الأكثر، وأن يبلغ عمق استدعاءاته المتداخلة 1,000 استدعاء على الأكثر، وأن يحتفظ بـ 64 MiB على الأكثر من النصوص و tuples. البرنامج المنفلت يُوقَف برسالة واضحة ويبقى الخادم متاحا. يُبلَغ حدّ الخطوات بعد 100 إلى 110 ms على جهاز اختبار 0.0.2 العامل بنظام Linux، وبعد نحو 28 ms على جهاز Mac الخاص بالإصدار 0.0.1.
 
 ## سطر الأوامر
 
@@ -271,9 +271,9 @@ rusterpret [serve] [<folder> | <file.rs>] [--port <port>]
 | --- | --- |
 | Toolchain | ‎`nightly-2026-11-14`‎ (rustc 1.102.0-nightly, commit ‎`5f4effd57`‎) |
 | المكوّنات | ‎`rustc-dev`‎ (المصرّف بوصفه مكتبة)، ‎`llvm-tools`‎ (من دونه يفشل الربط مع ‎`ld: library 'LLVM' not found`‎) |
-| مساحة القرص | نحو 1.0 GB من أجل toolchain |
-| الرابط (linker) | رابط النظام، وعلى macOS من Command Line Tools الخاصة بـ Xcode (‎`xcode-select --install`‎) |
-| المنصة المختبَرة | macOS 27 على Apple Silicon (‎`aarch64-apple-darwin`‎) |
+| مساحة القرص | 1.0 GB من أجل toolchain على macOS، و1.4 GB على Linux |
+| الرابط (linker) | رابط النظام: على macOS من Command Line Tools الخاصة بـ Xcode (‎`xcode-select --install`‎)، وعلى Linux مصرّف C باسم ‎`cc`‎ (على Debian وUbuntu من ‎`build-essential`‎) |
+| المنصة المختبَرة | 0.0.2: Ubuntu 26.04 على x86_64 (‎`x86_64-unknown-linux-gnu`‎). 0.0.1: macOS 27 على Apple Silicon (‎`aarch64-apple-darwin`‎) |
 
 يجد البرنامج المبني مكتبات المصرّف التابعة لهذه النسخة من toolchain عبر rpath يضبطه ‎`build.rs`‎، ولذلك يجب أن تبقى هذه النسخة مثبَّتة. أما toolchain المعتادة لديك للغة Rust فلا تتغيّر. ولا يمكن بناء Rusterpret بنسخة stable من toolchain، إذ يتوقف البناء مع ‎`error[E0463]: can't find crate for rustc_driver`‎.
 
@@ -290,15 +290,15 @@ $ cargo run --release -- serve ./examples/calculator.rs
 
 ## ما الذي نُفِّذ فعلا
 
-كل أمر في هذا الجدول نُفِّذ على جهاز الاختبار قبل نشر 0.0.1:
+كل أمر في هذا الجدول نُفِّذ على جهاز الاختبار العامل بنظام Linux قبل نشر 0.0.2. يُبقي ذلك الجهاز المنفذ 8787 حرا لأعمال أخرى، ولذلك شُغّل كل ‎`serve`‎ هناك مع ‎`--port`‎ ومنفذ آخر، ووجّه كل ‎`curl`‎ طلبه إلى ذلك المنفذ:
 
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 1.6 s من مجلد target نظيف، وملف تنفيذي بحجم نحو 333 KB |
-| ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1:8787`‎ |
+| ‎`cargo build --release`‎ | 1.9 s من مجلد target نظيف، وملف تنفيذي بحجم نحو 403 KB |
+| ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
-| ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1:8787`‎ |
+| ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`cargo package`‎ ثم خارج النسخة المحلية ‎`cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>`‎ | يُثبَّت crate كما يُنشر ويعمل خادما |
 | التثبيت نفسه بنسخة stable من toolchain | يفشل كما هو موصوف أعلاه |
 | ‎`rusterpret serve hello.rs`‎ ثم ‎`curl http://127.0.0.1:8787/`‎ | ‎`42`‎، ثم ‎`48`‎ بعد تغيير ‎`6 * 7`‎ إلى ‎`6 * 8`‎ |
@@ -306,8 +306,8 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`curl 'http://127.0.0.1:8787/?x=7'`‎ و‎`?x=-1`‎ مع ‎`run(x: i32)`‎ | ‎`14`‎ و‎`0`‎ |
 | ‎`rusterpret serve ./examples/site`‎ ثم ‎`curl`‎ على ‎`/`‎ و‎`/about`‎ و‎`/double?x=21`‎ | صفحة البداية مع ‎`21 doubled is 42.`‎، والصفحة الثابتة على هيئة HTML، و‎`42`‎ |
 | تغيير ‎`let x = 21;`‎ إلى ‎`let x = 50;`‎ في ‎`index.rs`‎ | ‎`50 doubled is 100.`‎ في الطلب التالي |
-| فتح العنوان في متصفّح، ثم تعديل الملف، ثم إعادة التحميل | نتيجة جديدة عند إعادة التحميل |
-| ‎`cargo test`‎ | نجح 23 اختبارا |
+| فتح العنوان في متصفّح، ثم تعديل الملف، ثم إعادة التحميل | لم يُكرَّر مع 0.0.2، لأن متصفّح جهاز الاختبار غير مسموح له بفتح العناوين المحلية. آخر تشغيل كان مع 0.0.1 على جهاز Mac |
+| ‎`cargo test`‎ | نجح 29 اختبارا |
 | ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint والاختبارات والتشغيل العشوائي العميق والتحزيم |
 
@@ -331,13 +331,14 @@ $ cargo test
 
 هذا الملف README وسجل التغييرات وقياسات الأداء تُصان بست لغات: الإنجليزية والألمانية والإسبانية والفرنسية والتركية والعربية. أما رسائل البرنامج نفسه وتشخيصات المصرّف فبالإنجليزية.
 
-## القيود المعروفة في 0.0.1
+## القيود المعروفة في 0.0.2
 
 - نقطة دخول واحدة لكل صفحة بمعامل واحد على الأكثر، هو ‎`x: i32`‎. لا تردّ الصفحة إلا بالقيمة التي تعيدها ‎`run`‎: لا رموز حالة ولا ترويسات ولا cookies خاصة بها، ولا نماذج (forms)، لأن ‎`GET`‎ وحدها مقبولة.
 - يُفحص الملف عند وصول طلب. لا يوجد مراقب يعمل في الخلفية.
 - لا يُحتفظ إلا بأحدث محتوى لكل صفحة. والعودة إلى محتوى سابق تعني تحضيره من جديد.
 - خيط واحد لكل اتصال، دون keep-alive. هذا خادم تطوير لجهاز واحد.
-- يحتاج التثبيت إلى مدير toolchain الخاص بلغة Rust وإلى نحو 1 GB لنسخة toolchain المحدّدة.
+- التحليل الذي لا ينتهي أبدا لا يُوقَف. الطلب الذي بدأه ينتظر، والصفحات الأخرى تردّ.
+- يحتاج التثبيت إلى مدير toolchain الخاص بلغة Rust وإلى ما بين 1.0 و1.4 GB لنسخة toolchain المحدّدة.
 
 ## الرخصة
 

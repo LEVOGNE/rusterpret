@@ -1847,7 +1847,11 @@ struct Snapshot {
 
 impl Snapshot {
     fn refuse() -> io::Error {
-        io::Error::other("rusterpret 0.0.1 reads exactly one source file")
+        io::Error::other(concat!(
+            "rusterpret ",
+            env!("CARGO_PKG_VERSION"),
+            " reads exactly one source file"
+        ))
     }
 }
 
@@ -1962,10 +1966,14 @@ struct Frontend {
 }
 
 impl Frontend {
-    const SCOPE: &'static str = "Version 0.0.1 interprets one source file per page with functions, i32, bool, \
+    const SCOPE: &'static str = concat!(
+        "Version ",
+        env!("CARGO_PKG_VERSION"),
+        " interprets one source file per page with functions, i32, bool, \
         text (`&str` and `String`), tuples, references to local variables, constants, local variables, \
         `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. \
-        A page returns `i32` (sent as plain text) or text (sent as HTML).";
+        A page returns `i32` (sent as plain text) or text (sent as HTML)."
+    );
 
     fn work() -> ExitCode {
         loop {

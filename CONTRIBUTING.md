@@ -256,6 +256,8 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 - Licence `MIT OR Apache-2.0`, copyright "The Rusterpret Authors".
 - The first published version is `rusterpret` 0.0.1, in the repository `LEVOGNE/rusterpret`, whose
   history starts with that version.
+- 0.0.2 is a version for correctness and reliability. It runs the same part of the language as 0.0.1.
+  The work on the language itself comes after it, as the next version.
 - After every successful 0.0.x the version is published on GitHub and crates.io. Nothing is published
   before the owner of the project has seen and approved it.
 - The repository and the owner's working folder are identical. No file of the project lives only on
@@ -278,21 +280,61 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 10. Run the installation as a user would, outside the checkout, and start the result: the one-line
     installer from the README into an empty directory (`sh -s -- --root <directory>`). If `install.sh`
     changed, also run it as on a machine without Rust:
-    `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh install.sh`.
+    `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=<shell> sh install.sh`,
+    with `/bin/zsh` on macOS and `/bin/bash` on Linux.
     Record the result in the changelog, in all six languages.
 
 A published version can never be replaced. Steps 1 to 6 exist because of that.
 
 ## Open work
 
-- Run the benchmark several times on a quiet machine and record it in `BENCHMARKS.md`.
+- Run 0.0.2 on a Mac: the tests, the benchmark and the installer. 0.0.2 was built and checked on Linux
+  only.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
 - An analysis that never ends is not stopped. Decide on a time limit for the analysis.
 - Measure the memory of the analysis process over many preparations.
 - Install `cargo-fuzz` and fuzz the HTTP parser.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.
-- Plan 0.0.2.
 - In a folder, a page whose `run` takes `x` answers a missing `x` with the example `/?x=7` instead of
   its own address (for `/double` it should say `/double?x=7`). Found on 2026-11-28 while checking the
   example site.
+
+### The next version: the language
+
+The goal of the next version is ordinary Rust: a function with its own data types, modules and
+library code is taken over unchanged and answers after a save and a reload. The plan, in the order of
+its dependencies. Nothing of it is in the code yet, apart from what is marked as tried.
+
+1. **A new interpreter core.** The analysis process translates monomorphic MIR, starting from `run`,
+   into instructions that work on bytes: the layouts come from the compiler (`layout_of`), memory is
+   one flat block per request with a null page, constants and statics, a stack and a heap, and a
+   pointer is an offset into it. This replaces the typed values of 0.0.1 and with them the question
+   of one type with two representations. First the everyday operations (`/`, `%`, unary `-`, `!`, all
+   integer types, `char`, floats, casts), then structs, enums, `match`, references, moves and drop
+   glue, then arrays, slices, generics, trait calls and closures.
+2. **Library code from the library's own MIR.** The shipped standard library carries MIR only for
+   generic and inline functions. Tried on 2026-11-28: with the component `rust-src`,
+   `cargo check --release -Zbuild-std=std,panic_unwind` and `RUSTFLAGS="-Zalways-encode-mir --cfg miri"`
+   build a standard library with complete MIR in 15 seconds on the Linux test machine. `rust-src`
+   brings the sources of its dependencies along, but the build failed with `--offline`. The analysis
+   would then run with `--sysroot` on that library, and `Vec`, `String`, `Option`, `Result`, iterators
+   and `format!` run as the library wrote them, not as copies made by hand. This build happens when
+   the server starts or is installed, never during a request. `--cfg miri` makes the library avoid
+   processor-specific code. Operations the interpreter must provide itself (allocation, panics,
+   intrinsics, calls into the operating system) are listed and compared with native Rust one by one.
+3. **Several files.** Local modules, with every file the compiler read or looked for recorded for
+   the page, so that an edit of a shared module prepares all pages that use it again, and so does a
+   module file that was missing and now exists. Then one real dependency written in pure Rust,
+   prepared by cargo without machine code where possible, with build scripts and procedural macros
+   as part of that preparation.
+4. **The first practical acceptance.** `/vorgaenge?status=offen` with three records and a filter
+   function in a second module that is also tested natively, an edit of a record while the server
+   runs, a type error and its correction. For it `run` takes its parameters from the query by name.
+5. **The rest of the language**, derived from the Rust reference for edition 2024, the pinned
+   compiler and the standard library of the platform: `async`/`await`, threads and atomics, `unsafe`
+   with defined behaviour, platform input and output, foreign functions. What is proven and what is
+   open is recorded here. Cases from the compiler's own test suite are run natively and interpreted.
+
+The source of the compiler at the pinned commit `5f4effd579500175af844241eb179e756190f1e7` is the
+reference for every interface used (`https://github.com/rust-lang/rust/archive/<commit>.tar.gz`).

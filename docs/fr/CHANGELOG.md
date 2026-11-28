@@ -11,13 +11,15 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.0.2 (en développement)
+## 0.0.2 (2026-11-28)
 
-Pas encore publiée. Cette section grandit à mesure que la version se construit. Tout ce qu'elle
-contient se trouve dans la copie de travail et est couvert par des tests.
+La 0.0.2 rend le chemin de la 0.0.1 correct et fiable. Elle corrige une réponse fausse, permet de
+préparer les pages indépendamment les unes des autres et déplace le compilateur dans un processus à
+part, de sorte qu'un compilateur défaillant ne met plus fin au serveur. La partie prise en charge du
+langage est la même que dans la 0.0.1. Le travail sur le langage lui-même est la prochaine version.
 
-Depuis cette version, Rusterpret est aussi développé et testé sous Linux (`x86_64-unknown-linux-gnu`,
-Ubuntu 26.04). La 0.0.1 n'avait tourné que sur un seul Mac.
+La 0.0.2 a été développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). La 0.0.1
+n'avait tourné que sur un seul Mac, et la 0.0.2 n'a pas encore tourné sur un Mac.
 
 ### Une paire d'un nombre et d'un indicateur a une seule représentation
 
@@ -125,12 +127,54 @@ provoquer cela.
 
 **Le coût, mesuré.** Sur la machine de test Linux, la première requête après une modification du
 programme de 7 lignes prenait 6.1 à 6.3 ms (médiane sur 300, trois exécutions) avec le compilateur
-dans le serveur, et 4.6 à 4.9 ms avec le processus séparé. Envoyer le fichier et recevoir le programme
+dans le serveur, et 4.7 à 4.9 ms avec le processus séparé. Envoyer le fichier et recevoir le programme
 coûte moins que ce que fait gagner l'analyse sur un thread qui reste, au lieu d'un nouveau thread pour
 chaque connexion. La toute première requête après le démarrage du serveur est devenue plus lente,
-13.0 à 13.3 ms au lieu de 8.4 à 8.6 ms, parce que le processus d'analyse est encore en train de charger
+13.2 à 14.0 ms au lieu de 8.4 à 8.6 ms, parce que le processus d'analyse est encore en train de charger
 la bibliothèque du compilateur à ce moment-là. Tous les chiffres sont dans
 [`BENCHMARKS.md`](BENCHMARKS.md).
+
+### L'installeur sous Linux
+
+La 0.0.1 n'avait été installée que sur un Mac, et l'installeur savait une chose du système : sous
+macOS, il s'arrête avant tout téléchargement lorsque les Command Line Tools de Xcode manquent, parce
+que sans eux rien ne peut être lié. Sous Linux, le même problème porte un autre nom. Rust fait
+l'édition de liens avec le compilateur C `cc`, et un système fraîchement installé n'en a pas toujours
+un. La compilation échouerait alors après le téléchargement de la toolchain. L'installeur vérifie
+désormais d'abord la présence de `cc` sous Linux et nomme le paquet à installer. La toolchain occupe
+1.4 GB sous Linux et 1.0 GB sous macOS, et l'installeur comme le README le disent.
+
+### Vérification de la 0.0.2
+
+- 29 tests dans `tests/acceptance.rs`, tous sous Linux. 28 d'entre eux s'exécutent sur le vrai serveur,
+  en vrai HTTP, un maintient en phase les six langues et l'installeur. Six tests sont nouveaux : des
+  paires comparées avec le Rust natif, une page préparée qui répond pendant qu'une autre page est dans
+  le compilateur, une seule préparation partagée par plusieurs requêtes, une préparation plus ancienne
+  qui se termine après une plus récente, les trois façons dont un processus d'analyse peut échouer, et
+  un processus d'analyse tué alors qu'il est inactif.
+- Les trois types d'échec qui sont conservés ou reçoivent une réponse immédiate (`diagnostic`,
+  `unsupported`, `runtime`) sont vérifiés par leur en-tête dans les tests qui existaient déjà pour eux.
+- `uv run --no-project testctl.py full` a réussi sur le code final : formatage, lint, les tests,
+  l'exécution aléatoire approfondie avec une nouvelle graine (20,000 tours chacun pour la comparaison
+  avec le Rust natif et pour les requêtes aléatoires, rien trouvé dans ce budget) et `cargo package`.
+- Le benchmark a été exécuté trois fois sur le code final. Chaque chiffre que les documents citent
+  pour la 0.0.2 vient de ces exécutions.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur la
+  machine Linux, avec la crate empaquetée installée hors de la copie de travail. Une ligne n'a pas été
+  répétée : l'ouverture d'une page dans un navigateur. Le navigateur de cette machine n'a pas le droit
+  d'ouvrir des adresses locales.
+- Non exécuté : quoi que ce soit sous macOS, et quoi que ce soit sous Windows.
+
+### Limites connues de la 0.0.2
+
+- Le langage est celui de la 0.0.1. Tout ce qui figure dans les « Limites connues » de la 0.0.1, plus
+  bas, reste valable.
+- Une analyse qui ne se termine jamais n'est pas arrêtée.
+- Chaque processus d'analyse garde le compilateur en mémoire. Un relevé montrait 198 MiB pour un
+  processus, et il peut en exister jusqu'à quatre. La croissance éventuelle d'un processus au fil de
+  nombreuses préparations n'est pas mesurée.
+- Une page dont le `run` attend `x` cite l'exemple `/?x=7` quand `x` manque, même lorsque la page a
+  une autre adresse, comme `/double`.
 
 ### Erreurs de la 0.0.2 et leurs enseignements
 
@@ -143,6 +187,18 @@ la bibliothèque du compilateur à ce moment-là. Tous les chiffres sont dans
   tours. Le serveur réutilisait à juste titre le résultat conservé, aucune analyse ne démarrait, et le
   test en attendait une. Règle : un test qui a besoin d'une préparation fraîche doit changer le
   contenu, parce que le cache fonctionne par contenu.
+- **Une commande qui termine des processus d'après leur ligne de commande a terminé le shell qui
+  l'exécutait.** Pendant la vérification de la publication, un serveur resté en marche devait être
+  arrêté avec `pkill -f` et une partie de son chemin. Le shell qui exécutait la commande portait le
+  même texte dans sa propre ligne de commande et a été terminé lui aussi. Règle : terminer un
+  processus par son numéro, connu dès l'instant où il a été lancé.
+- **Une commande en arrière-plan a masqué le processus qu'elle avait lancé.** La vérification de
+  `hello.rs` lançait le serveur à la fin d'une chaîne de commandes reliées par `&&` et mettait toute la
+  chaîne en arrière-plan. Le numéro renvoyé par le shell appartenait à la chaîne, pas au serveur. Le
+  serveur est resté en vie sur son port, la vérification suivante n'a pas pu ouvrir le port, et ses
+  requêtes ont reçu les réponses de l'ancien serveur avec l'ancien fichier. Les réponses avaient l'air
+  plausibles et étaient fausses. Règle : mettre le serveur seul en arrière-plan, et faire lire à
+  chaque vérification la première ligne du journal du serveur pour voir quel fichier il sert.
 
 ## 0.0.1 (2026-11-28)
 

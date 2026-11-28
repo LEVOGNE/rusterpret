@@ -23,25 +23,26 @@ Hepsi bu. Betik, Rusterpret'ın ihtiyaç duyduğu her şeyi kurar:
 
 - Rust henüz kurulu değilse önce [rustup.rs](https://rustup.rs) adresindeki resmî kurulum aracıyla
   kurar. Bu kurulum aracı `~/.cargo/bin` dizinini yeni terminallerin PATH'ine ekler.
-- Tam olarak Rusterpret'ın üzerine kurulduğu Rust toolchain'ini indirir (diskte yaklaşık 1 GB, bir
+- Tam olarak Rusterpret'ın üzerine kurulduğu Rust toolchain'ini indirir (diskte 1.0 ila 1.4 GB, bir
   kereliğine). Zaten kurulu olan Rust olduğu gibi kalır. Rust olmayan bir makinede bu toolchain ayrıca
   varsayılan olur, `rustup default stable` bunu istediğin zaman değiştirir.
 - `rusterpret` komutunu derler. Bu birkaç saniye sürer.
 
 Mac'te betik önce, her Rust programının bağlama (linking) için ihtiyaç duyduğu Xcode Command Line
 Tools'un kurulu olup olmadığını denetler. Eksikse hiçbir şey indirmeden durur ve onları kuran komutu
-söyler. Betik Rust'ı kurmak zorunda kaldıysa, `rusterpret` komutunun bulunması için ardından yeni bir
-terminal aç.
+söyler. Linux'ta ise aynı şekilde bir C derleyicisinin (`cc`) olup olmadığını denetler, çünkü Rust onu
+bağlayıcı olarak kullanır. Betik Rust'ı kurmak zorunda kaldıysa, `rusterpret` komutunun bulunması için
+ardından yeni bir terminal aç.
 
 Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdığı iki komut şunlar:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
 ```
 
-Rusterpret, Apple Silicon üzerinde macOS'te test edilmiştir. Linux'ta çalışması bekleniyor ama henüz
-test edilmedi. Windows henüz desteklenmiyor.
+Rusterpret 0.0.2, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te test
+edilmişti ve 0.0.2 henüz bir Mac'te çalıştırılmadı. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -57,7 +58,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.1 serving hello.rs
+rusterpret 0.0.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -189,15 +190,16 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.0.1 sürümüdür: dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs` dosyasından
-tarayıcıdaki yanıta giden ilk eksiksiz yol. Herkese açık biçimde üzerine inşa edilecek bir temeldir,
-henüz üzerine bir şeyler kurabileceğin bir araç değildir.
+Bu, 0.0.2 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+dosyasından tarayıcıdaki yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir kılar, dile
+ise hiçbir şey eklemez. Herkese açık biçimde üzerine inşa edilecek bir temeldir, henüz üzerine bir
+şeyler kurabileceğin bir araç değildir.
 
-## 0.0.1 neleri çalıştırabilir
+## 0.0.2 neleri çalıştırabilir
 
-Rusterpret 0.0.1 **sayfa başına tek bir kaynak dosyayı** yorumlar.
+Rusterpret 0.0.2 **sayfa başına tek bir kaynak dosyayı** yorumlar.
 
-| Alan | 0.0.1'de desteklenenler |
+| Alan | 0.0.2'de desteklenenler |
 | --- | --- |
 | Tipler | `i32`, `bool`, metin (`&str`, `String`), bunlardan oluşan tuple'lar, yerel değişkenlere referanslar |
 | Öğeler | fonksiyonlar (iç içe olanlar da), `const` öğeleri |
@@ -222,7 +224,7 @@ rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run
 Not supported yet:
   line 3, column 5: division (`/`)
 
-Version 0.0.1 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
 ```
 
 Henüz desteklenmeyenlerden bazıları: `/`, `%`, tekli `-` ve `!`, bit ve kaydırma operatörleri, `as`,
@@ -307,7 +309,8 @@ rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit
 
 Her istek en fazla 10,000,000 adım yürütebilir, en fazla 1,000 çağrıyı iç içe yapabilir ve en fazla
 64 MiB metin ve tuple tutabilir. Kontrolden çıkan bir program açık bir mesajla durdurulur ve sunucu
-erişilebilir kalır. Test makinesinde adım sınırına yaklaşık 28 ms sonra ulaşılır.
+erişilebilir kalır. Adım sınırına 0.0.2'nin Linux test makinesinde 100 ila 110 ms sonra, 0.0.1'in
+Mac'inde ise yaklaşık 28 ms sonra ulaşılır.
 
 ## Komut satırı
 
@@ -329,9 +332,9 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Bileşenler | `rustc-dev` (kütüphane olarak derleyici), `llvm-tools` (o olmadan bağlama `ld: library 'LLVM' not found` hatasıyla başarısız olur) |
-| Disk alanı | toolchain için yaklaşık 1.0 GB |
-| Bağlayıcı | sistemin bağlayıcısı, macOS'te Xcode Command Line Tools içinden (`xcode-select --install`) |
-| Test edilen platform | Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
+| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.4 GB |
+| Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
+| Test edilen platform | 0.0.2: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -351,15 +354,17 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, 0.0.1 yayımlanmadan önce test makinesinde çalıştırıldı:
+Bu tablodaki her komut, 0.0.2 yayımlanmadan önce Linux test makinesinde çalıştırıldı. O makine 8787
+portunu başka işler için boş tutar, bu yüzden her `serve` orada `--port` ve başka bir portla çalıştı
+ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 1.6 s, yaklaşık 333 KB'lık çalıştırılabilir dosya |
-| `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1:8787` üzerinde hizmet verir |
+| `cargo build --release` | temiz bir target dizininden 1.9 s, yaklaşık 403 KB'lık çalıştırılabilir dosya |
+| `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
-| `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1:8787` üzerinde hizmet verir |
+| `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
@@ -367,8 +372,8 @@ Bu tablodaki her komut, 0.0.1 yayımlanmadan önce test makinesinde çalıştır
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'` ve `?x=-1` | `14` ve `0` |
 | `rusterpret serve ./examples/site`, ardından `/`, `/about` ve `/double?x=21` üzerinde `curl` | `21 doubled is 42.` içeren başlangıç sayfası, HTML olarak statik sayfa, `42` |
 | `index.rs` içinde `let x = 21;` satırı `let x = 50;` yapıldı | sonraki istekte `50 doubled is 100.` |
-| adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | yenilemede yeni sonuç |
-| `cargo test` | 23 test geçti |
+| adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.2 için tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile Mac'te çalıştırıldı |
+| `cargo test` | 29 test geçti |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `uv run --no-project testctl.py full` | biçimlendirme, lint, testler, derin rastgele çalıştırma ve paketleme geçti |
 
@@ -403,7 +408,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.0.1 sürümünün bilinen sınırları
+## 0.0.2 sürümünün bilinen sınırları
 
 - Sayfa başına, en fazla bir parametresi (`x: i32`) olan tek bir giriş noktası. Bir sayfa yalnızca
   `run` fonksiyonunun döndürdüğü değerle yanıt verir: kendi durum kodları, başlıkları veya çerezleri
@@ -412,7 +417,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
-- Kurulum için Rust'ın toolchain yöneticisi ve sabitlenmiş toolchain için yaklaşık 1 GB gerekir.
+- Hiç bitmeyen bir analiz durdurulmaz. Onu başlatan istek bekler, diğer sayfalar yanıt verir.
+- Kurulum için Rust'ın toolchain yöneticisi ve sabitlenmiş toolchain için 1.0 ila 1.4 GB gerekir.
 
 ## Lisans
 

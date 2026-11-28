@@ -24,7 +24,7 @@ Eso es todo. El script prepara todo lo que necesita Rusterpret:
 - Si Rust todavía no está instalado, primero lo instala con el instalador oficial de
   [rustup.rs](https://rustup.rs). Ese instalador añade `~/.cargo/bin` al PATH de las terminales
   nuevas.
-- Descarga la toolchain exacta de Rust sobre la que está construido Rusterpret (aproximadamente 1 GB en
+- Descarga la toolchain exacta de Rust sobre la que está construido Rusterpret (de 1.0 a 1.4 GB en
   disco, una sola vez). El Rust que ya tengas se queda como está. En una máquina sin Rust esta
   toolchain pasa además a ser la predeterminada, y `rustup default stable` lo cambia en cualquier
   momento.
@@ -32,19 +32,20 @@ Eso es todo. El script prepara todo lo que necesita Rusterpret:
 
 En un Mac, el script comprueba primero si están las Command Line Tools de Xcode, que todo programa de
 Rust necesita para enlazar. Si faltan, se detiene antes de descargar nada e indica el comando que las
-instala. Si el script tuvo que instalar Rust, abre después una terminal nueva para que se encuentre el
-comando `rusterpret`.
+instala. En Linux comprueba del mismo modo si hay un compilador de C (`cc`), porque Rust lo usa como
+enlazador. Si el script tuvo que instalar Rust, abre después una terminal nueva para que se encuentre
+el comando `rusterpret`.
 
 Si prefieres escribirlo por tu cuenta, estos son los dos comandos que ejecuta el script una vez que
 Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
 ```
 
-Rusterpret está probado en macOS con Apple Silicon. Se espera que funcione en Linux, pero ahí todavía
-no está probado. Windows todavía no se admite.
+Rusterpret 0.0.2 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y la
+0.0.2 todavía no se ha ejecutado en un Mac. Windows todavía no se admite.
 
 ## Tu primera página
 
@@ -60,7 +61,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.1 serving hello.rs
+rusterpret 0.0.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -193,15 +194,16 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.0.1: el primer camino completo desde un archivo `.rs` real hasta una respuesta en
-el navegador, para una parte deliberadamente diminuta del lenguaje. Es una base sobre la que construir
-en abierto, todavía no una herramienta sobre la que construir.
+Esta es la versión 0.0.2. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta una
+respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hace que ese
+camino sea correcto y fiable y no añade nada al lenguaje. Es una base sobre la que construir en
+abierto, todavía no una herramienta sobre la que construir.
 
-## Qué puede ejecutar la 0.0.1
+## Qué puede ejecutar la 0.0.2
 
-Rusterpret 0.0.1 interpreta **un único archivo fuente por página**.
+Rusterpret 0.0.2 interpreta **un único archivo fuente por página**.
 
-| Área | Admitido en la 0.0.1 |
+| Área | Admitido en la 0.0.2 |
 | --- | --- |
 | Tipos | `i32`, `bool`, texto (`&str`, `String`), tuplas de estos, referencias a variables locales |
 | Ítems | funciones (también anidadas), ítems `const` |
@@ -226,7 +228,7 @@ rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run
 Not supported yet:
   line 3, column 5: division (`/`)
 
-Version 0.0.1 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
 ```
 
 Todavía no se admiten, entre otros: `/`, `%`, `-` y `!` unarios, operadores de bits y de
@@ -312,8 +314,8 @@ rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit
 
 Cada petición puede ejecutar como máximo 10,000,000 de pasos, anidar como máximo 1,000 llamadas y
 mantener como máximo 64 MiB de texto y tuplas. Un programa descontrolado se detiene con un mensaje
-claro y el servidor sigue disponible. En la máquina de pruebas, el límite de pasos se alcanza al cabo
-de unos 28 ms.
+claro y el servidor sigue disponible. El límite de pasos se alcanza al cabo de 100 a 110 ms en la
+máquina de pruebas con Linux de la 0.0.2 y al cabo de unos 28 ms en el Mac de la 0.0.1.
 
 ## Línea de comandos
 
@@ -335,9 +337,9 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Componentes | `rustc-dev` (el compilador como biblioteca), `llvm-tools` (sin él, el enlazado falla con `ld: library 'LLVM' not found`) |
-| Espacio en disco | aproximadamente 1.0 GB para la toolchain |
-| Enlazador | el enlazador del sistema, en macOS el de las Command Line Tools de Xcode (`xcode-select --install`) |
-| Plataforma probada | macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
+| Espacio en disco | 1.0 GB para la toolchain en macOS, 1.4 GB en Linux |
+| Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
+| Plataforma probada | 0.0.2: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -359,15 +361,17 @@ trabajo.
 
 ## Qué se ejecutó realmente
 
-Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas antes de publicar la 0.0.1:
+Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux antes de publicar la
+0.0.2. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` se ejecutó
+allí con `--port` y otro puerto, y cada `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 1.6 s desde un directorio target limpio, binario de unos 333 KB |
-| `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1:8787` |
+| `cargo build --release` | 1.9 s desde un directorio target limpio, binario de unos 403 KB |
+| `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
-| `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1:8787` |
+| `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
@@ -375,8 +379,8 @@ Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas antes d
 | `curl 'http://127.0.0.1:8787/?x=7'` y `?x=-1` con `run(x: i32)` | `14` y `0` |
 | `rusterpret serve ./examples/site` y después `curl` sobre `/`, `/about` y `/double?x=21` | la página de inicio con `21 doubled is 42.`, la página estática como HTML, `42` |
 | `let x = 21;` cambiado por `let x = 50;` en `index.rs` | `50 doubled is 100.` en la siguiente petición |
-| abrir la dirección en un navegador, editar el archivo, recargar | resultado nuevo al recargar |
-| `cargo test` | 23 pruebas superadas |
+| abrir la dirección en un navegador, editar el archivo, recargar | no se repitió para la 0.0.2, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en el Mac |
+| `cargo test` | 29 pruebas superadas |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | las mediciones de `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | formato, lint, pruebas, ejecución aleatoria en profundidad y empaquetado superados |
 
@@ -411,7 +415,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.0.1
+## Límites conocidos de la 0.0.2
 
 - Un único punto de entrada por página con un parámetro como máximo, `x: i32`. Una página solo responde
   con el valor que devuelve `run`: sin códigos de estado, cabeceras ni cookies propios, y sin
@@ -420,8 +424,9 @@ están en inglés.
 - Solo se conserva el contenido más reciente de cada página. Volver a un contenido anterior hace que se
   prepare de nuevo.
 - Un hilo por conexión, sin keep-alive. Es un servidor de desarrollo para una sola máquina.
-- La instalación necesita el gestor de toolchains de Rust y aproximadamente 1 GB para la toolchain
-  fijada.
+- Un análisis que nunca termina no se detiene. La petición que lo inició espera, las demás páginas
+  responden.
+- La instalación necesita el gestor de toolchains de Rust y de 1.0 a 1.4 GB para la toolchain fijada.
 
 ## Licencia
 

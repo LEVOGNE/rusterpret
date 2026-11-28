@@ -22,25 +22,26 @@ That is all. The script sets up everything Rusterpret needs:
 
 - If Rust is not installed yet, it installs it first with the official installer from
   [rustup.rs](https://rustup.rs). That installer adds `~/.cargo/bin` to the PATH of new terminals.
-- It fetches the exact Rust toolchain Rusterpret is built on (about 1 GB on disk, once). Any Rust you
+- It fetches the exact Rust toolchain Rusterpret is built on (1.0 to 1.4 GB on disk, once). Any Rust you
   already have stays as it is. On a machine without Rust this toolchain also becomes the default, and
   `rustup default stable` changes that at any time.
 - It builds the `rusterpret` command, which takes a few seconds.
 
 On a Mac the script first checks for the Command Line Tools of Xcode, which every Rust program needs
 for linking. If they are missing, it stops before downloading anything and names the command that
-installs them. If the script had to install Rust, open a new terminal afterwards so that the
-`rusterpret` command is found.
+installs them. On Linux it checks for a C compiler (`cc`) in the same way, because Rust uses it as the
+linker. If the script had to install Rust, open a new terminal afterwards so that the `rusterpret`
+command is found.
 
 If you prefer to type it yourself, these are the two commands the script runs once Rust is there:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
 ```
 
-Rusterpret is tested on macOS on Apple Silicon. Linux is expected to work and is not tested yet. Windows
-is not supported yet.
+Rusterpret 0.0.2 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and 0.0.2
+has not been run on a Mac yet. Windows is not supported yet.
 
 ## Your first page
 
@@ -56,7 +57,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.1 serving hello.rs
+rusterpret 0.0.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -187,15 +188,15 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.0.1: the first complete path from a real `.rs` file to an answer in the browser, for
-a deliberately tiny part of the language. It is a foundation to build on in the open, not yet a tool to
-build on.
+This is version 0.0.2. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+browser, for a deliberately tiny part of the language. 0.0.2 makes that path correct and reliable and
+adds nothing to the language. It is a foundation to build on in the open, not yet a tool to build on.
 
-## What 0.0.1 can run
+## What 0.0.2 can run
 
-Rusterpret 0.0.1 interprets **one source file per page**.
+Rusterpret 0.0.2 interprets **one source file per page**.
 
-| Area | Supported in 0.0.1 |
+| Area | Supported in 0.0.2 |
 | --- | --- |
 | Types | `i32`, `bool`, text (`&str`, `String`), tuples of these, references to local variables |
 | Items | functions (also nested), `const` items |
@@ -220,7 +221,7 @@ rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run
 Not supported yet:
   line 3, column 5: division (`/`)
 
-Version 0.0.1 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
 ```
 
 Not supported yet, among others: `/`, `%`, unary `-` and `!`, bit and shift operators, `as`, all other
@@ -303,8 +304,9 @@ rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit
 ```
 
 Each request may execute at most 10,000,000 steps, nest at most 1,000 calls and hold at most 64 MiB of
-text and tuples. A runaway program is stopped with a clear message and the server stays available. On
-the test machine the step limit is reached after about 28 ms.
+text and tuples. A runaway program is stopped with a clear message and the server stays available. The
+step limit is reached after 100 to 110 ms on the Linux test machine of 0.0.2 and after about 28 ms on
+the Mac of 0.0.1.
 
 ## Command line
 
@@ -326,9 +328,9 @@ The installer takes care of this. The details:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Components | `rustc-dev` (the compiler as a library), `llvm-tools` (without it linking fails with `ld: library 'LLVM' not found`) |
-| Disk space | about 1.0 GB for the toolchain |
-| Linker | the system linker, on macOS from the Command Line Tools of Xcode (`xcode-select --install`) |
-| Tested platform | macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
+| Disk space | 1.0 GB for the toolchain on macOS, 1.4 GB on Linux |
+| Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
+| Tested platform | 0.0.2: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -348,15 +350,17 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the test machine before 0.0.1 was published:
+Every command in this table was executed on the Linux test machine before 0.0.2 was published. That
+machine keeps the port 8787 free for other work, so every `serve` ran there with `--port` and another
+port, and every `curl` asked that port:
 
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 1.6 s from a clean target directory, binary of about 333 KB |
-| `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1:8787` |
+| `cargo build --release` | 1.9 s from a clean target directory, binary of about 403 KB |
+| `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
-| `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1:8787` |
+| `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
@@ -364,8 +368,8 @@ Every command in this table was executed on the test machine before 0.0.1 was pu
 | `curl 'http://127.0.0.1:8787/?x=7'` and `?x=-1` with `run(x: i32)` | `14` and `0` |
 | `rusterpret serve ./examples/site`, then `curl` on `/`, `/about` and `/double?x=21` | the start page with `21 doubled is 42.`, the static page as HTML, `42` |
 | `let x = 21;` changed to `let x = 50;` in `index.rs` | `50 doubled is 100.` on the next request |
-| opening the address in a browser, editing the file, reloading | new result on reload |
-| `cargo test` | 23 tests passed |
+| opening the address in a browser, editing the file, reloading | not repeated for 0.0.2, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on the Mac |
+| `cargo test` | 29 tests passed |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | the measurements in `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | format, lint, tests, deep random run and package passed |
 
@@ -399,14 +403,15 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.0.1
+## Known limits of 0.0.2
 
 - One entry point per page with at most one parameter, `x: i32`. A page answers only with the value
   `run` returns: no own status codes, headers or cookies, and no forms, because only `GET` is accepted.
 - A file is checked when a request arrives. There is no background watcher.
 - Only the newest content of each page is kept. Returning to an earlier content prepares it again.
 - One thread per connection, no keep-alive. This is a development server for one machine.
-- Installing needs the Rust toolchain manager and about 1 GB for the pinned toolchain.
+- An analysis that never ends is not stopped. The request that started it waits, other pages answer.
+- Installing needs the Rust toolchain manager and 1.0 to 1.4 GB for the pinned toolchain.
 
 ## License
 

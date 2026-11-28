@@ -440,7 +440,11 @@ impl Live {
             reply.body
         );
         assert!(
-            reply.body.contains("Version 0.0.1 interprets"),
+            reply.body.contains(concat!(
+                "Version ",
+                env!("CARGO_PKG_VERSION"),
+                " interprets"
+            )),
             "{}",
             reply.body
         );
@@ -903,9 +907,11 @@ fn second_source_file_is_refused() {
         let reply = live.run(7);
         assert_eq!(reply.status, 500, "{}", reply.body);
         assert!(
-            reply
-                .body
-                .contains("rusterpret 0.0.1 reads exactly one source file"),
+            reply.body.contains(concat!(
+                "rusterpret ",
+                env!("CARGO_PKG_VERSION"),
+                " reads exactly one source file"
+            )),
             "{}",
             reply.body
         );

@@ -32,7 +32,7 @@ Karşılaştırılabilir çalıştırmalar için kurallar:
 - bir çalıştırma içinde en küçük değeri, medyanı, 95. yüzdelik dilimi ve en büyük değeri bildir, asla
   tek başına ortalamayı değil
 
-## 0.0.2 (geliştirme aşamasında)
+## 0.0.2
 
 2026-11-28 tarihinde ikinci bir makinede, kule tipi bir Linux bilgisayarda ölçüldü. Aşağıdaki 0.0.1
 sayıları bir Mac'ten gelir ve bunlarla karşılaştırılamaz. Bu yüzden yayımlanan 0.0.1 önce bu makinede
@@ -46,57 +46,68 @@ arasındadır.
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Derleme | cargo varsayılanlarıyla `release` profili |
 | Sınırlar | istek başına 10,000,000 adım ve 1,000 iç içe çağrı |
-| Yük | sakin: yük ortalaması 0.1 ila 0.8, başka hiçbir şey çalışmıyordu |
+| Yük | sakin: yük ortalaması 0.1 ila 1.1, başka hiçbir şey çalışmıyordu |
 
 ### Ayrı analiz süreci
 
 Derleyici ön ucu, sunucu sürecinden uzun ömürlü bir analiz sürecine taşındı (bkz.
 [`CHANGELOG.md`](CHANGELOG.md)). Soru, bunun bir düzenlemeden sonraki ilk isteğe neye mal olduğuydu.
-Her derleme benchmark'ı üç kez çalıştırdı. Tablo, üç çalıştırmanın en düşük ve en yüksek değerini
-milisaniye cinsinden verir.
+Her derleme benchmark'ı üç kez çalıştırdı, 0.0.2 bunu son kodu üzerinde yaptı. Tablo, üç çalıştırmanın
+en düşük ve en yüksek değerini milisaniye cinsinden verir.
 
-| Ölçüm | Çalıştırma başına örnek sayısı | 0.0.1 medyan | 0.0.1 p95 | Ayrı süreç, medyan | Ayrı süreç, p95 |
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.0.1 medyan | 0.0.1 p95 | 0.0.2 medyan | 0.0.2 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Süreç başlangıcından portun açılmasına kadar | 20 | 4.971 ila 5.002 | 5.211 ila 5.636 | 4.988 ila 5.027 | 5.109 ila 5.606 |
-| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 8.402 ila 8.591 | 8.840 ila 9.356 | 12.997 ila 13.316 | 13.234 ila 16.824 |
-| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.129 ila 0.147 | 0.161 ila 0.163 | 0.127 ila 0.146 | 0.163 ila 0.166 |
-| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.100 ila 6.312 | 7.223 ila 7.629 | 4.640 ila 4.899 | 5.718 ila 6.705 |
-| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 6.999 ila 7.594 | 8.561 ila 9.293 | 5.901 ila 6.078 | 6.360 ila 6.711 |
-| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 8.706 ila 9.056 | 10.909 ila 13.462 | 8.762 ila 9.018 | 9.440 ila 9.540 |
-| `fib(27)` isteği, yorumlanmış | 30 | 75.558 ila 76.202 | 77.351 ila 77.890 | 78.466 ila 80.338 | 82.014 ila 85.262 |
-| Adım sınırının durdurduğu istek | 10 | 95.609 ila 101.246 | 103.001 ila 106.004 | 100.841 ila 102.378 | 107.007 ila 111.141 |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 4.971 ila 5.002 | 5.211 ila 5.636 | 4.975 ila 5.074 | 5.050 ila 7.459 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 8.402 ila 8.591 | 8.840 ila 9.356 | 13.155 ila 13.957 | 13.636 ila 18.183 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.129 ila 0.147 | 0.161 ila 0.163 | 0.126 ila 0.156 | 0.166 ila 0.186 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.100 ila 6.312 | 7.223 ila 7.629 | 4.682 ila 4.879 | 5.970 ila 6.266 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 6.999 ila 7.594 | 8.561 ila 9.293 | 5.921 ila 5.984 | 6.420 ila 6.968 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 8.706 ila 9.056 | 10.909 ila 13.462 | 9.092 ila 9.320 | 9.935 ila 10.076 |
+| `fib(27)` isteği, yorumlanmış | 30 | 75.558 ila 76.202 | 77.351 ila 77.890 | 77.974 ila 81.010 | 81.983 ila 82.229 |
+| Adım sınırının durdurduğu istek | 10 | 95.609 ila 101.246 | 103.001 ila 106.004 | 101.580 ila 106.729 | 107.247 ila 111.898 |
 
 Programlar 0.0.1'dekilerle aynı: `tests/programs/doubled.rs` (7 satır), `scope.rs` (59 satır) ve
 `fib.rs`.
 
 Sayılar ne söylüyor:
 
-- **Düzenlemeden sonraki ilk istek yavaşlamadı.** Derlenen iki programda medyanı 0.9 ila 1.7 ms düştü.
-  Dosyayı diğer sürece göndermek ve çevrilmiş programı almak, kazanılandan daha azına mal olur: analiz
-  artık kalıcı bir thread üzerinde çalışıyor, 0.0.1 ise onu her bağlantının yeni thread'inde
-  çalıştırıyordu. Bu açıklama sayılara uyuyor ve ayrı olarak ölçülmedi.
-- **Başlangıçtan sonraki en ilk istek 4.4 ila 4.9 ms yavaşladı.** Analiz süreci sunucuyla birlikte
+- **Düzenlemeden sonraki ilk istek yavaşlamadı.** Derlenen iki programda medyanı 1.0 ila 1.7 ms düştü,
+  tip hatası içeren dosyada ise 0.0 ila 0.6 ms yükseldi. Dosyayı diğer sürece göndermek ve çevrilmiş
+  programı almak, kazanılandan daha azına mal olur: analiz artık kalıcı bir thread üzerinde çalışıyor,
+  0.0.1 ise onu her bağlantının yeni thread'inde çalıştırıyordu. Bu açıklama sayılara uyuyor ve ayrı
+  olarak ölçülmedi.
+- **Başlangıçtan sonraki en ilk istek 4.6 ila 5.6 ms yavaşladı.** Analiz süreci sunucuyla birlikte
   başlatılır ve bir istek ilk milisaniyeler içinde geldiğinde hâlâ derleyici kütüphanesini yüklüyordur.
-- **En yavaş tekil istekler birbirine yakın.** Düzenlemeden sonraki 300 isteğin en yavaşı, ayrı
-  süreçle 7 ila 34 ms, 0.0.1'de 11 ila 28 ms sürdü. Daha önceki üç çalıştırmalık bir seri 147 ms'ye
-  varan tekil istekler gösterdi, ancak o sırada makinede bir indirme ve bir arşiv açma işlemi
-  çalışıyordu. Bu yüzden o seri atıldı ve yeniden ölçüldü.
-- **`fib(27)` yüzde 3 ila 6 daha yavaş.** Yorumlayıcı döngüsü, bir değer türünün daha eklenmesi
-  dışında değişmedi. Neden aranmadı, çünkü yorumlayıcı bu sürümde yenisiyle değiştiriliyor.
+- **En yavaş tekil istekler birbirine yakın.** Düzenlemeden sonraki 300 isteğin en yavaşı 0.0.2'de
+  15 ila 38 ms, 0.0.1'de 11 ila 28 ms sürdü. Daha önceki üç çalıştırmalık bir seri 147 ms'ye varan
+  tekil istekler gösterdi, ancak o sırada makinede bir indirme ve bir arşiv açma işlemi çalışıyordu.
+  Bu yüzden o seri atıldı ve yeniden ölçüldü.
+- **`fib(27)` yüzde 2 ila 7 daha yavaş.** Yorumlayıcı döngüsü, bir değer türünün daha eklenmesi
+  dışında değişmedi. Neden aranmadı, çünkü yorumlayıcı bir sonraki sürümde yenisiyle değiştiriliyor.
 
 ### Ayrı süreçle bellek
 
-| Ölçüm | 0.0.1 | Ayrı süreç |
+| Ölçüm | 0.0.1 | 0.0.2 |
 | --- | ---: | ---: |
 | 2,000 ek hazırlamadan önce sunucunun yerleşik belleği | 134.1 ila 141.4 MiB | 82.2 ila 82.3 MiB |
 | 2,000 ek hazırlamadan sonra sunucunun yerleşik belleği | 136.1 ila 148.7 MiB | 82.2 ila 82.3 MiB |
 | Hazırlama başına sunucudaki artış | -1.71 ila 3.75 KiB | 0.00 KiB |
-| Release çalıştırılabilir dosyası | 329,696 bayt | 402,664 bayt |
+| Release çalıştırılabilir dosyası | 329,696 bayt | 403,256 bayt |
 
 Sunucu artık hazırlamalarla büyümüyor, çünkü derleyicinin belleği artık analiz sürecine ait. Analiz
 sürecinin kendi belleği **henüz ölçülmedi**: bir çalıştırma sırasındaki tek bir okuma, bir analiz
 süreci için 198 MiB yerleşik bellek gösterdi. Çok sayıda hazırlama boyunca büyüyüp büyümediği açık bir
 soru.
+
+### Linux'ta derleme ve boyut
+
+| Ölçüm | Sonuç |
+| --- | ---: |
+| temiz bir target dizininden `cargo build --release` | 1.95 s |
+| Programın ve test programının derlenmesi, debug, temiz bir target dizininden | 4.32 s |
+| Release çalıştırılabilir dosyası `target/release/rusterpret` | 403,256 bayt |
+| Rusterpret'ın ihtiyaç duyduğu bileşenlerle diskte `nightly-2026-11-14` toolchain'i | 1.4 GB |
+| `cargo test`, 29 test | yaklaşık 5.5 s |
 
 ## 0.0.1
 
