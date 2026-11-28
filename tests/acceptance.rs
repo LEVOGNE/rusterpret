@@ -2527,13 +2527,15 @@ impl Tree {
 struct Busy(Vec<Child>);
 
 impl Busy {
+    const LOOP: &'static str = "while kill -0 $PPID 2>/dev/null; do i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; done";
+
     fn start() -> Busy {
         let processors = thread::available_parallelism().map_or(1, |count| count.get());
         Busy(
             (0..processors)
                 .map(|_| {
                     Command::new("sh")
-                        .args(["-c", "while :; do :; done"])
+                        .args(["-c", Self::LOOP])
                         .spawn()
                         .expect("sh must run")
                 })
