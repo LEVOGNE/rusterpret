@@ -17,6 +17,7 @@ impl CompilerLibraries {
             "cargo:rustc-env=RUSTERPRET_HOST={}",
             env::var("TARGET").expect("cargo sets TARGET")
         );
+        println!("cargo:rustc-check-cfg=cfg(fuzzing)");
         println!("cargo:rerun-if-changed=build.rs");
         println!("cargo:rerun-if-changed=rust-toolchain.toml");
     }

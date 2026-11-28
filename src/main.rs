@@ -5093,6 +5093,28 @@ enum Page {
     Missing(String),
 }
 
+impl Page {
+    fn answer(self, path: &str) -> Result<Response, Script> {
+        match self {
+            Page::Script(script) => Err(script),
+            Page::File(file) => Ok(
+                match fs::File::open(&file)
+                    .and_then(|opened| opened.metadata().map(|data| (opened, data.len())))
+                {
+                    Ok((opened, length)) => Response::open(MediaType::of(&file), opened, length),
+                    Err(_) => Response::text(Status::NotFound, format!("Not found: {path}")),
+                },
+            ),
+            Page::Moved(location) => Ok(Response::text(
+                Status::MovedPermanently,
+                format!("Moved to {location}"),
+            )
+            .header("Location", location)),
+            Page::Missing(message) => Ok(Response::text(Status::NotFound, message)),
+        }
+    }
+}
+
 struct Site {
     root: PathBuf,
     single: Option<String>,
@@ -5159,10 +5181,11 @@ impl Site {
         if let Some(file) = self.inside(&relative) {
             return Self::file(file, path);
         }
+        let folder = format!("/{}/", path.trim_start_matches('/'));
         match self.entry(&relative, path) {
             Page::Missing(message) => match self.root.join(&relative).is_dir() {
-                true if query.is_empty() => Page::Moved(format!("{path}/")),
-                true => Page::Moved(format!("{path}/?{query}")),
+                true if query.is_empty() => Page::Moved(folder),
+                true => Page::Moved(format!("{folder}?{query}")),
                 false if last.contains('.') => missing(),
                 false => Page::Missing(message),
             },
@@ -5338,7 +5361,12 @@ impl Response {
     }
 
     fn header(mut self, name: &'static str, value: impl Into<String>) -> Response {
-        self.headers.push((name, value.into()));
+        let value: String = value.into();
+        let plain = value
+            .chars()
+            .filter(|character| !character.is_control())
+            .collect();
+        self.headers.push((name, plain));
         self
     }
 
@@ -5350,7 +5378,7 @@ impl Response {
         summary
     }
 
-    fn send(&self, stream: &mut TcpStream) -> io::Result<()> {
+    fn head(&self) -> String {
         let mut head = format!(
             "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Security-Policy: {}\r\n{}Content-Length: {}\r\n",
             self.status.line(),
@@ -5365,7 +5393,11 @@ impl Response {
             let _ = write!(head, "{name}: {value}\r\n");
         }
         head.push_str("\r\n");
-        let mut message = head.into_bytes();
+        head
+    }
+
+    fn send(&self, stream: &mut TcpStream) -> io::Result<()> {
+        let mut message = self.head().into_bytes();
         message.extend_from_slice(&self.body);
         stream.write_all(&message)?;
         if let Some((file, length)) = &self.stream {
@@ -5433,10 +5465,12 @@ impl Request {
         let line = std::str::from_utf8(head).ok()?.split("\r\n").next()?;
         let mut parts = line.split(' ');
         let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
-        if parts.next().is_some() || !version.starts_with("HTTP/1.") || !target.starts_with('/') {
-            return None;
-        }
-        Some(Request {
+        let sound = parts.next().is_none()
+            && matches!(version, "HTTP/1.0" | "HTTP/1.1")
+            && target.starts_with('/')
+            && !method.is_empty()
+            && !line.chars().any(char::is_control);
+        sound.then(|| Request {
             method: method.to_owned(),
             target: target.to_owned(),
         })
@@ -5488,6 +5522,94 @@ impl Request {
             }
         }
         String::from_utf8(bytes).ok()
+    }
+}
+
+#[cfg(fuzzing)]
+pub struct Fuzz;
+
+#[cfg(fuzzing)]
+impl Fuzz {
+    const FILES: [(&'static str, &'static str); 12] = [
+        ("site/index.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+        ("site/about.html", "<p>about</p>\n"),
+        ("site/note.txt", "note\n"),
+        ("site/sub/index.html", "<p>sub</p>\n"),
+        ("site/sub/page.rs", "pub fn run() -> i32 {\n    2\n}\n"),
+        ("site/sub/page.html", "<p>hidden by the program</p>\n"),
+        ("site/assets/app.js", "export const answer = 42;\n"),
+        ("site/.env", "KEY=1\n"),
+        ("site/.hidden/secret.txt", "hidden\n"),
+        ("site/sub/.git/config", "[core]\n"),
+        ("outside.txt", "outside\n"),
+        ("beside/secret.rs", "pub fn run() -> i32 {\n    3\n}\n"),
+    ];
+    const DELIVERED: [&'static str; 4] =
+        ["about.html", "note.txt", "sub/index.html", "assets/app.js"];
+    const PROGRAMS: [&'static str; 2] = ["index.rs", "sub/page.rs"];
+
+    fn site() -> &'static Site {
+        static SITE: std::sync::OnceLock<Site> = std::sync::OnceLock::new();
+        SITE.get_or_init(|| {
+            let base = std::env::temp_dir().join(format!("rusterpret-fuzz-{}", std::process::id()));
+            for (name, content) in Self::FILES {
+                let file = base.join(name);
+                fs::create_dir_all(file.parent().expect("parent")).expect("fuzz folder");
+                fs::write(file, content).expect("fuzz file");
+            }
+            #[cfg(unix)]
+            for (target, link) in [("outside.txt", "site/link.txt"), ("beside", "site/beside")] {
+                let _ = std::os::unix::fs::symlink(base.join(target), base.join(link));
+            }
+            let root = base.join("site");
+            Site::open(&root.display().to_string()).expect("fuzz site")
+        })
+    }
+
+    fn listed(site: &Site, file: &Path, allowed: &[&str]) -> bool {
+        allowed.iter().any(|name| site.root.join(name) == file)
+    }
+
+    pub fn request(data: &[u8]) {
+        let Some(request) = Request::parse(data) else {
+            return;
+        };
+        let summary = request.summary();
+        assert!(
+            !summary.chars().any(char::is_control),
+            "the log line of {data:?} holds a control character"
+        );
+        let _ = request.value("x");
+        let (path, query) = request.route();
+        let site = Self::site();
+        let page = site.page(path, query);
+        match &page {
+            Page::File(file) => assert!(
+                Self::listed(site, file, &Self::DELIVERED),
+                "{path:?} delivers {}",
+                file.display()
+            ),
+            Page::Script(script) => assert!(
+                Self::listed(site, &script.file, &Self::PROGRAMS),
+                "{path:?} runs {}",
+                script.file.display()
+            ),
+            Page::Moved(location) => assert!(
+                location.starts_with('/') && !location.starts_with("//"),
+                "{path:?} moves to {location:?}"
+            ),
+            Page::Missing(_) => {}
+        }
+        if let Ok(response) = page.answer(path) {
+            let head = response.head();
+            let lines = head.strip_suffix("\r\n\r\n").expect("end of the head");
+            assert!(
+                lines
+                    .split("\r\n")
+                    .all(|line| !line.chars().any(char::is_control)),
+                "{path:?} is answered with the head {head:?}"
+            );
+        }
     }
 }
 
@@ -5591,19 +5713,9 @@ impl Server {
                 .header("Allow", "GET");
         }
         let (path, query) = request.route();
-        match self.site.page(path, query) {
-            Page::Script(script) => self.script(request, &script),
-            Page::File(file) => match fs::File::open(&file)
-                .and_then(|opened| opened.metadata().map(|data| (opened, data.len())))
-            {
-                Ok((opened, length)) => Response::open(MediaType::of(&file), opened, length),
-                Err(_) => Response::text(Status::NotFound, format!("Not found: {path}")),
-            },
-            Page::Moved(location) => {
-                Response::text(Status::MovedPermanently, format!("Moved to {location}"))
-                    .header("Location", location)
-            }
-            Page::Missing(message) => Response::text(Status::NotFound, message),
+        match self.site.page(path, query).answer(path) {
+            Ok(response) => response,
+            Err(script) => self.script(request, &script),
         }
     }
 

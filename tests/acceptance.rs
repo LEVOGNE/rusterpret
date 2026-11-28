@@ -1486,6 +1486,13 @@ fn http_edges_are_answered() {
         b"GET /run?x=7 HTTP/1.1 extra\r\n\r\n",
         b"\xff\xfe /run HTTP/1.1\r\n\r\n",
         b"GET /run?x=7 HTTP/1.1\r\n",
+        b"GET /run?x=7\nX-Injected:1 HTTP/1.1\r\n\r\n",
+        b"GET /run?x=\0 HTTP/1.1\r\n\r\n",
+        b"GET /run?x=7\x7f HTTP/1.1\r\n\r\n",
+        b"GET /run?x=7 HTTP/1.1junk\r\n\r\n",
+        b"GET /run?x=7 HTTP/1.\x01\r\n\r\n",
+        b"GET /run?x=7 HTTP/1.9\r\n\r\n",
+        b" /run?x=7 HTTP/1.1\r\n\r\n",
     ] {
         assert_eq!(
             live.send(raw).status,
@@ -2103,7 +2110,12 @@ fn folder_serves_pages_files_and_programs() {
         live.get("/calc?x=1").header("x-rusterpret-hidden"),
         "calc.html"
     );
-    for (target, location) in [("/blog", "/blog/"), ("/blog?x=1", "/blog/?x=1")] {
+    for (target, location) in [
+        ("/blog", "/blog/"),
+        ("/blog?x=1", "/blog/?x=1"),
+        ("//blog", "/blog/"),
+        ("///blog?x=1", "/blog/?x=1"),
+    ] {
         let reply = live.get(target);
         assert_eq!(
             (reply.status, reply.header("location")),
@@ -2111,6 +2123,20 @@ fn folder_serves_pages_files_and_programs() {
             "{target}"
         );
     }
+    let injected = live.send(b"GET /blog?a\nX-Injected:1 HTTP/1.1\r\n\r\n");
+    assert_eq!((injected.status, injected.header("x-injected")), (400, ""));
+    Live::put(&live.site("odd\nx-injected:1.rs"), Live::DOUBLED.as_bytes());
+    Live::put(&live.site("odd\nx-injected:1.html"), b"<p>hidden</p>\n");
+    let odd = live.get("/odd%0Ax-injected:1?x=4");
+    assert_eq!(
+        (
+            odd.status,
+            odd.body.as_str(),
+            odd.header("x-rusterpret-hidden"),
+            odd.header("x-injected")
+        ),
+        (200, "8", "oddx-injected:1.html", "")
+    );
     for (target, hint) in [
         ("/calc.rs", "for example /calc"),
         ("/calc.RS", ""),

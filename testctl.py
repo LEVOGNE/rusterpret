@@ -11,13 +11,79 @@ from pathlib import Path
 
 
 class Area:
-    def __init__(self, name, command, profiles, max_age_days=7, varying=False, timeout=900):
+    varying = False
+
+    def __init__(self, name, command, profiles, folder="", flags="", max_age_days=7, timeout=900):
         self.name = name
         self.command = command
         self.profiles = profiles
+        self.folder = folder
+        self.flags = flags
         self.max_age_days = max_age_days
-        self.varying = varying
         self.timeout = timeout
+
+    def arguments(self, control):
+        return self.command
+
+    def configuration(self):
+        return {"profile": "dev"}
+
+    def environment(self, configuration):
+        return {"RUSTFLAGS": self.flags} if self.flags else {}
+
+    def account(self, entry, configuration, log, passed):
+        return ""
+
+
+class Seeded(Area):
+    varying = True
+    ROUNDS = 20000
+
+    def configuration(self):
+        return {"profile": "dev", "seed": int(time.time()), "rounds": self.ROUNDS}
+
+    def environment(self, configuration):
+        return {"RUSTERPRET_SEED": str(configuration["seed"]), "RUSTERPRET_ROUNDS": str(configuration["rounds"])}
+
+    def account(self, entry, configuration, log, passed):
+        entry["seeds"] = (entry.get("seeds", []) + [configuration["seed"]])[-50:]
+        entry["cumulative_rounds"] = entry.get("cumulative_rounds", 0) + (self.ROUNDS if passed else 0)
+        verdict = "nothing found in budget" if passed else "failure to reproduce with this seed"
+        return f", seed {configuration['seed']}, {entry['cumulative_rounds']} rounds in total, {verdict}"
+
+
+class Fuzzing(Area):
+    varying = True
+    SECONDS = 180
+    FLAGS = (
+        "--cfg fuzzing -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 "
+        "-Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table "
+        "-Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions"
+    )
+
+    def __init__(self, name, target, profiles):
+        super().__init__(name, [], profiles, folder="fuzz", flags=self.FLAGS, timeout=self.SECONDS + 600)
+        self.target = target
+
+    def arguments(self, control):
+        store = control.STORE / "fuzz" / self.target
+        for part in ("corpus", "artifacts"):
+            (store / part).mkdir(parents=True, exist_ok=True)
+        build = ["cargo", "run", "--release", "--target", control.host(), "--target-dir", "../target/fuzz"]
+        limits = [f"-max_total_time={self.SECONDS}", "-max_len=512", "-print_final_stats=1"]
+        folders = [str(store / "corpus"), f"seeds/{self.target}", f"-artifact_prefix={store / 'artifacts'}/"]
+        return [*build, "--bin", self.target, "--", *folders, *limits]
+
+    def configuration(self):
+        return {"profile": "release", "seconds": self.SECONDS, "flags": self.FLAGS}
+
+    def account(self, entry, configuration, log, passed):
+        done = re.search(r"Done (\d+) runs in (\d+) second", log)
+        runs, seconds = (int(done.group(1)), int(done.group(2))) if done else (0, 0)
+        entry["cumulative_runs"] = entry.get("cumulative_runs", 0) + runs
+        entry["cumulative_seconds"] = entry.get("cumulative_seconds", 0) + seconds
+        verdict = "nothing found in budget" if passed else f"see .teststatus/fuzz/{self.target}/artifacts"
+        return f", {runs} inputs in {seconds} s, {entry['cumulative_runs']} inputs in total, {verdict}"
 
 
 class Outcome:
@@ -31,12 +97,11 @@ class Outcome:
 
 
 class Deferred:
-    def __init__(self, name, tool, probe, trigger, calm, alarm, blocking):
+    def __init__(self, name, tool, probe, trigger, calm, alarm):
         self.name = name
-        self.blocking = blocking
         self.tool = tool
         self.probe = probe
-        self.trigger = re.compile(trigger) if trigger else None
+        self.trigger = re.compile(trigger)
         self.calm = calm
         self.alarm = alarm
 
@@ -48,8 +113,6 @@ class Deferred:
         return result.stdout.strip().splitlines()[0] if result.returncode == 0 and result.stdout.strip() else ""
 
     def triggered(self, root):
-        if self.trigger is None:
-            return True
         sources = sorted((root / "src").rglob("*.rs"))
         return any(self.trigger.search(path.read_text(errors="replace")) for path in sources)
 
@@ -107,6 +170,7 @@ class TestControl:
         "tests",
         "examples",
         "docs",
+        "fuzz",
         "build.rs",
         "install.sh",
         "Cargo.toml",
@@ -119,19 +183,28 @@ class TestControl:
     BUDGETS = {"quick": 300, "nightly": 5400, "full": 3600}
     ISOLATED = ("nightly", "full")
     SCHEDULES = {"nightly": 1, "full": 7}
-    DEEP_ROUNDS = 20000
+    ALWAYS = ("quick", "nightly", "full")
+    DEEP = ("nightly", "full")
     AREAS = (
-        Area("format", ["cargo", "fmt", "--check"], ("quick", "nightly", "full")),
-        Area("lint", ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"], ("quick", "nightly", "full")),
-        Area("acceptance", ["cargo", "test"], ("quick", "nightly", "full")),
+        Area("format", ["cargo", "fmt", "--check"], ALWAYS),
+        Area("lint", ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"], ALWAYS),
+        Area("fuzz-format", ["cargo", "fmt", "--check"], ALWAYS, folder="fuzz"),
         Area(
+            "fuzz-lint",
+            ["cargo", "clippy", "--target-dir", "../target/fuzz-lint", "--", "-D", "warnings"],
+            ALWAYS,
+            folder="fuzz",
+            flags="--cfg fuzzing",
+        ),
+        Area("acceptance", ["cargo", "test"], ALWAYS),
+        Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
-            ("nightly", "full"),
-            varying=True,
+            DEEP,
             timeout=1800,
         ),
-        Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], ("nightly", "full")),
+        Fuzzing("fuzz-request", "request", DEEP),
+        Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
         Deferred(
@@ -141,7 +214,6 @@ class TestControl:
             r"\bunsafe\s*(\{|fn\b|impl\b|trait\b|extern\b)",
             "not applicable: no unsafe in src/, checked in this run",
             "unsafe in src/: core cases under Miri are due before merging",
-            True,
         ),
         Deferred(
             "loom",
@@ -150,16 +222,6 @@ class TestControl:
             r"sync::atomic|\bAtomic[A-Z]|\bUnsafeCell\b",
             "not applicable: no atomics and no UnsafeCell in src/, checked in this run",
             "atomics or UnsafeCell in src/: Loom models are due before merging",
-            True,
-        ),
-        Deferred(
-            "fuzzing",
-            "cargo-fuzz",
-            ["cargo", "fuzz", "--version"],
-            None,
-            "",
-            "the HTTP parser reads input from outside and has no coverage-guided fuzzing",
-            False,
         ),
     )
 
@@ -224,6 +286,9 @@ class TestControl:
         result = subprocess.run(command, cwd=self.base, capture_output=True, text=True)
         return result.stdout.strip()
 
+    def host(self):
+        return re.search(r"^host: (\S+)", self.tools["rustc"], re.M).group(1)
+
     def state_hash(self):
         digest = hashlib.sha256()
         files = []
@@ -270,12 +335,9 @@ class TestControl:
         return entry.get("result") == "passed" and entry.get("state") == self.state and fresh
 
     def execute(self, area, entry):
-        environment = dict(os.environ)
-        configuration = {"profile": "dev"}
-        if area.varying:
-            configuration = {"profile": "dev", "seed": int(time.time()), "rounds": self.DEEP_ROUNDS}
-            environment["RUSTERPRET_SEED"] = str(configuration["seed"])
-            environment["RUSTERPRET_ROUNDS"] = str(configuration["rounds"])
+        configuration = area.configuration()
+        environment = dict(os.environ, **area.environment(configuration))
+        command = area.arguments(self)
         moment = self.now()
         self.LOGS.mkdir(exist_ok=True)
         log = self.LOGS / f"{area.name}-{moment.strftime('%Y%m%dT%H%M%SZ')}.log"
@@ -284,7 +346,12 @@ class TestControl:
         with log.open("w") as sink:
             try:
                 code = subprocess.run(
-                    area.command, cwd=self.base, env=environment, stdout=sink, stderr=subprocess.STDOUT, timeout=limit
+                    command,
+                    cwd=self.base / area.folder,
+                    env=environment,
+                    stdout=sink,
+                    stderr=subprocess.STDOUT,
+                    timeout=limit,
                 ).returncode
                 result = "passed" if code == 0 else f"failed (exit {code})"
             except subprocess.TimeoutExpired:
@@ -297,7 +364,7 @@ class TestControl:
             state=self.state,
             commit=self.commit(),
             isolated=bool(self.candidate),
-            command=" ".join(area.command),
+            command=" ".join(command),
             configuration=configuration,
             tools=self.tools,
             duration_seconds=duration,
@@ -307,15 +374,10 @@ class TestControl:
         )
         if passed:
             updated["last_success"] = moment.isoformat()
-        if area.varying:
-            updated["seeds"] = (updated.get("seeds", []) + [configuration["seed"]])[-50:]
-            updated["cumulative_rounds"] = updated.get("cumulative_rounds", 0) + (self.DEEP_ROUNDS if passed else 0)
+        account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
         self.save()
-        detail = f"{result}, {duration} s, {updated['log']}"
-        if area.varying:
-            verdict = "nothing found in budget" if passed else "failure to reproduce with this seed"
-            detail += f", seed {configuration['seed']}, {updated['cumulative_rounds']} rounds in total, {verdict}"
+        detail = f"{result}, {duration} s, {updated['log']}{account}"
         self.outcomes.append(Outcome("executed" if passed else "incomplete", area.name, detail))
 
     def defer(self, deferred):
@@ -330,8 +392,7 @@ class TestControl:
         else:
             entry.setdefault("due_since", self.now().isoformat())
             since = entry["due_since"]
-            group = "incomplete" if deferred.blocking else "due"
-            self.outcomes.append(Outcome(group, deferred.name, f"{deferred.alarm}{tool}; due since {since}"))
+            self.outcomes.append(Outcome("incomplete", deferred.name, f"{deferred.alarm}{tool}; due since {since}"))
         self.status["deferred"][deferred.name] = entry
 
     def schedule(self):
@@ -365,7 +426,7 @@ class TestControl:
         self.schedule()
         self.save()
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}")
-        for group in ("executed", "reused", "skipped", "due", "schedule", "incomplete"):
+        for group in ("executed", "reused", "skipped", "schedule", "incomplete"):
             for outcome in self.outcomes:
                 if outcome.group == group:
                     print(outcome.line())

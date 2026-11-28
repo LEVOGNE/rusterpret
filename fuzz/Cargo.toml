@@ -1,0 +1,18 @@
+[package]
+name = "rusterpret-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "../build.rs"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "request"
+path = "fuzz_targets/request.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
