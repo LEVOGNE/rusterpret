@@ -2064,7 +2064,8 @@ struct Stock {
 }
 
 impl Stock {
-    const LIMIT: usize = 16 * 1024 * 1024;
+    const LIMIT: usize = 1024 * 1024;
+    const PAGES: usize = 16;
 
     fn mark(&self) -> (usize, usize, usize) {
         (self.functions.len(), self.image.len(), self.reasons.len())
@@ -4906,12 +4907,23 @@ impl Frontend {
     );
 
     fn work(library: &str) -> ExitCode {
-        let mut stock = Stock::default();
+        let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
+        let mut turn = 0u64;
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
             };
+            turn += 1;
+            let (_, mut stock) = shelf.remove(&job.path).unwrap_or_default();
             let verdict = Self::prepare(&job, library, &mut stock);
+            shelf.insert(job.path.clone(), (turn, stock));
+            let oldest = shelf
+                .iter()
+                .min_by_key(|(_, (used, _))| *used)
+                .map(|(path, _)| path.clone());
+            if let Some(path) = oldest.filter(|_| shelf.len() > Stock::PAGES) {
+                shelf.remove(&path);
+            }
             if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
                 return ExitCode::SUCCESS;
             }
