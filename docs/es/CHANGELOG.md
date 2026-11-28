@@ -252,6 +252,18 @@ comparación es entre dos compilaciones tras el mismo arranque de la máquina.
   la siguiente versión) y ninguna medición de los procesos de análisis a lo largo de muchas
   preparaciones.
 
+### Publicación de la 0.0.3
+
+Publicado el 2026-11-28: el commit `1b63aea` con la etiqueta `v0.0.3` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.0.3 en crates.io. Es la primera versión publicada sin una aprobación aparte del propietario, que suprimió ese paso el mismo día. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario nuevo, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.0.3 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 4.5 segundos y la compilación 3.7 segundos. El primer arranque del comando instalado preparó la biblioteca estándar en 14.6 segundos. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/vorgaenge/`: A-101 y A-103 para `/vorgaenge?status=offen`. El comando instalado tiene 758,008 bytes, un poco más que la compilación en el checkout, porque las rutas compiladas dentro de él son más largas.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con el código fuente de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.0.3. 27 segundos en total, 3.9 segundos de compilación. El instalador de rustup avisó de que el directorio personal no era el del usuario, que es exactamente lo que hace la simulación, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio pasó `cargo test` con 38 pruebas.
+
+No se reemplazó nada en la máquina. La misma comprobación en un Mac no es posible por ahora: no hay ningún Mac para este proyecto.
+
 ### Todavía no admitido en la 0.0.3
 
 - Desenrollado de la pila. Un pánico termina la petición, `catch_unwind` no puede capturar nada, los

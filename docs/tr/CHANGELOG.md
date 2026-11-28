@@ -243,6 +243,18 @@ iki derleme arasındadır.
   hiçbir örnek, bu sürümün fuzzing'i (`cargo-fuzz` kurulu değil ve fuzzer bir sonraki sürüme ait) ve
   analiz süreçlerinin çok sayıda hazırlama boyunca ölçümü.
 
+### 0.0.3'ün yayını
+
+2026-11-28 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.0.3` etiketli `1b63aea` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.0.3 crate'i. Sahibinin ayrı bir onayı olmadan yayımlanan ilk sürümdür; sahibi bu adımı aynı gün kaldırdı. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, yeni bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.0.3'ü crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 4.5 saniye, derleme 3.7 saniye sürdü. Kurulan komutun ilk başlatılışı standart kütüphaneyi 14.6 saniyede hazırladı. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 758,008 bayttır; checkout içindeki derlemeden biraz daha büyüktür, çünkü içine derlenen yollar daha uzundur.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.0.3'ü kurdu. Toplam 27 saniye, derleme 3.9 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını bildirdi, ki taklidin yaptığı tam olarak budur, ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun yeni bir klonu `cargo test` ile 38 testi geçti.
+
+Makinede hiçbir şey değiştirilmedi. Aynı denetim şu anda bir Mac'te yapılamıyor: bu proje için bir Mac yok.
+
 ### 0.0.3'te henüz desteklenmeyenler
 
 - Yığının geri sarılması (unwinding). Bir panic isteği sonlandırır, `catch_unwind` yakalayamaz,

@@ -263,6 +263,18 @@ la comparaison porte sur deux builds après le même démarrage de la machine.
   le fuzzer appartient à la prochaine version), et aucune mesure des processus d'analyse sur de
   nombreuses préparations.
 
+### Publication de la 0.0.3
+
+Publié le 2026-11-28 : le commit `1b63aea` avec l'étiquette `v0.0.3` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.0.3 sur crates.io. C'est la première version publiée sans accord séparé du propriétaire, qui a levé cette étape le même jour. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un nouvel utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.0.3 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 4.5 secondes, la compilation 3.7 secondes. Le premier démarrage de la commande installée a préparé la bibliothèque standard en 14.6 secondes. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 758,008 octets, un peu plus que le build dans le checkout, parce que les chemins qui y sont compilés sont plus longs.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.0.3. 27 secondes au total, 3.9 secondes pour la compilation. L'installeur de rustup a signalé que le répertoire personnel n'était pas celui de l'utilisateur, ce qui est exactement ce que fait la simulation, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt a passé `cargo test` avec 38 tests.
+
+Rien n'a été remplacé sur la machine. La même vérification sur un Mac n'est pas possible actuellement : il n'y a pas de Mac pour ce projet.
+
 ### Pas encore pris en charge dans la 0.0.3
 
 - Le déroulement de la pile. Une panique met fin à la requête, `catch_unwind` ne peut rien

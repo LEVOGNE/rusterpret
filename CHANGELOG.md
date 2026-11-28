@@ -238,6 +238,18 @@ the same start of the machine.
   fuzzing of this version (`cargo-fuzz` is not installed, and the fuzzer belongs to the next
   version), and no measurement of the analysis processes over many preparations.
 
+### Publication of 0.0.3
+
+Published on 2026-11-28: the commit `1b63aea` with the tag `v0.0.3` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.0.3 on crates.io. It is the first version published without a separate approval of the owner, who lifted that step on the same day. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a new user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.0.3 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 4.5 seconds, the build 3.7 seconds. The first start of the installed command prepared the standard library in 14.6 seconds. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/`: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 758,008 bytes, a little more than the build in the checkout, because the paths compiled into it are longer.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.0.3. 27 seconds in total, 3.9 seconds for the build. The installer of rustup reported that the home directory was not the one of the user, which is exactly what the simulation does, and went on. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository passed `cargo test` with 38 tests.
+
+Nothing on the machine was replaced. The same check on a Mac is not possible at present: there is no Mac for this project.
+
 ### Not supported yet in 0.0.3
 
 - Unwinding. A panic ends the request, `catch_unwind` cannot catch, destructors do not run after a

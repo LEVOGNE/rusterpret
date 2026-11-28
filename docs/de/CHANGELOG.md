@@ -252,6 +252,18 @@ einer zwischen zwei Builds nach demselben Start der Maschine.
   selbst, kein Fuzzing dieser Version (`cargo-fuzz` ist nicht installiert, und der Fuzzer gehört zur
   nächsten Version) und keine Messung der Analyseprozesse über viele Vorbereitungen.
 
+### Veröffentlichung von 0.0.3
+
+Veröffentlicht am 2026-11-28: der Commit `1b63aea` mit dem Tag `v0.0.3` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.0.3 auf crates.io. Es ist die erste Version, die ohne gesonderte Freigabe durch den Inhaber veröffentlicht wurde, der diesen Schritt am selben Tag aufgehoben hat. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein neuer Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.0.3 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 4.5 Sekunden, der Build 3.7 Sekunden. Der erste Start des installierten Befehls bereitete die Standardbibliothek in 14.6 Sekunden vor. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/`: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 758,008 Bytes, etwas mehr als der Build im Checkout, weil die hineinkompilierten Pfade länger sind.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.0.3. 27 Sekunden insgesamt, 3.9 Sekunden für den Build. Der Installer von rustup meldete, dass das Home-Verzeichnis nicht das des Nutzers war, und genau das tut die Nachstellung, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys bestand `cargo test` mit 38 Tests.
+
+Auf dem Rechner wurde nichts ersetzt. Dieselbe Prüfung auf einem Mac ist derzeit nicht möglich: Für dieses Projekt gibt es keinen Mac.
+
 ### In 0.0.3 noch nicht unterstützt
 
 - Unwinding. Eine Panic beendet die Anfrage, `catch_unwind` kann nichts abfangen, Destruktoren laufen
