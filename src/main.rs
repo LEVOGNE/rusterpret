@@ -5522,8 +5522,11 @@ impl Server {
     const PATIENCE: Duration = Duration::from_secs(5);
     const LINGER: Duration = Duration::from_millis(200);
 
-    fn serve(self, port: u16) -> io::Result<()> {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
+    fn bind(port: u16) -> io::Result<TcpListener> {
+        TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+    }
+
+    fn serve(self, listener: TcpListener) -> io::Result<()> {
         println!(
             "rusterpret {} serving {}",
             env!("CARGO_PKG_VERSION"),
@@ -5875,6 +5878,14 @@ impl Cli {
             eprintln!("rusterpret: {target} is neither a folder nor a readable .rs file");
             return ExitCode::from(2);
         };
+        let refused = |error: io::Error| {
+            eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}");
+            ExitCode::FAILURE
+        };
+        let listener = match Server::bind(port) {
+            Ok(listener) => listener,
+            Err(error) => return refused(error),
+        };
         let library = match Library::prepare() {
             Ok(library) => library,
             Err(message) => {
@@ -5896,12 +5907,9 @@ impl Cli {
             limits: Limits::DEFAULT,
             arenas: Arenas::default(),
         };
-        match server.serve(port) {
+        match server.serve(listener) {
             Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}");
-                ExitCode::FAILURE
-            }
+            Err(error) => refused(error),
         }
     }
 }

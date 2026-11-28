@@ -1954,6 +1954,20 @@ fn command_line_rejects_bad_invocations() {
         .expect("start");
     assert_eq!(taken.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&taken.stderr).contains("cannot serve on 127.0.0.1"));
+    let unprepared = live.directory.join("unprepared");
+    let early = Command::new(Live::BINARY)
+        .arg("serve")
+        .arg(&live.file)
+        .args(["--port", &port])
+        .env("RUSTERPRET_CACHE", &unprepared)
+        .output()
+        .expect("start");
+    assert_eq!(early.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&early.stderr).contains("cannot serve on 127.0.0.1"));
+    assert!(
+        !unprepared.exists(),
+        "the standard library was prepared before the port was tried"
+    );
 }
 
 #[test]
