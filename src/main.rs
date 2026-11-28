@@ -636,6 +636,7 @@ wire!(enum Op {
     24 => Saturate { op, size, signed, dst, left, right },
 });
 
+#[derive(Clone)]
 struct Table {
     cases: Vec<(u128, u32)>,
     otherwise: u32,
@@ -643,6 +644,7 @@ struct Table {
 
 wire!(struct Table { cases, otherwise });
 
+#[derive(Clone)]
 struct Function {
     name: String,
     local: bool,
@@ -737,9 +739,11 @@ struct Program {
     output: Output,
     image: Vec<u8>,
     reasons: Vec<String>,
+    kept: u32,
+    added: u32,
 }
 
-wire!(struct Program { functions, entry, viewer, parameters, output, image, reasons });
+wire!(struct Program { functions, entry, viewer, parameters, output, image, reasons, kept, added });
 
 #[derive(Clone, Copy)]
 struct Limits {
@@ -2048,16 +2052,63 @@ struct Outgoing<'tcx> {
     info: mir::SourceInfo,
 }
 
+#[derive(Default)]
+struct Stock {
+    functions: Vec<Function>,
+    indices: HashMap<String, u32>,
+    image: Vec<u8>,
+    pool: HashMap<Vec<u8>, u32>,
+    statics: HashMap<String, u64>,
+    reasons: Vec<String>,
+    closed: bool,
+}
+
+impl Stock {
+    const LIMIT: usize = 16 * 1024 * 1024;
+
+    fn mark(&self) -> (usize, usize, usize) {
+        (self.functions.len(), self.image.len(), self.reasons.len())
+    }
+
+    fn rewind(&mut self, (functions, image, reasons): (usize, usize, usize)) {
+        self.functions.truncate(functions);
+        self.image.truncate(image);
+        self.reasons.truncate(reasons);
+        self.indices
+            .retain(|_, index| (*index as usize) < functions);
+        self.pool
+            .retain(|_, slot| ((*slot ^ Machine::ABSOLUTE) as usize) < image);
+        self.statics
+            .retain(|_, address| ((*address - Machine::BASE) as usize) < image);
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Strict,
+    Fill,
+    Loose,
+}
+
 struct Lowering<'tcx> {
     tcx: TyCtxt<'tcx>,
     env: ty::TypingEnv<'tcx>,
     findings: Vec<Finding>,
+    stock: Stock,
+    mode: Mode,
+    missed: bool,
+    tainted: bool,
+    stocking: bool,
+    base: u32,
+    start: usize,
+    ground: u32,
     functions: Vec<Option<Function>>,
     indices: HashMap<Instance<'tcx>, u32>,
     queue: VecDeque<(Instance<'tcx>, u32)>,
     image: Vec<u8>,
     pool: HashMap<Vec<u8>, u32>,
     allocations: HashMap<AllocId, u64>,
+    stocked: HashMap<AllocId, u64>,
     statics: HashMap<DefId, u64>,
     reasons: Vec<String>,
 }
@@ -2065,45 +2116,248 @@ struct Lowering<'tcx> {
 impl<'tcx> Lowering<'tcx> {
     const ENTRY: &'static str = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
 
-    fn program(tcx: TyCtxt<'tcx>) -> Result<Program, Vec<Finding>> {
-        let mut lowering = Lowering {
+    fn program(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
+        if stock.image.len() > Stock::LIMIT {
+            *stock = Stock::default();
+        }
+        let plan = if stock.closed {
+            [Mode::Loose; 4]
+        } else {
+            [Mode::Strict, Mode::Fill, Mode::Strict, Mode::Loose]
+        };
+        let kept = stock.functions.len() as u32;
+        let mut outcome = Err(Vec::new());
+        for mode in plan {
+            let mark = stock.mark();
+            let mut lowering = Lowering::open(tcx, std::mem::take(stock), mode);
+            outcome = lowering.pass();
+            let (missed, tainted) = (lowering.missed, lowering.tainted);
+            *stock = lowering.stock;
+            if mode == Mode::Fill {
+                if tainted {
+                    stock.rewind(mark);
+                    stock.closed = true;
+                    eprintln!(
+                        "rusterpret: a library function referred to the page, translated library functions are no longer added"
+                    );
+                }
+                continue;
+            }
+            if !missed {
+                break;
+            }
+        }
+        let added = stock.functions.len() as u32 - kept.min(stock.functions.len() as u32);
+        outcome.map(|program| Program {
+            kept,
+            added,
+            ..program
+        })
+    }
+
+    fn open(tcx: TyCtxt<'tcx>, mut stock: Stock, mode: Mode) -> Lowering<'tcx> {
+        if stock.image.is_empty() {
+            stock.image = vec![0; 16];
+        }
+        let filling = mode == Mode::Fill;
+        Lowering {
             tcx,
             env: ty::TypingEnv::fully_monomorphized(),
             findings: Vec::new(),
+            mode,
+            missed: false,
+            tainted: false,
+            stocking: false,
+            base: if filling {
+                1 << 30
+            } else {
+                stock.functions.len() as u32
+            },
+            start: if filling {
+                1 << 28
+            } else {
+                (stock.image.len() + 15) & !15
+            },
+            ground: if filling {
+                1 << 24
+            } else {
+                stock.reasons.len() as u32
+            },
+            stock,
             functions: Vec::new(),
             indices: HashMap::new(),
             queue: VecDeque::new(),
-            image: vec![0; 16],
+            image: Vec::new(),
             pool: HashMap::new(),
             allocations: HashMap::new(),
+            stocked: HashMap::new(),
             statics: HashMap::new(),
             reasons: Vec::new(),
-        };
-        let entry = lowering.entry();
-        let viewer = lowering.viewer();
+        }
+    }
+
+    fn pass(&mut self) -> Result<Program, Vec<Finding>> {
+        let tcx = self.tcx;
+        let entry = self.entry();
+        let viewer = self.viewer();
         let (Some((owner, parameters, output)), Some(viewer)) = (entry, viewer) else {
-            return Err(lowering.findings);
+            return Err(std::mem::take(&mut self.findings));
         };
-        let entry = lowering.function(Instance::mono(tcx, owner.to_def_id()));
-        let viewer = lowering.function(viewer);
-        while let Some((instance, index)) = lowering.queue.pop_front() {
-            let function = lowering.build(instance);
-            lowering.functions[index as usize] = Some(function);
+        let entry = self.function(Instance::mono(tcx, owner.to_def_id()));
+        let viewer = self.function(viewer);
+        while let Some((instance, index)) = self.queue.pop_front() {
+            if self.missed {
+                break;
+            }
+            self.stocking = index < self.base;
+            let function = self.build(instance);
+            if self.stocking {
+                self.stock.functions[index as usize] = function;
+            } else {
+                self.functions[(index - self.base) as usize] = Some(function);
+            }
+            self.stocking = false;
         }
-        if !lowering.findings.is_empty() {
-            lowering.findings.sort_by_key(|finding| finding.position);
-            return Err(lowering.findings);
+        if self.missed || self.mode == Mode::Fill {
+            return Err(std::mem::take(&mut self.findings));
         }
-        lowering.image.resize(lowering.image.len() + 16, 0);
+        if !self.findings.is_empty() {
+            self.findings.sort_by_key(|finding| finding.position);
+            return Err(std::mem::take(&mut self.findings));
+        }
+        let mut functions = self.stock.functions.clone();
+        functions.extend(std::mem::take(&mut self.functions).into_iter().flatten());
+        let mut image = self.stock.image.clone();
+        image.resize(self.start, 0);
+        image.extend(std::mem::take(&mut self.image));
+        image.resize(image.len() + 16, 0);
+        let mut reasons = self.stock.reasons.clone();
+        reasons.extend(std::mem::take(&mut self.reasons));
         Ok(Program {
-            functions: lowering.functions.into_iter().flatten().collect(),
+            functions,
             entry,
             viewer,
             parameters,
             output,
-            image: lowering.image,
-            reasons: lowering.reasons,
+            image,
+            reasons,
+            kept: 0,
+            added: 0,
         })
+    }
+
+    fn pure(&self, instance: Instance<'tcx>) -> bool {
+        let clean = |ty: Ty<'tcx>| {
+            ty.walk().all(|part| match part.kind() {
+                ty::GenericArgKind::Lifetime(_) => true,
+                ty::GenericArgKind::Const(constant) => {
+                    matches!(constant.kind(), ty::ConstKind::Value(_))
+                }
+                ty::GenericArgKind::Type(ty) => match ty.kind() {
+                    ty::Bool
+                    | ty::Char
+                    | ty::Int(_)
+                    | ty::Uint(_)
+                    | ty::Float(_)
+                    | ty::Str
+                    | ty::Never
+                    | ty::Tuple(_)
+                    | ty::Array(..)
+                    | ty::Slice(_)
+                    | ty::RawPtr(..)
+                    | ty::Ref(..)
+                    | ty::FnPtr(..) => true,
+                    ty::Adt(definition, _) => !definition.did().is_local(),
+                    ty::Foreign(definition)
+                    | ty::FnDef(definition, _)
+                    | ty::Closure(definition, _)
+                    | ty::Coroutine(definition, _)
+                    | ty::CoroutineClosure(definition, _) => !definition.is_local(),
+                    ty::Dynamic(predicates, _) => {
+                        predicates
+                            .principal_def_id()
+                            .is_none_or(|definition| !definition.is_local())
+                            && predicates
+                                .auto_traits()
+                                .all(|definition| !definition.is_local())
+                    }
+                    _ => false,
+                },
+            })
+        };
+        let shape = match instance.def {
+            ty::InstanceKind::Item(_)
+            | ty::InstanceKind::Intrinsic(_)
+            | ty::InstanceKind::Virtual(..) => true,
+            ty::InstanceKind::Shim(ty::ShimKind::DropGlue(_, subject)) => subject.is_none_or(clean),
+            ty::InstanceKind::Shim(ty::ShimKind::FnPtr(_, subject))
+            | ty::InstanceKind::Shim(ty::ShimKind::Clone(_, subject)) => clean(subject),
+            ty::InstanceKind::Shim(ty::ShimKind::ClosureOnce { closure, .. }) => {
+                !closure.is_local()
+            }
+            ty::InstanceKind::Shim(ty::ShimKind::VTable(_))
+            | ty::InstanceKind::Shim(ty::ShimKind::Reify(..)) => true,
+            _ => false,
+        };
+        shape
+            && !instance.def_id().is_local()
+            && instance.args.types().all(clean)
+            && instance
+                .args
+                .consts()
+                .all(|constant| matches!(constant.kind(), ty::ConstKind::Value(_)))
+    }
+
+    fn kept(&mut self, instance: Instance<'tcx>) -> Option<u32> {
+        if !self.pure(instance) {
+            return None;
+        }
+        let key = self.tcx.symbol_name(instance).name.to_owned();
+        if let Some(index) = self.stock.indices.get(&key) {
+            return Some(*index);
+        }
+        match self.mode {
+            Mode::Fill => {
+                let index = self.stock.functions.len() as u32;
+                self.stock.functions.push(Function {
+                    name: String::new(),
+                    local: false,
+                    frame: 16,
+                    parameters: Vec::new(),
+                    result: (0, 0),
+                    code: Vec::new(),
+                    lists: Vec::new(),
+                    tables: Vec::new(),
+                });
+                self.stock.indices.insert(key, index);
+                self.queue.push_back((instance, index));
+                Some(index)
+            }
+            Mode::Strict => {
+                self.missed = true;
+                None
+            }
+            Mode::Loose => None,
+        }
+    }
+
+    fn shelve(&mut self, function: Function) -> u32 {
+        if self.stocking {
+            self.stock.functions.push(function);
+            self.stock.functions.len() as u32 - 1
+        } else {
+            self.functions.push(Some(function));
+            self.base + self.functions.len() as u32 - 1
+        }
+    }
+
+    fn span(&mut self, at: usize, length: usize) -> &mut [u8] {
+        if at < self.start {
+            &mut self.stock.image[at..at + length]
+        } else {
+            let at = at - self.start;
+            &mut self.image[at..at + length]
+        }
     }
 
     fn report(&mut self, span: Span, text: String) {
@@ -2122,6 +2376,13 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn reason(&mut self, text: String) -> u32 {
+        if let Some(index) = self.stock.reasons.iter().position(|known| *known == text) {
+            return index as u32;
+        }
+        if self.stocking {
+            self.stock.reasons.push(text);
+            return self.stock.reasons.len() as u32 - 1;
+        }
         let index = self
             .reasons
             .iter()
@@ -2130,7 +2391,7 @@ impl<'tcx> Lowering<'tcx> {
                 self.reasons.push(text);
                 self.reasons.len() - 1
             });
-        index as u32
+        self.ground + index as u32
     }
 
     fn entry(&mut self) -> Option<(LocalDefId, Vec<Parameter>, Output)> {
@@ -2226,35 +2487,71 @@ impl<'tcx> Lowering<'tcx> {
         if let Some(index) = self.indices.get(&instance) {
             return *index;
         }
-        let index = self.functions.len() as u32;
-        self.functions.push(None);
+        let index = match self.kept(instance) {
+            Some(index) => index,
+            None => {
+                self.tainted |= self.stocking;
+                let index = self.base + self.functions.len() as u32;
+                self.functions.push(None);
+                self.queue.push_back((instance, index));
+                index
+            }
+        };
         self.indices.insert(instance, index);
-        self.queue.push_back((instance, index));
         index
     }
 
     fn reserve(&mut self, size: usize, align: usize) -> usize {
-        let start = (self.image.len() + align - 1) & !(align - 1);
-        self.image.resize(start + ((size + 7) & !7).max(8), 0);
-        start
+        let length = ((size + 7) & !7).max(8);
+        if self.stocking {
+            let start = (self.stock.image.len() + align - 1) & !(align - 1);
+            self.stock.image.resize(start + length, 0);
+            start
+        } else {
+            let start = (self.start + self.image.len() + align - 1) & !(align - 1);
+            self.image.resize(start - self.start + length, 0);
+            start
+        }
     }
 
     fn scalar(&mut self, bytes: &[u8]) -> u32 {
         if bytes.is_empty() {
             return Machine::ABSOLUTE;
         }
-        if let Some(slot) = self.pool.get(bytes) {
+        if let Some(slot) = self.stock.pool.get(bytes) {
+            return *slot;
+        }
+        if !self.stocking
+            && let Some(slot) = self.pool.get(bytes)
+        {
             return *slot;
         }
         let start = self.reserve(bytes.len(), if bytes.len() > 8 { 16 } else { 8 });
-        self.image[start..start + bytes.len()].copy_from_slice(bytes);
+        self.span(start, bytes.len()).copy_from_slice(bytes);
         let slot = Machine::ABSOLUTE | start as u32;
-        self.pool.insert(bytes.to_vec(), slot);
+        if self.stocking {
+            self.stock.pool.insert(bytes.to_vec(), slot);
+        } else {
+            self.pool.insert(bytes.to_vec(), slot);
+        }
         slot
     }
 
+    fn note(&mut self, id: AllocId, address: u64) {
+        if self.stocking {
+            self.stocked.insert(id, address);
+        } else {
+            self.allocations.insert(id, address);
+        }
+    }
+
     fn allocation(&mut self, id: AllocId) -> u64 {
-        if let Some(address) = self.allocations.get(&id) {
+        let known = self.stocked.get(&id).or(if self.stocking {
+            None
+        } else {
+            self.allocations.get(&id)
+        });
+        if let Some(address) = known {
             return *address;
         }
         let tcx = self.tcx;
@@ -2273,7 +2570,7 @@ impl<'tcx> Lowering<'tcx> {
             }
             GlobalAlloc::TypeId { .. } => 0,
         };
-        self.allocations.insert(id, address);
+        self.note(id, address);
         address
     }
 
@@ -2281,18 +2578,37 @@ impl<'tcx> Lowering<'tcx> {
         if let Some(address) = self.statics.get(&definition) {
             return *address;
         }
+        let key =
+            (!definition.is_local()).then(|| format!("{:?}", self.tcx.def_path_hash(definition)));
+        if let Some(address) = key.as_ref().and_then(|key| self.stock.statics.get(key)) {
+            let address = *address;
+            self.statics.insert(definition, address);
+            return address;
+        }
+        let keeping = key.is_some() && self.mode == Mode::Fill;
+        self.missed |= key.is_some() && self.mode == Mode::Strict;
+        self.tainted |= self.stocking && !keeping;
+        let before = std::mem::replace(&mut self.stocking, keeping);
+        let address = self.place(definition);
+        self.stocking = before;
+        if let Some(key) = key.filter(|_| keeping) {
+            self.stock.statics.insert(key, address);
+        }
+        address
+    }
+
+    fn place(&mut self, definition: DefId) -> u64 {
         if self.tcx.is_foreign_item(definition) {
             let name = self.tcx.item_name(definition).to_string();
             let value = match Host::system(&name) {
                 Some((parameters, result, host)) => {
                     let function = self.symbol(name, parameters, result, host, result);
-                    self.functions.push(Some(function));
-                    Machine::FUNCTIONS + 16 * (self.functions.len() as u64 - 1)
+                    Machine::FUNCTIONS + 16 * u64::from(self.shelve(function))
                 }
                 None => 0,
             };
             let start = self.reserve(8, 8);
-            self.image[start..start + 8].copy_from_slice(&value.to_le_bytes());
+            self.span(start, 8).copy_from_slice(&value.to_le_bytes());
             let address = Machine::BASE + start as u64;
             self.statics.insert(definition, address);
             return address;
@@ -2343,11 +2659,13 @@ impl<'tcx> Lowering<'tcx> {
         let align = (allocation.align.bytes() as usize).max(8);
         let start = self.reserve(length, align);
         let bytes = allocation.inspect_with_uninit_and_ptr_outside_interpreter(0..length);
-        self.image[start..start + length].copy_from_slice(bytes);
+        self.span(start, length).copy_from_slice(bytes);
         let address = Machine::BASE + start as u64;
         match key {
-            Ok(id) => self.allocations.insert(id, address),
-            Err(definition) => self.statics.insert(definition, address),
+            Ok(id) => self.note(id, address),
+            Err(definition) => {
+                self.statics.insert(definition, address);
+            }
         };
         let pointers: Vec<(usize, AllocId)> = allocation
             .provenance()
@@ -2357,9 +2675,10 @@ impl<'tcx> Lowering<'tcx> {
             .collect();
         for (offset, target) in pointers {
             let at = start + offset;
-            let addend = u64::from_le_bytes(self.image[at..at + 8].try_into().unwrap_or([0; 8]));
+            let addend = u64::from_le_bytes((&*self.span(at, 8)).try_into().unwrap_or([0; 8]));
             let base = self.allocation(target);
-            self.image[at..at + 8].copy_from_slice(&base.wrapping_add(addend).to_le_bytes());
+            self.span(at, 8)
+                .copy_from_slice(&base.wrapping_add(addend).to_le_bytes());
         }
         address
     }
@@ -4574,6 +4893,7 @@ struct Frontend {
     sources: Sources,
     diagnostics: Diagnostics,
     lowered: Option<Result<Program, Vec<Finding>>>,
+    stock: Stock,
 }
 
 impl Frontend {
@@ -4586,18 +4906,19 @@ impl Frontend {
     );
 
     fn work(library: &str) -> ExitCode {
+        let mut stock = Stock::default();
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
             };
-            let verdict = Self::prepare(&job, library);
+            let verdict = Self::prepare(&job, library, &mut stock);
             if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
                 return ExitCode::SUCCESS;
             }
         }
     }
 
-    fn prepare(job: &Job, library: &str) -> Verdict {
+    fn prepare(job: &Job, library: &str, stock: &mut Stock) -> Verdict {
         let path = job.path.as_str();
         let mut frontend = Frontend {
             path: job.path.clone(),
@@ -4606,6 +4927,7 @@ impl Frontend {
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             lowered: None,
+            stock: std::mem::take(stock),
         };
         let arguments = [
             "rusterpret",
@@ -4629,6 +4951,7 @@ impl Frontend {
         }));
         let report = frontend.diagnostics.take();
         let retire = compiled.is_err();
+        *stock = std::mem::take(&mut frontend.stock);
         let outcome = match (compiled, frontend.lowered) {
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
@@ -4692,7 +5015,7 @@ impl Callbacks for Frontend {
 
     fn after_analysis<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
         Gate::pass(&self.path);
-        self.lowered = Some(Lowering::program(tcx));
+        self.lowered = Some(Lowering::program(tcx, &mut self.stock));
         Compilation::Stop
     }
 }
@@ -5063,8 +5386,11 @@ impl Workshop {
             root: page.root.display().to_string(),
         });
         let state = match &outcome {
-            Outcome::Ready(_) => "ready",
-            Outcome::Rejected(trouble, _) => trouble.name(),
+            Outcome::Ready(program) => format!(
+                "ready, {} library functions kept, {} translated",
+                program.kept, program.added
+            ),
+            Outcome::Rejected(trouble, _) => String::from(trouble.name()),
         };
         println!(
             "prepared {} version {} in {} ms ({state})",

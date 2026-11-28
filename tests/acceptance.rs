@@ -1018,6 +1018,57 @@ fn floats_of_unusual_width_are_reported_or_right() {
 }
 
 #[test]
+fn library_functions_are_translated_once_per_analysis_process() {
+    let live = Live::start("stock", Live::DOUBLED);
+    let prepared = |source: &str, x: i32| {
+        live.write(source);
+        let reply = live.run(x);
+        assert_eq!(
+            reply.header("x-rusterpret-prepared"),
+            "fresh",
+            "{}",
+            reply.body
+        );
+        let line = live.logged("library functions kept");
+        let numbers: Vec<u32> = line
+            .rsplit('(')
+            .next()
+            .unwrap_or("")
+            .split(' ')
+            .filter_map(|word| word.parse().ok())
+            .collect();
+        assert_eq!(numbers.len(), 2, "{line}");
+        (reply.body, numbers[0], numbers[1])
+    };
+    let variant = format!("{}\n", Live::DOUBLED);
+    let (first, kept, added) = prepared(Live::DOUBLED, 7);
+    assert_eq!((first.as_str(), kept), ("14", 0));
+    assert!(
+        added > 0,
+        "the first preparation must translate library functions"
+    );
+    let (second, again, more) = prepared(&variant, 7);
+    assert_eq!((second.as_str(), again, more), ("14", added, 0));
+    let (text, before, grown) = prepared(Live::COLLECTIONS, 39);
+    assert_eq!(text, collections::run(39));
+    assert_eq!(before, added);
+    assert!(
+        grown > 0,
+        "a page that uses more of the library must add to the kept functions"
+    );
+    let (back, all, none) = prepared(Live::DOUBLED, 7);
+    assert_eq!((back.as_str(), all, none), ("14", added + grown, 0));
+    let (text, all, none) = prepared(Live::COLLECTIONS, 39);
+    assert_eq!((text, all, none), (collections::run(39), added + grown, 0));
+    live.write(Live::SYSTEM);
+    live.agrees_on_text(system::run, 39);
+    live.write(Live::ABSTRACTIONS);
+    live.agrees_on_text(abstractions::run, 39);
+    live.write(Live::SYSTEM);
+    live.agrees_on_text(system::run, -7);
+}
+
+#[test]
 fn shared_module_updates_every_page_that_uses_it() {
     let shared = "pub fn factor() -> i32 {\n    2\n}\n";
     let page = |extra: i32| {
