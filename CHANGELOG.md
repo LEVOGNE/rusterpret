@@ -407,6 +407,8 @@ Nothing on the machine was replaced.
 - **Compiler interfaces drift between nightlies.** Several names differed from what earlier versions
   of the compiler had. Rule: read the sources of the pinned commit before writing against them, and
   pin the exact date.
+- **A finished feature was missing from every document.** Pages and sites were complete and tested in the working tree, but neither the README nor the changelog mentioned them, and the README still said strings were not supported. It was noticed only while the release was being prepared. Rule: a feature is finished when the changelog and the README describe it, in all six languages, not when its tests pass.
+- **The documents quoted numbers of an older interpreter.** The README and the known limits still said 25 to 28 ms until the step limit and 65 to 75 times slower than native, measured before text and tuples made the values larger. The new runs showed 28 ms and 75 to 76 times. Rule: when the interpreter changes, the benchmark is run again before a release, and every number the documents quote is checked against it.
 
 ### Known limits
 

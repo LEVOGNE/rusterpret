@@ -244,22 +244,25 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 
 ## Release procedure
 
-1. All six languages of README, changelog and benchmarks are up to date.
-2. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
+1. All six languages of README, changelog and benchmarks are up to date, and every feature in the
+   working tree is described in them.
+2. If the interpreter or the request path changed, the benchmark has run three times and every number
+   the documents quote agrees with it.
+3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
    the README agree with `rust-toolchain.toml`. The test checks this.
-3. `examples/calculator.rs` is the example shown in the README.
-4. `uv run --no-project testctl.py full` passes.
-5. The owner has approved the version.
-6. Commit, tag `v<version>`, push.
-7. `cargo publish --target-dir target/verify`.
-8. GitHub release for the tag.
-9. Run the installation as a user would, outside the checkout, and start the result: the one-line
-   installer from the README into an empty directory (`sh -s -- --root <directory>`). If `install.sh`
-   changed, also run it as on a machine without Rust:
-   `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh install.sh`.
-   Record the result in the changelog, in all six languages.
+4. `examples/calculator.rs` is the example shown in the README.
+5. `uv run --no-project testctl.py full` passes.
+6. The owner has approved the version.
+7. Commit, tag `v<version>`, push.
+8. `cargo publish --target-dir target/verify`.
+9. GitHub release for the tag.
+10. Run the installation as a user would, outside the checkout, and start the result: the one-line
+    installer from the README into an empty directory (`sh -s -- --root <directory>`). If `install.sh`
+    changed, also run it as on a machine without Rust:
+    `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh install.sh`.
+    Record the result in the changelog, in all six languages.
 
-A published version can never be replaced. Steps 1 to 5 exist because of that.
+A published version can never be replaced. Steps 1 to 6 exist because of that.
 
 ## Open work
 
@@ -269,3 +272,6 @@ A published version can never be replaced. Steps 1 to 5 exist because of that.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.
 - Plan 0.0.2.
+- In a folder, a page whose `run` takes `x` answers a missing `x` with the example `/?x=7` instead of
+  its own address (for `/double` it should say `/double?x=7`). Found on 2026-11-28 while checking the
+  example site.

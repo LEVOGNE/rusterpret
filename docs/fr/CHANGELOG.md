@@ -450,6 +450,8 @@ Rien n'a été remplacé sur la machine.
 - **Les interfaces du compilateur dérivent d'une nightly à l'autre.** Plusieurs noms différaient de
   ceux des versions antérieures du compilateur. Règle : lire les sources du commit épinglé avant
   d'écrire du code qui s'en sert, et épingler la date exacte.
+- **Une fonctionnalité terminée manquait dans tous les documents.** Les pages et les sites étaient terminés et testés dans la copie de travail, mais ni le README ni le changelog ne les mentionnaient, et le README disait encore que les chaînes n'étaient pas prises en charge. Cela n'a été remarqué qu'en préparant la publication. Règle : une fonctionnalité est terminée quand le changelog et le README la décrivent, dans les six langues, pas quand ses tests passent.
+- **Les documents citaient des chiffres d'un interpréteur plus ancien.** Le README et les limites connues indiquaient encore 25 à 28 ms jusqu'à la limite de pas et 65 à 75 fois plus lent que le code natif, mesurés avant que le texte et les tuples n'agrandissent les valeurs. Les nouvelles exécutions ont montré 28 ms et 75 à 76 fois. Règle : quand l'interpréteur change, le benchmark est relancé avant une publication, et chaque chiffre cité par les documents est vérifié par rapport à lui.
 
 ### Limites connues
 

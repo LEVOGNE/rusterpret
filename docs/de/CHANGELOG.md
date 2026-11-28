@@ -435,6 +435,8 @@ Auf dem Rechner wurde nichts ersetzt.
 - **Compiler-Schnittstellen verschieben sich zwischen Nightlies.** Mehrere Namen wichen von dem ab, was
   frühere Versionen des Compilers hatten. Regel: die Quellen des festgelegten Commits lesen, bevor
   dagegen programmiert wird, und das genaue Datum festlegen.
+- **Ein fertiges Feature fehlte in allen Dokumenten.** Seiten und Websites waren im Arbeitsstand fertig und getestet, aber weder die README noch der Changelog erwähnten sie, und die README sagte noch, Strings würden nicht unterstützt. Bemerkt wurde das erst bei der Vorbereitung der Veröffentlichung. Regel: Ein Feature ist fertig, wenn Changelog und README es beschreiben, in allen sechs Sprachen, nicht wenn seine Tests grün sind.
+- **Die Dokumente nannten Zahlen eines älteren Interpreters.** README und bekannte Grenzen nannten noch 25 bis 28 ms bis zur Schrittgrenze und 65- bis 75-mal langsamer als nativ, gemessen, bevor Text und Tupel die Werte größer machten. Die neuen Läufe zeigten 28 ms und 75- bis 76-mal. Regel: Ändert sich der Interpreter, läuft der Benchmark vor einer Veröffentlichung erneut, und jede Zahl in den Dokumenten wird damit abgeglichen.
 
 ### Bekannte Grenzen
 

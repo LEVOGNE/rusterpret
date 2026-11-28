@@ -444,6 +444,8 @@ No se reemplazó nada en la máquina.
 - **Las interfaces del compilador cambian de una nightly a otra.** Varios nombres diferían de los que
   tenían versiones anteriores del compilador. Regla: lee el código fuente del commit fijado antes de
   escribir contra él, y fija la fecha exacta.
+- **Una función terminada faltaba en todos los documentos.** Las páginas y los sitios estaban terminados y probados en la copia de trabajo, pero ni el README ni el changelog los mencionaban, y el README aún decía que las cadenas no estaban admitidas. Se notó solo al preparar la publicación. Regla: una función está terminada cuando el changelog y el README la describen, en los seis idiomas, no cuando pasan sus pruebas.
+- **Los documentos citaban cifras de un intérprete anterior.** El README y los límites conocidos aún decían de 25 a 28 ms hasta el límite de pasos y de 65 a 75 veces más lento que el código nativo, medidos antes de que el texto y las tuplas hicieran más grandes los valores. Las nuevas ejecuciones mostraron 28 ms y de 75 a 76 veces. Regla: cuando cambia el intérprete, el benchmark se vuelve a ejecutar antes de una publicación y cada cifra de los documentos se contrasta con él.
 
 ### Límites conocidos
 

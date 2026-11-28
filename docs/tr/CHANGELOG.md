@@ -423,6 +423,8 @@ Makinede hiçbir şey değiştirilmedi.
 - **Derleyici arayüzleri nightly'den nightly'ye değişir.** Birkaç ad, derleyicinin önceki
   sürümlerindekinden farklıydı. Kural: bu arayüzlere karşı kod yazmadan önce sabitlenen commit'in
   kaynaklarını oku ve tam tarihi sabitle.
+- **Bitmiş bir özellik hiçbir belgede yoktu.** Sayfalar ve siteler çalışma kopyasında bitmiş ve test edilmişti, ancak ne README ne de changelog bunlardan söz ediyordu; README hâlâ metinlerin desteklenmediğini söylüyordu. Bu ancak yayın hazırlanırken fark edildi. Kural: bir özellik, testleri geçtiğinde değil, changelog ve README onu altı dilde anlattığında bitmiştir.
+- **Belgeler daha eski bir yorumlayıcının sayılarını veriyordu.** README ve bilinen sınırlar, metin ve demetler değerleri büyütmeden önce ölçülen 25 ile 28 ms arası adım sınırını ve yerel koddan 65 ile 75 kat arası yavaşlığı hâlâ gösteriyordu. Yeni çalıştırmalar 28 ms ve 75 ile 76 kat gösterdi. Kural: yorumlayıcı değiştiğinde benchmark yayından önce yeniden çalıştırılır ve belgelerdeki her sayı onunla karşılaştırılır.
 
 ### Bilinen sınırlar
 
