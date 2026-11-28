@@ -1046,25 +1046,26 @@ fn library_functions_are_translated_once_per_analysis_process() {
         (reply.body, numbers[0], numbers[1])
     };
     let variant = format!("{}\n", Live::DOUBLED);
-    let (first, kept, added) = prepared(Live::DOUBLED, 7);
-    assert_eq!((first.as_str(), kept), ("14", 0));
+    let (first, seed, added) = prepared(Live::DOUBLED, 7);
+    assert_eq!(first, "14");
     assert!(
-        added > 0,
-        "the first preparation must translate library functions"
+        seed > 0,
+        "an analysis process must start with the library functions of a panic"
     );
+    let kept = seed + added;
     let (second, again, more) = prepared(&variant, 7);
-    assert_eq!((second.as_str(), again, more), ("14", added, 0));
+    assert_eq!((second.as_str(), again, more), ("14", kept, 0));
     let (text, before, grown) = prepared(Live::COLLECTIONS, 39);
     assert_eq!(text, collections::run(39));
-    assert_eq!(before, added);
+    assert_eq!(before, kept);
     assert!(
         grown > 0,
         "a page that uses more of the library must add to the kept functions"
     );
     let (back, all, none) = prepared(Live::DOUBLED, 7);
-    assert_eq!((back.as_str(), all, none), ("14", added + grown, 0));
+    assert_eq!((back.as_str(), all, none), ("14", kept + grown, 0));
     let (text, all, none) = prepared(Live::COLLECTIONS, 39);
-    assert_eq!((text, all, none), (collections::run(39), added + grown, 0));
+    assert_eq!((text, all, none), (collections::run(39), kept + grown, 0));
     live.write(Live::SYSTEM);
     live.agrees_on_text(system::run, 39);
     live.write(Live::ABSTRACTIONS);

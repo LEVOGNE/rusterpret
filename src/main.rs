@@ -2138,7 +2138,7 @@ struct Outgoing<'tcx> {
     info: mir::SourceInfo,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Stock {
     functions: Vec<Function>,
     indices: HashMap<String, u32>,
@@ -2152,6 +2152,7 @@ struct Stock {
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
     const PAGES: usize = 16;
+    const SEED: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
 
     fn mark(&self) -> (usize, usize, usize) {
         (self.functions.len(), self.image.len(), self.reasons.len())
@@ -5150,12 +5151,25 @@ impl Frontend {
     fn work(library: &str) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
+        let mut seed = Stock::default();
+        Self::prepare(
+            &Job {
+                path: String::from("seed.rs"),
+                source: String::from(Stock::SEED),
+                root: String::new(),
+            },
+            library,
+            &mut seed,
+        );
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
             };
             turn += 1;
-            let (_, mut stock) = shelf.remove(&job.path).unwrap_or_default();
+            let mut stock = match shelf.remove(&job.path) {
+                Some((_, stock)) => stock,
+                None => seed.clone(),
+            };
             let verdict = Self::prepare(&job, library, &mut stock);
             shelf.insert(job.path.clone(), (turn, stock));
             let oldest = shelf
