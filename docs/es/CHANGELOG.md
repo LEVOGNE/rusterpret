@@ -161,6 +161,19 @@ README lo dicen.
   abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
 - No se ejecutó: nada en macOS ni nada en Windows.
 
+### Publicación de la 0.0.2
+
+Publicado el 2026-11-28 tras la aprobación del propietario: el commit `c424a05` con la etiqueta `v0.0.2` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.0.2 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario nuevo, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.0.2 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 2.9 segundos y la compilación 2.4 segundos. El comando instalado sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/site/`: la página de inicio con `21 doubled is 42.` y `42` para `/double?x=21`.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain (1.4 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.0.2. 21 segundos en total, 2.5 segundos de compilación. El instalador de rustup avisó de que el directorio personal no era el del usuario, que es exactamente lo que hace la simulación, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, y `hello.rs` respondió `42` y luego `48`.
+- Antes del lanzamiento, el instalador también se ejecutó sin ningún compilador de C en su ruta. Se detuvo antes de cualquier descarga e indicó el paquete que hay que instalar.
+- Un clon nuevo del repositorio pasó `cargo test` con 29 pruebas.
+
+No se reemplazó nada en la máquina. La misma comprobación en un Mac sigue pendiente.
+
 ### Límites conocidos de la 0.0.2
 
 - El lenguaje es el de la 0.0.1. Todo lo que figura en «Límites conocidos» de la 0.0.1, más abajo,

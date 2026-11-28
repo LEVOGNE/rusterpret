@@ -165,6 +165,19 @@ désormais d'abord la présence de `cc` sous Linux et nomme le paquet à install
   d'ouvrir des adresses locales.
 - Non exécuté : quoi que ce soit sous macOS, et quoi que ce soit sous Windows.
 
+### Publication de la 0.0.2
+
+Publié le 2026-11-28 après l'accord du propriétaire : le commit `c424a05` avec l'étiquette `v0.0.2` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.0.2 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un nouvel utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.0.2 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 2.9 secondes, la compilation 2.4 secondes. La commande installée a servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/site/` : la page d'accueil avec `21 doubled is 42.`, et `42` pour `/double?x=21`.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain (1.4 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.0.2. 21 secondes au total, 2.5 secondes pour la compilation. L'installeur de rustup a signalé que le répertoire personnel n'était pas celui de l'utilisateur, ce qui est exactement ce que fait la simulation, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Avant la publication, l'installeur a aussi été exécuté sans compilateur C dans son chemin. Il s'est arrêté avant tout téléchargement et a nommé le paquet à installer.
+- Un clone neuf du dépôt a passé `cargo test` avec 29 tests.
+
+Rien n'a été remplacé sur la machine. La même vérification sur un Mac reste à faire.
+
 ### Limites connues de la 0.0.2
 
 - Le langage est celui de la 0.0.1. Tout ce qui figure dans les « Limites connues » de la 0.0.1, plus

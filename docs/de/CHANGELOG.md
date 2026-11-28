@@ -161,6 +161,19 @@ der Installer und das README sagen das.
   Adressen öffnen.
 - Nicht ausgeführt: alles unter macOS und alles unter Windows.
 
+### Veröffentlichung von 0.0.2
+
+Veröffentlicht am 2026-11-28 nach Freigabe durch den Inhaber: der Commit `c424a05` mit dem Tag `v0.0.2` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.0.2 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein neuer Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.0.2 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 2.9 Sekunden, der Build 2.4 Sekunden. Der installierte Befehl lieferte für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/site/`: die Startseite mit `21 doubled is 42.` und `42` für `/double?x=21`.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain (1.4 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.0.2. 21 Sekunden insgesamt, 2.5 Sekunden für den Build. Der Installer von rustup meldete, dass das Home-Verzeichnis nicht das des Nutzers war, und genau das tut die Nachstellung, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Vor dem Release wurde der Installer außerdem ohne C-Compiler in seinem Pfad ausgeführt. Er hörte vor jedem Download auf und nannte das Paket, das zu installieren ist.
+- Ein frischer Klon des Repositorys bestand `cargo test` mit 29 Tests.
+
+Auf dem Rechner wurde nichts ersetzt. Dieselbe Prüfung auf einem Mac steht noch aus.
+
 ### Bekannte Grenzen von 0.0.2
 
 - Die Sprache ist die von 0.0.1. Alles unter „Bekannte Grenzen“ von 0.0.1 weiter unten gilt weiterhin.

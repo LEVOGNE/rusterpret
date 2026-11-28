@@ -153,6 +153,19 @@ The toolchain needs 1.4 GB on Linux and 1.0 GB on macOS, and the installer and t
   in a browser. The browser of that machine may not open local addresses.
 - Not run: anything on macOS, and anything on Windows.
 
+### Publication of 0.0.2
+
+Published on 2026-11-28 after the owner's approval: the commit `c424a05` with the tag `v0.0.2` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.0.2 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a new user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.0.2 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 2.9 seconds, the build 2.4 seconds. The installed command served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/site/`: the start page with `21 doubled is 42.`, and `42` for `/double?x=21`.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain (1.4 GB), which rustup made the default, then `rusterpret` 0.0.2. 21 seconds in total, 2.5 seconds for the build. The installer of rustup reported that the home directory was not the one of the user, which is exactly what the simulation does, and went on. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- Before the release the installer was also run with no C compiler in its path. It stopped before any download and named the package to install.
+- A fresh clone of the repository passed `cargo test` with 29 tests.
+
+Nothing on the machine was replaced. The same check on a Mac is open.
+
 ### Known limits of 0.0.2
 
 - The language is the one of 0.0.1. Everything in "Known limits" of 0.0.1 below still holds.

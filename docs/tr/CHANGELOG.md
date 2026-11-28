@@ -159,6 +159,19 @@ de bunu söyler.
   tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
 - Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta da hiçbir şey.
 
+### 0.0.2'nin yayını
+
+2026-11-28 tarihinde sahibinin onayıyla yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.0.2` etiketli `c424a05` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.0.2 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, yeni bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.0.2'yi crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 2.9 saniye, derleme 2.4 saniye sürdü. Kurulan komut yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/site/` klasörünü de sundu: `21 doubled is 42.` içeren başlangıç sayfası ve `/double?x=21` için `42`.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3'ü, ardından rustup'ın varsayılan yaptığı araç zincirini (1.4 GB), sonra `rusterpret` 0.0.2'yi kurdu. Toplam 21 saniye, derleme 2.5 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını bildirdi, ki taklidin yaptığı tam olarak budur, ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Sürüm yayınından önce kurucu, yolunda hiçbir C derleyicisi olmadan da çalıştırıldı. Herhangi bir indirmeden önce durdu ve kurulacak paketin adını söyledi.
+- Deponun yeni bir klonu `cargo test` ile 29 testi geçti.
+
+Makinede hiçbir şey değiştirilmedi. Aynı denetim bir Mac'te henüz yapılmadı.
+
 ### 0.0.2 sürümünün bilinen sınırları
 
 - Dil, 0.0.1'in dilidir. Aşağıda 0.0.1'in "Bilinen sınırlar" bölümündeki her şey hâlâ geçerlidir.
