@@ -290,7 +290,7 @@ impl Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
         fs::write(&file, source).expect("source file");
-        let mut command = Command::new(Self::BINARY);
+        let mut command = Self::server();
         command.arg("serve").arg(&file).args(["--port", "0"]);
         Self::launch(command, directory, file)
     }
@@ -301,7 +301,7 @@ impl Live {
         for (path, content) in files {
             Self::put(&site.join(path), content.as_bytes());
         }
-        let mut command = Command::new(Self::BINARY);
+        let mut command = Self::server();
         command.current_dir(&site).args(["--port", "0"]);
         Self::launch(command, directory, site.join("index.rs"))
     }
@@ -326,7 +326,7 @@ impl Live {
         for (path, content) in files {
             Self::put(&site.join(path), content.as_bytes());
         }
-        let mut command = Command::new(Self::BINARY);
+        let mut command = Self::server();
         command
             .current_dir(&site)
             .args(options)
@@ -370,17 +370,26 @@ impl Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
         fs::write(&file, source).expect("source file");
-        let mut command = Command::new(Self::BINARY);
+        let mut command = Self::server();
         command.arg("serve").arg(&file).args(["--port", "0"]);
         Self::attach(command, directory, file)
     }
 
+    fn server() -> Command {
+        match std::env::var_os("RUSTERPRET_BINARY") {
+            Some(other) => Command::new(other),
+            None => {
+                let changed = |path: &str| fs::metadata(path).and_then(|data| data.modified()).ok();
+                assert!(
+                    changed(Self::BINARY) >= changed(Self::PROGRAM),
+                    "the rusterpret binary is older than src/main.rs: cargo did not rebuild it"
+                );
+                Command::new(Self::BINARY)
+            }
+        }
+    }
+
     fn attach(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
-        let changed = |path: &str| fs::metadata(path).and_then(|data| data.modified()).ok();
-        assert!(
-            changed(Self::BINARY) >= changed(Self::PROGRAM),
-            "the rusterpret binary is older than src/main.rs: cargo did not rebuild it"
-        );
         let mut child = command
             .env("RUSTERPRET_CACHE", Self::CACHE)
             .stdin(Stdio::piped())
@@ -1343,18 +1352,12 @@ impl Suite {
         "warnings",
     ];
     const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
-    const DIFFERENT: [(&'static str, &'static str); 11] = [
+    const DIFFERENT: [(&'static str, &'static str); 5] = [
         ("f16-f128-lit.rs", "unsupported"),
         ("float_math.rs", "unsupported"),
-        ("i128.rs", "diagnostic"),
         ("int-abs-overflow.rs", "unsupported"),
         ("issue-8460.rs", "unsupported"),
         ("next-power-of-two-overflow-debug.rs", "panic"),
-        ("num-wrapping.rs", "diagnostic"),
-        ("saturating-float-casts-wasm.rs", "diagnostic"),
-        ("saturating-float-casts.rs", "diagnostic"),
-        ("u128-as-f32.rs", "diagnostic"),
-        ("u128.rs", "diagnostic"),
     ];
 
     fn files() -> Vec<PathBuf> {

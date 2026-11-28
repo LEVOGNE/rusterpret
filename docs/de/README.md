@@ -48,12 +48,11 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.3
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.0
 ```
 
-Rusterpret 0.0.3 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
-getestet, und weder 0.0.2 noch 0.0.3 ist auf einem Mac gelaufen. Windows wird noch nicht
-unterstützt.
+Rusterpret 0.1.0 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
+getestet, und keine Version seither ist auf einem Mac gelaufen. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -69,7 +68,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.3 serving hello.rs
+rusterpret 0.1.0 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -236,18 +235,21 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.0.3. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.0. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
-verlässlich. 0.0.3 führt gewöhnliches Rust aus: deine eigenen Datentypen, Module und die
-Standardbibliothek. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die
-Liste dessen, was es noch nicht ausführen kann, steht weiter unten.
+verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
+die Standardbibliothek. 0.1.0 führt dasselbe Rust aus und ist die erste Version mit einem belegten
+Meilenstein: Ihre Arithmetik wurde auf 25,456 Randfällen und auf den eigenen Testdateien des
+Compilers mit nativem Rust verglichen, und nichts wich ab. Es ist weiterhin ein Entwicklungswerkzeug
+für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen kann, steht weiter
+unten.
 
-## Was 0.0.3 ausführen kann
+## Was 0.1.0 ausführen kann
 
-Rusterpret 0.0.3 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.0 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.0.3 unterstützt |
+| Bereich | In 0.1.0 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -398,7 +400,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 98 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 und 0.0.3: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
+| Getestete Plattform | 0.0.2 bis 0.1.0: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -419,7 +421,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.0.3
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.0
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb lief jedes `serve` dort mit `--port` und einem anderen Port, und jedes `curl`
 fragte diesen Port ab:
@@ -443,9 +445,9 @@ fragte diesen Port ab:
 | `rusterpret serve ./examples/vorgaenge`, danach `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 und A-103, und A-101 allein nach der Änderung des Status von A-103 in `records.rs` |
 | eine Seite, die eine Datei liest, eine, die die Umgebung liest, und eine, die einen Thread startet | Status 501 mit dem Namen der Funktion, die erreicht wurde |
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
-| `cargo test` | 38 Tests bestanden |
+| `cargo test` | 43 Tests bestanden |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | die Messwerte in `BENCHMARKS.md` |
-| `uv run --no-project testctl.py full` | Formatierung, Lint, Tests, vertiefter Zufallslauf und Paket bestanden |
+| `uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, vertiefter Zufallslauf, drei Minuten Fuzzing und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
 Version öffentlich ist. Diese Prüfung ist der letzte Schritt jedes Releases, und ihr Ergebnis wird im
@@ -477,7 +479,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.0.3
+## Bekannte Grenzen von 0.1.0
 
 - Ein Einstiegspunkt pro Seite. Eine Seite antwortet nur mit dem Wert, den `run` zurückgibt: keine
   eigenen Statuscodes, Header oder Cookies und keine Formulare, weil nur `GET` angenommen wird.
@@ -495,10 +497,6 @@ Compilers sind englisch.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - `Instant` wird aus der Systemzeit beantwortet und geht zurück, wenn die Uhr der Maschine
   zurückgestellt wird.
-- Zwei Fehler in der Weiterleitung einer Ordneradresse sind bekannt und werden in der nächsten Version
-  korrigiert: Ein roher Zeilenvorschub in einer solchen Adresse erreicht den Header `Location` als
-  eigene Zeile, und `//blog` wird auf `//blog/` weitergeleitet, was ein Browser als Host liest. Die
-  Einzelheiten stehen im Changelog.
 - Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 18 bis 55 ms.
   Die Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain

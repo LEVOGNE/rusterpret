@@ -45,11 +45,12 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.3
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.0
 ```
 
-Rusterpret 0.0.3, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te test
-edilmişti; ne 0.0.2 ne de 0.0.3 bir Mac'te çalıştırıldı. Windows henüz desteklenmiyor.
+Rusterpret 0.1.0, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te
+test edilmişti; o zamandan beri hiçbir sürüm bir Mac'te çalıştırılmadı. Windows henüz
+desteklenmiyor.
 
 ## İlk sayfan
 
@@ -65,7 +66,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.3 serving hello.rs
+rusterpret 0.1.0 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -229,17 +230,20 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.0.3 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
-dosyasından tarayıcıdaki yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir kıldı.
-0.0.3 sıradan Rust'ı çalıştırır: kendi veri tiplerini, modülleri ve standart kütüphaneyi. Hâlâ tek bir
-makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
+Bu, 0.1.0 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
+kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
+kütüphaneyi. 0.1.0 aynı Rust'ı çalıştırır ve kanıtlanmış bir kilometre taşına sahip ilk sürümdür:
+aritmetiği 25,456 uç durumda ve derleyicinin kendi test dosyalarında native Rust ile karşılaştırıldı
+ve hiçbir fark çıkmadı. Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz
+çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.0.3 neleri çalıştırabilir
+## 0.1.0 neleri çalıştırabilir
 
-Rusterpret 0.0.3 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.0 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.0.3'te desteklenenler |
+| Alan | 0.1.0'da desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -388,7 +392,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 98 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ve 0.0.3: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
+| Test edilen platform | 0.0.2 ila 0.1.0: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -408,7 +412,7 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.0.3'ün son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.0'ın son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` orada `--port` ve
 başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
@@ -431,9 +435,9 @@ başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 | `rusterpret serve ./examples/vorgaenge`, ardından `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 ve A-103, `records.rs` içinde A-103'ün durumu değiştirildikten sonra yalnızca A-101 |
 | bir dosya okuyan bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
-| `cargo test` | 38 test geçti |
+| `cargo test` | 43 test geçti |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | `BENCHMARKS.md` dosyasındaki ölçümler |
-| `uv run --no-project testctl.py full` | biçimlendirme, lint, testler, derin rastgele çalıştırma ve paketleme geçti |
+| `uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, derin rastgele çalıştırma, üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
 çalıştırılabilir. Bu kontrol her sürüm yayınının son adımıdır ve sonucu değişiklik günlüğüne
@@ -466,7 +470,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.0.3 sürümünün bilinen sınırları
+## 0.1.0 sürümünün bilinen sınırları
 
 - Sayfa başına tek bir giriş noktası. Bir sayfa yalnızca `run` fonksiyonunun döndürdüğü değerle yanıt
   verir: kendi durum kodları, başlıkları veya çerezleri yok, form da yok, çünkü yalnızca `GET` kabul
@@ -483,10 +487,6 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
 - `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
-- Bir klasör adresinin yönlendirmesindeki iki hata biliniyor ve bir sonraki sürümde düzeltiliyor:
-  böyle bir adresteki ham bir satır sonu karakteri `Location` başlığına kendi başına bir satır olarak
-  ulaşır ve `//blog`, `//blog/` adresine yönlendirilir; tarayıcı bunu bir host olarak okur. Ayrıntılar
-  değişiklik günlüğündedir.
 - Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 18 ila 55 ms sürer. Sayılar
   [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk

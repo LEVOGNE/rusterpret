@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-38 tests, about 26 seconds. 37 of them start the real server as a separate process on a free port and
+43 tests, about 30 seconds. 42 of them start the real server as a separate process on a free port and
 talk to it over real HTTP. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -56,6 +56,8 @@ $ cargo test
 | `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted |
+| `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
+| `fuzz/` | the fuzz target for the HTTP parser with its seed corpus, a package of its own, in the repository but not in the published crate |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
@@ -75,7 +77,8 @@ $ cargo test
 - **Everything belongs to a type.** No free functions except `main` and the test functions the test
   framework requires.
 - **No comments in the code.** Names and structure carry the meaning.
-- **No dependencies from crates.io** in 0.0.x. HTTP is written by hand on `std::net`.
+- **No dependencies from crates.io.** HTTP is written by hand on `std::net`. The fuzz target in
+  `fuzz/` is a package of its own and has one, `libfuzzer-sys`. It is not part of the program.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
 - **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
   generated native program or Miri for it. Cargo runs once, at the first start, to prepare the
@@ -141,9 +144,10 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 40 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 43 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Fuzzing | one target, `request`: the request line, the choice of the delivered file and the head of the answer |
 | `unsafe` | none |
-| Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, no atomics, no lock-free code |
+| Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
 | Persistence | none |
 
 ### Critical areas
@@ -151,17 +155,17 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Area | Why it is critical | Checked by | Maximum age |
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
-| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more endless analyses than processes) | 7 days |
-| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages) | 7 days |
+| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes) and the measurement `endurance` | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, and the compiler's own 70 files for arithmetic) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
-| HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases) and `random-deep` (random requests with new seeds) | 7 days |
+| HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds) and `fuzz-request` (coverage-guided) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
-| Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) | 7 days |
+| Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 
 ### Areas
 
-All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `docs/`, `build.rs`,
+All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `docs/`, `fuzz/`, `build.rs`,
 `install.sh`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the three public documents,
 `rustc -vV` and `cargo -V`. With a single crate nothing finer is distinguished, on purpose.
 
@@ -169,17 +173,20 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | --- | --- | --- | --- |
 | `format` | `cargo fmt --check` | quick, nightly, full | deterministic |
 | `lint` | `cargo clippy --all-targets -- -D warnings` | quick, nightly, full | deterministic |
+| `fuzz-format` | `cargo fmt --check` in `fuzz/` | quick, nightly, full | deterministic |
+| `fuzz-lint` | `cargo clippy -- -D warnings` in `fuzz/` with `--cfg fuzzing`, which is the only run that sees the type `Fuzz` | quick, nightly, full | deterministic |
 | `acceptance` | `cargo test` | quick, nightly, full | deterministic (fixed seed) |
 | `random-deep` | `cargo test --test acceptance -- like_native_rust random_requests` with `RUSTERPRET_SEED=<new>` and `RUSTERPRET_ROUNDS=20000` | nightly, full | varying, cumulative |
+| `fuzz-request` | the fuzz target `request` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/request` | nightly, full | varying, cumulative |
 | `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
 
 ### Profiles
 
 | Profile | When | What | Budget |
 | --- | --- | --- | --- |
-| `quick` | after every finished change | `format`, `lint`, `acceptance`. Unchanged, valid results are reused | 5 minutes |
+| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `acceptance`. Unchanged, valid results are reused | 5 minutes |
 | `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
-| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed | 90 minutes |
+| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and `fuzz-request` | 90 minutes |
 | `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
 
 `nightly` and `full` do not run in the working tree. `testctl.py` takes a snapshot of the working
@@ -201,8 +208,8 @@ $ cargo test --release --test acceptance endurance -- --ignored --nocapture
 
 | Change | Run at once |
 | --- | --- |
-| HTTP parser (`Request`) | `quick`, then `nightly` for `random-deep` |
-| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep` |
+| HTTP parser, delivery of folders or the head of an answer (`Request`, `Site`, `Response`) | `quick`, then `nightly` for `random-deep` and `fuzz-request` |
+| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the arithmetic catalogue and every file of the compiler's suite |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
@@ -212,9 +219,10 @@ $ cargo test --release --test acceptance endurance -- --ignored --nocapture
 `.teststatus/status.json`, written atomically, not in git. For each area: last attempt, last success,
 checked state (hash), commit (only if the working tree is clean), command, configuration, tool
 versions, duration, result, log file, next due date, whether it ran on the isolated copy, and for
-`random-deep` the seeds and the cumulative rounds. Besides the areas: for Miri, Loom and fuzzing the
-moment of the last check, the version of the tool on this machine and since when the area is due, and
-for `nightly` and `full` the last run a schedule started. Logs are in `.teststatus/logs/`. A lock file
+`random-deep` the seeds and the cumulative rounds, for `fuzz-request` the cumulative inputs and
+seconds. Besides the areas: for Miri and Loom the moment of the last check and since when a check
+is due, and for `nightly` and `full` the last run a schedule started. Logs are in
+`.teststatus/logs/`, the corpus and the finds of the fuzzer in `.teststatus/fuzz/`. A lock file
 prevents two runs at once.
 
 If the state is missing or damaged, all areas of the profile run.
@@ -222,19 +230,19 @@ If the state is missing or damaged, all areas of the profile run.
 ### Report
 
 Every run lists separately: `executed`, `reused` (explicitly taken over), `skipped` (with the reason),
-`due` (a check that should exist and cannot run yet, with the date since when), `schedule` (the state
-of the schedule of `nightly` and `full`) and `incomplete` (failed, aborted, out of budget). An
-incomplete area stays due and the run ends with an error code.
+`schedule` (the state of the schedule of `nightly` and `full`) and `incomplete` (failed, aborted, out
+of budget, or a check that is due and does not exist). An incomplete area stays due and the run ends
+with an error code.
 
-`random-deep` reports "nothing found in budget". That means nothing was found within the budget. It
-does not mean the code is correct.
+`random-deep` and `fuzz-request` report "nothing found in budget". That means nothing was found
+within the budget. It does not mean the code is correct.
 
 ### Not run
 
 | Tool | State | Reason |
 | --- | --- | --- |
 | Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
-| cargo-fuzz | due since 2026-11-28 | not installed. The HTTP parser has no coverage-guided fuzzing. `random-deep` with new seeds stands in. Every run reports the area as `due` |
+| cargo-fuzz | not needed | the fuzz target is built with cargo and the coverage flags of the compiler, see [Fuzzing](#fuzzing) |
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
 | Other platforms | not checked | one Linux machine is available. Since 2026-11-28 there is no Mac for this project. macOS and Windows are open |
 
@@ -262,10 +270,41 @@ server log is the second signal: a request that joins a running preparation logs
 `<file> waits for the preparation of version <n>`, and the tests read that line instead of sleeping.
 Without the variable the gate does nothing.
 
+### A server ends with its test
+
+A test that is killed cannot stop the server it started, and a leftover server keeps a port and
+its analysis processes. So `Live` in `tests/acceptance.rs` starts every server with
+`RUSTERPRET_TETHER` set and keeps the server's standard input open. The server reads that input
+in a thread of its own and ends when it closes, which the system does when the test process is
+gone. The analysis processes end with the server, because their input closes in the same way. The
+processes that keep the machine busy in the measurement `endurance` look for their parent in each
+round and end without it.
+
+### Fuzzing
+
+The HTTP parser is in the one source file of a program, not in a library. So the fuzz target
+`fuzz/fuzz_targets/request.rs` includes `src/main.rs` as a module and calls `Fuzz::request`, a type
+that exists only under `cfg(fuzzing)`. It is built with cargo and the coverage flags of the
+compiler. `cargo-fuzz` is not needed. `testctl.py nightly` runs it. By hand:
+
+```console
+$ cd fuzz
+$ RUSTFLAGS="--cfg fuzzing -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions" cargo run --release --target x86_64-unknown-linux-gnu --target-dir ../target/fuzz --bin request -- ../.teststatus/fuzz/request/corpus seeds/request -max_total_time=180 -max_len=512
+```
+
+`--target` keeps the flags away from the build script. For each input `Fuzz::request` parses the
+request line, resolves the address against a site it creates in the temporary folder, and builds
+the answer. The site has pages, files, hidden files, a file outside the folder and links that lead
+out. A fixed list says which files and programs may be chosen. That list is the oracle, so the
+check does not repeat the logic it checks. A find is written to
+`.teststatus/fuzz/request/artifacts`. It becomes a seed in `fuzz/seeds/request` and a case in
+`tests/acceptance.rs` that fails before the correction.
+
 ### Found errors stay as tests
 
 Every error that was found stays as a test. If `random-deep` fails, the seed is in the log and in the
-recorded state. It becomes a fixed case in `tests/acceptance.rs`.
+recorded state. It becomes a fixed case in `tests/acceptance.rs`. A find of the fuzzer becomes a seed
+and a fixed case as well.
 
 ## Decisions so far
 
@@ -273,6 +312,22 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 - The toolchain is pinned to `nightly-2026-11-14` with `rustc-dev` and `llvm-tools`.
 - The compiler runs in analysis processes, at most four, never in the server. A failure of the
   compiler process is answered with 503 and is not kept, so the next request tries again.
+- A preparation has a time limit: 30 seconds, or `--analysis-limit <seconds>` from 1 to 3600. It
+  covers the wait for a free analysis process and the analysis itself. After it the analysis
+  process is killed and replaced, every waiting request gets a 503 of the kind `compiler`, and the
+  result is not kept. The default is more than a hundred times the slowest preparation measured
+  ({{BUSY_MAX}} ms for a 196-line program with every processor busy) and below the 60 seconds after
+  which common tools give up. The budget of a running page is something else: it is counted in
+  steps, calls and memory.
+- The port is opened before the standard library is prepared, so a port in use is reported at
+  once and not after the 15 seconds of the first start.
+- A request line with a control character, with another version than `HTTP/1.0` and `HTTP/1.1` or
+  with an empty method is answered with 400. Every header value loses its control characters in
+  `Response::header`, whatever its origin. A redirect starts with one slash.
+- The prepared standard library contains the crate `test`. The compiler's own test files use its
+  `black_box`, and without it six of the files for arithmetic could not be analysed.
+- The compiler's test files in `tests/suite/` are taken over unchanged, with the commit they come
+  from in the layout table. They keep their licence, MIT or Apache 2.0, which is this project's.
 - Failures have four kinds, named in `X-Rusterpret-Error`: `diagnostic` (500), `unsupported` (501),
   `runtime` (500) and `compiler` (503).
 - The address is the bare `/`. The value lives in the file (`pub fn run() -> i32`). A parameter
@@ -495,37 +550,59 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
   translation of MIR, formatting, ABI, installability and the matrix of crates are checked again.
 - **A schedule counts as active** after the first automatic run that is proven.
 
+### State of the series
+
+| Series | State | Evidence |
+| --- | --- | --- |
+| 0.0.x Harden the base | proof passed with 0.1.0 | pairs, cache and analysis processes are tests of every run. The limit of a preparation with analyses held at the gate, the recovery, and the memory of the process tree over 20,004 preparations (`endurance`, `BENCHMARKS.md`) |
+| 0.1.x Arithmetic | proof passed, number given with 0.1.0 on 2026-11-28 | the catalogue `tests/programs/arithmetic.rs` with 25,456 cases and no deviation from native Rust, 65 of the compiler's own 70 files for arithmetic with the other five listed and none of them wrong, the mathematical functions bit for bit (`math.rs`), the due checks `random-deep` and `fuzz-request`, and the comparison with native Rust in `BENCHMARKS.md` |
+| 0.2.x Data and memory | begun, not proven | structs, enums, patterns, arrays, slices and references run since 0.0.3 and are compared with native Rust by `shapes.rs`, `collections.rs` and `details.rs`. The proof of the table above is missing: partial moves, reborrows, alignment, zero-sized types and the order of destructors as a catalogue, and the compiler's own files |
+| 0.3.x Abstractions and library | begun, not proven | generics, traits, trait objects, closures, iterators, `Option`, `Result` and `?` run since 0.0.3 (`abstractions.rs`, the acceptance example). Unwinding is missing, and so is the contract for the used parts of `core` and `alloc` |
+| 0.4.x Several files and live display | begun, not proven | local modules with a shared module and a module file that appears later are tests. A display that updates the open browser by itself does not exist |
+| 0.5.x and later | not begun | |
+
+What the number 0.1.0 says: the arithmetic of the stable language on the pinned compiler behaves
+like native Rust wherever it was compared, with the same overflow checks, on Linux on x86_64. What
+it does not say: nothing was run on macOS or Windows, `f16`, `f128` and the fast-math intrinsics
+are answered with 501, and arithmetic inside threads is not part of it because threads are not.
+
 ### The first work order: harden 0.0.x
 
 Independent finds are spread over as many patches as needed. The roadmap placed this series before
 the language. The work on the language was already in progress when it arrived, so the hardening
-follows on the same code.
+followed on the same code. All three items are done with 0.1.0.
 
-1. **An analysis that never ends** is not stopped today. It gets a settable time limit. With an
+1. **An analysis that never ends** was not stopped. It asked for a settable time limit: with an
    analysis process that is held at the gate, the waiting request ends reliably, every request that
    waits with it gets the same defined answer, another page that is already prepared stays reachable,
-   and after the release or the replacement of the process the next valid request is served. The
-   default follows from measurements and is distinct from the execution budget of a page.
+   and after the release or the replacement of the process the next valid request is served. Done:
+   the limit, which also covers the wait for a free analysis process, its default from a
+   measurement, and two tests with analyses held at the gate.
 2. **Memory over many edits.** On a fixed state, the memory of the server and of all analysis
-   processes is measured over many preparations: cold start, warm phase, number of preparations,
-   parallelism and the trend.
-3. **The test plan against the roadmap.** Missing today: deep runs on an isolated state (they use the
-   working tree), due areas for fuzzing and Miri (`cargo-fuzz` is not installed, and only
-   `random-deep` exercises the HTTP parser), and a schedule for `nightly` and `full` (none is active,
-   neither CI nor a timer). Tools and budgets are aligned with the rules above.
+   processes over many preparations: cold start, warm phase, number of preparations, parallelism and
+   the trend. Done: the ignored test `endurance` measures 5,001 preparations with one client and
+   20,004 with four. Three runs found no growth without bound. The tables are in `BENCHMARKS.md`.
+3. **The test plan against the roadmap.** Done: deep runs on an isolated copy, a check in every run
+   that Miri and Loom still have nothing to check, coverage-guided fuzzing of the HTTP parser, and
+   the state of the schedule reported. Still missing: a schedule. It is in the open work.
 
 State on 2026-11-28: when the roadmap arrived, a new interpreter core with new capabilities of the
-language was already in progress in the working tree, numbered 0.0.3 in its manifest. It keeps that
-number: a minor number is given for a milestone that is reached, not for one that is begun.
+language was already in progress in the working tree, numbered 0.0.3 in its manifest. It kept that
+number: a minor number is given for a milestone that is reached, not for one that is begun. The
+version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **0.0.4, in progress on the branch `harden-0.0.x`:** a time limit for the analysis
-  (`--analysis-limit`), the memory of the whole process tree over many preparations (ignored test
-  `endurance`), deep runs of the test control on an isolated copy, fuzzing of the HTTP parser, and
-  the correction of the two errors in the redirect of a folder address that the fuzzer found and
-  that 0.0.3 still has (see "Known errors in 0.0.3" in the changelog). It is released after 0.0.3 by
-  the thread that built it.
+- **The proof for the series 0.2.x, data and memory.** A catalogue like the one for arithmetic:
+  nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
+  across several calls and the order of destructors, each compared with native Rust. And the
+  compiler's own files for these subjects, run as `tests/suite/numbers-arithmetic` is.
+- **Fuzz more of what reads input.** The target `request` covers the request line, the choice of
+  the file and the head of the answer. The values of the query and their conversion to the
+  parameters of `run` are only reached by `random-deep`.
+- Five of the compiler's files for arithmetic do not end like the native programs: three need
+  threads or unwinding, one `f16` and `f128`, one the fast-math intrinsics. They are listed in
+  `Suite::DIFFERENT` in `tests/acceptance.rs`, and each entry is to be removed when its reason is.
 - **The first request after an edit is too slow.** It takes 18 ms for a 7-line page, 32 ms for the
   acceptance example with its module and 55 ms for a program of 196 lines, against a first target of
   15 ms. Almost all of that time is the translation of library functions, which are the same from

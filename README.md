@@ -44,11 +44,11 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.3
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.0
 ```
 
-Rusterpret 0.0.3 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and
-neither 0.0.2 nor 0.0.3 has been run on a Mac. Windows is not supported yet.
+Rusterpret 0.1.0 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and no
+version since has been run on a Mac. Windows is not supported yet.
 
 ## Your first page
 
@@ -64,7 +64,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.3 serving hello.rs
+rusterpret 0.1.0 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -226,16 +226,19 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.0.3. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.0. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
-0.0.3 runs ordinary Rust: your own data types, modules and the standard library. It is still a
-development tool for one machine, and the list of what it cannot run yet is further down.
+0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
+0.1.0 runs the same Rust and is the first version with a proven milestone: its arithmetic was
+compared with native Rust on 25,456 edge cases and on the compiler's own test files, and nothing
+differed. It is still a development tool for one machine, and the list of what it cannot run yet is
+further down.
 
-## What 0.0.3 can run
+## What 0.1.0 can run
 
-Rusterpret 0.0.3 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.0 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.0.3 |
+| Area | Supported in 0.1.0 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -385,7 +388,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 98 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 and 0.0.3: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
+| Tested platform | 0.0.2 to 0.1.0: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -405,7 +408,7 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.0.3,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.0,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` ran
 there with `--port` and another port, and every `curl` asked that port:
 
@@ -428,9 +431,9 @@ there with `--port` and another port, and every `curl` asked that port:
 | `rusterpret serve ./examples/vorgaenge`, then `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 and A-103, and A-101 alone after changing the status of A-103 in `records.rs` |
 | a page that reads a file, one that reads the environment and one that starts a thread | status 501 with the name of the function that was reached |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
-| `cargo test` | 38 tests passed |
+| `cargo test` | 43 tests passed |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | the measurements in `BENCHMARKS.md` |
-| `uv run --no-project testctl.py full` | format, lint, tests, deep random run and package passed |
+| `uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, deep random run, three minutes of fuzzing and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.
 That check is the last step of every release, and its result is recorded in the changelog. The path
@@ -462,7 +465,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.0.3
+## Known limits of 0.1.0
 
 - One entry point per page. A page answers only with the value `run` returns: no own status codes,
   headers or cookies, and no forms, because only `GET` is accepted.
@@ -477,9 +480,6 @@ English.
 - Only the newest content of each page is kept. Returning to an earlier content prepares it again.
 - One thread per connection, no keep-alive. This is a development server for one machine.
 - `Instant` is answered from the system time. It goes back when the clock of the machine is set back.
-- Two errors in the redirect of a folder address are known and corrected in the next version: a raw
-  line feed in such an address reaches the `Location` header as a line of its own, and `//blog` is
-  redirected to `//blog/`, which a browser reads as a host. The changelog has the details.
 - The first request after an edit takes 18 to 55 ms on the Linux test machine, depending on the
   page. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds

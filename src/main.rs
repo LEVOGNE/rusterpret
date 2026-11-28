@@ -5806,7 +5806,7 @@ struct Library;
 impl Library {
     const TOOLCHAIN: &'static str = env!("RUSTERPRET_TOOLCHAIN");
     const HOST: &'static str = env!("RUSTERPRET_HOST");
-    const RECIPE: &'static str = "1";
+    const RECIPE: &'static str = "2";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
@@ -5879,7 +5879,7 @@ impl Library {
                 "check",
                 "--release",
                 "--offline",
-                "-Zbuild-std=std,panic_unwind",
+                "-Zbuild-std=std,panic_unwind,test",
             ])
             .args(["--target", Self::HOST, "--target-dir"])
             .arg(&target)
