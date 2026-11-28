@@ -228,13 +228,16 @@ impl Gate {
         }
     }
 
-    fn next(&self, page: &str) -> Held {
-        let held = self
-            .held
+    fn any(&self) -> Held {
+        self.held
             .lock()
             .expect("gate")
             .recv_timeout(Self::PATIENCE)
-            .expect("an analysis must reach the gate");
+            .expect("an analysis must reach the gate")
+    }
+
+    fn next(&self, page: &str) -> Held {
+        let held = self.any();
         assert_eq!(held.page, page);
         held
     }
@@ -299,6 +302,20 @@ impl Live {
     }
 
     fn gated(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
+        Self::behind(name, files, gate, &["--port", "0"])
+    }
+
+    fn limited(name: &str, files: &[(&str, &str)], gate: &Gate, seconds: u64) -> Live {
+        let seconds = seconds.to_string();
+        Self::behind(
+            name,
+            files,
+            gate,
+            &["--analysis-limit", &seconds, "--port", "0"],
+        )
+    }
+
+    fn behind(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
         for (path, content) in files {
@@ -307,9 +324,20 @@ impl Live {
         let mut command = Command::new(Self::BINARY);
         command
             .current_dir(&site)
-            .args(["--port", "0"])
+            .args(options)
             .env("RUSTERPRET_GATE", &gate.address);
         Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn analysers(&self) -> Vec<String> {
+        let listed = Command::new("pgrep")
+            .args(["-P", &self.child.id().to_string()])
+            .output()
+            .expect("pgrep must run");
+        String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .map(str::to_owned)
+            .collect()
     }
 
     fn directory(name: &str) -> PathBuf {
@@ -1672,6 +1700,120 @@ fn compiler_failures_are_answered_and_the_next_request_is_served() {
 }
 
 #[test]
+fn analysis_that_never_ends_is_stopped_at_the_limit() {
+    let gate = Gate::open();
+    let live = Live::limited(
+        "limit",
+        &[
+            ("a.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+            ("b.rs", "pub fn run() -> i32 {\n    2\n}\n"),
+        ],
+        &gate,
+        3,
+    );
+    let prepared = live.through(&gate, "/b", "b.rs");
+    assert_eq!(Live::state(&prepared), (200, "2", "1", "fresh"));
+    let started = Instant::now();
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/a"));
+        let held = gate.next("a.rs");
+        let stuck = live.analysers();
+        assert_eq!(stuck.len(), 1, "{stuck:?}");
+        let others: Vec<_> = (0..2).map(|_| scope.spawn(|| live.get("/a"))).collect();
+        for _ in 0..2 {
+            live.logged("a.rs waits for the preparation of version 1");
+        }
+        assert_eq!(Live::state(&live.get("/b")), (200, "2", "1", "reused"));
+        let first = first.join().expect("request");
+        let waited = started.elapsed();
+        assert!(
+            (Duration::from_secs(3)..Duration::from_secs(20)).contains(&waited),
+            "{waited:?}"
+        );
+        assert_eq!(first.status, 503, "{}", first.body);
+        assert_eq!(first.header("x-rusterpret-error"), "compiler");
+        assert_eq!(first.header("x-rusterpret-prepared"), "fresh");
+        assert!(
+            first
+                .body
+                .contains("the analysis of a.rs took longer than the limit of 3 s and was stopped"),
+            "{}",
+            first.body
+        );
+        for other in others {
+            let other = other.join().expect("request");
+            assert_eq!(
+                (
+                    other.status,
+                    other.body.as_str(),
+                    other.header("x-rusterpret-prepared")
+                ),
+                (503, first.body.as_str(), "shared")
+            );
+        }
+        let left = live.analysers();
+        assert!(
+            left.iter().all(|process| !stuck.contains(process)),
+            "{left:?}"
+        );
+        assert_eq!(Live::state(&live.get("/b")), (200, "2", "1", "reused"));
+        drop(held);
+    });
+    let served = live.through(&gate, "/a", "a.rs");
+    assert_eq!(Live::state(&served), (200, "1", "2", "fresh"));
+    assert_eq!(Live::state(&live.get("/a")), (200, "1", "2", "reused"));
+}
+
+#[test]
+fn more_endless_analyses_than_processes_all_end() {
+    let gate = Gate::open();
+    let pages: Vec<(String, String)> = (0..5)
+        .map(|number| {
+            (
+                format!("p{number}.rs"),
+                format!("pub fn run() -> i32 {{\n    {number}\n}}\n"),
+            )
+        })
+        .collect();
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::limited("crowd", &files, &gate, 2);
+    let started = Instant::now();
+    thread::scope(|scope| {
+        let replies: Vec<_> = (0..5)
+            .map(|number| {
+                let live = &live;
+                scope.spawn(move || live.get(&format!("/p{number}")))
+            })
+            .collect();
+        let held: Vec<Held> = (0..5).map(|_| gate.any()).collect();
+        for reply in replies {
+            let reply = reply.join().expect("request");
+            assert_eq!(reply.status, 503, "{}", reply.body);
+            assert_eq!(reply.header("x-rusterpret-error"), "compiler");
+            assert!(
+                reply
+                    .body
+                    .contains("took longer than the limit of 2 s and was stopped"),
+                "{}",
+                reply.body
+            );
+        }
+        let waited = started.elapsed();
+        assert!(
+            (Duration::from_secs(4)..Duration::from_secs(30)).contains(&waited),
+            "{waited:?}"
+        );
+        assert!(live.analysers().is_empty());
+        drop(held);
+    });
+    let served = live.through(&gate, "/p0", "p0.rs");
+    assert_eq!(Live::state(&served), (200, "0", "2", "fresh"));
+}
+
+#[test]
 fn analysis_process_killed_while_idle_is_replaced() {
     let live = Live::start("idle-kill", Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
@@ -1720,6 +1862,11 @@ fn command_line_rejects_bad_invocations() {
         &["run", "x.rs"],
         &["serve", "x.rs", "--port"],
         &["serve", "x.rs", "--port", "70000"],
+        &["serve", "x.rs", "--analysis-limit"],
+        &["serve", "x.rs", "--analysis-limit", "0"],
+        &["serve", "x.rs", "--analysis-limit", "3601"],
+        &["serve", "x.rs", "--analysis-limit", "soon"],
+        &["serve", "x.rs", "--port", "0", "--speed", "9"],
     ] {
         let output = Command::new(Live::BINARY)
             .args(arguments)

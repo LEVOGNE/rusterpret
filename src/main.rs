@@ -18,6 +18,7 @@ use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -55,7 +56,7 @@ impl Packet {
         out.flush()
     }
 
-    fn receive<T: Wire>(mut input: impl Read) -> io::Result<T> {
+    fn read(mut input: impl Read) -> io::Result<Packet> {
         let mut size = [0u8; 8];
         input.read_exact(&mut size)?;
         let size = usize::try_from(u64::from_le_bytes(size))
@@ -64,7 +65,15 @@ impl Packet {
             .ok_or_else(|| io::Error::other("a message of impossible size"))?;
         let mut bytes = vec![0; size];
         input.read_exact(&mut bytes)?;
-        T::take(&mut Reader(&bytes)).ok_or_else(|| io::Error::other("a malformed message"))
+        Ok(Packet(bytes))
+    }
+
+    fn open<T: Wire>(&self) -> io::Result<T> {
+        T::take(&mut Reader(&self.0)).ok_or_else(|| io::Error::other("a malformed message"))
+    }
+
+    fn receive<T: Wire>(input: impl Read) -> io::Result<T> {
+        Self::read(input)?.open()
     }
 }
 
@@ -4718,9 +4727,36 @@ impl Worker {
         matches!(self.child.try_wait(), Ok(None))
     }
 
-    fn analyse(&mut self, job: &Job) -> io::Result<Verdict> {
-        Packet::of(job).send(&mut self.input)?;
-        Packet::receive(&mut self.output)
+    fn analyse(&mut self, job: &Job, patience: Duration) -> io::Result<Verdict> {
+        let (child, input, output) = (&mut self.child, &mut self.input, &mut self.output);
+        thread::scope(|scope| {
+            let (done, finished) = mpsc::channel();
+            let exchange = thread::Builder::new().spawn_scoped(scope, move || {
+                let answer = Packet::of(job)
+                    .send(input)
+                    .and_then(|()| Packet::read(output));
+                let _ = done.send(());
+                answer
+            })?;
+            let late = matches!(
+                finished.recv_timeout(patience),
+                Err(RecvTimeoutError::Timeout)
+            );
+            if late {
+                let _ = child.kill();
+            }
+            let answer = exchange.join().unwrap_or_else(|_| {
+                Err(io::Error::other(
+                    "the exchange with the analysis process failed",
+                ))
+            });
+            if late {
+                Err(io::Error::from(io::ErrorKind::TimedOut))
+            } else {
+                answer
+            }
+        })?
+        .open()
     }
 
     fn end(mut self) -> String {
@@ -4740,12 +4776,16 @@ struct Pool {
 
 struct Workers {
     library: PathBuf,
+    patience: Duration,
     pool: Mutex<Pool>,
     freed: Condvar,
 }
 
 impl Workers {
     const LIMIT: usize = 4;
+    const PATIENCE: u64 = 30;
+    const LONGEST: u64 = 3600;
+    const SETTING: &'static str = "--analysis-limit";
 
     fn warm(&self) {
         if let Ok(worker) = self.take() {
@@ -4797,7 +4837,7 @@ impl Workers {
                 ));
             }
         };
-        match worker.analyse(job) {
+        match worker.analyse(job, self.patience) {
             Ok(verdict) if verdict.retire => {
                 worker.end();
                 self.lose();
@@ -4807,13 +4847,22 @@ impl Workers {
                 self.give(worker);
                 (verdict.outcome, verdict.sources)
             }
-            Err(_) => {
+            Err(error) => {
                 let end = worker.end();
                 self.lose();
-                failed(format!(
-                    "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
-                    job.path
-                ))
+                failed(if error.kind() == io::ErrorKind::TimedOut {
+                    format!(
+                        "rusterpret: the analysis of {} took longer than the limit of {} s and was stopped. A new analysis process serves the next request. The limit is set with {} <seconds>.",
+                        job.path,
+                        self.patience.as_secs(),
+                        Self::SETTING
+                    )
+                } else {
+                    format!(
+                        "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
+                        job.path
+                    )
+                })
             }
         }
     }
@@ -5740,7 +5789,28 @@ impl Library {
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]";
+
+    fn options(rest: &[&str]) -> Option<(u16, Duration)> {
+        let (mut port, mut patience) = (Server::PORT, Workers::PATIENCE);
+        let (pairs, single) = rest.as_chunks::<2>();
+        if !single.is_empty() {
+            return None;
+        }
+        for [name, value] in pairs {
+            if *name == "--port" {
+                port = value.parse().ok()?;
+            } else if *name == Workers::SETTING {
+                patience = value
+                    .parse()
+                    .ok()
+                    .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
+            } else {
+                return None;
+            }
+        }
+        Some((port, Duration::from_secs(patience)))
+    }
 
     fn run() -> ExitCode {
         let arguments: Vec<String> = std::env::args_os()
@@ -5761,12 +5831,7 @@ impl Cli {
             [first, rest @ ..] if !first.starts_with("--") => (*first, rest),
             rest => (".", rest),
         };
-        let port = match rest {
-            [] => Some(Server::PORT),
-            ["--port", port] => port.parse::<u16>().ok(),
-            _ => None,
-        };
-        let Some(port) = port else {
+        let Some((port, patience)) = Self::options(rest) else {
             eprintln!("{}", Self::USAGE);
             return ExitCode::from(2);
         };
@@ -5787,6 +5852,7 @@ impl Cli {
                 shelf: Mutex::default(),
                 workers: Workers {
                     library,
+                    patience,
                     pool: Mutex::default(),
                     freed: Condvar::new(),
                 },
