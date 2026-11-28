@@ -95,6 +95,10 @@ mod integers;
 #[path = "programs/exotic.rs"]
 mod exotic;
 
+#[allow(clippy::all)]
+#[path = "programs/arithmetic.rs"]
+mod arithmetic;
+
 #[path = "../examples/vorgaenge/vorgaenge.rs"]
 mod vorgaenge;
 
@@ -278,6 +282,7 @@ impl Live {
     const EXOTIC: &'static str = include_str!("programs/exotic.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
+    const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
 
@@ -1301,6 +1306,23 @@ fn clock_of_a_page_is_the_clock_of_the_machine() {
         (1_000..=longest).contains(&taken),
         "the loop took {taken} ns inside a request of {longest} ns"
     );
+}
+
+#[test]
+fn arithmetic_catalogue_answers_like_native_rust() {
+    let live = Live::start("arithmetic", Live::ARITHMETIC);
+    let cases = arithmetic::cases();
+    assert_eq!(cases.len(), 25_456);
+    let step = if Random::rounds() >= 20_000 { 1 } else { 29 };
+    let first = Random::seeded().below(step) as usize;
+    let mut panics = 0;
+    for x in cases.into_iter().skip(first).step_by(step as usize) {
+        let reply = live.run(x);
+        let expected = Live::native(|| arithmetic::run(x));
+        panics += usize::from(expected.is_err());
+        Live::matches(&reply, expected, &format!("case {x:#x}"));
+    }
+    assert!(panics > 0, "no case of the sample panicked");
 }
 
 #[test]
