@@ -1325,6 +1325,124 @@ fn arithmetic_catalogue_answers_like_native_rust() {
     assert!(panics > 0, "no case of the sample panicked");
 }
 
+struct Suite;
+
+impl Suite {
+    const FOLDER: &'static str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/suite/numbers-arithmetic"
+    );
+    const FLAGS: [&'static str; 8] = [
+        "--edition",
+        "2024",
+        "-C",
+        "overflow-checks=on",
+        "-C",
+        "debug-assertions=on",
+        "-A",
+        "warnings",
+    ];
+    const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
+    const DIFFERENT: [(&'static str, &'static str); 11] = [
+        ("f16-f128-lit.rs", "unsupported"),
+        ("float_math.rs", "unsupported"),
+        ("i128.rs", "diagnostic"),
+        ("int-abs-overflow.rs", "unsupported"),
+        ("issue-8460.rs", "unsupported"),
+        ("next-power-of-two-overflow-debug.rs", "panic"),
+        ("num-wrapping.rs", "diagnostic"),
+        ("saturating-float-casts-wasm.rs", "diagnostic"),
+        ("saturating-float-casts.rs", "diagnostic"),
+        ("u128-as-f32.rs", "diagnostic"),
+        ("u128.rs", "diagnostic"),
+    ];
+
+    fn files() -> Vec<PathBuf> {
+        let mut files: Vec<PathBuf> = fs::read_dir(Self::FOLDER)
+            .expect("the cases of the compiler's test suite")
+            .map(|entry| entry.expect("entry").path())
+            .collect();
+        files.sort();
+        files
+    }
+
+    fn panic(text: &str) -> Option<String> {
+        let (place, message) = text.split_once("panicked at ")?.1.split_once(":\n")?;
+        let place = place.rsplit('/').next()?;
+        let message = message.split("\nnote:").next()?.trim();
+        Some(format!("{place}: {message}"))
+    }
+
+    fn native(source: &std::path::Path, work: &std::path::Path) -> (&'static str, String) {
+        let binary = work.join(source.file_stem().expect("name"));
+        let built = Command::new("rustc")
+            .args(Self::FLAGS)
+            .arg(source)
+            .arg("-o")
+            .arg(&binary)
+            .current_dir(Self::FOLDER)
+            .output()
+            .expect("rustc must run");
+        if !built.status.success() {
+            return ("diagnostic", String::new());
+        }
+        let ran = Command::new(&binary)
+            .current_dir(work)
+            .output()
+            .expect("the native program must run");
+        match Self::panic(&String::from_utf8_lossy(&ran.stderr)) {
+            _ if ran.status.success() => ("ok", String::new()),
+            Some(panic) => ("panic", panic),
+            None => ("ended", ran.status.to_string()),
+        }
+    }
+
+    fn interpreted(live: &Live, source: &std::path::Path) -> (&'static str, String) {
+        let name = source.file_name().expect("name").to_string_lossy();
+        let text = fs::read_to_string(source).expect("case");
+        Live::put(
+            &live.site(&name),
+            format!("{text}{}", Self::WRAPPER).as_bytes(),
+        );
+        let reply = live.get(&format!("/{}", name.trim_end_matches(".rs")));
+        Live::put(&live.site(&name), text.as_bytes());
+        match (reply.status, reply.header("x-rusterpret-error")) {
+            (200, _) => ("ok", String::new()),
+            (_, "diagnostic") => ("diagnostic", String::new()),
+            (_, "unsupported") => ("unsupported", String::new()),
+            (_, "runtime") => match Self::panic(&reply.body) {
+                Some(panic) => ("panic", panic),
+                None if reply.status == 501 => ("unsupported", String::new()),
+                None => ("runtime", reply.body),
+            },
+            (status, kind) => ("other", format!("{status} {kind} {}", reply.body)),
+        }
+    }
+}
+
+#[test]
+fn compiler_suite_for_arithmetic_answers_like_native_rust() {
+    let live = Live::folder("suite", &[("index.rs", Live::DOUBLED)]);
+    let work = live.directory.join("native");
+    fs::create_dir_all(&work).expect("folder for the native programs");
+    let files = Suite::files();
+    assert_eq!(files.len(), 70);
+    for source in &files {
+        let name = source.file_name().expect("name").to_string_lossy();
+        fs::copy(source, live.site(&name)).expect("case in the site");
+    }
+    let step = if Random::rounds() >= 20_000 { 1 } else { 7 };
+    for source in files.iter().step_by(step) {
+        let name = source.file_name().expect("name").to_string_lossy();
+        let native = Suite::native(source, &work);
+        let interpreted = Suite::interpreted(&live, source);
+        match Suite::DIFFERENT.iter().find(|(case, _)| *case == name) {
+            Some((_, kind)) => assert_eq!(interpreted.0, *kind, "{name}: {}", interpreted.1),
+            None => assert_eq!(interpreted, native, "{name}"),
+        }
+    }
+}
+
 #[test]
 fn parameters_are_taken_from_the_address_by_name() {
     let live = Live::start(
