@@ -330,6 +330,7 @@ Beş yanıt başlığı bunu görünür kılar:
 | Dosya okunamıyor | 500 | nedeni |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
+| Analiz, sınırından uzun sürdü | 503 | sınır ve nasıl değiştirileceği. Sonraki istek yeni bir analiz süreci başlatır |
 
 Hiçbir şey göndermeyen bir bağlantı yanıt verilmeden kapatılır. Tarayıcılar bu tür bağlantıları
 önceden açar.
@@ -337,6 +338,11 @@ Hiçbir şey göndermeyen bir bağlantı yanıt verilmeden kapatılır. Tarayıc
 Düzeltmeden sonra aynı adres, yeniden başlatmaya gerek kalmadan tekrar çalışır. Analiz sürecinin
 başarısız olması sunucuyu asla sonlandırmaz: hazırlanmış sayfalar yanıt vermeye devam eder ve
 başarısız olan içerik sonraki istekle yeniden analiz edilir.
+
+Bir analiz 30 saniye sürebilir. Analiz süreci o zamana kadar yanıt vermediyse Rusterpret onu durdurur.
+Bekleyen istek ve onunla birlikte bekleyen her istek aynı 503 yanıtını alır, diğer sayfalar yanıt
+vermeye devam eder ve sonraki istek yeni bir analiz başlatır. `--analysis-limit` başka bir sınır
+belirler. 30 saniyenin dayandığı ölçümler [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
 ### Çalışma zamanı hataları ve sınırlar
 
@@ -353,16 +359,22 @@ Her istek en fazla 100,000,000 adım yürütebilir, en fazla 1,000 çağrıyı i
 bir yığın ve 64 MiB'lık bir heap kullanabilir. Kontrolden çıkan bir program açık bir mesajla durdurulur
 ve sunucu erişilebilir kalır. Linux test makinesinde adım sınırına yaklaşık 0.5 saniye sonra ulaşılır.
 
+Bu bütçe çalışan sayfaya aittir ve adımlarla sayılır. Bir analizin sınırı ise sayfanın hazırlanmasına
+aittir ve zamanla ölçülür.
+
 ## Komut satırı
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
 ```
 
 Klasör veya dosya verilmezse geçerli klasör sunulur.
 
 Sunucu yalnızca `127.0.0.1` üzerinde dinler. Varsayılan port `8787`. `--port 0` ile sistem boş bir
 port seçer ve Rusterpret bunu yazdırır.
+
+`--analysis-limit`, tek bir analizin sürebileceği süredir; 1 ile 3600 arasında tam saniye olarak
+verilir. Varsayılan değer 30'dur.
 
 ## Ayrıntılı gereksinimler
 
@@ -470,7 +482,6 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
-- Hiç bitmeyen bir analiz durdurulmaz. Onu başlatan istek bekler, diğer sayfalar yanıt verir.
 - `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
 - Bir klasör adresinin yönlendirmesindeki iki hata biliniyor ve bir sonraki sürümde düzeltiliyor:
   böyle bir adresteki ham bir satır sonu karakteri `Location` başlığına kendi başına bir satır olarak

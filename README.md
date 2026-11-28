@@ -327,6 +327,7 @@ Five response headers make this visible:
 | File not readable | 500 | the reason |
 | Valid Rust outside the supported part | 501 | position and construct |
 | The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
+| The analysis took longer than its limit | 503 | the limit and how to change it. The next request starts a new analysis process |
 
 A connection that never sends anything is closed without an answer. Browsers open such connections in
 advance.
@@ -334,6 +335,11 @@ advance.
 After a correction the same address works again without a restart. A failure of the analysis process
 never ends the server: prepared pages keep answering, and the failed content is analysed again by the
 next request.
+
+An analysis may take 30 seconds. If the analysis process has not answered by then, Rusterpret stops it.
+The request that waited and every request that waited with it get the same 503, other pages keep
+answering, and the next request starts a new analysis. `--analysis-limit` sets another limit. The
+measurements behind the 30 seconds are in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Runtime errors and limits
 
@@ -350,16 +356,22 @@ Each request may execute at most 100,000,000 steps, nest at most 1,000 calls, us
 and a heap of 64 MiB. A runaway program is stopped with a clear message and the server stays
 available. On the Linux test machine the step limit is reached after about 0.5 seconds.
 
+This budget belongs to the running page and is counted in steps. The limit of an analysis belongs to
+the preparation of the page and is measured in time.
+
 ## Command line
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
 ```
 
 Without a folder or file the current folder is served.
 
 The server listens on `127.0.0.1` only. The default port is `8787`. With `--port 0` the system picks a
 free port and Rusterpret prints it.
+
+`--analysis-limit` is the time one analysis may take, in whole seconds from 1 to 3600. The default is
+30.
 
 ## Requirements in detail
 
@@ -464,7 +476,6 @@ English.
 - A file is checked when a request arrives. There is no background watcher.
 - Only the newest content of each page is kept. Returning to an earlier content prepares it again.
 - One thread per connection, no keep-alive. This is a development server for one machine.
-- An analysis that never ends is not stopped. The request that started it waits, other pages answer.
 - `Instant` is answered from the system time. It goes back when the clock of the machine is set back.
 - Two errors in the redirect of a folder address are known and corrected in the next version: a raw
   line feed in such an address reaches the `Location` header as a line of its own, and `//blog` is

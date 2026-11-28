@@ -338,6 +338,7 @@ Fünf Antwort-Header machen das sichtbar:
 | Datei nicht lesbar | 500 | der Grund |
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
 | Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
+| Die Analyse hat länger gedauert als ihre Frist | 503 | die Frist und wie man sie ändert. Die nächste Anfrage startet einen neuen Analyseprozess |
 
 Eine Verbindung, die nie etwas sendet, wird ohne Antwort geschlossen. Browser öffnen solche Verbindungen
 vorab.
@@ -345,6 +346,12 @@ vorab.
 Nach einer Korrektur funktioniert dieselbe Adresse wieder, ohne Neustart. Ein Ausfall des
 Analyseprozesses beendet nie den Server: Vorbereitete Seiten antworten weiter, und der fehlgeschlagene
 Inhalt wird von der nächsten Anfrage erneut analysiert.
+
+Eine Analyse darf 30 Sekunden dauern. Hat der Analyseprozess bis dahin nicht geantwortet, beendet
+Rusterpret ihn. Die wartende Anfrage und jede Anfrage, die mit ihr gewartet hat, bekommen dieselbe 503,
+andere Seiten antworten weiter, und die nächste Anfrage startet eine neue Analyse. `--analysis-limit`
+setzt eine andere Frist. Die Messungen hinter den 30 Sekunden stehen in
+[`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Laufzeitfehler und Limits
 
@@ -362,16 +369,22 @@ einen Stack von 4 MiB und einen Heap von 64 MiB nutzen. Ein außer Kontrolle ger
 einer klaren Meldung gestoppt, und der Server bleibt erreichbar. Auf der Linux-Testmaschine ist das
 Schrittlimit nach etwa 0.5 Sekunden erreicht.
 
+Dieses Budget gehört zur laufenden Seite und wird in Schritten gezählt. Die Frist einer Analyse gehört
+zur Vorbereitung der Seite und wird in Zeit gemessen.
+
 ## Kommandozeile
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
 ```
 
 Ohne Ordner oder Datei wird der aktuelle Ordner ausgeliefert.
 
 Der Server lauscht nur auf `127.0.0.1`. Der Standardport ist `8787`. Mit `--port 0` wählt das System
 einen freien Port, und Rusterpret gibt ihn aus.
+
+`--analysis-limit` ist die Zeit, die eine einzelne Analyse dauern darf, in ganzen Sekunden von 1 bis
+3600. Der Standardwert ist 30.
 
 ## Voraussetzungen im Detail
 
@@ -480,8 +493,6 @@ Compilers sind englisch.
 - Nur der neueste Inhalt jeder Seite wird behalten. Kehrst du zu einem früheren Inhalt zurück, wird er
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
-- Eine Analyse, die nie endet, wird nicht gestoppt. Die Anfrage, die sie gestartet hat, wartet, andere
-  Seiten antworten.
 - `Instant` wird aus der Systemzeit beantwortet und geht zurück, wenn die Uhr der Maschine
   zurückgestellt wird.
 - Zwei Fehler in der Weiterleitung einer Ordneradresse sind bekannt und werden in der nächsten Version

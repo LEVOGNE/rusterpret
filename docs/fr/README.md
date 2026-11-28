@@ -341,6 +341,7 @@ Cinq en-têtes de réponse rendent cela visible :
 | Fichier illisible | 500 | la raison |
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
+| L'analyse a duré plus longtemps que sa limite | 503 | la limite et comment la modifier. La requête suivante lance un nouveau processus d'analyse |
 
 Une connexion qui n'envoie jamais rien est fermée sans réponse. Les navigateurs ouvrent de telles
 connexions par anticipation.
@@ -348,6 +349,12 @@ connexions par anticipation.
 Après une correction, la même adresse fonctionne de nouveau sans redémarrage. Un échec du processus
 d'analyse ne met jamais fin au serveur : les pages préparées continuent de répondre, et le contenu en
 échec est analysé de nouveau par la requête suivante.
+
+Une analyse peut durer 30 secondes. Si le processus d'analyse n'a pas répondu d'ici là, Rusterpret
+l'arrête. La requête qui attendait et toutes celles qui attendaient avec elle reçoivent le même 503,
+les autres pages continuent de répondre, et la requête suivante lance une nouvelle analyse.
+`--analysis-limit` fixe une autre limite. Les mesures qui justifient les 30 secondes se trouvent dans
+[`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Erreurs d'exécution et limites
 
@@ -365,16 +372,22 @@ pile de 4 MiB et un tas de 64 MiB. Un programme qui s'emballe est arrêté avec 
 serveur reste disponible. Sur la machine de test Linux, la limite de pas est atteinte après environ
 0.5 seconde.
 
+Ce budget appartient à la page en cours d'exécution et se compte en pas. La limite d'une analyse
+appartient à la préparation de la page et se mesure en temps.
+
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
 ```
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
 
 Le serveur n'écoute que sur `127.0.0.1`. Le port par défaut est `8787`. Avec `--port 0`, le système
 choisit un port libre et Rusterpret l'affiche.
+
+`--analysis-limit` est le temps que peut durer une analyse, en secondes entières de 1 à 3600. La valeur
+par défaut est 30.
 
 ## Prérequis en détail
 
@@ -485,8 +498,6 @@ compilateur sont en anglais.
 - Seul le contenu le plus récent de chaque page est conservé. Revenir à un contenu antérieur le fait
   préparer à nouveau.
 - Un thread par connexion, pas de keep-alive. C'est un serveur de développement pour une seule machine.
-- Une analyse qui ne se termine jamais n'est pas arrêtée. La requête qui l'a lancée attend, les autres
-  pages répondent.
 - `Instant` tire sa valeur de l'heure système. Il revient en arrière quand l'horloge de la machine est
   reculée.
 - Deux erreurs dans la redirection d'une adresse de dossier sont connues et corrigées dans la prochaine
