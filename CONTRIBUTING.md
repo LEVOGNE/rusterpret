@@ -204,6 +204,17 @@ $ cargo test --release --test acceptance benchmark -- --ignored --nocapture
 $ cargo test --release --test acceptance endurance -- --ignored --nocapture
 ```
 
+With `RUSTERPRET_BINARY=<program>` the tests start that program instead of the one cargo built. This
+is how two versions are compared: the same benchmark runs in turn against an installed older version
+and against the new one.
+
+Before two builds are compared, their prepared standard libraries must be in the same state of the
+page cache. A library that was written since the last restart of the machine is mapped faster than
+one that was read back from the disk, and that alone is worth about 2 ms in every preparation (see
+`BENCHMARKS.md`, 0.1.0). The comparison of 0.1.0 dropped both libraries from the page cache before
+every run, with `posix_fadvise` and `POSIX_FADV_DONTNEED` on every file of `target/tmp/cache`, which
+needs no special rights.
+
 ### Changes that need more than `quick`
 
 | Change | Run at once |
@@ -597,6 +608,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
   across several calls and the order of destructors, each compared with native Rust. And the
   compiler's own files for these subjects, run as `tests/suite/numbers-arithmetic` is.
+- **A preparation is about 2 ms slower after a restart of the machine,** because the prepared
+  standard library is then read back from the disk in small pieces, and the compiler maps it for
+  every analysis. Writing the library again when the server starts would give that back. Not tried.
 - **Fuzz more of what reads input.** The target `request` covers the request line, the choice of
   the file and the head of the answer. The values of the query and their conversion to the
   parameters of `run` are only reached by `random-deep`.
