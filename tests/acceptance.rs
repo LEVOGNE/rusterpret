@@ -2461,7 +2461,7 @@ fn benchmark() {
 struct Tree {
     server: u64,
     analysers: Vec<u64>,
-    proportional: Option<u64>,
+    private: Option<u64>,
 }
 
 impl Tree {
@@ -2476,16 +2476,14 @@ impl Tree {
             .unwrap_or(0)
     }
 
-    fn proportional(process: &str) -> Option<u64> {
-        fs::read_to_string(format!("/proc/{process}/smaps_rollup"))
-            .ok()?
+    fn private(process: &str) -> Option<u64> {
+        let rollup = fs::read_to_string(format!("/proc/{process}/smaps_rollup")).ok()?;
+        let sizes: Vec<u64> = rollup
             .lines()
-            .find_map(|line| line.strip_prefix("Pss:"))?
-            .trim()
-            .trim_end_matches("kB")
-            .trim()
-            .parse()
-            .ok()
+            .filter(|line| line.starts_with("Private_Clean:") || line.starts_with("Private_Dirty:"))
+            .filter_map(|line| line.split_whitespace().nth(1)?.parse().ok())
+            .collect();
+        (sizes.len() == 2).then(|| sizes.iter().sum())
     }
 
     fn of(live: &Live) -> Tree {
@@ -2497,10 +2495,10 @@ impl Tree {
                 .iter()
                 .map(|process| Self::resident(process))
                 .collect(),
-            proportional: analysers
+            private: analysers
                 .iter()
                 .chain([&server])
-                .map(|process| Self::proportional(process))
+                .map(|process| Self::private(process))
                 .sum(),
         }
     }
@@ -2518,7 +2516,7 @@ impl Tree {
             self.analysers.len(),
             each.join(", "),
             mebibytes(self.server + self.analysers.iter().sum::<u64>()),
-            self.proportional
+            self.private
                 .map_or(String::from("-"), |size| format!("{:.1}", mebibytes(size)))
         );
     }
@@ -2641,7 +2639,7 @@ impl Endurance {
         drop(live);
         println!();
         println!(
-            "| preparations | clients | server MiB | analysis processes | each MiB | sum MiB | proportional MiB |"
+            "| preparations | clients | server MiB | analysis processes | each MiB | sum MiB | private MiB |"
         );
         println!("| ---: | ---: | ---: | ---: | --- | ---: | ---: |");
         Self::trend(1, 5, 1_000);
