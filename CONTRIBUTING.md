@@ -1,8 +1,9 @@
 # Contributing to Rusterpret
 
 Everything you need to try Rusterpret from source, to test it and to change it. This document also
-holds the test plan, the rules of the code, the decisions taken so far, the release procedure and the
-open work. It is the one working document of the project. Nothing is kept outside the repository.
+holds the test plan, the rules of the code, the decisions taken so far, the release procedure, the
+roadmap and the open work. It is the one working document of the project. Nothing is kept outside the
+repository.
 
 The story behind each decision and every mistake made so far is in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -18,7 +19,9 @@ $ cargo run --release -- serve ./examples/calculator.rs
 ```
 
 `rustup toolchain install` reads `rust-toolchain.toml` and installs `nightly-2026-11-14` with
-`rustc-dev`, `llvm-tools`, `rustfmt` and `clippy` (about 1 GB). Your default toolchain is not changed.
+`rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt` and `clippy` (1.0 to 1.5 GB). Your default toolchain
+is not changed. The first start prepares the standard library for interpretation, once, in about 15
+seconds, into `~/.cache/rusterpret` (or the folder named in `RUSTERPRET_CACHE`).
 
 Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server runs.
 
@@ -28,8 +31,10 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-29 tests, about 5 seconds. 28 of them start the real server as a separate process on a free port and
-talk to it over real HTTP. One checks the documentation and the installer.
+38 tests, about 26 seconds. 37 of them start the real server as a separate process on a free port and
+talk to it over real HTTP. One checks the documentation and the installer. The servers of the tests
+keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
+takes 15 seconds longer.
 
 How the results are checked: the example and the programs in `tests/programs/` are compiled natively
 into the test program (as `#[path]` modules) and interpreted by Rusterpret from the same text. Both must
@@ -53,6 +58,7 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
+| `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `research/` | records of experiments, in the repository but not in the published crate |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -63,29 +69,41 @@ $ cargo test
 ## Rules of the code
 
 - **One file per concern.** The program is one file, the tests are one file. Structure comes from
-  types (`Machine`, `Lowering`, `Frontend`, `Workers`, `Workshop`, `Site`, `MediaType`, `Request`,
-  `Response`, `Server`, `Cli`), not from files. No utility modules, no helper folders.
+  types (`Machine`, `Lowering`, `Scope`, `Frontend`, `Workers`, `Workshop`, `Site`, `MediaType`,
+  `Request`, `Response`, `Server`, `Library`, `Cli`), not from files. No utility modules, no helper
+  folders.
 - **Everything belongs to a type.** No free functions except `main` and the test functions the test
   framework requires.
 - **No comments in the code.** Names and structure carry the meaning.
 - **No dependencies from crates.io** in 0.0.x. HTTP is written by hand on `std::net`.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
 - **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
-  generated native program or Miri for it.
+  generated native program or Miri for it. Cargo runs once, at the first start, to prepare the
+  standard library with its MIR (`cargo check`, no machine code), never during a request.
+- **Library code is interpreted, not copied.** What the standard library does comes from its own
+  MIR. An operation is provided by the interpreter only where no MIR can exist (a foreign function,
+  an intrinsic, the operating system). Each such operation is listed in the changelog with its reason
+  and with the test that compares it with native Rust.
 - **The compiler never runs inside the server process.** The analysis runs in a process of its own
   (`rusterpret --worker`), which the server starts, keeps and replaces when it fails. What crosses
   the boundary is declared with `wire!` next to the type.
-- **The representation of a value follows from its type alone.** Two representations of one type
-  need a test for every place that reads the value.
-- **Valid Rust outside the supported part is reported, never guessed.** Every path of the translation
-  that produces nothing must have reported a finding with a position first.
+- **The representation of a value is the compiler's.** Sizes, offsets, tags and niches are asked from
+  `layout_of`. The interpreter decides no layout, and it never reads a size from a name.
+- **Valid Rust outside the supported part is reported, never guessed.** In the code of the page a
+  construct that cannot be translated is a finding with line and column when the file is prepared. In
+  library code it becomes an instruction that ends the request with 501 and names what was reached,
+  because library functions contain paths a page never takes. Every path of the translation that
+  produces nothing goes through `Scope::unsupported`.
 - **Compiler interfaces are read, not remembered.** Rusterpret uses `rustc_private`. Before writing
   against an interface, read the compiler source at exactly the pinned commit
   (`https://raw.githubusercontent.com/rust-lang/rust/<commit>/compiler/...`). A new nightly is a task of
   its own and invalidates all earlier test results.
 - **Errors never end the server silently.** Catch, answer clearly, keep serving.
 - **Measurements only from the release profile**, several runs, with the load of the machine noted, and
-  only in `BENCHMARKS.md`.
+  only in `BENCHMARKS.md`. Two versions are compared only when both were measured after the same start
+  of the machine. Native code is timed after it has run for a while, because the processor lowers
+  its clock when it is idle. A measurement that justifies an optimisation uses ordinary pages, not
+  only the smallest one.
 
 ## Languages
 
@@ -119,9 +137,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `aarch64-apple-darwin` (0.0.1) and `x86_64-unknown-linux-gnu` (since 0.0.2), nothing else is checked |
-| Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 29 tests and the ignored benchmark |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
+| Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
+| Tests | `tests/acceptance.rs`, 38 tests and the ignored benchmark |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, no atomics, no lock-free code |
 | Persistence | none |
@@ -132,7 +150,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
 | Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic) | 7 days |
-| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust) | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages) | 7 days |
+| Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `clock.rs` and a test the clock) | 7 days |
+| Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases) and `random-deep` (random requests with new seeds) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) | 7 days |
@@ -200,7 +220,7 @@ does not mean the code is correct.
 | Miri | not applicable | no `unsafe`. The program needs `librustc_driver`, sockets and child processes, which Miri does not run |
 | cargo-fuzz | missing | not installed. `random-deep` with new seeds stands in. This is open |
 | Loom | not set up | the coordination uses only `Mutex` and `Condvar`. It is tested with real requests and an analysis stopped at the gate, not with a model |
-| Other platforms | not checked | one Mac and one Linux machine are available. Windows is open |
+| Other platforms | not checked | one Linux machine is available. Since 2026-11-28 there is no Mac for this project. macOS and Windows are open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Deep runs use the working tree, not a separate worktree. The tests change no project files, and
@@ -263,10 +283,34 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
   history starts with that version.
 - 0.0.2 is a version for correctness and reliability. It runs the same part of the language as 0.0.1.
   The work on the language itself comes after it, as the next version.
-- After every successful 0.0.x the version is published on GitHub and crates.io. Nothing is published
-  before the owner of the project has seen and approved it.
-- The repository and the owner's working folder are identical. No file of the project lives only on
-  one machine.
+- 0.0.3 replaces the interpreter. Memory is bytes, layouts are the compiler's, functions are
+  translated per instance, and the standard library is interpreted from its own MIR, prepared once
+  per installation into the cache folder.
+- `run` takes its parameters from the address by name. Integers, `bool` and `&str` are accepted.
+- A panic ends the request with the library's own message. It is not unwound.
+- The text a page prints goes to the log of the server, not into the answer.
+- The step limit is 100,000,000. With library code a page needs more steps for the same work.
+- The library's checks for unsafe preconditions are off. Undefined behaviour is not diagnosed.
+- Every request starts with fresh memory. A `static` has its initial value at the start of every
+  request, so nothing a page stores survives the request. A native server would keep it.
+- Since 2026-11-28 the owner's roadmap sets the direction (see [Roadmap to 1.0.0](#roadmap-to-100)).
+  Version numbers stay patch numbers. A minor number is earned: it is given when a series of the
+  roadmap has really passed its proof, not when it begins, and the developer decides when that is.
+  The owner decided this on 2026-11-28.
+- After every successful 0.0.x the version is published on GitHub and crates.io. Until 0.0.2 the owner
+  approved every version. On the evening of 2026-11-28 the owner lifted that: the developer commits,
+  tags, pushes and publishes without asking, as soon as the release procedure below is complete, and
+  never before. A version on crates.io cannot be replaced, so no step of the procedure is skipped.
+- Every version brings measurements of its own: only numbers that were measured, with the machine, its
+  load, the number of runs, the median and the 95th percentile, also when they are worse than before.
+  Nothing is claimed that no test or recorded run shows.
+- Several threads work on the project. The working folder on the Linux machine is the meeting point:
+  it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
+  of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
+  measurement, `full`) are not started while another one is running.
+- The repository and the working folder are identical. Since 2026-11-28 the Linux machine holds the
+  only working copy: nothing of the project is on the Mac any more, and all work happens on the
+  Linux machine. The repository on GitHub is the second copy, so every finished state is pushed.
 
 ## Release procedure
 
@@ -275,10 +319,14 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 2. If the interpreter or the request path changed, the benchmark has run three times and every number
    the documents quote agrees with it.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
-   the README agree with `rust-toolchain.toml`. The test checks this.
+   the README agree with `rust-toolchain.toml`. The test checks this. The number itself follows the
+   version model of the roadmap: the next patch number, and a new minor number only when a series of
+   the roadmap has passed its proof.
 4. `examples/calculator.rs` is the example shown in the README.
 5. `uv run --no-project testctl.py full` passes.
-6. The owner has approved the version.
+6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
+   version, crates.io does not list it, and no other thread has announced a release. Since
+   2026-11-28 the owner's approval is no longer a step (see the decisions above).
 7. Commit, tag `v<version>`, push.
 8. `cargo publish --target-dir target/verify`.
 9. GitHub release for the tag.
@@ -291,55 +339,245 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
 
 A published version can never be replaced. Steps 1 to 6 exist because of that.
 
+## Roadmap to 1.0.0
+
+The owner's roadmap of 2026-11-28. It was written against commit `3fe8fda`, shortly before 0.0.2 was
+published. The series, the example projects and the speed targets are goals of the development, not
+results. A proof counts only after a recorded run.
+
+### What 1.0.0 is
+
+A developer starts Rusterpret once, edits ordinary Rust files and sees the change in the browser. The
+same code stays usable natively with cargo. A page can produce HTML, a command-line program its
+output, and a library function can be called from an entry point. A module file without an entry
+point is evaluated in the context of its crate. For a project from somewhere else Rusterpret reads
+the manifest, the edition, the features, the target platform and the lockfile, so that a file means
+what it means in its own project.
+
+The Rust of the application runs in Rusterpret's own interpreter. The real compiler front end
+provides type checking, borrow checking and MIR. In the normal cycle of editing nothing is linked and
+no new program is started for the application. Dependencies, macros, build scripts and native
+libraries may need a separate preparation when a project is set up and after a relevant change, and
+its cost stays visible.
+
+The scope is the language that is stable on the pinned compiler, the editions it supports and the
+standard library on the declared host platforms: first macOS on ARM64 and Linux on x86-64, Windows on
+x64 with an acceptance run of its own. "All crates" stays the goal of compatibility. A finite
+catalogue proves only concrete versions, features and targets, and open cases stay visible. Foreign
+machine code, services of the operating system, processor instructions and hardware need an explicit
+connection or a fitting emulation, and the product shows that border.
+
+### Version model
+
+- **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
+  adds a capability. Work that exists is kept.
+- **A minor number is earned.** 0.N.0 is given when the series N of the table below has really passed
+  its proof: the milestone is reached, not begun. The developer decides when that is. The owner
+  decided this on 2026-11-28. The roadmap as it arrived gave every new capability of the language a
+  minor version at once.
+- **A milestone is reached** when the defined use case passes natively and interpreted, the critical
+  open deviations are fixed, the risk checks that are due are complete and the comparison measurement
+  is recorded. Single errors can still be fixed later in a maintenance patch.
+- **The patches after a milestone harden it:** corrections, regression tests, fuzzing, limits on
+  resources and measured optimisations that do not change behaviour. A night of tests needs no
+  release of its own.
+- **Development, local acceptance and publication are separate steps.** Until 0.0.2 the owner
+  approved every release. Since 2026-11-28 the developer publishes once the release procedure is
+  complete.
+
+### Series
+
+| Series | What the user can do afterwards | Proof before the next series |
+| --- | --- | --- |
+| 0.0.x Harden the base | use the existing single page reliably, also with errors and simultaneous changes | pairs, cache and analysis processes checked again on the current state. A time limit for the analysis and the recovery, tested with an analysis process that is blocked on purpose. The whole process tree measured over repeated edits |
+| 0.1.x Arithmetic | evaluate ordinary expressions with division, remainder, negation, bit operations, shifts, conversions, integer and floating-point types | a catalogue of edge values per type, a native reference with the same overflow configuration, division by zero, `MIN / -1`, casts, NaN and signed zero |
+| 0.2.x Data and memory | use own structs, enums, patterns, arrays, slices and mutable references | read and write nested fields, partial moves, reborrows, alignment, zero-sized types, cleanup across several calls, the order of destructors compared with the native run |
+| 0.3.x Abstractions and library | combine generics, methods, traits, trait objects, closures, iterators, `Option`, `Result` and `?` | an existing Rust function filters a list of typed records and returns a result. Generic instances, dynamic calls and drop paths are covered. The used parts of `core` and `alloc`, the heap and the intrinsics have an explicit contract |
+| 0.4.x Several files and live display | edit files with `mod` and `use`. On request a saved change appears in the open browser by itself | three records, a shared filter in a second file, two pages. A save changes both pages. Create, delete and rename a file, make a type error and fix it. File system events and server-sent events carry the new generation without polling. After several saves the last state is shown |
+| 0.5.x Cargo projects and pure Rust crates | open existing cargo projects with workspace members, features, `cfg`, a lockfile, local and registry dependencies | an unchanged example project with one pinned pure Rust crate and a transitive dependency runs natively and interpreted. Two feature combinations, a change of features, an offline run after the preparation and an edit of a local dependency are measured. `macro_rules!` is covered |
+| 0.6.x Derive, procedural macros and build scripts | use common projects with code generation and derived implementations | `serde` derive and `serde_json` for a round trip, and a build script with a generated source file in `OUT_DIR`. Host build and target build are separate. Relevant changes of files, environment and manifest invalidate the cache, unchanged inputs stay warm |
+| 0.7.x Standard library, `unsafe` and native interfaces | use files, time, the environment, memory operations and native libraries on approved hosts | defined behaviour of raw pointers, layout, uninitialised memory, freeing, panic and unwinding, drop. One SQLite call with `rusqlite` against the same local database, natively and over the defined ABI bridge. Native callbacks, errors and the release of resources are accepted separately |
+| 0.8.x Concurrency and async | run threads, atomics, synchronisation, futures and an existing async runtime | first a future with a controlled waker, then a Tokio example with a timer, a channel and local input and output. Cancellation, wakeups, shutdown and a reload during a running request. For nondeterministic programs the permitted states and the progress are compared |
+| 0.9.x Speed of the interpreter | run programs with loops, calls, text processing and collections with a short wait | processor and allocation profiles for a fixed set of programs. Compact bytecode, fewer dispatches and fewer copies are each measured separately against the existing interpreter. The optimised and the normal execution pass the same semantic tests |
+| 0.10.x Broad compatibility | use existing projects across editions and target platforms | an inventory of the stable language, the standard library and the platform functions against the reference version. Open cases such as constant evaluation, unions, intrinsics, SIMD, inline assembly, thread-local storage, ABI and platform calls are worked one by one. Public example projects, fitting tests of Rust itself and a matrix of crates run on two reference hosts |
+| 0.11.x Delivery and long use | install in a fresh environment and work on a real project for a whole day | installation and update, cold start, repeated edits, parallel requests, renamed files, recovery from errors. A fixed long run records the memory of interpreter, server and analysis processes, file descriptors, threads and waiting times. Windows only for configurations proven there |
+| 1.0.0-rc.N, then 1.0.0 | install a stable, documented interpreter with reproducible proofs of compatibility and speed | the same unchanged project of several crates is installed freshly, tested natively, run interpreted and changed in the browser, and its benchmarks are reproduced. Toolchain, platforms, limits, the origin of the results and the upgrade contract are documented ready for publication |
+
+Further minor series are allowed, for example when the ABI or threading needs a series of its own. An
+open part of the promised scope of 1.0 moves the release. During development, small early trials with
+a real crate uncover wrong assumptions about the architecture before they are built out.
+
+### What "all crates" means in a test
+
+Every case names the package, its version, the lockfile, the features, the edition, the target, the
+toolchain, the entry point and the expected behaviour. Resolving, preparing, running, comparing the
+result and reloading are told apart. A successful `cargo check` proves only a part of the way.
+
+| Class | Proposed reference case | Proof of its own |
+| --- | --- | --- |
+| Pure Rust library | a small pinned library with a transitive dependency | the public API on several inputs and with changing features |
+| Macros and code generation | `serde` with derive, `serde_json`, an own `build.rs` fixture | a changed macro and a changed input of the code generation are followed correctly |
+| Operating system and native dependency | `rusqlite` with the system library and separately with the bundled SQLite | host preparation, link information, ABI, data and resources for each configuration |
+| Async and threads | Tokio with runtime, time and I/O features fixed beforehand | permitted results, termination and a correct shutdown |
+| Target-bound crates | one concrete case of an intrinsic, SIMD or assembly per reference platform | the required processor capabilities are recognised and the result is checked against the native run |
+
+Library code written in Rust runs from its MIR as far as that is available. Host functions have named
+interfaces. For truly foreign machine code each case chooses an explicit native bridge or a fitting
+emulation. On a reload a running request finishes on its own generation of the code, and new requests
+consistently get the new one. Background tasks and external resources need a defined lifetime and a
+controlled end. Migrating data across processes when types change is a contract of its own.
+
+### Speed targets
+
+These are proposed budgets, not measurements and not guarantees. The browser measures the moment of
+rendering separately from the arrival of the HTTP answer.
+
+| Case on a fixed reference host | Measured from, to | First target |
+| --- | --- | --- |
+| A small prepared page | request until the complete local HTTP answer | p95 ≤ 1 ms |
+| Edit of a small one-file program, analysis process warm | first GET after the write until the answer | p95 ≤ 15 ms |
+| A small page of several files, browser open, dependencies warm | save until the new generation is rendered visibly | p95 ≤ 100 ms |
+| A fixed project of medium size with several crates, edit in a leaf module | save until the visible result with a warm cache | p95 ≤ 250 ms as a goal, reviewed after the first baseline |
+| Computing speed of the interpreter | run time of the same function without HTTP, and end to end | for 0.9.x at least twice as fast as the frozen interpreter it started from, as the geometric mean of the processor cases, with the distance to native release Rust reported per case |
+
+The first two cases are measured in [`BENCHMARKS.md`](BENCHMARKS.md) on the Ryzen 9 3950X. 0.0.2 met
+both: a p95 of 0.166 to 0.186 ms for a reused 7-line page and of 5.970 to 6.266 ms for the first
+request after an edit. 0.0.3 meets the first with 0.169 to 0.192 ms and misses the second: 18.952 to
+20.042 ms for the 7-line page and 59.912 to 61.646 ms for a program of 196 lines. The time from a
+save to the visible page in the browser has no measurement yet.
+
+The benchmarks continue from 0.0.x. Recorded separately: cold installation with downloads, first
+preparation without a cache, server start, warm cache, an edit in a leaf module, an edit of a central
+dependency and parallel readers. The processor cases are arithmetic, dynamic calls, iterators,
+building strings, JSON and allocations. Comparisons use the same host, the identical source, the same
+data and the same semantic settings, and the outputs are checked. Published are the median, p95, for
+load cases also p99, the spread over at least three runs, the number of samples and the resident
+memory of the process tree. A single case must not hide behind a mean. An optimisation needs a
+profile, the values before and after and green regression tests. First the reuse of analyses and
+targeted invalidation, then the measured hot spots of the interpreter. A JIT is not part of this plan.
+
+### Hardening of a series
+
+The rules stay in the [test plan](#test-plan). Beyond what it holds today the roadmap asks for:
+
+- **Parser, decoder, import or bytecode format changed:** fitting property tests and a short fuzz run
+  at once, on own code with a synthetic corpus. An invariant for bytecode: a supported program gives
+  the same result before and after serialisation. New finds are minimised and kept.
+- **`unsafe`, pointers, memory management or foreign functions changed:** core cases that run on
+  their own under Miri before merging, and the host ABI and the system integration natively as well.
+  The whole server with the compiler, the network and child processes keeps its native integration
+  runs.
+- **Synchronisation, atomics or the borders of modules changed:** the concurrent paths natively,
+  small models with Loom where they fit, and the existing architecture guards.
+- **Deep runs on an isolated, fixed git state** in a worktree. Unsaved changes of the user are
+  protected.
+- **`full` runs independently on the release candidate.** Its 60 minutes are the limit of the
+  profile. Endurance tests of several hours are a planned run of their own on the same candidate, and
+  benchmarks run separately on a quiet machine.
+- **Toolchain, build dependency or lockfile changed:** with a new pinned compiler also the
+  translation of MIR, formatting, ABI, installability and the matrix of crates are checked again.
+- **A schedule counts as active** after the first automatic run that is proven.
+
+### The first work order: harden 0.0.x
+
+Independent finds are spread over as many patches as needed. The roadmap placed this series before
+the language. The work on the language was already in progress when it arrived, so the hardening
+follows on the same code.
+
+1. **An analysis that never ends** is not stopped today. It gets a settable time limit. With an
+   analysis process that is held at the gate, the waiting request ends reliably, every request that
+   waits with it gets the same defined answer, another page that is already prepared stays reachable,
+   and after the release or the replacement of the process the next valid request is served. The
+   default follows from measurements and is distinct from the execution budget of a page.
+2. **Memory over many edits.** On a fixed state, the memory of the server and of all analysis
+   processes is measured over many preparations: cold start, warm phase, number of preparations,
+   parallelism and the trend.
+3. **The test plan against the roadmap.** Missing today: deep runs on an isolated state (they use the
+   working tree), due areas for fuzzing and Miri (`cargo-fuzz` is not installed, and only
+   `random-deep` exercises the HTTP parser), and a schedule for `nightly` and `full` (none is active,
+   neither CI nor a timer). Tools and budgets are aligned with the rules above.
+
+State on 2026-11-28: when the roadmap arrived, a new interpreter core with new capabilities of the
+language was already in progress in the working tree, numbered 0.0.3 in its manifest. It keeps that
+number: a minor number is given for a milestone that is reached, not for one that is begun.
+
 ## Open work
 
-- Run 0.0.2 on a Mac: the tests, the benchmark and the installer. 0.0.2 was built and checked on Linux
-  only.
+- **0.0.4, in progress on the branch `harden-0.0.x`:** a time limit for the analysis
+  (`--analysis-limit`), the memory of the whole process tree over many preparations (ignored test
+  `endurance`), deep runs of the test control on an isolated copy, fuzzing of the HTTP parser, and
+  the correction of the two errors in the redirect of a folder address that the fuzzer found and
+  that 0.0.3 still has (see "Known errors in 0.0.3" in the changelog). It is released after 0.0.3 by
+  the thread that built it.
+- **The first request after an edit is too slow.** It takes 18 ms for a 7-line page, 32 ms for the
+  acceptance example with its module and 55 ms for a program of 196 lines, against a first target of
+  15 ms. Almost all of that time is the translation of library functions, which are the same from
+  one preparation to the next. Keep translated library functions between preparations. This is the
+  next work on the interpreter.
+- **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
+  project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
+  for a check of the tests, the benchmark and the installer, or macOS is taken out of what the
+  documents offer.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
-- An analysis that never ends is not stopped. Decide on a time limit for the analysis.
-- Measure the memory of the analysis process over many preparations.
-- Install `cargo-fuzz` and fuzz the HTTP parser.
+- `Instant` is answered from the system time. Give the interpreter a clock that never goes back.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.
-- In a folder, a page whose `run` takes `x` answers a missing `x` with the example `/?x=7` instead of
-  its own address (for `/double` it should say `/double?x=7`). Found on 2026-11-28 while checking the
-  example site.
+- Every `.rs` file of a folder is a page, a module file too. Decide whether module files should be
+  hidden from addresses.
+- The browser check of the README (open the address, edit, reload) has not been repeated since
+  0.0.1: the browser of the Linux machine may not open local addresses.
 
-### The next version: the language
+### The language: what is proven and what is open
 
-The goal of the next version is ordinary Rust: a function with its own data types, modules and
-library code is taken over unchanged and answers after a save and a reload. The plan, in the order of
-its dependencies. Nothing of it is in the code yet, apart from what is marked as tried.
+The goal is ordinary Rust: a function with its own data types, modules and library code is taken
+over unchanged and answers after a save and a reload. The scope is the Rust reference for edition
+2024, the pinned compiler and the standard library of the platform.
 
-1. **A new interpreter core.** The analysis process translates monomorphic MIR, starting from `run`,
-   into instructions that work on bytes: the layouts come from the compiler (`layout_of`), memory is
-   one flat block per request with a null page, constants and statics, a stack and a heap, and a
-   pointer is an offset into it. This replaces the typed values of 0.0.1 and with them the question
-   of one type with two representations. First the everyday operations (`/`, `%`, unary `-`, `!`, all
-   integer types, `char`, floats, casts), then structs, enums, `match`, references, moves and drop
-   glue, then arrays, slices, generics, trait calls and closures.
-2. **Library code from the library's own MIR.** The shipped standard library carries MIR only for
-   generic and inline functions. Tried on 2026-11-28: with the component `rust-src`,
-   `cargo check --release -Zbuild-std=std,panic_unwind` and `RUSTFLAGS="-Zalways-encode-mir --cfg miri"`
-   build a standard library with complete MIR in 15 seconds on the Linux test machine. `rust-src`
-   brings the sources of its dependencies along, but the build failed with `--offline`. The analysis
-   would then run with `--sysroot` on that library, and `Vec`, `String`, `Option`, `Result`, iterators
-   and `format!` run as the library wrote them, not as copies made by hand. This build happens when
-   the server starts or is installed, never during a request. `--cfg miri` makes the library avoid
-   processor-specific code. Operations the interpreter must provide itself (allocation, panics,
-   intrinsics, calls into the operating system) are listed and compared with native Rust one by one.
-3. **Several files.** Local modules, with every file the compiler read or looked for recorded for
-   the page, so that an edit of a shared module prepares all pages that use it again, and so does a
-   module file that was missing and now exists. Then one real dependency written in pure Rust,
-   prepared by cargo without machine code where possible, with build scripts and procedural macros
-   as part of that preparation.
-4. **The first practical acceptance.** `/vorgaenge?status=offen` with three records and a filter
-   function in a second module that is also tested natively, an edit of a record while the server
-   runs, a type error and its correction. For it `run` takes its parameters from the query by name.
-5. **The rest of the language**, derived from the Rust reference for edition 2024, the pinned
-   compiler and the standard library of the platform: `async`/`await`, threads and atomics, `unsafe`
-   with defined behaviour, platform input and output, foreign functions. What is proven and what is
-   open is recorded here. Cases from the compiler's own test suite are run natively and interpreted.
+Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorgaenge/`):
+
+- integer types including `isize`, `u128` and `i128`, floats, `char`, every operator, casts, overflow
+  checks with the native messages
+- the mathematical functions of `f64` and `f32`, bit for bit, with arithmetic, comparisons,
+  conversions, output and parsing of floats (`tests/programs/math.rs`)
+- the operations of the twelve integer types: bit counting, rotation, byte order, wrapping, checked,
+  saturating and overflowing arithmetic, shifts, conversions, output in other bases, parsing
+  (`tests/programs/integers.rs`), and `macro_rules!` inside a page
+- structs, enums, `match`, references, moves, destructors in the native order
+- arrays, slices, `Vec`, `String`, `Option`, `Result`, `?`, `BTreeMap`, iterators, `for`, sorting
+- generics, traits, associated types and constants, trait objects, closures, function pointers
+- `Rc`, `RefCell`, `Cell`, `Box`, operator overloading, `Display` and `Debug`, `format!` with options
+- local modules, a shared module, a module file that appears later, nested module folders in both
+  forms (`outer.rs` with `outer/inner.rs`, and `tree/mod.rs`), a page in a subfolder with a module of
+  its own, `include_str!`
+- patterns with `@`, slice patterns, `let else`, `while let`, `matches!`, closures passed as `Fn`,
+  `FnMut` and `FnOnce`, `where` clauses, `const fn`, `VecDeque`, text functions
+  (`tests/programs/details.rs`)
+- `Instant` and `SystemTime` (`tests/programs/clock.rs`, and the seconds a page reads compared with
+  the clock of the test)
+- `f16` and `f128` are not supported: 17 operations on them answer 501 or the number native Rust
+  calculates (`tests/programs/exotic.rs`)
+- `HashMap`, `HashSet`, statics, atomics, `Mutex`, `OnceLock`, `Arc`, unions, raw pointers,
+  `transmute`, `Box::into_raw`, labelled `break` and `continue` (`tests/programs/system.rs`)
+- `async fn`, `.await`, a future written by hand, a waker and an executor written in the page
+  (`tests/programs/waiting.rs`)
+
+Open, in the order planned:
+
+1. **Unwinding.** A panic ends the request. Under `--cfg miri` the library starts unwinding through
+   `miri_start_unwind`, and the cleanup blocks of the MIR are there, but they are not translated.
+   With them `catch_unwind` works and destructors run after a panic.
+2. **One real dependency written in pure Rust.** Prepared by cargo with the same flags as the
+   standard library, with build scripts and procedural macros as part of that preparation, and the
+   settings of that preparation tracked for the cache.
+3. **Platform input and output.** Files, directories, the environment, the clock in all its forms.
+   Each is an operating system call the interpreter must make itself and name as such.
+4. **Threads.** `std::thread`, with atomics and locks that are then really shared.
+5. **The rest of `async`.** `async` closures, and a runtime from a crate once crates are supported.
+6. **Foreign functions and `unsafe` with defined behaviour.** Calls into C libraries, and a check of
+   pointer accesses against the allocation they belong to.
+7. **Cases from the compiler's own test suite** (`tests/ui` at the pinned commit), run natively and
+   interpreted.
+8. `f16`, `f128`, SIMD, inline assembly, tail calls.
 
 The source of the compiler at the pinned commit `5f4effd579500175af844241eb179e756190f1e7` is the
 reference for every interface used (`https://github.com/rust-lang/rust/archive/<commit>.tar.gz`).

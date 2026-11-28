@@ -10,7 +10,114 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## Sonraki sürüm (yayımlanmadı)
+## 0.0.3 (2026-11-28)
+
+0.0.3 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te
+çalıştırılmadı ve yayımlandığı günden beri projenin tek çalışma kopyası Linux makinesinde bulunuyor.
+
+0.0.3, dilin çok küçük bir bölümünden sıradan Rust'a atılan adımdır. Kendi veri tipleri, modülleri ve
+kütüphane kodu olan bir fonksiyon değiştirilmeden alınır: struct'lar, enum'lar, `match`, referanslar,
+move'lar ve yıkıcılar, diziler, slice'lar, `Vec`, `String`, `Option`, `Result` ve `?`, generic'ler,
+trait'ler ve trait nesneleri, closure'lar, iterator'lar ve `for`, `async fn` ve `.await`, tüm tamsayı
+tipleri, kayan noktalı sayılar ve `char`, eksiksiz `format!`. 0.0.1 ve 0.0.2'nin yorumlayıcısı
+genişletilmedi, yenisiyle değiştirildi.
+
+### Yeni bir yorumlayıcı çekirdeği
+
+0.0.2'nin yorumlayıcısı on tür tipli değer tanıyordu ve bir hata tam da buradan çıkmıştı: iki gösterimi
+olan tek bir tip. Yeni çekirdekte tipli değer hiç yok. Bellek, istek başına tek bir bayt bloğudur ve
+bir değer, derleyicinin o değer için söylediği baytlardır.
+
+- **Yerleşimler derleyiciden gelir.** Boyut, hizalama, alan ofsetleri, bir enum'ın etiketi ve nişleri
+  `layout_of` fonksiyonuna sorulur, asla Rusterpret tarafından kararlaştırılmaz. `Option<&T>`, native
+  Rust'taki gibi tek bir işaretçidir, çünkü onu aynı kod hesaplar.
+- **Fonksiyonlar örnek başına çevrilir.** `run` fonksiyonundan başlanarak ulaşılabilen her fonksiyon,
+  native derlemenin yaptığı gibi generic argümanları yerine konmuş hâliyle çevrilir. Trait metotlarına
+  yapılan çağrıları derleyici çözer. `dyn` üzerinden yapılan çağrılar fonksiyonu vtable'dan okur. Bu,
+  derleyicinin kendi vtable'ıdır ve bellek imajına kopyalanmıştır.
+- **Bellek düzdür.** Önce bir null sayfa, sonra sabitler, static'ler ve vtable'lar, sonra yığın, sonra
+  heap. Bir işaretçi bu bloğun içindeki bir adrestir, yerel bir değişkene referans ise o değişkenin
+  çerçevedeki yuvasının adresidir. Her erişim bloğun bütününe karşı denetlenir, bu yüzden hiçbir
+  program sunucunun belleğine dokunamaz. Bloğun içinde başıboş bir işaretçi üzerinden yapılan erişim
+  algılanmaz: tanımsız davranış teşhis edilmez.
+- **Talimatlar yuvalar üzerinde çalışır.** Operandlar, geçerli çerçevenin ya da sabitlerin içindeki
+  ofsetlerdir, bu yüzden çoğu işlem çalışma zamanında işaretçi aritmetiği gerektirmez.
+
+### Standart kütüphane kendi MIR'inden çalışır
+
+`Vec`, `String`, `format!`, iterator'lar, sıralama, `BTreeMap`, `HashMap`, `Rc`, `RefCell` ve sayı
+ayrıştırma, yorumlayıcı için yapılmış kopyalar değildir. Bunlar standart kütüphanenin kendisidir,
+yorumlanmış hâliyle.
+
+Bir toolchain ile birlikte gelen standart kütüphane yalnızca generic ve inline fonksiyonlar için MIR
+taşır. Bu yüzden Rusterpret kendi kütüphanesini bir kez hazırlar: ilk başlatmada standart kütüphaneyi
+`rust-src` bileşeninden `cargo check -Zbuild-std` ile, her fonksiyon MIR'ini korusun diye
+`-Zalways-encode-mir` ile ve kütüphane işlemciye özgü koddan kaçınsın diye `--cfg miri` ile derler.
+Makine kodu üretilmez. Standart kütüphanenin bağımlılıkları `rust-src` içindeki kopyalardan alınır, bu
+yüzden bu adım ağ bağlantısı gerektirmez. Linux test makinesinde yaklaşık 15 saniye sürer ve önbellek
+klasöründe (`~/.cache/rusterpret` ya da `RUSTERPRET_CACHE`) 98 MB yer tutar. Sunucu ilk isteğini
+yanıtlamadan önce yapılır, asla bir istek sırasında değil.
+
+Yorumlayıcının kendisinin sağladıkları ve nedenleri:
+
+| İşlem | Neden kütüphane MIR'inden gelemez | Native Rust ile şununla karşılaştırıldı |
+| --- | --- | --- |
+| Bellek ayırma (`__rust_alloc`, `__rust_dealloc`, `__rust_realloc`, sıfırlanmış) | ayırıcı, kütüphanenin arkasındaki yabancı bir fonksiyondur | `Vec` ya da `String` kullanan her test programı |
+| Bir panic'in sonu (`panic_impl`) | işleyici runtime'a aittir. Mesajı yine kütüphane kodu üretir: yorumlayıcı, kütüphanenin kendi `PanicInfo` değeri üzerinde `to_string` çağırır | taşma, bölme, indeks, `unwrap`, `expect`, `assert_eq!`, `unreachable!` mesajları |
+| Derleyici intrinsic'leri, yaklaşık 60 tane (boyutlar, işaretçi ofsetleri, bit sayma, doyumlu aritmetik, tek bir thread üzerinde atomic'ler, `write_bytes`, `copy`) | tanım gereği gövdeleri yoktur | `numbers.rs`, `collections.rs`, `shapes.rs` |
+| Matematik fonksiyonları, 33 tane, her biri `f64` ve `f32` için (`sqrt`, `floor`, `pow`, `sin`, `mul_add`, `powi` ve diğerleri) | kütüphane bunlar için C kütüphanesini ya da derleyicinin bir rutinini çağırır | `math.rs`: her biri iki genişlik için de, bit bit karşılaştırılarak |
+| `HashMap` için rastgele baytlar (`getrandom`) | bir işletim sistemi çağrısı | bir `HashMap` ve bir `HashSet` dolduran `system.rs` |
+| Standart çıktıya ve standart hataya `write` | bir işletim sistemi çağrısı. `println!` metni sunucunun log'una gider | parametre testi log'u okur |
+| `clock_gettime` | bir işletim sistemi çağrısı. Kütüphanenin iki saati de sistem saatinden yanıtlanır, bu yüzden makinenin saati geri alındığında `Instant` geri gider | `clock.rs` ve bir sayfanın okuduğu saniyeleri testin saatiyle karşılaştıran bir test |
+
+Programın dışına çıkacak diğer her şey, örneğin bir dosya açmak, ortamı okumak ya da bir thread
+başlatmak, isteği 501 durum koduyla sonlandırır ve ulaşılan fonksiyonun adını verir.
+
+### Panic'ler kütüphanenin kendisinindir
+
+Bir taşmanın artık Rusterpret'ın yazdığı bir mesajı yok. MIR'deki denetim, native bir debug
+derlemesindekiyle aynı kütüphane fonksiyonunu çağırır ve istek o fonksiyonun söylediğiyle biter:
+
+```console
+$ curl 'http://127.0.0.1:8787/?x=2000000000'
+rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
+attempt to multiply with overflow
+```
+
+Testler bu mesajı, native Rust'ın panic verdiği her girdi için native olarak derlenmiş programın
+mesajıyla karşılaştırır. Bir panic isteği sonlandırır. Yığın geri sarılmaz: panic'ten sonra yıkıcılar
+çalışmaz, `catch_unwind` ise closure'ını çalıştırır ama yakalayamaz.
+
+### Ada göre parametreler
+
+`run`, parametrelerini adresten adlarına göre alır. 64 bite kadar her genişlikte tamsayılar, `bool` ve
+`&str` kabul edilir. Eksik bir parametre, tipinin aralığı dışındaki bir değer ve iki kez verilen bir
+değer, 400 ile ve parametrenin adını veren bir cümleyle yanıtlanır. Eksik bir parametrede bu cümle,
+sayfanın kendi adresini içeren bir örnek de verir. Sayfanın almadığı bir parametre yok sayılır. `run`
+herhangi bir tamsayı tipi, `String` veya `&'static str` döndürebilir.
+
+### Birden çok dosya
+
+Bir sayfa modüller bildirebilir (`mod records;`) ve dosyalar dâhil edebilir (`include_str!`). Analiz
+süreci bunları kendisi okur ve okuduğu her dosyayı, arayıp bulamadığı her dosyayı, her birini
+içeriğinin bir hash'iyle birlikte bildirir. Hazırlanmış bir sayfa yeniden kullanılmadan önce bunlar
+diskle karşılaştırılır. Böylece:
+
+- paylaşılan bir modüldeki bir düzenleme, onu kullanan her sayfayı yeniden hazırlar, başka hiçbir
+  sayfayı değil
+- eksik olan ve artık var olan bir modül dosyası bulunur: derleyici `later.rs` ve `later/mod.rs`
+  dosyalarını aramıştı, ikisi de eksik olarak hatırlanır ve biri ortaya çıktığında sayfa yeniden
+  hazırlanır
+- dâhil edilen bir metin dosyası da aynı şekilde izlenir
+
+### İlk pratik kabul
+
+`examples/vorgaenge/` küçük bir sitedir: `vorgaenge.rs` sayfası ve üç kayıt ile bir süzme fonksiyonu
+içeren `records.rs` modülü. Test onu sunar, `/vorgaenge?status=offen` adresini ister ve tam olarak
+A-101 ile A-103'ü bekler, native olarak derlenmiş sayfanın döndürdüğüyle karakter karakter aynı olacak
+şekilde. Sonra sunucu çalışırken `records.rs` içinde A-103'ü tamamlandı yapar ve sonraki istek yalnızca
+A-101'i gösterir. Sonra modüle bir tip hatası yazar, modül dosyasının adını içeren derleyici tanılama
+mesajını bekler, hatayı onarır ve yeniden 200 bekler. Hepsi tek bir sunucu sürecine karşı yapılır.
 
 ### Bir logo
 
@@ -18,9 +125,208 @@ Rusterpret'in bir logosu var: R harfinin çevresinde kırmızı bir dişli çark
 istemi. Dosya `docs/logo.png`, 512 × 512 piksel ve saydam arka planlı; altı dilin hepsinde README'nin
 başında duruyor. GitHub onu depodan gösterir. crates.io'da bir crate için ayrı bir logo yok:
 yayımlanmış bir sürümün README'sini gösterir ve resmi depodan yükler. 0.0.2'nin sayfası
-değiştirilemez, bu yüzden logo orada bir sonraki yayımlanan sürümle görünür.
+değiştirilemez, bu yüzden logo crates.io'da 0.0.3 ile görünür.
 
----
+### Yayından önceki testlerin buldukları
+
+0.0.3'ün ilk eksiksiz hâli 32 testini geçti. Yayından önce yorumlayıcının kendisinin sağladığı her
+işlem native Rust ile karşılaştırıldı, yalnızca bir test programının tesadüfen kullandıkları değil.
+İstekler de yalnızca en küçük sayfayla değil, sıradan sayfalarla ölçüldü. Bu, beş hata ve bir yavaş
+yol buldu. Hatalardan üçü 200 durum koduyla yanlış yanıt veriyordu.
+
+- **`f64::powf` yanlıştı.** `2.0_f64.powf(10.0)`, `1024` yerine `2.000000473111868` yanıtını verdi.
+  Derleyicinin işlemi her genişlik için `powf` adını taşır. Yorumlayıcı bu adın sonundaki `f` harfini
+  `f32` işareti olarak okudu ve iki sayının da alt dört baytı üzerinde hesap yaptı.
+- **`f32` üzerindeki matematik fonksiyonları yanlıştı.** `2.0_f32.sqrt()` ifadesi `0`,
+  `(-2.0_f32).abs()` ifadesi `-2`, `2.0_f32.sin()` ifadesi de `2` yanıtını verdi. `sqrt`, `fabs`, `sin`
+  ve diğer adlar genişlik taşımaz ve yorumlayıcı bunlar için sekiz bayt aldı.
+- **`round_ties_even`, `mul_add`, `powi`, `acosh`, `asinh` ve `abs_sub` isteği 501 ile sonlandırdı.**
+  Kütüphane bunlar için `roundeven`, `fma`, `__powidf2`, `acosh`, `asinh` ve `fdim` C fonksiyonlarına
+  ulaşır ve yorumlayıcı bunları sağlamıyordu.
+- **`u128` üzerinde `checked_ilog2` ve `checked_ilog10` isteği dahili bir hatayla sonlandırdı.**
+  Bunlar, sıfır olamayan 128 bitlik bir sayının `Option` değerini kullanır. Boş durumu sayının
+  kendisinde saklanır ve yorumlayıcı bu işareti en fazla sekiz baytla okudu.
+- **`f16` ve `f128`, `f64` olarak hesaplanıyordu.** İki tip de kararsızdır (unstable) ve
+  desteklenmeyenler arasında listelenir, ama bir sayfa onları `#![feature(f16, f128)]` ile açabilir.
+  Böyle bir sayı üzerindeki bir matematik fonksiyonu, bir işaret değiştirme ya da bir dönüşüm o zaman
+  200 durum koduyla yanlış bir sayı yanıtını veriyordu; oysa README, çalıştırılamayan şeyin
+  bildirildiğini vaat eder.
+
+**Düzeltme.** Bir matematik işleminin genişliği argümanının tipinden gelir, asla adından değil. Eksik
+altı fonksiyon sağlanıyor. Boş bir durumun işareti tam genişliğiyle okunuyor. Bu son düzeltme önce
+yorumlayıcının yeni bir talimatı olarak yazıldı ve benchmark, onunla her programın yüzde 10 yavaşladığını
+gösterdi. Artık zaten var olan talimatlardan kuruluyor. `f16` ve `f128` üzerindeki matematik
+fonksiyonları, işaret değiştirmeler ve dönüşümler, aritmetiklerinin zaten yaptığı gibi isteği 501 ile
+sonlandırır.
+
+**Testler.** Beş test programı ve altı test yeni; ilk dört programın her biri 128 sabit girdi ve 100
+seed'li rastgele girdi için çalışır:
+
+- `tests/programs/math.rs`, her matematik fonksiyonunu `f64` ve `f32` için çağırır ve genişlik başına
+  96 sonucun bitlerini karşılaştırır; bunlarla birlikte kayan noktalı sayıların aritmetiğini,
+  karşılaştırmalarını, dönüşümlerini, çıktısını ve ayrıştırılmasını da.
+- `tests/programs/integers.rs`, on iki tamsayı tipinin her birinde 58 işlem, işaretli olanlarda 12
+  işlem daha, işaretsiz olanlarda 8 işlem daha ve iki yarısı da kullanılan 128 bitlik sayılarda 23
+  işlem çalıştırır. Fonksiyonlar sayfanın içinde `macro_rules!` ile üretilir.
+- `tests/programs/details.rs`, dilin README'nin andığı ve hiçbir test programının kullanmadığı
+  bölümlerini kapsar: `@` içeren desenler, slice desenleri, `while let`, `FnOnce` olarak geçirilen
+  closure'lar, `where` koşulları, `isize`, `const fn`, `VecDeque` ve metin fonksiyonları.
+- `tests/programs/clock.rs`, `Instant` ve `SystemTime` kullanır. Bir test ayrıca bir sayfadan
+  saniyeleri okur ve bunların kendi saatinin iki okuması arasında olmasını bekler.
+- `tests/programs/exotic.rs`, `f16` ve `f128` üzerinde 17 işlemi her biri yedi girdi için çalıştırır.
+  Her yanıt ya 501 durum kodu ya da native Rust'ın hesapladığı sayı olmak zorundadır.
+- Bir test, iç içe modül klasörlerini iki biçimde de ve bir alt klasörde kendi modülü olan bir sayfayı
+  sunar ve her modülü düzenler.
+
+### İstekler belleklerini saklar
+
+Bir isteğin belleği tek bir bloktur ve 0.0.3, her seferinde sistemden yeni bir blok istemek yerine
+biten blokları sonraki istek için saklar. Bunu gerekçelendiren ölçüm, hiç bellek ayırmayan 7 satırlık
+sayfayı kullandı. Yayından önce benchmark'a eklenen bir sıradan sayfalar tablosu, bu sayfaların bundan
+yararlanmadığını gösterdi: metin oluşturan bir sayfa bloğunu büyütür, büyümüş bir blok saklanamayacak
+kadar büyük sayılıyordu ve sisteme geri veriliyordu. Böyle her istek yeni bir blok için yaklaşık
+0.3 ms ödüyordu. Bir blokta artık baştan 1 MiB'lık heap için yer var ve daha fazla büyümüş bir blok
+elden çıkarılmak yerine kısaltılıyor. Kabul örneğinin sayfası 0.58 ms'den 0.28 ila 0.30 ms'ye indi.
+Önceki ve sonraki sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, üçer çalıştırmalık serilerle ölçüldü ve yöntemleriyle
+birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında. Makine ölçüm günü yeni bir çekirdekle yeniden
+başlatıldı ve aynı 0.0.2, bundan sonra bir hazırlama için öncekinden yüzde 19 ila 29 daha uzun süreye
+ihtiyaç duydu. Bu yüzden 0.0.2 yeniden ölçüldü ve karşılaştırma, makinenin aynı başlatılışından sonraki
+iki derleme arasındadır.
+
+- **Yorumlama hızlandı.** `fib(27)`, 80.5 ila 80.9 ms yerine 34.1 ila 35.9 ms sürer: saniyede 95
+  yerine 178 ila 187 milyon adım.
+- **Hazırlama yavaşladı.** Düzenlemeden sonraki ilk istek, 7 satırlık bir sayfa için 5.8 ila 6.1 ms
+  yerine 18.0 ila 18.3 ms, modülüyle birlikte kabul örneği için 32.4 ila 32.7 ms ve 196 satırlık bir
+  program için 54.9 ila 55.4 ms sürer. Her hazırlama artık sayfanın ulaştığı kütüphane fonksiyonlarını
+  da çevirir ve bunlar her seferinde yeniden çevrilir. Yol haritasının ilk hedefi, yani 15 ms'lik
+  bir 95. yüzdelik dilim, tutturulamadı. Çevrilmiş kütüphane fonksiyonlarını saklamak bir sonraki
+  iştir.
+- **Hazırlanmış bir sayfa 0.13 ila 0.15 ms içinde yanıt verir**; bu, eskisi gibi, 7 satırlık sayfa
+  için geçerlidir. Test programlarının sıradan sayfalarından biri ise 0.2 ila 1.0 ms içinde yanıt
+  verir.
+- **Native Rust'a göre** `fib(27)` 57 ila 66 kat, sıradan sayfalar ise yaklaşık 100 ila 250 kat daha
+  yavaştır. Bu metnin ve benchmark'ların daha önceki bir hâli `fib(27)` için 29 ila 30 kat diyordu. O
+  sayı, saat hızını düşürmüş bir işlemcide yapılan native bir ölçümden geliyordu ve yanlıştı.
+- **İlk başlatma standart kütüphaneyi 14.4 ila 14.6 s içinde hazırlar,** kurulum başına bir kez.
+
+### 0.0.3'ün doğrulanması
+
+- `tests/acceptance.rs` içinde 38 test var, hepsi Linux'ta. Bunların 37'si gerçek HTTP üzerinden gerçek
+  sunucuya karşı çalışır, biri altı dili ve kurulum betiğini eşgüdümlü tutar. On test programı teste
+  native olarak derlenir ve yorumlanır (`numbers.rs`, `shapes.rs`, `collections.rs`,
+  `abstractions.rs`, `system.rs`, `waiting.rs`, `details.rs`, `integers.rs`, `math.rs`, `clock.rs`).
+  Her biri 128 sabit girdi ve 100 seed'li rastgele girdi için karşılaştırılır. Native Rust'ın panic
+  verdiği girdiler de buna dâhildir: orada mesaj aynı olmak zorundadır. On birinci bir program,
+  `exotic.rs`, `f16` ve `f128` üzerindeki işlemleri denetler.
+- 0.0.2'ye göre yeni testler: yukarıdaki kabul, eksik bir modül dosyası ve dâhil edilen bir dosya
+  içeren paylaşılan bir modül, iç içe modül klasörleri, yedi ret türüyle birlikte ada göre
+  parametreler, log'daki `println!` metni, saat, alışılmadık genişlikte kayan noktalı sayılar ve on
+  programın karşılaştırmaları.
+- 0.0.2'nin önbellek ve başarısız olan bir derleyici süreci için yazılmış testleri değişmeden geçiyor.
+- `uv run --no-project testctl.py full` son kod üzerinde geçti. Çalıştırılanlar: biçimlendirme, lint,
+  38 test, yeni bir seed ile derin rastgele çalıştırma (native Rust ile karşılaştırmalar ve rastgele
+  istekler için 20,000'er tur, bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir
+  çalıştırmadan devralınanlar: yok. Atlananlar: Miri (programda `unsafe` yok ve program derleyici
+  kütüphanesine, soketlere ve alt süreçlere ihtiyaç duyuyor), fuzzing (`cargo-fuzz` kurulu değil) ve
+  Loom (elle yazılmış senkronizasyon yok). Tamamlanmayanlar: yok.
+- Benchmark, makine sakinken üç kez, son değişiklikten sonra da yayımlanan çalıştırılabilir dosya
+  üzerinde üç kez daha çalıştırıldı. Belgelerin 0.0.3 için verdiği her sayı bu altı çalıştırmadan
+  gelir, 0.0.2 de aynı akşam yeniden ölçüldü.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, derleyicinin kendi test takımından
+  hiçbir örnek, bu sürümün fuzzing'i (`cargo-fuzz` kurulu değil ve fuzzer bir sonraki sürüme ait) ve
+  analiz süreçlerinin çok sayıda hazırlama boyunca ölçümü.
+
+### 0.0.3'te henüz desteklenmeyenler
+
+- Yığının geri sarılması (unwinding). Bir panic isteği sonlandırır, `catch_unwind` yakalayamaz,
+  panic'ten sonra yıkıcılar çalışmaz.
+- Dosyalar, dizinler, ortam, süreçler ve soketler. Bunlardan birine ulaşmak 501 ile yanıtlanır.
+- Thread'ler. Atomic'ler, `Mutex`, `OnceLock` ve `Arc`, bir isteğin sahip olduğu tek thread üzerinde
+  çalışır.
+- `async` closure'lar ve bir crate'ten gelen bir runtime. `async fn`, `.await` ve elle yazılmış
+  future'lar, `waiting.rs` dosyasının gösterdiği gibi, sayfanın içinde yazılmış bir executor ile
+  çalışır.
+- İstekler arasındaki durum. Her istek taze bellekle başlar, bu yüzden bir `static` yeniden başlangıç
+  değerine sahip olur. Native bir sunucu onu korurdu.
+- Standart kütüphane dışındaki crate'ler. Onlarla birlikte build script'leri ve procedural makrolar
+  da.
+- Yukarıdaki tablodakiler dışındaki yabancı fonksiyonlar, satır içi assembly, SIMD, `f16`, `f128`.
+- Tanımsız davranışın algılanması. Kütüphanenin unsafe ön koşullar için kendi denetimleri kapalıdır.
+- Bir isteğin sonunda satır sonu olmadan `print!` ile yazılan metin kaybolur.
+- Hiç geri gitmeyen bir saat. `Instant`, sistem saatinden yanıtlanır.
+- macOS. 0.0.3'ün hiçbir parçası bir Mac'te çalıştırılmadı.
+
+### 0.0.3'teki bilinen hatalar
+
+Bir klasör adresinin yönlendirmesindeki iki hata, 0.0.3'ün kodu ölçüldükten sonra, HTTP ayrıştırıcısına
+fuzzing uygulayan bir sonraki sürüm üzerindeki çalışmada bulundu. Fuzzer 0.0.3'ün parçası değildir. İki
+hata da 0.0.1'den beri var, ikisi de 0.0.3 ile yeniden üretildi ve bir sonraki sürüm onları düzeltir.
+Sunucu yalnızca `127.0.0.1` üzerinde dinler.
+
+- **Adresteki bir satır sonu karakteri `Location` başlığına ulaşır.** Sonundaki `/` olmayan bir
+  klasöre gelen istek, adresi tekrarlayan bir yönlendirmeyle yanıtlanır. Adres ham bir satır sonu
+  karakteri içeriyorsa geri kalanı kendi başına bir başlık satırı olur:
+  `GET /blog?a<LF>Injected:1 HTTP/1.1` istek satırı, `Location: /blog/?a` ve onu izleyen bir
+  `Injected:1` satırıyla yanıtlanır. Bir tarayıcı bu adresi gönderemez, çünkü bir satır sonu karakteri
+  için `%0A` yazar. İsteği kendisi yazan bir program gönderebilir.
+- **`//blog`, `//blog/` adresine yönlendirilir**; bu, `blog` sitenin bir klasörü olduğunda olur ve bir
+  tarayıcı `//blog/` adresini bir host adı olarak okur.
+
+### 0.0.3'teki hatalar ve öğrettikleri
+
+- **Okunmak yerine hatırlanan bir ad.** `String`, `ToString` trait'i gibi bir diagnostic item olarak
+  arandı. Oysa bir language item'dır. Her sayfa, standart kütüphanede `String::as_str` olmadığı
+  yanıtını verdi. Kural zaten vardı: derleyici arayüzleri hatırlanmaz, okunur. Bu, kütüphanenin
+  içindeki attribute'lar için de geçerlidir.
+- **Aynı yanlış komut ikinci kez.** Geride kalmış bir sunucu, buna karşı kural yazıldıktan bir saat
+  sonra yine komut satırının bir parçasıyla sonlandırıldı. Kural, daha keskin hâliyle: bir denetim
+  için sunucu başlatan betikler onun süreç numarasını saklar ve tam olarak o süreci sonlandırır.
+- **Yalnızca tek bir komut için ayarlanmış bir değişken.** Bir denetim sunucuyu testlerin önbellek
+  klasörü olmadan başlattı ve sunucu standart kütüphaneyi ev dizininde hazırlamaya başladı. Kural: bir
+  denetimin ortamında ihtiyaç duyduğu şey, bir önceki satırda değil, sunucuyu başlatan betikte
+  ayarlanır.
+- **Paylaşılması amaçlanan bir sabit.** `OnceLock` tipindeki bir `const` her kullanımda kopyalanır,
+  yani hiçbir şey hiç paylaşılmadı. Derleyici uyarmıştı. Saat artık hiçbir paylaşılan duruma ihtiyaç
+  duymuyor.
+- **Bir addan okunan bir genişlik.** `powf` fonksiyonunun ve `f32` üzerindeki fonksiyonların yanlış
+  sonuçları, bir sayının boyutunu işlemin adından alan tek bir satırdan çıktı. Kural yerleşimler için
+  yazılmıştı ve burada uygulanmadı. Kural: bir boyut tipten gelir ve tipin söylediği bir şey için asla
+  bir ad okunmaz.
+- **Karşılaştırılmadı diye listelendi ve öyle bırakıldı.** Bu değişiklik günlüğü, `floor` ve `sqrt`
+  dışındaki matematik fonksiyonlarının henüz native Rust ile karşılaştırılmadığını söylüyordu. Cümle
+  doğruydu ve sürüm bu cümleyle yayımlanmayı bekliyordu. Onları karşılaştırmak bir saat sürdü ve üç
+  hata buldu. Kural: yorumlayıcının kendisinin sağladığı şey, bir sürüm yayımlanmadan önce native Rust
+  ile karşılaştırılır. Karşılaştırılmadığını söyleyen bir cümle bir betimleme değil, bir görevdir.
+- **Testi olmayan bir vaat.** README, Rusterpret'ın çalıştıramadığı her şeyin bildirildiğini ve asla
+  yanlış çalıştırılmadığını söyler. `f16` ve `f128` için hiçbir test bu cümleyi denetlemiyordu ve üç
+  tür işlem yanlış sayılar hesapladı. Kural: README'nin bir davranış vaat eden her cümlesinin bir
+  testi vardır.
+- **Yalnızca uğruna yapıldığı durumda ölçülen bir optimizasyon.** İstek belleğinin yeniden kullanımı
+  en küçük sayfayla denetlendi ve yalnızca o tür sayfa için işe yarıyordu. Kural: bir optimizasyonu
+  gerekçelendiren ölçüm sıradan sayfalar kullanır.
+- **Yavaş bir saat hızında ölçülmüş bir sayıyla karşılaştırma.** Benchmark, native `fib(27)`
+  fonksiyonunun süresini sunucuyu bekledikten hemen sonra otuz kez ölçtü. İşlemci saat hızını
+  düşürmüştü, native çalıştırma 0.6 ms yerine 1.1 ms sürdü ve native Rust'a göre çarpan 29 ila 30
+  çıktı. Gerçekte 57 ila 66'dır. Kural: native kodun süresi, kod bir süre çalıştıktan sonra ölçülür ve
+  iyi görünen türetilmiş bir sayı, türetildiği iki sayıyla karşılaştırılarak denetlenir.
+- **Bir yeniden başlatmanın iki yanında karşılaştırılan iki sürüm.** Makine saat 17:40'ta yeni bir
+  çekirdekle yeniden başlatıldı. Aynı 0.0.2, bundan sonra bir hazırlama için yeniden başlatmadan
+  öncekine göre yüzde 19 ila 29 daha uzun süreye ihtiyaç duydu. Kural: iki sürüm yalnızca ikisi de
+  makinenin aynı başlatılışından sonra ölçüldüyse karşılaştırılır ve eski olan yeniden ölçülür.
+- **Projenin kendi ikinci oturumunun bozduğu ölçümler.** Üç benchmark çalıştırması, projenin başka bir
+  oturumu kendi ölçümü için 32 işlemcinin hepsini yüklerken yapıldı. Bunlar atıldı. Kural: bir betik
+  bir çalıştırmayı yalnızca yük düşükken başlatır ve yükü çalıştırmadan önce ve sonra kaydeder;
+  oturumlar da ağır çalıştırmaları birbirine bildirir.
+- **Sunucusunu geride bırakan bir denetim betiği.** README'deki komutlar için yazılmış bir betik
+  sunucuyu başlattı ve aradaki bir adım başarısız olduğunda onu sonlandırmadan çıktı. Sonraki denetim
+  eski sunucuyla konuşacaktı. Kural: böyle bir betik sunucusunu her çıkış yolunda sonlandırır.
 
 ## 0.0.2 (2026-11-28)
 
@@ -566,8 +872,8 @@ hedefi bu düzeneği yinelemiş olurdu. Benchmark, yok sayılan bir testtir ve y
 
 Ardından kurulum, yeni bir kullanıcının yaptığı gibi, checkout dışında çalıştırıldı:
 
-- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.0.1'i crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 7 saniye, derleme 5,4 saniye sürdü. Kurulan komut yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/site/` klasörünü de sundu: `21 doubled is 42.` içeren başlangıç sayfası ve `/double?x=21` için `42`.
-- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3'ü, ardından rustup'ın varsayılan yaptığı araç zincirini (1,0 GB), sonra `rusterpret` 0.0.1'i kurdu. Toplam 113 saniye, çoğu indirme, derleme 6,1 saniye. O ana dizinde açılan yeni bir zsh `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.0.1'i crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 7 saniye, derleme 5.4 saniye sürdü. Kurulan komut yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/site/` klasörünü de sundu: `21 doubled is 42.` içeren başlangıç sayfası ve `/double?x=21` için `42`.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3'ü, ardından rustup'ın varsayılan yaptığı araç zincirini (1.0 GB), sonra `rusterpret` 0.0.1'i kurdu. Toplam 113 saniye, çoğu indirme, derleme 6.1 saniye. O ana dizinde açılan yeni bir zsh `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
 - Geçmişi bu sürümle başlayan deponun yeni bir klonu `cargo test` ile 23 testi geçti.
 
 Makinede hiçbir şey değiştirilmedi.

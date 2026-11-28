@@ -1,3 +1,5 @@
+#![feature(f16, f128)]
+
 use std::fs;
 use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -8,7 +10,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[path = "../examples/calculator.rs"]
 mod calculator;
@@ -48,6 +50,53 @@ mod pair_overflow;
 #[allow(clippy::all)]
 #[path = "programs/pair_shapes.rs"]
 mod pair_shapes;
+
+#[allow(clippy::all)]
+#[path = "programs/numbers.rs"]
+mod numbers;
+
+#[allow(clippy::all)]
+#[path = "programs/shapes.rs"]
+mod shapes;
+
+#[allow(clippy::all)]
+#[path = "programs/collections.rs"]
+mod collections;
+
+#[allow(clippy::all)]
+#[path = "programs/abstractions.rs"]
+mod abstractions;
+
+#[allow(clippy::all)]
+#[path = "programs/system.rs"]
+mod system;
+
+#[allow(clippy::all)]
+#[path = "programs/waiting.rs"]
+mod waiting;
+
+#[allow(clippy::all)]
+#[path = "programs/math.rs"]
+mod math;
+
+#[allow(clippy::all)]
+#[path = "programs/clock.rs"]
+mod clock;
+
+#[allow(clippy::all)]
+#[path = "programs/details.rs"]
+mod details;
+
+#[allow(clippy::all)]
+#[path = "programs/integers.rs"]
+mod integers;
+
+#[allow(clippy::all)]
+#[path = "programs/exotic.rs"]
+mod exotic;
+
+#[path = "../examples/vorgaenge/vorgaenge.rs"]
+mod vorgaenge;
 
 struct Reply {
     status: u16,
@@ -213,7 +262,21 @@ impl Live {
     const PAIR_FLAG: &'static str = include_str!("programs/pair_flag.rs");
     const PAIR_OVERFLOW: &'static str = include_str!("programs/pair_overflow.rs");
     const PAIR_SHAPES: &'static str = include_str!("programs/pair_shapes.rs");
+    const NUMBERS: &'static str = include_str!("programs/numbers.rs");
+    const SHAPES: &'static str = include_str!("programs/shapes.rs");
+    const COLLECTIONS: &'static str = include_str!("programs/collections.rs");
+    const ABSTRACTIONS: &'static str = include_str!("programs/abstractions.rs");
+    const SYSTEM: &'static str = include_str!("programs/system.rs");
+    const WAITING: &'static str = include_str!("programs/waiting.rs");
+    const MATH: &'static str = include_str!("programs/math.rs");
+    const CLOCK: &'static str = include_str!("programs/clock.rs");
+    const DETAILS: &'static str = include_str!("programs/details.rs");
+    const INTEGERS: &'static str = include_str!("programs/integers.rs");
+    const EXOTIC: &'static str = include_str!("programs/exotic.rs");
+    const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
+    const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
+    const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
 
     fn start(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
@@ -272,6 +335,7 @@ impl Live {
             "the rusterpret binary is older than src/main.rs: cargo did not rebuild it"
         );
         let mut child = command
+            .env("RUSTERPRET_CACHE", Self::CACHE)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -364,51 +428,79 @@ impl Live {
         self.get(&format!("/?x={x}"))
     }
 
-    fn native(function: fn(i32) -> i32, x: i32) -> Option<i32> {
-        panic::catch_unwind(|| function(x)).ok()
+    fn native<T>(function: impl FnOnce() -> T) -> Result<T, String> {
+        panic::catch_unwind(panic::AssertUnwindSafe(function)).map_err(|payload| {
+            let text = payload
+                .downcast_ref::<&str>()
+                .map(|text| (*text).to_owned());
+            text.or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_default()
+        })
     }
 
-    fn agrees(&self, function: fn(i32) -> i32, x: i32) {
-        let reply = self.run(x);
-        match Self::native(function, x) {
-            Some(expected) => {
-                assert_eq!(reply.status, 200, "x={x}: {}", reply.body);
-                assert_eq!(reply.body, expected.to_string(), "x={x}");
+    fn matches(reply: &Reply, expected: Result<String, String>, case: &str) {
+        match expected {
+            Ok(expected) => {
+                assert_eq!(reply.status, 200, "{case}: {}", reply.body);
+                assert_eq!(reply.body, expected, "{case}");
             }
-            None => {
+            Err(message) => {
                 assert_eq!(
-                    reply.status, 500,
-                    "x={x}: native Rust overflowed, rusterpret answered {}",
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "runtime"),
+                    "{case}: native Rust panicked with `{message}`, rusterpret answered {}",
                     reply.body
                 );
-                assert!(reply.body.contains("i32 overflow"), "x={x}: {}", reply.body);
+                assert!(
+                    reply.body.contains(": panicked at "),
+                    "{case}: {}",
+                    reply.body
+                );
+                assert!(
+                    reply.body.ends_with(&format!(":\n{message}")),
+                    "{case}: native Rust panicked with `{message}`, rusterpret answered {}",
+                    reply.body
+                );
             }
         }
     }
 
+    fn agrees(&self, function: fn(i32) -> i32, x: i32) {
+        let expected = Self::native(|| function(x).to_string());
+        Self::matches(&self.run(x), expected, &format!("x={x}"));
+    }
+
     fn agrees_on_text(&self, function: fn(i32) -> String, x: i32) {
         let reply = self.run(x);
-        match panic::catch_unwind(|| function(x)).ok() {
-            Some(expected) => {
-                assert_eq!(
-                    (reply.status, reply.header("content-type")),
-                    (200, Self::HTML),
-                    "x={x}: {}",
-                    reply.body
-                );
-                assert_eq!(reply.body, expected, "x={x}");
-            }
-            None => {
-                assert_eq!(reply.status, 500, "x={x}: {}", reply.body);
-                assert!(reply.body.contains("i32 overflow"), "x={x}: {}", reply.body);
-            }
+        if reply.status == 200 {
+            assert_eq!(reply.header("content-type"), Self::HTML, "x={x}");
+        }
+        Self::matches(&reply, Self::native(|| function(x)), &format!("x={x}"));
+    }
+
+    fn agrees_on_text_samples(&self, function: fn(i32) -> String) {
+        let edges = [
+            i32::MIN,
+            i32::MIN + 1,
+            -1_073_741_825,
+            -65_537,
+            65_536,
+            1_073_741_824,
+            i32::MAX,
+        ];
+        for x in (-60..=60).chain(edges) {
+            self.agrees_on_text(function, x);
+        }
+        let mut random = Random::seeded();
+        for _ in 0..Random::rounds() / 3 {
+            self.agrees_on_text(function, random.number());
         }
     }
 
     fn agrees_on_samples(&self, function: fn(i32) -> i32) {
         assert_eq!(
-            Self::native(|x| x + 1, i32::MAX),
-            None,
+            Self::native(|| std::hint::black_box(i32::MAX) + 1),
+            Err(String::from("attempt to add with overflow")),
             "native Rust must run with overflow checks"
         );
         let edges = [
@@ -464,7 +556,7 @@ impl Drop for Live {
 fn example_is_served_at_the_root_like_native_rust() {
     let live = Live::start("example", Live::EXAMPLE);
     let expected = calculator::run().to_string();
-    for target in ["/", "/run", "/?x=5", "/?other=1"] {
+    for target in ["/", "/run", "/?x=5", "/?other=1", "/?x=abc"] {
         let reply = live.get(target);
         assert_eq!(
             (reply.status, reply.body.as_str()),
@@ -472,7 +564,6 @@ fn example_is_served_at_the_root_like_native_rust() {
             "{target}"
         );
     }
-    assert_eq!(live.get("/?x=abc").status, 400);
 
     live.write("pub fn run() -> i32 {\n    let x = 8;\n    x * 4\n}\n");
     let first = live.get("/");
@@ -539,8 +630,8 @@ fn edit_is_live_and_the_prepared_version_is_reused() {
         ),
         ("2", "reused")
     );
-    assert_eq!(Live::native(tripled::run, 7), Some(21));
-    assert_eq!(Live::native(tripled::run, 8), Some(24));
+    assert_eq!(Live::native(|| tripled::run(7)), Ok(21));
+    assert_eq!(Live::native(|| tripled::run(8)), Ok(24));
     live.agrees_on_samples(tripled::run);
     assert_eq!(live.run(7).header("x-rusterpret-version"), "2");
 }
@@ -638,7 +729,7 @@ fn invalid_x_is_rejected_with_400() {
 fn supported_scope_answers_like_native_rust() {
     let live = Live::start("scope", Live::SCOPE);
     for (x, expected) in [(0, 24), (3, 25), (-4, 176), (9, 1_088_665)] {
-        assert_eq!(Live::native(scope::run, x), Some(expected), "x={x}");
+        assert_eq!(Live::native(|| scope::run(x)), Ok(expected), "x={x}");
         let reply = live.run(x);
         assert_eq!(
             (reply.status, reply.body),
@@ -697,9 +788,7 @@ fn text_pages_answer_like_native_rust() {
     let grown = live.get("/");
     assert_eq!(grown.status, 500, "{}", grown.body);
     assert!(
-        grown
-            .body
-            .contains("memory limit of 64 MiB for text and tuples exceeded"),
+        grown.body.contains("memory limit of 64 MiB exceeded"),
         "{}",
         grown.body
     );
@@ -711,7 +800,7 @@ fn text_pages_answer_like_native_rust() {
 fn constructs_beyond_the_promised_scope_answer_like_native_rust() {
     let live = Live::start("extras", Live::EXTRAS);
     for (x, expected) in [(-1, 102), (0, 201), (4, 313), (41, 1_276)] {
-        assert_eq!(Live::native(extras::run, x), Some(expected), "x={x}");
+        assert_eq!(Live::native(|| extras::run(x)), Ok(expected), "x={x}");
         let reply = live.run(x);
         assert_eq!(
             (reply.status, reply.body),
@@ -729,7 +818,7 @@ fn constructs_beyond_the_promised_scope_answer_like_native_rust() {
 #[test]
 fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
     let live = Live::start("pair", Live::PAIR);
-    assert_eq!(Live::native(pair::run, 21), Some(21));
+    assert_eq!(Live::native(|| pair::run(21)), Ok(21));
     let reply = live.run(21);
     assert_eq!(
         (reply.status, reply.body.as_str()),
@@ -741,7 +830,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 
     live.write(Live::PAIR_FLAG);
     for (x, expected) in [(-3, 1), (0, 1), (4, 101)] {
-        assert_eq!(Live::native(pair_flag::run, x), Some(expected), "x={x}");
+        assert_eq!(Live::native(|| pair_flag::run(x)), Ok(expected), "x={x}");
         let reply = live.run(x);
         assert_eq!(
             (reply.status, reply.body),
@@ -752,14 +841,20 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
     live.agrees_on_samples(pair_flag::run);
 
     live.write(Live::PAIR_OVERFLOW);
-    assert_eq!(Live::native(pair_overflow::run, i32::MAX), None);
+    assert_eq!(
+        Live::native(|| pair_overflow::run(i32::MAX)),
+        Err(String::from("attempt to add with overflow"))
+    );
     let overflow = live.run(i32::MAX);
     assert_eq!(overflow.status, 500, "{}", overflow.body);
     assert_eq!(
         overflow.body,
-        "rusterpret: runtime error in `next`: i32 overflow: 2147483647 + 1 does not fit in i32"
+        format!(
+            "rusterpret: runtime error in `next`: panicked at {}:3:6:\nattempt to add with overflow",
+            live.file.display()
+        )
     );
-    assert_eq!(Live::native(pair_overflow::run, 41), Some(42));
+    assert_eq!(Live::native(|| pair_overflow::run(41)), Ok(42));
     assert_eq!(live.run(41).body, "42");
     live.agrees_on_samples(pair_overflow::run);
 
@@ -770,159 +865,449 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
+    let entry = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
     let cases = [
         (
-            "pub fn run(x: i32) -> i32 {\n    x / 2\n}\n",
-            "line 2, column 5: division (`/`)",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    x % 2\n}\n",
-            "line 2, column 5: remainder (`%`)",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    -x\n}\n",
-            "line 2, column 5: negation (`-x`)",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    x << 1\n}\n",
-            "line 2, column 5: shift operators (`<<`, `>>`)",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    x & 1\n}\n",
-            "operators `&`, `|` and `^`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let no = !(x < 0);\n    if no { 1 } else { 0 }\n}\n",
-            "operator `!`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let big = x as i64;\n    (big + 1) as i32\n}\n",
-            "type `i64`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let small: u8 = 1;\n    if small == 1 { x } else { 0 }\n}\n",
-            "type `u8`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let all = [x, 1];\n    all[0]\n}\n",
-            "line 3, column 5: indexing",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let pair = (x, 1);\n    let first = &pair.0;\n    *first\n}\n",
-            "line 3, column 17: references to a part of a value",
-        ),
-        (
-            "pub fn run(x: i32) -> String {\n    format!(\"{x:>5}\")\n}\n",
-            "line 2, column 5: `format!` with format options such as width, precision, alignment or `+`",
-        ),
-        (
-            "pub fn run(x: i32) -> String {\n    format!(\"{x:?}\")\n}\n",
-            "line 2, column 5: formatting other than `{}`",
-        ),
-        (
-            "pub fn run(x: i32) -> String {\n    let text = x.to_string();\n    format!(\"{}\", text.len())\n}\n",
-            "type `usize`",
-        ),
-        (
-            "struct Point {\n    x: i32,\n}\n\npub fn run(x: i32) -> i32 {\n    Point { x }.x\n}\n",
-            "line 1, column 1: a struct",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    println!(\"{x}\");\n    x\n}\n",
-            "line 2, column 5: macro `println!`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    assert!(x > 0);\n    x\n}\n",
-            "line 2, column 5: macro `assert!`",
-        ),
-        (
-            "static BASE: i32 = 5;\n\npub fn run(x: i32) -> i32 {\n    x + BASE\n}\n",
-            "line 1, column 1: a static",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let mut sum = 0;\n    for i in 0..x {\n        sum = sum + i;\n    }\n    sum\n}\n",
-            "`for` loop",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    x.abs()\n}\n",
-            "call to `core::num::<impl i32>::abs`",
-        ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    let add = |y: i32| y + 1;\n    add(x)\n}\n",
-            "a closure",
-        ),
-        (
-            "fn same<T>(value: T) -> T {\n    value\n}\n\npub fn run(x: i32) -> i32 {\n    same(x)\n}\n",
-            "type `T`",
-        ),
-        (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
-            "the entry point `pub fn run()` or `pub fn run(x: i32)` returning `i32`, `String` or `&'static str` is missing",
+            format!("the entry point {entry} is missing"),
         ),
         (
-            "pub fn run(x: bool) -> i32 {\n    if x { 1 } else { 0 }\n}\n",
-            "the entry point must be `pub fn run()` or `pub fn run(x: i32)` returning `i32`, `String` or `&'static str`",
+            "pub fn run(x: f64) -> i32 {\n    x as i32\n}\n",
+            format!("line 1, column 1: the entry point must be {entry}"),
         ),
         (
             "fn run(x: i32) -> i32 {\n    x\n}\n",
-            "the entry point must be `pub fn run()` or `pub fn run(x: i32)` returning `i32`, `String` or `&'static str`",
+            format!("line 1, column 1: the entry point must be {entry}"),
         ),
         (
-            "pub fn run(x: i32, y: i32) -> i32 {\n    x + y\n}\n",
-            "the entry point must be `pub fn run()` or `pub fn run(x: i32)` returning `i32`, `String` or `&'static str`",
+            "pub fn run<T: Default>(x: i32) -> i32 {\n    let _unused = T::default();\n    x\n}\n",
+            format!("line 1, column 1: the entry point must be {entry}"),
+        ),
+        (
+            "pub fn run(x: i32) -> Vec<i32> {\n    vec![x]\n}\n",
+            format!("line 1, column 1: the entry point must be {entry}"),
+        ),
+        (
+            "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n",
+            String::from("line 4, column 9: inline assembly"),
         ),
     ];
-    for (source, expected) in cases {
-        live.rejects(source, expected);
+    for (source, expected) in &cases {
+        let reply = live.rejects(source, expected);
+        assert_eq!(
+            reply.body.matches("\n  line ").count(),
+            usize::from(expected.starts_with("line "))
+        );
     }
-    for (expression, expected) in [
-        ("x / 2", "division (`/`)"),
-        ("x % 2", "remainder (`%`)"),
-        ("-x", "negation (`-x`)"),
-        ("x << 1", "shift operators (`<<`, `>>`)"),
-        ("{ println!(\"{x}\"); x }", "macro `println!`"),
-        ("{ assert!(x > 0); x }", "macro `assert!`"),
-    ] {
-        let source = format!("pub fn run(x: i32) -> i32 {{\n    {expression}\n}}\n");
-        let reply = live.rejects(&source, expected);
-        assert_eq!(reply.body.matches("line ").count(), 1, "{}", reply.body);
-    }
+    live.write("pub fn run(x: i32) -> String {\n    match std::fs::read_to_string(\"/nothing\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n");
+    let reached = live.run(7);
+    assert_eq!(
+        (reached.status, reached.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reached.body
+    );
+    assert!(
+        reached
+            .body
+            .contains("the program reached a call to the foreign function `"),
+        "{}",
+        reached.body
+    );
+    assert!(
+        reached.body.ends_with("which is not supported yet"),
+        "{}",
+        reached.body
+    );
     live.write(Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
 }
 
 #[test]
-fn second_source_file_is_refused() {
-    let live = Live::start("single", Live::DOUBLED);
+fn floats_of_unusual_width_are_reported_or_right() {
+    let source = format!("#![feature(f16, f128)]\n\n{}", Live::EXOTIC);
+    let live = Live::start("exotic", &source);
+    let cases = exotic::run(u32::MAX, 0) as u32;
+    let mut reported = 0;
+    for case in 0..cases {
+        for x in [0, 1, 4, 1_000, 40_000, u64::MAX / 3, u64::MAX] {
+            let reply = live.get(&format!("/?k={case}&x={x}"));
+            if reply.status == 501 {
+                assert_eq!(reply.header("x-rusterpret-error"), "unsupported");
+                assert!(reply.body.contains("f16") || reply.body.contains("f128"));
+                reported += 1;
+            } else {
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, exotic::run(case, x).to_string().as_str()),
+                    "case {case}, x={x}"
+                );
+            }
+        }
+    }
+    assert!(reported > 0, "no case was reported as unsupported");
+}
+
+#[test]
+fn shared_module_updates_every_page_that_uses_it() {
+    let shared = "pub fn factor() -> i32 {\n    2\n}\n";
+    let page = |extra: i32| {
+        format!(
+            "mod shared;\n\npub fn run(x: i32) -> i32 {{\n    x * shared::factor() + {extra}\n}}\n"
+        )
+    };
+    let live = Live::folder(
+        "modules",
+        &[
+            ("a.rs", page(0).as_str()),
+            ("b.rs", page(100).as_str()),
+            ("c.rs", "pub fn run(x: i32) -> i32 {\n    x\n}\n"),
+            ("shared.rs", shared),
+            (
+                "d.rs",
+                "mod later;\n\npub fn run(x: i32) -> i32 {\n    later::twice(x)\n}\n",
+            ),
+            (
+                "e.rs",
+                "pub fn run() -> String {\n    String::from(include_str!(\"note.txt\"))\n}\n",
+            ),
+            ("note.txt", "first"),
+        ],
+    );
+    let check = |target: &str, body: &str, version: &str, prepared: &str| {
+        let reply = live.get(target);
+        assert_eq!(
+            Live::state(&reply),
+            (200, body, version, prepared),
+            "{target}"
+        );
+    };
+    check("/a?x=7", "14", "1", "fresh");
+    check("/b?x=7", "114", "1", "fresh");
+    check("/c?x=7", "7", "1", "fresh");
+    check("/a?x=7", "14", "1", "reused");
     fs::write(
-        live.directory.join("other.rs"),
+        live.site("shared.rs"),
+        "pub fn factor() -> i32 {\n    3\n}\n",
+    )
+    .expect("edit");
+    check("/a?x=7", "21", "2", "fresh");
+    check("/b?x=7", "121", "2", "fresh");
+    check("/c?x=7", "7", "1", "reused");
+    check("/a?x=7", "21", "2", "reused");
+
+    let missing = live.get("/d?x=7");
+    assert_eq!(
+        (missing.status, missing.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        missing.body
+    );
+    assert!(missing.body.contains("error[E0583]"), "{}", missing.body);
+    assert_eq!(live.get("/d?x=7").header("x-rusterpret-prepared"), "reused");
+    fs::write(
+        live.site("later.rs"),
         "pub fn twice(x: i32) -> i32 {\n    x * 2\n}\n",
     )
-    .expect("second file");
-    for source in [
-        "mod other;\n\npub fn run(x: i32) -> i32 {\n    other::twice(x)\n}\n",
-        "include!(\"other.rs\");\n\npub fn run(x: i32) -> i32 {\n    twice(x)\n}\n",
-    ] {
-        live.write(source);
-        let reply = live.run(7);
-        assert_eq!(reply.status, 500, "{}", reply.body);
-        assert!(
-            reply.body.contains(concat!(
-                "rusterpret ",
-                env!("CARGO_PKG_VERSION"),
-                " reads exactly one source file"
-            )),
-            "{}",
+    .expect("new module");
+    check("/d?x=7", "14", "2", "fresh");
+    fs::remove_file(live.site("later.rs")).expect("remove module");
+    assert_eq!(live.get("/d?x=7").status, 500);
+    Live::put(
+        &live.site("later/mod.rs"),
+        b"pub fn twice(x: i32) -> i32 {\n    x * 20\n}\n",
+    );
+    check("/d?x=7", "140", "4", "fresh");
+
+    check("/e", "first", "1", "fresh");
+    fs::write(live.site("note.txt"), "second").expect("edit");
+    check("/e", "second", "2", "fresh");
+    check("/e", "second", "2", "reused");
+
+    fs::write(
+        live.site("shared.rs"),
+        "pub fn factor() -> bool {\n    3\n}\n",
+    )
+    .expect("break");
+    let broken = live.get("/a?x=7");
+    assert_eq!(broken.status, 500, "{}", broken.body);
+    assert!(broken.body.contains("shared.rs:2:5"), "{}", broken.body);
+    assert!(broken.body.contains("error[E0308]"), "{}", broken.body);
+    fs::write(live.site("shared.rs"), shared).expect("repair");
+    check("/a?x=7", "14", "4", "fresh");
+}
+
+#[test]
+fn nested_modules_are_found_and_tracked() {
+    let live = Live::folder(
+        "nested",
+        &[
+            (
+                "index.rs",
+                "mod outer;\nmod tree;\n\npub fn run() -> i32 {\n    outer::inner::value() + outer::own() + tree::leaf::value()\n}\n",
+            ),
+            (
+                "outer.rs",
+                "pub mod inner;\n\npub fn own() -> i32 {\n    1\n}\n",
+            ),
+            ("outer/inner.rs", "pub fn value() -> i32 {\n    40\n}\n"),
+            ("tree/mod.rs", "pub mod leaf;\n"),
+            ("tree/leaf.rs", "pub fn value() -> i32 {\n    100\n}\n"),
+            (
+                "blog/index.rs",
+                "mod parts;\n\npub fn run() -> i32 {\n    parts::count()\n}\n",
+            ),
+            ("blog/parts.rs", "pub fn count() -> i32 {\n    3\n}\n"),
+        ],
+    );
+    let check = |target: &str, body: &str, version: &str, prepared: &str| {
+        let reply = live.get(target);
+        assert_eq!(
+            Live::state(&reply),
+            (200, body, version, prepared),
+            "{target}: {}",
             reply.body
         );
-    }
-    live.write("mod inner {\n    pub fn twice(x: i32) -> i32 {\n        x * 2\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    inner::twice(x)\n}\n");
-    let reply = live.run(7);
-    assert_eq!(reply.status, 501, "{}", reply.body);
-    assert!(
-        reply.body.contains("line 1, column 1: a module"),
+    };
+    check("/", "141", "1", "fresh");
+    check("/", "141", "1", "reused");
+    check("/blog/", "3", "1", "fresh");
+    fs::write(
+        live.site("outer/inner.rs"),
+        "pub fn value() -> i32 {\n    50\n}\n",
+    )
+    .expect("edit");
+    check("/", "151", "2", "fresh");
+    check("/blog/", "3", "1", "reused");
+    fs::write(
+        live.site("tree/leaf.rs"),
+        "pub fn value() -> i32 {\n    200\n}\n",
+    )
+    .expect("edit");
+    check("/", "251", "3", "fresh");
+    check("/", "251", "3", "reused");
+    fs::write(
+        live.site("blog/parts.rs"),
+        "pub fn count() -> i32 {\n    4\n}\n",
+    )
+    .expect("edit");
+    check("/blog/", "4", "2", "fresh");
+    check("/", "251", "3", "reused");
+}
+
+#[test]
+fn records_page_is_filtered_edited_broken_and_repaired() {
+    let live = Live::folder(
+        "records",
+        &[
+            ("vorgaenge.rs", Live::RECORDS_PAGE),
+            ("records.rs", Live::RECORDS),
+        ],
+    );
+    let open = live.get("/vorgaenge?status=offen");
+    assert_eq!(
+        (open.status, open.header("content-type")),
+        (200, Live::HTML),
         "{}",
-        reply.body
+        open.body
+    );
+    assert_eq!(open.body, vorgaenge::run("offen"));
+    let listed = |body: &str| -> Vec<bool> {
+        ["A-101", "A-102", "A-103"]
+            .iter()
+            .map(|id| body.contains(id))
+            .collect()
+    };
+    assert_eq!(listed(&open.body), [true, false, true]);
+    assert_eq!(open.header("x-rusterpret-version"), "1");
+    let done = live.get("/vorgaenge?status=erledigt");
+    assert_eq!(done.body, vorgaenge::run("erledigt"));
+    assert_eq!(listed(&done.body), [false, true, false]);
+    let unknown = live.get("/vorgaenge?status=%3Cb%3E%C3%A4");
+    assert_eq!(unknown.body, vorgaenge::run("<b>ä"));
+    assert!(unknown.body.contains("&lt;b&gt;ä"), "{}", unknown.body);
+    let missing = live.get("/vorgaenge");
+    assert_eq!(missing.status, 400);
+    assert_eq!(
+        missing.body,
+        "Parameter status is missing: `run` takes `status: &str`. Example: /vorgaenge?status=text"
+    );
+
+    let third = "            id: \"A-103\",\n            title: \"Termin bestätigen\",\n            status: Status::Open,";
+    assert_eq!(Live::RECORDS.matches(third).count(), 1);
+    let edited = Live::RECORDS.replace(third, &third.replace("Status::Open", "Status::Done"));
+    fs::write(live.site("records.rs"), &edited).expect("edit");
+    let after = live.get("/vorgaenge?status=offen");
+    assert_eq!(after.status, 200, "{}", after.body);
+    assert_eq!(listed(&after.body), [true, false, false]);
+    assert_eq!(
+        (
+            after.header("x-rusterpret-version"),
+            after.header("x-rusterpret-prepared")
+        ),
+        ("2", "fresh")
+    );
+    assert_eq!(
+        listed(&live.get("/vorgaenge?status=erledigt").body),
+        [false, true, true]
+    );
+
+    let broken = edited.replace(
+        "status: Status::Done,\n        },\n    ]",
+        "status: 7,\n        },\n    ]",
+    );
+    assert_ne!(broken, edited);
+    fs::write(live.site("records.rs"), &broken).expect("break");
+    let error = live.get("/vorgaenge?status=offen");
+    assert_eq!(
+        (error.status, error.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        error.body
+    );
+    assert!(
+        error.body.contains("error[E0308]: mismatched types"),
+        "{}",
+        error.body
+    );
+    assert!(error.body.contains("records.rs:"), "{}", error.body);
+    fs::write(live.site("records.rs"), &edited).expect("repair");
+    let repaired = live.get("/vorgaenge?status=offen");
+    assert_eq!(repaired.status, 200, "{}", repaired.body);
+    assert_eq!(repaired.body, after.body);
+    assert_eq!(repaired.header("x-rusterpret-version"), "4");
+}
+
+#[test]
+fn ordinary_rust_answers_like_native_rust() {
+    let live = Live::start("ordinary", Live::NUMBERS);
+    live.agrees_on_text_samples(numbers::run);
+    live.write(Live::SHAPES);
+    live.agrees_on_text_samples(shapes::run);
+    live.write(Live::COLLECTIONS);
+    live.agrees_on_text_samples(collections::run);
+    live.write(Live::ABSTRACTIONS);
+    live.agrees_on_text_samples(abstractions::run);
+    live.write(Live::SYSTEM);
+    live.agrees_on_text_samples(system::run);
+    live.write(Live::WAITING);
+    live.agrees_on_text_samples(waiting::run);
+}
+
+#[test]
+fn details_of_the_language_answer_like_native_rust() {
+    let live = Live::start("details", Live::DETAILS);
+    live.agrees_on_text_samples(details::run);
+}
+
+#[test]
+fn integer_operations_answer_like_native_rust() {
+    let live = Live::start("integers", Live::INTEGERS);
+    live.agrees_on_text_samples(integers::run);
+}
+
+#[test]
+fn mathematical_functions_answer_like_native_rust() {
+    let live = Live::start("math", Live::MATH);
+    live.agrees_on_text_samples(math::run);
+}
+
+#[test]
+fn clock_of_a_page_is_the_clock_of_the_machine() {
+    let live = Live::start("clock", Live::CLOCK);
+    live.agrees_on_text_samples(clock::run);
+    live.write(
+        "use std::time::{SystemTime, UNIX_EPOCH};\n\npub fn run() -> u64 {\n    SystemTime::now()\n        .duration_since(UNIX_EPOCH)\n        .map_or(0, |since| since.as_secs())\n}\n",
+    );
+    let now = || {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock")
+            .as_secs()
+    };
+    let before = now();
+    let reply = live.get("/");
+    let after = now();
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let seen: u64 = reply.body.parse().expect("seconds");
+    assert!(
+        (before..=after).contains(&seen),
+        "{before} <= {seen} <= {after}"
+    );
+    live.write(
+        "use std::time::Instant;\n\npub fn run(x: u64) -> u64 {\n    let started = Instant::now();\n    let mut sum = 0u64;\n    for n in 0..x {\n        sum = sum.wrapping_add(n * n);\n    }\n    let taken = started.elapsed().as_nanos() as u64;\n    taken.max(sum % 2)\n}\n",
+    );
+    let started = Instant::now();
+    let reply = live.get("/?x=200000");
+    let longest = started.elapsed().as_nanos() as u64;
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let taken: u64 = reply.body.parse().expect("nanoseconds");
+    assert!(
+        (1_000..=longest).contains(&taken),
+        "the loop took {taken} ns inside a request of {longest} ns"
+    );
+}
+
+#[test]
+fn parameters_are_taken_from_the_address_by_name() {
+    let live = Live::start(
+        "parameters",
+        "pub fn run(name: &str, count: u8, loud: bool, shift: i64) -> String {\n    let text = name.repeat(usize::from(count));\n    let text = if loud { text.to_uppercase() } else { text };\n    println!(\"printed {name} {shift}\");\n    format!(\"{text} {}\", shift - 1)\n}\n",
+    );
+    let good = live.get("/?shift=-9000000000&loud=true&count=2&name=gr%C3%BC%C3%9F+dich%26");
+    assert_eq!(
+        (good.status, good.body.as_str()),
+        (200, "GRÜSS DICH&GRÜSS DICH& -9000000001")
+    );
+    live.logged("printed grüß dich& -9000000000");
+    for (target, expected) in [
+        (
+            "/?name=a&count=2&loud=true",
+            "Parameter shift is missing: `run` takes `shift: i64`. Example: /?shift=7",
+        ),
+        (
+            "/?name=a&count=256&loud=true&shift=1",
+            "Parameter count must be an integer in the u8 range (0 to 255).",
+        ),
+        (
+            "/?name=a&count=-1&loud=true&shift=1",
+            "Parameter count must be an integer in the u8 range (0 to 255).",
+        ),
+        (
+            "/?name=a&count=1&loud=yes&shift=1",
+            "Parameter loud must be `true` or `false`.",
+        ),
+        (
+            "/?name=a&name=b&count=1&loud=true&shift=1",
+            "Parameter name was given more than once.",
+        ),
+        (
+            "/?name=%FF&count=1&loud=true&shift=1",
+            "Parameter name is not valid percent-encoded UTF-8.",
+        ),
+        (
+            "/?count=1&loud=true&shift=1",
+            "Parameter name is missing: `run` takes `name: &str`. Example: /?name=text",
+        ),
+    ] {
+        let reply = live.get(target);
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (400, expected),
+            "{target}"
+        );
+    }
+    let empty = live.get("/?name=&count=0&loud=false&shift=9223372036854775807");
+    assert_eq!(
+        (empty.status, empty.body.as_str()),
+        (200, " 9223372036854775806")
+    );
+    let overflow = live.get("/?name=&count=0&loud=false&shift=-9223372036854775808");
+    assert_eq!(overflow.status, 500, "{}", overflow.body);
+    assert!(
+        overflow.body.ends_with("attempt to subtract with overflow"),
+        "{}",
+        overflow.body
     );
 }
 
@@ -936,11 +1321,11 @@ fn limits_stop_runaway_programs() {
         ),
         (
             "fn slow(n: i32) -> i32 {\n    if n < 2 { n } else { slow(n - 1) + slow(n - 2) }\n}\n\npub fn run(x: i32) -> i32 {\n    slow(x + 33)\n}\n",
-            "runtime error in `slow`: step limit of 10000000 exceeded",
+            "runtime error in `slow`: step limit of 100000000 exceeded",
         ),
         (
             "pub fn run(x: i32) -> i32 {\n    loop {\n        if x == 1 { return 1; }\n    }\n}\n",
-            "runtime error in `run`: step limit of 10000000 exceeded",
+            "runtime error in `run`: step limit of 100000000 exceeded",
         ),
     ];
     for (source, expected) in cases {
@@ -959,21 +1344,28 @@ fn limits_stop_runaway_programs() {
 #[test]
 fn overflow_is_a_runtime_error() {
     let live = Live::start("overflow", Live::DOUBLED);
+    let file = live.file.display().to_string();
     let reply = live.run(2_000_000_000);
     assert_eq!(reply.status, 500);
     assert_eq!(reply.header("x-rusterpret-error"), "runtime");
     assert_eq!(
         reply.body,
-        "rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit in i32"
+        format!(
+            "rusterpret: runtime error in `double`: panicked at {file}:2:5:\nattempt to multiply with overflow"
+        )
     );
     live.write("pub fn run(x: i32) -> i32 {\n    let low = x - 1;\n    low + 2147483647\n}\n");
     assert_eq!(
         live.run(i32::MIN).body,
-        "rusterpret: runtime error in `run`: i32 overflow: -2147483648 - 1 does not fit in i32"
+        format!(
+            "rusterpret: runtime error in `run`: panicked at {file}:2:15:\nattempt to subtract with overflow"
+        )
     );
     assert_eq!(
         live.run(2).body,
-        "rusterpret: runtime error in `run`: i32 overflow: 1 + 2147483647 does not fit in i32"
+        format!(
+            "rusterpret: runtime error in `run`: panicked at {file}:3:5:\nattempt to add with overflow"
+        )
     );
     assert_eq!(live.run(1).body, "2147483647");
 }
@@ -1704,6 +2096,119 @@ impl Benchmark {
             .expect("resident set size")
     }
 
+    const INPUT: i32 = 39;
+    const WARMING: Duration = Duration::from_millis(300);
+
+    fn warmed(count: usize, mut action: impl FnMut()) -> Samples {
+        let started = Instant::now();
+        while started.elapsed() < Self::WARMING {
+            action();
+        }
+        Samples::measure(count, |_| action())
+    }
+
+    fn workload(
+        name: &str,
+        lines: usize,
+        request: impl Fn() -> Reply,
+        native: impl Fn() -> String,
+    ) {
+        let first = request();
+        assert_eq!(
+            (first.status, first.body.as_str()),
+            (200, native().as_str()),
+            "{name}"
+        );
+        let steps = first.header("x-rusterpret-steps").to_owned();
+        let interpreted = Self::warmed(2_000, || assert_eq!(request().status, 200));
+        let compiled = Self::warmed(2_000, || {
+            black_box(native());
+        });
+        println!(
+            "| {name} | {lines} | {steps} | {:.3} | {:.3} | {:.2} | {:.2} |",
+            interpreted.milliseconds(0.5),
+            interpreted.milliseconds(0.95),
+            compiled.milliseconds(0.5) * 1_000.0,
+            compiled.milliseconds(0.95) * 1_000.0
+        );
+    }
+
+    fn page(live: &Live, name: &str, source: &str, native: fn(i32) -> String) {
+        live.write(source);
+        Self::workload(
+            name,
+            source.lines().count(),
+            || live.run(Self::INPUT),
+            || native(black_box(Self::INPUT)),
+        );
+    }
+
+    fn workloads() {
+        println!();
+        println!(
+            "| program | lines | steps per request | request median ms | request p95 ms | native median us | native p95 us |"
+        );
+        println!("| --- | ---: | ---: | ---: | ---: | ---: | ---: |");
+        let live = Live::start("bench-programs", Live::DOUBLED);
+        let x = Self::INPUT;
+        Self::workload(
+            "doubled.rs",
+            Live::DOUBLED.lines().count(),
+            || live.run(x),
+            || doubled::run(black_box(x)).to_string(),
+        );
+        Self::page(&live, "numbers.rs", Live::NUMBERS, numbers::run);
+        Self::page(&live, "shapes.rs", Live::SHAPES, shapes::run);
+        Self::page(&live, "collections.rs", Live::COLLECTIONS, collections::run);
+        Self::page(
+            &live,
+            "abstractions.rs",
+            Live::ABSTRACTIONS,
+            abstractions::run,
+        );
+        Self::page(&live, "system.rs", Live::SYSTEM, system::run);
+        Self::page(&live, "waiting.rs", Live::WAITING, waiting::run);
+        Self::page(&live, "details.rs", Live::DETAILS, details::run);
+        Self::page(&live, "math.rs", Live::MATH, math::run);
+        Self::page(&live, "integers.rs", Live::INTEGERS, integers::run);
+        let records = Self::records("bench-records");
+        Self::workload(
+            "vorgaenge.rs with records.rs",
+            Live::RECORDS_PAGE.lines().count() + Live::RECORDS.lines().count(),
+            || records.get("/vorgaenge?status=offen"),
+            || vorgaenge::run(black_box("offen")),
+        );
+    }
+
+    fn records(name: &str) -> Live {
+        Live::folder(
+            name,
+            &[
+                ("vorgaenge.rs", Live::RECORDS_PAGE),
+                ("records.rs", Live::RECORDS),
+            ],
+        )
+    }
+
+    fn module() -> Samples {
+        let live = Self::records("bench-module");
+        let variant = format!("{}\n", Live::RECORDS);
+        assert_eq!(live.get("/vorgaenge?status=offen").status, 200);
+        Samples::measure(300, |round| {
+            let content = if round % 2 == 0 {
+                variant.as_str()
+            } else {
+                Live::RECORDS
+            };
+            fs::write(live.site("records.rs"), content).expect("module file");
+            let reply = live.get("/vorgaenge?status=offen");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-prepared")),
+                (200, "fresh")
+            );
+        })
+    }
+
     fn preparation(live: &Live, source: &str, status: u16, rounds: usize) -> Samples {
         let variant = format!("{source}\n");
         live.write(&variant);
@@ -1756,14 +2261,18 @@ impl Benchmark {
             .expect("step count");
         let interpreted = Samples::measure(30, |_| assert_eq!(live.run(27).status, 200));
         interpreted.print("request fib(27) interpreted");
-        let native = Samples::measure(30, |_| {
+        let native = Self::warmed(300, || {
             black_box(fib::run(black_box(27)));
         });
-        native.print("fib(27) native Rust, same file, in process");
+        native.print("fib(27) native Rust, same file, in process, after 300 ms of warming");
 
         live.write(Self::RUNAWAY);
         let runaway = Samples::measure(10, |_| assert_eq!(live.run(7).status, 500));
-        runaway.print("request stopped by the step limit (10,000,000 steps)");
+        runaway.print("request stopped by the step limit (100,000,000 steps)");
+
+        Self::preparation(&live, Live::ABSTRACTIONS, 200, 300)
+            .print("request after an edit, 196-line program");
+        Self::module().print("request after an edit of a module, page and module of 101 lines");
 
         live.write(Live::DOUBLED);
         assert_eq!(live.run(7).body, "14");
@@ -1799,6 +2308,8 @@ impl Benchmark {
             "memory growth per preparation: {:.2} KiB",
             (after as f64 - before as f64) / rounds as f64
         );
+        drop(live);
+        Self::workloads();
     }
 }
 

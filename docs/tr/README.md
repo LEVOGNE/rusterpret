@@ -27,10 +27,13 @@ Hepsi bu. Betik, Rusterpret'ın ihtiyaç duyduğu her şeyi kurar:
 
 - Rust henüz kurulu değilse önce [rustup.rs](https://rustup.rs) adresindeki resmî kurulum aracıyla
   kurar. Bu kurulum aracı `~/.cargo/bin` dizinini yeni terminallerin PATH'ine ekler.
-- Tam olarak Rusterpret'ın üzerine kurulduğu Rust toolchain'ini indirir (diskte 1.0 ila 1.4 GB, bir
+- Tam olarak Rusterpret'ın üzerine kurulduğu Rust toolchain'ini indirir (diskte 1.0 ila 1.5 GB, bir
   kereliğine). Zaten kurulu olan Rust olduğu gibi kalır. Rust olmayan bir makinede bu toolchain ayrıca
   varsayılan olur, `rustup default stable` bunu istediğin zaman değiştirir.
 - `rusterpret` komutunu derler. Bu birkaç saniye sürer.
+
+`rusterpret` ilk kez başlatıldığında standart kütüphaneyi yorumlama için hazırlar. Bu yaklaşık
+15 saniye sürer, bir kereliğine yapılır ve ağ bağlantısı gerektirmez.
 
 Mac'te betik önce, her Rust programının bağlama (linking) için ihtiyaç duyduğu Xcode Command Line
 Tools'un kurulu olup olmadığını denetler. Eksikse hiçbir şey indirmeden durur ve onları kuran komutu
@@ -41,12 +44,12 @@ ardından yeni bir terminal aç.
 Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdığı iki komut şunlar:
 
 ```console
-$ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
+$ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.3
 ```
 
-Rusterpret 0.0.2, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te test
-edilmişti ve 0.0.2 henüz bir Mac'te çalıştırılmadı. Windows henüz desteklenmiyor.
+Rusterpret 0.0.3, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te test
+edilmişti; ne 0.0.2 ne de 0.0.3 bir Mac'te çalıştırıldı. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -62,7 +65,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.2 serving hello.rs
+rusterpret 0.0.3 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -115,6 +118,21 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run`, `/` için ikinci bir addır. Bu yüzden `/run?x=7` de çalışır.
 
+Parametreler adlarıyla bulunur. `run`, 64 bite kadar herhangi bir tamsayı tipinde, `bool` tipinde ve
+`&str` tipinde birden çok parametre alabilir:
+
+```rust
+pub fn run(name: &str, times: u8, loud: bool) -> String {
+    let text = name.repeat(usize::from(times));
+    if loud { text.to_uppercase() } else { text }
+}
+```
+
+```console
+$ curl 'http://127.0.0.1:8787/?name=ho&times=3&loud=true'
+HOHOHO
+```
+
 ## Bir klasörden bir web sitesi
 
 Rusterpret'a bir dosya yerine bir klasör ver; içindeki her `.rs` dosyası bir sayfa olur. `run`
@@ -128,6 +146,23 @@ Depoda `examples/site/` klasörü bulunur:
 | `double.rs` | `/double?x=21` | bir sayı döndüren sayfa |
 | `about.html` | `/about` | statik bir HTML sayfası |
 | `favicon.svg`, `manifest.webmanifest` | `/favicon.svg`, `/manifest.webmanifest` | olduğu gibi teslim edilir |
+
+Bir sayfa birkaç dosyaya bölünebilir. `examples/vorgaenge/` klasöründe `mod records;` bildiren bir
+`vorgaenge.rs` sayfası ve üç kayıt ile bunları süzen bir fonksiyon içeren bir `records.rs` modülü
+bulunur:
+
+```console
+$ rusterpret serve ./examples/vorgaenge
+$ curl 'http://127.0.0.1:8787/vorgaenge?status=offen'
+<h1>Vorgänge: offen</h1>
+<ul>
+  <li><strong>A-101</strong> Angebot prüfen (offen)</li>
+  <li><strong>A-103</strong> Termin bestätigen (offen)</li>
+</ul>
+<p>2 of 3</p>
+```
+
+`records.rs` içinde A-103'ün durumunu değiştir ve kaydet. Sonraki istek yalnızca A-101'i listeler.
 
 Başlangıç sayfası HTML'ini `format!` ile oluşturur. `page`, aynı dosyadaki bir fonksiyondur ve gövdeyi
 eksiksiz bir HTML belgesine sarar:
@@ -194,49 +229,42 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.0.2 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
-dosyasından tarayıcıdaki yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir kılar, dile
-ise hiçbir şey eklemez. Herkese açık biçimde üzerine inşa edilecek bir temeldir, henüz üzerine bir
-şeyler kurabileceğin bir araç değildir.
+Bu, 0.0.3 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+dosyasından tarayıcıdaki yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir kıldı.
+0.0.3 sıradan Rust'ı çalıştırır: kendi veri tiplerini, modülleri ve standart kütüphaneyi. Hâlâ tek bir
+makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.0.2 neleri çalıştırabilir
+## 0.0.3 neleri çalıştırabilir
 
-Rusterpret 0.0.2 **sayfa başına tek bir kaynak dosyayı** yorumlar.
+Rusterpret 0.0.3 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+dosyasıdır.
 
-| Alan | 0.0.2'de desteklenenler |
+| Alan | 0.0.3'te desteklenenler |
 | --- | --- |
-| Tipler | `i32`, `bool`, metin (`&str`, `String`), bunlardan oluşan tuple'lar, yerel değişkenlere referanslar |
-| Öğeler | fonksiyonlar (iç içe olanlar da), `const` öğeleri |
-| İfadeler | literaller, sabitler, yerel değişkenler (`mut` ve gölgeleme de), `+`, `-`, `*`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|` |
-| Metin | `String::new`, `String::from`, `push_str`, `as_str`, `clone`, `to_owned`, `i32`, `bool` ve metin üzerinde `to_string`, `+ &str`, metin üzerinde `==` ve `!=`, `{}`, `{x}`, `{0}` ve `{{ }}` ile `format!` |
-| Kontrol akışı | `if` / `else`, erken `return` |
-| Çağrılar | aynı dosyadaki generic olmayan fonksiyonlara doğrudan çağrılar, özyineleme dâhil |
-| Giriş noktası | `i32`, `String` veya `&'static str` döndüren `pub fn run()` veya `pub fn run(x: i32)` |
-| Sonuçlar | bir `i32` düz metin olarak, metin HTML olarak |
+| Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyon işaretçileri |
+| Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
+| İfadeler | her operatör, `as` dönüşümleri, aralıklar, guard'lar ve bağlamalar içeren `match`, `if let`, `let else`, üç türün her birinden closure'lar, `?` |
+| Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
+| Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, sıralama, arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `println!` (sunucunun log'una), `Instant` ve `SystemTime`, static'ler, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock` |
+| Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`. Tanımsız davranış algılanmaz |
+| Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
+| Giriş noktası | tamsayı tiplerinde, `bool` veya `&str` tipinde parametreler alan ve bir tamsayı, `String` veya `&'static str` döndüren `pub fn run` |
+| Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak |
 
-Aynı işlemlere derlendikleri için şunlar da çalışır ve testlerle kapsanmıştır: `while`, `break` içeren
-`loop`, `i32` ve `bool` üzerinde `match` (literaller, aralıklar, `_`), dönüş değeri olmayan
-fonksiyonlar.
+Sonuçlar, metin ve panic mesajları, testlerde native olarak derlenmiş aynı dosyalarla karşılaştırılır.
+Bu tablonun her satırı böyle bir testle kapsanır.
 
-Bunların dışındaki her şey yanlış çalıştırılmak yerine **açıkça bildirilir**. Yanıt, konumu ve yapıyı
-belirten bir HTTP 501 olur. Örneğin:
+Bir programın ulaştığı ve Rusterpret'ın çalıştıramadığı şey, yanlış çalıştırılmak yerine **açıkça
+bildirilir**. Yanıt HTTP 501 olur ve o şeyi adıyla belirtir:
 
 ```console
 $ curl http://127.0.0.1:8787/
-rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run.
-
-Not supported yet:
-  line 3, column 5: division (`/`)
-
-Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-Henüz desteklenmeyenlerden bazıları: `/`, `%`, tekli `-` ve `!`, bit ve kaydırma operatörleri, `as`,
-diğer tüm tipler (diğer tamsayılar, kayan noktalı sayılar, `char`, diziler, slice'lar), struct'lar,
-enum'lar, trait'ler, impl'ler, modüller, static'ler, generic'ler, closure'lar, `for` döngüleri,
-`println!` ve `assert!` gibi makrolar, `{}` dışındaki biçimlendirmeler (örneğin `{:?}` veya `{:x}`) ve
-yukarıdaki metin fonksiyonları dışında standart kütüphaneye yapılan çağrılar. Sayfa başına ikinci bir
-kaynak dosya (`mod other;`, `include!`) reddedilir.
+Henüz desteklenmeyenler: bir panic'i yakalamak (`catch_unwind` ve panic'ten sonraki yıkıcılar),
+dosyalar, dizinler, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, standart kütüphane
+dışındaki crate'ler, yabancı fonksiyonlar, satır içi assembly, SIMD, `f16` ve `f128`.
 
 ## Nasıl çalışır
 
@@ -244,16 +272,20 @@ kaynak dosya (`mod other;`, `include!`) reddedilir.
 2. Rust derleyicisinin ön ucu, Rusterpret'ın başlatıp açık tuttuğu ayrı bir analiz sürecinde çalışır:
    ayrıştırma, tip denetimi, borrow denetimi. Rusterpret derleyiciyi bir kütüphane olarak bağlar
    (`rustc_driver`). Nesne kodu üretilmez.
-3. Analiz süreci derleyiciden her fonksiyonun tipli MIR'ini ister.
-4. MIR, Rusterpret'a ait küçük bir gösterime çevrilir: atamalar, denetimli aritmetik,
-   karşılaştırmalar, tuple'lar, referanslar, atlamalar, dallanmalar, çağrılar, metin işlemleri ve
-   dönüşler. Analiz süreci bu gösterimi sunucuya geri gönderir.
-5. Rusterpret'ın kendi yorumlayıcısı bu gösterimi sunucunun içinde yürütür: çağrı başına bir çağrı
-   çerçevesi, temel bloklar, yerel değişkenler.
-6. Sonuç HTTP yanıtı olarak gönderilir: bir sayı düz metin olarak, metin HTML olarak.
+3. Analiz süreci, `run` fonksiyonundan başlayarak sayfanın ulaşabildiği her fonksiyonun MIR'ini,
+   generic argümanları yerine konmuş hâliyle derleyiciden ister. Buna, Rusterpret'ın ilk
+   başlatılışında MIR'leriyle birlikte hazırladığı standart kütüphanenin fonksiyonları da dâhildir.
+4. MIR, Rusterpret'a ait talimatlara çevrilir. Bunlar baytlar üzerinde çalışır: boyutlar, alan
+   ofsetleri ve enum'ların yerleşimi derleyicinin kendisinden gelir. Analiz süreci talimatları ve
+   sabitleri sunucuya geri gönderir.
+5. Rusterpret'ın kendi yorumlayıcısı bunları sunucunun içinde, istek başına sabitler, bir yığın ve bir
+   heap içeren tek bir bellek bloğunda yürütür.
+6. Sonuç HTTP yanıtı olarak gönderilir: bir tamsayı düz metin olarak, metin HTML olarak.
 
 Sunucu, kullanıcı kodu için asla `cargo run` çalıştırmaz, asla üretilmiş bir native program başlatmaz
-ve asla Miri kullanmaz. İsimli sabitleri, dosya hazırlanırken derleyici ön ucu hesaplar.
+ve asla Miri kullanmaz. Standart kütüphane de kullanıcı kodu gibi yorumlanır. Yorumlayıcının kendisinin
+sağladıkları (bellek ayırma, bir panic'in sonu, intrinsic'ler, matematik fonksiyonları, rastgele
+baytlar, standart çıktı, saat) değişiklik günlüğünde listelenmiştir.
 
 ### Canlı yenileme
 
@@ -264,6 +296,10 @@ istekte yeniden analiz edilmez.
 
 Her sayfa kendi başına hazırlanır. Bir sayfa analiz edilirken hazırlanmış sayfalar yanıt vermeye devam
 eder, aynı yeni içerik için gelen istekler de tek bir ortak hazırlamayı bekler.
+
+Bir sayfa, hangi dosyalardan oluşturulduğunu bilir: modülleri, dâhil ettiği dosyalar ve derleyicinin
+arayıp bulamadığı modül dosyaları. Bunlardan biri değiştiğinde ya da ortaya çıktığında sayfa yeniden
+hazırlanır, onu kullanan diğer her sayfa da öyle.
 
 Beş yanıt başlığı bunu görünür kılar:
 
@@ -289,7 +325,8 @@ Beş yanıt başlığı bunu görünür kılar:
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
 | Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, değiştirilmeden |
-| Çalışma zamanı hatası (`i32` taşması, sınıra ulaşıldı) | 500 | fonksiyon ve neden |
+| Panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
+| Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
@@ -303,18 +340,18 @@ başarısız olan içerik sonraki istekle yeniden analiz edilir.
 
 ### Çalışma zamanı hataları ve sınırlar
 
-Aritmetik, Rust'ın debug derlemesindekiyle birebir aynı şekilde denetlenir. Taşma sunucuyu değil,
-isteği sonlandırır:
+Aritmetik, Rust'ın debug derlemesindekiyle birebir aynı şekilde denetlenir, çünkü denetimler aynı
+koddur. Bir panic sunucuyu değil, isteği sonlandırır:
 
 ```console
 $ curl 'http://127.0.0.1:8787/?x=2000000000'
-rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit in i32
+rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
+attempt to multiply with overflow
 ```
 
-Her istek en fazla 10,000,000 adım yürütebilir, en fazla 1,000 çağrıyı iç içe yapabilir ve en fazla
-64 MiB metin ve tuple tutabilir. Kontrolden çıkan bir program açık bir mesajla durdurulur ve sunucu
-erişilebilir kalır. Adım sınırına 0.0.2'nin Linux test makinesinde 100 ila 110 ms sonra, 0.0.1'in
-Mac'inde ise yaklaşık 28 ms sonra ulaşılır.
+Her istek en fazla 100,000,000 adım yürütebilir, en fazla 1,000 çağrıyı iç içe yapabilir, 4 MiB'lık
+bir yığın ve 64 MiB'lık bir heap kullanabilir. Kontrolden çıkan bir program açık bir mesajla durdurulur
+ve sunucu erişilebilir kalır. Linux test makinesinde adım sınırına yaklaşık 0.5 saniye sonra ulaşılır.
 
 ## Komut satırı
 
@@ -329,16 +366,17 @@ port seçer ve Rusterpret bunu yazdırır.
 
 ## Ayrıntılı gereksinimler
 
-Rusterpret derleyicinin iç yapısını kullanır, bu yüzden iki ek bileşen içeren, tam olarak belirli tek
+Rusterpret derleyicinin iç yapısını kullanır, bu yüzden üç ek bileşen içeren, tam olarak belirli tek
 bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntılar:
 
 | Gereksinim | Değer |
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
-| Bileşenler | `rustc-dev` (kütüphane olarak derleyici), `llvm-tools` (o olmadan bağlama `ld: library 'LLVM' not found` hatasıyla başarısız olur) |
-| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.4 GB |
+| Bileşenler | `rustc-dev` (kütüphane olarak derleyici), `llvm-tools` (o olmadan bağlama `ld: library 'LLVM' not found` hatasıyla başarısız olur), `rust-src` (standart kütüphanenin kaynakları, ilk başlatmada hazırlanır) |
+| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 98 MB |
+| Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
+| Test edilen platform | 0.0.2 ve 0.0.3: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -358,33 +396,37 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, 0.0.2 yayımlanmadan önce Linux test makinesinde çalıştırıldı. O makine 8787
-portunu başka işler için boş tutar, bu yüzden her `serve` orada `--port` ve başka bir portla çalıştı
-ve her `curl` o porta istek gönderdi:
+Bu tablodaki her komut, yayımlanmasından önce 0.0.3'ün son kodu üzerinde Linux test makinesinde
+çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` orada `--port` ve
+başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 1.9 s, yaklaşık 403 KB'lık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 3.4 s, 757,920 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 14.4 ila 14.6 s içinde, 98 MB yer tutacak şekilde hazırlar, sonra hizmet verir |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
-| `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'` ve `?x=-1` | `14` ve `0` |
-| `rusterpret serve ./examples/site`, ardından `/`, `/about` ve `/double?x=21` üzerinde `curl` | `21 doubled is 42.` içeren başlangıç sayfası, HTML olarak statik sayfa, `42` |
+| `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
+| üç parametre alan sayfayla `curl 'http://127.0.0.1:8787/?name=ho&times=3&loud=true'` | `HOHOHO` |
+| `rusterpret serve ./examples/site`, ardından `/`, `/about`, `/double?x=21` ve `/index.rs` üzerinde `curl` | `21 doubled is 42.` içeren başlangıç sayfası, HTML olarak statik sayfa, `42` ve kaynak için 404 durum kodu |
 | `index.rs` içinde `let x = 21;` satırı `let x = 50;` yapıldı | sonraki istekte `50 doubled is 100.` |
-| adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.2 için tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile Mac'te çalıştırıldı |
-| `cargo test` | 29 test geçti |
+| `rusterpret serve ./examples/vorgaenge`, ardından `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 ve A-103, `records.rs` içinde A-103'ün durumu değiştirildikten sonra yalnızca A-101 |
+| bir dosya okuyan bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu |
+| adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
+| `cargo test` | 38 test geçti |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `uv run --no-project testctl.py full` | biçimlendirme, lint, testler, derin rastgele çalıştırma ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
 çalıştırılabilir. Bu kontrol her sürüm yayınının son adımıdır ve sonucu değişiklik günlüğüne
 kaydedilir. Rust olmayan bir makine için olan yol, test makinesinde hiçbir şey değişmesin diye boş bir
-ev diziniyle çalıştırıldı. Onun sonucu da değişiklik günlüğündedir.
+ev diziniyle çalıştırılır.
 
 ## Testler ve katkıda bulunma
 
@@ -412,17 +454,32 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.0.2 sürümünün bilinen sınırları
+## 0.0.3 sürümünün bilinen sınırları
 
-- Sayfa başına, en fazla bir parametresi (`x: i32`) olan tek bir giriş noktası. Bir sayfa yalnızca
-  `run` fonksiyonunun döndürdüğü değerle yanıt verir: kendi durum kodları, başlıkları veya çerezleri
-  yok, form da yok, çünkü yalnızca `GET` kabul edilir.
+- Sayfa başına tek bir giriş noktası. Bir sayfa yalnızca `run` fonksiyonunun döndürdüğü değerle yanıt
+  verir: kendi durum kodları, başlıkları veya çerezleri yok, form da yok, çünkü yalnızca `GET` kabul
+  edilir.
+- Bir panic isteği sonlandırır ve yakalanamaz. Panic'ten sonra yıkıcılar çalışmaz.
+- Dosyalar, ortam, thread'ler, başka crate'ler ve yabancı fonksiyonlar henüz desteklenmiyor.
+- Bir `static`, her istekte başlangıç değeriyle başlar. Bir sayfanın sakladığı hiçbir şey isteğin
+  ötesinde yaşamaz.
+- `unsafe` koddaki tanımsız davranış algılanmaz.
+- Bir klasördeki her `.rs` dosyası bir sayfadır, modül dosyası da. Doğrudan istendiğinde bir modül,
+  giriş noktasının eksik olduğu yanıtını verir.
 - Bir dosya, bir istek geldiğinde kontrol edilir. Arka planda çalışan bir izleyici yok.
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
 - Hiç bitmeyen bir analiz durdurulmaz. Onu başlatan istek bekler, diğer sayfalar yanıt verir.
-- Kurulum için Rust'ın toolchain yöneticisi ve sabitlenmiş toolchain için 1.0 ila 1.4 GB gerekir.
+- `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
+- Bir klasör adresinin yönlendirmesindeki iki hata biliniyor ve bir sonraki sürümde düzeltiliyor:
+  böyle bir adresteki ham bir satır sonu karakteri `Location` başlığına kendi başına bir satır olarak
+  ulaşır ve `//blog`, `//blog/` adresine yönlendirilir; tarayıcı bunu bir host olarak okur. Ayrıntılar
+  değişiklik günlüğündedir.
+- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 18 ila 55 ms sürer. Sayılar
+  [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+- Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
+  başlatmada 15 saniye gerekir.
 
 ## Lisans
 

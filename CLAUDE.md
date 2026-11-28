@@ -17,6 +17,7 @@ The general laws apply. What is specific to this project:
   from memory.
 - `cargo package` and `cargo publish` only with `--target-dir target/verify`.
 - After a real browser session, read the server log. Browsers behave differently from `curl`.
-- Nothing is committed, pushed or published before the owner has approved the version.
+- Since 2026-11-28 the owner no longer approves each version. A version is committed, tagged, pushed
+  and published as soon as the release procedure in `CONTRIBUTING.md` is complete, and never before.
 - Do not leave files in the project folder that are not in the repository, apart from what
   `.gitignore` lists.

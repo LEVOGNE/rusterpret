@@ -1,5 +1,7 @@
 #![feature(rustc_private)]
 
+extern crate rustc_abi;
+extern crate rustc_attr_ir;
 extern crate rustc_driver;
 extern crate rustc_errors;
 extern crate rustc_hir;
@@ -7,9 +9,10 @@ extern crate rustc_interface;
 extern crate rustc_middle;
 extern crate rustc_span;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fmt::{self, Write as _};
 use std::fs;
+use std::hash::{BuildHasher, DefaultHasher, Hasher, RandomState};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
@@ -17,8 +20,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use rustc_abi::{ExternAbi, Primitive, TagEncoding, VariantIdx, Variants};
+use rustc_attr_ir::lang_items::LangItem;
 use rustc_driver::{Callbacks, Compilation};
 use rustc_errors::AutoStream;
 use rustc_errors::annotate_snippet_emitter_writer::AnnotateSnippetEmitter;
@@ -26,9 +31,11 @@ use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CRATE_DEF_ID, DefId, LocalDefId};
 use rustc_interface::interface::{Compiler, Config};
 use rustc_middle::mir;
-use rustc_middle::ty::{self, Ty, TyCtxt};
+use rustc_middle::mir::interpret::{AllocId, Allocation, GlobalAlloc, Scalar};
+use rustc_middle::ty::layout::{LayoutCx, TyAndLayout};
+use rustc_middle::ty::{self, Instance, Ty, TyCtxt};
 use rustc_span::source_map::FileLoader;
-use rustc_span::{ExpnKind, Span, Spanned};
+use rustc_span::{DUMMY_SP, Span, Spanned, Symbol};
 
 #[derive(Default)]
 struct Packet(Vec<u8>);
@@ -92,11 +99,25 @@ impl Wire for usize {
 
 impl Wire for u32 {
     fn put(&self, packet: &mut Packet) {
-        u64::from(*self).put(packet);
+        packet.0.extend_from_slice(&self.to_le_bytes());
     }
 
     fn take(reader: &mut Reader<'_>) -> Option<u32> {
-        u32::try_from(u64::take(reader)?).ok()
+        let (number, rest) = reader.0.split_first_chunk::<4>()?;
+        reader.0 = rest;
+        Some(u32::from_le_bytes(*number))
+    }
+}
+
+impl Wire for u128 {
+    fn put(&self, packet: &mut Packet) {
+        packet.0.extend_from_slice(&self.to_le_bytes());
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<u128> {
+        let (number, rest) = reader.0.split_first_chunk::<16>()?;
+        reader.0 = rest;
+        Some(u128::from_le_bytes(*number))
     }
 }
 
@@ -214,365 +235,558 @@ macro_rules! wire {
     };
 }
 
-enum Piece {
-    Text(String),
-    Next,
-    At(usize),
-}
-
-wire!(enum Piece { 0 => Text(text), 1 => Next, 2 => At(index) });
-
-impl Piece {
-    fn decode(bytes: &[u8]) -> Result<Vec<Piece>, &'static str> {
-        let mut pieces = Vec::new();
-        let mut rest = bytes;
-        loop {
-            let (&head, tail) = rest
-                .split_first()
-                .ok_or("an unterminated format template")?;
-            rest = tail;
-            let length = match head {
-                0 => return Ok(pieces),
-                1..0x80 => usize::from(head),
-                0x80 => {
-                    let (size, tail) = rest
-                        .split_first_chunk::<2>()
-                        .ok_or("a truncated format template")?;
-                    rest = tail;
-                    usize::from(u16::from_le_bytes(*size))
-                }
-                0xC0 => {
-                    pieces.push(Piece::Next);
-                    continue;
-                }
-                0xC8 => {
-                    let (index, tail) = rest
-                        .split_first_chunk::<2>()
-                        .ok_or("a truncated format template")?;
-                    rest = tail;
-                    pieces.push(Piece::At(usize::from(u16::from_le_bytes(*index))));
-                    continue;
-                }
-                _ => return Err("format options such as width, precision, alignment or `+`"),
-            };
-            if rest.len() < length {
-                return Err("a truncated format template");
-            }
-            let (text, tail) = rest.split_at(length);
-            rest = tail;
-            let text =
-                std::str::from_utf8(text).map_err(|_| "a format template that is not UTF-8")?;
-            pieces.push(Piece::Text(String::from(text)));
+macro_rules! real {
+    ($value:expr, $other:expr, $third:expr, $code:expr) => {
+        match $code {
+            0 => $value.sqrt(),
+            1 => $value.floor(),
+            2 => $value.ceil(),
+            3 => $value.trunc(),
+            4 => $value.round(),
+            5 => $value.abs(),
+            6 => $value.exp(),
+            7 => $value.exp2(),
+            8 => $value.ln(),
+            9 => $value.log10(),
+            10 => $value.log2(),
+            11 => $value.sin(),
+            12 => $value.cos(),
+            13 => $value.tan(),
+            14 => $value.asin(),
+            15 => $value.acos(),
+            16 => $value.atan(),
+            17 => $value.sinh(),
+            18 => $value.cosh(),
+            19 => $value.tanh(),
+            20 => $value.cbrt(),
+            21 => $value.round_ties_even(),
+            22 => $value.exp_m1(),
+            23 => $value.ln_1p(),
+            24 => $value.acosh(),
+            25 => $value.asinh(),
+            100 => $value.powf($other),
+            101 => $value.atan2($other),
+            102 => $value.hypot($other),
+            104 if $value <= $other => 0.0,
+            104 => $value - $other,
+            200 => $value.mul_add($other, $third),
+            _ => $value % $other,
         }
-    }
+    };
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Value {
-    Uninit,
-    Unit,
-    I32(i32),
-    Bool(bool),
-    Pair(i32, bool),
-    Literal(u32),
-    Text(u32),
-    Template(u32),
-    Group(u32),
-    Ref(u32),
-}
-
-wire!(enum Value {
-    0 => Uninit,
-    1 => Unit,
-    2 => I32(number),
-    3 => Bool(flag),
-    4 => Pair(number, flag),
-    5 => Literal(index),
-    6 => Text(index),
-    7 => Template(index),
-    8 => Group(index),
-    9 => Ref(slot),
-});
-
-#[derive(Clone, Copy, PartialEq)]
-enum Step {
-    Field(usize),
-    Deref,
-}
-
-wire!(enum Step { 0 => Field(field), 1 => Deref });
-
-#[derive(Clone, Copy)]
-enum Operand {
-    Local(usize),
-    Number(usize),
-    Flag(usize),
-    Place(u32, u32),
-    Const(Value),
-}
-
-wire!(enum Operand {
-    0 => Local(local),
-    1 => Number(local),
-    2 => Flag(local),
-    3 => Place(local, path),
-    4 => Const(value),
-});
-
-#[derive(Clone, Copy)]
-enum Arithmetic {
+enum Binary {
     Add,
     Sub,
     Mul,
-}
-
-wire!(enum Arithmetic { 0 => Add, 1 => Sub, 2 => Mul });
-
-impl Arithmetic {
-    fn apply(self, left: i32, right: i32) -> (i32, bool) {
-        match self {
-            Arithmetic::Add => left.overflowing_add(right),
-            Arithmetic::Sub => left.overflowing_sub(right),
-            Arithmetic::Mul => left.overflowing_mul(right),
-        }
-    }
-
-    fn symbol(self) -> &'static str {
-        match self {
-            Arithmetic::Add => "+",
-            Arithmetic::Sub => "-",
-            Arithmetic::Mul => "*",
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Comparison {
+    Div,
+    Rem,
+    And,
+    Or,
+    Xor,
+    Shl,
+    Shr,
     Eq,
     Ne,
     Lt,
     Le,
     Gt,
     Ge,
+    Cmp,
 }
 
-wire!(enum Comparison { 0 => Eq, 1 => Ne, 2 => Lt, 3 => Le, 4 => Gt, 5 => Ge });
+wire!(enum Binary {
+    0 => Add,
+    1 => Sub,
+    2 => Mul,
+    3 => Div,
+    4 => Rem,
+    5 => And,
+    6 => Or,
+    7 => Xor,
+    8 => Shl,
+    9 => Shr,
+    10 => Eq,
+    11 => Ne,
+    12 => Lt,
+    13 => Le,
+    14 => Gt,
+    15 => Ge,
+    16 => Cmp,
+});
 
-impl Comparison {
-    fn holds<T: PartialOrd>(self, left: T, right: T) -> bool {
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Unsigned,
+    Signed,
+    Float,
+}
+
+wire!(enum Kind { 0 => Unsigned, 1 => Signed, 2 => Float });
+
+#[derive(Clone, Copy, PartialEq)]
+enum Host {
+    Nothing,
+    Allocate,
+    AllocateZeroed,
+    Release,
+    Resize,
+    Panic,
+    Abort,
+    Fill,
+    Move,
+    Compare,
+    CountOnes,
+    LeadingZeros,
+    TrailingZeros,
+    SwapBytes,
+    ReverseBits,
+    RotateLeft,
+    RotateRight,
+    Math(u8),
+    Random,
+    Write,
+    Clock,
+}
+
+impl Host {
+    const UNARY: [&'static str; 26] = [
+        "sqrt",
+        "floor",
+        "ceil",
+        "trunc",
+        "round",
+        "fabs",
+        "exp",
+        "exp2",
+        "log",
+        "log10",
+        "log2",
+        "sin",
+        "cos",
+        "tan",
+        "asin",
+        "acos",
+        "atan",
+        "sinh",
+        "cosh",
+        "tanh",
+        "cbrt",
+        "roundeven",
+        "expm1",
+        "log1p",
+        "acosh",
+        "asinh",
+    ];
+    const BINARY: [&'static str; 5] = ["pow", "atan2", "hypot", "fmod", "fdim"];
+    const TERNARY: [&'static str; 1] = ["fma"];
+    const POWERS: [(&'static str, u32); 2] = [("__powidf2", 8), ("__powisf2", 4)];
+    const PAIRS: u8 = 100;
+    const TRIPLES: u8 = 200;
+    const POWER: u8 = 250;
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 9] = [
+        ("__rust_alloc", &[8, 8], 8, Host::Allocate),
+        ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
+        ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
+        ("__rust_realloc", &[8, 8, 8, 8], 8, Host::Resize),
+        ("getrandom", &[8, 8, 4], 8, Host::Random),
+        ("write", &[4, 8, 8], 8, Host::Write),
+        ("clock_gettime", &[4, 8], 4, Host::Clock),
+        ("abort", &[], 0, Host::Abort),
+        ("__cxa_thread_atexit_impl", &[8, 8, 8], 4, Host::Nothing),
+    ];
+
+    fn system(name: &str) -> Option<(&'static [u32], u32, Host)> {
+        Self::SYSTEM
+            .iter()
+            .find(|(known, ..)| *known == name)
+            .map(|(_, parameters, result, host)| (*parameters, *result, *host))
+    }
+
+    fn math(name: &str) -> Option<(Host, u32)> {
+        if let Some((_, size)) = Self::POWERS.iter().find(|(known, _)| *known == name) {
+            return Some((Host::Math(Self::POWER), *size));
+        }
+        let known = |stem: &str| {
+            let found = |names: &[&str], from: u8| {
+                let index = names.iter().position(|known| *known == stem)?;
+                Some(from + index as u8)
+            };
+            found(&Self::UNARY, 0)
+                .or_else(|| found(&Self::BINARY, Self::PAIRS))
+                .or_else(|| found(&Self::TERNARY, Self::TRIPLES))
+        };
+        let sized = [("f64", 8), ("f32", 4), ("f", 4), ("", 8)];
+        sized.iter().find_map(|(suffix, size)| {
+            let code = known(name.strip_suffix(suffix)?)?;
+            Some((Host::Math(code), *size))
+        })
+    }
+}
+
+wire!(enum Host {
+    0 => Nothing,
+    1 => Allocate,
+    2 => AllocateZeroed,
+    3 => Release,
+    4 => Resize,
+    5 => Panic,
+    6 => Abort,
+    7 => Fill,
+    8 => Move,
+    9 => Compare,
+    10 => CountOnes,
+    11 => LeadingZeros,
+    12 => TrailingZeros,
+    13 => SwapBytes,
+    14 => ReverseBits,
+    15 => RotateLeft,
+    16 => RotateRight,
+    17 => Math(code),
+    18 => Random,
+    19 => Write,
+    20 => Clock,
+});
+
+#[derive(Clone, Copy)]
+enum Op {
+    Copy {
+        dst: u32,
+        src: u32,
+        size: u32,
+    },
+    Copy4 {
+        dst: u32,
+        src: u32,
+    },
+    Copy8 {
+        dst: u32,
+        src: u32,
+    },
+    Load {
+        dst: u32,
+        pointer: u32,
+        offset: i32,
+        size: u32,
+    },
+    Store {
+        pointer: u32,
+        offset: i32,
+        src: u32,
+        size: u32,
+    },
+    Address {
+        dst: u32,
+        of: u32,
+    },
+    Offset {
+        dst: u32,
+        pointer: u32,
+        index: u32,
+        stride: u32,
+    },
+    Fill {
+        dst: u32,
+        src: u32,
+        size: u32,
+        count: u32,
+    },
+    Int {
+        op: Binary,
+        size: u8,
+        signed: bool,
+        dst: u32,
+        left: u32,
+        right: u32,
+    },
+    Wide {
+        op: Binary,
+        signed: bool,
+        dst: u32,
+        left: u32,
+        right: u32,
+    },
+    Float {
+        op: Binary,
+        size: u8,
+        dst: u32,
+        left: u32,
+        right: u32,
+    },
+    Checked {
+        op: Binary,
+        size: u8,
+        signed: bool,
+        dst: u32,
+        flag: u32,
+        left: u32,
+        right: u32,
+    },
+    Saturate {
+        op: Binary,
+        size: u8,
+        signed: bool,
+        dst: u32,
+        left: u32,
+        right: u32,
+    },
+    Not {
+        size: u8,
+        dst: u32,
+        src: u32,
+    },
+    Neg {
+        size: u8,
+        float: bool,
+        dst: u32,
+        src: u32,
+    },
+    Cast {
+        dst: u32,
+        src: u32,
+        from: u8,
+        source: Kind,
+        to: u8,
+        target: Kind,
+    },
+    Niche {
+        dst: u32,
+        size: u8,
+        tag: u32,
+        width: u8,
+        start: u64,
+        last: u32,
+        first: u32,
+        untagged: u32,
+    },
+    Jump {
+        target: u32,
+    },
+    Branch {
+        src: u32,
+        size: u8,
+        value: u64,
+        then: u32,
+        otherwise: u32,
+    },
+    Switch {
+        src: u32,
+        size: u8,
+        table: u32,
+    },
+    Call {
+        function: u32,
+        arguments: u32,
+        dst: u32,
+        next: u32,
+    },
+    CallPointer {
+        pointer: u32,
+        arguments: u32,
+        dst: u32,
+        next: u32,
+    },
+    Return,
+    Host {
+        function: Host,
+        size: u32,
+        arguments: u32,
+        dst: u32,
+    },
+    Trap {
+        reason: u32,
+    },
+}
+
+wire!(enum Op {
+    0 => Copy { dst, src, size },
+    1 => Copy4 { dst, src },
+    2 => Copy8 { dst, src },
+    3 => Load { dst, pointer, offset, size },
+    4 => Store { pointer, offset, src, size },
+    5 => Address { dst, of },
+    6 => Offset { dst, pointer, index, stride },
+    7 => Fill { dst, src, size, count },
+    8 => Int { op, size, signed, dst, left, right },
+    9 => Wide { op, signed, dst, left, right },
+    10 => Float { op, size, dst, left, right },
+    11 => Checked { op, size, signed, dst, flag, left, right },
+    12 => Not { size, dst, src },
+    13 => Neg { size, float, dst, src },
+    14 => Cast { dst, src, from, source, to, target },
+    15 => Niche { dst, size, tag, width, start, last, first, untagged },
+    16 => Jump { target },
+    17 => Branch { src, size, value, then, otherwise },
+    18 => Switch { src, size, table },
+    19 => Call { function, arguments, dst, next },
+    20 => CallPointer { pointer, arguments, dst, next },
+    21 => Return,
+    22 => Host { function, size, arguments, dst },
+    23 => Trap { reason },
+    24 => Saturate { op, size, signed, dst, left, right },
+});
+
+struct Table {
+    cases: Vec<(u128, u32)>,
+    otherwise: u32,
+}
+
+wire!(struct Table { cases, otherwise });
+
+struct Function {
+    name: String,
+    local: bool,
+    frame: u32,
+    parameters: Vec<(u32, u32)>,
+    result: (u32, u32),
+    code: Vec<Op>,
+    lists: Vec<Vec<u32>>,
+    tables: Vec<Table>,
+}
+
+wire!(struct Function { name, local, frame, parameters, result, code, lists, tables });
+
+#[derive(Clone, Copy, PartialEq)]
+enum Shape {
+    Integer { size: u8, signed: bool },
+    Flag,
+    Text,
+}
+
+wire!(enum Shape { 0 => Integer { size, signed }, 1 => Flag, 2 => Text });
+
+impl Shape {
+    fn bounds(size: u8, signed: bool) -> (i128, i128) {
+        let bits = 8 * u32::from(size);
+        if signed {
+            (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+        } else {
+            (0, (1i128 << bits) - 1)
+        }
+    }
+
+    fn parse(self, text: &str) -> Option<Input> {
         match self {
-            Comparison::Eq => left == right,
-            Comparison::Ne => left != right,
-            Comparison::Lt => left < right,
-            Comparison::Le => left <= right,
-            Comparison::Gt => left > right,
-            Comparison::Ge => left >= right,
+            Shape::Integer { size, signed } => {
+                let number = text.parse::<i128>().ok()?;
+                let (low, high) = Self::bounds(size, signed);
+                (low..=high)
+                    .contains(&number)
+                    .then(|| Input::Bytes(number.to_le_bytes()[..usize::from(size)].to_vec()))
+            }
+            Shape::Flag => match text {
+                "true" => Some(Input::Bytes(vec![1])),
+                "false" => Some(Input::Bytes(vec![0])),
+                _ => None,
+            },
+            Shape::Text => Some(Input::Text(text.to_owned())),
+        }
+    }
+
+    fn expectation(self, shown: &str) -> String {
+        match self {
+            Shape::Integer { size, signed } => {
+                let (low, high) = Self::bounds(size, signed);
+                format!("must be an integer in the {shown} range ({low} to {high})")
+            }
+            Shape::Flag => String::from("must be `true` or `false`"),
+            Shape::Text => String::from("must be text"),
+        }
+    }
+
+    fn example(self) -> &'static str {
+        match self {
+            Shape::Integer { .. } => "7",
+            Shape::Flag => "true",
+            Shape::Text => "text",
         }
     }
 }
 
-enum Rvalue {
-    Use(Operand),
-    Checked(Arithmetic, Operand, Operand),
-    Compare(Comparison, Operand, Operand),
-    Pair(Operand, Operand),
-    Group(Vec<Operand>),
-    Borrow(usize),
-}
-
-wire!(enum Rvalue {
-    0 => Use(operand),
-    1 => Checked(operation, left, right),
-    2 => Compare(comparison, left, right),
-    3 => Pair(number, flag),
-    4 => Group(operands),
-    5 => Borrow(local),
-});
-
-struct Assign {
-    target: usize,
-    rvalue: Rvalue,
-}
-
-wire!(struct Assign { target, rvalue });
-
-#[derive(Clone, Copy)]
-enum Builtin {
-    Empty,
-    Display,
-    View,
-    Append,
-    Concat,
-    Render,
-    Same,
-    Equal(bool),
-}
-
-wire!(enum Builtin {
-    0 => Empty,
-    1 => Display,
-    2 => View,
-    3 => Append,
-    4 => Concat,
-    5 => Render,
-    6 => Same,
-    7 => Equal(expected),
-});
-
-#[derive(Clone, Copy)]
-enum Callee {
-    Function(usize),
-    Builtin(Builtin),
-}
-
-wire!(enum Callee { 0 => Function(function), 1 => Builtin(builtin) });
-
-enum Terminator {
-    Goto(usize),
-    Switch {
-        value: Operand,
-        cases: Vec<(Value, usize)>,
-        otherwise: usize,
-    },
-    Call {
-        callee: Callee,
-        arguments: Vec<Operand>,
-        target: usize,
-        next: usize,
-    },
-    Assert {
-        condition: Operand,
-        expected: bool,
-        operation: Arithmetic,
-        left: Operand,
-        right: Operand,
-        next: usize,
-    },
-    Return,
-    Unreachable,
-}
-
-wire!(enum Terminator {
-    0 => Goto(next),
-    1 => Switch { value, cases, otherwise },
-    2 => Call { callee, arguments, target, next },
-    3 => Assert { condition, expected, operation, left, right, next },
-    4 => Return,
-    5 => Unreachable,
-});
-
-struct Block {
-    assigns: Vec<Assign>,
-    terminator: Terminator,
-}
-
-wire!(struct Block { assigns, terminator });
-
-struct Function {
+struct Parameter {
     name: String,
-    locals: usize,
-    blocks: Vec<Block>,
+    shown: String,
+    shape: Shape,
 }
 
-wire!(struct Function { name, locals, blocks });
+wire!(struct Parameter { name, shown, shape });
 
-#[derive(Default)]
-struct Tables {
-    texts: Vec<String>,
-    templates: Vec<Vec<Piece>>,
-    paths: Vec<Vec<Step>>,
+#[derive(Clone, Copy)]
+enum Output {
+    Integer { size: u8, signed: bool },
+    Text { owned: bool },
 }
 
-wire!(struct Tables { texts, templates, paths });
-
-impl Tables {
-    fn text(&mut self, text: &str) -> Value {
-        let index = self
-            .texts
-            .iter()
-            .position(|known| known == text)
-            .unwrap_or_else(|| {
-                self.texts.push(String::from(text));
-                self.texts.len() - 1
-            });
-        Value::Literal(index as u32)
-    }
-
-    fn template(&mut self, pieces: Vec<Piece>) -> Value {
-        self.templates.push(pieces);
-        Value::Template(self.templates.len() as u32 - 1)
-    }
-
-    fn path(&mut self, steps: Vec<Step>) -> u32 {
-        self.paths
-            .iter()
-            .position(|known| *known == steps)
-            .unwrap_or_else(|| {
-                self.paths.push(steps);
-                self.paths.len() - 1
-            }) as u32
-    }
-}
+wire!(enum Output { 0 => Integer { size, signed }, 1 => Text { owned } });
 
 struct Program {
     functions: Vec<Function>,
-    entry: usize,
-    parameters: usize,
-    tables: Tables,
+    entry: u32,
+    viewer: u32,
+    parameters: Vec<Parameter>,
+    output: Output,
+    image: Vec<u8>,
+    reasons: Vec<String>,
 }
 
-wire!(struct Program { functions, entry, parameters, tables });
+wire!(struct Program { functions, entry, viewer, parameters, output, image, reasons });
 
 #[derive(Clone, Copy)]
 struct Limits {
     steps: u64,
     depth: usize,
     memory: usize,
+    stack: usize,
 }
 
 impl Limits {
     const DEFAULT: Limits = Limits {
-        steps: 10_000_000,
+        steps: 100_000_000,
         depth: 1_000,
         memory: 64 * 1024 * 1024,
+        stack: 4 * 1024 * 1024,
     };
 }
 
 enum Fault {
-    Overflow {
-        operation: Arithmetic,
-        left: i32,
-        right: i32,
-    },
     Steps(u64),
     Depth(usize),
     Memory(usize),
-    Unreachable,
+    Stack(usize),
+    Access(u64),
+    Division,
+    Panic(String),
+    Abort,
+    Unsupported(String),
     Internal(&'static str),
 }
 
 impl fmt::Display for Fault {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Fault::Overflow {
-                operation,
-                left,
-                right,
-            } => {
-                write!(
-                    out,
-                    "i32 overflow: {left} {} {right} does not fit in i32",
-                    operation.symbol()
-                )
-            }
             Fault::Steps(limit) => write!(out, "step limit of {limit} exceeded"),
             Fault::Depth(limit) => write!(out, "call depth limit of {limit} exceeded"),
             Fault::Memory(limit) => write!(
                 out,
-                "memory limit of {} MiB for text and tuples exceeded",
+                "memory limit of {} MiB exceeded",
                 limit / (1024 * 1024)
             ),
-            Fault::Unreachable => write!(out, "unreachable code was reached"),
+            Fault::Stack(limit) => {
+                write!(out, "stack limit of {} MiB exceeded", limit / (1024 * 1024))
+            }
+            Fault::Access(address) => {
+                write!(out, "invalid memory access at address {address:#x}")
+            }
+            Fault::Division => write!(out, "division by zero"),
+            Fault::Panic(text) => write!(out, "{text}"),
+            Fault::Abort => write!(out, "the program aborted"),
+            Fault::Unsupported(reason) => {
+                write!(
+                    out,
+                    "the program reached {reason}, which is not supported yet"
+                )
+            }
             Fault::Internal(reason) => write!(out, "internal interpreter error: {reason}"),
         }
     }
@@ -581,6 +795,16 @@ impl fmt::Display for Fault {
 struct Failure {
     function: String,
     fault: Fault,
+    printed: Vec<u8>,
+}
+
+impl Failure {
+    fn trouble(&self) -> Trouble {
+        match self.fault {
+            Fault::Unsupported(_) => Trouble::Unsupported,
+            _ => Trouble::Runtime,
+        }
+    }
 }
 
 impl fmt::Display for Failure {
@@ -593,495 +817,1167 @@ impl fmt::Display for Failure {
     }
 }
 
+enum Input {
+    Bytes(Vec<u8>),
+    Text(String),
+}
+
 enum Answer {
-    Number(i32),
+    Number(String),
     Text(String),
 }
 
 struct Run {
     answer: Answer,
     steps: u64,
+    printed: Vec<u8>,
 }
 
+#[derive(Clone, Copy)]
 struct Frame {
-    function: usize,
-    block: usize,
+    function: u32,
+    pc: u32,
     base: usize,
-    target: usize,
-    next: usize,
+    dst: u32,
+}
+
+struct Heap {
+    start: usize,
+    top: usize,
+    free: Vec<Vec<usize>>,
+}
+
+impl Heap {
+    const QUANTUM: usize = 16;
+    const CLASSES: usize = 40;
+
+    fn class(size: usize) -> usize {
+        size.max(Self::QUANTUM).next_power_of_two().trailing_zeros() as usize
+    }
 }
 
 struct Machine<'p> {
     program: &'p Program,
     limits: Limits,
-    locals: Vec<Value>,
+    memory: Vec<u8>,
     frames: Vec<Frame>,
     steps: u64,
-    texts: Vec<String>,
-    groups: Vec<Vec<Value>>,
-    memory: usize,
+    heap: Heap,
+    deepest: usize,
+    printed: Vec<u8>,
 }
 
-impl<'p> Machine<'p> {
-    const ENTRY_COST: usize = 32;
+#[derive(Default)]
+struct Arenas(Mutex<Vec<(Vec<u8>, usize)>>);
 
-    fn run(program: &'p Program, limits: Limits, arguments: &[i32]) -> Result<Run, Failure> {
-        let mut machine = Machine {
-            program,
-            limits,
-            locals: Vec::new(),
-            frames: Vec::new(),
-            steps: 0,
-            texts: Vec::new(),
-            groups: Vec::new(),
-            memory: 0,
-        };
-        let arguments: Vec<Operand> = arguments
-            .iter()
-            .map(|argument| Operand::Const(Value::I32(*argument)))
-            .collect();
-        let outcome = machine
-            .enter(program.entry, &arguments, 0, 0, 0)
-            .and_then(|()| machine.execute())
-            .and_then(|value| machine.answer(value));
-        match outcome {
-            Ok(answer) => Ok(Run {
-                answer,
-                steps: machine.steps,
-            }),
-            Err(fault) => {
-                let function = machine
-                    .frames
-                    .last()
-                    .map_or(program.entry, |frame| frame.function);
-                Err(Failure {
-                    function: program.functions[function].name.clone(),
-                    fault,
-                })
+impl Arenas {
+    const KEPT: usize = 16;
+    const SLACK: usize = 1024 * 1024;
+
+    fn take(&self, size: usize) -> Vec<u8> {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner).pop();
+        match kept {
+            Some((mut memory, dirty)) => {
+                let dirty = dirty.min(memory.len());
+                memory[..dirty].fill(0);
+                memory.resize(size, 0);
+                memory
+            }
+            None => {
+                let mut memory = vec![0u8; size + Self::SLACK];
+                memory.truncate(size);
+                memory
             }
         }
     }
 
-    fn answer(&mut self, value: Value) -> Result<Answer, Fault> {
-        match value {
-            Value::I32(number) => Ok(Answer::Number(number)),
-            Value::Literal(index) => Ok(Answer::Text(
-                self.program.tables.texts[index as usize].clone(),
-            )),
-            Value::Text(index) => Ok(Answer::Text(std::mem::take(
-                &mut self.texts[index as usize],
-            ))),
-            _ => Err(Fault::Internal(
-                "the entry point returned neither i32 nor text",
-            )),
+    fn give(&self, mut memory: Vec<u8>, dirty: usize, size: usize) {
+        memory.truncate(size);
+        memory.shrink_to(size + Self::SLACK);
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if kept.len() < Self::KEPT {
+            kept.push((memory, dirty));
+        }
+    }
+}
+
+impl<'p> Machine<'p> {
+    const ABSOLUTE: u32 = 1 << 31;
+    const BASE: u64 = 4096;
+    const FUNCTIONS: u64 = 1 << 48;
+    const GROWTH: usize = 64 * 1024;
+    const BULK: u32 = 6;
+
+    fn run(
+        program: &'p Program,
+        limits: Limits,
+        inputs: &[Input],
+        arenas: &Arenas,
+    ) -> Result<Run, Failure> {
+        let stack = (program.image.len() + 15) & !15;
+        let start = stack + limits.stack;
+        let mut memory = arenas.take(start);
+        memory[..program.image.len()].copy_from_slice(&program.image);
+        let mut machine = Machine {
+            program,
+            limits,
+            memory,
+            frames: Vec::new(),
+            steps: 0,
+            heap: Heap {
+                start,
+                top: start,
+                free: (0..Heap::CLASSES).map(|_| Vec::new()).collect(),
+            },
+            deepest: stack,
+            printed: Vec::new(),
+        };
+        let outcome = machine.answer(inputs);
+        let culprit = outcome.as_ref().err().map(|_| machine.culprit());
+        arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
+        match (outcome, culprit) {
+            (Ok(answer), _) => Ok(Run {
+                answer,
+                steps: machine.steps,
+                printed: machine.printed,
+            }),
+            (Err(fault), culprit) => Err(Failure {
+                function: culprit.unwrap_or_default(),
+                fault,
+                printed: machine.printed,
+            }),
         }
     }
 
-    fn enter(
-        &mut self,
-        function: usize,
-        arguments: &[Operand],
-        caller: usize,
-        target: usize,
-        next: usize,
-    ) -> Result<(), Fault> {
+    fn culprit(&self) -> String {
+        let functions = &self.program.functions;
+        let named = |frame: &Frame| &functions[frame.function as usize];
+        self.frames
+            .iter()
+            .rev()
+            .map(named)
+            .find(|function| function.local)
+            .or_else(|| self.frames.last().map(named))
+            .unwrap_or(&functions[self.program.entry as usize])
+            .name
+            .clone()
+    }
+
+    fn answer(&mut self, inputs: &[Input]) -> Result<Answer, Fault> {
+        let mut arguments = Vec::new();
+        for input in inputs {
+            arguments.push(match input {
+                Input::Bytes(bytes) => bytes.clone(),
+                Input::Text(text) => {
+                    let address = self.allocate(text.len(), 1)?;
+                    self.bytes_mut(Self::place(address), text.len())?
+                        .copy_from_slice(text.as_bytes());
+                    [address.to_le_bytes(), (text.len() as u64).to_le_bytes()].concat()
+                }
+            });
+        }
+        let result = self.call(self.program.entry, &arguments)?;
+        match self.program.output {
+            Output::Integer { size, signed } => {
+                let mut raw = [0u8; 16];
+                raw[..result.len()].copy_from_slice(&result);
+                let value = u128::from_le_bytes(raw);
+                let shift = 128 - 8 * u32::from(size);
+                Ok(Answer::Number(if signed {
+                    (((value << shift) as i128) >> shift).to_string()
+                } else {
+                    value.to_string()
+                }))
+            }
+            Output::Text { owned } => {
+                let view = if owned {
+                    let address = self.allocate(result.len(), 16)?;
+                    self.bytes_mut(Self::place(address), result.len())?
+                        .copy_from_slice(&result);
+                    self.call(self.program.viewer, &[address.to_le_bytes().to_vec()])?
+                } else {
+                    result
+                };
+                let (pointer, length) = view
+                    .split_first_chunk::<8>()
+                    .and_then(|(pointer, rest)| Some((pointer, rest.first_chunk::<8>()?)))
+                    .ok_or(Fault::Internal("the entry point returned no text"))?;
+                self.text(u64::from_le_bytes(*pointer), u64::from_le_bytes(*length))
+                    .map(Answer::Text)
+            }
+        }
+    }
+
+    fn call(&mut self, function: u32, arguments: &[Vec<u8>]) -> Result<Vec<u8>, Fault> {
+        let top = (self.program.image.len() + 15) & !15;
+        let target = &self.program.functions[function as usize];
+        self.frames.clear();
+        self.enter(function, top, 0)?;
+        if arguments.len() != target.parameters.len() {
+            return Err(Fault::Internal("a wrong number of arguments"));
+        }
+        for (bytes, (offset, size)) in arguments.iter().zip(&target.parameters) {
+            if bytes.len() != *size as usize {
+                return Err(Fault::Internal("an argument of the wrong size"));
+            }
+            self.bytes_mut(top + *offset as usize, bytes.len())?
+                .copy_from_slice(bytes);
+        }
+        self.execute()?;
+        let (offset, size) = target.result;
+        Ok(self.bytes(top + offset as usize, size as usize)?.to_vec())
+    }
+
+    #[inline(always)]
+    fn index(base: usize, slot: u32) -> usize {
+        if slot & Self::ABSOLUTE != 0 {
+            (slot ^ Self::ABSOLUTE) as usize
+        } else {
+            base + slot as usize
+        }
+    }
+
+    #[inline(always)]
+    fn place(address: u64) -> usize {
+        address.wrapping_sub(Self::BASE) as usize
+    }
+
+    #[inline(always)]
+    fn bytes(&self, index: usize, size: usize) -> Result<&[u8], Fault> {
+        self.memory
+            .get(index..index.wrapping_add(size))
+            .ok_or(Fault::Access((index as u64).wrapping_add(Self::BASE)))
+    }
+
+    #[inline(always)]
+    fn bytes_mut(&mut self, index: usize, size: usize) -> Result<&mut [u8], Fault> {
+        self.memory
+            .get_mut(index..index.wrapping_add(size))
+            .ok_or(Fault::Access((index as u64).wrapping_add(Self::BASE)))
+    }
+
+    #[inline(always)]
+    fn word(&self, index: usize) -> Result<u64, Fault> {
+        let bytes = self.bytes(index, 8)?;
+        Ok(u64::from_le_bytes(bytes.try_into().unwrap_or([0; 8])))
+    }
+
+    #[inline(always)]
+    fn read(&self, index: usize, size: u8, signed: bool) -> Result<u64, Fault> {
+        match size {
+            4 => {
+                let bytes: [u8; 4] = self.bytes(index, 4)?.try_into().unwrap_or([0; 4]);
+                let value = u32::from_le_bytes(bytes);
+                Ok(if signed {
+                    value as i32 as u64
+                } else {
+                    u64::from(value)
+                })
+            }
+            8 => self.word(index),
+            1 => {
+                let value = self.bytes(index, 1)?[0];
+                Ok(if signed {
+                    value as i8 as u64
+                } else {
+                    u64::from(value)
+                })
+            }
+            2 => {
+                let bytes: [u8; 2] = self.bytes(index, 2)?.try_into().unwrap_or([0; 2]);
+                let value = u16::from_le_bytes(bytes);
+                Ok(if signed {
+                    value as i16 as u64
+                } else {
+                    u64::from(value)
+                })
+            }
+            _ => Err(Fault::Internal("a scalar of an unusual size")),
+        }
+    }
+
+    #[inline(always)]
+    fn write(&mut self, index: usize, size: u8, value: u64) -> Result<(), Fault> {
+        match size {
+            4 => self
+                .bytes_mut(index, 4)?
+                .copy_from_slice(&(value as u32).to_le_bytes()),
+            8 => self
+                .bytes_mut(index, 8)?
+                .copy_from_slice(&value.to_le_bytes()),
+            1 => self.bytes_mut(index, 1)?[0] = value as u8,
+            2 => self
+                .bytes_mut(index, 2)?
+                .copy_from_slice(&(value as u16).to_le_bytes()),
+            _ => return Err(Fault::Internal("a scalar of an unusual size")),
+        }
+        Ok(())
+    }
+
+    fn wide(&self, index: usize, size: u8, signed: bool) -> Result<u128, Fault> {
+        let size = usize::from(size).min(16);
+        let bytes = self.bytes(index, size)?;
+        let mut raw = [0u8; 16];
+        raw[..size].copy_from_slice(bytes);
+        let value = u128::from_le_bytes(raw);
+        if signed && size < 16 && size > 0 {
+            let shift = 128 - 8 * size as u32;
+            Ok((((value << shift) as i128) >> shift) as u128)
+        } else {
+            Ok(value)
+        }
+    }
+
+    fn widen(&mut self, index: usize, size: u8, value: u128) -> Result<(), Fault> {
+        let size = usize::from(size).min(16);
+        self.bytes_mut(index, size)?
+            .copy_from_slice(&value.to_le_bytes()[..size]);
+        Ok(())
+    }
+
+    #[inline(always)]
+    fn shift(&mut self, from: usize, to: usize, size: usize) -> Result<(), Fault> {
+        if size == 0 {
+            return Ok(());
+        }
+        self.steps += size as u64 >> Self::BULK;
+        self.bytes(from, size)?;
+        self.bytes(to, size)?;
+        self.memory.copy_within(from..from + size, to);
+        Ok(())
+    }
+
+    fn text(&self, address: u64, size: u64) -> Result<String, Fault> {
+        if size == 0 {
+            return Ok(String::new());
+        }
+        let bytes = self.bytes(Self::place(address), size as usize)?;
+        Ok(String::from_utf8_lossy(bytes).into_owned())
+    }
+
+    fn allocate(&mut self, size: usize, align: usize) -> Result<u64, Fault> {
+        if size > self.limits.memory || align > self.limits.memory {
+            return Err(Fault::Memory(self.limits.memory));
+        }
+        let class = Heap::class(size);
+        if align <= Heap::QUANTUM
+            && let Some(index) = self.heap.free[class].pop()
+        {
+            return Ok(index as u64 + Self::BASE);
+        }
+        let align = align.max(Heap::QUANTUM).next_power_of_two();
+        let start = (self.heap.top + align - 1) & !(align - 1);
+        let end = start + (1usize << class);
+        if end - self.heap.start > self.limits.memory {
+            return Err(Fault::Memory(self.limits.memory));
+        }
+        if end > self.memory.len() {
+            let grown = (end + Self::GROWTH - 1) & !(Self::GROWTH - 1);
+            self.memory.resize(grown, 0);
+        }
+        self.heap.top = end;
+        Ok(start as u64 + Self::BASE)
+    }
+
+    fn release(&mut self, address: u64, size: usize, align: usize) {
+        let class = Heap::class(size.min(self.limits.memory));
+        if align <= Heap::QUANTUM {
+            self.heap.free[class].push(Self::place(address));
+        }
+    }
+
+    fn resize(&mut self, address: u64, old: usize, align: usize, new: usize) -> Result<u64, Fault> {
+        if new <= self.limits.memory && Heap::class(old.min(self.limits.memory)) == Heap::class(new)
+        {
+            return Ok(address);
+        }
+        let fresh = self.allocate(new, align)?;
+        self.shift(Self::place(address), Self::place(fresh), old.min(new))?;
+        self.release(address, old, align);
+        Ok(fresh)
+    }
+
+    fn enter(&mut self, function: u32, top: usize, dst: u32) -> Result<(), Fault> {
         if self.frames.len() >= self.limits.depth {
             return Err(Fault::Depth(self.limits.depth));
         }
-        let base = self.locals.len();
-        self.locals.resize(
-            base + self.program.functions[function].locals,
-            Value::Uninit,
-        );
-        for (index, argument) in arguments.iter().enumerate() {
-            self.locals[base + 1 + index] = self.read(caller, *argument)?;
+        let frame = self.program.functions[function as usize].frame as usize;
+        if top + frame > self.heap.start {
+            return Err(Fault::Stack(self.limits.stack));
         }
+        self.deepest = self.deepest.max(top + frame);
         self.frames.push(Frame {
             function,
-            block: 0,
-            base,
-            target,
-            next,
+            pc: 0,
+            base: top,
+            dst,
         });
         Ok(())
     }
 
-    #[inline(always)]
-    fn slot(&self, slot: usize) -> Result<Value, Fault> {
-        match self.locals[slot] {
-            Value::Uninit => Err(Fault::Internal("read of an unassigned local")),
-            value => Ok(value),
-        }
-    }
-
-    #[inline(always)]
-    fn read(&self, base: usize, operand: Operand) -> Result<Value, Fault> {
-        match operand {
-            Operand::Const(value) => Ok(value),
-            Operand::Local(local) => self.slot(base + local),
-            Operand::Number(local) => match self.locals[base + local] {
-                Value::Pair(number, _) => Ok(Value::I32(number)),
-                _ => Err(Fault::Internal("number read from a local without a pair")),
-            },
-            Operand::Flag(local) => match self.locals[base + local] {
-                Value::Pair(_, flag) => Ok(Value::Bool(flag)),
-                _ => Err(Fault::Internal("flag read from a local without a pair")),
-            },
-            Operand::Place(local, path) => self.walk(base + local as usize, path),
-        }
-    }
-
-    #[inline(never)]
-    fn walk(&self, slot: usize, path: u32) -> Result<Value, Fault> {
-        self.program.tables.paths[path as usize]
-            .iter()
-            .try_fold(self.slot(slot)?, |value, step| self.step(value, *step))
-    }
-
-    fn step(&self, value: Value, step: Step) -> Result<Value, Fault> {
-        match (step, value) {
-            (Step::Field(0), Value::Pair(number, _)) => Ok(Value::I32(number)),
-            (Step::Field(1), Value::Pair(_, flag)) => Ok(Value::Bool(flag)),
-            (Step::Field(field), Value::Group(group)) => self.groups[group as usize]
-                .get(field)
-                .copied()
-                .ok_or(Fault::Internal("field outside of a tuple")),
-            (Step::Deref, Value::Ref(slot)) => self.slot(slot as usize),
-            (Step::Deref, text @ (Value::Literal(_) | Value::Text(_))) => Ok(text),
-            _ => Err(Fault::Internal("projection of an unexpected value")),
-        }
-    }
-
-    #[inline(always)]
-    fn number(&self, base: usize, operand: Operand) -> Result<i32, Fault> {
-        match self.read(base, operand)? {
-            Value::I32(number) => Ok(number),
-            _ => Err(Fault::Internal("expected an i32 value")),
-        }
-    }
-
-    #[inline(always)]
-    fn flag(&self, base: usize, operand: Operand) -> Result<bool, Fault> {
-        match self.read(base, operand)? {
-            Value::Bool(flag) => Ok(flag),
-            _ => Err(Fault::Internal("expected a bool value")),
-        }
-    }
-
-    fn charge(&mut self, bytes: usize) -> Result<(), Fault> {
-        self.memory = self
-            .memory
-            .saturating_add(bytes)
-            .saturating_add(Self::ENTRY_COST);
-        if self.memory > self.limits.memory {
-            return Err(Fault::Memory(self.limits.memory));
-        }
-        Ok(())
-    }
-
-    fn evaluate(&self, base: usize, rvalue: &Rvalue) -> Result<Value, Fault> {
-        match rvalue {
-            Rvalue::Use(operand) => self.read(base, *operand),
-            Rvalue::Checked(operation, left, right) => {
-                let (result, overflow) =
-                    operation.apply(self.number(base, *left)?, self.number(base, *right)?);
-                Ok(Value::Pair(result, overflow))
+    fn arithmetic(op: Binary, size: u8, signed: bool, a: u64, b: u64) -> Result<(u64, u8), Fault> {
+        let bits = 8 * u32::from(size);
+        let flag = |holds: bool| Ok((u64::from(holds), 1));
+        match op {
+            Binary::Add => Ok((a.wrapping_add(b), size)),
+            Binary::Sub => Ok((a.wrapping_sub(b), size)),
+            Binary::Mul => Ok((a.wrapping_mul(b), size)),
+            Binary::Div | Binary::Rem if b == 0 => Err(Fault::Division),
+            Binary::Div if signed => Ok(((a as i64).wrapping_div(b as i64) as u64, size)),
+            Binary::Div => Ok((a / b, size)),
+            Binary::Rem if signed => Ok(((a as i64).wrapping_rem(b as i64) as u64, size)),
+            Binary::Rem => Ok((a % b, size)),
+            Binary::And => Ok((a & b, size)),
+            Binary::Or => Ok((a | b, size)),
+            Binary::Xor => Ok((a ^ b, size)),
+            Binary::Shl => Ok((a.wrapping_shl(b as u32 & (bits - 1)), size)),
+            Binary::Shr if signed => {
+                Ok(((a as i64).wrapping_shr(b as u32 & (bits - 1)) as u64, size))
             }
-            Rvalue::Pair(number, flag) => Ok(Value::Pair(
-                self.number(base, *number)?,
-                self.flag(base, *flag)?,
-            )),
-            Rvalue::Compare(comparison, left, right) => {
-                match (self.read(base, *left)?, self.read(base, *right)?) {
-                    (Value::I32(left), Value::I32(right)) => {
-                        Ok(Value::Bool(comparison.holds(left, right)))
-                    }
-                    (Value::Bool(left), Value::Bool(right)) => {
-                        Ok(Value::Bool(comparison.holds(left, right)))
-                    }
-                    _ => Err(Fault::Internal("comparison of mismatched values")),
-                }
-            }
-            Rvalue::Borrow(local) => Ok(Value::Ref((base + local) as u32)),
-            Rvalue::Group(_) => Err(Fault::Internal("tuple built outside of an assignment")),
+            Binary::Shr => Ok((a.wrapping_shr(b as u32 & (bits - 1)), size)),
+            Binary::Eq => flag(a == b),
+            Binary::Ne => flag(a != b),
+            Binary::Lt if signed => flag((a as i64) < (b as i64)),
+            Binary::Lt => flag(a < b),
+            Binary::Le if signed => flag((a as i64) <= (b as i64)),
+            Binary::Le => flag(a <= b),
+            Binary::Gt if signed => flag((a as i64) > (b as i64)),
+            Binary::Gt => flag(a > b),
+            Binary::Ge if signed => flag((a as i64) >= (b as i64)),
+            Binary::Ge => flag(a >= b),
+            Binary::Cmp if signed => Ok(((a as i64).cmp(&(b as i64)) as i8 as u8 as u64, 1)),
+            Binary::Cmp => Ok((a.cmp(&b) as i8 as u8 as u64, 1)),
         }
     }
 
-    #[inline(never)]
-    fn group(&mut self, base: usize, operands: &[Operand]) -> Result<Value, Fault> {
-        let items = operands
-            .iter()
-            .map(|operand| self.read(base, *operand))
-            .collect::<Result<Vec<Value>, Fault>>()?;
-        self.charge(items.len() * std::mem::size_of::<Value>())?;
-        self.groups.push(items);
-        Ok(Value::Group(self.groups.len() as u32 - 1))
-    }
-
-    fn follow(&self, mut value: Value) -> Result<Value, Fault> {
-        while let Value::Ref(slot) = value {
-            value = self.slot(slot as usize)?;
-        }
-        Ok(value)
-    }
-
-    fn write(&self, value: Value, out: &mut String) -> Result<(), Fault> {
-        match self.follow(value)? {
-            Value::I32(number) => {
-                let _ = write!(out, "{number}");
-            }
-            Value::Bool(flag) => {
-                let _ = write!(out, "{flag}");
-            }
-            Value::Literal(index) => out.push_str(&self.program.tables.texts[index as usize]),
-            Value::Text(index) => out.push_str(&self.texts[index as usize]),
-            _ => return Err(Fault::Internal("display of a value without text form")),
-        }
-        Ok(())
-    }
-
-    fn display(&self, value: Value) -> Result<String, Fault> {
-        let mut text = String::new();
-        self.write(value, &mut text)?;
-        Ok(text)
-    }
-
-    fn extend(&mut self, owner: Value, addition: Value) -> Result<Value, Fault> {
-        let addition = self.display(addition)?;
-        match owner {
-            Value::Text(index) => {
-                self.memory = self.memory.saturating_add(addition.len());
-                if self.memory > self.limits.memory {
-                    return Err(Fault::Memory(self.limits.memory));
-                }
-                self.texts[index as usize].push_str(&addition);
-                Ok(owner)
-            }
-            other => {
-                let mut text = self.display(other)?;
-                text.push_str(&addition);
-                self.text(text)
-            }
+    fn wide_arithmetic(op: Binary, signed: bool, a: u128, b: u128) -> Result<(u128, u8), Fault> {
+        let flag = |holds: bool| Ok((u128::from(holds), 1));
+        let (x, y) = (a as i128, b as i128);
+        match op {
+            Binary::Add => Ok((a.wrapping_add(b), 16)),
+            Binary::Sub => Ok((a.wrapping_sub(b), 16)),
+            Binary::Mul => Ok((a.wrapping_mul(b), 16)),
+            Binary::Div | Binary::Rem if b == 0 => Err(Fault::Division),
+            Binary::Div if signed => Ok((x.wrapping_div(y) as u128, 16)),
+            Binary::Div => Ok((a / b, 16)),
+            Binary::Rem if signed => Ok((x.wrapping_rem(y) as u128, 16)),
+            Binary::Rem => Ok((a % b, 16)),
+            Binary::And => Ok((a & b, 16)),
+            Binary::Or => Ok((a | b, 16)),
+            Binary::Xor => Ok((a ^ b, 16)),
+            Binary::Shl => Ok((a.wrapping_shl(b as u32 & 127), 16)),
+            Binary::Shr if signed => Ok((x.wrapping_shr(b as u32 & 127) as u128, 16)),
+            Binary::Shr => Ok((a.wrapping_shr(b as u32 & 127), 16)),
+            Binary::Eq => flag(a == b),
+            Binary::Ne => flag(a != b),
+            Binary::Lt if signed => flag(x < y),
+            Binary::Lt => flag(a < b),
+            Binary::Le if signed => flag(x <= y),
+            Binary::Le => flag(a <= b),
+            Binary::Gt if signed => flag(x > y),
+            Binary::Gt => flag(a > b),
+            Binary::Ge if signed => flag(x >= y),
+            Binary::Ge => flag(a >= b),
+            Binary::Cmp if signed => Ok((x.cmp(&y) as i8 as u8 as u128, 1)),
+            Binary::Cmp => Ok((a.cmp(&b) as i8 as u8 as u128, 1)),
         }
     }
 
-    fn text(&mut self, text: String) -> Result<Value, Fault> {
-        self.charge(text.len())?;
-        self.texts.push(text);
-        Ok(Value::Text(self.texts.len() as u32 - 1))
+    fn real<T>(op: Binary, a: T, b: T) -> Result<Result<T, bool>, Fault>
+    where
+        T: PartialOrd
+            + std::ops::Add<Output = T>
+            + std::ops::Sub<Output = T>
+            + std::ops::Mul<Output = T>
+            + std::ops::Div<Output = T>
+            + std::ops::Rem<Output = T>,
+    {
+        match op {
+            Binary::Add => Ok(Ok(a + b)),
+            Binary::Sub => Ok(Ok(a - b)),
+            Binary::Mul => Ok(Ok(a * b)),
+            Binary::Div => Ok(Ok(a / b)),
+            Binary::Rem => Ok(Ok(a % b)),
+            Binary::Eq => Ok(Err(a == b)),
+            Binary::Ne => Ok(Err(a != b)),
+            Binary::Lt => Ok(Err(a < b)),
+            Binary::Le => Ok(Err(a <= b)),
+            Binary::Gt => Ok(Err(a > b)),
+            Binary::Ge => Ok(Err(a >= b)),
+            _ => Err(Fault::Internal("an operator that floats do not have")),
+        }
     }
 
-    fn render(&mut self, template: Value, arguments: Value) -> Result<Value, Fault> {
-        let (Value::Template(template), Value::Group(group)) =
-            (self.follow(template)?, self.follow(arguments)?)
-        else {
-            return Err(Fault::Internal("format without template or arguments"));
-        };
-        let arguments = &self.groups[group as usize];
-        let mut text = String::new();
-        let mut next = 0;
-        for piece in &self.program.tables.templates[template as usize] {
-            let index = match piece {
-                Piece::Text(literal) => {
-                    text.push_str(literal);
-                    continue;
-                }
-                Piece::Next => next,
-                Piece::At(index) => *index,
+    fn checked(op: Binary, size: u8, signed: bool, a: u128, b: u128) -> (u128, bool) {
+        let bits = 8 * u32::from(size);
+        if signed {
+            let (x, y) = (a as i128, b as i128);
+            let (wide, lost) = match op {
+                Binary::Add => x.overflowing_add(y),
+                Binary::Sub => x.overflowing_sub(y),
+                _ => x.overflowing_mul(y),
             };
-            let argument = *arguments
-                .get(index)
-                .ok_or(Fault::Internal("format argument outside of the arguments"))?;
-            self.write(argument, &mut text)?;
-            next = index + 1;
+            let fits =
+                bits == 128 || (wide >= -(1i128 << (bits - 1)) && wide < (1i128 << (bits - 1)));
+            (wide as u128, lost || !fits)
+        } else {
+            let (wide, lost) = match op {
+                Binary::Add => a.overflowing_add(b),
+                Binary::Sub => a.overflowing_sub(b),
+                _ => a.overflowing_mul(b),
+            };
+            let fits = bits == 128 || wide >> bits == 0;
+            (wide, lost || !fits)
         }
-        self.text(text)
     }
 
     #[inline(never)]
-    fn library(
+    fn cast(
+        &mut self,
+        from_index: usize,
+        to_index: usize,
+        from: u8,
+        source: Kind,
+        to: u8,
+        target: Kind,
+    ) -> Result<(), Fault> {
+        let real = |machine: &Machine<'p>| -> Result<f64, Fault> {
+            let raw = machine.read(from_index, from, false)?;
+            Ok(if from == 4 {
+                f64::from(f32::from_bits(raw as u32))
+            } else {
+                f64::from_bits(raw)
+            })
+        };
+        match (source, target) {
+            (Kind::Float, Kind::Float) => {
+                let value = real(self)?;
+                let bits = if to == 4 {
+                    u64::from((value as f32).to_bits())
+                } else {
+                    value.to_bits()
+                };
+                self.write(to_index, to, bits)
+            }
+            (Kind::Float, integer) => {
+                let value = real(self)?;
+                let bits = 8 * u32::from(to);
+                let converted = if integer == Kind::Signed {
+                    let (low, high) = if bits == 128 {
+                        (i128::MIN, i128::MAX)
+                    } else {
+                        (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+                    };
+                    (value as i128).clamp(low, high) as u128
+                } else if bits == 128 {
+                    value as u128
+                } else {
+                    (value as u128).min((1u128 << bits) - 1)
+                };
+                self.widen(to_index, to, converted)
+            }
+            (integer, Kind::Float) => {
+                let value = self.wide(from_index, from, integer == Kind::Signed)?;
+                let bits = match (integer == Kind::Signed, to) {
+                    (true, 4) => u64::from((value as i128 as f32).to_bits()),
+                    (true, _) => (value as i128 as f64).to_bits(),
+                    (false, 4) => u64::from((value as f32).to_bits()),
+                    (false, _) => (value as f64).to_bits(),
+                };
+                self.write(to_index, to, bits)
+            }
+            (integer, _) => {
+                let value = self.wide(from_index, from, integer == Kind::Signed)?;
+                self.widen(to_index, to, value)
+            }
+        }
+    }
+
+    #[inline(never)]
+    fn host(
         &mut self,
         base: usize,
-        builtin: Builtin,
-        arguments: &[Operand],
-    ) -> Result<Value, Fault> {
-        let values = arguments
-            .iter()
-            .map(|argument| self.read(base, *argument))
-            .collect::<Result<Vec<Value>, Fault>>()?;
-        self.builtin(builtin, &values)
-    }
-
-    fn builtin(&mut self, builtin: Builtin, values: &[Value]) -> Result<Value, Fault> {
-        let argument = |index: usize| {
-            values
-                .get(index)
-                .copied()
-                .ok_or(Fault::Internal("missing argument of a library function"))
+        function: Host,
+        size: u32,
+        list: &[u32],
+        dst: u32,
+    ) -> Result<(), Fault> {
+        let word = |machine: &Machine<'p>, at: usize| -> Result<u64, Fault> {
+            let slot = list
+                .get(at)
+                .ok_or(Fault::Internal("a missing argument of a host function"))?;
+            machine.word(Self::index(base, *slot))
         };
-        match builtin {
-            Builtin::Empty => self.text(String::new()),
-            Builtin::Same => argument(0),
-            Builtin::Display => {
-                let text = self.display(argument(0)?)?;
-                self.text(text)
+        let width = size.min(16) as u8;
+        let value = |machine: &Machine<'p>, at: usize| -> Result<u128, Fault> {
+            let slot = list
+                .get(at)
+                .ok_or(Fault::Internal("a missing argument of a host function"))?;
+            machine.wide(Self::index(base, *slot), width, false)
+        };
+        let target = Self::index(base, dst);
+        let bits = 8 * u32::from(width);
+        match function {
+            Host::Nothing => {
+                self.bytes_mut(target, size as usize)?.fill(0);
+                Ok(())
             }
-            Builtin::View => self.follow(argument(0)?),
-            Builtin::Concat => self.extend(argument(0)?, argument(1)?),
-            Builtin::Append => {
-                let Value::Ref(slot) = argument(0)? else {
-                    return Err(Fault::Internal("push_str without a mutable reference"));
+            Host::Random => {
+                let (address, length) = (word(self, 0)?, word(self, 1)? as usize);
+                if length > self.limits.memory {
+                    return Err(Fault::Memory(self.limits.memory));
+                }
+                let noise: Vec<u8> = (0..length.div_ceil(8))
+                    .flat_map(|_| RandomState::new().build_hasher().finish().to_le_bytes())
+                    .take(length)
+                    .collect();
+                if length > 0 {
+                    self.bytes_mut(Self::place(address), length)?
+                        .copy_from_slice(&noise);
+                }
+                self.write(target, 8, length as u64)
+            }
+            Host::Write => {
+                let (stream, address) = (word(self, 0)? as u32, word(self, 1)?);
+                let length = word(self, 2)? as usize;
+                if !matches!(stream, 1 | 2) {
+                    return self.write(target, 8, u64::MAX);
+                }
+                if length > 0 {
+                    let bytes = self.bytes(Self::place(address), length)?.to_vec();
+                    self.printed.extend_from_slice(&bytes);
+                }
+                if self.printed.len() > self.limits.memory {
+                    return Err(Fault::Memory(self.limits.memory));
+                }
+                self.write(target, 8, length as u64)
+            }
+            Host::Clock => {
+                let address = word(self, 1)?;
+                let passed = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default();
+                let at = Self::place(address);
+                self.write(at, 8, passed.as_secs())?;
+                self.write(at + 8, 8, u64::from(passed.subsec_nanos()))?;
+                self.write(target, 4, 0)
+            }
+            Host::Allocate => {
+                let address = self.allocate(word(self, 0)? as usize, word(self, 1)? as usize)?;
+                self.write(target, 8, address)
+            }
+            Host::AllocateZeroed => {
+                let length = word(self, 0)? as usize;
+                let address = self.allocate(length, word(self, 1)? as usize)?;
+                self.bytes_mut(Self::place(address), length)?.fill(0);
+                self.write(target, 8, address)
+            }
+            Host::Release => {
+                let (address, length, align) = (word(self, 0)?, word(self, 1)?, word(self, 2)?);
+                self.release(address, length as usize, align as usize);
+                Ok(())
+            }
+            Host::Resize => {
+                let address = self.resize(
+                    word(self, 0)?,
+                    word(self, 1)? as usize,
+                    word(self, 2)? as usize,
+                    word(self, 3)? as usize,
+                )?;
+                self.write(target, 8, address)
+            }
+            Host::Panic => Err(Fault::Panic(self.text(word(self, 0)?, word(self, 1)?)?)),
+            Host::Abort => Err(Fault::Abort),
+            Host::Fill => {
+                let (address, byte, count) = (word(self, 0)?, word(self, 1)? as u8, word(self, 2)?);
+                let length = (count as usize).saturating_mul(size as usize);
+                self.steps += length as u64 >> Self::BULK;
+                if length > 0 {
+                    self.bytes_mut(Self::place(address), length)?.fill(byte);
+                }
+                Ok(())
+            }
+            Host::Move => {
+                let (from, to, count) = (word(self, 0)?, word(self, 1)?, word(self, 2)?);
+                let length = (count as usize).saturating_mul(size as usize);
+                self.shift(Self::place(from), Self::place(to), length)
+            }
+            Host::Compare => {
+                let (left, right) = (word(self, 0)?, word(self, 1)?);
+                let length = word(self, 2)? as usize;
+                self.steps += length as u64 >> Self::BULK;
+                let order = if length == 0 {
+                    std::cmp::Ordering::Equal
+                } else {
+                    self.bytes(Self::place(left), length)?
+                        .cmp(self.bytes(Self::place(right), length)?)
                 };
-                let extended = self.extend(self.slot(slot as usize)?, argument(1)?)?;
-                self.locals[slot as usize] = extended;
-                Ok(Value::Unit)
+                self.write(target, 4, order as i32 as u32 as u64)
             }
-            Builtin::Render => self.render(argument(0)?, argument(1)?),
-            Builtin::Equal(expected) => {
-                let same = self.display(argument(0)?)? == self.display(argument(1)?)?;
-                Ok(Value::Bool(same == expected))
+            Host::CountOnes => {
+                let count = value(self, 0)?.count_ones();
+                self.write(target, 4, u64::from(count))
+            }
+            Host::LeadingZeros => {
+                let count = value(self, 0)?.leading_zeros() - (128 - bits);
+                self.write(target, 4, u64::from(count))
+            }
+            Host::TrailingZeros => {
+                let count = value(self, 0)?.trailing_zeros().min(bits);
+                self.write(target, 4, u64::from(count))
+            }
+            Host::SwapBytes => {
+                let swapped = value(self, 0)?.swap_bytes() >> (128 - bits);
+                self.widen(target, width, swapped)
+            }
+            Host::ReverseBits => {
+                let reversed = value(self, 0)?.reverse_bits() >> (128 - bits);
+                self.widen(target, width, reversed)
+            }
+            Host::RotateLeft | Host::RotateRight => {
+                let number = value(self, 0)?;
+                let amount = word(self, 1)? as u32 % bits;
+                let left = if function == Host::RotateLeft {
+                    amount
+                } else {
+                    (bits - amount) % bits
+                };
+                let mask = if bits == 128 {
+                    u128::MAX
+                } else {
+                    (1u128 << bits) - 1
+                };
+                let rotated = if left == 0 {
+                    number
+                } else {
+                    ((number << left) | (number >> (bits - left))) & mask
+                };
+                self.widen(target, width, rotated)
+            }
+            Host::Math(code) => {
+                let (first, second) = (word(self, 0)?, word(self, 1).unwrap_or(0));
+                let third = word(self, 2).unwrap_or(0);
+                let bits = match (size, code) {
+                    (4, Host::POWER) => {
+                        u64::from(f32::from_bits(first as u32).powi(second as i32).to_bits())
+                    }
+                    (_, Host::POWER) => f64::from_bits(first).powi(second as i32).to_bits(),
+                    (4, _) => {
+                        let value = f32::from_bits(first as u32);
+                        let (other, third) =
+                            (f32::from_bits(second as u32), f32::from_bits(third as u32));
+                        u64::from(real!(value, other, third, code).to_bits())
+                    }
+                    _ => {
+                        let value = f64::from_bits(first);
+                        let (other, third) = (f64::from_bits(second), f64::from_bits(third));
+                        real!(value, other, third, code).to_bits()
+                    }
+                };
+                self.write(target, size.min(8) as u8, bits)
             }
         }
     }
 
-    fn execute(&mut self) -> Result<Value, Fault> {
+    fn execute(&mut self) -> Result<(), Fault> {
         let program = self.program;
+        let mut frame = self.frames[self.frames.len() - 1];
+        let mut function = &program.functions[frame.function as usize];
+        let mut base = frame.base;
+        let mut pc = frame.pc as usize;
         loop {
-            let current = self.frames.len() - 1;
-            let frame = &self.frames[current];
-            let base = frame.base;
-            let block = &program.functions[frame.function].blocks[frame.block];
-            self.steps += block.assigns.len() as u64 + 1;
+            self.steps += 1;
             if self.steps > self.limits.steps {
                 return Err(Fault::Steps(self.limits.steps));
             }
-            for assign in &block.assigns {
-                let value = match &assign.rvalue {
-                    Rvalue::Group(operands) => self.group(base, operands)?,
-                    rvalue => self.evaluate(base, rvalue)?,
-                };
-                self.locals[base + assign.target] = value;
-            }
-            match &block.terminator {
-                Terminator::Goto(next) => self.frames[current].block = *next,
-                Terminator::Switch {
-                    value,
-                    cases,
-                    otherwise,
-                } => {
-                    let value = self.read(base, *value)?;
-                    let next = cases
-                        .iter()
-                        .find(|(case, _)| *case == value)
-                        .map_or(*otherwise, |(_, next)| *next);
-                    self.frames[current].block = next;
+            match function.code[pc] {
+                Op::Copy { dst, src, size } => {
+                    self.shift(
+                        Self::index(base, src),
+                        Self::index(base, dst),
+                        size as usize,
+                    )?;
+                    pc += 1;
                 }
-                Terminator::Call {
-                    callee: Callee::Function(function),
-                    arguments,
-                    target,
-                    next,
-                } => {
-                    self.enter(*function, arguments, base, *target, *next)?;
+                Op::Copy4 { dst, src } => {
+                    let value: [u8; 4] = self
+                        .bytes(Self::index(base, src), 4)?
+                        .try_into()
+                        .unwrap_or([0; 4]);
+                    self.bytes_mut(Self::index(base, dst), 4)?
+                        .copy_from_slice(&value);
+                    pc += 1;
                 }
-                Terminator::Call {
-                    callee: Callee::Builtin(builtin),
-                    arguments,
-                    target,
-                    next,
-                } => {
-                    self.locals[base + target] = self.library(base, *builtin, arguments)?;
-                    self.frames[current].block = *next;
+                Op::Copy8 { dst, src } => {
+                    let value: [u8; 8] = self
+                        .bytes(Self::index(base, src), 8)?
+                        .try_into()
+                        .unwrap_or([0; 8]);
+                    self.bytes_mut(Self::index(base, dst), 8)?
+                        .copy_from_slice(&value);
+                    pc += 1;
                 }
-                Terminator::Assert {
-                    condition,
-                    expected,
-                    operation,
+                Op::Load {
+                    dst,
+                    pointer,
+                    offset,
+                    size,
+                } => {
+                    let address = self.word(Self::index(base, pointer))?;
+                    let from = Self::place(address.wrapping_add(offset as i64 as u64));
+                    self.shift(from, Self::index(base, dst), size as usize)?;
+                    pc += 1;
+                }
+                Op::Store {
+                    pointer,
+                    offset,
+                    src,
+                    size,
+                } => {
+                    let address = self.word(Self::index(base, pointer))?;
+                    let to = Self::place(address.wrapping_add(offset as i64 as u64));
+                    self.shift(Self::index(base, src), to, size as usize)?;
+                    pc += 1;
+                }
+                Op::Address { dst, of } => {
+                    let address = Self::index(base, of) as u64 + Self::BASE;
+                    self.write(Self::index(base, dst), 8, address)?;
+                    pc += 1;
+                }
+                Op::Offset {
+                    dst,
+                    pointer,
+                    index,
+                    stride,
+                } => {
+                    let address = self.word(Self::index(base, pointer))?;
+                    let count = self.word(Self::index(base, index))?;
+                    let moved = address.wrapping_add(count.wrapping_mul(u64::from(stride)));
+                    self.write(Self::index(base, dst), 8, moved)?;
+                    pc += 1;
+                }
+                Op::Fill {
+                    dst,
+                    src,
+                    size,
+                    count,
+                } => {
+                    let (from, to, size) = (
+                        Self::index(base, src),
+                        Self::index(base, dst),
+                        size as usize,
+                    );
+                    for item in 0..count as usize {
+                        self.shift(from, to + item * size, size)?;
+                    }
+                    pc += 1;
+                }
+                Op::Int {
+                    op,
+                    size,
+                    signed,
+                    dst,
                     left,
                     right,
+                } => {
+                    let a = self.read(Self::index(base, left), size, signed)?;
+                    let b = self.read(Self::index(base, right), size, signed)?;
+                    let (value, width) = Self::arithmetic(op, size, signed, a, b)?;
+                    self.write(Self::index(base, dst), width, value)?;
+                    pc += 1;
+                }
+                Op::Wide {
+                    op,
+                    signed,
+                    dst,
+                    left,
+                    right,
+                } => {
+                    let a = self.wide(Self::index(base, left), 16, signed)?;
+                    let b = self.wide(Self::index(base, right), 16, signed)?;
+                    let (value, width) = Self::wide_arithmetic(op, signed, a, b)?;
+                    self.widen(Self::index(base, dst), width, value)?;
+                    pc += 1;
+                }
+                Op::Float {
+                    op,
+                    size,
+                    dst,
+                    left,
+                    right,
+                } => {
+                    let a = self.read(Self::index(base, left), size, false)?;
+                    let b = self.read(Self::index(base, right), size, false)?;
+                    let target = Self::index(base, dst);
+                    if size == 4 {
+                        match Self::real(op, f32::from_bits(a as u32), f32::from_bits(b as u32))? {
+                            Ok(value) => self.write(target, 4, u64::from(value.to_bits()))?,
+                            Err(flag) => self.write(target, 1, u64::from(flag))?,
+                        }
+                    } else {
+                        match Self::real(op, f64::from_bits(a), f64::from_bits(b))? {
+                            Ok(value) => self.write(target, 8, value.to_bits())?,
+                            Err(flag) => self.write(target, 1, u64::from(flag))?,
+                        }
+                    }
+                    pc += 1;
+                }
+                Op::Checked {
+                    op,
+                    size,
+                    signed,
+                    dst,
+                    flag,
+                    left,
+                    right,
+                } => {
+                    let (target, mark) = (Self::index(base, dst), Self::index(base, flag));
+                    if size <= 8 {
+                        let a = self.read(Self::index(base, left), size, signed)?;
+                        let b = self.read(Self::index(base, right), size, signed)?;
+                        let bits = 8 * u32::from(size);
+                        let (value, overflow) = if signed {
+                            let (a, b) = (i128::from(a as i64), i128::from(b as i64));
+                            let wide = match op {
+                                Binary::Add => a + b,
+                                Binary::Sub => a - b,
+                                _ => a * b,
+                            };
+                            let half = 1i128 << (bits - 1);
+                            (wide as u64, wide < -half || wide >= half)
+                        } else {
+                            let (a, b) = (u128::from(a), u128::from(b));
+                            let (wide, borrow) = match op {
+                                Binary::Add => (a + b, false),
+                                Binary::Sub => (a.wrapping_sub(b), a < b),
+                                _ => (a * b, false),
+                            };
+                            (wide as u64, borrow || wide >> bits != 0)
+                        };
+                        self.write(target, size, value)?;
+                        self.write(mark, 1, u64::from(overflow))?;
+                    } else {
+                        let a = self.wide(Self::index(base, left), size, signed)?;
+                        let b = self.wide(Self::index(base, right), size, signed)?;
+                        let (value, overflow) = Self::checked(op, size, signed, a, b);
+                        self.widen(target, size, value)?;
+                        self.write(mark, 1, u64::from(overflow))?;
+                    }
+                    pc += 1;
+                }
+                Op::Saturate {
+                    op,
+                    size,
+                    signed,
+                    dst,
+                    left,
+                    right,
+                } => {
+                    let a = self.wide(Self::index(base, left), size, signed)?;
+                    let b = self.wide(Self::index(base, right), size, signed)?;
+                    let bits = 8 * u32::from(size);
+                    let value = if signed {
+                        let (low, high) = if bits == 128 {
+                            (i128::MIN, i128::MAX)
+                        } else {
+                            (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+                        };
+                        let wide = match op {
+                            Binary::Add => (a as i128).saturating_add(b as i128),
+                            _ => (a as i128).saturating_sub(b as i128),
+                        };
+                        wide.clamp(low, high) as u128
+                    } else {
+                        let most = if bits == 128 {
+                            u128::MAX
+                        } else {
+                            (1u128 << bits) - 1
+                        };
+                        match op {
+                            Binary::Add => a.saturating_add(b).min(most),
+                            _ => a.saturating_sub(b),
+                        }
+                    };
+                    self.widen(Self::index(base, dst), size, value)?;
+                    pc += 1;
+                }
+                Op::Not { size, dst, src } => {
+                    let value = self.wide(Self::index(base, src), size, false)?;
+                    self.widen(Self::index(base, dst), size, !value)?;
+                    pc += 1;
+                }
+                Op::Neg {
+                    size,
+                    float,
+                    dst,
+                    src,
+                } => {
+                    let from = Self::index(base, src);
+                    let target = Self::index(base, dst);
+                    if float && size == 4 {
+                        let value = f32::from_bits(self.read(from, 4, false)? as u32);
+                        self.write(target, 4, u64::from((-value).to_bits()))?;
+                    } else if float {
+                        let value = f64::from_bits(self.read(from, 8, false)?);
+                        self.write(target, 8, (-value).to_bits())?;
+                    } else {
+                        let value = self.wide(from, size, true)?;
+                        self.widen(target, size, (value as i128).wrapping_neg() as u128)?;
+                    }
+                    pc += 1;
+                }
+                Op::Cast {
+                    dst,
+                    src,
+                    from,
+                    source,
+                    to,
+                    target,
+                } => {
+                    self.cast(
+                        Self::index(base, src),
+                        Self::index(base, dst),
+                        from,
+                        source,
+                        to,
+                        target,
+                    )?;
+                    pc += 1;
+                }
+                Op::Niche {
+                    dst,
+                    size,
+                    tag,
+                    width,
+                    start,
+                    last,
+                    first,
+                    untagged,
+                } => {
+                    let found = self.read(Self::index(base, tag), width, false)?;
+                    let mask = if width == 8 {
+                        u64::MAX
+                    } else {
+                        (1u64 << (8 * u32::from(width))) - 1
+                    };
+                    let relative = found.wrapping_sub(start) & mask;
+                    let variant = if relative <= u64::from(last) {
+                        u64::from(first) + relative
+                    } else {
+                        u64::from(untagged)
+                    };
+                    self.widen(Self::index(base, dst), size, u128::from(variant))?;
+                    pc += 1;
+                }
+                Op::Jump { target } => pc = target as usize,
+                Op::Branch {
+                    src,
+                    size,
+                    value,
+                    then,
+                    otherwise,
+                } => {
+                    let found = self.read(Self::index(base, src), size, false)?;
+                    pc = if found == value { then } else { otherwise } as usize;
+                }
+                Op::Switch { src, size, table } => {
+                    let found = self.wide(Self::index(base, src), size, false)?;
+                    let table = &function.tables[table as usize];
+                    pc = table
+                        .cases
+                        .iter()
+                        .find(|(case, _)| *case == found)
+                        .map_or(table.otherwise, |(_, target)| *target)
+                        as usize;
+                }
+                Op::Call {
+                    function: callee,
+                    arguments,
+                    dst,
                     next,
                 } => {
-                    if self.flag(base, *condition)? != *expected {
-                        return Err(Fault::Overflow {
-                            operation: *operation,
-                            left: self.number(base, *left)?,
-                            right: self.number(base, *right)?,
-                        });
+                    let top = (base + function.frame as usize + 15) & !15;
+                    let current = self.frames.len() - 1;
+                    self.frames[current].pc = next;
+                    self.enter(callee, top, dst)?;
+                    let target = &program.functions[callee as usize];
+                    for (source, (offset, size)) in function.lists[arguments as usize]
+                        .iter()
+                        .zip(&target.parameters)
+                    {
+                        self.shift(
+                            Self::index(base, *source),
+                            top + *offset as usize,
+                            *size as usize,
+                        )?;
                     }
-                    self.frames[current].block = *next;
+                    function = target;
+                    base = top;
+                    pc = 0;
                 }
-                Terminator::Return => {
-                    let value = self.locals[base];
-                    let (target, next) = (self.frames[current].target, self.frames[current].next);
-                    self.frames.pop();
-                    self.locals.truncate(base);
-                    match self.frames.last_mut() {
-                        Some(caller) => {
-                            self.locals[caller.base + target] = value;
-                            caller.block = next;
-                        }
-                        None => return Ok(value),
+                Op::CallPointer {
+                    pointer,
+                    arguments,
+                    dst,
+                    next,
+                } => {
+                    let address = self.word(Self::index(base, pointer))?;
+                    let callee = address.wrapping_sub(Self::FUNCTIONS) / 16;
+                    if address < Self::FUNCTIONS
+                        || address % 16 != 0
+                        || callee >= program.functions.len() as u64
+                    {
+                        return Err(Fault::Access(address));
                     }
+                    let callee = callee as u32;
+                    let top = (base + function.frame as usize + 15) & !15;
+                    let current = self.frames.len() - 1;
+                    self.frames[current].pc = next;
+                    self.enter(callee, top, dst)?;
+                    let target = &program.functions[callee as usize];
+                    for (source, (offset, size)) in function.lists[arguments as usize]
+                        .iter()
+                        .zip(&target.parameters)
+                    {
+                        self.shift(
+                            Self::index(base, *source),
+                            top + *offset as usize,
+                            *size as usize,
+                        )?;
+                    }
+                    function = target;
+                    base = top;
+                    pc = 0;
                 }
-                Terminator::Unreachable => return Err(Fault::Unreachable),
-            }
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    I32,
-    Bool,
-    Unit,
-    Never,
-    Pair,
-    Text,
-    Other,
-}
-
-impl Kind {
-    const TEXT: &'static str = "std::string::String";
-    const FORMATTING: [&'static str; 2] = ["core::fmt::rt::Argument", "std::fmt::Arguments"];
-
-    fn of<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<Kind> {
-        match ty.kind() {
-            ty::Int(ty::IntTy::I32) => Some(Kind::I32),
-            ty::Bool => Some(Kind::Bool),
-            ty::Never => Some(Kind::Never),
-            ty::Str => Some(Kind::Text),
-            ty::Tuple(parts) => match parts.as_slice() {
-                [] => Some(Kind::Unit),
-                [number, flag]
-                    if Kind::of(tcx, *number) == Some(Kind::I32)
-                        && Kind::of(tcx, *flag) == Some(Kind::Bool) =>
-                {
-                    Some(Kind::Pair)
+                Op::Return => {
+                    let (offset, size) = function.result;
+                    let from = base + offset as usize;
+                    if self.frames.len() == 1 {
+                        return Ok(());
+                    }
+                    let finished = self
+                        .frames
+                        .pop()
+                        .ok_or(Fault::Internal("no frame to leave"))?;
+                    frame = self.frames[self.frames.len() - 1];
+                    self.shift(from, Self::index(frame.base, finished.dst), size as usize)?;
+                    function = &program.functions[frame.function as usize];
+                    base = frame.base;
+                    pc = frame.pc as usize;
                 }
-                parts => parts
-                    .iter()
-                    .all(|part| Kind::of(tcx, *part).is_some())
-                    .then_some(Kind::Other),
-            },
-            ty::Ref(_, inner, _) => match inner.kind() {
-                ty::Str => Some(Kind::Text),
-                ty::Array(element, _) if matches!(element.kind(), ty::Uint(ty::UintTy::U8)) => {
-                    Some(Kind::Other)
+                Op::Host {
+                    function: host,
+                    size,
+                    arguments,
+                    dst,
+                } => {
+                    self.host(base, host, size, &function.lists[arguments as usize], dst)?;
+                    pc += 1;
                 }
-                _ => Kind::of(tcx, *inner).map(|_| Kind::Other),
-            },
-            ty::Array(element, _) => Kind::of(tcx, *element).map(|_| Kind::Other),
-            ty::Adt(definition, _) => {
-                let path = tcx.def_path_str(definition.did());
-                if path == Self::TEXT {
-                    Some(Kind::Text)
-                } else {
-                    Self::FORMATTING
-                        .contains(&path.as_str())
-                        .then_some(Kind::Other)
+                Op::Trap { reason } => {
+                    return Err(Fault::Unsupported(program.reasons[reason as usize].clone()));
                 }
             }
-            _ => None,
         }
     }
 }
@@ -1089,15 +1985,7 @@ impl Kind {
 #[derive(PartialEq)]
 struct Finding {
     position: Option<(usize, usize)>,
-    weight: u8,
     text: String,
-}
-
-impl Finding {
-    const PLAIN: u8 = 0;
-    const COMPOUND: u8 = 1;
-    const EXPANSION: u8 = 2;
-    const SPECIFIC: u8 = 3;
 }
 
 impl fmt::Display for Finding {
@@ -1109,90 +1997,107 @@ impl fmt::Display for Finding {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Spot {
+    Slot(u32),
+    Behind {
+        pointer: u32,
+        offset: i64,
+        meta: Option<u32>,
+    },
+}
+
+impl Spot {
+    fn shift(self, by: u64) -> Spot {
+        match self {
+            Spot::Slot(slot) => Spot::Slot(slot + by as u32),
+            Spot::Behind {
+                pointer,
+                offset,
+                meta,
+            } => Spot::Behind {
+                pointer,
+                offset: offset + by as i64,
+                meta,
+            },
+        }
+    }
+}
+
+enum Handled {
+    Inline,
+    Called,
+    Missing,
+}
+
+struct Outgoing<'tcx> {
+    values: Vec<(u32, TyAndLayout<'tcx>)>,
+    untupled: bool,
+    dst: u32,
+    layout: TyAndLayout<'tcx>,
+    next: u32,
+    info: mir::SourceInfo,
+}
+
 struct Lowering<'tcx> {
     tcx: TyCtxt<'tcx>,
-    indices: HashMap<DefId, usize>,
+    env: ty::TypingEnv<'tcx>,
     findings: Vec<Finding>,
-    tables: Tables,
+    functions: Vec<Option<Function>>,
+    indices: HashMap<Instance<'tcx>, u32>,
+    queue: VecDeque<(Instance<'tcx>, u32)>,
+    image: Vec<u8>,
+    pool: HashMap<Vec<u8>, u32>,
+    allocations: HashMap<AllocId, u64>,
+    statics: HashMap<DefId, u64>,
+    reasons: Vec<String>,
 }
 
 impl<'tcx> Lowering<'tcx> {
-    const ENTRY: &'static str =
-        "`pub fn run()` or `pub fn run(x: i32)` returning `i32`, `String` or `&'static str`";
+    const ENTRY: &'static str = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
 
     fn program(tcx: TyCtxt<'tcx>) -> Result<Program, Vec<Finding>> {
-        let owners: Vec<LocalDefId> = tcx.hir_body_owners().collect();
-        let functions: Vec<LocalDefId> = owners
-            .iter()
-            .copied()
-            .filter(|owner| tcx.def_kind(*owner) == DefKind::Fn)
-            .collect();
-        let indices = functions
-            .iter()
-            .enumerate()
-            .map(|(index, owner)| (owner.to_def_id(), index))
-            .collect();
         let mut lowering = Lowering {
             tcx,
-            indices,
+            env: ty::TypingEnv::fully_monomorphized(),
             findings: Vec::new(),
-            tables: Tables::default(),
+            functions: Vec::new(),
+            indices: HashMap::new(),
+            queue: VecDeque::new(),
+            image: vec![0; 16],
+            pool: HashMap::new(),
+            allocations: HashMap::new(),
+            statics: HashMap::new(),
+            reasons: Vec::new(),
         };
-        let items = tcx.hir_free_items().map(|item| item.owner_id.def_id);
-        for definition in items.chain(owners.iter().copied()) {
-            lowering.definition(definition);
+        let entry = lowering.entry();
+        let viewer = lowering.viewer();
+        let (Some((owner, parameters, output)), Some(viewer)) = (entry, viewer) else {
+            return Err(lowering.findings);
+        };
+        let entry = lowering.function(Instance::mono(tcx, owner.to_def_id()));
+        let viewer = lowering.function(viewer);
+        while let Some((instance, index)) = lowering.queue.pop_front() {
+            let function = lowering.build(instance);
+            lowering.functions[index as usize] = Some(function);
         }
-        let lowered: Vec<Function> = functions
-            .iter()
-            .map(|owner| lowering.function(*owner))
-            .collect();
-        match lowering.entry(&functions) {
-            Some((entry, parameters)) if lowering.findings.is_empty() => Ok(Program {
-                functions: lowered,
-                entry,
-                parameters,
-                tables: lowering.tables,
-            }),
-            _ => Err(lowering.verdict()),
+        if !lowering.findings.is_empty() {
+            lowering.findings.sort_by_key(|finding| finding.position);
+            return Err(lowering.findings);
         }
+        lowering.image.resize(lowering.image.len() + 16, 0);
+        Ok(Program {
+            functions: lowering.functions.into_iter().flatten().collect(),
+            entry,
+            viewer,
+            parameters,
+            output,
+            image: lowering.image,
+            reasons: lowering.reasons,
+        })
     }
 
-    fn verdict(self) -> Vec<Finding> {
-        let heaviest: Vec<u8> = self
-            .findings
-            .iter()
-            .map(|finding| {
-                let rivals = self
-                    .findings
-                    .iter()
-                    .filter(|other| other.position == finding.position);
-                rivals
-                    .map(|other| other.weight)
-                    .max()
-                    .unwrap_or(finding.weight)
-            })
-            .collect();
-        let mut kept: Vec<Finding> = self
-            .findings
-            .into_iter()
-            .zip(heaviest)
-            .filter(|(finding, heaviest)| finding.weight == *heaviest)
-            .map(|(finding, _)| finding)
-            .collect();
-        kept.sort_by_key(|finding| finding.position);
-        kept
-    }
-
-    fn report(&mut self, span: Span, weight: u8, text: String) {
-        let (weight, text) = match span
-            .macro_backtrace()
-            .last()
-            .map(|expansion| expansion.kind)
-        {
-            Some(ExpnKind::Desugaring(kind)) => (Finding::EXPANSION, String::from(kind.descr())),
-            Some(kind) => (Finding::EXPANSION, format!("macro `{}`", kind.descr())),
-            None => (weight, text),
-        };
+    fn report(&mut self, span: Span, text: String) {
         let position = self
             .tcx
             .sess
@@ -1200,7 +2105,6 @@ impl<'tcx> Lowering<'tcx> {
             .lookup_char_pos(span.source_callsite().lo());
         let finding = Finding {
             position: Some((position.line, position.col.0 + 1)),
-            weight,
             text,
         };
         if !self.findings.contains(&finding) {
@@ -1208,420 +2112,1648 @@ impl<'tcx> Lowering<'tcx> {
         }
     }
 
-    fn explain(&mut self, span: Span, text: String) {
-        let position = self
-            .tcx
-            .sess
-            .source_map()
-            .lookup_char_pos(span.source_callsite().lo());
-        let finding = Finding {
-            position: Some((position.line, position.col.0 + 1)),
-            weight: Finding::SPECIFIC,
-            text,
-        };
-        if !self.findings.contains(&finding) {
-            self.findings.push(finding);
-        }
+    fn reason(&mut self, text: String) -> u32 {
+        let index = self
+            .reasons
+            .iter()
+            .position(|known| *known == text)
+            .unwrap_or_else(|| {
+                self.reasons.push(text);
+                self.reasons.len() - 1
+            });
+        index as u32
     }
 
-    fn definition(&mut self, definition: LocalDefId) {
-        let supported = matches!(
-            self.tcx.def_kind(definition),
-            DefKind::Fn | DefKind::Const | DefKind::Use | DefKind::ExternCrate | DefKind::AnonConst
-        );
-        if !supported {
-            let id = definition.to_def_id();
-            let text = format!(
-                "{} {}",
-                self.tcx.def_descr_article(id),
-                self.tcx.def_descr(id)
-            );
-            self.report(self.tcx.def_span(definition), Finding::PLAIN, text);
-        }
-    }
-
-    fn entry(&mut self, functions: &[LocalDefId]) -> Option<(usize, usize)> {
+    fn entry(&mut self) -> Option<(LocalDefId, Vec<Parameter>, Output)> {
         let tcx = self.tcx;
-        let found = functions.iter().position(|owner| {
-            tcx.item_name(owner.to_def_id()).as_str() == "run"
+        let found = tcx.hir_body_owners().find(|owner| {
+            tcx.def_kind(*owner) == DefKind::Fn
+                && tcx.item_name(owner.to_def_id()).as_str() == "run"
                 && tcx.local_parent(*owner) == CRATE_DEF_ID
         });
-        let Some(index) = found else {
+        let Some(owner) = found else {
             self.findings.push(Finding {
                 position: None,
-                weight: Finding::PLAIN,
                 text: format!("the entry point {} is missing", Self::ENTRY),
             });
             return None;
         };
-        let owner = functions[index];
         let body = tcx.optimized_mir(owner.to_def_id());
-        let arguments: Vec<Option<Kind>> = body
+        let names = tcx.fn_arg_idents(owner.to_def_id());
+        let parameters: Option<Vec<Parameter>> = body
             .args_iter()
-            .map(|local| Kind::of(tcx, body.local_decls[local].ty))
-            .collect();
-        let fits = tcx.visibility(owner).is_public()
-            && (arguments.is_empty() || arguments == [Some(Kind::I32)])
-            && matches!(
-                Kind::of(tcx, body.return_ty()),
-                Some(Kind::I32 | Kind::Text)
-            );
-        if !fits {
-            let text = format!("the entry point must be {}", Self::ENTRY);
-            self.report(tcx.def_span(owner), Finding::PLAIN, text);
-            return None;
-        }
-        Some((index, arguments.len()))
-    }
-
-    fn function(&mut self, owner: LocalDefId) -> Function {
-        let body = self.tcx.optimized_mir(owner.to_def_id());
-        for declaration in body.local_decls.iter() {
-            if Kind::of(self.tcx, declaration.ty).is_none() {
-                self.report(
-                    declaration.source_info.span,
-                    Finding::PLAIN,
-                    format!("type `{}`", declaration.ty),
-                );
-            }
-        }
-        let blocks = body
-            .basic_blocks
-            .iter()
-            .map(|data| {
-                if data.is_cleanup {
-                    Block {
-                        assigns: Vec::new(),
-                        terminator: Terminator::Unreachable,
-                    }
-                } else {
-                    self.block(body, data)
-                }
+            .zip(names)
+            .map(|(local, name)| {
+                let ty = body.local_decls[local].ty;
+                Some(Parameter {
+                    name: name.as_ref()?.name.to_string(),
+                    shown: ty.to_string(),
+                    shape: self.shape(ty)?,
+                })
             })
             .collect();
-        Function {
-            name: self.tcx.item_name(owner.to_def_id()).to_string(),
-            locals: body.local_decls.len(),
-            blocks,
-        }
-    }
-
-    fn block(&mut self, body: &mir::Body<'tcx>, data: &mir::BasicBlockData<'tcx>) -> Block {
-        let mut assigns = Vec::new();
-        for statement in &data.statements {
-            let span = statement.source_info.span;
-            match &statement.kind {
-                mir::StatementKind::Assign(assign) => {
-                    let (place, rvalue) = &**assign;
-                    let target = self.target(*place, span);
-                    let rvalue = self.rvalue(body, rvalue, span);
-                    if let (Some(target), Some(rvalue)) = (target, rvalue) {
-                        assigns.push(Assign { target, rvalue });
-                    }
-                }
-                mir::StatementKind::StorageLive(_)
-                | mir::StatementKind::StorageDead(_)
-                | mir::StatementKind::Nop
-                | mir::StatementKind::FakeRead(_)
-                | mir::StatementKind::PlaceMention(_)
-                | mir::StatementKind::AscribeUserType(..)
-                | mir::StatementKind::Coverage(_)
-                | mir::StatementKind::ConstEvalCounter
-                | mir::StatementKind::BackwardIncompatibleDropHint { .. } => {}
-                other => self.report(span, Finding::PLAIN, format!("MIR statement `{other:?}`")),
+        let output = self.output(body.return_ty());
+        let plain = !tcx.generics_of(owner).requires_monomorphization(tcx);
+        match (parameters, output) {
+            (Some(parameters), Some(output))
+                if tcx.visibility(owner).is_public() && plain && names.len() == body.arg_count =>
+            {
+                Some((owner, parameters, output))
+            }
+            _ => {
+                let text = format!("the entry point must be {}", Self::ENTRY);
+                self.report(tcx.def_span(owner), text);
+                None
             }
         }
-        Block {
-            assigns,
-            terminator: self.terminator(body, data.terminator()),
+    }
+
+    fn size(&self, ty: Ty<'tcx>) -> u64 {
+        self.tcx
+            .layout_of(self.env.as_query_input(ty))
+            .map_or(0, |layout| layout.size.bytes())
+    }
+
+    fn shape(&self, ty: Ty<'tcx>) -> Option<Shape> {
+        match ty.kind() {
+            ty::Int(_) | ty::Uint(_) if self.size(ty) <= 8 => Some(Shape::Integer {
+                size: self.size(ty) as u8,
+                signed: ty.is_signed(),
+            }),
+            ty::Bool => Some(Shape::Flag),
+            ty::Ref(_, inner, _) if inner.is_str() => Some(Shape::Text),
+            _ => None,
         }
     }
 
-    fn target(&mut self, place: mir::Place<'tcx>, span: Span) -> Option<usize> {
-        if place.projection.is_empty() {
-            return Some(place.local.as_usize());
+    fn output(&self, ty: Ty<'tcx>) -> Option<Output> {
+        let text = self.tcx.lang_items().string();
+        match ty.kind() {
+            ty::Int(_) | ty::Uint(_) => Some(Output::Integer {
+                size: self.size(ty) as u8,
+                signed: ty.is_signed(),
+            }),
+            ty::Ref(_, inner, _) if inner.is_str() => Some(Output::Text { owned: false }),
+            ty::Adt(definition, _) if Some(definition.did()) == text => {
+                Some(Output::Text { owned: true })
+            }
+            _ => None,
         }
-        self.report(
-            span,
-            Finding::PLAIN,
-            String::from("assignment through a field, index or reference"),
+    }
+
+    fn viewer(&mut self) -> Option<Instance<'tcx>> {
+        let tcx = self.tcx;
+        let found = tcx.get_diagnostic_item(Symbol::intern("string_as_str"));
+        if found.is_none() {
+            self.findings.push(Finding {
+                position: None,
+                text: String::from("the standard library has no `String::as_str`"),
+            });
+        }
+        found.map(|definition| Instance::mono(tcx, definition))
+    }
+
+    fn function(&mut self, instance: Instance<'tcx>) -> u32 {
+        if let Some(index) = self.indices.get(&instance) {
+            return *index;
+        }
+        let index = self.functions.len() as u32;
+        self.functions.push(None);
+        self.indices.insert(instance, index);
+        self.queue.push_back((instance, index));
+        index
+    }
+
+    fn reserve(&mut self, size: usize, align: usize) -> usize {
+        let start = (self.image.len() + align - 1) & !(align - 1);
+        self.image.resize(start + ((size + 7) & !7).max(8), 0);
+        start
+    }
+
+    fn scalar(&mut self, bytes: &[u8]) -> u32 {
+        if bytes.is_empty() {
+            return Machine::ABSOLUTE;
+        }
+        if let Some(slot) = self.pool.get(bytes) {
+            return *slot;
+        }
+        let start = self.reserve(bytes.len(), if bytes.len() > 8 { 16 } else { 8 });
+        self.image[start..start + bytes.len()].copy_from_slice(bytes);
+        let slot = Machine::ABSOLUTE | start as u32;
+        self.pool.insert(bytes.to_vec(), slot);
+        slot
+    }
+
+    fn allocation(&mut self, id: AllocId) -> u64 {
+        if let Some(address) = self.allocations.get(&id) {
+            return *address;
+        }
+        let tcx = self.tcx;
+        let address = match tcx.global_alloc(id) {
+            GlobalAlloc::Memory(memory) => return self.memory(Ok(id), memory.inner()),
+            GlobalAlloc::Static(definition) => self.fixed(definition),
+            GlobalAlloc::Function { instance } => {
+                Machine::FUNCTIONS + 16 * u64::from(self.function(instance))
+            }
+            GlobalAlloc::VTable(ty, predicates) => {
+                let principal = predicates
+                    .principal()
+                    .map(|principal| tcx.instantiate_bound_regions_with_erased(principal));
+                let table = tcx.vtable_allocation((ty, principal));
+                self.allocation(table)
+            }
+            GlobalAlloc::TypeId { .. } => 0,
+        };
+        self.allocations.insert(id, address);
+        address
+    }
+
+    fn fixed(&mut self, definition: DefId) -> u64 {
+        if let Some(address) = self.statics.get(&definition) {
+            return *address;
+        }
+        if self.tcx.is_foreign_item(definition) {
+            let name = self.tcx.item_name(definition).to_string();
+            let value = match Host::system(&name) {
+                Some((parameters, result, host)) => {
+                    let function = self.symbol(name, parameters, result, host, result);
+                    self.functions.push(Some(function));
+                    Machine::FUNCTIONS + 16 * (self.functions.len() as u64 - 1)
+                }
+                None => 0,
+            };
+            let start = self.reserve(8, 8);
+            self.image[start..start + 8].copy_from_slice(&value.to_le_bytes());
+            let address = Machine::BASE + start as u64;
+            self.statics.insert(definition, address);
+            return address;
+        }
+        match self.tcx.eval_static_initializer(definition) {
+            Ok(allocation) => self.memory(Err(definition), allocation.inner()),
+            Err(_) => 0,
+        }
+    }
+
+    fn symbol(
+        &mut self,
+        name: String,
+        sizes: &[u32],
+        result: u32,
+        function: Host,
+        size: u32,
+    ) -> Function {
+        let mut top = (result + 15) & !15;
+        let mut parameters = Vec::new();
+        for size in sizes {
+            parameters.push((top, *size));
+            top += (*size + 15) & !15;
+        }
+        let slots = parameters.iter().map(|(offset, _)| *offset).collect();
+        Function {
+            name,
+            local: false,
+            frame: top + 16,
+            parameters,
+            result: (0, result),
+            code: vec![
+                Op::Host {
+                    function,
+                    size,
+                    arguments: 0,
+                    dst: 0,
+                },
+                Op::Return,
+            ],
+            lists: vec![slots],
+            tables: Vec::new(),
+        }
+    }
+
+    fn memory(&mut self, key: Result<AllocId, DefId>, allocation: &Allocation) -> u64 {
+        let length = allocation.len();
+        let align = (allocation.align.bytes() as usize).max(8);
+        let start = self.reserve(length, align);
+        let bytes = allocation.inspect_with_uninit_and_ptr_outside_interpreter(0..length);
+        self.image[start..start + length].copy_from_slice(bytes);
+        let address = Machine::BASE + start as u64;
+        match key {
+            Ok(id) => self.allocations.insert(id, address),
+            Err(definition) => self.statics.insert(definition, address),
+        };
+        let pointers: Vec<(usize, AllocId)> = allocation
+            .provenance()
+            .ptrs()
+            .iter()
+            .map(|(offset, provenance)| (offset.bytes() as usize, provenance.alloc_id()))
+            .collect();
+        for (offset, target) in pointers {
+            let at = start + offset;
+            let addend = u64::from_le_bytes(self.image[at..at + 8].try_into().unwrap_or([0; 8]));
+            let base = self.allocation(target);
+            self.image[at..at + 8].copy_from_slice(&base.wrapping_add(addend).to_le_bytes());
+        }
+        address
+    }
+
+    fn build(&mut self, instance: Instance<'tcx>) -> Function {
+        let tcx = self.tcx;
+        let definition = instance.def_id();
+        let name = tcx.def_path_str(definition);
+        match instance.def {
+            ty::InstanceKind::Item(_) if tcx.is_foreign_item(definition) => {
+                self.foreign(instance, name)
+            }
+            ty::InstanceKind::Intrinsic(_)
+            | ty::InstanceKind::LlvmIntrinsic(_)
+            | ty::InstanceKind::Virtual(..) => {
+                let reason = format!("an indirect use of `{name}`");
+                self.stub(name, reason)
+            }
+            ty::InstanceKind::Item(_) if !tcx.is_mir_available(definition) => {
+                let reason = format!("`{name}`, for which the compiler has no MIR");
+                self.stub(name, reason)
+            }
+            _ => Scope::lower(self, instance, name),
+        }
+    }
+
+    fn stub(&mut self, name: String, reason: String) -> Function {
+        let reason = self.reason(reason);
+        Function {
+            name,
+            local: false,
+            frame: 16,
+            parameters: Vec::new(),
+            result: (0, 0),
+            code: vec![Op::Trap { reason }],
+            lists: Vec::new(),
+            tables: Vec::new(),
+        }
+    }
+
+    fn foreign(&mut self, instance: Instance<'tcx>, name: String) -> Function {
+        let tcx = self.tcx;
+        let signature = tcx
+            .normalize_erasing_late_bound_regions(self.env, instance.ty(tcx, self.env).fn_sig(tcx));
+        let result = self.size(signature.output()) as u32;
+        let mut top = (result + 15) & !15;
+        let mut parameters = Vec::new();
+        for input in signature.inputs() {
+            let size = self.size(*input) as u32;
+            parameters.push((top, size));
+            top += (size + 15) & !15;
+        }
+        let slots: Vec<u32> = parameters.iter().map(|(offset, _)| *offset).collect();
+        let item = tcx.item_name(instance.def_id());
+        let sizes: Vec<u32> = parameters.iter().map(|(_, size)| *size).collect();
+        if let Some((_, _, host)) = Host::system(item.as_str()) {
+            return self.symbol(name, &sizes, result, host, result);
+        }
+        if let Some((host, size)) = Host::math(item.as_str()) {
+            return self.symbol(name, &sizes, result, host, size);
+        }
+        if matches!(
+            item.as_str(),
+            "__rust_no_alloc_shim_is_unstable_v2" | "miri_promise_symbolic_alignment"
+        ) {
+            return self.symbol(name, &sizes, result, Host::Nothing, 0);
+        }
+        let alarm = match (item.as_str(), signature.inputs().first(), slots.first()) {
+            ("panic_impl", Some(information), Some(slot)) => self.alarm(*information, *slot, top),
+            _ => None,
+        };
+        let (code, lists, frame) = match alarm {
+            Some(alarm) => alarm,
+            None => {
+                let reason = self.reason(format!("a call to the foreign function `{name}`"));
+                (vec![Op::Trap { reason }], Vec::new(), top + 16)
+            }
+        };
+        Function {
+            name,
+            local: false,
+            frame,
+            parameters,
+            result: (0, result),
+            code,
+            lists,
+            tables: Vec::new(),
+        }
+    }
+
+    fn alarm(
+        &mut self,
+        information: Ty<'tcx>,
+        slot: u32,
+        top: u32,
+    ) -> Option<(Vec<Op>, Vec<Vec<u32>>, u32)> {
+        let tcx = self.tcx;
+        let subject = information.builtin_deref(true)?;
+        let method = tcx
+            .get_diagnostic_item(Symbol::intern("ToString"))
+            .and_then(|shown| {
+                tcx.associated_items(shown)
+                    .filter_by_name_unhygienic(Symbol::intern("to_string"))
+                    .next()
+                    .map(|item| item.def_id)
+            })?;
+        let describe = Instance::expect_resolve(
+            tcx,
+            self.env,
+            method,
+            tcx.mk_args(&[subject.into()]),
+            DUMMY_SP,
         );
+        let view = self.viewer()?;
+        let (describe, view) = (self.function(describe), self.function(view));
+        let (text, reference, shown) = (top, top + 32, top + 48);
+        let code = vec![
+            Op::Call {
+                function: describe,
+                arguments: 0,
+                dst: text,
+                next: 1,
+            },
+            Op::Address {
+                dst: reference,
+                of: text,
+            },
+            Op::Call {
+                function: view,
+                arguments: 1,
+                dst: shown,
+                next: 3,
+            },
+            Op::Host {
+                function: Host::Panic,
+                size: 0,
+                arguments: 2,
+                dst: 0,
+            },
+            Op::Return,
+        ];
+        let lists = vec![vec![slot], vec![reference], vec![shown, shown + 8]];
+        Some((code, lists, top + 80))
+    }
+}
+
+struct Scope<'a, 'tcx> {
+    owner: &'a mut Lowering<'tcx>,
+    instance: Instance<'tcx>,
+    body: &'tcx mir::Body<'tcx>,
+    local: bool,
+    locals: Vec<u32>,
+    location: Option<u32>,
+    floor: u32,
+    top: u32,
+    high: u32,
+    code: Vec<Op>,
+    labels: Vec<u32>,
+    lists: Vec<Vec<u32>>,
+    tables: Vec<Table>,
+}
+
+impl<'a, 'tcx> Scope<'a, 'tcx> {
+    const UNBOUND: u32 = u32::MAX;
+
+    fn lower(owner: &'a mut Lowering<'tcx>, instance: Instance<'tcx>, name: String) -> Function {
+        let tcx = owner.tcx;
+        let body = tcx.instance_mir(instance.def);
+        let mut scope = Scope {
+            owner,
+            instance,
+            body,
+            local: instance.def_id().is_local(),
+            locals: Vec::new(),
+            location: None,
+            floor: 0,
+            top: 0,
+            high: 0,
+            code: Vec::new(),
+            labels: vec![Self::UNBOUND; body.basic_blocks.len()],
+            lists: Vec::new(),
+            tables: Vec::new(),
+        };
+        let mut sizes = Vec::new();
+        for declaration in body.local_decls.iter() {
+            let ty = scope.mono(declaration.ty);
+            let (size, align) = scope
+                .layout(ty, declaration.source_info.span)
+                .map_or((0, 1), |layout| (layout.size.bytes(), layout.align.bytes()));
+            let offset = scope.temp(size, align);
+            scope.locals.push(offset);
+            sizes.push(size as u32);
+        }
+        scope.code.clear();
+        if instance.def.requires_caller_location(tcx) {
+            scope.location = Some(scope.temp(8, 8));
+        }
+        scope.floor = scope.top;
+        for (block, data) in body.basic_blocks.iter_enumerated() {
+            scope.bind(block.as_u32());
+            if data.is_cleanup {
+                scope.trap(String::from("unwinding after a panic"));
+                continue;
+            }
+            for statement in &data.statements {
+                scope.top = scope.floor;
+                scope.statement(statement);
+            }
+            scope.top = scope.floor;
+            scope.terminator(data.terminator());
+        }
+        let mut parameters = Vec::new();
+        for local in body.args_iter() {
+            let (offset, size) = (scope.locals[local.as_usize()], sizes[local.as_usize()]);
+            let spread = (body.spread_arg == Some(local))
+                .then(|| scope.mono(body.local_decls[local].ty))
+                .and_then(|ty| scope.layout(ty, body.span));
+            match spread {
+                Some(tuple) => {
+                    for field in 0..tuple.fields.count() {
+                        parameters.push((
+                            offset + tuple.fields.offset(field).bytes() as u32,
+                            tuple.field(&scope.cx(), field).size.bytes() as u32,
+                        ));
+                    }
+                }
+                None => parameters.push((offset, size)),
+            }
+        }
+        if let Some(location) = scope.location {
+            parameters.push((location, 8));
+        }
+        let result = (scope.locals[0], sizes[0]);
+        scope.finish(name, parameters, result)
+    }
+
+    fn finish(mut self, name: String, parameters: Vec<(u32, u32)>, result: (u32, u32)) -> Function {
+        let reason = self
+            .owner
+            .reason(String::from("the return of a call that never returns"));
+        let end = self.code.len() as u32;
+        self.code.push(Op::Trap { reason });
+        let labels = &self.labels;
+        let at = |label: u32| match labels.get(label as usize) {
+            Some(pc) if *pc != Self::UNBOUND => *pc,
+            _ => end,
+        };
+        for op in &mut self.code {
+            match op {
+                Op::Jump { target } => *target = at(*target),
+                Op::Branch {
+                    then, otherwise, ..
+                } => {
+                    *then = at(*then);
+                    *otherwise = at(*otherwise);
+                }
+                Op::Call { next, .. } | Op::CallPointer { next, .. } => *next = at(*next),
+                _ => {}
+            }
+        }
+        for table in &mut self.tables {
+            for (_, target) in &mut table.cases {
+                *target = at(*target);
+            }
+            table.otherwise = at(table.otherwise);
+        }
+        Function {
+            name,
+            local: self.local,
+            frame: (self.high + 15) & !15,
+            parameters,
+            result,
+            code: self.code,
+            lists: self.lists,
+            tables: self.tables,
+        }
+    }
+
+    fn mono<T: ty::TypeFoldable<TyCtxt<'tcx>>>(&self, value: T) -> T {
+        let tcx = self.owner.tcx;
+        self.instance.instantiate_mir_and_normalize_erasing_regions(
+            tcx,
+            self.owner.env,
+            ty::EarlyBinder::bind(tcx, value),
+        )
+    }
+
+    fn cx(&self) -> LayoutCx<'tcx> {
+        LayoutCx::new(self.owner.tcx, self.owner.env)
+    }
+
+    fn layout(&mut self, ty: Ty<'tcx>, span: Span) -> Option<TyAndLayout<'tcx>> {
+        let found = self.owner.tcx.layout_of(self.owner.env.as_query_input(ty));
+        match found {
+            Ok(layout) => Some(layout),
+            Err(_) => self.unsupported(span, format!("the type `{ty}`, whose layout is not known")),
+        }
+    }
+
+    fn unsupported<T>(&mut self, span: Span, text: String) -> Option<T> {
+        if self.local {
+            self.owner.report(span, text.clone());
+        }
+        self.trap(text);
         None
+    }
+
+    fn trap(&mut self, text: String) {
+        let reason = self.owner.reason(text);
+        self.emit(Op::Trap { reason });
+    }
+
+    fn emit(&mut self, op: Op) {
+        self.code.push(op);
+    }
+
+    fn label(&mut self) -> u32 {
+        self.labels.push(Self::UNBOUND);
+        self.labels.len() as u32 - 1
+    }
+
+    fn bind(&mut self, label: u32) {
+        self.labels[label as usize] = self.code.len() as u32;
+    }
+
+    fn list(&mut self, slots: Vec<u32>) -> u32 {
+        self.lists.push(slots);
+        self.lists.len() as u32 - 1
+    }
+
+    fn temp(&mut self, size: u64, align: u64) -> u32 {
+        let align = align.clamp(1, 16) as u32;
+        let offset = (self.top + align - 1) & !(align - 1);
+        self.top = offset + size as u32;
+        self.high = self.high.max(self.top + 8);
+        offset
+    }
+
+    fn copy(&mut self, dst: u32, src: u32, size: u64) {
+        if dst == src {
+            return;
+        }
+        match size {
+            0 => {}
+            4 => self.emit(Op::Copy4 { dst, src }),
+            8 => self.emit(Op::Copy8 { dst, src }),
+            _ => self.emit(Op::Copy {
+                dst,
+                src,
+                size: size as u32,
+            }),
+        }
+    }
+
+    fn load(&mut self, dst: u32, spot: Spot, size: u64) {
+        match spot {
+            Spot::Slot(src) => self.copy(dst, src, size),
+            Spot::Behind {
+                pointer, offset, ..
+            } if size > 0 => self.emit(Op::Load {
+                dst,
+                pointer,
+                offset: offset as i32,
+                size: size as u32,
+            }),
+            Spot::Behind { .. } => {}
+        }
+    }
+
+    fn slot(&mut self, spot: Spot, size: u64) -> u32 {
+        match spot {
+            Spot::Slot(slot) => slot,
+            Spot::Behind { .. } => {
+                let dst = self.temp(size, 16);
+                self.load(dst, spot, size);
+                dst
+            }
+        }
+    }
+
+    fn address(&mut self, spot: Spot) -> u32 {
+        match spot {
+            Spot::Slot(of) => {
+                let dst = self.temp(8, 8);
+                self.emit(Op::Address { dst, of });
+                dst
+            }
+            Spot::Behind {
+                pointer, offset: 0, ..
+            } => pointer,
+            Spot::Behind {
+                pointer, offset, ..
+            } => {
+                let dst = self.temp(8, 8);
+                let by = self.owner.scalar(&offset.to_le_bytes());
+                self.emit(Op::Int {
+                    op: Binary::Add,
+                    size: 8,
+                    signed: false,
+                    dst,
+                    left: pointer,
+                    right: by,
+                });
+                dst
+            }
+        }
+    }
+
+    fn refer(&mut self, dst: u32, spot: Spot, wide: bool, span: Span) -> Option<()> {
+        let meta = match spot {
+            Spot::Behind { meta, .. } => meta,
+            Spot::Slot(_) => None,
+        };
+        let kept = match (wide, meta) {
+            (true, Some(meta)) if meta == dst => {
+                let kept = self.temp(8, 8);
+                self.copy(kept, meta, 8);
+                Some(kept)
+            }
+            (true, Some(meta)) => Some(meta),
+            (true, None) => {
+                return self.unsupported(
+                    span,
+                    String::from("a reference to an unsized place without its length"),
+                );
+            }
+            (false, _) => None,
+        };
+        match spot {
+            Spot::Slot(of) => self.emit(Op::Address { dst, of }),
+            Spot::Behind { .. } => {
+                let pointer = self.address(spot);
+                self.copy(dst, pointer, 8);
+            }
+        }
+        if let Some(meta) = kept {
+            self.copy(dst + 8, meta, 8);
+        }
+        Some(())
+    }
+
+    fn place(&mut self, place: mir::Place<'tcx>, span: Span) -> Option<(Spot, TyAndLayout<'tcx>)> {
+        let tcx = self.owner.tcx;
+        let mut spot = Spot::Slot(self.locals[place.local.as_usize()]);
+        let mut current = mir::PlaceTy::from_ty(self.mono(self.body.local_decls[place.local].ty));
+        let mut layout = self.layout(current.ty, span)?;
+        for element in place.projection.iter() {
+            let before = layout;
+            current = current.projection_ty(tcx, element);
+            current.ty = self.mono(current.ty);
+            let whole = self.layout(current.ty, span)?;
+            layout = match current.variant_index {
+                Some(variant) => whole.for_variant(&self.cx(), variant),
+                None => whole,
+            };
+            spot = match element {
+                mir::ProjectionElem::Deref => {
+                    let wide = before.size.bytes() == 16;
+                    let pointer = self.slot(spot, before.size.bytes());
+                    Spot::Behind {
+                        pointer,
+                        offset: 0,
+                        meta: wide.then_some(pointer + 8),
+                    }
+                }
+                mir::ProjectionElem::Field(field, _) => {
+                    spot.shift(before.fields.offset(field.as_usize()).bytes())
+                }
+                mir::ProjectionElem::Downcast(..)
+                | mir::ProjectionElem::OpaqueCast(_)
+                | mir::ProjectionElem::UnwrapUnsafeBinder(_) => spot,
+                mir::ProjectionElem::Index(local) => {
+                    let pointer = self.address(spot);
+                    let dst = self.temp(8, 8);
+                    self.emit(Op::Offset {
+                        dst,
+                        pointer,
+                        index: self.locals[local.as_usize()],
+                        stride: layout.size.bytes() as u32,
+                    });
+                    Spot::Behind {
+                        pointer: dst,
+                        offset: 0,
+                        meta: None,
+                    }
+                }
+                mir::ProjectionElem::ConstantIndex {
+                    offset,
+                    from_end: false,
+                    ..
+                } => spot.shift(offset * layout.size.bytes()),
+                mir::ProjectionElem::ConstantIndex {
+                    offset,
+                    from_end: true,
+                    ..
+                } => match (before.ty.kind(), spot) {
+                    (ty::Array(..), _) => {
+                        spot.shift((before.fields.count() as u64 - offset) * layout.size.bytes())
+                    }
+                    (
+                        _,
+                        Spot::Behind {
+                            meta: Some(length), ..
+                        },
+                    ) => {
+                        let index = self.temp(8, 8);
+                        let back = self.owner.scalar(&offset.to_le_bytes());
+                        self.emit(Op::Int {
+                            op: Binary::Sub,
+                            size: 8,
+                            signed: false,
+                            dst: index,
+                            left: length,
+                            right: back,
+                        });
+                        let pointer = self.address(spot);
+                        let dst = self.temp(8, 8);
+                        self.emit(Op::Offset {
+                            dst,
+                            pointer,
+                            index,
+                            stride: layout.size.bytes() as u32,
+                        });
+                        Spot::Behind {
+                            pointer: dst,
+                            offset: 0,
+                            meta: None,
+                        }
+                    }
+                    _ => {
+                        return self.unsupported(
+                            span,
+                            String::from("an index from the end of a place without a length"),
+                        );
+                    }
+                },
+                mir::ProjectionElem::Subslice { from, to, from_end } => {
+                    let stride = before.field(&self.cx(), 0).size.bytes();
+                    match (spot.shift(from * stride), from_end) {
+                        (
+                            Spot::Behind {
+                                pointer,
+                                offset,
+                                meta: Some(length),
+                            },
+                            true,
+                        ) if !matches!(before.ty.kind(), ty::Array(..)) => {
+                            let rest = self.temp(8, 8);
+                            let cut = self.owner.scalar(&(from + to).to_le_bytes());
+                            self.emit(Op::Int {
+                                op: Binary::Sub,
+                                size: 8,
+                                signed: false,
+                                dst: rest,
+                                left: length,
+                                right: cut,
+                            });
+                            Spot::Behind {
+                                pointer,
+                                offset,
+                                meta: Some(rest),
+                            }
+                        }
+                        (moved, _) => moved,
+                    }
+                }
+                _ => {
+                    return self.unsupported(span, format!("the place projection `{element:?}`"));
+                }
+            };
+        }
+        Some((spot, layout))
+    }
+
+    fn constant(
+        &mut self,
+        constant: &mir::ConstOperand<'tcx>,
+        span: Span,
+    ) -> Option<(Spot, TyAndLayout<'tcx>)> {
+        let tcx = self.owner.tcx;
+        let value = self.mono(constant.const_);
+        let layout = self.layout(value.ty(), span)?;
+        let size = layout.size.bytes() as usize;
+        let Ok(evaluated) = value.eval(tcx, self.owner.env, constant.span) else {
+            return self.unsupported(span, String::from("a constant that cannot be evaluated"));
+        };
+        let slot = match evaluated {
+            mir::ConstValue::ZeroSized => Machine::ABSOLUTE,
+            mir::ConstValue::Scalar(Scalar::Int(number)) => self
+                .owner
+                .scalar(&number.to_bits_unchecked().to_le_bytes()[..size.min(16)]),
+            mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
+                let (provenance, offset) = pointer.prov_and_relative_offset();
+                let base = self.owner.allocation(provenance.alloc_id());
+                self.owner
+                    .scalar(&base.wrapping_add(offset.bytes()).to_le_bytes())
+            }
+            mir::ConstValue::Slice { alloc_id, meta } => {
+                let base = self.owner.allocation(alloc_id);
+                self.owner
+                    .scalar(&[base.to_le_bytes(), meta.to_le_bytes()].concat())
+            }
+            mir::ConstValue::Indirect { alloc_id, offset } => {
+                let base = self.owner.allocation(alloc_id);
+                Machine::ABSOLUTE | (base + offset.bytes() - Machine::BASE) as u32
+            }
+        };
+        Some((Spot::Slot(slot), layout))
     }
 
     fn operand(
         &mut self,
-        body: &mir::Body<'tcx>,
         operand: &mir::Operand<'tcx>,
         span: Span,
-    ) -> Option<Operand> {
+    ) -> Option<(Spot, TyAndLayout<'tcx>)> {
         match operand {
-            mir::Operand::Copy(place) | mir::Operand::Move(place) => self.place(body, *place, span),
-            mir::Operand::Constant(constant) => self.constant(constant, span).map(Operand::Const),
-            other => {
-                self.report(span, Finding::PLAIN, format!("MIR operand `{other:?}`"));
-                None
+            mir::Operand::Copy(place) | mir::Operand::Move(place) => self.place(*place, span),
+            mir::Operand::Constant(constant) => self.constant(constant, span),
+            mir::Operand::RuntimeChecks(check) => {
+                let on = matches!(check, mir::RuntimeChecks::OverflowChecks);
+                let slot = self.owner.scalar(&[u8::from(on)]);
+                let layout = self.layout(self.owner.tcx.types.bool, span)?;
+                Some((Spot::Slot(slot), layout))
             }
         }
     }
 
-    fn place(
+    fn value(
         &mut self,
-        body: &mir::Body<'tcx>,
-        place: mir::Place<'tcx>,
+        operand: &mir::Operand<'tcx>,
         span: Span,
-    ) -> Option<Operand> {
-        self.path(body, place.local, place.projection.as_slice(), span)
+    ) -> Option<(u32, TyAndLayout<'tcx>)> {
+        let (spot, layout) = self.operand(operand, span)?;
+        Some((self.slot(spot, layout.size.bytes()), layout))
     }
 
-    fn path(
-        &mut self,
-        body: &mir::Body<'tcx>,
-        local: mir::Local,
-        projection: &[mir::PlaceElem<'tcx>],
-        span: Span,
-    ) -> Option<Operand> {
-        let pair = Kind::of(self.tcx, body.local_decls[local].ty) == Some(Kind::Pair);
-        let local = local.as_usize();
-        match projection {
-            [] => Some(Operand::Local(local)),
-            [mir::ProjectionElem::Field(field, _)] if pair => Some(if field.as_usize() == 0 {
-                Operand::Number(local)
-            } else {
-                Operand::Flag(local)
-            }),
-            projection => {
-                let steps: Option<Vec<Step>> = projection
-                    .iter()
-                    .map(|element| match element {
-                        mir::ProjectionElem::Field(field, _) => Some(Step::Field(field.as_usize())),
-                        mir::ProjectionElem::Deref => Some(Step::Deref),
-                        _ => None,
-                    })
-                    .collect();
-                if steps.is_none() {
-                    self.report(
-                        span,
-                        Finding::COMPOUND,
-                        String::from("indexing, slicing or access to enum variants"),
-                    );
-                }
-                Some(Operand::Place(local as u32, self.tables.path(steps?)))
-            }
-        }
+    fn put(&mut self, dst: u32, operand: &mir::Operand<'tcx>, span: Span) -> Option<()> {
+        let (spot, layout) = self.operand(operand, span)?;
+        self.load(dst, spot, layout.size.bytes());
+        Some(())
     }
 
-    fn constant(&mut self, constant: &mir::ConstOperand<'tcx>, span: Span) -> Option<Value> {
-        let ty = constant.const_.ty();
-        let evaluated = constant
-            .const_
-            .eval(
-                self.tcx,
-                ty::TypingEnv::fully_monomorphized(),
-                constant.span,
-            )
-            .ok();
-        let value = match Kind::of(self.tcx, ty) {
-            Some(Kind::Text) if matches!(ty.kind(), ty::Ref(_, inner, _) if inner.is_str()) => {
-                evaluated
-                    .and_then(|value| value.try_get_slice_bytes_for_diagnostics(self.tcx))
-                    .and_then(|bytes| std::str::from_utf8(bytes).ok())
-                    .map(|text| self.tables.text(text))
-            }
-            Some(Kind::Other) if Self::nested_text(ty) => match evaluated {
-                Some(mir::ConstValue::Scalar(mir::interpret::Scalar::Ptr(pointer, _))) => {
-                    let (provenance, offset) = pointer.prov_and_relative_offset();
-                    mir::ConstValue::Indirect {
-                        alloc_id: provenance.alloc_id(),
-                        offset,
+    fn statement(&mut self, statement: &mir::Statement<'tcx>) -> Option<()> {
+        let span = statement.source_info.span;
+        match &statement.kind {
+            mir::StatementKind::Assign(assign) => {
+                let (place, rvalue) = &**assign;
+                let (spot, layout) = self.place(*place, span)?;
+                let size = layout.size.bytes();
+                match spot {
+                    Spot::Slot(dst) => self.rvalue(dst, layout, rvalue, statement.source_info),
+                    Spot::Behind {
+                        pointer, offset, ..
+                    } => {
+                        let dst = self.temp(size, 16);
+                        self.rvalue(dst, layout, rvalue, statement.source_info)?;
+                        if size > 0 {
+                            self.emit(Op::Store {
+                                pointer,
+                                offset: offset as i32,
+                                src: dst,
+                                size: size as u32,
+                            });
+                        }
+                        Some(())
                     }
-                    .try_get_slice_bytes_for_diagnostics(self.tcx)
-                    .and_then(|bytes| std::str::from_utf8(bytes).ok())
-                    .map(|text| self.tables.text(text))
                 }
-                _ => None,
+            }
+            mir::StatementKind::Intrinsic(intrinsic) => match &**intrinsic {
+                mir::NonDivergingIntrinsic::Assume(_) => Some(()),
+                mir::NonDivergingIntrinsic::CopyNonOverlapping(copy) => {
+                    let (source, pointer) = self.value(&copy.src, span)?;
+                    let (target, _) = self.value(&copy.dst, span)?;
+                    let (count, _) = self.value(&copy.count, span)?;
+                    let element = self.pointee(pointer.ty, span)?;
+                    let arguments = self.list(vec![source, target, count]);
+                    self.emit(Op::Host {
+                        function: Host::Move,
+                        size: element.size.bytes() as u32,
+                        arguments,
+                        dst: 0,
+                    });
+                    Some(())
+                }
             },
-            Some(Kind::Other) if matches!(ty.kind(), ty::Ref(_, inner, _) if matches!(inner.kind(), ty::Array(..))) =>
-            {
-                return self.template(evaluated, span);
+            mir::StatementKind::SetDiscriminant {
+                place,
+                variant_index,
+            } => {
+                let (spot, layout) = self.place(**place, span)?;
+                if let Some((offset, slot, width)) = self.stamp(layout, *variant_index) {
+                    match spot.shift(offset) {
+                        Spot::Slot(dst) => self.copy(dst, slot, width),
+                        Spot::Behind {
+                            pointer, offset, ..
+                        } => self.emit(Op::Store {
+                            pointer,
+                            offset: offset as i32,
+                            src: slot,
+                            size: width as u32,
+                        }),
+                    }
+                }
+                Some(())
             }
-            Some(Kind::Unit) => Some(Value::Unit),
-            Some(Kind::I32) => evaluated
-                .and_then(|value| value.try_to_scalar_int())
-                .map(|number| Value::I32(number.to_i32())),
-            Some(Kind::Bool) => evaluated
-                .and_then(|value| value.try_to_bool())
-                .map(Value::Bool),
-            _ => None,
-        };
-        if value.is_none() {
-            self.report(span, Finding::PLAIN, format!("constant of type `{ty}`"));
-        }
-        value
-    }
-
-    fn nested_text(ty: Ty<'tcx>) -> bool {
-        matches!(ty.kind(), ty::Ref(_, inner, _) if matches!(inner.kind(), ty::Ref(_, text, _) if text.is_str()))
-    }
-
-    fn template(&mut self, value: Option<mir::ConstValue>, span: Span) -> Option<Value> {
-        let bytes = match value {
-            Some(mir::ConstValue::Scalar(mir::interpret::Scalar::Ptr(pointer, _))) => {
-                let (provenance, offset) = pointer.prov_and_relative_offset();
-                let memory = self.tcx.global_alloc(provenance.alloc_id()).unwrap_memory();
-                let inner = memory.inner();
-                let start = usize::try_from(offset.bytes()).ok()?;
-                let end = usize::try_from(inner.size().bytes()).ok()?;
-                inner.inspect_with_uninit_and_ptr_outside_interpreter(start..end)
-            }
-            _ => {
-                self.explain(span, String::from("a byte string constant"));
-                return None;
-            }
-        };
-        match Piece::decode(bytes) {
-            Ok(pieces) => Some(self.tables.template(pieces)),
-            Err(reason) => {
-                self.explain(span, format!("`format!` with {reason}"));
-                None
-            }
+            mir::StatementKind::StorageLive(_)
+            | mir::StatementKind::StorageDead(_)
+            | mir::StatementKind::Nop
+            | mir::StatementKind::FakeRead(_)
+            | mir::StatementKind::PlaceMention(_)
+            | mir::StatementKind::AscribeUserType(..)
+            | mir::StatementKind::Coverage(_)
+            | mir::StatementKind::ConstEvalCounter
+            | mir::StatementKind::BackwardIncompatibleDropHint { .. } => Some(()),
         }
     }
 
-    fn checked(operator: mir::BinOp) -> Option<Arithmetic> {
+    fn pointee(&mut self, pointer: Ty<'tcx>, span: Span) -> Option<TyAndLayout<'tcx>> {
+        match pointer.builtin_deref(true) {
+            Some(inner) => self.layout(inner, span),
+            None => self.unsupported(span, format!("a pointer operation on `{pointer}`")),
+        }
+    }
+
+    fn kind(ty: Ty<'tcx>) -> Kind {
+        match ty.kind() {
+            ty::Int(_) => Kind::Signed,
+            ty::Float(_) => Kind::Float,
+            _ => Kind::Unsigned,
+        }
+    }
+
+    fn binary(operator: mir::BinOp) -> Binary {
         match operator {
-            mir::BinOp::AddWithOverflow => Some(Arithmetic::Add),
-            mir::BinOp::SubWithOverflow => Some(Arithmetic::Sub),
-            mir::BinOp::MulWithOverflow => Some(Arithmetic::Mul),
-            _ => None,
+            mir::BinOp::Add | mir::BinOp::AddUnchecked | mir::BinOp::AddWithOverflow => Binary::Add,
+            mir::BinOp::Sub | mir::BinOp::SubUnchecked | mir::BinOp::SubWithOverflow => Binary::Sub,
+            mir::BinOp::Mul | mir::BinOp::MulUnchecked | mir::BinOp::MulWithOverflow => Binary::Mul,
+            mir::BinOp::Div => Binary::Div,
+            mir::BinOp::Rem => Binary::Rem,
+            mir::BinOp::BitXor => Binary::Xor,
+            mir::BinOp::BitAnd => Binary::And,
+            mir::BinOp::BitOr => Binary::Or,
+            mir::BinOp::Shl | mir::BinOp::ShlUnchecked => Binary::Shl,
+            mir::BinOp::Shr | mir::BinOp::ShrUnchecked => Binary::Shr,
+            mir::BinOp::Eq => Binary::Eq,
+            mir::BinOp::Lt => Binary::Lt,
+            mir::BinOp::Le => Binary::Le,
+            mir::BinOp::Ne => Binary::Ne,
+            mir::BinOp::Ge => Binary::Ge,
+            mir::BinOp::Gt => Binary::Gt,
+            mir::BinOp::Cmp => Binary::Cmp,
+            mir::BinOp::Offset => Binary::Add,
         }
     }
 
-    fn guarded(operator: mir::BinOp) -> Option<Arithmetic> {
-        match operator {
-            mir::BinOp::Add => Some(Arithmetic::Add),
-            mir::BinOp::Sub => Some(Arithmetic::Sub),
-            mir::BinOp::Mul => Some(Arithmetic::Mul),
-            _ => None,
+    fn arithmetic(&mut self, op: Binary, kind: Kind, size: u64, dst: u32, left: u32, right: u32) {
+        match (kind, size) {
+            (Kind::Float, 2 | 16) => self.trap(String::from("arithmetic on `f16` or `f128`")),
+            (Kind::Float, _) => self.emit(Op::Float {
+                op,
+                size: size as u8,
+                dst,
+                left,
+                right,
+            }),
+            (_, 16) => self.emit(Op::Wide {
+                op,
+                signed: kind == Kind::Signed,
+                dst,
+                left,
+                right,
+            }),
+            _ => self.emit(Op::Int {
+                op,
+                size: size as u8,
+                signed: kind == Kind::Signed,
+                dst,
+                left,
+                right,
+            }),
         }
     }
 
-    fn comparison(operator: mir::BinOp) -> Option<Comparison> {
-        match operator {
-            mir::BinOp::Eq => Some(Comparison::Eq),
-            mir::BinOp::Ne => Some(Comparison::Ne),
-            mir::BinOp::Lt => Some(Comparison::Lt),
-            mir::BinOp::Le => Some(Comparison::Le),
-            mir::BinOp::Gt => Some(Comparison::Gt),
-            mir::BinOp::Ge => Some(Comparison::Ge),
-            _ => None,
-        }
+    fn exotic(layout: TyAndLayout<'tcx>) -> bool {
+        Self::kind(layout.ty) == Kind::Float && matches!(layout.size.bytes(), 2 | 16)
     }
 
-    fn operator(operator: mir::BinOp) -> (u8, String) {
-        match operator {
-            mir::BinOp::Div => (Finding::COMPOUND, String::from("division (`/`)")),
-            mir::BinOp::Rem => (Finding::COMPOUND, String::from("remainder (`%`)")),
-            mir::BinOp::Shl
-            | mir::BinOp::ShlUnchecked
-            | mir::BinOp::Shr
-            | mir::BinOp::ShrUnchecked => (
-                Finding::COMPOUND,
-                String::from("shift operators (`<<`, `>>`)"),
-            ),
-            mir::BinOp::BitAnd | mir::BinOp::BitOr | mir::BinOp::BitXor => {
-                (Finding::PLAIN, String::from("operators `&`, `|` and `^`"))
-            }
-            other => (Finding::PLAIN, format!("MIR operator `{other:?}`")),
+    fn convert(&mut self, dst: u32, src: u32, from: TyAndLayout<'tcx>, to: TyAndLayout<'tcx>) {
+        let (source, target) = (Self::kind(from.ty), Self::kind(to.ty));
+        let plain = source != Kind::Float && target != Kind::Float;
+        if Self::exotic(from) || Self::exotic(to) {
+            self.trap(String::from("a conversion of `f16` or `f128`"));
+        } else if plain && from.size.bytes() >= to.size.bytes() {
+            self.copy(dst, src, to.size.bytes());
+        } else {
+            self.emit(Op::Cast {
+                dst,
+                src,
+                from: from.size.bytes() as u8,
+                source,
+                to: to.size.bytes() as u8,
+                target,
+            });
         }
     }
 
     fn rvalue(
         &mut self,
-        body: &mir::Body<'tcx>,
+        dst: u32,
+        layout: TyAndLayout<'tcx>,
         rvalue: &mir::Rvalue<'tcx>,
-        span: Span,
-    ) -> Option<Rvalue> {
-        let (weight, text) = match rvalue {
-            mir::Rvalue::Use(operand, _) => {
-                return self.operand(body, operand, span).map(Rvalue::Use);
+        info: mir::SourceInfo,
+    ) -> Option<()> {
+        let span = info.span;
+        let tcx = self.owner.tcx;
+        let size = layout.size.bytes();
+        match rvalue {
+            mir::Rvalue::Use(operand, _) | mir::Rvalue::WrapUnsafeBinder(operand, _) => {
+                self.put(dst, operand, span)
+            }
+            mir::Rvalue::CopyForDeref(place) => {
+                let (spot, _) = self.place(*place, span)?;
+                self.load(dst, spot, size);
+                Some(())
+            }
+            mir::Rvalue::Ref(_, _, place) | mir::Rvalue::RawPtr(_, place) => {
+                let (spot, _) = self.place(*place, span)?;
+                self.refer(dst, spot, size == 16, span)
+            }
+            mir::Rvalue::ThreadLocalRef(definition) => {
+                let address = self.owner.fixed(*definition);
+                let slot = self.owner.scalar(&address.to_le_bytes());
+                self.copy(dst, slot, 8);
+                Some(())
+            }
+            mir::Rvalue::Repeat(operand, count) => {
+                let count = self.mono(*count).try_to_target_usize(tcx);
+                let Some(count) = count else {
+                    return self.unsupported(span, String::from("an array of unknown length"));
+                };
+                let (src, element) = self.value(operand, span)?;
+                if count > 0 && element.size.bytes() > 0 {
+                    self.emit(Op::Fill {
+                        dst,
+                        src,
+                        size: element.size.bytes() as u32,
+                        count: count as u32,
+                    });
+                }
+                Some(())
             }
             mir::Rvalue::BinaryOp(operator, operands) => {
-                let left = self.operand(body, &operands.0, span);
-                let right = self.operand(body, &operands.1, span);
-                if let Some(operation) = Self::checked(*operator) {
-                    return Some(Rvalue::Checked(operation, left?, right?));
+                let (left, lhs) = self.value(&operands.0, span)?;
+                let (right, rhs) = self.value(&operands.1, span)?;
+                let (op, kind) = (Self::binary(*operator), Self::kind(lhs.ty));
+                let width = lhs.size.bytes();
+                match operator {
+                    mir::BinOp::AddWithOverflow
+                    | mir::BinOp::SubWithOverflow
+                    | mir::BinOp::MulWithOverflow => self.emit(Op::Checked {
+                        op,
+                        size: width as u8,
+                        signed: kind == Kind::Signed,
+                        dst: dst + layout.fields.offset(0).bytes() as u32,
+                        flag: dst + layout.fields.offset(1).bytes() as u32,
+                        left,
+                        right,
+                    }),
+                    mir::BinOp::Offset => {
+                        let element = self.pointee(lhs.ty, span)?;
+                        self.emit(Op::Offset {
+                            dst,
+                            pointer: left,
+                            index: right,
+                            stride: element.size.bytes() as u32,
+                        });
+                    }
+                    mir::BinOp::Shl
+                    | mir::BinOp::ShlUnchecked
+                    | mir::BinOp::Shr
+                    | mir::BinOp::ShrUnchecked
+                        if rhs.size != lhs.size =>
+                    {
+                        let amount = self.temp(16, 16);
+                        self.emit(Op::Cast {
+                            dst: amount,
+                            src: right,
+                            from: rhs.size.bytes() as u8,
+                            source: Kind::Unsigned,
+                            to: width as u8,
+                            target: Kind::Unsigned,
+                        });
+                        self.arithmetic(op, kind, width, dst, left, amount);
+                    }
+                    _ => self.arithmetic(op, kind, width, dst, left, right),
                 }
-                if let Some(comparison) = Self::comparison(*operator) {
-                    return Some(Rvalue::Compare(comparison, left?, right?));
+                Some(())
+            }
+            mir::Rvalue::UnaryOp(operator, operand) => {
+                let (src, from) = self.value(operand, span)?;
+                let width = from.size.bytes();
+                match operator {
+                    mir::UnOp::Not if from.ty.is_bool() => {
+                        let one = self.owner.scalar(&[1]);
+                        self.arithmetic(Binary::Xor, Kind::Unsigned, 1, dst, src, one);
+                    }
+                    mir::UnOp::Not => self.emit(Op::Not {
+                        size: width as u8,
+                        dst,
+                        src,
+                    }),
+                    mir::UnOp::Neg if Self::exotic(from) => {
+                        self.trap(String::from("arithmetic on `f16` or `f128`"));
+                    }
+                    mir::UnOp::Neg => self.emit(Op::Neg {
+                        size: width as u8,
+                        float: Self::kind(from.ty) == Kind::Float,
+                        dst,
+                        src,
+                    }),
+                    mir::UnOp::PtrMetadata if width == 16 => self.copy(dst, src + 8, 8),
+                    mir::UnOp::PtrMetadata => {}
                 }
-                Self::operator(*operator)
+                Some(())
             }
-            mir::Rvalue::UnaryOp(mir::UnOp::Not, _) => {
-                (Finding::PLAIN, String::from("operator `!`"))
-            }
-            mir::Rvalue::UnaryOp(mir::UnOp::Neg, _) => {
-                (Finding::COMPOUND, String::from("negation (`-x`)"))
-            }
-            mir::Rvalue::Cast(..) => (Finding::PLAIN, String::from("casts and coercions (`as`)")),
-            mir::Rvalue::Ref(_, _, place) => match place.projection.as_slice() {
-                [] => return Some(Rvalue::Borrow(place.local.as_usize())),
-                [rest @ .., mir::ProjectionElem::Deref] => {
-                    return self.path(body, place.local, rest, span).map(Rvalue::Use);
+            mir::Rvalue::Cast(kind, operand, _) => {
+                let (src, from) = self.value(operand, span)?;
+                match kind {
+                    mir::CastKind::IntToInt
+                    | mir::CastKind::FloatToInt
+                    | mir::CastKind::FloatToFloat
+                    | mir::CastKind::IntToFloat => self.convert(dst, src, from, layout),
+                    mir::CastKind::PointerCoercion(coercion, _) => match coercion {
+                        ty::adjustment::PointerCoercion::ReifyFnPointer(_) => {
+                            let ty::FnDef(definition, arguments) = *from.ty.kind() else {
+                                return self.unsupported(
+                                    span,
+                                    String::from("a function value of an unknown kind"),
+                                );
+                            };
+                            let found = arguments.no_bound_vars().and_then(|arguments| {
+                                Instance::resolve_for_fn_ptr(
+                                    tcx,
+                                    self.owner.env,
+                                    definition,
+                                    arguments,
+                                )
+                            });
+                            let Some(instance) = found else {
+                                return self.unsupported(
+                                    span,
+                                    String::from("a function that cannot be resolved"),
+                                );
+                            };
+                            self.entrance(dst, instance);
+                        }
+                        ty::adjustment::PointerCoercion::ClosureFnPointer(_) => {
+                            let ty::Closure(definition, arguments) = *from.ty.kind() else {
+                                return self.unsupported(
+                                    span,
+                                    String::from("a closure of an unknown kind"),
+                                );
+                            };
+                            let instance = Instance::resolve_closure(
+                                tcx,
+                                definition,
+                                arguments,
+                                ty::ClosureKind::FnOnce,
+                            );
+                            self.entrance(dst, instance);
+                        }
+                        ty::adjustment::PointerCoercion::Unsize => {
+                            self.unsize(dst, src, from.ty, layout.ty, span)?;
+                        }
+                        _ => self.copy(dst, src, size.min(from.size.bytes())),
+                    },
+                    _ => self.copy(dst, src, size.min(from.size.bytes())),
                 }
-                _ => (
-                    Finding::COMPOUND,
-                    String::from("references to a part of a value"),
-                ),
-            },
-            mir::Rvalue::RawPtr(..) | mir::Rvalue::Reborrow(..) => (
-                Finding::PLAIN,
-                String::from("raw pointers and reborrowed types"),
-            ),
-            mir::Rvalue::Aggregate(kind, operands)
-                if matches!(
-                    **kind,
-                    mir::AggregateKind::Tuple | mir::AggregateKind::Array(_)
-                ) =>
-            {
-                let kinds: Vec<Option<Kind>> = operands
-                    .iter()
-                    .map(|operand| Kind::of(self.tcx, operand.ty(body, self.tcx)))
-                    .collect();
-                let pair = matches!(**kind, mir::AggregateKind::Tuple)
-                    && kinds == [Some(Kind::I32), Some(Kind::Bool)];
-                let operands: Vec<Option<Operand>> = operands
-                    .iter()
-                    .map(|operand| self.operand(body, operand, span))
-                    .collect();
-                let operands = operands.into_iter().collect::<Option<Vec<Operand>>>()?;
-                return Some(match operands.as_slice() {
-                    [number, flag] if pair => Rvalue::Pair(*number, *flag),
-                    _ => Rvalue::Group(operands),
-                });
+                Some(())
             }
-            mir::Rvalue::Aggregate(..) | mir::Rvalue::Repeat(..) => (
-                Finding::PLAIN,
-                String::from("structs, enums, closures and repeated arrays"),
-            ),
-            other => (Finding::PLAIN, format!("MIR value `{other:?}`")),
-        };
-        self.report(span, weight, text);
-        None
+            mir::Rvalue::Discriminant(place) => self.discriminant(dst, layout, *place, span),
+            mir::Rvalue::Aggregate(kind, operands) => {
+                let fields: Vec<&mir::Operand<'tcx>> = operands.iter().collect();
+                match **kind {
+                    mir::AggregateKind::Array(_) => {
+                        let stride = if fields.is_empty() {
+                            0
+                        } else {
+                            layout.field(&self.cx(), 0).size.bytes()
+                        };
+                        for (index, field) in fields.iter().enumerate() {
+                            self.put(dst + (index as u64 * stride) as u32, field, span)?;
+                        }
+                    }
+                    mir::AggregateKind::Tuple | mir::AggregateKind::Closure(..) => {
+                        for (index, field) in fields.iter().enumerate() {
+                            self.put(
+                                dst + layout.fields.offset(index).bytes() as u32,
+                                field,
+                                span,
+                            )?;
+                        }
+                    }
+                    mir::AggregateKind::Coroutine(..) => {
+                        for (index, field) in fields.iter().enumerate() {
+                            self.put(
+                                dst + layout.fields.offset(index).bytes() as u32,
+                                field,
+                                span,
+                            )?;
+                        }
+                        self.tag(dst, layout, VariantIdx::ZERO);
+                    }
+                    mir::AggregateKind::Adt(definition, variant, _, _, active) => {
+                        let shape = tcx.adt_def(definition);
+                        let inner = if shape.is_enum() {
+                            layout.for_variant(&self.cx(), variant)
+                        } else {
+                            layout
+                        };
+                        for (index, field) in fields.iter().enumerate() {
+                            let position = active.map_or(index, |active| active.as_usize());
+                            self.put(
+                                dst + inner.fields.offset(position).bytes() as u32,
+                                field,
+                                span,
+                            )?;
+                        }
+                        self.tag(dst, layout, variant);
+                    }
+                    mir::AggregateKind::RawPtr(..) => {
+                        for (index, field) in fields.iter().enumerate() {
+                            self.put(dst + 8 * index as u32, field, span)?;
+                        }
+                    }
+                    _ => {
+                        return self.unsupported(span, String::from("an `async` closure"));
+                    }
+                }
+                Some(())
+            }
+            mir::Rvalue::Reborrow(..) => {
+                self.unsupported(span, String::from("a reborrow of a generic reference type"))
+            }
+        }
     }
 
-    fn terminator(
+    fn round(&mut self, dst: u32, prefix: u64, align: u64) {
+        if prefix > 0 || align > 1 {
+            let more = self.owner.scalar(&(prefix + align - 1).to_le_bytes());
+            let mask = self.owner.scalar(&(!(align - 1)).to_le_bytes());
+            self.arithmetic(Binary::Add, Kind::Unsigned, 8, dst, dst, more);
+            self.arithmetic(Binary::And, Kind::Unsigned, 8, dst, dst, mask);
+        }
+    }
+
+    fn entrance(&mut self, dst: u32, instance: Instance<'tcx>) {
+        let address = Machine::FUNCTIONS + 16 * u64::from(self.owner.function(instance));
+        let slot = self.owner.scalar(&address.to_le_bytes());
+        self.copy(dst, slot, 8);
+    }
+
+    fn tag(&mut self, dst: u32, layout: TyAndLayout<'tcx>, variant: VariantIdx) {
+        if let Some((offset, slot, width)) = self.stamp(layout, variant) {
+            self.copy(dst + offset as u32, slot, width);
+        }
+    }
+
+    fn stamp(&mut self, layout: TyAndLayout<'tcx>, variant: VariantIdx) -> Option<(u64, u32, u64)> {
+        let tcx = self.owner.tcx;
+        let Variants::Multiple {
+            tag,
+            tag_encoding,
+            tag_field,
+            ..
+        } = &layout.variants
+        else {
+            return None;
+        };
+        let offset = layout.fields.offset(tag_field.as_usize()).bytes();
+        let width = tag.size(&tcx).bytes() as usize;
+        let bits = match tag_encoding {
+            TagEncoding::Direct => layout
+                .ty
+                .discriminant_for_variant(tcx, variant)
+                .map(|discriminant| discriminant.val),
+            TagEncoding::Niche {
+                untagged_variant,
+                niche_variants,
+                niche_start,
+            } => (variant != *untagged_variant).then(|| {
+                niche_start
+                    .wrapping_add(u128::from(variant.as_u32() - niche_variants.start.as_u32()))
+            }),
+        };
+        let slot = self.owner.scalar(&bits?.to_le_bytes()[..width.min(16)]);
+        Some((offset, slot, width as u64))
+    }
+
+    fn discriminant(
         &mut self,
-        body: &mir::Body<'tcx>,
-        terminator: &mir::Terminator<'tcx>,
-    ) -> Terminator {
-        let span = terminator.source_info.span;
-        let lowered = match &terminator.kind {
-            mir::TerminatorKind::Goto { target, .. } => Some(Terminator::Goto(target.as_usize())),
-            mir::TerminatorKind::Return => Some(Terminator::Return),
-            mir::TerminatorKind::Unreachable => Some(Terminator::Unreachable),
+        dst: u32,
+        target: TyAndLayout<'tcx>,
+        place: mir::Place<'tcx>,
+        span: Span,
+    ) -> Option<()> {
+        let tcx = self.owner.tcx;
+        let (spot, layout) = self.place(place, span)?;
+        let size = target.size.bytes();
+        match &layout.variants {
+            Variants::Empty => {
+                return self.unsupported(span, String::from("a value of a type without values"));
+            }
+            Variants::Single { index } => {
+                let value = layout
+                    .ty
+                    .discriminant_for_variant(tcx, *index)
+                    .map_or(u128::from(index.as_u32()), |discriminant| discriminant.val);
+                let slot = self.owner.scalar(&value.to_le_bytes()[..size as usize]);
+                self.copy(dst, slot, size);
+            }
+            Variants::Multiple {
+                tag,
+                tag_encoding,
+                tag_field,
+                ..
+            } => {
+                let offset = layout.fields.offset(tag_field.as_usize()).bytes();
+                let width = tag.size(&tcx).bytes();
+                let found = self.slot(spot.shift(offset), width);
+                match tag_encoding {
+                    TagEncoding::Direct => {
+                        let signed = matches!(tag.primitive(), Primitive::Int(_, true));
+                        if width >= size {
+                            self.copy(dst, found, size);
+                        } else {
+                            let kind = if signed { Kind::Signed } else { Kind::Unsigned };
+                            self.emit(Op::Cast {
+                                dst,
+                                src: found,
+                                from: width as u8,
+                                source: kind,
+                                to: size as u8,
+                                target: kind,
+                            });
+                        }
+                    }
+                    TagEncoding::Niche {
+                        untagged_variant,
+                        niche_variants,
+                        niche_start,
+                    } => {
+                        let last = niche_variants.last.as_u32() - niche_variants.start.as_u32();
+                        let first = niche_variants.start.as_u32();
+                        let untagged = untagged_variant.as_u32();
+                        if width > 8 {
+                            self.wide_niche(
+                                dst,
+                                size,
+                                found,
+                                *niche_start,
+                                (first, last),
+                                untagged,
+                            );
+                        } else {
+                            self.emit(Op::Niche {
+                                dst,
+                                size: size as u8,
+                                tag: found,
+                                width: width as u8,
+                                start: *niche_start as u64,
+                                last,
+                                first,
+                                untagged,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        Some(())
+    }
+
+    fn wide_niche(
+        &mut self,
+        dst: u32,
+        size: u64,
+        tag: u32,
+        start: u128,
+        (first, last): (u32, u32),
+        untagged: u32,
+    ) {
+        let constant = |scope: &mut Self, value: u128| scope.owner.scalar(&value.to_le_bytes());
+        let (start, limit) = (constant(self, start), constant(self, u128::from(last)));
+        let (relative, inside) = (self.temp(16, 16), self.temp(1, 1));
+        self.arithmetic(Binary::Sub, Kind::Unsigned, 16, relative, tag, start);
+        self.arithmetic(Binary::Le, Kind::Unsigned, 16, inside, relative, limit);
+        let (tagged, plain, done) = (self.label(), self.label(), self.label());
+        self.emit(Op::Branch {
+            src: inside,
+            size: 1,
+            value: 0,
+            then: plain,
+            otherwise: tagged,
+        });
+        self.bind(tagged);
+        let first = constant(self, u128::from(first));
+        self.arithmetic(Binary::Add, Kind::Unsigned, 16, relative, relative, first);
+        self.copy(dst, relative, size);
+        self.emit(Op::Jump { target: done });
+        self.bind(plain);
+        let untagged = constant(self, u128::from(untagged));
+        self.copy(dst, untagged, size);
+        self.bind(done);
+    }
+
+    fn unsize(
+        &mut self,
+        dst: u32,
+        src: u32,
+        source: Ty<'tcx>,
+        target: Ty<'tcx>,
+        span: Span,
+    ) -> Option<()> {
+        let tcx = self.owner.tcx;
+        match (source.builtin_deref(true), target.builtin_deref(true)) {
+            (Some(from), Some(to)) if !source.is_adt() || source.is_box() => {
+                let (from, to) = tcx.struct_lockstep_tails_for_codegen(from, to, self.owner.env);
+                self.copy(dst, src, 8);
+                match (from.kind(), to.kind()) {
+                    (ty::Array(_, length), ty::Slice(_)) => {
+                        let Some(length) = length.try_to_target_usize(tcx) else {
+                            return self
+                                .unsupported(span, String::from("an array of unknown length"));
+                        };
+                        let slot = self.owner.scalar(&length.to_le_bytes());
+                        self.copy(dst + 8, slot, 8);
+                    }
+                    (ty::Dynamic(..), ty::Dynamic(..)) => self.copy(dst + 8, src + 8, 8),
+                    (_, ty::Dynamic(predicates, _)) => {
+                        let principal = predicates.principal().map(|principal| {
+                            tcx.normalize_erasing_late_bound_regions(self.owner.env, principal)
+                        });
+                        let table = tcx.vtable_allocation((from, principal));
+                        let address = self.owner.allocation(table);
+                        let slot = self.owner.scalar(&address.to_le_bytes());
+                        self.copy(dst + 8, slot, 8);
+                    }
+                    _ => {
+                        return self.unsupported(
+                            span,
+                            format!("the conversion from `{source}` to `{target}`"),
+                        );
+                    }
+                }
+                Some(())
+            }
+            _ => {
+                let (from, to) = (self.layout(source, span)?, self.layout(target, span)?);
+                if !source.is_adt() || from.fields.count() != to.fields.count() {
+                    return self.unsupported(
+                        span,
+                        format!("the conversion from `{source}` to `{target}`"),
+                    );
+                }
+                for field in 0..from.fields.count() {
+                    let (inner, outer) =
+                        (from.field(&self.cx(), field), to.field(&self.cx(), field));
+                    let (read, write) = (
+                        src + from.fields.offset(field).bytes() as u32,
+                        dst + to.fields.offset(field).bytes() as u32,
+                    );
+                    if inner.ty == outer.ty {
+                        self.copy(write, read, inner.size.bytes());
+                    } else {
+                        self.unsize(write, read, inner.ty, outer.ty, span)?;
+                    }
+                }
+                Some(())
+            }
+        }
+    }
+
+    fn caller(&mut self, info: mir::SourceInfo) -> u32 {
+        let tcx = self.owner.tcx;
+        let mut info = info;
+        loop {
+            let scope = &self.body.source_scopes[info.scope];
+            if let Some((callee, site)) = scope.inlined {
+                if !callee.def.requires_caller_location(tcx) {
+                    return self.position(info.span);
+                }
+                info.span = site;
+            }
+            match scope.inlined_parent_scope {
+                Some(parent) => info.scope = parent,
+                None => break,
+            }
+        }
+        match self.location {
+            Some(slot) => slot,
+            None => self.position(info.span),
+        }
+    }
+
+    fn position(&mut self, span: Span) -> u32 {
+        match self.owner.tcx.span_as_caller_location(span) {
+            mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
+                let (provenance, offset) = pointer.prov_and_relative_offset();
+                let base = self.owner.allocation(provenance.alloc_id());
+                self.owner
+                    .scalar(&base.wrapping_add(offset.bytes()).to_le_bytes())
+            }
+            _ => self.owner.scalar(&0u64.to_le_bytes()),
+        }
+    }
+
+    fn terminator(&mut self, terminator: &mir::Terminator<'tcx>) -> Option<()> {
+        let info = terminator.source_info;
+        let span = info.span;
+        let tcx = self.owner.tcx;
+        match &terminator.kind {
+            mir::TerminatorKind::Goto { target, .. } => self.emit(Op::Jump {
+                target: target.as_u32(),
+            }),
+            mir::TerminatorKind::Return => self.emit(Op::Return),
+            mir::TerminatorKind::Unreachable => {
+                self.trap(String::from("code that the compiler proved unreachable"));
+            }
             mir::TerminatorKind::SwitchInt { discr, targets } => {
-                self.switch(body, discr, targets, span)
+                let (src, layout) = self.value(discr, span)?;
+                let size = layout.size.bytes() as u8;
+                let cases: Vec<(u128, u32)> = targets
+                    .iter()
+                    .map(|(value, block)| (value, block.as_u32()))
+                    .collect();
+                let otherwise = targets.otherwise().as_u32();
+                match cases.as_slice() {
+                    [(value, then)] if size <= 8 => self.emit(Op::Branch {
+                        src,
+                        size,
+                        value: *value as u64,
+                        then: *then,
+                        otherwise,
+                    }),
+                    _ => {
+                        self.tables.push(Table { cases, otherwise });
+                        self.emit(Op::Switch {
+                            src,
+                            size,
+                            table: self.tables.len() as u32 - 1,
+                        });
+                    }
+                }
+            }
+            mir::TerminatorKind::Drop { place, target, .. } => {
+                let ty = self.mono(place.ty(self.body, tcx).ty);
+                let glue = Instance::resolve_drop_glue(tcx, ty);
+                let target = target.as_u32();
+                if matches!(
+                    glue.def,
+                    ty::InstanceKind::Shim(ty::ShimKind::DropGlue(_, None))
+                ) {
+                    self.emit(Op::Jump { target });
+                    return Some(());
+                }
+                let (spot, layout) = self.place(*place, span)?;
+                let reference = self.temp(16, 8);
+                self.refer(reference, spot, layout.is_unsized(), span)?;
+                let arguments = self.list(vec![reference]);
+                let scratch = self.temp(0, 1);
+                if matches!(ty.kind(), ty::Dynamic(..)) {
+                    let pointer = self.temp(8, 8);
+                    self.emit(Op::Load {
+                        dst: pointer,
+                        pointer: reference + 8,
+                        offset: 0,
+                        size: 8,
+                    });
+                    let call = self.label();
+                    self.emit(Op::Branch {
+                        src: pointer,
+                        size: 8,
+                        value: 0,
+                        then: target,
+                        otherwise: call,
+                    });
+                    self.bind(call);
+                    self.emit(Op::CallPointer {
+                        pointer,
+                        arguments,
+                        dst: scratch,
+                        next: target,
+                    });
+                } else {
+                    let function = self.owner.function(glue);
+                    self.emit(Op::Call {
+                        function,
+                        arguments,
+                        dst: scratch,
+                        next: target,
+                    });
+                }
             }
             mir::TerminatorKind::Call {
                 func,
@@ -1629,190 +3761,587 @@ impl<'tcx> Lowering<'tcx> {
                 destination,
                 target,
                 ..
-            } => self.call(body, func, args, *destination, *target, span),
+            } => return self.call(func, args, *destination, *target, info),
             mir::TerminatorKind::Assert {
                 cond,
                 expected,
                 msg,
                 target,
                 ..
-            } => self.assert(body, cond, *expected, msg, target.as_usize(), span),
-            mir::TerminatorKind::Drop { target, .. } => Some(Terminator::Goto(target.as_usize())),
-            other => {
-                self.report(span, Finding::PLAIN, format!("MIR terminator `{other:?}`"));
-                None
+            } => {
+                let (condition, _) = self.value(cond, span)?;
+                let failed = self.label();
+                self.emit(Op::Branch {
+                    src: condition,
+                    size: 1,
+                    value: u64::from(*expected),
+                    then: target.as_u32(),
+                    otherwise: failed,
+                });
+                self.bind(failed);
+                let (item, operands) = match &**msg {
+                    mir::AssertKind::BoundsCheck { len, index } => {
+                        (LangItem::PanicBoundsCheck, vec![index, len])
+                    }
+                    mir::AssertKind::MisalignedPointerDereference { required, found } => (
+                        LangItem::PanicMisalignedPointerDereference,
+                        vec![required, found],
+                    ),
+                    mir::AssertKind::InvalidEnumConstruction(source) => {
+                        (LangItem::PanicInvalidEnumConstruction, vec![source])
+                    }
+                    other => (other.panic_function(), Vec::new()),
+                };
+                let handler = Instance::mono(tcx, tcx.require_lang_item(item, span));
+                let mut values = Vec::new();
+                for operand in operands {
+                    values.push(self.value(operand, span)?);
+                }
+                let (scratch, never) = (self.temp(0, 1), self.label());
+                self.direct(handler, values, false, scratch, never, info);
             }
-        };
-        lowered.unwrap_or(Terminator::Unreachable)
-    }
-
-    fn switch(
-        &mut self,
-        body: &mir::Body<'tcx>,
-        value: &mir::Operand<'tcx>,
-        targets: &mir::SwitchTargets,
-        span: Span,
-    ) -> Option<Terminator> {
-        let ty = value.ty(body, self.tcx);
-        let cases: Option<Vec<(Value, usize)>> = targets
-            .iter()
-            .map(|(bits, target)| match Kind::of(self.tcx, ty) {
-                Some(Kind::Bool) => Some((Value::Bool(bits != 0), target.as_usize())),
-                Some(Kind::I32) => Some((Value::I32(bits as u32 as i32), target.as_usize())),
-                _ => None,
-            })
-            .collect();
-        if cases.is_none() {
-            self.report(
-                span,
-                Finding::PLAIN,
-                format!("branch on a value of type `{ty}`"),
-            );
+            mir::TerminatorKind::InlineAsm { .. } => {
+                return self.unsupported(span, String::from("inline assembly"));
+            }
+            mir::TerminatorKind::TailCall { .. } => {
+                return self.unsupported(span, String::from("an explicit tail call"));
+            }
+            _ => {
+                return self.unsupported(span, String::from("a coroutine that was not lowered"));
+            }
         }
-        let value = self.operand(body, value, span);
-        Some(Terminator::Switch {
-            value: value?,
-            cases: cases?,
-            otherwise: targets.otherwise().as_usize(),
-        })
+        Some(())
     }
 
     fn call(
         &mut self,
-        body: &mir::Body<'tcx>,
         function: &mir::Operand<'tcx>,
         arguments: &[Spanned<mir::Operand<'tcx>>],
         destination: mir::Place<'tcx>,
-        next: Option<mir::BasicBlock>,
-        span: Span,
-    ) -> Option<Terminator> {
-        let target = self.target(destination, span);
-        let arguments: Vec<Option<Operand>> = arguments
-            .iter()
-            .map(|argument| self.operand(body, &argument.node, span))
-            .collect();
-        let callee = match function.const_fn_def() {
-            Some((callee, generics)) => {
-                let index = self
-                    .indices
-                    .get(&callee)
-                    .copied()
-                    .filter(|_| generics.is_empty());
-                let found = index
-                    .map(Callee::Function)
-                    .or_else(|| self.library(callee, generics, span).map(Callee::Builtin));
-                if found.is_none() {
-                    let path = self.tcx.def_path_str_with_args(callee, generics);
-                    self.report(span, Finding::PLAIN, format!("call to `{path}`"));
-                }
-                found
-            }
-            None => {
-                self.report(span, Finding::PLAIN, String::from("indirect call"));
-                None
-            }
+        target: Option<mir::BasicBlock>,
+        info: mir::SourceInfo,
+    ) -> Option<()> {
+        let span = info.span;
+        let tcx = self.owner.tcx;
+        let callee = self.mono(function.ty(self.body, tcx));
+        let (spot, layout) = self.place(destination, span)?;
+        let size = layout.size.bytes();
+        let after = match target {
+            Some(block) => block.as_u32(),
+            None => self.label(),
         };
-        if next.is_none() {
-            self.report(
-                span,
-                Finding::PLAIN,
-                String::from("call that never returns"),
-            );
+        let (dst, next) = match spot {
+            Spot::Slot(slot) => (slot, after),
+            Spot::Behind { .. } => (self.temp(size, 16), self.label()),
+        };
+        let mut values = Vec::new();
+        for argument in arguments {
+            values.push(self.value(&argument.node, span)?);
         }
-        Some(Terminator::Call {
-            callee: callee?,
-            arguments: arguments.into_iter().collect::<Option<Vec<Operand>>>()?,
-            target: target?,
-            next: next?.as_usize(),
-        })
-    }
-
-    fn library(
-        &mut self,
-        callee: DefId,
-        generics: ty::GenericArgs<'tcx>,
-        span: Span,
-    ) -> Option<Builtin> {
-        let path = self
-            .tcx
-            .def_path_str(callee)
-            .replace("::<'_>", "")
-            .replace("::<'a>", "");
-        let types: Vec<String> = generics.types().map(|ty| ty.to_string()).collect();
-        let types: Vec<&str> = types.iter().map(String::as_str).collect();
-        let shown = |name: &str| matches!(name, "i32" | "bool" | "str" | "&str" | Kind::TEXT);
-        let text = |name: &str| matches!(name, "str" | "&str" | Kind::TEXT);
-        let builtin = match (path.as_str(), types.as_slice()) {
-            ("std::string::String::new", []) => Builtin::Empty,
-            ("std::string::String::push_str", []) => Builtin::Append,
-            ("std::string::String::as_str", []) => Builtin::View,
-            ("std::convert::From::from", [Kind::TEXT, "&str"]) => Builtin::Display,
-            ("std::ops::Add::add", [Kind::TEXT, "&str"]) => Builtin::Concat,
-            ("std::ops::Deref::deref", [Kind::TEXT]) => Builtin::View,
-            ("std::borrow::ToOwned::to_owned", ["str"]) => Builtin::Display,
-            ("std::clone::Clone::clone", [Kind::TEXT]) => Builtin::Display,
-            ("std::string::ToString::to_string", [name]) if shown(name) => Builtin::Display,
-            ("core::fmt::rt::Argument::new_display", [name]) if shown(name) => Builtin::View,
-            ("std::cmp::PartialEq::eq", [left, right]) if text(left) && text(right) => {
-                Builtin::Equal(true)
-            }
-            ("std::cmp::PartialEq::ne", [left, right]) if text(left) && text(right) => {
-                Builtin::Equal(false)
-            }
-            ("std::fmt::Arguments::new", _) => Builtin::Render,
-            ("std::fmt::Arguments::from_str" | "std::fmt::Arguments::from_str_nonconst", []) => {
-                Builtin::Same
-            }
-            ("std::fmt::format", []) => Builtin::Same,
-            (path, [_]) if path.ends_with("::must_use") => Builtin::Same,
-            (path, _) if path.starts_with("core::fmt::rt::Argument::new_") => {
-                self.explain(
-                    span,
-                    String::from(
-                        "formatting other than `{}` with `i32`, `bool` or text (for example `{:?}` or `{:x}`)",
-                    ),
-                );
-                return None;
-            }
-            _ => return None,
-        };
-        Some(builtin)
-    }
-
-    fn assert(
-        &mut self,
-        body: &mir::Body<'tcx>,
-        condition: &mir::Operand<'tcx>,
-        expected: bool,
-        message: &mir::AssertMessage<'tcx>,
-        next: usize,
-        span: Span,
-    ) -> Option<Terminator> {
-        let condition = self.operand(body, condition, span);
-        let (weight, text) = match message {
-            mir::AssertKind::Overflow(operator, left, right) => match Self::guarded(*operator) {
-                Some(operation) => {
-                    let left = self.operand(body, left, span);
-                    let right = self.operand(body, right, span);
-                    return Some(Terminator::Assert {
-                        condition: condition?,
-                        expected,
-                        operation,
-                        left: left?,
-                        right: right?,
+        match *callee.kind() {
+            ty::FnDef(definition, generics) => {
+                let Some(generics) = generics.no_bound_vars() else {
+                    return self
+                        .unsupported(span, String::from("a call with unresolved lifetimes"));
+                };
+                let instance =
+                    Instance::expect_resolve(tcx, self.owner.env, definition, generics, span);
+                let untupled = callee.fn_sig(tcx).abi() == ExternAbi::RustCall;
+                self.invoke(
+                    instance,
+                    Outgoing {
+                        values,
+                        untupled,
+                        dst,
+                        layout,
                         next,
+                        info,
+                    },
+                )?;
+            }
+            ty::FnPtr(..) => {
+                let (pointer, _) = self.value(function, span)?;
+                let slots = values.iter().map(|(slot, _)| *slot).collect();
+                let arguments = self.list(slots);
+                self.emit(Op::CallPointer {
+                    pointer,
+                    arguments,
+                    dst,
+                    next,
+                });
+            }
+            _ => {
+                return self.unsupported(span, format!("a call of a value of type `{callee}`"));
+            }
+        }
+        if let Spot::Behind {
+            pointer, offset, ..
+        } = spot
+        {
+            self.bind(next);
+            if size > 0 {
+                self.emit(Op::Store {
+                    pointer,
+                    offset: offset as i32,
+                    src: dst,
+                    size: size as u32,
+                });
+            }
+            self.emit(Op::Jump { target: after });
+        }
+        Some(())
+    }
+
+    fn flatten(values: &[(u32, TyAndLayout<'tcx>)], untupled: bool) -> Vec<u32> {
+        let mut slots: Vec<u32> = values.iter().map(|(slot, _)| *slot).collect();
+        if let (true, Some((tuple, layout))) = (untupled, values.last()) {
+            slots.pop();
+            for field in 0..layout.fields.count() {
+                slots.push(tuple + layout.fields.offset(field).bytes() as u32);
+            }
+        }
+        slots
+    }
+
+    fn direct(
+        &mut self,
+        instance: Instance<'tcx>,
+        values: Vec<(u32, TyAndLayout<'tcx>)>,
+        untupled: bool,
+        dst: u32,
+        next: u32,
+        info: mir::SourceInfo,
+    ) {
+        let mut slots = Self::flatten(&values, untupled);
+        if instance.def.requires_caller_location(self.owner.tcx) {
+            slots.push(self.caller(info));
+        }
+        let function = self.owner.function(instance);
+        let arguments = self.list(slots);
+        self.emit(Op::Call {
+            function,
+            arguments,
+            dst,
+            next,
+        });
+    }
+
+    fn invoke(&mut self, instance: Instance<'tcx>, call: Outgoing<'tcx>) -> Option<()> {
+        let tcx = self.owner.tcx;
+        match instance.def {
+            ty::InstanceKind::Intrinsic(definition) => {
+                let name = tcx.item_name(definition);
+                let handled = self.intrinsic(name.as_str(), instance, &call)?;
+                let Outgoing {
+                    values,
+                    untupled,
+                    dst,
+                    next,
+                    info,
+                    ..
+                } = call;
+                match handled {
+                    Handled::Inline => self.emit(Op::Jump { target: next }),
+                    Handled::Called => {}
+                    Handled::Missing => {
+                        let fallback = tcx
+                            .intrinsic(definition)
+                            .is_some_and(|intrinsic| !intrinsic.must_be_overridden);
+                        if !fallback {
+                            return self.unsupported(info.span, format!("the intrinsic `{name}`"));
+                        }
+                        let body = Instance::new_raw(definition, instance.args);
+                        self.direct(body, values, untupled, dst, next, info);
+                    }
+                }
+            }
+            ty::InstanceKind::Virtual(_, index) => {
+                let Outgoing {
+                    values,
+                    untupled,
+                    dst,
+                    next,
+                    info,
+                    ..
+                } = call;
+                let Some((receiver, _)) = values.first().copied() else {
+                    return self
+                        .unsupported(info.span, String::from("a method call without a receiver"));
+                };
+                let pointer = self.temp(8, 8);
+                self.emit(Op::Load {
+                    dst: pointer,
+                    pointer: receiver + 8,
+                    offset: 8 * index as i32,
+                    size: 8,
+                });
+                let arguments = self.list(Self::flatten(&values, untupled));
+                self.emit(Op::CallPointer {
+                    pointer,
+                    arguments,
+                    dst,
+                    next,
+                });
+            }
+            _ => self.direct(
+                instance,
+                call.values,
+                call.untupled,
+                call.dst,
+                call.next,
+                call.info,
+            ),
+        }
+        Some(())
+    }
+
+    fn intrinsic(
+        &mut self,
+        name: &str,
+        instance: Instance<'tcx>,
+        call: &Outgoing<'tcx>,
+    ) -> Option<Handled> {
+        let (values, dst, layout, next, info) =
+            (&call.values, call.dst, call.layout, call.next, call.info);
+        let span = info.span;
+        let tcx = self.owner.tcx;
+        let size = layout.size.bytes();
+        let slot = |index: usize| {
+            values
+                .get(index)
+                .map_or(Machine::ABSOLUTE, |(slot, _)| *slot)
+        };
+        let width = |index: usize| {
+            values
+                .get(index)
+                .map_or(0, |(_, layout)| layout.size.bytes())
+        };
+        let kind = values
+            .first()
+            .map_or(Kind::Unsigned, |(_, layout)| Self::kind(layout.ty));
+        let subject = match instance.args.types().next() {
+            Some(ty) => self.layout(ty, span).map(|layout| layout.size.bytes()),
+            None => Some(0),
+        };
+        let host = |scope: &mut Self, function: Host, size: u64, slots: Vec<u32>| {
+            let arguments = scope.list(slots);
+            scope.emit(Op::Host {
+                function,
+                size: size as u32,
+                arguments,
+                dst,
+            });
+        };
+        if let Some((function, size)) = Host::math(name) {
+            let size = match width(0) {
+                0 => u64::from(size),
+                given => given,
+            };
+            if matches!(size, 4 | 8) {
+                host(self, function, size, vec![slot(0), slot(1), slot(2)]);
+                return Some(Handled::Inline);
+            }
+        }
+        match name {
+            "caller_location" => {
+                let location = self.caller(info);
+                self.copy(dst, location, 8);
+            }
+            "assume"
+            | "cold_path"
+            | "forget"
+            | "assert_inhabited"
+            | "assert_zero_valid"
+            | "assert_mem_uninitialized_valid"
+            | "atomic_fence"
+            | "atomic_singlethreadfence"
+            | "breakpoint" => {}
+            "likely" | "unlikely" | "black_box" | "transmute" | "transmute_unchecked" => {
+                self.copy(dst, slot(0), size);
+            }
+            "abort" => host(self, Host::Abort, 0, Vec::new()),
+            "unreachable" => self.trap(String::from("code marked as unreachable")),
+            "size_of" | "align_of" | "min_align_of" | "needs_drop" => {
+                let ty = instance.args.type_at(0);
+                let subject = self.layout(ty, span)?;
+                let value = match name {
+                    "size_of" => subject.size.bytes(),
+                    "needs_drop" => u64::from(ty.needs_drop(tcx, self.owner.env)),
+                    _ => subject.align.bytes(),
+                };
+                let constant = self.owner.scalar(&value.to_le_bytes()[..size as usize]);
+                self.copy(dst, constant, size);
+            }
+            "size_of_val" | "align_of_val" | "min_align_of_val" => {
+                let ty = instance.args.type_at(0);
+                let whole = self.layout(ty, span)?;
+                let (prefix, align) = (whole.size.bytes(), whole.align.bytes());
+                let tail = tcx.struct_tail_for_codegen(ty, self.owner.env);
+                let fixed = |scope: &mut Self, value: u64| {
+                    let constant = scope.owner.scalar(&value.to_le_bytes());
+                    scope.copy(dst, constant, 8);
+                };
+                let stride = match *tail.kind() {
+                    ty::Slice(element) => Some(self.layout(element, span)?.size.bytes()),
+                    ty::Str => Some(1),
+                    _ => None,
+                };
+                match (name, stride, tail.kind()) {
+                    ("size_of_val", _, _) if whole.is_sized() => fixed(self, prefix),
+                    ("size_of_val", Some(stride), _) => {
+                        let by = self.owner.scalar(&stride.to_le_bytes());
+                        self.arithmetic(Binary::Mul, Kind::Unsigned, 8, dst, slot(0) + 8, by);
+                        self.round(dst, prefix, align);
+                    }
+                    ("size_of_val", None, ty::Dynamic(..)) => {
+                        self.emit(Op::Load {
+                            dst,
+                            pointer: slot(0) + 8,
+                            offset: 8,
+                            size: 8,
+                        });
+                        self.round(dst, prefix, align);
+                    }
+                    (_, None, ty::Dynamic(..)) if align <= 1 => self.emit(Op::Load {
+                        dst,
+                        pointer: slot(0) + 8,
+                        offset: 16,
+                        size: 8,
+                    }),
+                    ("size_of_val", _, _) => {
+                        return self.unsupported(span, format!("the size of a value of `{ty}`"));
+                    }
+                    _ => fixed(self, align),
+                }
+            }
+            "arith_offset" | "offset" => self.emit(Op::Offset {
+                dst,
+                pointer: slot(0),
+                index: slot(1),
+                stride: subject? as u32,
+            }),
+            "ptr_offset_from" | "ptr_offset_from_unsigned" => {
+                let stride = subject?.max(1);
+                self.arithmetic(Binary::Sub, Kind::Unsigned, 8, dst, slot(0), slot(1));
+                let by = self.owner.scalar(&stride.to_le_bytes());
+                self.arithmetic(Binary::Div, Kind::Signed, 8, dst, dst, by);
+            }
+            "write_bytes" | "volatile_set_memory" => {
+                host(self, Host::Fill, subject?, vec![slot(0), slot(1), slot(2)]);
+            }
+            "copy" | "copy_nonoverlapping" | "volatile_copy_memory" => {
+                host(self, Host::Move, subject?, vec![slot(0), slot(1), slot(2)]);
+            }
+            "compare_bytes" => host(self, Host::Compare, 0, vec![slot(0), slot(1), slot(2)]),
+            "raw_eq" => {
+                let length = self.owner.scalar(&subject?.to_le_bytes());
+                let order = self.temp(8, 8);
+                let arguments = self.list(vec![slot(0), slot(1), length]);
+                self.emit(Op::Host {
+                    function: Host::Compare,
+                    size: 0,
+                    arguments,
+                    dst: order,
+                });
+                let zero = self.owner.scalar(&0u32.to_le_bytes());
+                self.arithmetic(Binary::Eq, Kind::Unsigned, 4, dst, order, zero);
+            }
+            "volatile_load" | "unaligned_volatile_load" | "read_via_copy" | "atomic_load" => {
+                if size > 0 {
+                    self.emit(Op::Load {
+                        dst,
+                        pointer: slot(0),
+                        offset: 0,
+                        size: size as u32,
                     });
                 }
-                None => Self::operator(*operator),
-            },
-            mir::AssertKind::OverflowNeg(_) => (Finding::COMPOUND, String::from("negation (`-x`)")),
-            mir::AssertKind::DivisionByZero(_) => Self::operator(mir::BinOp::Div),
-            mir::AssertKind::RemainderByZero(_) => Self::operator(mir::BinOp::Rem),
-            mir::AssertKind::BoundsCheck { .. } => (Finding::COMPOUND, String::from("indexing")),
-            other => (Finding::PLAIN, format!("runtime check `{other:?}`")),
-        };
-        self.report(span, weight, text);
-        None
+            }
+            "volatile_store" | "unaligned_volatile_store" | "write_via_move" | "atomic_store" => {
+                if width(1) > 0 {
+                    self.emit(Op::Store {
+                        pointer: slot(0),
+                        offset: 0,
+                        src: slot(1),
+                        size: width(1) as u32,
+                    });
+                }
+            }
+            "atomic_xchg" => {
+                let old = self.temp(size, 16);
+                self.emit(Op::Load {
+                    dst: old,
+                    pointer: slot(0),
+                    offset: 0,
+                    size: size as u32,
+                });
+                self.emit(Op::Store {
+                    pointer: slot(0),
+                    offset: 0,
+                    src: slot(1),
+                    size: size as u32,
+                });
+                self.copy(dst, old, size);
+            }
+            "atomic_cxchg" | "atomic_cxchgweak" => {
+                let length = width(1);
+                let old = self.temp(length, 16);
+                self.emit(Op::Load {
+                    dst: old,
+                    pointer: slot(0),
+                    offset: 0,
+                    size: length as u32,
+                });
+                let flag = dst + layout.fields.offset(1).bytes() as u32;
+                self.arithmetic(Binary::Eq, Kind::Unsigned, length, flag, old, slot(1));
+                let (store, done) = (self.label(), self.label());
+                self.emit(Op::Branch {
+                    src: flag,
+                    size: 1,
+                    value: 0,
+                    then: done,
+                    otherwise: store,
+                });
+                self.bind(store);
+                self.emit(Op::Store {
+                    pointer: slot(0),
+                    offset: 0,
+                    src: slot(2),
+                    size: length as u32,
+                });
+                self.emit(Op::Jump { target: done });
+                self.bind(done);
+                self.copy(dst + layout.fields.offset(0).bytes() as u32, old, length);
+            }
+            "atomic_xadd" | "atomic_xsub" | "atomic_and" | "atomic_or" | "atomic_xor" => {
+                let op = match name {
+                    "atomic_xadd" => Binary::Add,
+                    "atomic_xsub" => Binary::Sub,
+                    "atomic_and" => Binary::And,
+                    "atomic_or" => Binary::Or,
+                    _ => Binary::Xor,
+                };
+                let (old, new) = (self.temp(size, 16), self.temp(size, 16));
+                self.emit(Op::Load {
+                    dst: old,
+                    pointer: slot(0),
+                    offset: 0,
+                    size: size as u32,
+                });
+                self.arithmetic(op, Kind::Unsigned, size, new, old, slot(1));
+                self.emit(Op::Store {
+                    pointer: slot(0),
+                    offset: 0,
+                    src: new,
+                    size: size as u32,
+                });
+                self.copy(dst, old, size);
+            }
+            "ctpop" => host(self, Host::CountOnes, width(0), vec![slot(0)]),
+            "ctlz" | "ctlz_nonzero" => host(self, Host::LeadingZeros, width(0), vec![slot(0)]),
+            "cttz" | "cttz_nonzero" => host(self, Host::TrailingZeros, width(0), vec![slot(0)]),
+            "bswap" => host(self, Host::SwapBytes, width(0), vec![slot(0)]),
+            "bitreverse" => host(self, Host::ReverseBits, width(0), vec![slot(0)]),
+            "rotate_left" => host(self, Host::RotateLeft, width(0), vec![slot(0), slot(1)]),
+            "rotate_right" => host(self, Host::RotateRight, width(0), vec![slot(0), slot(1)]),
+            "exact_div" | "unchecked_div" => {
+                self.arithmetic(Binary::Div, kind, width(0), dst, slot(0), slot(1));
+            }
+            "unchecked_rem" => self.arithmetic(Binary::Rem, kind, width(0), dst, slot(0), slot(1)),
+            "wrapping_add" | "unchecked_add" => {
+                self.arithmetic(Binary::Add, kind, width(0), dst, slot(0), slot(1));
+            }
+            "wrapping_sub" | "unchecked_sub" => {
+                self.arithmetic(Binary::Sub, kind, width(0), dst, slot(0), slot(1));
+            }
+            "wrapping_mul" | "unchecked_mul" => {
+                self.arithmetic(Binary::Mul, kind, width(0), dst, slot(0), slot(1));
+            }
+            "saturating_add" | "saturating_sub" => self.emit(Op::Saturate {
+                op: if name == "saturating_add" {
+                    Binary::Add
+                } else {
+                    Binary::Sub
+                },
+                size: width(0) as u8,
+                signed: kind == Kind::Signed,
+                dst,
+                left: slot(0),
+                right: slot(1),
+            }),
+            "disjoint_bitor" => self.arithmetic(Binary::Or, kind, width(0), dst, slot(0), slot(1)),
+            "unchecked_shl" | "unchecked_shr" => {
+                let amount = self.temp(16, 16);
+                self.emit(Op::Cast {
+                    dst: amount,
+                    src: slot(1),
+                    from: width(1) as u8,
+                    source: Kind::Unsigned,
+                    to: width(0) as u8,
+                    target: Kind::Unsigned,
+                });
+                let op = if name == "unchecked_shl" {
+                    Binary::Shl
+                } else {
+                    Binary::Shr
+                };
+                self.arithmetic(op, kind, width(0), dst, slot(0), amount);
+            }
+            "float_to_int_unchecked" => {
+                if let Some((src, from)) = values.first().copied() {
+                    self.convert(dst, src, from, layout);
+                }
+            }
+            "vtable_size" | "vtable_align" => self.emit(Op::Load {
+                dst,
+                pointer: slot(0),
+                offset: if name == "vtable_size" { 8 } else { 16 },
+                size: 8,
+            }),
+            "ptr_mask" => self.arithmetic(Binary::And, Kind::Unsigned, 8, dst, slot(0), slot(1)),
+            "type_id_eq" => self.arithmetic(Binary::Eq, Kind::Unsigned, 16, dst, slot(0), slot(1)),
+            "catch_unwind" => {
+                let arguments = self.list(vec![slot(1)]);
+                let (scratch, landed) = (self.temp(0, 1), self.label());
+                self.emit(Op::CallPointer {
+                    pointer: slot(0),
+                    arguments,
+                    dst: scratch,
+                    next: landed,
+                });
+                self.bind(landed);
+                let zero = self.owner.scalar(&0u32.to_le_bytes());
+                self.copy(dst, zero, 4);
+            }
+            "const_eval_select" => {
+                let chosen = instance.args.types().nth(2);
+                let found = chosen.and_then(|chosen| match *chosen.kind() {
+                    ty::FnDef(definition, generics) => generics.no_bound_vars().map(|generics| {
+                        Instance::expect_resolve(tcx, self.owner.env, definition, generics, span)
+                    }),
+                    _ => None,
+                });
+                let (Some(runtime), Some(tuple)) = (found, values.first().copied()) else {
+                    return self.unsupported(
+                        span,
+                        String::from("`const_eval_select` with a function value"),
+                    );
+                };
+                self.invoke(
+                    runtime,
+                    Outgoing {
+                        values: vec![tuple],
+                        untupled: true,
+                        dst,
+                        layout,
+                        next,
+                        info,
+                    },
+                )?;
+                return Some(Handled::Called);
+            }
+            _ => return Some(Handled::Missing),
+        }
+        Some(Handled::Inline)
     }
 }
 
@@ -1840,36 +4369,88 @@ impl Write for Diagnostics {
     }
 }
 
+#[derive(PartialEq)]
+struct Seen {
+    path: String,
+    mark: Option<u64>,
+}
+
+wire!(struct Seen { path, mark });
+
+#[derive(Clone, Default)]
+struct Sources(Arc<Mutex<Vec<Seen>>>);
+
+impl Sources {
+    fn mark(bytes: &[u8]) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(bytes);
+        hasher.finish()
+    }
+
+    fn note(&self, path: &Path, content: Option<&[u8]>) {
+        let entry = Seen {
+            path: path.display().to_string(),
+            mark: content.map(Self::mark),
+        };
+        let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if !seen.contains(&entry) {
+            seen.push(entry);
+        }
+    }
+
+    fn take(&self) -> Vec<Seen> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn unchanged(seen: &[Seen]) -> bool {
+        seen.iter().all(|entry| {
+            let found = fs::read(&entry.path).ok();
+            found.as_deref().map(Self::mark) == entry.mark
+        })
+    }
+}
+
 struct Snapshot {
     path: PathBuf,
     source: String,
+    root: PathBuf,
+    sources: Sources,
 }
 
 impl Snapshot {
-    fn refuse() -> io::Error {
-        io::Error::other(concat!(
-            "rusterpret ",
-            env!("CARGO_PKG_VERSION"),
-            " reads exactly one source file"
-        ))
+    fn real(&self, path: &Path) -> PathBuf {
+        self.root.join(path)
     }
 }
 
 impl FileLoader for Snapshot {
     fn file_exists(&self, path: &Path) -> bool {
-        path == self.path || path.exists()
+        if path == self.path {
+            return true;
+        }
+        let real = self.real(path);
+        let exists = real.is_file();
+        if !exists {
+            self.sources.note(&real, None);
+        }
+        exists
     }
 
     fn read_file(&self, path: &Path) -> io::Result<String> {
         if path == self.path {
-            Ok(self.source.clone())
-        } else {
-            Err(Self::refuse())
+            return Ok(self.source.clone());
         }
+        let real = self.real(path);
+        let found = fs::read(&real);
+        self.sources.note(&real, found.as_deref().ok());
+        String::from_utf8(found?).map_err(io::Error::other)
     }
 
-    fn read_binary_file(&self, _path: &Path) -> io::Result<Arc<[u8]>> {
-        Err(Self::refuse())
+    fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
+        let real = self.real(path);
+        let found = fs::read(&real);
+        self.sources.note(&real, found.as_deref().ok());
+        Ok(Arc::from(found?))
     }
 
     fn current_directory(&self) -> io::Result<PathBuf> {
@@ -1922,16 +4503,35 @@ wire!(enum Outcome { 0 => Ready(program), 1 => Rejected(trouble, report) });
 struct Job {
     path: String,
     source: String,
+    root: String,
 }
 
-wire!(struct Job { path, source });
+wire!(struct Job { path, source, root });
 
 struct Verdict {
     outcome: Outcome,
     retire: bool,
+    sources: Vec<Seen>,
 }
 
-wire!(struct Verdict { outcome, retire });
+wire!(struct Verdict { outcome, retire, sources });
+
+impl<T: Wire> Wire for Option<T> {
+    fn put(&self, packet: &mut Packet) {
+        self.is_some().put(packet);
+        if let Some(value) = self {
+            value.put(packet);
+        }
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<Option<T>> {
+        if bool::take(reader)? {
+            T::take(reader).map(Some)
+        } else {
+            Some(None)
+        }
+    }
+}
 
 struct Gate;
 
@@ -1961,6 +4561,8 @@ impl Gate {
 struct Frontend {
     path: String,
     source: String,
+    root: String,
+    sources: Sources,
     diagnostics: Diagnostics,
     lowered: Option<Result<Program, Vec<Finding>>>,
 }
@@ -1969,28 +4571,30 @@ impl Frontend {
     const SCOPE: &'static str = concat!(
         "Version ",
         env!("CARGO_PKG_VERSION"),
-        " interprets one source file per page with functions, i32, bool, \
-        text (`&str` and `String`), tuples, references to local variables, constants, local variables, \
-        `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. \
-        A page returns `i32` (sent as plain text) or text (sent as HTML)."
+        " interprets one source file per page. The entry point is `pub fn run`, whose parameters \
+        (integers, `bool`, `&str`) are taken from the address by name. A page returns an integer \
+        (sent as plain text) or text (sent as HTML)."
     );
 
-    fn work() -> ExitCode {
+    fn work(library: &str) -> ExitCode {
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
             };
-            let verdict = Self::prepare(&job.path, &job.source);
+            let verdict = Self::prepare(&job, library);
             if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
                 return ExitCode::SUCCESS;
             }
         }
     }
 
-    fn prepare(path: &str, source: &str) -> Verdict {
+    fn prepare(job: &Job, library: &str) -> Verdict {
+        let path = job.path.as_str();
         let mut frontend = Frontend {
-            path: path.to_owned(),
-            source: source.to_owned(),
+            path: job.path.clone(),
+            source: job.source.clone(),
+            root: job.root.clone(),
+            sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             lowered: None,
         };
@@ -2000,7 +4604,11 @@ impl Frontend {
             "--crate-type=lib",
             "--edition=2024",
             "-Coverflow-checks=on",
-            "-Zmir-opt-level=0",
+            "-Cdebug-assertions=on",
+            "-Zmir-opt-level=1",
+            "-Zinline-mir=no",
+            "--sysroot",
+            library,
             "--",
             path,
         ]
@@ -2037,7 +4645,11 @@ impl Frontend {
                 ),
             ),
         };
-        Verdict { outcome, retire }
+        Verdict {
+            outcome,
+            retire,
+            sources: frontend.sources.take(),
+        }
     }
 
     fn unsupported(path: &str, findings: &[Finding]) -> String {
@@ -2057,6 +4669,8 @@ impl Callbacks for Frontend {
         config.file_loader = Some(Box::new(Snapshot {
             path: PathBuf::from(&self.path),
             source: self.source.clone(),
+            root: PathBuf::from(&self.root),
+            sources: self.sources.clone(),
         }));
         let sink = self.diagnostics.clone();
         config.psess_created = Some(Box::new(move |session| {
@@ -2083,9 +4697,10 @@ struct Worker {
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start() -> io::Result<Worker> {
+    fn start(library: &Path) -> io::Result<Worker> {
         let mut child = Command::new(std::env::current_exe()?)
             .arg(Self::FLAG)
+            .arg(library)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
@@ -2123,8 +4738,8 @@ struct Pool {
     alive: usize,
 }
 
-#[derive(Default)]
 struct Workers {
+    library: PathBuf,
     pool: Mutex<Pool>,
     freed: Condvar,
 }
@@ -2151,7 +4766,7 @@ impl Workers {
             if pool.alive < Self::LIMIT {
                 pool.alive += 1;
                 drop(pool);
-                return Worker::start().inspect_err(|_| self.lose());
+                return Worker::start(&self.library).inspect_err(|_| self.lose());
             }
             pool = self
                 .freed
@@ -2172,36 +4787,33 @@ impl Workers {
         self.freed.notify_one();
     }
 
-    fn analyse(&self, job: &Job) -> Outcome {
+    fn analyse(&self, job: &Job) -> (Outcome, Vec<Seen>) {
+        let failed = |report: String| (Outcome::Rejected(Trouble::Compiler, report), Vec::new());
         let mut worker = match self.take() {
             Ok(worker) => worker,
             Err(error) => {
-                return Outcome::Rejected(
-                    Trouble::Compiler,
-                    format!("rusterpret: the analysis process cannot be started: {error}"),
-                );
+                return failed(format!(
+                    "rusterpret: the analysis process cannot be started: {error}"
+                ));
             }
         };
         match worker.analyse(job) {
             Ok(verdict) if verdict.retire => {
                 worker.end();
                 self.lose();
-                verdict.outcome
+                (verdict.outcome, verdict.sources)
             }
             Ok(verdict) => {
                 self.give(worker);
-                verdict.outcome
+                (verdict.outcome, verdict.sources)
             }
             Err(_) => {
                 let end = worker.end();
                 self.lose();
-                Outcome::Rejected(
-                    Trouble::Compiler,
-                    format!(
-                        "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
-                        job.path
-                    ),
-                )
+                failed(format!(
+                    "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
+                    job.path
+                ))
             }
         }
     }
@@ -2210,6 +4822,7 @@ impl Workers {
 struct Prepared {
     version: u64,
     source: String,
+    sources: Vec<Seen>,
     outcome: Outcome,
 }
 
@@ -2266,10 +4879,11 @@ struct Claim<'a> {
 }
 
 impl Claim<'_> {
-    fn settle(&self, outcome: Outcome) -> Arc<Prepared> {
+    fn settle(&self, outcome: Outcome, sources: Vec<Seen>) -> Arc<Prepared> {
         let prepared = Arc::new(Prepared {
             version: self.pending.version,
             source: self.pending.source.clone(),
+            sources,
             outcome,
         });
         let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
@@ -2296,10 +4910,13 @@ impl Claim<'_> {
 impl Drop for Claim<'_> {
     fn drop(&mut self) {
         if !self.pending.settled() {
-            self.settle(Outcome::Rejected(
-                Trouble::Compiler,
-                String::from("rusterpret: the preparation was interrupted."),
-            ));
+            self.settle(
+                Outcome::Rejected(
+                    Trouble::Compiler,
+                    String::from("rusterpret: the preparation was interrupted."),
+                ),
+                Vec::new(),
+            );
         }
     }
 }
@@ -2321,7 +4938,6 @@ impl Share {
     }
 }
 
-#[derive(Default)]
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
@@ -2336,35 +4952,34 @@ impl Workshop {
                 .entry(page.file.clone())
                 .or_default(),
         );
-        let (pending, fresh) = {
-            let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
-            let source = fs::read_to_string(&page.file)?;
-            if let Some(current) = slot
-                .current
-                .as_ref()
-                .filter(|current| current.source == source)
+        let (pending, fresh) =
             {
-                return Ok((Arc::clone(current), Share::Reused));
-            }
-            match slot
-                .pending
-                .as_ref()
-                .filter(|pending| pending.source == source)
-            {
-                Some(pending) => (Arc::clone(pending), false),
-                None => {
-                    slot.issued += 1;
-                    let pending = Arc::new(Pending {
-                        version: slot.issued,
-                        source,
-                        result: Mutex::new(None),
-                        done: Condvar::new(),
-                    });
-                    slot.pending = Some(Arc::clone(&pending));
-                    (pending, true)
+                let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
+                let source = fs::read_to_string(&page.file)?;
+                if let Some(current) = slot.current.as_ref().filter(|current| {
+                    current.source == source && Sources::unchanged(&current.sources)
+                }) {
+                    return Ok((Arc::clone(current), Share::Reused));
                 }
-            }
-        };
+                match slot
+                    .pending
+                    .as_ref()
+                    .filter(|pending| pending.source == source)
+                {
+                    Some(pending) => (Arc::clone(pending), false),
+                    None => {
+                        slot.issued += 1;
+                        let pending = Arc::new(Pending {
+                            version: slot.issued,
+                            source,
+                            result: Mutex::new(None),
+                            done: Condvar::new(),
+                        });
+                        slot.pending = Some(Arc::clone(&pending));
+                        (pending, true)
+                    }
+                }
+            };
         if !fresh {
             println!(
                 "{} waits for the preparation of version {}",
@@ -2377,9 +4992,10 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let outcome = self.workers.analyse(&Job {
+        let (outcome, sources) = self.workers.analyse(&Job {
             path: page.name.clone(),
             source: pending.source.clone(),
+            root: page.root.display().to_string(),
         });
         let state = match &outcome {
             Outcome::Ready(_) => "ready",
@@ -2394,13 +5010,14 @@ impl Workshop {
         if let Some(hidden) = &page.hidden {
             println!("note: {} takes precedence over {hidden}", page.name);
         }
-        Ok((claim.settle(outcome), Share::Fresh))
+        Ok((claim.settle(outcome, sources), Share::Fresh))
     }
 }
 
 struct Script {
     file: PathBuf,
     name: String,
+    root: PathBuf,
     hidden: Option<String>,
 }
 
@@ -2443,6 +5060,7 @@ impl Site {
                 Page::Script(Script {
                     file: self.root.clone(),
                     name: name.clone(),
+                    root: PathBuf::new(),
                     hidden: None,
                 })
             } else {
@@ -2498,6 +5116,7 @@ impl Site {
             (Some(file), html) => Page::Script(Script {
                 file,
                 name: program.display().to_string(),
+                root: self.root.clone(),
                 hidden: html.map(|_| page.display().to_string()),
             }),
             (None, Some(file)) => Self::file(file, path),
@@ -2775,7 +5394,7 @@ impl Request {
             .collect()
     }
 
-    fn integer(&self, name: &str) -> Result<Option<i32>, String> {
+    fn value(&self, name: &str) -> Result<Option<String>, String> {
         let mut values = self.route().1.split('&').filter_map(|pair| {
             let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
             (Self::decode(key, true).as_deref() == Some(name)).then(|| Self::decode(value, true))
@@ -2784,15 +5403,8 @@ impl Request {
             (None, _) => Ok(None),
             (Some(_), Some(_)) => Err(format!("Parameter {name} was given more than once.")),
             (Some(value), None) => value
-                .and_then(|text| text.parse::<i32>().ok())
                 .map(Some)
-                .ok_or_else(|| {
-                    format!(
-                        "Parameter {name} must be an integer in the i32 range ({} to {}).",
-                        i32::MIN,
-                        i32::MAX
-                    )
-                }),
+                .ok_or_else(|| format!("Parameter {name} is not valid percent-encoded UTF-8.")),
         }
     }
 
@@ -2818,6 +5430,7 @@ struct Server {
     site: Site,
     workshop: Workshop,
     limits: Limits,
+    arenas: Arenas,
 }
 
 impl Server {
@@ -2907,10 +5520,6 @@ impl Server {
     }
 
     fn script(&self, request: &Request, script: &Script) -> Response {
-        let x = match request.integer("x") {
-            Ok(x) => x,
-            Err(message) => return Response::text(Status::BadRequest, message),
-        };
         let (prepared, share) = match self.workshop.prepared(script) {
             Ok(prepared) => prepared,
             Err(error) => {
@@ -2921,7 +5530,7 @@ impl Server {
             }
         };
         let response = match &prepared.outcome {
-            Outcome::Ready(program) => self.execute(program, x),
+            Outcome::Ready(program) => self.execute(program, request),
             Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
         };
         let response = response
@@ -2933,27 +5542,198 @@ impl Server {
         }
     }
 
-    fn execute(&self, program: &Program, x: Option<i32>) -> Response {
-        let arguments = match (program.parameters, x) {
-            (0, _) => Vec::new(),
-            (_, Some(x)) => vec![x],
-            (_, None) => {
+    fn execute(&self, program: &Program, request: &Request) -> Response {
+        let mut inputs = Vec::new();
+        for parameter in &program.parameters {
+            let name = &parameter.name;
+            let given = match request.value(name) {
+                Ok(given) => given,
+                Err(message) => return Response::text(Status::BadRequest, message),
+            };
+            let Some(text) = given else {
                 return Response::text(
                     Status::BadRequest,
-                    "Parameter x is missing: `run` takes `x: i32`. Example: /?x=7",
+                    format!(
+                        "Parameter {name} is missing: `run` takes `{name}: {}`. Example: {}?{name}={}",
+                        parameter.shown,
+                        request.route().0,
+                        parameter.shape.example()
+                    ),
                 );
+            };
+            match parameter.shape.parse(&text) {
+                Some(input) => inputs.push(input),
+                None => {
+                    return Response::text(
+                        Status::BadRequest,
+                        format!(
+                            "Parameter {name} {}.",
+                            parameter.shape.expectation(&parameter.shown)
+                        ),
+                    );
+                }
             }
-        };
-        match Machine::run(program, self.limits, &arguments) {
+        }
+        match Machine::run(program, self.limits, &inputs, &self.arenas) {
             Ok(run) => {
+                Self::forward(&run.printed);
                 let response = match run.answer {
                     Answer::Text(text) => Response::file(MediaType::HTML, text.into_bytes()),
-                    Answer::Number(number) => Response::text(Status::Ok, number.to_string()),
+                    Answer::Number(number) => Response::text(Status::Ok, number),
                 };
                 response.header("X-Rusterpret-Steps", run.steps.to_string())
             }
-            Err(failure) => Trouble::Runtime.response(failure.to_string()),
+            Err(failure) => {
+                Self::forward(&failure.printed);
+                failure.trouble().response(failure.to_string())
+            }
         }
+    }
+
+    fn forward(printed: &[u8]) {
+        if !printed.is_empty() {
+            let mut out = io::stdout().lock();
+            let _ = out.write_all(printed);
+            if !printed.ends_with(b"\n") {
+                let _ = out.write_all(b"\n");
+            }
+        }
+    }
+}
+
+struct Library;
+
+impl Library {
+    const TOOLCHAIN: &'static str = env!("RUSTERPRET_TOOLCHAIN");
+    const HOST: &'static str = env!("RUSTERPRET_HOST");
+    const RECIPE: &'static str = "1";
+    const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
+    const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
+
+    fn home() -> Option<PathBuf> {
+        let named = |name: &str| {
+            std::env::var_os(name)
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+        };
+        let below = if cfg!(target_os = "macos") {
+            "Library/Caches/rusterpret"
+        } else {
+            ".cache/rusterpret"
+        };
+        named("RUSTERPRET_CACHE")
+            .or_else(|| named("XDG_CACHE_HOME").map(|cache| cache.join("rusterpret")))
+            .or_else(|| named("HOME").map(|home| home.join(below)))
+    }
+
+    fn prepare() -> Result<PathBuf, String> {
+        let toolchain = Path::new(Self::TOOLCHAIN);
+        let name = toolchain
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let home = Self::home().ok_or("no cache folder: set HOME or RUSTERPRET_CACHE")?;
+        let folder = home.join(format!(
+            "{}-{}-{name}",
+            env!("CARGO_PKG_VERSION"),
+            Self::RECIPE
+        ));
+        let (library, ready) = (folder.join("library"), folder.join("ready"));
+        if ready.is_file() {
+            return Ok(library);
+        }
+        Self::build(toolchain, &name, &folder, &library, &ready)
+            .map_err(|error| format!("cannot prepare the standard library: {error}"))?;
+        Ok(library)
+    }
+
+    fn build(
+        toolchain: &Path,
+        name: &str,
+        folder: &Path,
+        library: &Path,
+        ready: &Path,
+    ) -> io::Result<()> {
+        fs::create_dir_all(folder)?;
+        let lock = fs::File::create(folder.join("lock"))?;
+        lock.lock()?;
+        if ready.is_file() {
+            return Ok(());
+        }
+        let sources = toolchain.join("lib/rustlib/src/rust/library");
+        if !sources.join("Cargo.toml").is_file() {
+            return Err(io::Error::other(format!(
+                "the sources of the standard library are missing. Install them with: rustup component add rust-src --toolchain {name}"
+            )));
+        }
+        println!(
+            "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ..."
+        );
+        let (project, target) = (folder.join("project"), folder.join("target"));
+        fs::create_dir_all(project.join("src"))?;
+        fs::write(project.join("Cargo.toml"), Self::MANIFEST)?;
+        fs::write(project.join("src/lib.rs"), "")?;
+        let output = Command::new(toolchain.join("bin/cargo"))
+            .current_dir(&project)
+            .args([
+                "check",
+                "--release",
+                "--offline",
+                "-Zbuild-std=std,panic_unwind",
+            ])
+            .args(["--target", Self::HOST, "--target-dir"])
+            .arg(&target)
+            .args([
+                "--config",
+                "source.crates-io.replace-with=\"vendored\"",
+                "--config",
+            ])
+            .arg(format!(
+                "source.vendored.directory={:?}",
+                sources.join("vendor").display().to_string()
+            ))
+            .env("RUSTC", toolchain.join("bin/rustc"))
+            .env("RUSTFLAGS", Self::FLAGS)
+            .env("CARGO_HOME", folder.join("cargo"))
+            .env_remove("CARGO_ENCODED_RUSTFLAGS")
+            .env_remove("RUSTC_WRAPPER")
+            .env_remove("RUSTC_WORKSPACE_WRAPPER")
+            .env_remove("CARGO_BUILD_TARGET")
+            .env_remove("CARGO_TARGET_DIR")
+            .output()?;
+        if !output.status.success() {
+            return Err(io::Error::other(format!(
+                "cargo ended with {}\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            )));
+        }
+        let files = library.join("lib/rustlib").join(Self::HOST).join("lib");
+        fs::create_dir_all(&files)?;
+        Self::collect(&target, &files)?;
+        fs::write(ready, Self::FLAGS)?;
+        let _ = fs::remove_dir_all(&target);
+        Ok(())
+    }
+
+    fn collect(from: &Path, to: &Path) -> io::Result<()> {
+        for entry in fs::read_dir(from)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                Self::collect(&path, to)?;
+                continue;
+            }
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            let wanted = name.starts_with("lib")
+                && !name.starts_with("librusterpret_probe")
+                && (name.ends_with(".rmeta") || name.ends_with(".rlib"));
+            if wanted {
+                fs::copy(&path, to.join(&*name))?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -2968,8 +5748,10 @@ impl Cli {
             .filter_map(|argument| argument.into_string().ok())
             .collect();
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
-        if arguments == [Worker::FLAG] {
-            return Frontend::work();
+        if let [flag, library] = arguments.as_slice()
+            && *flag == Worker::FLAG
+        {
+            return Frontend::work(library);
         }
         let rest = match arguments.as_slice() {
             ["serve", rest @ ..] => rest,
@@ -2992,10 +5774,25 @@ impl Cli {
             eprintln!("rusterpret: {target} is neither a folder nor a readable .rs file");
             return ExitCode::from(2);
         };
+        let library = match Library::prepare() {
+            Ok(library) => library,
+            Err(message) => {
+                eprintln!("rusterpret: {message}");
+                return ExitCode::FAILURE;
+            }
+        };
         let server = Server {
             site,
-            workshop: Workshop::default(),
+            workshop: Workshop {
+                shelf: Mutex::default(),
+                workers: Workers {
+                    library,
+                    pool: Mutex::default(),
+                    freed: Condvar::new(),
+                },
+            },
             limits: Limits::DEFAULT,
+            arenas: Arenas::default(),
         };
         match server.serve(port) {
             Ok(()) => ExitCode::SUCCESS,

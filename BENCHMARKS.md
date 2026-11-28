@@ -28,6 +28,236 @@ Rules for comparable runs:
 - the client lets the server close the connection first, as browsers and `curl` do
 - within a run, report the minimum, the median, the 95th percentile and the maximum, never an average
   alone
+- start a run only when the load of the machine is low, and record the load before and after it
+- compare two versions only when both were measured after the same start of the machine, and measure
+  the older version again
+- time native code only after it has run for a while, because an idle processor lowers its clock
+
+## 0.0.3
+
+Measured on 2026-11-28 on the Linux machine described under 0.0.2, with the same toolchain. 0.0.3 has
+a new interpreter core and interprets the standard library from its own MIR (see
+[`CHANGELOG.md`](CHANGELOG.md)).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`. The machine was restarted with this kernel at 17:40, after the measurements of 0.0.2 further down |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 757,680 bytes for the runs of the tables and 757,920 bytes as published (see "The published binary") |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | quiet: a script started each run only when the load average of the last minute was below 0.6. It was 0.52 to 0.55 at the start of the three runs and 0.99 to 1.12 at their end, which is the benchmark itself |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Every table gives the lowest and the highest value of three runs, in milliseconds unless a column
+says otherwise. The three runs took place between 18:28 and 18:36. One change was made after them,
+and the section "The published binary" measures it.
+
+### The restart changed the machine
+
+The machine was restarted at 17:40 with a new kernel. So 0.0.2 was measured again after the restart,
+between 17:47 and 17:49. The same build that was measured before the restart had become slower in
+everything the compiler does:
+
+| Median of 0.0.2 | Before the restart, Linux 7.0.0-43 | After the restart, Linux 7.0.0-44 |
+| --- | ---: | ---: |
+| First request of a fresh process | 13.155 to 13.957 | 17.011 to 17.190 |
+| Request after an edit, 7-line program | 4.682 to 4.879 | 5.848 to 6.068 |
+| Request after an edit, 59-line program | 5.921 to 5.984 | 7.092 to 7.118 |
+| Request after an edit, type error | 9.092 to 9.320 | 11.647 to 11.796 |
+| Request on a reused version | 0.126 to 0.156 | 0.128 to 0.171 |
+| Request `fib(27)`, interpreted | 77.974 to 81.010 | 80.462 to 80.860 |
+
+A preparation takes 19 to 29 percent longer than before the restart. Requests that prepare nothing
+did not change. The cause was not looked for. Everything below compares only measurements taken
+after the restart. The section of 0.0.2 keeps its numbers as they were measured.
+
+### Requests in 0.0.3
+
+| Measurement | Samples per run | 0.0.2 median | 0.0.2 p95 | 0.0.3 median | 0.0.3 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 5.888 to 5.992 | 6.083 to 6.189 | 6.329 to 6.458 | 9.749 to 10.660 |
+| First request of a fresh process (includes the first preparation) | 20 | 17.011 to 17.190 | 17.862 to 22.815 | 32.701 to 33.520 | 43.471 to 49.473 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.128 to 0.171 | 0.154 to 0.203 | 0.133 to 0.148 | 0.169 to 0.183 |
+| Request after an edit, 7-line program | 300 | 5.848 to 6.068 | 6.867 to 8.188 | 18.119 to 18.336 | 18.952 to 19.774 |
+| Request after an edit, 59-line program | 300 | 7.092 to 7.118 | 7.538 to 9.873 | 19.703 to 20.139 | 20.534 to 26.322 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 11.647 to 11.796 | 12.255 to 18.337 | 9.427 to 9.622 | 10.066 to 14.196 |
+| Request after an edit, 196-line program (`abstractions.rs`) | 300 | cannot run it | cannot run it | 55.143 to 55.420 | 59.912 to 61.209 |
+| Request after an edit of a module, page and module of 101 lines (`examples/vorgaenge`) | 300 | cannot run it | cannot run it | 32.424 to 32.726 | 35.773 to 36.699 |
+| Request `fib(27)`, interpreted | 30 | 80.462 to 80.860 | 82.078 to 82.330 | 34.144 to 34.922 | 35.464 to 46.583 |
+| `fib(27)` in native Rust, same file, inside the test process, after 300 ms of warming | 300 | not measured this way | not measured this way | 0.568 to 0.601 | 0.575 to 0.631 |
+| Request stopped by the step limit (ten times as many steps in 0.0.3) | 10 | 102.567 to 107.540 | 112.162 to 114.116 | 523.460 to 525.655 | 534.268 to 566.413 |
+
+The slowest single request after an edit took 27 to 34 ms for the two small programs, 44 to 52 ms
+for the page with its module and 68 to 72 ms for the 196-line program.
+
+What the numbers say:
+
+- **Interpreting is 2.3 to 2.4 times as fast.** `fib(27)` needs 6,356,207 steps instead of 7,627,449
+  and runs at 182.8 to 186.9 million steps per second instead of 94.5 to 94.9. The published binary
+  is a little slower here, see "The published binary".
+- **Against native Rust `fib(27)` is 57 to 61 times slower, not 29 to 30 times.** On the published
+  binary it is 62 to 66 times. An earlier text of
+  this section said 29 to 30. The benchmark had timed the native function thirty times directly
+  after waiting for the server, when the processor had lowered its clock, and measured 1.1 ms. After
+  300 ms of warming the same function takes 0.568 to 0.601 ms. The native time of 0.0.2 was taken in
+  the same way and came out between 0.510 and 1.150 ms in its three runs. With the native time of
+  this table, 0.0.2 is 134 to 142 times slower than native Rust, not 65 to 74 times. The 65x to 75x
+  of 0.0.1 further down were measured in the same way on a Mac and cannot be checked again.
+- **The first request after an edit is 3.0 to 3.1 times slower than in 0.0.2 and misses the first
+  target of the roadmap,** a 95th percentile of at most 15 ms. For the 7-line page it is 19.0 to
+  19.8 ms, for the page with a module 35.8 to 36.7 ms and for a program of 196 lines 59.9 to
+  61.2 ms. One measurement inside the analysis process, taken before the restart, showed where the
+  time goes: of 15 to 19 ms for the 7-line page, 10 to 12 ms were the translation of 109 functions,
+  of which about a hundred belong to the standard library and are the same for every page. Keeping
+  translated library functions between preparations is the next work on the interpreter.
+- **A file with a type error is answered faster than a file that compiles,** because nothing is
+  translated. It is also faster than in 0.0.2. The reason for that was not looked for.
+- **A request for the prepared 7-line page takes as long as before.**
+- **The first request after the start takes 16 ms longer,** for the same reason as the request
+  after an edit.
+- **One more kind of instruction cost 10 percent.** The first correction for an `Option` of a
+  128-bit number added an instruction to the main loop of the interpreter. In three runs with it,
+  `fib(27)` took 37.171 to 37.590 ms, 169.8 to 171.6 million steps per second. The correction was
+  then built from instructions that already existed, and the three runs of the table followed.
+
+### The published binary
+
+After the runs of the table, the translation got three checks that refuse `f16` and `f128` (see the
+changelog). They touch neither the interpreter nor the path of a prepared request, and the binary
+grew from 757,680 to 757,920 bytes. The benchmark then ran three more times on that binary, between
+19:15 and 19:23, with a load average of 0.52 to 0.54 at the start of the runs. The medians:
+
+| Measurement | Runs of the table | Published binary |
+| --- | ---: | ---: |
+| Request on a reused version, 7-line program, `x=7` | 0.133 to 0.148 | 0.135 to 0.153 |
+| Request after an edit, 7-line program | 18.119 to 18.336 | 18.047 to 18.243 |
+| Request after an edit, 196-line program | 55.143 to 55.420 | 54.881 to 55.208 |
+| Request after an edit of a module, page and module of 101 lines | 32.424 to 32.726 | 32.409 to 32.577 |
+| Request `fib(27)`, interpreted | 34.144 to 34.922 | 35.294 to 35.854 |
+| `fib(27)` in native Rust, after 300 ms of warming | 0.568 to 0.601 | 0.542 to 0.565 |
+| Request for `examples/vorgaenge`, prepared | 0.281 to 0.300 | 0.281 to 0.306 |
+| Request for `collections.rs`, prepared | 0.998 to 1.033 | 1.010 to 1.014 |
+
+For six of the seven requests the two ranges overlap. The interpreted `fib(27)` is the exception: it
+is 3 percent slower in the runs on the published binary, which is 178.0 to 180.9 million steps per
+second, 62 to 66 times slower than the native function of the same runs and 2.2 to 2.3 times as fast
+as 0.0.2. A direct comparison of
+the two binaries, five alternating blocks of 40 requests each, gave 33.1 to 34.0 ms for the binary of
+the table and 33.9 to 34.5 ms for the published one, a difference of 1 to 4 percent. The interpreter
+is the same source code in both. Builds of the same loop differ by a few percent with the placement
+of their machine code, and the other series of this evening show the same: 33.4 to 34.1 ms at 18:05
+and 34.1 to 34.9 ms at 18:28.
+
+### Ordinary pages in 0.0.3
+
+`fib(27)` only calls and adds. This table measures the test programs of the project and the
+acceptance example, each as a prepared page with `x=39` and as the same function compiled natively
+into the test process. Each is timed 2,000 times per run after 300 ms of warming. The native times
+are in microseconds.
+
+| Program | Lines | Steps per request | Request median | Request p95 | Native median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, the smallest page | 7 | 8 | 0.153 to 0.178 | 0.181 to 0.195 | 0.03 |
+| `waiting.rs` | 49 | 4,456 | 0.206 to 0.236 | 0.222 to 0.303 | 0.33 to 0.35 |
+| `examples/vorgaenge`, page and module | 101 | 9,354 | 0.281 to 0.300 | 0.353 to 0.486 | 0.50 to 0.54 |
+| `abstractions.rs` | 196 | 24,777 | 0.347 to 0.362 | 0.439 to 0.586 | 1.30 to 1.34 |
+| `shapes.rs` | 169 | 25,689 | 0.345 to 0.381 | 0.443 to 0.578 | 1.69 to 1.74 |
+| `numbers.rs` | 72 | 34,769 | 0.424 to 0.431 | 0.484 to 0.501 | 1.88 to 1.91 |
+| `system.rs` | 101 | 38,533 to 38,729 | 0.458 to 0.492 | 0.497 to 0.542 | 1.28 to 1.33 |
+| `details.rs` | 212 | 81,428 | 0.789 to 0.790 | 0.921 to 0.938 | 4.22 to 4.62 |
+| `collections.rs` | 127 | 128,270 | 0.998 to 1.033 | 1.109 to 1.140 | 5.33 to 5.36 |
+| `math.rs` | 189 | 387,589 | 3.259 to 3.271 | 4.090 to 4.498 | 24.33 to 25.57 |
+| `integers.rs` | 214 | 1,128,705 | 8.602 to 8.677 | 9.682 to 9.921 | 83.59 to 87.55 |
+
+What the numbers say:
+
+- **An ordinary page answers in 0.2 to 1.0 ms.** The two programs that exist to call every numeric
+  operation, `math.rs` and `integers.rs`, take 3.3 and 8.6 to 8.7 ms.
+- **About 0.15 ms of every request is not the program.** That is the smallest page, which executes
+  8 steps: the connection, its thread and the HTTP exchange.
+- **Interpreted code is about 100 to 250 times slower than native code here.** With the smallest
+  page of the same run taken away, interpreting costs 0.18 to 0.86 ms for six of the programs,
+  3.1 ms for `math.rs` and 8.4 to 8.5 ms for `integers.rs`. That is 97 to 160 times the native time
+  for seven programs and 227 to 255 times for `system.rs`. For the two smallest programs,
+  `waiting.rs` and the acceptance example, the difference of two requests is 0.03 to 0.15 ms and too
+  small to measure well: it gives 80 to 294 times. The native functions are compiled with
+  optimisations and without overflow checks, and the interpreter checks every calculation.
+- **A step is not always the same work.** After the same subtraction the eight larger programs run
+  at 114 to 152 million steps per second, `fib(27)` at 178 to 187 million. They copy text and larger
+  values, which `fib(27)` never does.
+
+### Requests keep their memory
+
+The table of ordinary pages was first measured between 17:50 and 17:56, and it showed that the
+memory of a request was reused only by pages that never allocate (see the changelog). The medians of
+three runs before and after the correction:
+
+| Program | Before | After |
+| --- | ---: | ---: |
+| `doubled.rs`, the smallest page | 0.127 to 0.156 | 0.153 to 0.178 |
+| `waiting.rs` | 0.471 to 0.488 | 0.206 to 0.236 |
+| `examples/vorgaenge`, page and module | 0.583 to 0.584 | 0.281 to 0.300 |
+| `abstractions.rs` | 0.617 to 0.627 | 0.347 to 0.362 |
+| `shapes.rs` | 0.612 to 0.620 | 0.345 to 0.381 |
+| `numbers.rs` | 0.699 to 1.197 | 0.424 to 0.431 |
+| `system.rs` | 0.728 to 0.735 | 0.458 to 0.492 |
+| `collections.rs` | 1.274 to 1.275 | 0.998 to 1.033 |
+
+Every page that uses the heap answers 0.23 to 0.30 ms sooner. The smallest page uses no heap and did
+not change: its two ranges come from six runs of the same code path. `numbers.rs` had measured
+0.699 ms in one run and 1.182 and 1.197 ms in the two others. That was not explained, and it is gone
+with the correction.
+
+### Memory, size and preparation in 0.0.3
+
+| Measurement | 0.0.2 | 0.0.3 |
+| --- | ---: | ---: |
+| Resident memory of the server before 2,000 further preparations, after the restart | 27.7 to 27.8 MiB | 31.0 to 31.1 MiB |
+| Resident memory of the server after them | 27.7 to 27.8 MiB | 28.9 to 29.0 MiB |
+| The same before the restart | 82.2 to 82.3 MiB | 82.9 to 83.5 MiB |
+| Release binary | 403,256 bytes | 757,920 bytes |
+| `cargo build --release` from a clean target directory | 1.95 s | 3.41 s |
+| Build of the program and the test program, debug, from a clean target directory | 4.32 s | 6.68 s |
+| First start with an empty cache folder until the address is printed, which prepares the standard library | not needed | 14.4 to 14.6 s in four starts |
+| Prepared standard library in the cache folder | none | 98 MB |
+| `cargo test` with the standard library already prepared | 29 tests, about 5.5 s | 38 tests, about 26 s |
+
+The resident memory of the server says little. The same build measured 83 MiB before the restart and
+29 to 31 MiB after it. One reading of `/proc/<pid>/smaps_rollup` with the acceptance example
+prepared shows why: of 29.0 MiB resident, 23.6 MiB are pages of the compiler library, which the
+server shares with the analysis process and which the kernel maps as it sees fit, and 5.0 MiB are
+the server's own. After 1,000 requests the reading was the same. The analysis process had 85.3 MiB
+resident, 18.0 MiB of them its own. The server does not grow over 2,000 preparations. The memory of
+the analysis processes over many preparations is measured with the next version. The two build times
+of 0.0.2 were measured before the restart.
+
+### Earlier runs of 0.0.3 on a machine in use
+
+The first three runs of 0.0.3 took place before the restart, on the code before the corrections
+above, while a second session worked on the machine (load average 1.3 to 3.2). They are kept as a
+record. The columns of 0.0.2 are its measurements before the restart.
+
+| Measurement | Samples per run | 0.0.2 median | 0.0.2 p95 | 0.0.3 median | 0.0.3 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 4.975 to 5.074 | 5.050 to 7.459 | 5.198 to 5.353 | 5.562 to 8.458 |
+| First request of a fresh process (includes the first preparation) | 20 | 13.155 to 13.957 | 13.636 to 18.183 | 27.237 to 28.976 | 29.169 to 31.605 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.126 to 0.156 | 0.166 to 0.186 | 0.151 to 0.156 | 0.177 to 0.179 |
+| Request after an edit, 7-line program | 300 | 4.682 to 4.879 | 5.970 to 6.266 | 15.897 to 16.516 | 17.431 to 23.098 |
+| Request after an edit, 59-line program | 300 | 5.921 to 5.984 | 6.420 to 6.968 | 17.785 to 18.049 | 18.680 to 22.970 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 9.092 to 9.320 | 9.935 to 10.076 | 7.829 to 8.596 | 9.150 to 12.465 |
+| Request `fib(27)`, interpreted | 30 | 77.974 to 81.010 | 81.983 to 82.229 | 33.920 to 34.428 | 35.037 to 45.898 |
+| Request stopped by the step limit (ten times as many steps in 0.0.3) | 10 | 101.580 to 106.729 | 107.247 to 111.898 | 522.038 to 535.775 | 546.454 to 601.369 |
+
+Three more runs, started at 17:29, took place while the second session loaded all 32 processors for
+a measurement of its own (load average 3.5 to 5.8). They are discarded. Nine quiet runs after the
+restart, taken while the benchmark was being extended, agree with the table further up: 18.0 to
+18.4 ms in the median for the edit of the 7-line program and 33.2 to 34.2 ms for `fib(27)`.
+
+In those first runs a request for a prepared page had measured 0.22 to 0.41 ms at first, because
+every request asked the system for a new block of memory with a stack of 4 MiB. Blocks were then
+kept and reused, which brought the 7-line page back to 0.151 to 0.156 ms, and only that kind of
+page, as the section above shows.
 
 ## 0.0.2
 

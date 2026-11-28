@@ -30,6 +30,245 @@ Regeln für vergleichbare Läufe:
 - der Client lässt den Server die Verbindung zuerst schließen, wie es Browser und `curl` tun
 - innerhalb eines Laufs Minimum, Median, 95. Perzentil und Maximum angeben, nie nur einen
   Durchschnitt
+- einen Lauf nur starten, wenn die Last der Maschine niedrig ist, und die Last davor und danach
+  festhalten
+- zwei Versionen nur vergleichen, wenn beide nach demselben Start der Maschine gemessen wurden, und die
+  ältere Version erneut messen
+- nativen Code erst messen, nachdem er eine Weile gelaufen ist, weil ein untätiger Prozessor seinen
+  Takt senkt
+
+## 0.0.3
+
+Gemessen am 2026-11-28 auf der unter 0.0.2 beschriebenen Linux-Maschine, mit derselben Toolchain. 0.0.3
+hat einen neuen Interpreterkern und interpretiert die Standardbibliothek aus ihrer eigenen MIR (siehe
+[`CHANGELOG.md`](CHANGELOG.md)).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`. Die Maschine wurde um 17:40 mit diesem Kernel neu gestartet, nach den Messungen von 0.0.2 weiter unten |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Standardwerten von cargo, Binärdatei von 757,680 Bytes für die Läufe der Tabellen und 757,920 Bytes wie veröffentlicht (siehe „Die veröffentlichte Binärdatei“) |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | ruhig: Ein Skript startete jeden Lauf nur, wenn der Load Average der letzten Minute unter 0.6 lag. Er betrug 0.52 bis 0.55 am Anfang der drei Läufe und 0.99 bis 1.12 an ihrem Ende, und das ist der Benchmark selbst |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Jede Tabelle nennt den niedrigsten und den höchsten Wert von drei Läufen, in Millisekunden, sofern eine
+Spalte nichts anderes angibt. Die drei Läufe fanden zwischen 18:28 und 18:36 statt. Nach ihnen wurde
+eine Änderung vorgenommen, und der Abschnitt „Die veröffentlichte Binärdatei“ misst sie.
+
+### Der Neustart hat die Maschine verändert
+
+Die Maschine wurde um 17:40 mit einem neuen Kernel neu gestartet. Deshalb wurde 0.0.2 nach dem Neustart
+erneut gemessen, zwischen 17:47 und 17:49. Derselbe Build, der vor dem Neustart gemessen worden war,
+war in allem langsamer geworden, was der Compiler tut:
+
+| Median von 0.0.2 | Vor dem Neustart, Linux 7.0.0-43 | Nach dem Neustart, Linux 7.0.0-44 |
+| --- | ---: | ---: |
+| Erste Anfrage eines frischen Prozesses | 13.155 bis 13.957 | 17.011 bis 17.190 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 4.682 bis 4.879 | 5.848 bis 6.068 |
+| Anfrage nach einer Änderung, Programm mit 59 Zeilen | 5.921 bis 5.984 | 7.092 bis 7.118 |
+| Anfrage nach einer Änderung, Typfehler | 9.092 bis 9.320 | 11.647 bis 11.796 |
+| Anfrage auf eine wiederverwendete Version | 0.126 bis 0.156 | 0.128 bis 0.171 |
+| Anfrage `fib(27)`, interpretiert | 77.974 bis 81.010 | 80.462 bis 80.860 |
+
+Eine Vorbereitung dauert 19 bis 29 Prozent länger als vor dem Neustart. Anfragen, die nichts
+vorbereiten, haben sich nicht verändert. Nach der Ursache wurde nicht gesucht. Alles Folgende
+vergleicht nur Messungen, die nach dem Neustart entstanden sind. Der Abschnitt von 0.0.2 behält seine
+Zahlen so, wie sie gemessen wurden.
+
+### Anfragen in 0.0.3
+
+| Messung | Messwerte pro Lauf | 0.0.2 Median | 0.0.2 p95 | 0.0.3 Median | 0.0.3 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 5.888 bis 5.992 | 6.083 bis 6.189 | 6.329 bis 6.458 | 9.749 bis 10.660 |
+| Erste Anfrage eines frischen Prozesses (einschließlich der ersten Vorbereitung) | 20 | 17.011 bis 17.190 | 17.862 bis 22.815 | 32.701 bis 33.520 | 43.471 bis 49.473 |
+| Anfrage auf eine wiederverwendete Version, Programm mit 7 Zeilen, `x=7` | 5000 | 0.128 bis 0.171 | 0.154 bis 0.203 | 0.133 bis 0.148 | 0.169 bis 0.183 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 300 | 5.848 bis 6.068 | 6.867 bis 8.188 | 18.119 bis 18.336 | 18.952 bis 19.774 |
+| Anfrage nach einer Änderung, Programm mit 59 Zeilen | 300 | 7.092 bis 7.118 | 7.538 bis 9.873 | 19.703 bis 20.139 | 20.534 bis 26.322 |
+| Anfrage nach einer Änderung, Typfehler (die Antwort ist die Diagnose) | 300 | 11.647 bis 11.796 | 12.255 bis 18.337 | 9.427 bis 9.622 | 10.066 bis 14.196 |
+| Anfrage nach einer Änderung, Programm mit 196 Zeilen (`abstractions.rs`) | 300 | kann es nicht ausführen | kann es nicht ausführen | 55.143 bis 55.420 | 59.912 bis 61.209 |
+| Anfrage nach einer Änderung an einem Modul, Seite und Modul mit 101 Zeilen (`examples/vorgaenge`) | 300 | kann es nicht ausführen | kann es nicht ausführen | 32.424 bis 32.726 | 35.773 bis 36.699 |
+| Anfrage `fib(27)`, interpretiert | 30 | 80.462 bis 80.860 | 82.078 bis 82.330 | 34.144 bis 34.922 | 35.464 bis 46.583 |
+| `fib(27)` in nativem Rust, dieselbe Datei, im Testprozess, nach 300 ms Aufwärmen | 300 | so nicht gemessen | so nicht gemessen | 0.568 bis 0.601 | 0.575 bis 0.631 |
+| Anfrage, vom Schrittlimit gestoppt (zehnmal so viele Schritte in 0.0.3) | 10 | 102.567 bis 107.540 | 112.162 bis 114.116 | 523.460 bis 525.655 | 534.268 bis 566.413 |
+
+Die langsamste Einzelanfrage nach einer Änderung brauchte 27 bis 34 ms bei den beiden kleinen
+Programmen, 44 bis 52 ms bei der Seite mit ihrem Modul und 68 bis 72 ms beim Programm mit 196 Zeilen.
+
+Was die Zahlen sagen:
+
+- **Das Interpretieren ist 2.3- bis 2.4-mal so schnell.** `fib(27)` braucht 6,356,207 Schritte statt
+  7,627,449 und läuft mit 182.8 bis 186.9 Millionen Schritten pro Sekunde statt 94.5 bis 94.9. Die
+  veröffentlichte Binärdatei ist hier etwas langsamer, siehe „Die veröffentlichte Binärdatei“.
+- **Gegenüber nativem Rust ist `fib(27)` 57- bis 61-mal langsamer, nicht 29- bis 30-mal.** Auf der
+  veröffentlichten Binärdatei ist es 62- bis 66-mal. Ein früherer Text dieses Abschnitts nannte
+  29 bis 30. Der Benchmark hatte die native Funktion dreißigmal direkt
+  nach dem Warten auf den Server gemessen, als der Prozessor seinen Takt gesenkt hatte, und 1.1 ms
+  gemessen. Nach 300 ms Aufwärmen braucht dieselbe Funktion 0.568 bis 0.601 ms. Die native Zeit von
+  0.0.2 wurde auf dieselbe Weise ermittelt und lag in seinen drei Läufen zwischen 0.510 und 1.150 ms.
+  Mit der nativen Zeit dieser Tabelle ist 0.0.2 134- bis 142-mal langsamer als natives Rust, nicht 65-
+  bis 74-mal. Die 65x bis 75x von 0.0.1 weiter unten wurden auf dieselbe Weise auf einem Mac gemessen
+  und lassen sich nicht mehr nachprüfen.
+- **Die erste Anfrage nach einer Änderung ist 3.0- bis 3.1-mal langsamer als in 0.0.2 und verfehlt das
+  erste Ziel der Roadmap,** ein 95. Perzentil von höchstens 15 ms. Bei der Seite mit 7 Zeilen sind es
+  19.0 bis 19.8 ms, bei der Seite mit einem Modul 35.8 bis 36.7 ms und bei einem Programm mit 196
+  Zeilen 59.9 bis 61.2 ms. Eine Messung im Analyseprozess, vor dem Neustart genommen, zeigte, wohin die
+  Zeit geht: Von 15 bis 19 ms bei der Seite mit 7 Zeilen entfielen 10 bis 12 ms auf die Übersetzung von
+  109 Funktionen, von denen etwa hundert zur Standardbibliothek gehören und für jede Seite dieselben
+  sind. Übersetzte Bibliotheksfunktionen zwischen Vorbereitungen zu behalten, ist die nächste Arbeit am
+  Interpreter.
+- **Eine Datei mit einem Typfehler wird schneller beantwortet als eine Datei, die kompiliert,** weil
+  nichts übersetzt wird. Sie ist auch schneller als in 0.0.2. Nach dem Grund dafür wurde nicht gesucht.
+- **Eine Anfrage nach der vorbereiteten Seite mit 7 Zeilen dauert so lange wie zuvor.**
+- **Die erste Anfrage nach dem Start dauert 16 ms länger,** aus demselben Grund wie die Anfrage nach
+  einer Änderung.
+- **Eine weitere Art von Instruktion kostete 10 Prozent.** Die erste Korrektur für eine `Option` einer
+  128-Bit-Zahl fügte der Hauptschleife des Interpreters eine Instruktion hinzu. In drei Läufen damit
+  brauchte `fib(27)` 37.171 bis 37.590 ms, 169.8 bis 171.6 Millionen Schritte pro Sekunde. Die
+  Korrektur wurde danach aus Instruktionen gebaut, die es schon gab, und die drei Läufe der Tabelle
+  folgten.
+
+### Die veröffentlichte Binärdatei
+
+Nach den Läufen der Tabelle bekam die Übersetzung drei Prüfungen, die `f16` und `f128` ablehnen (siehe
+Changelog). Sie berühren weder den Interpreter noch den Pfad einer vorbereiteten Anfrage, und die
+Binärdatei wuchs von 757,680 auf 757,920 Bytes. Der Benchmark lief danach drei weitere Male auf dieser
+Binärdatei, zwischen 19:15 und 19:23, mit einem Load Average von 0.52 bis 0.54 am Anfang der Läufe.
+Die Mediane:
+
+| Messung | Läufe der Tabelle | Veröffentlichte Binärdatei |
+| --- | ---: | ---: |
+| Anfrage auf eine wiederverwendete Version, Programm mit 7 Zeilen, `x=7` | 0.133 bis 0.148 | 0.135 bis 0.153 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 18.119 bis 18.336 | 18.047 bis 18.243 |
+| Anfrage nach einer Änderung, Programm mit 196 Zeilen | 55.143 bis 55.420 | 54.881 bis 55.208 |
+| Anfrage nach einer Änderung an einem Modul, Seite und Modul mit 101 Zeilen | 32.424 bis 32.726 | 32.409 bis 32.577 |
+| Anfrage `fib(27)`, interpretiert | 34.144 bis 34.922 | 35.294 bis 35.854 |
+| `fib(27)` in nativem Rust, nach 300 ms Aufwärmen | 0.568 bis 0.601 | 0.542 bis 0.565 |
+| Anfrage nach `examples/vorgaenge`, vorbereitet | 0.281 bis 0.300 | 0.281 bis 0.306 |
+| Anfrage nach `collections.rs`, vorbereitet | 0.998 bis 1.033 | 1.010 bis 1.014 |
+
+Bei sechs der sieben Anfragen überlappen sich die beiden Bereiche. Das interpretierte `fib(27)` ist die
+Ausnahme: Es ist in den Läufen auf der veröffentlichten Binärdatei 3 Prozent langsamer, das sind 178.0
+bis 180.9 Millionen Schritte pro Sekunde, 62- bis 66-mal langsamer als die native Funktion derselben
+Läufe und 2.2- bis 2.3-mal so schnell wie 0.0.2. Ein direkter Vergleich der beiden Binärdateien, fünf abwechselnde Blöcke von je 40
+Anfragen, ergab 33.1 bis 34.0 ms für die Binärdatei der Tabelle und 33.9 bis 34.5 ms für die
+veröffentlichte, ein Unterschied von 1 bis 4 Prozent. Der Interpreter ist in beiden derselbe
+Quellcode. Builds derselben Schleife unterscheiden sich mit der Platzierung ihres Maschinencodes um
+einige Prozent, und die anderen Serien dieses Abends zeigen dasselbe: 33.4 bis 34.1 ms um 18:05 und
+34.1 bis 34.9 ms um 18:28.
+
+### Gewöhnliche Seiten in 0.0.3
+
+`fib(27)` ruft nur auf und addiert. Diese Tabelle misst die Testprogramme des Projekts und das
+Abnahmebeispiel, jeweils als vorbereitete Seite mit `x=39` und als dieselbe Funktion, nativ in den
+Testprozess kompiliert. Jedes wird pro Lauf 2,000-mal gemessen, nach 300 ms Aufwärmen. Die nativen
+Zeiten sind in Mikrosekunden angegeben.
+
+| Programm | Zeilen | Schritte pro Anfrage | Median der Anfrage | p95 der Anfrage | Nativer Median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, die kleinste Seite | 7 | 8 | 0.153 bis 0.178 | 0.181 bis 0.195 | 0.03 |
+| `waiting.rs` | 49 | 4,456 | 0.206 bis 0.236 | 0.222 bis 0.303 | 0.33 bis 0.35 |
+| `examples/vorgaenge`, Seite und Modul | 101 | 9,354 | 0.281 bis 0.300 | 0.353 bis 0.486 | 0.50 bis 0.54 |
+| `abstractions.rs` | 196 | 24,777 | 0.347 bis 0.362 | 0.439 bis 0.586 | 1.30 bis 1.34 |
+| `shapes.rs` | 169 | 25,689 | 0.345 bis 0.381 | 0.443 bis 0.578 | 1.69 bis 1.74 |
+| `numbers.rs` | 72 | 34,769 | 0.424 bis 0.431 | 0.484 bis 0.501 | 1.88 bis 1.91 |
+| `system.rs` | 101 | 38,533 bis 38,729 | 0.458 bis 0.492 | 0.497 bis 0.542 | 1.28 bis 1.33 |
+| `details.rs` | 212 | 81,428 | 0.789 bis 0.790 | 0.921 bis 0.938 | 4.22 bis 4.62 |
+| `collections.rs` | 127 | 128,270 | 0.998 bis 1.033 | 1.109 bis 1.140 | 5.33 bis 5.36 |
+| `math.rs` | 189 | 387,589 | 3.259 bis 3.271 | 4.090 bis 4.498 | 24.33 bis 25.57 |
+| `integers.rs` | 214 | 1,128,705 | 8.602 bis 8.677 | 9.682 bis 9.921 | 83.59 bis 87.55 |
+
+Was die Zahlen sagen:
+
+- **Eine gewöhnliche Seite antwortet in 0.2 bis 1.0 ms.** Die beiden Programme, die dazu da sind, jede
+  numerische Operation aufzurufen, `math.rs` und `integers.rs`, brauchen 3.3 und 8.6 bis 8.7 ms.
+- **Etwa 0.15 ms jeder Anfrage sind nicht das Programm.** Das ist die kleinste Seite, die 8 Schritte
+  ausführt: die Verbindung, ihr Thread und der HTTP-Austausch.
+- **Interpretierter Code ist hier etwa 100- bis 250-mal langsamer als nativer Code.** Zieht man die
+  kleinste Seite desselben Laufs ab, kostet das Interpretieren 0.18 bis 0.86 ms bei sechs der
+  Programme, 3.1 ms bei `math.rs` und 8.4 bis 8.5 ms bei `integers.rs`. Das ist das 97- bis 160-Fache
+  der nativen Zeit bei sieben Programmen und das 227- bis 255-Fache bei `system.rs`. Bei den beiden
+  kleinsten Programmen, `waiting.rs` und dem Abnahmebeispiel, beträgt die Differenz zweier Anfragen
+  0.03 bis 0.15 ms und ist zu klein, um sie gut zu messen: Sie ergibt das 80- bis 294-Fache. Die
+  nativen Funktionen sind mit Optimierungen und ohne Überlaufprüfungen kompiliert, und der Interpreter
+  prüft jede Rechnung.
+- **Ein Schritt ist nicht immer dieselbe Arbeit.** Nach demselben Abzug laufen die acht größeren
+  Programme mit 114 bis 152 Millionen Schritten pro Sekunde, `fib(27)` mit 178 bis 187 Millionen. Sie
+  kopieren Text und größere Werte, was `fib(27)` nie tut.
+
+### Anfragen behalten ihren Speicher
+
+Die Tabelle der gewöhnlichen Seiten wurde zuerst zwischen 17:50 und 17:56 gemessen, und sie zeigte,
+dass der Speicher einer Anfrage nur von Seiten wiederverwendet wurde, die nie allokieren (siehe
+Changelog). Die Mediane von drei Läufen vor und nach der Korrektur:
+
+| Programm | Davor | Danach |
+| --- | ---: | ---: |
+| `doubled.rs`, die kleinste Seite | 0.127 bis 0.156 | 0.153 bis 0.178 |
+| `waiting.rs` | 0.471 bis 0.488 | 0.206 bis 0.236 |
+| `examples/vorgaenge`, Seite und Modul | 0.583 bis 0.584 | 0.281 bis 0.300 |
+| `abstractions.rs` | 0.617 bis 0.627 | 0.347 bis 0.362 |
+| `shapes.rs` | 0.612 bis 0.620 | 0.345 bis 0.381 |
+| `numbers.rs` | 0.699 bis 1.197 | 0.424 bis 0.431 |
+| `system.rs` | 0.728 bis 0.735 | 0.458 bis 0.492 |
+| `collections.rs` | 1.274 bis 1.275 | 0.998 bis 1.033 |
+
+Jede Seite, die den Heap nutzt, antwortet 0.23 bis 0.30 ms früher. Die kleinste Seite nutzt keinen Heap
+und hat sich nicht verändert: Ihre beiden Bereiche stammen aus sechs Läufen desselben Codepfads.
+`numbers.rs` hatte in einem Lauf 0.699 ms und in den beiden anderen 1.182 und 1.197 ms gemessen. Das
+wurde nicht erklärt, und mit der Korrektur ist es verschwunden.
+
+### Speicher, Größe und Vorbereitung in 0.0.3
+
+| Messung | 0.0.2 | 0.0.3 |
+| --- | ---: | ---: |
+| Residenter Speicher des Servers vor 2,000 weiteren Vorbereitungen, nach dem Neustart | 27.7 bis 27.8 MiB | 31.0 bis 31.1 MiB |
+| Residenter Speicher des Servers danach | 27.7 bis 27.8 MiB | 28.9 bis 29.0 MiB |
+| Dasselbe vor dem Neustart | 82.2 bis 82.3 MiB | 82.9 bis 83.5 MiB |
+| Release-Binärdatei | 403,256 Bytes | 757,920 Bytes |
+| `cargo build --release` bei leerem Target-Verzeichnis | 1.95 s | 3.41 s |
+| Build des Programms und des Testprogramms, Debug, bei leerem Target-Verzeichnis | 4.32 s | 6.68 s |
+| Erster Start mit leerem Cache-Ordner, bis die Adresse ausgegeben wird, was die Standardbibliothek vorbereitet | nicht nötig | 14.4 bis 14.6 s in vier Starts |
+| Vorbereitete Standardbibliothek im Cache-Ordner | keine | 98 MB |
+| `cargo test` mit bereits vorbereiteter Standardbibliothek | 29 Tests, etwa 5.5 s | 38 Tests, etwa 26 s |
+
+Der residente Speicher des Servers sagt wenig aus. Derselbe Build maß 83 MiB vor dem Neustart und 29
+bis 31 MiB danach. Eine Ablesung von `/proc/<pid>/smaps_rollup` mit vorbereitetem Abnahmebeispiel
+zeigt, warum: Von 29.0 MiB residentem Speicher sind 23.6 MiB Seiten der Compiler-Bibliothek, die der
+Server mit dem Analyseprozess teilt und die der Kernel so einblendet, wie er es für richtig hält, und
+5.0 MiB gehören dem Server selbst. Nach 1,000 Anfragen war die Ablesung dieselbe. Der Analyseprozess
+hatte 85.3 MiB residenten Speicher, davon 18.0 MiB eigene. Der Server wächst über 2,000 Vorbereitungen
+nicht. Der Speicher der Analyseprozesse über viele Vorbereitungen wird mit der nächsten Version
+gemessen. Die beiden Build-Zeiten von 0.0.2 wurden vor dem Neustart gemessen.
+
+### Frühere Läufe von 0.0.3 auf einer Maschine in Benutzung
+
+Die ersten drei Läufe von 0.0.3 fanden vor dem Neustart statt, auf dem Code vor den Korrekturen oben,
+während eine zweite Sitzung auf der Maschine arbeitete (Load Average 1.3 bis 3.2). Sie bleiben als
+Protokoll erhalten. Die Spalten von 0.0.2 sind seine Messungen vor dem Neustart.
+
+| Messung | Messwerte pro Lauf | 0.0.2 Median | 0.0.2 p95 | 0.0.3 Median | 0.0.3 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 4.975 bis 5.074 | 5.050 bis 7.459 | 5.198 bis 5.353 | 5.562 bis 8.458 |
+| Erste Anfrage eines frischen Prozesses (einschließlich der ersten Vorbereitung) | 20 | 13.155 bis 13.957 | 13.636 bis 18.183 | 27.237 bis 28.976 | 29.169 bis 31.605 |
+| Anfrage auf eine wiederverwendete Version, Programm mit 7 Zeilen, `x=7` | 5000 | 0.126 bis 0.156 | 0.166 bis 0.186 | 0.151 bis 0.156 | 0.177 bis 0.179 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 300 | 4.682 bis 4.879 | 5.970 bis 6.266 | 15.897 bis 16.516 | 17.431 bis 23.098 |
+| Anfrage nach einer Änderung, Programm mit 59 Zeilen | 300 | 5.921 bis 5.984 | 6.420 bis 6.968 | 17.785 bis 18.049 | 18.680 bis 22.970 |
+| Anfrage nach einer Änderung, Typfehler (die Antwort ist die Diagnose) | 300 | 9.092 bis 9.320 | 9.935 bis 10.076 | 7.829 bis 8.596 | 9.150 bis 12.465 |
+| Anfrage `fib(27)`, interpretiert | 30 | 77.974 bis 81.010 | 81.983 bis 82.229 | 33.920 bis 34.428 | 35.037 bis 45.898 |
+| Anfrage, vom Schrittlimit gestoppt (zehnmal so viele Schritte in 0.0.3) | 10 | 101.580 bis 106.729 | 107.247 bis 111.898 | 522.038 bis 535.775 | 546.454 bis 601.369 |
+
+Drei weitere Läufe, gestartet um 17:29, fanden statt, während die zweite Sitzung alle 32 Prozessoren
+für eine eigene Messung auslastete (Load Average 3.5 bis 5.8). Sie sind verworfen. Neun ruhige Läufe
+nach dem Neustart, entstanden, während der Benchmark erweitert wurde, stimmen mit der Tabelle weiter
+oben überein: 18.0 bis 18.4 ms im Median für die Änderung des Programms mit 7 Zeilen und 33.2 bis
+34.2 ms für `fib(27)`.
+
+In diesen ersten Läufen hatte eine Anfrage nach einer vorbereiteten Seite zunächst 0.22 bis 0.41 ms
+gemessen, weil jede Anfrage sich vom System einen neuen Speicherblock mit einem Stack von 4 MiB holte.
+Blöcke wurden dann behalten und wiederverwendet, was die Seite mit 7 Zeilen auf 0.151 bis 0.156 ms
+zurückbrachte, und nur diese Art von Seite, wie der Abschnitt oben zeigt.
 
 ## 0.0.2
 

@@ -29,10 +29,13 @@ Das ist alles. Das Skript richtet alles ein, was Rusterpret braucht:
 - Ist Rust noch nicht installiert, installiert es Rust zuerst mit dem offiziellen Installer von
   [rustup.rs](https://rustup.rs). Dieser Installer trägt `~/.cargo/bin` in den PATH neuer Terminals
   ein.
-- Es holt genau die Rust-Toolchain, auf der Rusterpret aufbaut (1.0 bis 1.4 GB Speicherplatz, einmalig). Ein
+- Es holt genau die Rust-Toolchain, auf der Rusterpret aufbaut (1.0 bis 1.5 GB Speicherplatz, einmalig). Ein
   schon vorhandenes Rust bleibt, wie es ist. Auf einem Rechner ohne Rust wird diese Toolchain außerdem
   zum Standard, `rustup default stable` ändert das jederzeit.
 - Es baut den Befehl `rusterpret`, was ein paar Sekunden dauert.
+
+Beim ersten Start bereitet `rusterpret` die Standardbibliothek für das Interpretieren vor. Das dauert
+etwa 15 Sekunden, einmalig, und braucht kein Netz.
 
 Auf dem Mac prüft das Skript zuerst, ob die Command Line Tools von Xcode da sind, die jedes
 Rust-Programm zum Linken braucht. Fehlen sie, hört es auf, bevor es etwas herunterlädt, und nennt den
@@ -44,12 +47,13 @@ Wenn du es lieber selbst eintippst, sind das die beiden Befehle, die das Skript 
 da ist:
 
 ```console
-$ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.2
+$ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.0.3
 ```
 
-Rusterpret 0.0.2 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
-getestet, und 0.0.2 ist noch nicht auf einem Mac gelaufen. Windows wird noch nicht unterstützt.
+Rusterpret 0.0.3 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
+getestet, und weder 0.0.2 noch 0.0.3 ist auf einem Mac gelaufen. Windows wird noch nicht
+unterstützt.
 
 ## Deine erste Seite
 
@@ -65,7 +69,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.0.2 serving hello.rs
+rusterpret 0.0.3 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -118,6 +122,21 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run` ist ein zweiter Name für `/`, also funktioniert auch `/run?x=7`.
 
+Parameter werden über ihre Namen gefunden. `run` darf mehrere annehmen, von jedem Ganzzahltyp bis
+64 Bit, von `bool` und von `&str`:
+
+```rust
+pub fn run(name: &str, times: u8, loud: bool) -> String {
+    let text = name.repeat(usize::from(times));
+    if loud { text.to_uppercase() } else { text }
+}
+```
+
+```console
+$ curl 'http://127.0.0.1:8787/?name=ho&times=3&loud=true'
+HOHOHO
+```
+
 ## Eine Website aus einem Ordner
 
 Gib Rusterpret statt einer Datei einen Ordner, und jede `.rs`-Datei darin wird zu einer Seite. Eine
@@ -132,6 +151,24 @@ Im Repository liegt `examples/site/`:
 | `double.rs` | `/double?x=21` | eine Seite, die eine Zahl zurückgibt |
 | `about.html` | `/about` | eine statische HTML-Seite |
 | `favicon.svg`, `manifest.webmanifest` | `/favicon.svg`, `/manifest.webmanifest` | so ausgeliefert, wie sie sind |
+
+Eine Seite lässt sich auf mehrere Dateien aufteilen. `examples/vorgaenge/` hat eine Seite
+`vorgaenge.rs`, die `mod records;` deklariert, und ein Modul `records.rs` mit drei Datensätzen und
+einer Funktion, die sie filtert:
+
+```console
+$ rusterpret serve ./examples/vorgaenge
+$ curl 'http://127.0.0.1:8787/vorgaenge?status=offen'
+<h1>Vorgänge: offen</h1>
+<ul>
+  <li><strong>A-101</strong> Angebot prüfen (offen)</li>
+  <li><strong>A-103</strong> Termin bestätigen (offen)</li>
+</ul>
+<p>2 of 3</p>
+```
+
+Ändere den Status von A-103 in `records.rs`, speichere, und die nächste Anfrage listet nur noch A-101
+auf.
 
 Die Startseite baut ihr HTML mit `format!`. `page` ist eine Funktion derselben Datei, die den Body in
 ein vollständiges HTML-Dokument einbettet:
@@ -199,49 +236,43 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.0.2. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
-Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 macht diesen Weg korrekt und
-verlässlich und fügt der Sprache nichts hinzu. Sie ist ein Fundament, auf dem öffentlich weitergebaut
-wird, aber noch kein Werkzeug, auf das du bauen kannst.
+Das ist Version 0.0.3. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
+verlässlich. 0.0.3 führt gewöhnliches Rust aus: deine eigenen Datentypen, Module und die
+Standardbibliothek. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die
+Liste dessen, was es noch nicht ausführen kann, steht weiter unten.
 
-## Was 0.0.2 ausführen kann
+## Was 0.0.3 ausführen kann
 
-Rusterpret 0.0.2 interpretiert **eine Quelldatei pro Seite**.
+Rusterpret 0.0.3 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+sie deklariert.
 
-| Bereich | In 0.0.2 unterstützt |
+| Bereich | In 0.0.3 unterstützt |
 | --- | --- |
-| Typen | `i32`, `bool`, Text (`&str`, `String`), Tupel daraus, Referenzen auf lokale Variablen |
-| Items | Funktionen (auch verschachtelt), `const`-Items |
-| Ausdrücke | Literale, Konstanten, lokale Variablen (auch `mut` und Shadowing), `+`, `-`, `*`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|` |
-| Text | `String::new`, `String::from`, `push_str`, `as_str`, `clone`, `to_owned`, `to_string` auf `i32`, `bool` und Text, `+ &str`, `==` und `!=` auf Text, `format!` mit `{}`, `{x}`, `{0}` und `{{ }}` |
-| Kontrollfluss | `if` / `else`, vorzeitiges `return` |
-| Aufrufe | direkte Aufrufe nicht generischer Funktionen derselben Datei, auch rekursiv |
-| Einstiegspunkt | `pub fn run()` oder `pub fn run(x: i32)`, mit Rückgabe `i32`, `String` oder `&'static str` |
-| Ergebnisse | ein `i32` als reiner Text, Text als HTML |
+| Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger |
+| Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
+| Ausdrücke | jeder Operator, `as`-Casts, `match` mit Bereichen, Guards und Bindungen, `if let`, `let else`, Closures aller drei Arten, `?` |
+| Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
+| Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, Sortieren, Suchen, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `println!` (ins Log des Servers), `Instant` und `SystemTime`, Statics, Atomics, `Mutex` und `OnceLock` auf einem Thread |
+| Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`. Undefiniertes Verhalten wird nicht erkannt |
+| Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
+| Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen, `bool` oder `&str`, mit Rückgabe einer Ganzzahl, `String` oder `&'static str` |
+| Ergebnisse | eine Ganzzahl als reiner Text, Text als HTML |
 
-Folgendes funktioniert ebenfalls, weil es zu denselben Operationen kompiliert wird, und ist durch Tests
-abgedeckt: `while`, `loop` mit `break`, `match` auf `i32` und `bool` (Literale, Bereiche, `_`),
-Funktionen ohne Rückgabewert.
+Ergebnisse, Text und Panic-Meldungen werden in den Tests mit denselben, nativ kompilierten Dateien
+verglichen. Jede Zeile dieser Tabelle ist durch einen solchen Test abgedeckt.
 
-Alles andere wird **ausdrücklich gemeldet**, statt falsch ausgeführt zu werden. Die Antwort ist HTTP 501
-mit Position und Konstrukt, zum Beispiel:
+Was ein Programm erreicht und Rusterpret nicht ausführen kann, wird **ausdrücklich gemeldet**, statt
+falsch ausgeführt zu werden. Die Antwort ist HTTP 501 und nennt es:
 
 ```console
 $ curl http://127.0.0.1:8787/
-rusterpret: hello.rs is valid Rust, but it goes beyond what this version can run.
-
-Not supported yet:
-  line 3, column 5: division (`/`)
-
-Version 0.0.2 interprets one source file per page with functions, i32, bool, text (`&str` and `String`), tuples, references to local variables, constants, local variables, `+`, `-`, `*`, comparisons, if/else, loops, direct calls, return values and `format!` with `{}`. A page returns `i32` (sent as plain text) or text (sent as HTML).
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-Noch nicht unterstützt sind unter anderem: `/`, `%`, unäres `-` und `!`, Bit- und Shift-Operatoren,
-`as`, alle anderen Typen (andere Ganzzahlen, Gleitkommazahlen, `char`, Arrays, Slices), Structs, Enums,
-Traits, Impls, Module, Statics, Generics, Closures, `for`-Schleifen, Makros wie `println!` und
-`assert!`, andere Formatierungen als `{}` (zum Beispiel `{:?}` oder `{:x}`) sowie Aufrufe in die
-Standardbibliothek außer den Textfunktionen oben. Eine zweite Quelldatei pro Seite (`mod other;`,
-`include!`) wird abgelehnt.
+Noch nicht unterstützt: das Abfangen einer Panic (`catch_unwind` und Destruktoren nach einer Panic),
+Dateien, Verzeichnisse, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, andere Crates
+als die Standardbibliothek, fremde Funktionen, Inline-Assembler, SIMD, `f16` und `f128`.
 
 ## So funktioniert es
 
@@ -249,17 +280,20 @@ Standardbibliothek außer den Textfunktionen oben. Eine zweite Quelldatei pro Se
 2. Das Frontend des Rust-Compilers läuft in einem eigenen Analyseprozess, den Rusterpret startet und
    behält: Parsen, Typprüfung, Borrow-Prüfung. Rusterpret linkt den Compiler als Bibliothek
    (`rustc_driver`). Objektcode wird nicht erzeugt.
-3. Der Analyseprozess fragt den Compiler nach der typisierten MIR jeder Funktion.
-4. Die MIR wird in eine kleine, Rusterpret-eigene Darstellung übersetzt: Zuweisungen, geprüfte
-   Arithmetik, Vergleiche, Tupel, Referenzen, Sprünge, Verzweigungen, Aufrufe, Textoperationen und
-   Rücksprünge. Der Analyseprozess schickt sie an den Server zurück.
-5. Der eigene Interpreter von Rusterpret führt diese Darstellung im Server aus: ein Stackframe pro
-   Aufruf, Basisblöcke, lokale Variablen.
-6. Das Ergebnis wird als HTTP-Antwort gesendet: eine Zahl als reiner Text, Text als HTML.
+3. Ausgehend von `run` fragt der Analyseprozess den Compiler nach der MIR jeder Funktion, die die
+   Seite erreichen kann, mit eingesetzten generischen Argumenten. Dazu gehören die Funktionen der
+   Standardbibliothek, die Rusterpret bei seinem ersten Start mit ihrer MIR vorbereitet hat.
+4. Die MIR wird in Rusterpret-eigene Instruktionen übersetzt. Sie arbeiten auf Bytes: Größen,
+   Feld-Offsets und das Layout von Enums sind die des Compilers. Der Analyseprozess schickt die
+   Instruktionen und die Konstanten an den Server zurück.
+5. Der eigene Interpreter von Rusterpret führt sie im Server aus, in einem Speicherblock pro Anfrage
+   mit Konstanten, einem Stack und einem Heap.
+6. Das Ergebnis wird als HTTP-Antwort gesendet: eine Ganzzahl als reiner Text, Text als HTML.
 
 Für Nutzercode führt der Server nie `cargo run` aus, startet nie ein erzeugtes natives Programm und
-verwendet nie Miri. Benannte Konstanten wertet das Compiler-Frontend aus, während die Datei vorbereitet
-wird.
+verwendet nie Miri. Die Standardbibliothek wird wie Nutzercode interpretiert. Was der Interpreter
+selbst bereitstellt (Allokation, das Ende einer Panic, Intrinsics, mathematische Funktionen,
+Zufallsbytes, Standardausgabe, die Uhr), ist im Changelog aufgeführt.
 
 ### Live-Reload
 
@@ -270,6 +304,10 @@ Datei merkt sich Rusterpret auf dieselbe Weise, damit sie nicht bei jeder Anfrag
 
 Jede Seite wird für sich vorbereitet. Während eine Seite analysiert wird, antworten die vorbereiteten
 Seiten weiter, und Anfragen nach demselben neuen Inhalt warten auf eine gemeinsame Vorbereitung.
+
+Eine Seite kennt die Dateien, aus denen sie gebaut wurde: ihre Module, die Dateien, die sie einbindet,
+und die Moduldateien, die der Compiler gesucht und nicht gefunden hat. Ändert sich eine davon oder
+taucht eine auf, wird die Seite erneut vorbereitet, und ebenso jede andere Seite, die sie verwendet.
 
 Fünf Antwort-Header machen das sichtbar:
 
@@ -295,7 +333,8 @@ Fünf Antwort-Header machen das sichtbar:
 | Anfragekopf begonnen, aber nach 5 Sekunden nicht vollständig | 408 | kurzer Hinweis |
 | Anfragekopf größer als 8 KiB | 431 | kurzer Hinweis |
 | Datei kompiliert nicht | 500 | die Diagnose des Compilers, unverändert |
-| Laufzeitfehler (`i32`-Überlauf, Limit erreicht) | 500 | Funktion und Ursache |
+| Panic (Überlauf, Index, `unwrap`, `panic!`) oder ein erreichtes Limit | 500 | Funktion, Position und die Meldung, die natives Rust ausgeben würde |
+| Das Programm hat etwas erreicht, das Rusterpret noch nicht ausführen kann | 501 | was erreicht wurde |
 | Datei nicht lesbar | 500 | der Grund |
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
 | Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
@@ -309,18 +348,19 @@ Inhalt wird von der nächsten Anfrage erneut analysiert.
 
 ### Laufzeitfehler und Limits
 
-Arithmetik wird genauso geprüft wie in einem Debug-Build von Rust. Ein Überlauf beendet die Anfrage,
-nicht den Server:
+Arithmetik wird genauso geprüft wie in einem Debug-Build von Rust, weil die Prüfungen derselbe Code
+sind. Eine Panic beendet die Anfrage, nicht den Server:
 
 ```console
 $ curl 'http://127.0.0.1:8787/?x=2000000000'
-rusterpret: runtime error in `double`: i32 overflow: 2000000000 * 2 does not fit in i32
+rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
+attempt to multiply with overflow
 ```
 
-Jede Anfrage darf höchstens 10,000,000 Schritte ausführen, höchstens 1,000 Aufrufe verschachteln und
-höchstens 64 MiB an Text und Tupeln halten. Ein außer Kontrolle geratenes Programm wird mit einer klaren
-Meldung gestoppt, und der Server bleibt erreichbar. Das Schrittlimit ist auf der Linux-Testmaschine von
-0.0.2 nach 100 bis 110 ms erreicht und auf dem Mac von 0.0.1 nach etwa 28 ms.
+Jede Anfrage darf höchstens 100,000,000 Schritte ausführen, höchstens 1,000 Aufrufe verschachteln sowie
+einen Stack von 4 MiB und einen Heap von 64 MiB nutzen. Ein außer Kontrolle geratenes Programm wird mit
+einer klaren Meldung gestoppt, und der Server bleibt erreichbar. Auf der Linux-Testmaschine ist das
+Schrittlimit nach etwa 0.5 Sekunden erreicht.
 
 ## Kommandozeile
 
@@ -335,16 +375,17 @@ einen freien Port, und Rusterpret gibt ihn aus.
 
 ## Voraussetzungen im Detail
 
-Rusterpret nutzt Interna des Compilers und braucht deshalb genau eine bestimmte Nightly-Toolchain mit zwei
+Rusterpret nutzt Interna des Compilers und braucht deshalb genau eine bestimmte Nightly-Toolchain mit drei
 zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 
 | Voraussetzung | Wert |
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, Commit `5f4effd57`) |
-| Komponenten | `rustc-dev` (der Compiler als Bibliothek), `llvm-tools` (ohne diese Komponente scheitert das Linken mit `ld: library 'LLVM' not found`) |
-| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.4 GB unter Linux |
+| Komponenten | `rustc-dev` (der Compiler als Bibliothek), `llvm-tools` (ohne diese Komponente scheitert das Linken mit `ld: library 'LLVM' not found`), `rust-src` (die Quellen der Standardbibliothek, beim ersten Start vorbereitet) |
+| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 98 MB für die vorbereitete Standardbibliothek |
+| Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
+| Getestete Plattform | 0.0.2 und 0.0.3: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -365,33 +406,38 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine ausgeführt, bevor 0.0.2 veröffentlicht
-wurde. Diese Maschine hält den Port 8787 für andere Arbeit frei, deshalb lief jedes `serve` dort mit
-`--port` und einem anderen Port, und jedes `curl` fragte diesen Port ab:
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.0.3
+ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
+Arbeit frei, deshalb lief jedes `serve` dort mit `--port` und einem anderen Port, und jedes `curl`
+fragte diesen Port ab:
 
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 1.9 s bei leerem Target-Verzeichnis, Binärdatei von etwa 403 KB |
+| `cargo build --release` | 3.4 s bei leerem Target-Verzeichnis, Binärdatei von 757,920 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14.4 bis 14.6 s in 98 MB vor und läuft dann als Server |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
-| `curl 'http://127.0.0.1:8787/?x=7'` und `?x=-1` mit `run(x: i32)` | `14` und `0` |
-| `rusterpret serve ./examples/site`, danach `curl` auf `/`, `/about` und `/double?x=21` | die Startseite mit `21 doubled is 42.`, die statische Seite als HTML, `42` |
+| `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
+| `curl 'http://127.0.0.1:8787/?name=ho&times=3&loud=true'` mit der Seite, die drei Parameter annimmt | `HOHOHO` |
+| `rusterpret serve ./examples/site`, danach `curl` auf `/`, `/about`, `/double?x=21` und `/index.rs` | die Startseite mit `21 doubled is 42.`, die statische Seite als HTML, `42` und Status 404 für die Quelle |
 | `let x = 21;` in `index.rs` in `let x = 50;` geändert | `50 doubled is 100.` bei der nächsten Anfrage |
-| Adresse im Browser öffnen, Datei bearbeiten, neu laden | für 0.0.2 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf dem Mac ausgeführt |
-| `cargo test` | 29 Tests bestanden |
+| `rusterpret serve ./examples/vorgaenge`, danach `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 und A-103, und A-101 allein nach der Änderung des Status von A-103 in `records.rs` |
+| eine Seite, die eine Datei liest, eine, die die Umgebung liest, und eine, die einen Thread startet | Status 501 mit dem Namen der Funktion, die erreicht wurde |
+| Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
+| `cargo test` | 38 Tests bestanden |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | die Messwerte in `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | Formatierung, Lint, Tests, vertiefter Zufallslauf und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
 Version öffentlich ist. Diese Prüfung ist der letzte Schritt jedes Releases, und ihr Ergebnis wird im
-Changelog festgehalten. Der Weg für einen Rechner ohne Rust lief mit einem leeren Home-Ordner, damit
-auf der Testmaschine nichts verändert wurde. Auch sein Ergebnis steht im Changelog.
+Changelog festgehalten. Der Weg für einen Rechner ohne Rust läuft mit einem leeren Home-Ordner, damit
+auf der Testmaschine nichts verändert wird.
 
 ## Tests und Mitarbeit
 
@@ -418,19 +464,34 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.0.2
+## Bekannte Grenzen von 0.0.3
 
-- Ein Einstiegspunkt pro Seite mit höchstens einem Parameter, `x: i32`. Eine Seite antwortet nur mit
-  dem Wert, den `run` zurückgibt: keine eigenen Statuscodes, Header oder Cookies und keine Formulare,
-  weil nur `GET` angenommen wird.
+- Ein Einstiegspunkt pro Seite. Eine Seite antwortet nur mit dem Wert, den `run` zurückgibt: keine
+  eigenen Statuscodes, Header oder Cookies und keine Formulare, weil nur `GET` angenommen wird.
+- Eine Panic beendet die Anfrage und lässt sich nicht abfangen. Destruktoren laufen nach einer Panic
+  nicht.
+- Dateien, die Umgebung, Threads, andere Crates und fremde Funktionen werden noch nicht unterstützt.
+- Ein `static` beginnt in jeder Anfrage mit seinem Anfangswert. Nichts, was eine Seite speichert,
+  überlebt die Anfrage.
+- Undefiniertes Verhalten in `unsafe`-Code wird nicht erkannt.
+- Jede `.rs`-Datei eines Ordners ist eine Seite, auch eine Moduldatei. Direkt angefragt, antwortet ein
+  Modul, dass sein Einstiegspunkt fehlt.
 - Eine Datei wird geprüft, wenn eine Anfrage eintrifft. Es gibt keinen Watcher im Hintergrund.
 - Nur der neueste Inhalt jeder Seite wird behalten. Kehrst du zu einem früheren Inhalt zurück, wird er
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - Eine Analyse, die nie endet, wird nicht gestoppt. Die Anfrage, die sie gestartet hat, wartet, andere
   Seiten antworten.
-- Die Installation braucht den Toolchain-Manager von Rust und 1.0 bis 1.4 GB für die festgelegte
-  Toolchain.
+- `Instant` wird aus der Systemzeit beantwortet und geht zurück, wenn die Uhr der Maschine
+  zurückgestellt wird.
+- Zwei Fehler in der Weiterleitung einer Ordneradresse sind bekannt und werden in der nächsten Version
+  korrigiert: Ein roher Zeilenvorschub in einer solchen Adresse erreicht den Header `Location` als
+  eigene Zeile, und `//blog` wird auf `//blog/` weitergeleitet, was ein Browser als Host liest. Die
+  Einzelheiten stehen im Changelog.
+- Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 18 bis 55 ms.
+  Die Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+- Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
+  und 15 Sekunden beim ersten Start.
 
 ## Lizenz
 

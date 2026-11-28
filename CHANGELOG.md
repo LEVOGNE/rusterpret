@@ -10,7 +10,111 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## Next version (not published)
+## 0.0.3 (2026-11-28)
+
+0.0.3 was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). It has not been
+run on a Mac, and since the day of its publication the Linux machine holds the only working copy of
+the project.
+
+0.0.3 is the step from a tiny part of the language to ordinary Rust. A function with its own data
+types, modules and library code is taken over unchanged: structs, enums, `match`, references, moves
+and destructors, arrays, slices, `Vec`, `String`, `Option`, `Result` and `?`, generics, traits and
+trait objects, closures, iterators and `for`, `async fn` and `.await`, all integer types, floats and
+`char`, `format!` in full.
+The interpreter of 0.0.1 and 0.0.2 was replaced, not extended.
+
+### A new interpreter core
+
+The interpreter of 0.0.2 knew ten kinds of typed values and one error came from exactly that: one
+type with two representations. The new core has no typed values at all. Memory is one block of bytes
+per request, and a value is the bytes the compiler says it is.
+
+- **Layouts come from the compiler.** Size, alignment, field offsets, the tag of an enum and its
+  niches are asked from `layout_of`, never decided by Rusterpret. `Option<&T>` is one pointer, as in
+  native Rust, because the same code computes it.
+- **Functions are translated per instance.** Starting at `run`, every function that can be reached
+  is translated with its generic arguments filled in, as native compilation does. Calls of trait
+  methods are resolved by the compiler. Calls through `dyn` read the function from the vtable, which
+  is the compiler's own vtable, copied into the memory image.
+- **Memory is flat.** A null page, then constants, statics and vtables, then the stack, then the
+  heap. A pointer is an address into that block, a reference to a local variable is the address of
+  its slot in the frame. Every access is checked against the block as a whole, so no program can
+  touch the memory of the server. Access through a wild pointer inside the block is not detected:
+  undefined behaviour is not diagnosed.
+- **Instructions work on slots.** Operands are offsets into the current frame or into the constants,
+  so most operations need no pointer arithmetic at run time.
+
+### The standard library runs from its own MIR
+
+`Vec`, `String`, `format!`, iterators, sorting, `BTreeMap`, `HashMap`, `Rc`, `RefCell` and number
+parsing are not copies made for the interpreter. They are the standard library, interpreted.
+
+The standard library that ships with a toolchain carries MIR only for generic and inline functions.
+So Rusterpret prepares its own once: at the first start it builds the standard library from the
+`rust-src` component with `cargo check -Zbuild-std`, with `-Zalways-encode-mir` so that every
+function keeps its MIR, and with `--cfg miri` so that the library avoids processor-specific code. No
+machine code is generated. The dependencies of the standard library are taken from the copies inside
+`rust-src`, so the step needs no network. On the Linux test machine it takes about 15 seconds and
+98 MB in the cache folder (`~/.cache/rusterpret`, or `RUSTERPRET_CACHE`). It happens before the
+server answers its first request, never during a request.
+
+What the interpreter provides itself, and why:
+
+| Operation | Why it cannot come from library MIR | Checked against native Rust by |
+| --- | --- | --- |
+| Allocation (`__rust_alloc`, `__rust_dealloc`, `__rust_realloc`, zeroed) | the allocator is a foreign function behind the library | every test program that uses `Vec` or `String` |
+| The end of a panic (`panic_impl`) | the handler belongs to the runtime. The message is still produced by library code: the interpreter calls `to_string` on the library's own `PanicInfo` | messages of overflow, division, index, `unwrap`, `expect`, `assert_eq!`, `unreachable!` |
+| Compiler intrinsics, about 60 of them (sizes, pointer offsets, bit counting, saturating arithmetic, atomics on one thread, `write_bytes`, `copy`) | they have no body by definition | `numbers.rs`, `collections.rs`, `shapes.rs` |
+| Mathematical functions, 33 of them, each for `f64` and for `f32` (`sqrt`, `floor`, `pow`, `sin`, `mul_add`, `powi` and the others) | the library calls the C library or a routine of the compiler for them | `math.rs`: every one of them for both widths, compared bit for bit |
+| Random bytes for `HashMap` (`getrandom`) | an operating system call | `system.rs`, which fills a `HashMap` and a `HashSet` |
+| `write` on standard output and standard error | an operating system call. The text of `println!` goes to the log of the server | the parameter test reads the log |
+| `clock_gettime` | an operating system call. Both clocks of the library are answered from the system time, so `Instant` goes back when the clock of the machine is set back | `clock.rs`, and a test that compares the seconds a page reads with the clock of the test |
+
+Everything else that would leave the program, such as opening a file, reading the environment or
+starting a thread, ends the request with status 501 and names the function that was reached.
+
+### Panics are the library's own
+
+An overflow no longer has a message written by Rusterpret. The check in the MIR calls the same
+library function as in a native debug build, and the request ends with what that function says:
+
+```console
+$ curl 'http://127.0.0.1:8787/?x=2000000000'
+rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
+attempt to multiply with overflow
+```
+
+The tests compare this message with the message of the natively compiled program, for every input
+where native Rust panics. A panic ends the request. It is not unwound: destructors do not run after a
+panic, and `catch_unwind` runs its closure but cannot catch.
+
+### Parameters by name
+
+`run` takes its parameters from the address by their names. Integers of every width up to 64 bits,
+`bool` and `&str` are accepted. A missing parameter, a value outside the range of its type and a
+value given twice are answered with 400 and a sentence that names the parameter and, for a missing
+one, an example with the address of the page itself. A parameter the page does not take is ignored.
+`run` may return any integer type, `String` or `&'static str`.
+
+### Several files
+
+A page may declare modules (`mod records;`) and include files (`include_str!`). The analysis process
+reads them itself and reports every file it read and every file it looked for and did not find, each
+with a hash of its content. Before a prepared page is reused, these are compared with the disk. So:
+
+- an edit of a shared module prepares every page that uses it again, and no other page
+- a module file that was missing and now exists is found: the compiler had looked for `later.rs` and
+  `later/mod.rs`, both are remembered as missing, and the page is prepared again when one appears
+- an included text file is tracked in the same way
+
+### The first practical acceptance
+
+`examples/vorgaenge/` is a small site: the page `vorgaenge.rs` and the module `records.rs` with three
+records and a filter function. The test serves it, asks `/vorgaenge?status=offen` and expects exactly
+A-101 and A-103, character for character what the natively compiled page returns. Then it changes
+A-103 to done in `records.rs` while the server runs, and the next request shows A-101 alone. Then it
+writes a type error into the module, expects the compiler's diagnostic with the name of the module
+file, repairs it and expects 200 again, all against one server process.
 
 ### A logo
 
@@ -18,9 +122,200 @@ Rusterpret has a logo: a red gear around the letter R, with a terminal prompt in
 file is `docs/logo.png`, 512 × 512 pixels with a transparent background, and it stands at the top of
 the README in all six languages. GitHub shows it from the repository. crates.io has no logo of its own
 for a crate: it shows the README of a published version and loads the picture from the repository.
-The page of 0.0.2 is fixed, so the logo appears there with the next published version.
+The page of 0.0.2 is fixed, so the logo appears on crates.io with 0.0.3.
 
----
+### What the tests before publication found
+
+The first complete state of 0.0.3 passed its 32 tests. Before publication every operation the
+interpreter provides itself was compared with native Rust, not only the ones a test program happened
+to use, and requests were measured with ordinary pages, not only with the smallest one. That found
+five errors and one slow path. Three of the errors gave wrong answers with status 200.
+
+- **`f64::powf` was wrong.** `2.0_f64.powf(10.0)` answered `2.000000473111868` instead of `1024`.
+  The compiler's operation is called `powf` for every width. The interpreter read the `f` at the end
+  of that name as the mark of `f32` and calculated on the lower four bytes of both numbers.
+- **Mathematical functions on `f32` were wrong.** `2.0_f32.sqrt()` answered `0`, `(-2.0_f32).abs()`
+  answered `-2` and `2.0_f32.sin()` answered `2`. The names `sqrt`, `fabs`, `sin` and the others
+  carry no width, and the interpreter took eight bytes for them.
+- **`round_ties_even`, `mul_add`, `powi`, `acosh`, `asinh` and `abs_sub` ended the request with
+  501.** The library reaches the C functions `roundeven`, `fma`, `__powidf2`, `acosh`, `asinh` and
+  `fdim` for them, and the interpreter did not provide these.
+- **`checked_ilog2` and `checked_ilog10` on `u128` ended the request with an internal error.** They
+  use an `Option` of a 128-bit number that cannot be zero. Its empty case is stored in the number
+  itself, and the interpreter read that mark with at most eight bytes.
+- **`f16` and `f128` were calculated as `f64`.** Both types are unstable and listed as not
+  supported, but a page can switch them on with `#![feature(f16, f128)]`. A mathematical function,
+  a negation or a conversion of such a number then answered a wrong number with status 200, where
+  the README promises that what cannot be run is reported.
+
+**Fix.** The width of a mathematical operation comes from the type of its argument, never from its
+name. The six missing functions are provided. The mark of an empty case is read in its full width.
+That last correction was first written as a new instruction of the interpreter, and the benchmark
+showed every program 10 percent slower with it. It is now built from instructions that already
+existed. Mathematical functions, negations and conversions of `f16` and `f128` end the request with
+501, as their arithmetic already did.
+
+**Tests.** Five test programs and six tests are new, and each of the first four programs runs for 128
+fixed inputs and 100 seeded random inputs:
+
+- `tests/programs/math.rs` calls every mathematical function for `f64` and for `f32` and compares
+  the bits of 96 results per width, and with them arithmetic, comparisons, conversions, output and
+  parsing of floats.
+- `tests/programs/integers.rs` runs 58 operations on each of the twelve integer types, 12 more on
+  the signed ones, 8 more on the unsigned ones and 23 on 128-bit numbers with both halves in use.
+  The functions are generated with `macro_rules!` inside the page.
+- `tests/programs/details.rs` covers parts of the language the README names and no test program
+  had used: patterns with `@`, slice patterns, `while let`, closures passed as `FnOnce`, `where`
+  clauses, `isize`, `const fn`, `VecDeque` and text functions.
+- `tests/programs/clock.rs` uses `Instant` and `SystemTime`. A test also reads the seconds from a
+  page and expects them between two readings of its own clock.
+- `tests/programs/exotic.rs` runs 17 operations on `f16` and `f128` for seven inputs each. Every
+  answer must be status 501 or the number native Rust calculates.
+- A test serves nested module folders in both forms and a page in a subfolder with a module of its
+  own, and edits each module.
+
+### Requests keep their memory
+
+The memory of a request is one block, and 0.0.3 keeps finished blocks for the next request instead
+of asking the system for a new block every time. The measurement that justified this used the
+7-line page, which never allocates. A table of ordinary pages, added to the benchmark before
+publication, showed that those pages did not profit: a page that builds text grows its block, a
+grown block counted as too large to keep, and it was given back to the system. Every such request
+paid about 0.3 ms for a new block. A block now has room for 1 MiB of heap from the start, and a
+block that grew further is cut back instead of given away. The page of the acceptance example went
+from 0.58 ms to 0.28 to 0.30 ms. The numbers before and after are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+### Measured
+
+All numbers were measured on the Linux test machine while it was quiet, in series of three runs, and
+they are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method. The machine was restarted with a new
+kernel on the day of the measurement, and the same 0.0.2 then needed 19 to 29 percent longer for a
+preparation than before. So 0.0.2 was measured again, and the comparison is between two builds after
+the same start of the machine.
+
+- **Interpreting became faster.** `fib(27)` takes 34.1 to 35.9 ms instead of 80.5 to 80.9 ms, 178 to
+  187 million steps per second instead of 95.
+- **Preparing became slower.** The first request after an edit takes 18.0 to 18.3 ms for a 7-line
+  page instead of 5.8 to 6.1 ms, 32.4 to 32.7 ms for the acceptance example with its module and 54.9
+  to 55.4 ms for a program of 196 lines. Every preparation now also translates the library functions
+  the page reaches, and they are translated again each time. The first target of the roadmap, a
+  95th percentile of 15 ms, is missed. Keeping translated library functions is the next work.
+- **A prepared page answers in 0.13 to 0.15 ms** when it is the 7-line page, as before, and in 0.2
+  to 1.0 ms when it is one of the ordinary pages of the test programs.
+- **Against native Rust** `fib(27)` is 57 to 66 times slower and the ordinary pages about 100 to 250
+  times. An earlier state of this text and of the benchmarks said 29 to 30 times for `fib(27)`. That
+  number came from a native measurement on a processor that had lowered its clock, and it was wrong.
+- **The first start prepares the standard library in 14.4 to 14.6 s,** once per installation.
+
+### Verification of 0.0.3
+
+- 38 tests in `tests/acceptance.rs`, all on Linux. 37 of them run against the real server over real
+  HTTP, one keeps the six languages and the installer in step. Ten test programs are compiled
+  natively into the test and interpreted (`numbers.rs`, `shapes.rs`, `collections.rs`,
+  `abstractions.rs`, `system.rs`, `waiting.rs`, `details.rs`, `integers.rs`, `math.rs`, `clock.rs`).
+  Each is compared for 128 fixed inputs and 100 seeded random inputs, including the inputs where
+  native Rust panics: there the message must be the same. An eleventh program, `exotic.rs`, checks
+  the operations on `f16` and `f128`.
+- New tests against 0.0.2: the acceptance above, a shared module with a missing module file and an
+  included file, nested module folders, parameters by name with their seven kinds of refusal, the
+  text of `println!` in the log, the clock, floats of unusual width, and the comparisons of the ten
+  programs.
+- The tests of 0.0.2 for the cache and for a failing compiler process pass unchanged.
+- `uv run --no-project testctl.py full` passed on the final code. Executed: format, lint, the 38
+  tests, the deep random run with a new seed (20,000 rounds each for the comparisons with native
+  Rust and for random requests, nothing found in that budget) and `cargo package`. Taken over from
+  an earlier run: nothing. Skipped: Miri (the program has no `unsafe` and needs the compiler
+  library, sockets and child processes), fuzzing (`cargo-fuzz` is not installed) and Loom (no
+  synchronisation written by hand). Incomplete: nothing.
+- The benchmark ran three times while the machine was quiet, and three more times on the published
+  binary after the last change. Every number the documents quote for 0.0.3 comes from those six
+  runs, and 0.0.2 was measured again on the same evening.
+- Every command of the table "What was actually run" in the README was run on the final code, with
+  the packaged crate installed outside the checkout. One line was not repeated: opening a page in a
+  browser. The browser of that machine may not open local addresses.
+- Not run: anything on macOS, anything on Windows, no case from the compiler's own test suite, no
+  fuzzing of this version (`cargo-fuzz` is not installed, and the fuzzer belongs to the next
+  version), and no measurement of the analysis processes over many preparations.
+
+### Not supported yet in 0.0.3
+
+- Unwinding. A panic ends the request, `catch_unwind` cannot catch, destructors do not run after a
+  panic.
+- Files, directories, the environment, processes and sockets. Reaching one of them answers 501.
+- Threads. Atomics, `Mutex`, `OnceLock` and `Arc` work on the one thread a request has.
+- `async` closures and a runtime from a crate. `async fn`, `.await` and futures written by hand work
+  with an executor written in the page, as `waiting.rs` shows.
+- State between requests. Every request starts with fresh memory, so a `static` has its initial value
+  again. A native server would keep it.
+- Crates other than the standard library. Build scripts and procedural macros with them.
+- Foreign functions other than the ones in the table above, inline assembly, SIMD, `f16`, `f128`.
+- Detection of undefined behaviour. The library's own checks for unsafe preconditions are off.
+- Text written with `print!` without a line end at the end of a request is lost.
+- A clock that never goes back. `Instant` is answered from the system time.
+- macOS. Nothing of 0.0.3 has run on a Mac.
+
+### Known errors in 0.0.3
+
+Two errors in the redirect of a folder address were found after the code of 0.0.3 had been measured,
+in the work on the next version, which fuzzes the HTTP parser. The fuzzer is not part of 0.0.3. Both
+errors exist since 0.0.1, both were reproduced with 0.0.3, and the next version corrects them. The
+server listens on `127.0.0.1` only.
+
+- **A line feed in the address reaches the `Location` header.** A request for a folder without its
+  final `/` is answered with a redirect that repeats the address. If the address holds a raw line
+  feed, the rest of it becomes a header line of its own: the request line
+  `GET /blog?a<LF>Injected:1 HTTP/1.1` is answered with `Location: /blog/?a` and a following line
+  `Injected:1`. A browser cannot send that address, because it writes `%0A` for a line feed. A
+  program that writes the request itself can.
+- **`//blog` is redirected to `//blog/`** when `blog` is a folder of the site, and a browser reads
+  `//blog/` as the name of a host.
+
+### Mistakes and what they taught in 0.0.3
+
+- **A name remembered instead of read.** `String` was looked up as a diagnostic item, as the trait
+  `ToString` is. It is a language item. Every page answered that the standard library had no
+  `String::as_str`. The rule already existed: compiler interfaces are read, not remembered. It holds
+  for the attributes inside the library as well.
+- **The same wrong command a second time.** A leftover server was again ended by a part of its
+  command line, one hour after the rule against it was written down. Rule, sharper: the scripts that
+  start a server for a check keep its process number and end exactly that.
+- **A variable that was set for one command only.** A check started the server without the cache
+  folder of the tests, and the server began to prepare the standard library in the home folder. Rule:
+  what a check needs in its environment is set in the script that starts the server, not on the line
+  before.
+- **A constant that was meant to be shared.** A `const` of type `OnceLock` is copied at every use, so
+  nothing was ever shared. The compiler warned. The clock now needs no shared state at all.
+- **A width read from a name.** The wrong results of `powf` and of the functions on `f32` came from
+  one line that took the size of a number from the name of the operation. The rule had been written
+  down for layouts and was not applied here. Rule: a size comes from the type, and a name is never
+  read for something the type states.
+- **Listed as not compared, and left that way.** This changelog said that the mathematical functions
+  other than `floor` and `sqrt` were not compared with native Rust yet. The sentence was true, and
+  the version was waiting for publication with it. Comparing them took an hour and found three
+  errors. Rule: what the interpreter provides itself is compared with native Rust before a version is
+  published. A sentence that says it is not compared is a task, not a description.
+- **A promise without a test.** The README says that whatever Rusterpret cannot run is reported and
+  never run wrongly. For `f16` and `f128` no test checked that sentence, and three kinds of operation
+  calculated wrong numbers. Rule: a sentence of the README that promises a behaviour has a test.
+- **An optimisation measured only on the case it was made for.** The reuse of request memory was
+  checked with the smallest page, and it worked only for that kind of page. Rule: a measurement that
+  justifies an optimisation uses ordinary pages.
+- **A comparison with a number measured on a slow clock.** The benchmark timed the native `fib(27)`
+  thirty times directly after waiting for the server. The processor had lowered its clock, the
+  native run took 1.1 ms instead of 0.6 ms, and the factor against native Rust came out as 29 to 30.
+  It is 57 to 66. Rule: native code is timed after it has run for a while, and a derived number
+  that looks good is checked against the two numbers it comes from.
+- **Two versions compared across a restart.** The machine was restarted with a new kernel at 17:40.
+  The same 0.0.2 then needed 19 to 29 percent longer for a preparation than before the restart. Rule: two versions are compared only when both were measured after the same start of the
+  machine, and the older one is measured again.
+- **Measurements disturbed by the project's own second session.** Three benchmark runs took place
+  while another session of the project loaded all 32 processors for a measurement of its own. They
+  were discarded. Rule: a script starts a run only when the load is low and records the load before
+  and after it, and the sessions announce heavy runs to each other.
+- **A check script that left its server behind.** A script for the commands of the README started
+  the server, and left without ending it when a step in between failed. The next check would have
+  talked to the old server. Rule: such a script ends its server on every way out.
 
 ## 0.0.2 (2026-11-28)
 

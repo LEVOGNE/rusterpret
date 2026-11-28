@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="0.0.2"
+version="0.0.3"
 toolchain="nightly-2026-11-14"
 path_before="$PATH"
 PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
@@ -32,8 +32,8 @@ if ! command -v rustup >/dev/null 2>&1; then
     fi
 fi
 
-echo "Rusterpret $version: installing the Rust toolchain $toolchain (1.0 to 1.4 GB on disk) ..."
-rustup toolchain install "$toolchain" --profile minimal --component rustc-dev --component llvm-tools
+echo "Rusterpret $version: installing the Rust toolchain $toolchain (1.0 to 1.5 GB on disk) ..."
+rustup toolchain install "$toolchain" --profile minimal --component rustc-dev --component llvm-tools --component rust-src
 
 echo "Rusterpret $version: building the rusterpret command ..."
 rustup run "$toolchain" cargo install "rusterpret@$version" "$@"
@@ -46,6 +46,7 @@ echo "    echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs"
 echo "    rusterpret serve hello.rs"
 echo
 echo "Then open http://127.0.0.1:8787/ in your browser."
+echo "The first start prepares the standard library once, which takes about 15 seconds."
 if ! command -v rusterpret >/dev/null 2>&1; then
     echo
     echo "The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH."
