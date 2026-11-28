@@ -603,6 +603,23 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - Five of the compiler's files for arithmetic do not end like the native programs: three need
   threads or unwinding, one `f16` and `f128`, one the fast-math intrinsics. They are listed in
   `Suite::DIFFERENT` in `tests/acceptance.rs`, and each entry is to be removed when its reason is.
+- **In progress on the branch `unwinding` (it contains `prepare-faster`), not released, not measured
+  with the benchmark, not documented in the public documents:**
+  - Translated library functions are kept per page in the analysis process (`Stock`). Single
+    measurements: 9 to 13 ms instead of 18 ms after an edit of the 7-line page, 37 to 47 ms instead
+    of 55 ms for 196 lines. A stock for all pages together made every program carry every function
+    (3,138 after ten programs, 3 ms more for the smallest page), hence one stock per page.
+  - A panic unwinds. The cleanup blocks are translated, a call that can unwind returns to a place of
+    its own (`Function::landings`), the library's panic handler runs and the interpreter leaves
+    frames until one has a landing place. `tests/programs/unwinding.rs` agrees with native Rust.
+    The first preparation of a page needs about 900 library functions more, so every analysis
+    process prepares a small page at its start and keeps it as the seed of every stock.
+  - Still to do: the whole suite and `full`, the benchmark against 0.0.3 (alternating), the cost of
+    a request that arrives while an analysis process is still starting, the documents in six
+    languages.
+  - Measured and not adopted: the compiler's incremental mode (`-Cincremental`). It saves the type
+    check (10 ms of a 196-line program) only when no line before the edit moves, and costs 4 to 5 ms
+    for writing its state on every preparation.
 - **The first request after an edit is too slow.** It takes 18 ms for a 7-line page, 32 ms for the
   acceptance example with its module and 55 ms for a program of 196 lines, against a first target of
   15 ms. Almost all of that time is the translation of library functions, which are the same from
