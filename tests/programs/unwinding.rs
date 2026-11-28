@@ -18,7 +18,17 @@ impl Drop for Noted {
     }
 }
 
+struct Calm(Log);
+
+impl Drop for Calm {
+    fn drop(&mut self) {
+        let quiet = panic::catch_unwind(|| panic!("inside a destructor"));
+        self.0.borrow_mut().push(format!("calm {}", quiet.is_err()));
+    }
+}
+
 fn inner(log: &Log, x: i32) -> i32 {
+    let _calm = Calm(Rc::clone(log));
     let _guard = Noted(Rc::clone(log), "inner");
     let values = vec![1, 2, 3];
     match x.rem_euclid(6) {

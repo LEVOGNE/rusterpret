@@ -903,6 +903,7 @@ struct Machine<'p> {
     deepest: usize,
     printed: Vec<u8>,
     payload: u64,
+    flights: Vec<u64>,
     panic: Option<(String, String)>,
 }
 
@@ -971,14 +972,18 @@ impl<'p> Machine<'p> {
             deepest: stack,
             printed: Vec::new(),
             payload: 0,
+            flights: Vec::new(),
             panic: None,
         };
         let outcome = machine.answer(inputs);
         let blamed = machine.panic.take().map(|(function, _)| function);
-        let culprit = outcome
-            .as_ref()
-            .err()
-            .map(|_| blamed.unwrap_or_else(|| machine.culprit()));
+        let culprit = match &outcome {
+            Ok(_) => None,
+            Err(Fault::Panic(_) | Fault::Abort) => {
+                Some(blamed.unwrap_or_else(|| machine.culprit()))
+            }
+            Err(_) => Some(machine.culprit()),
+        };
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
             (Ok(answer), _) => Ok(Run {
@@ -1094,6 +1099,7 @@ impl<'p> Machine<'p> {
             let landings = &self.program.functions[frame.function as usize].landings;
             if let Ok(found) = landings.binary_search_by_key(&frame.pc, |(back, _)| *back) {
                 frame.pc = landings[found].1;
+                self.flights.push(self.payload);
                 return Ok(());
             }
         }
@@ -1566,10 +1572,19 @@ impl<'p> Machine<'p> {
                 self.payload = word(self, 0)?;
                 Err(Fault::Unwind)
             }
-            Host::Resume => Err(Fault::Unwind),
+            Host::Resume => {
+                self.payload = self
+                    .flights
+                    .pop()
+                    .ok_or(Fault::Internal("a cleanup without a panic"))?;
+                Err(Fault::Unwind)
+            }
             Host::Caught => {
-                self.panic = None;
-                self.write(target, 8, self.payload)
+                let payload = self
+                    .flights
+                    .pop()
+                    .ok_or(Fault::Internal("a catch without a panic"))?;
+                self.write(target, 8, payload)
             }
             Host::Kernel => match word(self, 0)? {
                 Host::THREAD => self.write(target, 8, u64::from(std::process::id())),
@@ -2153,6 +2168,7 @@ impl Stock {
     const LIMIT: usize = 1024 * 1024;
     const PAGES: usize = 16;
     const SEED: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    const NAME: &'static str = "seed.rs";
 
     fn mark(&self) -> (usize, usize, usize) {
         (self.functions.len(), self.image.len(), self.reasons.len())
@@ -5154,7 +5170,7 @@ impl Frontend {
         let mut seed = Stock::default();
         Self::prepare(
             &Job {
-                path: String::from("seed.rs"),
+                path: String::from(Stock::NAME),
                 source: String::from(Stock::SEED),
                 root: String::new(),
             },
@@ -5281,7 +5297,9 @@ impl Callbacks for Frontend {
     }
 
     fn after_analysis<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        Gate::pass(&self.path);
+        if self.path != Stock::NAME || !self.root.is_empty() {
+            Gate::pass(&self.path);
+        }
         self.lowered = Some(Lowering::program(tcx, &mut self.stock));
         Compilation::Stop
     }
@@ -6383,10 +6401,20 @@ impl Server {
         }
     }
 
+    const NOTES: [&'static [u8]; 2] = [
+        b"note: run with `RUST_BACKTRACE=1` environment variable",
+        b"note: in Miri, you may have to set",
+    ];
+
     fn forward(printed: &[u8]) {
+        let printed = printed
+            .split_inclusive(|byte| *byte == b'\n')
+            .filter(|line| !Self::NOTES.iter().any(|note| line.starts_with(note)))
+            .collect::<Vec<_>>()
+            .concat();
         if !printed.is_empty() {
             let mut out = io::stdout().lock();
-            let _ = out.write_all(printed);
+            let _ = out.write_all(&printed);
             if !printed.ends_with(b"\n") {
                 let _ = out.write_all(b"\n");
             }
