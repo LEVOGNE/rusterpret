@@ -10,6 +10,18 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## Sonraki sürüm (yayımlanmadı)
+
+### Bir logo
+
+Rusterpret'in bir logosu var: R harfinin çevresinde kırmızı bir dişli çark, harfin içinde bir terminal
+istemi. Dosya `docs/logo.png`, 512 × 512 piksel ve saydam arka planlı; altı dilin hepsinde README'nin
+başında duruyor. GitHub onu depodan gösterir. crates.io'da bir crate için ayrı bir logo yok:
+yayımlanmış bir sürümün README'sini gösterir ve resmi depodan yükler. 0.0.2'nin sayfası
+değiştirilemez, bu yüzden logo orada bir sonraki yayımlanan sürümle görünür.
+
+---
+
 ## 0.0.2 (2026-11-28)
 
 0.0.2, 0.0.1'in yolunu doğru ve güvenilir kılar. Yanlış bir yanıtı düzeltir, sayfaların birbirinden

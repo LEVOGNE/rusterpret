@@ -11,6 +11,18 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Prochaine version (non publiée)
+
+### Un logo
+
+Rusterpret a un logo : une couronne dentée rouge autour de la lettre R, avec une invite de terminal à
+l'intérieur de la lettre. Le fichier est `docs/logo.png`, 512 × 512 pixels sur fond transparent, et il
+figure en tête du README dans les six langues. GitHub l'affiche depuis le dépôt. crates.io n'a pas de
+logo propre à un crate : il affiche le README d'une version publiée et charge l'image depuis le
+dépôt. La page de la 0.0.2 est figée, le logo y apparaît donc avec la prochaine version publiée.
+
+---
+
 ## 0.0.2 (2026-11-28)
 
 La 0.0.2 rend le chemin de la 0.0.1 correct et fiable. Elle corrige une réponse fausse, permet de

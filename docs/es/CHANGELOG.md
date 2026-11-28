@@ -11,6 +11,19 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Próxima versión (no publicada)
+
+### Un logotipo
+
+Rusterpret tiene un logotipo: una corona dentada roja alrededor de la letra R, con un prompt de
+terminal dentro de la letra. El archivo es `docs/logo.png`, de 512 × 512 píxeles con fondo
+transparente, y está al principio del README en los seis idiomas. GitHub lo muestra desde el
+repositorio. crates.io no tiene un logotipo propio para un crate: muestra el README de una versión
+publicada y carga la imagen desde el repositorio. La página de la 0.0.2 no puede cambiarse, así que
+el logotipo aparece allí con la próxima versión publicada.
+
+---
+
 ## 0.0.2 (2026-11-28)
 
 La 0.0.2 hace que el camino de la 0.0.1 sea correcto y fiable. Corrige una respuesta errónea, permite

@@ -23,5 +23,6 @@ include = [
     "/CONTRIBUTING.md",
     "/LICENSE-MIT",
     "/LICENSE-APACHE",
+    "!/docs/logo.png",
     "!.DS_Store",
 ]

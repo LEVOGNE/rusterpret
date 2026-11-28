@@ -58,6 +58,7 @@ $ cargo test
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
+| `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
 ## Rules of the code
 
@@ -251,6 +252,10 @@ recorded state. It becomes a fixed case in `tests/acceptance.rs`.
   downloaded.
 - The README hints at where the idea comes from and names no other language.
 - Public documents in six languages, working documents in English.
+- The logo is `docs/logo.png`. Every README shows it at the top with a relative path, which GitHub
+  resolves in the repository and crates.io rewrites to the repository. crates.io has no logo of its
+  own for a crate, so the README is the only place for it there. Because the picture is loaded from
+  the repository, it is left out of the published crate, which stays as small as before.
 - The changelog records content, decisions and lessons thoroughly. The benchmarks record every
   measurement of every version.
 - Licence `MIT OR Apache-2.0`, copyright "The Rusterpret Authors".

@@ -10,6 +10,19 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Nächste Version (nicht veröffentlicht)
+
+### Ein Logo
+
+Rusterpret hat ein Logo: ein roter Zahnkranz um den Buchstaben R, in dem ein Terminal-Prompt steht.
+Die Datei ist `docs/logo.png`, 512 × 512 Pixel mit transparentem Hintergrund, und sie steht in allen
+sechs Sprachen am Anfang der README. GitHub zeigt das Logo aus dem Repository. crates.io kennt kein
+eigenes Logo für ein Crate: Es zeigt die README einer veröffentlichten Version und lädt das Bild aus
+dem Repository. Die Seite von 0.0.2 ist unveränderlich, das Logo erscheint dort also mit der nächsten
+veröffentlichten Version.
+
+---
+
 ## 0.0.2 (2026-11-28)
 
 0.0.2 macht den Weg von 0.0.1 korrekt und verlässlich. Es behebt eine falsche Antwort, lässt Seiten

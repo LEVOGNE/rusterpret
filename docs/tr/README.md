@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../logo.png" alt="Rusterpret" width="200" height="200">
+</p>
+
 # Rusterpret
 
 [English](../../README.md) · [Deutsch](../de/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · **Türkçe** · [العربية](../ar/README.md)
