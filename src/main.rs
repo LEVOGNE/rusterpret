@@ -14,7 +14,7 @@ use std::fmt::{self, Write as _};
 use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
@@ -2202,6 +2202,7 @@ impl Stock {
                 path: String::from(Self::NAME),
                 source: String::from(Self::SEED),
                 root: String::new(),
+                within: String::new(),
             },
             library,
             &mut seed,
@@ -5049,9 +5050,10 @@ impl Write for Diagnostics {
 struct Seen {
     path: String,
     mark: Option<u64>,
+    refused: bool,
 }
 
-wire!(struct Seen { path, mark });
+wire!(struct Seen { path, mark, refused });
 
 #[derive(Clone, Default)]
 struct Sources(Arc<Mutex<Vec<Seen>>>);
@@ -5064,14 +5066,34 @@ impl Sources {
     }
 
     fn note(&self, path: &Path, content: Option<&[u8]>) {
-        let entry = Seen {
+        self.keep(Seen {
             path: path.display().to_string(),
             mark: content.map(Self::mark),
-        };
+            refused: false,
+        });
+    }
+
+    fn refuse(&self, path: &Path) {
+        self.keep(Seen {
+            path: path.display().to_string(),
+            mark: None,
+            refused: true,
+        });
+    }
+
+    fn keep(&self, entry: Seen) {
         let mut seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if !seen.contains(&entry) {
             seen.push(entry);
         }
+    }
+
+    fn refused(&self) -> Vec<String> {
+        let seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.iter()
+            .filter(|entry| entry.refused)
+            .map(|entry| entry.path.clone())
+            .collect()
     }
 
     fn take(&self) -> Vec<Seen> {
@@ -5080,8 +5102,8 @@ impl Sources {
 
     fn unchanged(seen: &[Seen]) -> bool {
         seen.iter().all(|entry| {
-            let found = fs::read(&entry.path).ok();
-            found.as_deref().map(Self::mark) == entry.mark
+            let found = || fs::read(&entry.path).ok();
+            !entry.refused && found().as_deref().map(Self::mark) == entry.mark
         })
     }
 }
@@ -5090,12 +5112,46 @@ struct Snapshot {
     path: PathBuf,
     source: String,
     root: PathBuf,
+    within: Option<PathBuf>,
     sources: Sources,
 }
 
 impl Snapshot {
-    fn real(&self, path: &Path) -> PathBuf {
-        self.root.join(path)
+    const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
+
+    fn plain(path: &Path) -> io::Result<PathBuf> {
+        let mut plain = PathBuf::new();
+        for component in std::path::absolute(path)?.components() {
+            match component {
+                std::path::Component::ParentDir => {
+                    plain.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => plain.push(other),
+            }
+        }
+        Ok(plain)
+    }
+
+    fn real(&self, path: &Path) -> io::Result<PathBuf> {
+        let real = self.root.join(path);
+        let Some(within) = &self.within else {
+            return Ok(real);
+        };
+        let plain = Self::plain(&real)?;
+        let library = || {
+            fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
+                .is_ok_and(|library| Site::holds(&library, &plain))
+        };
+        if Site::holds(within, &plain) || library() {
+            Ok(plain)
+        } else {
+            self.sources.refuse(&plain);
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                Self::OUTSIDE,
+            ))
+        }
     }
 }
 
@@ -5104,7 +5160,9 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return true;
         }
-        let real = self.real(path);
+        let Ok(real) = self.real(path) else {
+            return false;
+        };
         let exists = real.is_file();
         if !exists {
             self.sources.note(&real, None);
@@ -5116,14 +5174,14 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return Ok(self.source.clone());
         }
-        let real = self.real(path);
+        let real = self.real(path)?;
         let found = fs::read(&real);
         self.sources.note(&real, found.as_deref().ok());
         String::from_utf8(found?).map_err(io::Error::other)
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
-        let real = self.real(path);
+        let real = self.real(path)?;
         let found = fs::read(&real);
         self.sources.note(&real, found.as_deref().ok());
         Ok(Arc::from(found?))
@@ -5180,9 +5238,10 @@ struct Job {
     path: String,
     source: String,
     root: String,
+    within: String,
 }
 
-wire!(struct Job { path, source, root });
+wire!(struct Job { path, source, root, within });
 
 struct Verdict {
     outcome: Outcome,
@@ -5236,8 +5295,10 @@ impl Gate {
 
 struct Frontend {
     path: String,
+    given: String,
     source: String,
     root: String,
+    within: String,
     sources: Sources,
     diagnostics: Diagnostics,
     lowered: Option<Result<Program, Vec<Finding>>>,
@@ -5283,10 +5344,17 @@ impl Frontend {
 
     fn prepare(job: &Job, library: &str, stock: &mut Stock) -> Verdict {
         let path = job.path.as_str();
+        let given = if path.starts_with('@') {
+            format!("./{path}")
+        } else {
+            path.to_owned()
+        };
         let mut frontend = Frontend {
             path: job.path.clone(),
+            given: given.clone(),
             source: job.source.clone(),
             root: job.root.clone(),
+            within: job.within.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             lowered: None,
@@ -5304,7 +5372,7 @@ impl Frontend {
             "--sysroot",
             library,
             "--",
-            path,
+            &given,
         ]
         .map(String::from);
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -5312,7 +5380,15 @@ impl Frontend {
                 rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
             })
         }));
-        let report = frontend.diagnostics.take();
+        let mut report = frontend.diagnostics.take();
+        let refused = frontend.sources.refused();
+        if !refused.is_empty() {
+            let _ = write!(
+                report,
+                "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
+                refused.join(", ")
+            );
+        }
         let retire = compiled.is_err();
         *stock = std::mem::take(&mut frontend.stock);
         let outcome = match (compiled, frontend.lowered) {
@@ -5362,9 +5438,10 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         config.file_loader = Some(Box::new(Snapshot {
-            path: PathBuf::from(&self.path),
+            path: PathBuf::from(&self.given),
             source: self.source.clone(),
             root: PathBuf::from(&self.root),
+            within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
             sources: self.sources.clone(),
         }));
         let sink = self.diagnostics.clone();
@@ -5394,8 +5471,15 @@ struct Worker {
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path) -> io::Result<Worker> {
-        let mut child = Command::new(std::env::current_exe()?)
+    fn start(library: &Path, bare: bool) -> io::Result<Worker> {
+        if cfg!(fuzzing) {
+            return Err(io::Error::other("no analysis while fuzzing"));
+        }
+        let mut command = Command::new(std::env::current_exe()?);
+        if bare {
+            command.env_clear();
+        }
+        let mut child = command
             .arg(Self::FLAG)
             .arg(library)
             .stdin(Stdio::piped())
@@ -5465,6 +5549,7 @@ struct Pool {
 struct Workers {
     library: PathBuf,
     patience: Duration,
+    within: String,
     pool: Mutex<Pool>,
     freed: Condvar,
 }
@@ -5494,7 +5579,7 @@ impl Workers {
             if pool.alive < Self::LIMIT {
                 pool.alive += 1;
                 drop(pool);
-                return Worker::start(&self.library)
+                return Worker::start(&self.library, !self.within.is_empty())
                     .map(Some)
                     .inspect_err(|_| self.lose());
             }
@@ -5694,17 +5779,44 @@ impl Share {
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
+    journal: Arc<Journal>,
 }
 
 impl Workshop {
+    fn tidy(&self) {
+        let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        for (file, slot) in shelf.iter() {
+            if !file.is_file() {
+                slot.lock().unwrap_or_else(PoisonError::into_inner).current = None;
+            }
+        }
+    }
+
+    fn held(&self) -> usize {
+        let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        shelf
+            .values()
+            .filter(|slot| {
+                slot.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .current
+                    .is_some()
+            })
+            .count()
+    }
+
     fn prepared(&self, page: &Script) -> io::Result<(Arc<Prepared>, Share)> {
-        let slot = Arc::clone(
-            self.shelf
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .entry(page.file.clone())
-                .or_default(),
-        );
+        let (slot, known) = {
+            let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+            let known = shelf.contains_key(&page.file);
+            (
+                Arc::clone(shelf.entry(page.file.clone()).or_default()),
+                known,
+            )
+        };
+        if !known {
+            self.tidy();
+        }
         let (pending, fresh) =
             {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
@@ -5734,10 +5846,10 @@ impl Workshop {
                 }
             };
         if !fresh {
-            println!(
+            self.journal.note(format!(
                 "{} waits for the preparation of version {}",
                 page.name, pending.version
-            );
+            ));
             return Ok((pending.wait(), Share::Shared));
         }
         let claim = Claim {
@@ -5749,6 +5861,7 @@ impl Workshop {
             path: page.name.clone(),
             source: pending.source.clone(),
             root: page.root.display().to_string(),
+            within: self.workers.within.clone(),
         });
         let state = match &outcome {
             Outcome::Ready(program) => format!(
@@ -5757,14 +5870,17 @@ impl Workshop {
             ),
             Outcome::Rejected(trouble, _) => String::from(trouble.name()),
         };
-        println!(
+        self.journal.note(format!(
             "prepared {} version {} in {} ms ({state})",
             page.name,
             pending.version,
             started.elapsed().as_millis()
-        );
+        ));
         if let Some(hidden) = &page.hidden {
-            println!("note: {} takes precedence over {hidden}", page.name);
+            self.journal.note(format!(
+                "note: {} takes precedence over {hidden}",
+                page.name
+            ));
         }
         Ok((claim.settle(outcome, sources), Share::Fresh))
     }
@@ -5830,6 +5946,11 @@ impl Site {
         self.single
             .clone()
             .unwrap_or_else(|| self.root.display().to_string())
+    }
+
+    fn own(&self) -> Option<String> {
+        let name = self.single.as_ref().and(self.root.file_name())?;
+        Some(name.to_string_lossy().into_owned())
     }
 
     fn page(&self, path: &str, query: &str) -> Page {
@@ -5920,6 +6041,75 @@ impl Site {
         }
     }
 
+    fn denied(file: &str) -> Refusal {
+        Refusal::Denied(format!("{file} is not a file this server may touch"))
+    }
+
+    fn named(&self, file: &str) -> Result<PathBuf, Refusal> {
+        if let Some(own) = self.own() {
+            return (own == file)
+                .then(|| self.root.clone())
+                .ok_or_else(|| Self::denied(file));
+        }
+        let segments: Vec<&str> = file.split('/').collect();
+        let plain = segments.iter().all(|part| {
+            !part.is_empty()
+                && !part.starts_with('.')
+                && !part
+                    .chars()
+                    .any(|character| character.is_control() || character == '\\')
+        });
+        plain
+            .then(|| self.root.join(segments.iter().collect::<PathBuf>()))
+            .ok_or_else(|| Self::denied(file))
+    }
+
+    fn place(&self, file: &str) -> Result<PathBuf, Refusal> {
+        let path = self.named(file)?;
+        Self::holds(&self.root, &path)
+            .then_some(path)
+            .ok_or_else(|| Self::denied(file))
+    }
+
+    fn link(&self, file: &str) -> Result<Option<PathBuf>, Refusal> {
+        let path = self.named(file)?;
+        let link = fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink());
+        let within = path
+            .parent()
+            .is_some_and(|folder| Self::holds(&self.root, folder));
+        match (link, within) {
+            (false, _) => Ok(None),
+            (true, true) => Ok(Some(path)),
+            (true, false) => Err(Self::denied(file)),
+        }
+    }
+
+    fn holds(reach: &Path, path: &Path) -> bool {
+        let mut existing = path;
+        while fs::symlink_metadata(existing).is_err() {
+            match existing.parent() {
+                Some(parent) => existing = parent,
+                None => return false,
+            }
+        }
+        let Ok(real) = fs::canonicalize(existing) else {
+            return false;
+        };
+        let rest = path.strip_prefix(existing).unwrap_or(Path::new(""));
+        real.strip_prefix(reach).is_ok_and(|inner| {
+            inner.components().chain(rest.components()).all(|component| {
+                matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.'))
+            })
+        })
+    }
+
+    fn folder(&self) -> &Path {
+        match self.single {
+            Some(_) => self.root.parent().unwrap_or(&self.root),
+            None => &self.root,
+        }
+    }
+
     fn inside(&self, relative: &Path) -> Option<PathBuf> {
         let file = fs::canonicalize(self.root.join(relative)).ok()?;
         let visible = file.strip_prefix(&self.root).ok()?.components().all(
@@ -5934,6 +6124,7 @@ struct MediaType;
 impl MediaType {
     const TEXT: &'static str = "text/plain; charset=utf-8";
     const HTML: &'static str = "text/html; charset=utf-8";
+    const JSON: &'static str = "application/json";
 
     fn of(file: &Path) -> &'static str {
         let extension = file
@@ -5978,6 +6169,11 @@ enum Status {
     InternalServerError,
     NotImplemented,
     ServiceUnavailable,
+    Accepted,
+    Unauthorized,
+    Forbidden,
+    PayloadTooLarge,
+    UnsupportedMediaType,
 }
 
 impl Status {
@@ -5993,7 +6189,20 @@ impl Status {
             Status::InternalServerError => "500 Internal Server Error",
             Status::NotImplemented => "501 Not Implemented",
             Status::ServiceUnavailable => "503 Service Unavailable",
+            Status::Accepted => "202 Accepted",
+            Status::Unauthorized => "401 Unauthorized",
+            Status::Forbidden => "403 Forbidden",
+            Status::PayloadTooLarge => "413 Content Too Large",
+            Status::UnsupportedMediaType => "415 Unsupported Media Type",
         }
+    }
+
+    fn number(self) -> u16 {
+        self.line()
+            .split(' ')
+            .next()
+            .and_then(|number| number.parse().ok())
+            .unwrap_or(500)
     }
 }
 
@@ -6003,6 +6212,7 @@ struct Response {
     body: Vec<u8>,
     stream: Option<(fs::File, u64)>,
     headers: Vec<(&'static str, String)>,
+    printed: Vec<u8>,
 }
 
 impl Response {
@@ -6010,6 +6220,10 @@ impl Response {
         X-Content-Type-Options: nosniff\r\n\
         Referrer-Policy: no-referrer\r\n\
         Connection: close\r\n";
+    const NOTES: [&'static [u8]; 2] = [
+        b"note: run with `RUST_BACKTRACE=1` environment variable",
+        b"note: in Miri, you may have to set",
+    ];
     const PAGE_POLICY: &'static str = "default-src 'self'; frame-ancestors 'none'";
     const STRICT_POLICY: &'static str = "default-src 'none'; frame-ancestors 'none'";
 
@@ -6020,6 +6234,7 @@ impl Response {
             body: body.into().into_bytes(),
             stream: None,
             headers: Vec::new(),
+            printed: Vec::new(),
         }
     }
 
@@ -6030,7 +6245,29 @@ impl Response {
             body,
             stream: None,
             headers: Vec::new(),
+            printed: Vec::new(),
         }
+    }
+
+    fn json(status: Status, value: &Json) -> Response {
+        Response {
+            status,
+            ..Response::file(MediaType::JSON, value.render().into_bytes())
+        }
+    }
+
+    fn status(mut self, status: Status) -> Response {
+        self.status = status;
+        self
+    }
+
+    fn printing(mut self, printed: &[u8]) -> Response {
+        self.printed = printed
+            .split_inclusive(|byte| *byte == b'\n')
+            .filter(|line| !Self::NOTES.iter().any(|note| line.starts_with(note)))
+            .collect::<Vec<_>>()
+            .concat();
+        self
     }
 
     fn open(media: &'static str, file: fs::File, length: u64) -> Response {
@@ -6040,6 +6277,7 @@ impl Response {
             body: Vec::new(),
             stream: Some((file, length)),
             headers: Vec::new(),
+            printed: Vec::new(),
         }
     }
 
@@ -6104,38 +6342,52 @@ impl Response {
 struct Request {
     method: String,
     target: String,
+    headers: Vec<(String, String)>,
+    body: Vec<u8>,
 }
 
 impl Request {
     const HEAD_LIMIT: usize = 8 * 1024;
+    const BODY_LIMIT: usize = 4 * 1024 * 1024;
 
-    fn read(stream: &mut TcpStream) -> Result<Request, Option<Response>> {
-        let mut head = Vec::new();
+    fn get(target: impl Into<String>) -> Request {
+        Request {
+            method: String::from("GET"),
+            target: target.into(),
+            headers: Vec::new(),
+            body: Vec::new(),
+        }
+    }
+
+    fn more(stream: &mut TcpStream, bytes: &mut Vec<u8>) -> Result<(), Option<Response>> {
         let mut chunk = [0u8; 1024];
-        loop {
-            let count = match stream.read(&mut chunk) {
-                Ok(count) if count > 0 => count,
-                _ if head.is_empty() => return Err(None),
-                Ok(_) => {
-                    return Err(Some(Response::text(
-                        Status::BadRequest,
-                        "Incomplete HTTP request.",
-                    )));
-                }
-                Err(_) => {
-                    return Err(Some(Response::text(
-                        Status::RequestTimeout,
-                        "The request did not arrive in time.",
-                    )));
-                }
-            };
+        match stream.read(&mut chunk) {
+            Ok(count) if count > 0 => {
+                bytes.extend_from_slice(&chunk[..count]);
+                Ok(())
+            }
+            _ if bytes.is_empty() => Err(None),
+            Ok(_) => Err(Some(Response::text(
+                Status::BadRequest,
+                "Incomplete HTTP request.",
+            ))),
+            Err(_) => Err(Some(Response::text(
+                Status::RequestTimeout,
+                "The request did not arrive in time.",
+            ))),
+        }
+    }
+
+    fn read(stream: &mut TcpStream) -> Result<(Request, Vec<u8>), Option<Response>> {
+        let mut head = Vec::new();
+        let end = loop {
             let scanned = head.len().saturating_sub(3);
-            head.extend_from_slice(&chunk[..count]);
-            if head[scanned..]
+            Self::more(stream, &mut head)?;
+            let found = head[scanned..]
                 .windows(4)
-                .any(|window| window == b"\r\n\r\n")
-            {
-                break;
+                .position(|window| window == b"\r\n\r\n");
+            if let Some(found) = found {
+                break scanned + found + 4;
             }
             if head.len() > Self::HEAD_LIMIT {
                 return Err(Some(Response::text(
@@ -6143,17 +6395,48 @@ impl Request {
                     "The request header is too large.",
                 )));
             }
-        }
-        Self::parse(&head).ok_or_else(|| {
+        };
+        let request = Self::parse(&head[..end]).ok_or_else(|| {
             Some(Response::text(
                 Status::BadRequest,
                 "Malformed HTTP request.",
             ))
-        })
+        })?;
+        Ok((request, head.split_off(end)))
+    }
+
+    fn fill(&mut self, stream: &mut TcpStream, mut body: Vec<u8>) -> Result<(), Option<Response>> {
+        let refused = |status, text: &str| Some(Response::text(status, text));
+        let length = match self.header("content-length") {
+            Ok(Some(length)) => length
+                .parse::<usize>()
+                .map_err(|_| refused(Status::BadRequest, "Malformed HTTP request."))?,
+            Ok(None) if self.header("transfer-encoding") == Ok(None) => 0,
+            _ => return Err(refused(Status::BadRequest, "Malformed HTTP request.")),
+        };
+        if length > Self::BODY_LIMIT {
+            return Err(refused(
+                Status::PayloadTooLarge,
+                "The request body is too large.",
+            ));
+        }
+        let waited = matches!(self.header("expect"), Ok(Some(expected)) if expected.eq_ignore_ascii_case("100-continue"));
+        if waited && body.len() < length {
+            stream
+                .write_all(b"HTTP/1.1 100 Continue\r\n\r\n")
+                .map_err(|_| None)?;
+        }
+        while body.len() < length {
+            Self::more(stream, &mut body)?;
+        }
+        body.truncate(length);
+        self.body = body;
+        Ok(())
     }
 
     fn parse(head: &[u8]) -> Option<Request> {
-        let line = std::str::from_utf8(head).ok()?.split("\r\n").next()?;
+        let mut lines = std::str::from_utf8(head).ok()?.split("\r\n");
+        let line = lines.next()?;
         let mut parts = line.split(' ');
         let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
         let sound = parts.next().is_none()
@@ -6161,10 +6444,47 @@ impl Request {
             && target.starts_with('/')
             && !method.is_empty()
             && !line.chars().any(char::is_control);
+        let headers = lines
+            .take_while(|line| !line.is_empty())
+            .filter_map(|line| line.split_once(':'))
+            .filter(|(name, value)| {
+                !name.is_empty()
+                    && !value
+                        .chars()
+                        .any(|character| character.is_control() && character != '\t')
+            })
+            .map(|(name, value)| (name.to_ascii_lowercase(), value.trim().to_owned()))
+            .collect();
         sound.then(|| Request {
             method: method.to_owned(),
             target: target.to_owned(),
+            headers,
+            body: Vec::new(),
         })
+    }
+
+    fn header(&self, name: &str) -> Result<Option<&str>, ()> {
+        let mut values = self
+            .headers
+            .iter()
+            .filter(|(known, _)| known == name)
+            .map(|(_, value)| value.as_str());
+        match (values.next(), values.next()) {
+            (found, None) => Ok(found),
+            _ => Err(()),
+        }
+    }
+
+    fn encode(text: &str) -> String {
+        let mut encoded = String::new();
+        for byte in text.bytes() {
+            if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+                encoded.push(char::from(byte));
+            } else {
+                let _ = write!(encoded, "%{byte:02X}");
+            }
+        }
+        encoded
     }
 
     fn route(&self) -> (&str, &str) {
@@ -6244,26 +6564,206 @@ impl Fuzz {
     ];
     const PROGRAMS: [&'static str; 2] = ["index.rs", "sub/page.rs"];
 
-    fn site() -> &'static Site {
-        static SITE: std::sync::OnceLock<Site> = std::sync::OnceLock::new();
-        SITE.get_or_init(|| {
-            let base = std::env::temp_dir().join(format!("rusterpret-fuzz-{}", std::process::id()));
-            for (name, content) in Self::FILES {
+    const FIXED: [&'static str; 4] = [
+        "outside.txt",
+        "beside/secret.rs",
+        "site/.env",
+        "site/.hidden/secret.txt",
+    ];
+    const CHANGES: [&'static str; 3] = ["wrote ", "moved ", "removed "];
+    const TOKEN: &'static str = "fuzz";
+    const HOST: &'static str = "127.0.0.1:1";
+
+    fn lay(base: &Path, below: &str) {
+        for (name, content) in Self::FILES {
+            if name.starts_with(below) {
                 let file = base.join(name);
                 fs::create_dir_all(file.parent().expect("parent")).expect("fuzz folder");
                 fs::write(file, content).expect("fuzz file");
             }
-            #[cfg(unix)]
-            for (target, link) in [("outside.txt", "site/link.txt"), ("beside", "site/beside")] {
-                let _ = std::os::unix::fs::symlink(base.join(target), base.join(link));
+        }
+        #[cfg(unix)]
+        for (target, link) in [("outside.txt", "site/link.txt"), ("beside", "site/beside")] {
+            let _ = std::os::unix::fs::symlink(base.join(target), base.join(link));
+        }
+    }
+
+    fn laid(name: &str) -> Site {
+        let base =
+            std::env::temp_dir().join(format!("rusterpret-fuzz-{name}-{}", std::process::id()));
+        Self::lay(&base, "");
+        Site::open(&base.join("site").display().to_string()).expect("fuzz site")
+    }
+
+    fn site() -> &'static Site {
+        static SITE: std::sync::OnceLock<Site> = std::sync::OnceLock::new();
+        SITE.get_or_init(|| Self::laid("request"))
+    }
+
+    fn server() -> &'static Server {
+        static SERVER: std::sync::OnceLock<Server> = std::sync::OnceLock::new();
+        SERVER.get_or_init(|| {
+            let site = Self::laid("message");
+            let journal = Arc::new(Journal {
+                voice: Voice::Silent,
+                kept: Mutex::default(),
+            });
+            Server {
+                workshop: Workshop {
+                    shelf: Mutex::default(),
+                    workers: Workers {
+                        library: PathBuf::new(),
+                        patience: Duration::from_secs(1),
+                        within: site.root.display().to_string(),
+                        pool: Mutex::default(),
+                        freed: Condvar::new(),
+                    },
+                    journal: Arc::clone(&journal),
+                },
+                site,
+                limits: Limits::DEFAULT,
+                arenas: Arenas::default(),
+                journal,
+                access: Some((
+                    Access {
+                        token: String::from(Self::TOKEN),
+                        hosts: [String::from(Self::HOST), String::from("localhost:1")],
+                    },
+                    false,
+                )),
+                address: None,
             }
-            let root = base.join("site");
-            Site::open(&root.display().to_string()).expect("fuzz site")
         })
+    }
+
+    fn sound(response: &Response, data: &[u8]) {
+        let head = response.head();
+        let lines = head.strip_suffix("\r\n\r\n").expect("end of the head");
+        assert!(
+            lines
+                .split("\r\n")
+                .all(|line| !line.chars().any(char::is_control)),
+            "{data:?} is answered with the head {head:?}"
+        );
+        if response.media == MediaType::JSON && !response.body.is_empty() {
+            let text = std::str::from_utf8(&response.body).expect("a JSON answer in UTF-8");
+            assert!(
+                Json::parse(text).is_some(),
+                "{data:?} is answered with {text:?}, which is not JSON"
+            );
+        }
+    }
+
+    pub fn message(data: &[u8]) {
+        let server = Self::server();
+        let base = server.site.root.parent().expect("folder of the fuzz site");
+        let before = server.journal.lines(None, 0).0;
+        if let Some((reply, error)) = std::str::from_utf8(data)
+            .ok()
+            .and_then(|text| Mcp { server }.line(text))
+        {
+            let written = reply.render();
+            assert!(
+                !written.contains('\n'),
+                "the answer to {data:?} holds a line feed: {written}"
+            );
+            assert_eq!(
+                Json::parse(&written).as_ref(),
+                Some(&reply),
+                "the answer to {data:?} is not read back as it was written"
+            );
+            let (replies, batch) = match &reply {
+                Json::List(replies) => (replies.iter().collect(), true),
+                one => (vec![one], false),
+            };
+            assert!(
+                !replies.is_empty(),
+                "{data:?} is answered with an empty list"
+            );
+            for one in replies {
+                assert_eq!(
+                    one.get("jsonrpc").and_then(Json::as_text),
+                    Some("2.0"),
+                    "{written}"
+                );
+                assert_ne!(
+                    one.get("result").is_some(),
+                    one.get("error").is_some(),
+                    "{written}"
+                );
+            }
+            assert!(
+                batch || reply.get("error").is_some() == error.is_some(),
+                "{written}"
+            );
+        }
+        let end = data.windows(4).position(|window| window == b"\r\n\r\n");
+        let asked = end.and_then(|end| Some((Request::parse(&data[..end + 4])?, &data[end + 4..])));
+        if let Some((mut request, body)) = asked
+            && request.route().0.starts_with(Access::PREFIX)
+        {
+            request.body = body.to_vec();
+            Self::sound(&server.respond(&request), data);
+        }
+        for name in Self::FIXED {
+            let content = Self::FILES
+                .iter()
+                .find(|(known, _)| *known == name)
+                .map(|(_, content)| content.as_bytes());
+            assert_eq!(
+                fs::read(base.join(name)).ok().as_deref(),
+                content,
+                "{data:?} changed {name}"
+            );
+        }
+        for (folder, entries) in [("", 3), ("beside", 1)] {
+            assert_eq!(
+                fs::read_dir(base.join(folder)).map(Iterator::count).ok(),
+                Some(entries),
+                "{data:?} changed the entries of the folder {folder:?} outside the site"
+            );
+        }
+        let (_, lines) = server.journal.lines(Some(before), Journal::KEPT);
+        let changed = lines
+            .iter()
+            .any(|(_, line)| Self::CHANGES.iter().any(|change| line.starts_with(change)));
+        if changed {
+            fs::remove_dir_all(&server.site.root).expect("the fuzz site is removed");
+            Self::lay(base, "site/");
+        }
     }
 
     fn listed(site: &Site, file: &Path, allowed: &[&str]) -> bool {
         allowed.iter().any(|name| site.root.join(name) == file)
+    }
+
+    pub fn json(data: &[u8]) {
+        assert_eq!(
+            Base64::decode(&Base64::encode(data)).as_deref(),
+            Some(data),
+            "base64 of {data:?}"
+        );
+        let Ok(text) = std::str::from_utf8(data) else {
+            return;
+        };
+        assert_eq!(
+            Request::decode(&Request::encode(text), false).as_deref(),
+            Some(text),
+            "percent-encoding of {text:?}"
+        );
+        let Some(value) = Json::parse(text) else {
+            return;
+        };
+        let written = value.render();
+        assert!(
+            !written.contains('\n'),
+            "a written value holds a line feed: {written}"
+        );
+        assert_eq!(
+            Json::parse(&written).as_ref(),
+            Some(&value),
+            "{text:?} was written as {written}"
+        );
     }
 
     pub fn request(data: &[u8]) {
@@ -6309,6 +6809,2184 @@ impl Fuzz {
     }
 }
 
+#[derive(Clone, Debug, PartialEq)]
+enum Json {
+    Null,
+    Flag(bool),
+    Number(String),
+    Text(String),
+    List(Vec<Json>),
+    Object(Vec<(String, Json)>),
+}
+
+impl Json {
+    const DEPTH: usize = 64;
+
+    fn parse(text: &str) -> Option<Json> {
+        let mut scan = Scan {
+            bytes: text.as_bytes(),
+            at: 0,
+        };
+        let value = scan.value(0)?;
+        scan.space();
+        (scan.at == scan.bytes.len()).then_some(value)
+    }
+
+    fn text(value: impl Into<String>) -> Json {
+        Json::Text(value.into())
+    }
+
+    fn whole(value: impl fmt::Display) -> Json {
+        Json::Number(value.to_string())
+    }
+
+    fn object<const N: usize>(members: [(&str, Json); N]) -> Json {
+        Json::Object(
+            members
+                .into_iter()
+                .map(|(name, value)| (name.to_owned(), value))
+                .collect(),
+        )
+    }
+
+    fn get(&self, name: &str) -> Option<&Json> {
+        match self {
+            Json::Object(members) => members
+                .iter()
+                .find(|(known, _)| known == name)
+                .map(|(_, value)| value),
+            _ => None,
+        }
+    }
+
+    fn as_text(&self) -> Option<&str> {
+        match self {
+            Json::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    fn as_whole(&self) -> Option<i128> {
+        match self {
+            Json::Number(number) => number.parse().ok(),
+            _ => None,
+        }
+    }
+
+    fn members(&self) -> Option<&[(String, Json)]> {
+        match self {
+            Json::Object(members) => Some(members),
+            _ => None,
+        }
+    }
+
+    fn render(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out);
+        out
+    }
+
+    fn write(&self, out: &mut String) {
+        match self {
+            Json::Null => out.push_str("null"),
+            Json::Flag(true) => out.push_str("true"),
+            Json::Flag(false) => out.push_str("false"),
+            Json::Number(number) => out.push_str(number),
+            Json::Text(text) => Self::quote(text, out),
+            Json::List(items) => {
+                out.push('[');
+                for (index, item) in items.iter().enumerate() {
+                    if index > 0 {
+                        out.push(',');
+                    }
+                    item.write(out);
+                }
+                out.push(']');
+            }
+            Json::Object(members) => {
+                out.push('{');
+                for (index, (name, value)) in members.iter().enumerate() {
+                    if index > 0 {
+                        out.push(',');
+                    }
+                    Self::quote(name, out);
+                    out.push(':');
+                    value.write(out);
+                }
+                out.push('}');
+            }
+        }
+    }
+
+    fn quote(text: &str, out: &mut String) {
+        out.push('"');
+        for character in text.chars() {
+            match character {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                control if u32::from(control) < 0x20 => {
+                    let _ = write!(out, "\\u{:04x}", u32::from(control));
+                }
+                other => out.push(other),
+            }
+        }
+        out.push('"');
+    }
+}
+
+struct Scan<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl Scan<'_> {
+    fn peek(&self) -> Option<u8> {
+        self.bytes.get(self.at).copied()
+    }
+
+    fn take(&mut self, byte: u8) -> bool {
+        let found = self.peek() == Some(byte);
+        self.at += usize::from(found);
+        found
+    }
+
+    fn space(&mut self) {
+        while matches!(self.peek(), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            self.at += 1;
+        }
+    }
+
+    fn word(&mut self, word: &str, value: Json) -> Option<Json> {
+        let found = self.bytes[self.at..].starts_with(word.as_bytes());
+        self.at += word.len();
+        found.then_some(value)
+    }
+
+    fn value(&mut self, depth: usize) -> Option<Json> {
+        self.space();
+        match self.peek()? {
+            b'n' => self.word("null", Json::Null),
+            b't' => self.word("true", Json::Flag(true)),
+            b'f' => self.word("false", Json::Flag(false)),
+            b'"' => self.string().map(Json::Text),
+            b'[' if depth < Json::DEPTH => self.list(depth),
+            b'{' if depth < Json::DEPTH => self.object(depth),
+            b'-' | b'0'..=b'9' => self.number(),
+            _ => None,
+        }
+    }
+
+    fn list(&mut self, depth: usize) -> Option<Json> {
+        self.at += 1;
+        let mut items = Vec::new();
+        self.space();
+        if self.take(b']') {
+            return Some(Json::List(items));
+        }
+        loop {
+            items.push(self.value(depth + 1)?);
+            self.space();
+            if self.take(b']') {
+                return Some(Json::List(items));
+            }
+            if !self.take(b',') {
+                return None;
+            }
+        }
+    }
+
+    fn object(&mut self, depth: usize) -> Option<Json> {
+        self.at += 1;
+        let mut members = Vec::new();
+        self.space();
+        if self.take(b'}') {
+            return Some(Json::Object(members));
+        }
+        loop {
+            self.space();
+            if self.peek()? != b'"' {
+                return None;
+            }
+            let name = self.string()?;
+            self.space();
+            if !self.take(b':') {
+                return None;
+            }
+            members.push((name, self.value(depth + 1)?));
+            self.space();
+            if self.take(b'}') {
+                break;
+            }
+            if !self.take(b',') {
+                return None;
+            }
+        }
+        let mut names: Vec<&str> = members.iter().map(|(name, _)| name.as_str()).collect();
+        names.sort_unstable();
+        let unique = names.windows(2).all(|pair| pair[0] != pair[1]);
+        unique.then_some(Json::Object(members))
+    }
+
+    fn digits(&mut self) -> bool {
+        let start = self.at;
+        while matches!(self.peek(), Some(b'0'..=b'9')) {
+            self.at += 1;
+        }
+        self.at > start
+    }
+
+    fn number(&mut self) -> Option<Json> {
+        let start = self.at;
+        self.take(b'-');
+        let whole = match self.peek()? {
+            b'0' => self.take(b'0'),
+            _ => self.digits(),
+        };
+        let fraction = !self.take(b'.') || self.digits();
+        let exponent = !(self.take(b'e') || self.take(b'E')) || {
+            let _ = self.take(b'+') || self.take(b'-');
+            self.digits()
+        };
+        let text = std::str::from_utf8(&self.bytes[start..self.at]).ok()?;
+        (whole && fraction && exponent).then(|| Json::Number(text.to_owned()))
+    }
+
+    fn string(&mut self) -> Option<String> {
+        self.at += 1;
+        let mut text = Vec::new();
+        loop {
+            let byte = self.peek()?;
+            self.at += 1;
+            match byte {
+                b'"' => return String::from_utf8(text).ok(),
+                b'\\' => {
+                    let escape = self.peek()?;
+                    self.at += 1;
+                    match escape {
+                        b'"' | b'\\' | b'/' => text.push(escape),
+                        b'b' => text.push(8),
+                        b'f' => text.push(12),
+                        b'n' => text.push(b'\n'),
+                        b'r' => text.push(b'\r'),
+                        b't' => text.push(b'\t'),
+                        b'u' => {
+                            let mut buffer = [0u8; 4];
+                            let character = self.unicode()?;
+                            text.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+                        }
+                        _ => return None,
+                    }
+                }
+                0..=0x1F => return None,
+                other => text.push(other),
+            }
+        }
+    }
+
+    fn hex(&mut self) -> Option<u32> {
+        let digits = self.bytes.get(self.at..self.at + 4)?;
+        self.at += 4;
+        digits.iter().try_fold(0u32, |value, digit| {
+            Some(value * 16 + char::from(*digit).to_digit(16)?)
+        })
+    }
+
+    fn unicode(&mut self) -> Option<char> {
+        let first = self.hex()?;
+        if !(0xD800..0xDC00).contains(&first) {
+            return char::from_u32(first);
+        }
+        if !(self.take(b'\\') && self.take(b'u')) {
+            return None;
+        }
+        let second = self.hex()?;
+        (0xDC00..0xE000)
+            .contains(&second)
+            .then(|| char::from_u32(0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00)))?
+    }
+}
+
+enum Voice {
+    Output,
+    Error,
+    #[cfg(fuzzing)]
+    Silent,
+}
+
+struct Kept {
+    last: u64,
+    marks: VecDeque<(u64, usize)>,
+    text: VecDeque<u8>,
+}
+
+impl Default for Kept {
+    fn default() -> Kept {
+        Kept {
+            last: 0,
+            marks: VecDeque::with_capacity(Journal::KEPT),
+            text: VecDeque::with_capacity(Journal::ROOM),
+        }
+    }
+}
+
+impl Kept {
+    fn push(&mut self, line: &str) {
+        self.last += 1;
+        while self.marks.len() >= Journal::KEPT || self.text.len() + line.len() > Journal::ROOM {
+            match self.marks.pop_front() {
+                Some((_, length)) => drop(self.text.drain(..length)),
+                None => return,
+            }
+        }
+        self.text.extend(line.bytes());
+        self.marks.push_back((self.last, line.len()));
+    }
+
+    fn lines(&self, after: Option<u64>, most: usize) -> Vec<(u64, String)> {
+        let skipped = match after {
+            Some(number) => self
+                .marks
+                .iter()
+                .filter(|(known, _)| *known <= number)
+                .count(),
+            None => self.marks.len().saturating_sub(most),
+        };
+        let mut start: usize = self
+            .marks
+            .iter()
+            .take(skipped)
+            .map(|(_, length)| length)
+            .sum();
+        let mut lines = Vec::new();
+        for (number, length) in self.marks.iter().skip(skipped).take(most) {
+            let bytes: Vec<u8> = self.text.range(start..start + length).copied().collect();
+            lines.push((*number, String::from_utf8_lossy(&bytes).into_owned()));
+            start += length;
+        }
+        lines
+    }
+}
+
+struct Journal {
+    voice: Voice,
+    kept: Mutex<Kept>,
+}
+
+impl Journal {
+    const KEPT: usize = 2_000;
+    const WIDTH: usize = 1_024;
+    const ROOM: usize = 512 * 1024;
+
+    fn new(aloud: bool) -> Journal {
+        Journal {
+            voice: if aloud { Voice::Output } else { Voice::Error },
+            kept: Mutex::default(),
+        }
+    }
+
+    fn note(&self, text: impl AsRef<str>) {
+        self.print(text.as_ref().as_bytes());
+    }
+
+    fn print(&self, bytes: &[u8]) {
+        if bytes.is_empty() {
+            return;
+        }
+        let ended = bytes.ends_with(b"\n");
+        let shown = |mut out: Box<dyn Write>| {
+            let _ = out.write_all(bytes);
+            if !ended {
+                let _ = out.write_all(b"\n");
+            }
+            let _ = out.flush();
+        };
+        match self.voice {
+            Voice::Output => shown(Box::new(io::stdout().lock())),
+            Voice::Error => shown(Box::new(io::stderr().lock())),
+            #[cfg(fuzzing)]
+            Voice::Silent => {}
+        }
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        for line in String::from_utf8_lossy(bytes).lines() {
+            if line.len() > Self::WIDTH {
+                kept.push(&format!(
+                    "{} ... ({} bytes)",
+                    &line[..line.floor_char_boundary(Self::WIDTH)],
+                    line.len()
+                ));
+            } else {
+                kept.push(line);
+            }
+        }
+    }
+
+    fn lines(&self, after: Option<u64>, most: usize) -> (u64, Vec<(u64, String)>) {
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        (kept.last, kept.lines(after, most))
+    }
+}
+
+struct Base64;
+
+impl Base64 {
+    const LETTERS: &'static [u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    fn encode(bytes: &[u8]) -> String {
+        let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
+        for group in bytes.chunks(3) {
+            let word = group
+                .iter()
+                .fold(0u32, |word, byte| (word << 8) | u32::from(*byte))
+                << (8 * (3 - group.len()));
+            for place in 0..4 {
+                let letter = Self::LETTERS[((word >> (18 - 6 * place)) & 63) as usize];
+                text.push(if place <= group.len() {
+                    char::from(letter)
+                } else {
+                    '='
+                });
+            }
+        }
+        text
+    }
+
+    fn decode(text: &str) -> Option<Vec<u8>> {
+        let letters = text.trim_end_matches('=').as_bytes();
+        let mut bytes = Vec::with_capacity(letters.len() * 3 / 4);
+        for group in letters.chunks(4) {
+            let mut word = 0u32;
+            for letter in group {
+                let value = Self::LETTERS.iter().position(|known| known == letter)?;
+                word = (word << 6) | value as u32;
+            }
+            word <<= 6 * (4 - group.len());
+            let count = match group.len() {
+                4 => 3,
+                3 => 2,
+                2 => 1,
+                _ => return None,
+            };
+            bytes.extend_from_slice(&word.to_be_bytes()[1..=count]);
+        }
+        Some(bytes)
+    }
+}
+
+enum Refusal {
+    Invalid(String),
+    Missing(String),
+    Denied(String),
+    Failed(String),
+}
+
+impl Refusal {
+    fn status(&self) -> Status {
+        match self {
+            Refusal::Invalid(_) => Status::BadRequest,
+            Refusal::Missing(_) => Status::NotFound,
+            Refusal::Denied(_) => Status::Forbidden,
+            Refusal::Failed(_) => Status::InternalServerError,
+        }
+    }
+
+    fn kind(&self) -> &'static str {
+        match self {
+            Refusal::Invalid(_) => "invalid",
+            Refusal::Missing(_) => "missing",
+            Refusal::Denied(_) => "denied",
+            Refusal::Failed(_) => "failed",
+        }
+    }
+
+    fn message(&self) -> &str {
+        match self {
+            Refusal::Invalid(message)
+            | Refusal::Missing(message)
+            | Refusal::Denied(message)
+            | Refusal::Failed(message) => message,
+        }
+    }
+
+    fn json(&self) -> Json {
+        Json::object([(
+            "error",
+            Json::object([
+                ("kind", Json::text(self.kind())),
+                ("message", Json::text(self.message())),
+            ]),
+        )])
+    }
+
+    fn response(&self) -> Response {
+        Response::json(self.status(), &self.json())
+    }
+}
+
+struct Arguments<'a>(&'a [(String, Json)]);
+
+impl<'a> Arguments<'a> {
+    fn of(operation: &Operation, given: &'a Json) -> Result<Arguments<'a>, Refusal> {
+        let members = given
+            .members()
+            .ok_or_else(|| Refusal::Invalid(String::from("the arguments must be a JSON object")))?;
+        let schema = Json::parse(operation.input).unwrap_or(Json::Null);
+        let known = schema
+            .get("properties")
+            .and_then(Json::members)
+            .unwrap_or(&[]);
+        match members
+            .iter()
+            .find(|(name, _)| !known.iter().any(|(property, _)| property == name))
+        {
+            Some((name, _)) => Err(Refusal::Invalid(format!(
+                "`{}` takes no argument `{name}`",
+                operation.name
+            ))),
+            None => Ok(Arguments(members)),
+        }
+    }
+
+    fn find(&self, name: &str) -> Option<&'a Json> {
+        self.0
+            .iter()
+            .find(|(known, _)| known == name)
+            .map(|(_, value)| value)
+            .filter(|value| **value != Json::Null)
+    }
+
+    fn text(&self, name: &str) -> Result<Option<&'a str>, Refusal> {
+        match self.find(name) {
+            None => Ok(None),
+            Some(value) => value
+                .as_text()
+                .map(Some)
+                .ok_or_else(|| Refusal::Invalid(format!("the argument `{name}` must be a string"))),
+        }
+    }
+
+    fn required(&self, name: &str) -> Result<&'a str, Refusal> {
+        self.text(name)?
+            .ok_or_else(|| Refusal::Invalid(format!("the argument `{name}` is missing")))
+    }
+
+    fn whole(&self, name: &str) -> Result<Option<u64>, Refusal> {
+        match self.find(name) {
+            None => Ok(None),
+            Some(value) => value
+                .as_whole()
+                .and_then(|number| u64::try_from(number).ok())
+                .map(Some)
+                .ok_or_else(|| {
+                    Refusal::Invalid(format!(
+                        "the argument `{name}` must be a whole number that is not negative"
+                    ))
+                }),
+        }
+    }
+
+    fn query(&self, name: &str) -> Result<String, Refusal> {
+        let Some(value) = self.find(name) else {
+            return Ok(String::new());
+        };
+        let members = value.members().ok_or_else(|| {
+            Refusal::Invalid(format!("the argument `{name}` must be a JSON object"))
+        })?;
+        let mut pairs = Vec::new();
+        for (parameter, value) in members {
+            let text = match value {
+                Json::Text(text) => text.clone(),
+                Json::Number(number) => number.clone(),
+                Json::Flag(flag) => flag.to_string(),
+                _ => {
+                    return Err(Refusal::Invalid(format!(
+                        "the value of `{parameter}` must be a string, a number or a boolean"
+                    )));
+                }
+            };
+            pairs.push(format!(
+                "{}={}",
+                Request::encode(parameter),
+                Request::encode(&text)
+            ));
+        }
+        Ok(pairs.join("&"))
+    }
+}
+
+struct Operation {
+    name: &'static str,
+    title: &'static str,
+    summary: &'static str,
+    input: &'static str,
+    output: &'static str,
+    changes: bool,
+}
+
+impl Operation {
+    fn json(&self) -> Json {
+        Json::object([
+            ("name", Json::text(self.name)),
+            ("title", Json::text(self.title)),
+            ("description", Json::text(self.summary)),
+            ("changes_files", Json::Flag(self.changes)),
+            (
+                "input_schema",
+                Json::parse(self.input).unwrap_or(Json::Null),
+            ),
+            (
+                "output_schema",
+                Json::parse(self.output).unwrap_or(Json::Null),
+            ),
+        ])
+    }
+}
+
+struct Control<'a> {
+    server: &'a Server,
+}
+
+impl Control<'_> {
+    const LIMIT: usize = 1024 * 1024;
+    const LISTED: usize = 5_000;
+    const DEPTH: usize = 32;
+    const LINES: u64 = 200;
+    const ANSWER: &'static str = r#"{"type":"object","properties":{"status":{"type":"integer","description":"The HTTP status a browser gets."},"content_type":{"type":"string"},"headers":{"type":"object","additionalProperties":{"type":"string"}},"body":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `body` is written: as text, or in base64 when it is not plain text."},"bytes":{"type":"integer","description":"Length of the whole body."},"truncated":{"type":"boolean","description":"True when `body` holds only the beginning."},"printed":{"type":"string","description":"What the page wrote to standard output and standard error, at most the first 1048576 bytes of it."},"printed_bytes":{"type":"integer","description":"Length of everything the page wrote."}},"required":["status","content_type","headers","body","encoding","bytes","truncated","printed","printed_bytes"],"additionalProperties":false}"#;
+    const OPERATIONS: [Operation; 11] = [
+        Operation {
+            name: "about",
+            title: "About this server",
+            summary: "Version, toolchain, what is served, the limits of a request and the names of all operations.",
+            input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
+            changes: false,
+        },
+        Operation {
+            name: "pages",
+            title: "List pages and files",
+            summary: "Every file of the served folder with the address that answers for it. A `.rs` file is a program, every other file is delivered as it is.",
+            input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"pages":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"address":{"type":["string","null"],"description":"The address that answers for the file, or null when none does."},"kind":{"type":"string","enum":["program","file"]},"hidden_by":{"type":"string","description":"The program that answers at the short address instead of this file."}},"required":["file","address","kind"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when the folder has more files than one answer lists."}},"required":["pages","truncated"],"additionalProperties":false}"#,
+            changes: false,
+        },
+        Operation {
+            name: "describe",
+            title: "Describe a page",
+            summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the files it was built from, or the compiler's diagnostic when it does not compile.",
+            input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text"]},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
+            changes: false,
+        },
+        Operation {
+            name: "run",
+            title: "Run a page",
+            summary: "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. Returns the status, the body, the headers and the text the page printed.",
+            input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page without a query, for example /double."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name. Strings, numbers and booleans.","additionalProperties":{"type":["string","number","boolean"]}}},"required":["page"],"additionalProperties":false}"#,
+            output: Self::ANSWER,
+            changes: false,
+        },
+        Operation {
+            name: "get",
+            title: "Request an address",
+            summary: "Answers an address as a browser gets it, pages and files alike, with the query written into the address. Returns the status, the headers and the body, as text or in base64.",
+            input: r#"{"type":"object","properties":{"address":{"type":"string","description":"Path and query, for example /double?x=21 or /favicon.svg."}},"required":["address"],"additionalProperties":false}"#,
+            output: Self::ANSWER,
+            changes: false,
+        },
+        Operation {
+            name: "evaluate",
+            title: "Run Rust source that is not on disk",
+            summary: "Analyses and runs a source text with `pub fn run` without writing a file. The modules it declares and the files it includes are read from the served folder. Returns what `run` returns.",
+            input: r#"{"type":"object","properties":{"source":{"type":"string","description":"Rust source with `pub fn run`."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name.","additionalProperties":{"type":["string","number","boolean"]}},"name":{"type":"string","description":"File name used in diagnostics, ending in .rs. Default: evaluate.rs."}},"required":["source"],"additionalProperties":false}"#,
+            output: Self::ANSWER,
+            changes: false,
+        },
+        Operation {
+            name: "read",
+            title: "Read a file",
+            summary: "The content of a file of the served folder, Rust sources included, as text or in base64.",
+            input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder, for example index.rs or blog/post.rs."}},"required":["file"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"file":{"type":"string"},"content":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"]},"bytes":{"type":"integer"}},"required":["file","content","encoding","bytes"],"additionalProperties":false}"#,
+            changes: false,
+        },
+        Operation {
+            name: "write",
+            title: "Write a file",
+            summary: "Creates or replaces a file of the served folder with the given content, as text or in base64 for a file that is not text. The next request for a page that uses it runs the new code.",
+            input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder."},"content":{"type":"string","description":"The whole new content of the file."},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `content` is written. Default: utf-8."}},"required":["file","content"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"file":{"type":"string"},"bytes":{"type":"integer"},"created":{"type":"boolean","description":"True when the file did not exist before."}},"required":["file","bytes","created"],"additionalProperties":false}"#,
+            changes: true,
+        },
+        Operation {
+            name: "move",
+            title: "Move or rename a file",
+            summary: "Moves a file or a folder of the served folder to another path inside it. Nothing is replaced: the new path must be free. A link is not moved.",
+            input: r#"{"type":"object","properties":{"from":{"type":"string","description":"Path relative to the served folder."},"to":{"type":"string","description":"New path relative to the served folder."}},"required":["from","to"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"from":{"type":"string"},"to":{"type":"string"},"moved":{"type":"boolean"}},"required":["from","to","moved"],"additionalProperties":false}"#,
+            changes: true,
+        },
+        Operation {
+            name: "remove",
+            title: "Remove a file",
+            summary: "Deletes one file or one empty folder of the served folder. Of a link it deletes the link, never what the link leads to.",
+            input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder."}},"required":["file"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"file":{"type":"string"},"removed":{"type":"boolean"}},"required":["file","removed"],"additionalProperties":false}"#,
+            changes: true,
+        },
+        Operation {
+            name: "log",
+            title: "Read the server log",
+            summary: "Lines of the server log: preparations, requests, and what pages printed. Without `after` the newest lines, with `after` the lines that follow that line number. `last` is the number of the newest line.",
+            input: r#"{"type":"object","properties":{"after":{"type":"integer","description":"Return only lines with a larger number."},"limit":{"type":"integer","description":"At most this many lines, 200 by default, 1000 at most."}},"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"last":{"type":"integer","description":"Number of the newest line the server has written."},"lines":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"text":{"type":"string"}},"required":["number","text"],"additionalProperties":false}}},"required":["last","lines"],"additionalProperties":false}"#,
+            changes: false,
+        },
+    ];
+
+    fn operation(name: &str) -> Option<&'static Operation> {
+        Self::OPERATIONS
+            .iter()
+            .find(|operation| operation.name == name)
+    }
+
+    fn index(&self) -> Json {
+        Json::object([
+            ("name", Json::text("rusterpret")),
+            ("version", Json::text(env!("CARGO_PKG_VERSION"))),
+            (
+                "operations",
+                Json::List(Self::OPERATIONS.iter().map(Operation::json).collect()),
+            ),
+        ])
+    }
+
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
+        let operation = Self::operation(name)
+            .ok_or_else(|| Refusal::Missing(format!("there is no operation `{name}`")))?;
+        let arguments = Arguments::of(operation, given)?;
+        match operation.name {
+            "about" => Ok(self.about()),
+            "pages" => Ok(self.pages()),
+            "describe" => self.describe(arguments.required("page")?),
+            "run" => {
+                let page = arguments.required("page")?;
+                if page.contains(['?', '#']) {
+                    return Err(Refusal::Invalid(String::from(
+                        "the argument `page` is an address without a query: the values go into `arguments`",
+                    )));
+                }
+                let query = arguments.query("arguments")?;
+                let address = if query.is_empty() {
+                    page.to_owned()
+                } else {
+                    format!("{page}?{query}")
+                };
+                self.get(&address)
+            }
+            "get" => self.get(arguments.required("address")?),
+            "evaluate" => self.evaluate(
+                arguments.required("source")?,
+                &arguments.query("arguments")?,
+                arguments.text("name")?.unwrap_or("evaluate.rs"),
+            ),
+            "read" => self.read(arguments.required("file")?),
+            "write" => self.write(
+                arguments.required("file")?,
+                arguments.required("content")?,
+                arguments.text("encoding")?.unwrap_or("utf-8"),
+            ),
+            "move" => self.moved(arguments.required("from")?, arguments.required("to")?),
+            "remove" => self.remove(arguments.required("file")?),
+            _ => Ok(self.log(
+                arguments.whole("after")?,
+                arguments.whole("limit")?.unwrap_or(Self::LINES),
+            )),
+        }
+    }
+
+    fn about(&self) -> Json {
+        let server = self.server;
+        let limits = Json::object([
+            ("steps", Json::whole(server.limits.steps)),
+            ("calls", Json::whole(server.limits.depth)),
+            ("stack_bytes", Json::whole(server.limits.stack)),
+            ("heap_bytes", Json::whole(server.limits.memory)),
+        ]);
+        let names = Self::OPERATIONS
+            .iter()
+            .map(|operation| Json::text(operation.name))
+            .collect();
+        Json::object([
+            ("name", Json::text("rusterpret")),
+            ("version", Json::text(env!("CARGO_PKG_VERSION"))),
+            ("toolchain", Json::text(Library::name())),
+            ("host", Json::text(Library::HOST)),
+            ("serving", Json::text(server.site.label())),
+            (
+                "address",
+                server.address.map_or(Json::Null, |address| {
+                    Json::text(format!("http://{address}/"))
+                }),
+            ),
+            (
+                "mode",
+                Json::text(if server.site.single.is_some() {
+                    "file"
+                } else {
+                    "folder"
+                }),
+            ),
+            ("limits", limits),
+            (
+                "analysis_limit_seconds",
+                Json::whole(server.workshop.workers.patience.as_secs()),
+            ),
+            ("prepared_pages", Json::whole(server.workshop.held())),
+            ("operations", Json::List(names)),
+        ])
+    }
+
+    fn address(segments: &[String], folder: bool) -> String {
+        let mut address = String::new();
+        for segment in segments {
+            address.push('/');
+            address.push_str(&Request::encode(segment));
+        }
+        if folder || address.is_empty() {
+            address.push('/');
+        }
+        address
+    }
+
+    fn entry(&self, segments: &[String]) -> Option<Json> {
+        let site = &self.server.site;
+        let real = site.inside(&segments.iter().collect::<PathBuf>())?;
+        let (last, folder) = segments.split_last()?;
+        let stem = |extension: &str| last.strip_suffix(extension).map(str::to_owned);
+        let short = |stem: String| {
+            if stem == "index" {
+                Self::address(folder, true)
+            } else {
+                Self::address(&[folder, &[stem]].concat(), false)
+            }
+        };
+        let beside = |stem: &str| [folder, &[format!("{stem}.rs")]].concat();
+        let program = stem(".html").filter(|stem| {
+            site.inside(&beside(stem).iter().collect::<PathBuf>())
+                .is_some()
+        });
+        let (kind, address) = match (stem(".rs"), stem(".html"), &program) {
+            (Some(stem), _, _) => ("program", short(stem)),
+            (None, Some(stem), None) => ("file", short(stem)),
+            _ => ("file", Self::address(segments, false)),
+        };
+        let answers = |address: &String| match site.page(address, "") {
+            Page::Script(script) => script.file == real,
+            Page::File(found) => found == real,
+            Page::Moved(_) | Page::Missing(_) => false,
+        };
+        let address = [address, Self::address(segments, false)]
+            .into_iter()
+            .find(answers);
+        let mut members = vec![
+            (String::from("file"), Json::text(segments.join("/"))),
+            (
+                String::from("address"),
+                address.map_or(Json::Null, Json::text),
+            ),
+            (String::from("kind"), Json::text(kind)),
+        ];
+        if let Some(stem) = program {
+            members.push((
+                String::from("hidden_by"),
+                Json::text(beside(&stem).join("/")),
+            ));
+        }
+        Some(Json::Object(members))
+    }
+
+    fn pages(&self) -> Json {
+        let site = &self.server.site;
+        if let Some(own) = site.own() {
+            let entry = Json::object([
+                ("file", Json::text(own)),
+                ("address", Json::text("/")),
+                ("kind", Json::text("program")),
+            ]);
+            return Json::object([
+                ("pages", Json::List(vec![entry])),
+                ("truncated", Json::Flag(false)),
+            ]);
+        }
+        let mut found: Vec<Vec<String>> = Vec::new();
+        let mut folders: Vec<Vec<String>> = vec![Vec::new()];
+        let mut truncated = false;
+        'walk: while let Some(folder) = folders.pop() {
+            let path = site.root.join(folder.iter().collect::<PathBuf>());
+            let Ok(entries) = fs::read_dir(&path) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let (Ok(name), Ok(kind)) = (entry.file_name().into_string(), entry.file_type())
+                else {
+                    continue;
+                };
+                if name.starts_with('.') {
+                    continue;
+                }
+                let segments = [folder.as_slice(), &[name]].concat();
+                if kind.is_dir() {
+                    if segments.len() < Self::DEPTH {
+                        folders.push(segments);
+                    }
+                } else if found.len() < Self::LISTED {
+                    found.push(segments);
+                } else {
+                    truncated = true;
+                    break 'walk;
+                }
+            }
+        }
+        found.sort();
+        let pages = found
+            .iter()
+            .filter_map(|segments| self.entry(segments))
+            .collect();
+        Json::object([
+            ("pages", Json::List(pages)),
+            ("truncated", Json::Flag(truncated)),
+        ])
+    }
+
+    fn route<'b>(address: &'b str, name: &str) -> Result<(&'b str, &'b str), Refusal> {
+        let plain = address.starts_with('/')
+            && !address.starts_with(Access::PREFIX)
+            && !address
+                .chars()
+                .any(|character| character.is_control() || character == ' ');
+        if !plain {
+            return Err(Refusal::Invalid(format!(
+                "the argument `{name}` must be an address of this site that starts with /"
+            )));
+        }
+        Ok(address.split_once('?').unwrap_or((address, "")))
+    }
+
+    fn describe(&self, page: &str) -> Result<Json, Refusal> {
+        let (path, _) = Self::route(page, "page")?;
+        let site = &self.server.site;
+        let script = match site.page(path, "") {
+            Page::Script(script) => script,
+            Page::File(file) => {
+                let shown = file.strip_prefix(&site.root).unwrap_or(&file);
+                return Ok(Json::object([
+                    ("page", Json::text(path)),
+                    ("kind", Json::text("file")),
+                    ("file", Json::text(shown.display().to_string())),
+                    ("content_type", Json::text(MediaType::of(&file))),
+                    (
+                        "bytes",
+                        Json::whole(fs::metadata(&file).map_or(0, |data| data.len())),
+                    ),
+                ]));
+            }
+            Page::Moved(location) => {
+                return Ok(Json::object([
+                    ("page", Json::text(path)),
+                    ("kind", Json::text("moved")),
+                    ("location", Json::text(location)),
+                ]));
+            }
+            Page::Missing(message) => return Err(Refusal::Missing(message)),
+        };
+        let (prepared, share) = self.server.workshop.prepared(&script).map_err(|error| {
+            Refusal::Failed(format!("rusterpret: cannot read {}: {error}", script.name))
+        })?;
+        let mut members = vec![
+            (String::from("page"), Json::text(path)),
+            (String::from("kind"), Json::text("program")),
+            (
+                String::from("file"),
+                Json::text(site.own().unwrap_or_else(|| script.name.clone())),
+            ),
+            (String::from("version"), Json::whole(prepared.version)),
+            (String::from("prepared"), Json::text(share.name())),
+        ];
+        if let Some(hidden) = &script.hidden {
+            members.push((String::from("hides"), Json::text(hidden.clone())));
+        }
+        let sources = prepared
+            .sources
+            .iter()
+            .filter(|seen| !seen.refused)
+            .filter_map(|seen| {
+                let plain = Snapshot::plain(Path::new(&seen.path)).ok()?;
+                let inner: Vec<String> = plain
+                    .strip_prefix(site.folder())
+                    .ok()?
+                    .components()
+                    .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                    .collect();
+                Some(Json::object([
+                    ("file", Json::text(inner.join("/"))),
+                    ("found", Json::Flag(seen.mark.is_some())),
+                ]))
+            })
+            .collect();
+        members.push((String::from("sources"), Json::List(sources)));
+        match &prepared.outcome {
+            Outcome::Ready(program) => {
+                let parameters = program
+                    .parameters
+                    .iter()
+                    .map(|parameter| {
+                        Json::object([
+                            ("name", Json::text(parameter.name.clone())),
+                            ("type", Json::text(parameter.shown.clone())),
+                            ("example", Json::text(parameter.shape.example())),
+                        ])
+                    })
+                    .collect();
+                let (returns, media) = match program.output {
+                    Output::Integer { .. } => ("integer", MediaType::TEXT),
+                    Output::Text { .. } => ("text", MediaType::HTML),
+                };
+                members.extend([
+                    (String::from("state"), Json::text("ready")),
+                    (String::from("parameters"), Json::List(parameters)),
+                    (String::from("returns"), Json::text(returns)),
+                    (String::from("content_type"), Json::text(media)),
+                    (
+                        String::from("library_functions"),
+                        Json::object([
+                            ("kept", Json::whole(program.kept)),
+                            ("translated", Json::whole(program.added)),
+                        ]),
+                    ),
+                ]);
+            }
+            Outcome::Rejected(trouble, report) => members.extend([
+                (String::from("state"), Json::text(trouble.name())),
+                (String::from("report"), Json::text(report.clone())),
+            ]),
+        }
+        Ok(Json::Object(members))
+    }
+
+    fn told(bytes: Vec<u8>, cut: bool) -> (&'static str, String) {
+        let plain = |text: &str| {
+            !text
+                .chars()
+                .any(|character| character.is_control() && !matches!(character, '\t' | '\n' | '\r'))
+        };
+        let whole = match std::str::from_utf8(&bytes) {
+            Ok(_) => bytes.len(),
+            Err(error) if cut && error.error_len().is_none() => error.valid_up_to(),
+            Err(_) => return ("base64", Base64::encode(&bytes)),
+        };
+        match std::str::from_utf8(&bytes[..whole]) {
+            Ok(text) if plain(text) => ("utf-8", text.to_owned()),
+            _ => ("base64", Base64::encode(&bytes)),
+        }
+    }
+
+    fn shown(mut response: Response) -> Result<Json, Refusal> {
+        let (body, bytes) = match response.stream.take() {
+            Some((file, length)) => {
+                let mut body = Vec::new();
+                file.take(Self::LIMIT as u64)
+                    .read_to_end(&mut body)
+                    .map_err(|error| {
+                        Refusal::Failed(format!("the file cannot be read: {error}"))
+                    })?;
+                (body, length)
+            }
+            None => {
+                let length = response.body.len() as u64;
+                response.body.truncate(Self::LIMIT);
+                (response.body, length)
+            }
+        };
+        let truncated = bytes > body.len() as u64;
+        let (encoding, text) = Self::told(body, truncated);
+        let headers = response
+            .headers
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), Json::text(value.clone())))
+            .collect();
+        Ok(Json::object([
+            ("status", Json::whole(response.status.number())),
+            ("content_type", Json::text(response.media)),
+            ("headers", Json::Object(headers)),
+            ("body", Json::text(text)),
+            ("encoding", Json::text(encoding)),
+            ("bytes", Json::whole(bytes)),
+            ("truncated", Json::Flag(truncated)),
+            (
+                "printed",
+                Json::text(String::from_utf8_lossy(
+                    &response.printed[..response.printed.len().min(Self::LIMIT)],
+                )),
+            ),
+            ("printed_bytes", Json::whole(response.printed.len())),
+        ]))
+    }
+
+    fn get(&self, address: &str) -> Result<Json, Refusal> {
+        Self::route(address, "address")?;
+        Self::shown(self.server.reply(&Request::get(address)))
+    }
+
+    fn evaluate(&self, source: &str, query: &str, name: &str) -> Result<Json, Refusal> {
+        let plain = name.ends_with(".rs")
+            && !name.starts_with('.')
+            && !name
+                .chars()
+                .any(|character| character.is_control() || matches!(character, '/' | '\\'));
+        if !plain {
+            return Err(Refusal::Invalid(String::from(
+                "the argument `name` must be a plain file name that ends in .rs",
+            )));
+        }
+        let server = self.server;
+        let root = server.site.folder().display().to_string();
+        let started = Instant::now();
+        let (outcome, _) = server.workshop.workers.analyse(&Job {
+            path: name.to_owned(),
+            source: source.to_owned(),
+            root,
+            within: server.workshop.workers.within.clone(),
+        });
+        let request = Request::get(format!("/?{query}"));
+        let response = match &outcome {
+            Outcome::Ready(program) => server.execute(program, &request),
+            Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
+        };
+        server.journal.print(&response.printed);
+        server.journal.note(format!(
+            "evaluated {name} in {} ms -> {}",
+            started.elapsed().as_millis(),
+            response.summary()
+        ));
+        Self::shown(response)
+    }
+
+    fn read(&self, file: &str) -> Result<Json, Refusal> {
+        let path = self.server.site.place(file)?;
+        let data = fs::metadata(&path)
+            .ok()
+            .filter(fs::Metadata::is_file)
+            .ok_or_else(|| Refusal::Missing(format!("there is no file {file}")))?;
+        if data.len() > Self::LIMIT as u64 {
+            return Err(Refusal::Invalid(format!(
+                "{file} has {} bytes, and `read` returns at most {}",
+                data.len(),
+                Self::LIMIT
+            )));
+        }
+        let content = fs::read(&path)
+            .map_err(|error| Refusal::Failed(format!("{file} cannot be read: {error}")))?;
+        let bytes = content.len();
+        let (encoding, text) = Self::told(content, false);
+        Ok(Json::object([
+            ("file", Json::text(file)),
+            ("content", Json::text(text)),
+            ("encoding", Json::text(encoding)),
+            ("bytes", Json::whole(bytes)),
+        ]))
+    }
+
+    fn write(&self, file: &str, content: &str, encoding: &str) -> Result<Json, Refusal> {
+        let decoded;
+        let content = match encoding {
+            "utf-8" => content.as_bytes(),
+            "base64" => {
+                decoded = Base64::decode(content).ok_or_else(|| {
+                    Refusal::Invalid(String::from("the argument `content` is not valid base64"))
+                })?;
+                decoded.as_slice()
+            }
+            _ => {
+                return Err(Refusal::Invalid(String::from(
+                    "the argument `encoding` must be utf-8 or base64",
+                )));
+            }
+        };
+        if content.len() > Self::LIMIT {
+            return Err(Refusal::Invalid(format!(
+                "the content has {} bytes, and `write` takes at most {}",
+                content.len(),
+                Self::LIMIT
+            )));
+        }
+        let path = self.server.site.place(file)?;
+        let created = !path.exists();
+        let failed =
+            |error: io::Error| Refusal::Failed(format!("{file} cannot be written: {error}"));
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder).map_err(failed)?;
+        }
+        fs::write(&path, content).map_err(failed)?;
+        self.server.journal.note(format!(
+            "wrote {file} ({} bytes{})",
+            content.len(),
+            if created { ", new" } else { "" }
+        ));
+        Ok(Json::object([
+            ("file", Json::text(file)),
+            ("bytes", Json::whole(content.len())),
+            ("created", Json::Flag(created)),
+        ]))
+    }
+
+    fn moved(&self, from: &str, to: &str) -> Result<Json, Refusal> {
+        let site = &self.server.site;
+        if site.link(from)?.is_some() {
+            return Err(Refusal::Invalid(format!(
+                "{from} is a link, and `move` moves no links: where a link leads depends on where it lies"
+            )));
+        }
+        let (source, target) = (site.place(from)?, site.place(to)?);
+        if fs::symlink_metadata(&source).is_err() {
+            return Err(Refusal::Missing(format!("there is no file {from}")));
+        }
+        if fs::symlink_metadata(&target).is_ok() {
+            return Err(Refusal::Invalid(format!(
+                "{to} exists already, and `move` replaces nothing"
+            )));
+        }
+        if target.starts_with(&source) {
+            return Err(Refusal::Invalid(format!("{to} lies inside {from}")));
+        }
+        let failed =
+            |error: io::Error| Refusal::Failed(format!("{from} cannot be moved to {to}: {error}"));
+        if let Some(folder) = target.parent() {
+            fs::create_dir_all(folder).map_err(failed)?;
+        }
+        fs::rename(&source, &target).map_err(failed)?;
+        self.server.workshop.tidy();
+        self.server.journal.note(format!("moved {from} to {to}"));
+        Ok(Json::object([
+            ("from", Json::text(from)),
+            ("to", Json::text(to)),
+            ("moved", Json::Flag(true)),
+        ]))
+    }
+
+    fn remove(&self, file: &str) -> Result<Json, Refusal> {
+        let site = &self.server.site;
+        let path = match site.link(file)? {
+            Some(link) => link,
+            None => site.place(file)?,
+        };
+        let data = fs::symlink_metadata(&path)
+            .map_err(|_| Refusal::Missing(format!("there is no file {file}")))?;
+        let failed =
+            |error: io::Error| Refusal::Failed(format!("{file} cannot be removed: {error}"));
+        if data.is_dir() {
+            fs::remove_dir(&path).map_err(|error| match error.kind() {
+                io::ErrorKind::DirectoryNotEmpty => {
+                    Refusal::Invalid(format!("the folder {file} is not empty"))
+                }
+                _ => failed(error),
+            })?;
+        } else {
+            fs::remove_file(&path).map_err(failed)?;
+        }
+        self.server.workshop.tidy();
+        self.server.journal.note(format!("removed {file}"));
+        Ok(Json::object([
+            ("file", Json::text(file)),
+            ("removed", Json::Flag(true)),
+        ]))
+    }
+
+    fn log(&self, after: Option<u64>, limit: u64) -> Json {
+        let most = usize::try_from(limit.min(1_000)).unwrap_or(1_000);
+        let (last, lines) = self.server.journal.lines(after, most);
+        let lines = lines
+            .into_iter()
+            .map(|(number, text)| {
+                Json::object([("number", Json::whole(number)), ("text", Json::text(text))])
+            })
+            .collect();
+        Json::object([("last", Json::whole(last)), ("lines", Json::List(lines))])
+    }
+}
+
+struct Access {
+    token: String,
+    hosts: [String; 2],
+}
+
+impl Access {
+    const PREFIX: &'static str = "/.rusterpret/";
+    const SETTING: &'static str = "RUSTERPRET_TOKEN";
+
+    fn open(port: u16) -> (Access, bool) {
+        let given = std::env::var(Self::SETTING).ok().filter(|token| {
+            !token.is_empty() && token.chars().all(|character| character.is_ascii_graphic())
+        });
+        let own = given.is_none();
+        let access = Access {
+            token: given.unwrap_or_else(Self::random),
+            hosts: [format!("127.0.0.1:{port}"), format!("localhost:{port}")],
+        };
+        (access, own)
+    }
+
+    fn random() -> String {
+        let mut bytes = [0u8; 16];
+        let system =
+            fs::File::open("/dev/urandom").and_then(|mut source| source.read_exact(&mut bytes));
+        if system.is_err() {
+            for half in bytes.chunks_mut(8) {
+                half.copy_from_slice(&RandomState::new().build_hasher().finish().to_le_bytes());
+            }
+        }
+        bytes.iter().fold(String::new(), |mut token, byte| {
+            let _ = write!(token, "{byte:02x}");
+            token
+        })
+    }
+
+    fn same(left: &str, right: &str) -> bool {
+        left.len() == right.len()
+            && left
+                .bytes()
+                .zip(right.bytes())
+                .fold(0u8, |difference, (one, other)| difference | (one ^ other))
+                == 0
+    }
+
+    fn refusal(&self, request: &Request) -> Option<Response> {
+        let refused = |status, kind: &str, message: &str| {
+            let error =
+                Json::object([("kind", Json::text(kind)), ("message", Json::text(message))]);
+            Some(Response::json(status, &Json::object([("error", error)])))
+        };
+        let local = matches!(request.header("host"), Ok(Some(host)) if self.hosts.iter().any(|known| known == host));
+        let origin = match request.header("origin") {
+            Ok(None) => true,
+            Ok(Some(origin)) => self
+                .hosts
+                .iter()
+                .any(|known| origin.strip_prefix("http://") == Some(known.as_str())),
+            Err(()) => false,
+        };
+        if !(local && origin) {
+            return refused(
+                Status::Forbidden,
+                "denied",
+                "This interface answers only requests that are addressed to 127.0.0.1 or localhost and that come from no other origin.",
+            );
+        }
+        let token = request
+            .header("authorization")
+            .ok()
+            .flatten()
+            .and_then(|value| value.strip_prefix("Bearer "));
+        if !token.is_some_and(|token| Self::same(token, &self.token)) {
+            return refused(
+                Status::Unauthorized,
+                "unauthorized",
+                "This interface needs the token of the server: Authorization: Bearer <token>.",
+            )
+            .map(|response| response.header("WWW-Authenticate", "Bearer"));
+        }
+        let json = request
+            .header("content-type")
+            .ok()
+            .flatten()
+            .is_some_and(|media| {
+                media
+                    .split(';')
+                    .next()
+                    .is_some_and(|kind| kind.trim().eq_ignore_ascii_case(MediaType::JSON))
+            });
+        match request.method.as_str() {
+            "GET" => None,
+            "POST" if json || request.body.is_empty() => None,
+            "POST" => refused(
+                Status::UnsupportedMediaType,
+                "invalid",
+                "The body of a POST request must be JSON: Content-Type: application/json.",
+            ),
+            _ => refused(
+                Status::MethodNotAllowed,
+                "invalid",
+                "Only GET and POST are supported.",
+            )
+            .map(|response| response.header("Allow", "GET, POST")),
+        }
+    }
+}
+
+struct Prompt {
+    name: &'static str,
+    title: &'static str,
+    summary: &'static str,
+    arguments: &'static [(&'static str, &'static str)],
+    text: &'static str,
+}
+
+impl Prompt {
+    const ALL: [Prompt; 3] = [
+        Prompt {
+            name: "new-page",
+            title: "Create a page",
+            summary: "Write a new page, check that it compiles and run it.",
+            arguments: &[
+                (
+                    "address",
+                    "Address the page shall answer at, for example /hello or /shop/cart.",
+                ),
+                ("purpose", "What the page shall do."),
+            ],
+            text: "Create a Rusterpret page at the address {address}. It shall do this: {purpose}\n\nWork with the tools of this server:\n1. Call `pages` to see which files exist and which address belongs to which file. The page for /name is the file name.rs, the page for a folder is its index.rs.\n2. Write the file with `write`. A page is a Rust file with `pub fn run`. The parameters of `run` are the query parameters of the address, and `run` returns an integer or a `String` with HTML.\n3. Call `describe` for {address}. If `state` is not `ready`, read `report`, correct the file and describe it again.\n4. Call `run` with example values for every parameter and check `status` and `body`. Status 500 carries a panic message. Status 501 names something the interpreter cannot run yet: write that part another way.\n5. Say which file you wrote and with which address it is called.",
+        },
+        Prompt {
+            name: "fix-page",
+            title: "Repair a page",
+            summary: "Find out why a page does not answer as it should and correct its source.",
+            arguments: &[("page", "Address of the page, for example /double.")],
+            text: "The page {page} does not answer as it should. Find the cause and repair it.\n\nWork with the tools of this server:\n1. Call `describe` for {page}. `state` says whether it compiles, `report` carries the compiler's diagnostic, `sources` lists the files it is built from.\n2. Read these files with `read`.\n3. Call `run` with the values that go wrong. `status`, `body` and `printed` show what a browser gets, and `log` shows what the server wrote.\n4. Correct the source with `write` and run the page again until it answers as it should.\n5. Say what was wrong and what you changed.",
+        },
+        Prompt {
+            name: "explain-page",
+            title: "Explain a page",
+            summary: "Say what a page does, which parameters it takes and from which files it is built.",
+            arguments: &[("page", "Address of the page, for example /double.")],
+            text: "Explain what the page {page} does.\n\nWork with the tools of this server:\n1. Call `describe` for {page} to see its parameters with their Rust types and the files it is built from.\n2. Read these files with `read`.\n3. Call `run` with a few example values and look at the answers.\n4. Say what each parameter means, what the page returns, and which file holds which part.",
+        },
+    ];
+
+    fn json(&self) -> Json {
+        let arguments = self
+            .arguments
+            .iter()
+            .map(|(name, summary)| {
+                Json::object([
+                    ("name", Json::text(*name)),
+                    ("description", Json::text(*summary)),
+                    ("required", Json::Flag(true)),
+                ])
+            })
+            .collect();
+        Json::object([
+            ("name", Json::text(self.name)),
+            ("title", Json::text(self.title)),
+            ("description", Json::text(self.summary)),
+            ("arguments", Json::List(arguments)),
+        ])
+    }
+
+    fn filled(&self, given: Option<&Json>) -> Result<String, String> {
+        let members = match given {
+            None | Some(Json::Null) => &[],
+            Some(given) => given
+                .members()
+                .ok_or("Invalid params: `arguments` must be an object")?,
+        };
+        if let Some((name, _)) = members
+            .iter()
+            .find(|(name, _)| !self.arguments.iter().any(|(known, _)| known == name))
+        {
+            return Err(format!(
+                "Invalid params: the prompt `{}` takes no argument `{name}`",
+                self.name
+            ));
+        }
+        let mut text = String::new();
+        for (index, part) in self.text.split(['{', '}']).enumerate() {
+            if index % 2 == 0 {
+                text.push_str(part);
+                continue;
+            }
+            let value = members
+                .iter()
+                .find(|(name, _)| name == part)
+                .map(|(_, value)| value);
+            match value {
+                Some(Json::Text(value)) if !value.trim().is_empty() => text.push_str(value),
+                Some(Json::Text(_)) | None => {
+                    return Err(format!(
+                        "Invalid params: the prompt `{}` needs the argument `{part}`",
+                        self.name
+                    ));
+                }
+                Some(_) => {
+                    return Err(format!(
+                        "Invalid params: the argument `{part}` must be a string"
+                    ));
+                }
+            }
+        }
+        Ok(text)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Era {
+    Legacy,
+    Modern,
+}
+
+struct Rpc {
+    code: i64,
+    message: String,
+    data: Option<Json>,
+    status: Status,
+}
+
+impl Rpc {
+    const PARSE: i64 = -32700;
+    const REQUEST: i64 = -32600;
+    const METHOD: i64 = -32601;
+    const PARAMS: i64 = -32602;
+    const INTERNAL: i64 = -32603;
+    const GONE: i64 = -32002;
+    const HEADERS: i64 = -32020;
+    const VERSION: i64 = -32022;
+
+    fn new(code: i64, message: impl Into<String>) -> Rpc {
+        Rpc {
+            code,
+            message: message.into(),
+            data: None,
+            status: match code {
+                Self::PARSE | Self::REQUEST | Self::HEADERS | Self::VERSION => Status::BadRequest,
+                _ => Status::Ok,
+            },
+        }
+    }
+
+    fn answered(mut self, status: Status) -> Rpc {
+        self.status = status;
+        self
+    }
+
+    fn json(&self, id: Option<&Json>) -> Json {
+        let mut error = vec![
+            (String::from("code"), Json::whole(self.code)),
+            (String::from("message"), Json::text(self.message.clone())),
+        ];
+        if let Some(data) = &self.data {
+            error.push((String::from("data"), data.clone()));
+        }
+        let mut members = vec![(String::from("jsonrpc"), Json::text("2.0"))];
+        if let Some(id) = id {
+            members.push((String::from("id"), id.clone()));
+        }
+        members.push((String::from("error"), Json::Object(error)));
+        Json::Object(members)
+    }
+}
+
+struct Mcp<'a> {
+    server: &'a Server,
+}
+
+impl Mcp<'_> {
+    const MODERN: &'static str = "2026-07-28";
+    const LEGACY: [&'static str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+    const VERSION: &'static str = "io.modelcontextprotocol/protocolVersion";
+    const CAPABILITIES: &'static str = "io.modelcontextprotocol/clientCapabilities";
+    const IDENTITY: &'static str = "io.modelcontextprotocol/serverInfo";
+    const NAMED: [(&'static str, &'static str); 3] = [
+        ("tools/call", "name"),
+        ("resources/read", "uri"),
+        ("prompts/get", "name"),
+    ];
+    const SOURCE: &'static str = "text/x-rust";
+    const STABLE: u64 = 3_600_000;
+    const BATCH: usize = 16;
+    const INSTRUCTIONS: &'static str = "Rusterpret serves a folder of Rust files as web pages without a build step. Every .rs file with `pub fn run` is a page. `pages` lists them, `describe` shows the parameters of a page and whether it compiles, `run` calls it, `read` and `write` edit its source, and the next `run` executes the new code. `move` renames a file, `remove` deletes one. `evaluate` runs a source text without writing a file, `get` answers any address as a browser gets it, `log` shows what pages printed, `about` says where a browser reaches the site. A result carries the HTTP status a browser would get: 500 with the compiler's diagnostic or a panic message, 501 when the program reaches something the interpreter cannot run yet.";
+
+    fn serve(server: &Server) -> ExitCode {
+        server.workshop.workers.warm();
+        let mcp = Mcp { server };
+        let limit = Request::BODY_LIMIT as u64 + 1;
+        let mut input = io::stdin().lock();
+        let mut out = io::stdout().lock();
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            if !matches!((&mut input).take(limit).read_until(b'\n', &mut line), Ok(count) if count > 0)
+            {
+                return ExitCode::SUCCESS;
+            }
+            let mut ended = line.ends_with(b"\n");
+            let oversized = !ended && line.len() as u64 == limit;
+            while oversized && !ended {
+                line.clear();
+                match (&mut input).take(limit).read_until(b'\n', &mut line) {
+                    Ok(count) if count > 0 => ended = line.ends_with(b"\n"),
+                    _ => return ExitCode::SUCCESS,
+                }
+            }
+            let reply = if oversized {
+                Some(Rpc::new(Rpc::REQUEST, "Invalid request: the message is too large").json(None))
+            } else {
+                match std::str::from_utf8(&line) {
+                    Ok(text) if text.trim().is_empty() => None,
+                    Ok(text) => panic::catch_unwind(AssertUnwindSafe(|| mcp.line(text)))
+                        .unwrap_or_else(|_| {
+                            let asked = Json::parse(text);
+                            let id = asked.as_ref().and_then(|asked| asked.get("id"));
+                            let error = Rpc::new(
+                                Rpc::INTERNAL,
+                                "Internal error: the server panicked while it answered",
+                            );
+                            id.map(|id| (error.json(Some(id)), None))
+                        })
+                        .map(|(reply, _)| reply),
+                    Err(_) => Some(Rpc::new(Rpc::PARSE, "Parse error").json(None)),
+                }
+            };
+            if let Some(reply) = reply {
+                let mut text = reply.render();
+                text.push('\n');
+                if out
+                    .write_all(text.as_bytes())
+                    .and_then(|()| out.flush())
+                    .is_err()
+                {
+                    return ExitCode::SUCCESS;
+                }
+            }
+        }
+    }
+
+    fn line(&self, text: &str) -> Option<(Json, Option<Rpc>)> {
+        match Json::parse(text) {
+            Some(message) => self.answers(&message),
+            None => {
+                let error = Rpc::new(Rpc::PARSE, "Parse error");
+                Some((error.json(None), Some(error)))
+            }
+        }
+    }
+
+    fn answers(&self, message: &Json) -> Option<(Json, Option<Rpc>)> {
+        let Json::List(batch) = message else {
+            return self.answer(message);
+        };
+        if batch.is_empty() || batch.len() > Self::BATCH {
+            let error = Rpc::new(
+                Rpc::REQUEST,
+                format!(
+                    "Invalid request: an array carries 1 to {} messages",
+                    Self::BATCH
+                ),
+            );
+            return Some((error.json(None), Some(error)));
+        }
+        let later = |one: &Json| {
+            let meta = one.get("params").and_then(|params| params.get("_meta"));
+            one.get("method").and_then(Json::as_text) == Some("server/discover")
+                || meta.is_some_and(|meta| meta.get(Self::VERSION).is_some())
+        };
+        let replies: Vec<Json> = batch
+            .iter()
+            .filter_map(|one| {
+                if later(one) {
+                    let error = Rpc::new(
+                        Rpc::REQUEST,
+                        "Invalid request: the revision 2026-07-28 has no arrays of messages",
+                    );
+                    let id = one
+                        .get("id")
+                        .filter(|id| matches!(id, Json::Text(_) | Json::Number(_)));
+                    return one.get("id").map(|_| error.json(id));
+                }
+                self.answer(one).map(|(reply, _)| reply)
+            })
+            .collect();
+        (!replies.is_empty()).then_some((Json::List(replies), None))
+    }
+
+    fn answer(&self, message: &Json) -> Option<(Json, Option<Rpc>)> {
+        let id = message
+            .get("id")
+            .filter(|id| matches!(id, Json::Text(_) | Json::Number(_)));
+        let method = message.get("method").and_then(Json::as_text);
+        let sound = message.get("jsonrpc").and_then(Json::as_text) == Some("2.0")
+            && message.get("id").is_none_or(|_| id.is_some());
+        let Some(method) = method.filter(|_| sound) else {
+            let reply = message.get("result").is_some() || message.get("error").is_some();
+            if reply && sound {
+                return None;
+            }
+            let error = Rpc::new(Rpc::REQUEST, "Invalid request");
+            return Some((error.json(id), Some(error)));
+        };
+        let id = id?;
+        let empty = Json::Object(Vec::new());
+        let params = message.get("params").unwrap_or(&empty);
+        match self.dispatch(method, params) {
+            Ok(result) => Some((
+                Json::object([
+                    ("jsonrpc", Json::text("2.0")),
+                    ("id", id.clone()),
+                    ("result", result),
+                ]),
+                None,
+            )),
+            Err(error) => Some((error.json(Some(id)), Some(error))),
+        }
+    }
+
+    fn era(method: &str, params: &Json) -> Result<Era, Rpc> {
+        let meta = params.get("_meta");
+        let version = meta.and_then(|meta| meta.get(Self::VERSION));
+        if version.is_none() && method != "server/discover" {
+            return Ok(Era::Legacy);
+        }
+        let requested = version.and_then(Json::as_text).ok_or_else(|| {
+            Rpc::new(
+                Rpc::PARAMS,
+                format!("Invalid params: `_meta` needs `{}`", Self::VERSION),
+            )
+            .answered(Status::BadRequest)
+        })?;
+        if requested != Self::MODERN {
+            return Err(Rpc {
+                data: Some(Json::object([
+                    ("supported", Json::List(vec![Json::text(Self::MODERN)])),
+                    ("requested", Json::text(requested)),
+                ])),
+                ..Rpc::new(Rpc::VERSION, "Unsupported protocol version")
+            });
+        }
+        let capable = meta
+            .and_then(|meta| meta.get(Self::CAPABILITIES))
+            .is_some_and(|capabilities| capabilities.members().is_some());
+        if !capable {
+            return Err(Rpc::new(
+                Rpc::PARAMS,
+                format!("Invalid params: `_meta` needs `{}`", Self::CAPABILITIES),
+            )
+            .answered(Status::BadRequest));
+        }
+        Ok(Era::Modern)
+    }
+
+    fn identity() -> Json {
+        Json::object([
+            ("name", Json::text("rusterpret")),
+            ("title", Json::text("Rusterpret")),
+            ("version", Json::text(env!("CARGO_PKG_VERSION"))),
+        ])
+    }
+
+    fn capabilities() -> Json {
+        Json::object([
+            ("tools", Json::Object(Vec::new())),
+            ("resources", Json::Object(Vec::new())),
+            ("prompts", Json::Object(Vec::new())),
+        ])
+    }
+
+    fn complete(era: Era, mut members: Vec<(String, Json)>, cache: Option<(u64, &str)>) -> Json {
+        if era == Era::Modern {
+            members.insert(0, (String::from("resultType"), Json::text("complete")));
+            if let Some((ttl, scope)) = cache {
+                members.push((String::from("ttlMs"), Json::whole(ttl)));
+                members.push((String::from("cacheScope"), Json::text(scope)));
+            }
+            members.push((
+                String::from("_meta"),
+                Json::object([(Self::IDENTITY, Self::identity())]),
+            ));
+        }
+        Json::Object(members)
+    }
+
+    fn dispatch(&self, method: &str, params: &Json) -> Result<Json, Rpc> {
+        let era = Self::era(method, params)?;
+        let unknown = || {
+            Rpc::new(Rpc::METHOD, format!("Method not found: {method}")).answered(match era {
+                Era::Modern => Status::NotFound,
+                Era::Legacy => Status::Ok,
+            })
+        };
+        let first = |name: &str| match params.get("cursor") {
+            None | Some(Json::Null) => Ok(()),
+            Some(_) => Err(Rpc::new(
+                Rpc::PARAMS,
+                format!("Invalid params: `{name}` has one page and takes no cursor"),
+            )),
+        };
+        match (method, era) {
+            ("initialize", Era::Legacy) => {
+                let requested = params.get("protocolVersion").and_then(Json::as_text);
+                let version = Self::LEGACY
+                    .into_iter()
+                    .find(|known| Some(*known) == requested)
+                    .unwrap_or(Self::LEGACY[0]);
+                Ok(Json::object([
+                    ("protocolVersion", Json::text(version)),
+                    ("capabilities", Self::capabilities()),
+                    ("serverInfo", Self::identity()),
+                    ("instructions", Json::text(Self::INSTRUCTIONS)),
+                ]))
+            }
+            ("ping", Era::Legacy) => Ok(Json::Object(Vec::new())),
+            ("server/discover", Era::Modern) => Ok(Self::complete(
+                era,
+                vec![
+                    (
+                        String::from("supportedVersions"),
+                        Json::List(vec![Json::text(Self::MODERN)]),
+                    ),
+                    (String::from("capabilities"), Self::capabilities()),
+                    (String::from("instructions"), Json::text(Self::INSTRUCTIONS)),
+                ],
+                Some((Self::STABLE, "public")),
+            )),
+            ("tools/list", _) => {
+                first(method)?;
+                let tools = Control::OPERATIONS.iter().map(Self::tool).collect();
+                Ok(Self::complete(
+                    era,
+                    vec![(String::from("tools"), Json::List(tools))],
+                    Some((Self::STABLE, "public")),
+                ))
+            }
+            ("tools/call", _) => self.call(era, params),
+            ("resources/list", _) => {
+                first(method)?;
+                Ok(Self::complete(
+                    era,
+                    vec![(String::from("resources"), Json::List(self.resources()))],
+                    Some((0, "private")),
+                ))
+            }
+            ("resources/templates/list", _) => {
+                first(method)?;
+                Ok(Self::complete(
+                    era,
+                    vec![(
+                        String::from("resourceTemplates"),
+                        Json::List(self.templates()),
+                    )],
+                    Some((Self::STABLE, "public")),
+                ))
+            }
+            ("resources/read", _) => self.resource(era, params),
+            ("prompts/list", _) => {
+                first(method)?;
+                let prompts = Prompt::ALL.iter().map(Prompt::json).collect();
+                Ok(Self::complete(
+                    era,
+                    vec![(String::from("prompts"), Json::List(prompts))],
+                    Some((Self::STABLE, "public")),
+                ))
+            }
+            ("prompts/get", _) => {
+                let name = params
+                    .get("name")
+                    .and_then(Json::as_text)
+                    .ok_or_else(|| Rpc::new(Rpc::PARAMS, "Invalid params: `name` is missing"))?;
+                let prompt = Prompt::ALL
+                    .iter()
+                    .find(|prompt| prompt.name == name)
+                    .ok_or_else(|| Rpc::new(Rpc::PARAMS, format!("Unknown prompt: {name}")))?;
+                let text = prompt
+                    .filled(params.get("arguments"))
+                    .map_err(|message| Rpc::new(Rpc::PARAMS, message))?;
+                let message = Json::object([
+                    ("role", Json::text("user")),
+                    (
+                        "content",
+                        Json::object([("type", Json::text("text")), ("text", Json::text(text))]),
+                    ),
+                ]);
+                Ok(Self::complete(
+                    era,
+                    vec![
+                        (String::from("description"), Json::text(prompt.summary)),
+                        (String::from("messages"), Json::List(vec![message])),
+                    ],
+                    None,
+                ))
+            }
+            _ => Err(unknown()),
+        }
+    }
+
+    fn tool(operation: &Operation) -> Json {
+        Json::object([
+            ("name", Json::text(operation.name)),
+            ("title", Json::text(operation.title)),
+            ("description", Json::text(operation.summary)),
+            (
+                "inputSchema",
+                Json::parse(operation.input).unwrap_or(Json::Null),
+            ),
+            (
+                "outputSchema",
+                Json::parse(operation.output).unwrap_or(Json::Null),
+            ),
+            (
+                "annotations",
+                Json::object([
+                    ("readOnlyHint", Json::Flag(!operation.changes)),
+                    ("destructiveHint", Json::Flag(operation.changes)),
+                    ("openWorldHint", Json::Flag(false)),
+                ]),
+            ),
+        ])
+    }
+
+    fn call(&self, era: Era, params: &Json) -> Result<Json, Rpc> {
+        let name = params
+            .get("name")
+            .and_then(Json::as_text)
+            .ok_or_else(|| Rpc::new(Rpc::PARAMS, "Invalid params: `name` is missing"))?;
+        if Control::operation(name).is_none() {
+            return Err(Rpc::new(Rpc::PARAMS, format!("Unknown tool: {name}")));
+        }
+        let empty = Json::Object(Vec::new());
+        let given = match params.get("arguments") {
+            None | Some(Json::Null) => &empty,
+            Some(given) if given.members().is_some() => given,
+            Some(_) => {
+                return Err(Rpc::new(
+                    Rpc::PARAMS,
+                    "Invalid params: `arguments` must be an object",
+                ));
+            }
+        };
+        let control = Control {
+            server: self.server,
+        };
+        let (text, structured) = match control.call(name, given) {
+            Ok(result) => (result.render(), Some(result)),
+            Err(refusal) => (refusal.json().render(), None),
+        };
+        let mut members = vec![(
+            String::from("content"),
+            Json::List(vec![Json::object([
+                ("type", Json::text("text")),
+                ("text", Json::text(text)),
+            ])]),
+        )];
+        let failed = structured.is_none();
+        if let Some(structured) = structured {
+            members.push((String::from("structuredContent"), structured));
+        }
+        members.push((String::from("isError"), Json::Flag(failed)));
+        Ok(Self::complete(era, members, None))
+    }
+
+    fn located(&self, file: &str) -> String {
+        let site = &self.server.site;
+        let path = match site.single {
+            Some(_) => site.root.clone(),
+            None => site.root.join(file),
+        };
+        let segments: Vec<String> = path
+            .components()
+            .filter_map(|component| match component {
+                std::path::Component::Normal(part) => {
+                    Some(Request::encode(&part.to_string_lossy()))
+                }
+                _ => None,
+            })
+            .collect();
+        format!("file:///{}", segments.join("/"))
+    }
+
+    fn media(file: &str) -> String {
+        if Site::source(Path::new(file)) {
+            return String::from(Self::SOURCE);
+        }
+        let media = MediaType::of(Path::new(file));
+        media.split(';').next().unwrap_or(media).to_owned()
+    }
+
+    fn templates(&self) -> Vec<Json> {
+        if self.server.site.single.is_some() {
+            return Vec::new();
+        }
+        vec![Json::object([
+            (
+                "uriTemplate",
+                Json::text(format!("{}/{{+path}}", self.located(""))),
+            ),
+            ("name", Json::text("file")),
+            ("title", Json::text("A file of the served folder")),
+            (
+                "description",
+                Json::text(
+                    "Any file of the served folder by its path, for example index.rs or blog/post.rs.",
+                ),
+            ),
+        ])]
+    }
+
+    fn resources(&self) -> Vec<Json> {
+        let control = Control {
+            server: self.server,
+        };
+        let listed = control.pages();
+        let Some(Json::List(pages)) = listed.get("pages") else {
+            return Vec::new();
+        };
+        pages
+            .iter()
+            .filter_map(|page| page.get("file").and_then(Json::as_text))
+            .map(|file| {
+                Json::object([
+                    ("uri", Json::text(self.located(file))),
+                    ("name", Json::text(file)),
+                    ("mimeType", Json::text(Self::media(file))),
+                ])
+            })
+            .collect()
+    }
+
+    fn resource(&self, era: Era, params: &Json) -> Result<Json, Rpc> {
+        let uri = params
+            .get("uri")
+            .and_then(Json::as_text)
+            .ok_or_else(|| Rpc::new(Rpc::PARAMS, "Invalid params: `uri` is missing"))?;
+        let code = match era {
+            Era::Modern => Rpc::PARAMS,
+            Era::Legacy => Rpc::GONE,
+        };
+        let missing = || Rpc {
+            data: Some(Json::object([("uri", Json::text(uri))])),
+            ..Rpc::new(code, "Resource not found")
+        };
+        let site = &self.server.site;
+        let base = self.located("");
+        let file = match site.single {
+            Some(_) if uri == base => site
+                .root
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned()),
+            Some(_) => None,
+            None => uri
+                .strip_prefix(base.trim_end_matches('/'))
+                .and_then(|rest| rest.strip_prefix('/'))
+                .and_then(|rest| Request::decode(rest, false)),
+        };
+        let file = file.ok_or_else(missing)?;
+        let control = Control {
+            server: self.server,
+        };
+        let read = match control.read(&file) {
+            Ok(read) => read,
+            Err(Refusal::Failed(message)) => return Err(Rpc::new(Rpc::INTERNAL, message)),
+            Err(_) => return Err(missing()),
+        };
+        let content = read.get("content").cloned().unwrap_or(Json::Null);
+        let kind = match read.get("encoding").and_then(Json::as_text) {
+            Some("base64") => "blob",
+            _ => "text",
+        };
+        let entry = Json::object([
+            ("uri", Json::text(uri)),
+            ("mimeType", Json::text(Self::media(&file))),
+            (kind, content),
+        ]);
+        Ok(Self::complete(
+            era,
+            vec![(String::from("contents"), Json::List(vec![entry]))],
+            Some((0, "private")),
+        ))
+    }
+
+    fn plain(value: &str) -> Option<String> {
+        match value
+            .strip_prefix("=?base64?")
+            .and_then(|rest| rest.strip_suffix("?="))
+        {
+            Some(encoded) => String::from_utf8(Base64::decode(encoded)?).ok(),
+            None => Some(value.to_owned()),
+        }
+    }
+
+    fn mismatch(request: &Request, message: &Json) -> Option<Rpc> {
+        let differs = |header: &str, shown: &str, body: &str| {
+            let sent = request.header(header).ok().flatten().and_then(Self::plain);
+            (sent.as_deref() != Some(body)).then(|| {
+                Rpc::new(
+                    Rpc::HEADERS,
+                    format!(
+                        "Header mismatch: {shown} header value '{}' does not match body value '{body}'",
+                        sent.unwrap_or_default()
+                    ),
+                )
+            })
+        };
+        let empty = Json::Object(Vec::new());
+        let params = message.get("params").unwrap_or(&empty);
+        let method = message.get("method").and_then(Json::as_text).unwrap_or("");
+        let version = params
+            .get("_meta")
+            .and_then(|meta| meta.get(Self::VERSION))
+            .and_then(Json::as_text);
+        let sent = request.header("mcp-protocol-version").ok().flatten();
+        if version.is_none() && sent != Some(Self::MODERN) && method != "server/discover" {
+            let known = sent.is_none_or(|sent| Self::LEGACY.contains(&sent));
+            return (!known).then(|| {
+                Rpc::new(
+                    Rpc::REQUEST,
+                    "Invalid request: the MCP-Protocol-Version header names a version this server does not support",
+                )
+            });
+        }
+        let named = Self::NAMED
+            .iter()
+            .find(|(known, _)| *known == method)
+            .map(|(_, field)| params.get(field).and_then(Json::as_text).unwrap_or(""));
+        differs(
+            "mcp-protocol-version",
+            "MCP-Protocol-Version",
+            version.unwrap_or(""),
+        )
+        .or_else(|| differs("mcp-method", "Mcp-Method", method))
+        .or_else(|| named.and_then(|name| differs("mcp-name", "Mcp-Name", name)))
+    }
+
+    fn http(&self, request: &Request) -> Response {
+        if request.method != "POST" {
+            return Response::json(
+                Status::MethodNotAllowed,
+                &Rpc::new(
+                    Rpc::REQUEST,
+                    "Invalid request: this endpoint takes POST only",
+                )
+                .json(None),
+            )
+            .header("Allow", "POST");
+        }
+        let parsed = std::str::from_utf8(&request.body)
+            .ok()
+            .and_then(Json::parse);
+        let Some(message) = parsed else {
+            let error = Rpc::new(Rpc::PARSE, "Parse error");
+            return Response::json(error.status, &error.json(None));
+        };
+        let asked = message.get("method").is_some() && message.get("id").is_some();
+        if let Some(error) = Self::mismatch(request, &message).filter(|_| asked) {
+            return Response::json(error.status, &error.json(message.get("id")));
+        }
+        match self.answers(&message) {
+            Some((reply, None)) => Response::json(Status::Ok, &reply),
+            Some((reply, Some(error))) => Response::json(error.status, &reply),
+            None => Response::file(MediaType::JSON, Vec::new()).status(Status::Accepted),
+        }
+    }
+}
+
 struct Tether;
 
 impl Tether {
@@ -6333,27 +9011,46 @@ struct Server {
     workshop: Workshop,
     limits: Limits,
     arenas: Arenas,
+    journal: Arc<Journal>,
+    access: Option<(Access, bool)>,
+    address: Option<SocketAddr>,
 }
 
 impl Server {
     const PORT: u16 = 8787;
     const PATIENCE: Duration = Duration::from_secs(5);
     const LINGER: Duration = Duration::from_millis(200);
+    const DRAIN: Duration = Duration::from_secs(2);
 
     fn bind(port: u16) -> io::Result<TcpListener> {
         TcpListener::bind((Ipv4Addr::LOCALHOST, port))
     }
 
-    fn serve(self, listener: TcpListener) -> io::Result<()> {
-        println!(
+    fn announce(&self) {
+        let Some(address) = self.address else {
+            return;
+        };
+        self.journal.note(format!(
             "rusterpret {} serving {}",
             env!("CARGO_PKG_VERSION"),
             self.site.label()
-        );
-        println!("http://{}/", listener.local_addr()?);
-        Tether::hold();
-        self.workshop.workers.warm();
-        let server = Arc::new(self);
+        ));
+        self.journal.note(format!("http://{address}/"));
+        if let Some((access, own)) = &self.access {
+            let token = if *own {
+                access.token.as_str()
+            } else {
+                "from RUSTERPRET_TOKEN"
+            };
+            self.journal.note(format!(
+                "api http://{address}{}api and mcp http://{address}{}mcp, token {token}",
+                Access::PREFIX,
+                Access::PREFIX
+            ));
+        }
+    }
+
+    fn listen(self: &Arc<Self>, listener: &TcpListener) {
         for connection in listener.incoming() {
             let stream = match connection {
                 Ok(stream) => stream,
@@ -6362,12 +9059,11 @@ impl Server {
                     continue;
                 }
             };
-            let server = Arc::clone(&server);
+            let server = Arc::clone(self);
             if let Err(error) = thread::Builder::new().spawn(move || server.handle(stream)) {
                 eprintln!("connection not handled: {error}");
             }
         }
-        Ok(())
     }
 
     fn handle(&self, mut stream: TcpStream) {
@@ -6378,12 +9074,21 @@ impl Server {
             eprintln!("connection dropped: {error}");
             return;
         }
-        let (summary, response) = match Request::read(&mut stream) {
-            Ok(request) => (request.summary(), self.respond(&request)),
-            Err(Some(response)) => (String::from("unreadable request"), response),
+        let read = Request::read(&mut stream).and_then(|(mut request, rest)| {
+            if self.awaited(&request) {
+                request.fill(&mut stream, rest)?;
+            }
+            Ok(request)
+        });
+        let response = match read {
+            Ok(request) => self.reply(&request),
+            Err(Some(response)) => {
+                self.journal
+                    .note(format!("unreadable request -> {}", response.summary()));
+                response
+            }
             Err(None) => return,
         };
-        println!("{summary} -> {}", response.summary());
         match response.send(&mut stream) {
             Ok(()) => Self::close(&mut stream),
             Err(error) => eprintln!("response not delivered: {error}"),
@@ -6396,22 +9101,106 @@ impl Server {
         {
             return;
         }
-        let mut rest = [0u8; 1024];
-        let mut budget = 64;
-        while budget > 0 && matches!(stream.read(&mut rest), Ok(count) if count > 0) {
-            budget -= 1;
+        let mut rest = [0u8; 16 * 1024];
+        let mut budget = 2 * Request::BODY_LIMIT;
+        let patience = Instant::now() + Self::DRAIN;
+        while budget > 0 && Instant::now() < patience {
+            match stream.read(&mut rest) {
+                Ok(count) if count > 0 => budget = budget.saturating_sub(count),
+                _ => break,
+            }
         }
     }
 
+    fn awaited(&self, request: &Request) -> bool {
+        request.method == "POST"
+            && self.access.as_ref().is_some_and(|(access, _)| {
+                request.route().0.starts_with(Access::PREFIX) && access.refusal(request).is_none()
+            })
+    }
+
+    fn reply(&self, request: &Request) -> Response {
+        let response = self.respond(request);
+        self.journal.print(&response.printed);
+        self.journal
+            .note(format!("{} -> {}", request.summary(), response.summary()));
+        response
+    }
+
     fn respond(&self, request: &Request) -> Response {
+        let (path, query) = request.route();
+        if let (Some((access, _)), Some(rest)) = (&self.access, path.strip_prefix(Access::PREFIX)) {
+            return access
+                .refusal(request)
+                .unwrap_or_else(|| self.interface(request, rest, query));
+        }
         if request.method != "GET" {
             return Response::text(Status::MethodNotAllowed, "Only GET is supported.")
                 .header("Allow", "GET");
         }
-        let (path, query) = request.route();
         match self.site.page(path, query).answer(path) {
             Ok(response) => response,
             Err(script) => self.script(request, &script),
+        }
+    }
+
+    fn given(operation: &Operation, request: &Request, query: &str) -> Result<Json, Refusal> {
+        let malformed = || Refusal::Invalid(String::from("the body is not valid JSON"));
+        if request.method == "POST" {
+            if request.body.is_empty() {
+                return Ok(Json::Object(Vec::new()));
+            }
+            let text = std::str::from_utf8(&request.body).map_err(|_| malformed())?;
+            return Json::parse(text).ok_or_else(malformed);
+        }
+        if operation.changes {
+            return Err(Refusal::Invalid(format!(
+                "`{}` changes files and needs a POST request",
+                operation.name
+            )));
+        }
+        let schema = Json::parse(operation.input).unwrap_or(Json::Null);
+        let mut members = Vec::new();
+        for pair in query.split('&').filter(|pair| !pair.is_empty()) {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            let decoded = Request::decode(name, true).zip(Request::decode(value, true));
+            let (name, value) = decoded.ok_or_else(|| {
+                Refusal::Invalid(String::from("the query is not valid percent-encoded UTF-8"))
+            })?;
+            let text = schema
+                .get("properties")
+                .and_then(|properties| properties.get(&name))
+                .and_then(|property| property.get("type"))
+                .is_none_or(|kind| kind.as_text() == Some("string"));
+            let value = if text {
+                Json::Text(value)
+            } else {
+                Json::parse(&value).ok_or_else(|| {
+                    Refusal::Invalid(format!("the value of `{name}` is not valid JSON"))
+                })?
+            };
+            members.push((name, value));
+        }
+        Ok(Json::Object(members))
+    }
+
+    fn interface(&self, request: &Request, rest: &str, query: &str) -> Response {
+        let control = Control { server: self };
+        if rest == "mcp" {
+            return Mcp { server: self }.http(request);
+        }
+        if rest == "api" {
+            return Response::json(Status::Ok, &control.index());
+        }
+        let Some(operation) = rest.strip_prefix("api/").and_then(Control::operation) else {
+            return Refusal::Missing(format!("there is nothing at {}{rest}", Access::PREFIX))
+                .response();
+        };
+        let result = Self::given(operation, request, query)
+            .and_then(|given| control.call(operation.name, &given));
+        match result {
+            Ok(result) => Response::json(Status::Ok, &result),
+            Err(refusal) => refusal.response(),
         }
     }
 
@@ -6472,37 +9261,18 @@ impl Server {
         }
         match Machine::run(program, self.limits, &inputs, &self.arenas) {
             Ok(run) => {
-                Self::forward(&run.printed);
                 let response = match run.answer {
                     Answer::Text(text) => Response::file(MediaType::HTML, text.into_bytes()),
                     Answer::Number(number) => Response::text(Status::Ok, number),
                 };
-                response.header("X-Rusterpret-Steps", run.steps.to_string())
+                response
+                    .header("X-Rusterpret-Steps", run.steps.to_string())
+                    .printing(&run.printed)
             }
-            Err(failure) => {
-                Self::forward(&failure.printed);
-                failure.trouble().response(failure.to_string())
-            }
-        }
-    }
-
-    const NOTES: [&'static [u8]; 2] = [
-        b"note: run with `RUST_BACKTRACE=1` environment variable",
-        b"note: in Miri, you may have to set",
-    ];
-
-    fn forward(printed: &[u8]) {
-        let printed = printed
-            .split_inclusive(|byte| *byte == b'\n')
-            .filter(|line| !Self::NOTES.iter().any(|note| line.starts_with(note)))
-            .collect::<Vec<_>>()
-            .concat();
-        if !printed.is_empty() {
-            let mut out = io::stdout().lock();
-            let _ = out.write_all(&printed);
-            if !printed.ends_with(b"\n") {
-                let _ = out.write_all(b"\n");
-            }
+            Err(failure) => failure
+                .trouble()
+                .response(failure.to_string())
+                .printing(&failure.printed),
         }
     }
 }
@@ -6512,7 +9282,15 @@ struct Library;
 impl Library {
     const TOOLCHAIN: &'static str = env!("RUSTERPRET_TOOLCHAIN");
     const HOST: &'static str = env!("RUSTERPRET_HOST");
+
+    fn name() -> String {
+        Path::new(Self::TOOLCHAIN)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    }
     const RECIPE: &'static str = "2";
+    const SOURCES: &'static str = "lib/rustlib/src/rust/library";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
@@ -6532,12 +9310,9 @@ impl Library {
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare() -> Result<PathBuf, String> {
+    fn prepare(journal: &Journal) -> Result<PathBuf, String> {
         let toolchain = Path::new(Self::TOOLCHAIN);
-        let name = toolchain
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name = Self::name();
         let home = Self::home().ok_or("no cache folder: set HOME or RUSTERPRET_CACHE")?;
         let folder = home.join(format!(
             "{}-{}-{name}",
@@ -6548,7 +9323,7 @@ impl Library {
         if ready.is_file() {
             return Ok(library);
         }
-        Self::build(toolchain, &name, &folder, &library, &ready)
+        Self::build(toolchain, &name, &folder, &library, &ready, journal)
             .map_err(|error| format!("cannot prepare the standard library: {error}"))?;
         Ok(library)
     }
@@ -6559,6 +9334,7 @@ impl Library {
         folder: &Path,
         library: &Path,
         ready: &Path,
+        journal: &Journal,
     ) -> io::Result<()> {
         fs::create_dir_all(folder)?;
         let lock = fs::File::create(folder.join("lock"))?;
@@ -6566,14 +9342,14 @@ impl Library {
         if ready.is_file() {
             return Ok(());
         }
-        let sources = toolchain.join("lib/rustlib/src/rust/library");
+        let sources = toolchain.join(Self::SOURCES);
         if !sources.join("Cargo.toml").is_file() {
             return Err(io::Error::other(format!(
                 "the sources of the standard library are missing. Install them with: rustup component add rust-src --toolchain {name}"
             )));
         }
-        println!(
-            "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ..."
+        journal.note(
+            "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...",
         );
         let (project, target) = (folder.join("project"), folder.join("target"));
         fs::create_dir_all(project.join("src"))?;
@@ -6643,30 +9419,40 @@ impl Library {
     }
 }
 
+struct Options {
+    port: Option<u16>,
+    patience: Duration,
+    api: bool,
+}
+
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>]";
 
-    fn options(rest: &[&str]) -> Option<(u16, Duration)> {
-        let (mut port, mut patience) = (Server::PORT, Workers::PATIENCE);
-        let (pairs, single) = rest.as_chunks::<2>();
-        if !single.is_empty() {
-            return None;
-        }
-        for [name, value] in pairs {
-            if *name == "--port" {
-                port = value.parse().ok()?;
-            } else if *name == Workers::SETTING {
-                patience = value
-                    .parse()
-                    .ok()
-                    .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
-            } else {
-                return None;
+    fn options(rest: &[&str], served: bool) -> Option<Options> {
+        let mut options = Options {
+            port: served.then_some(Server::PORT),
+            patience: Duration::from_secs(Workers::PATIENCE),
+            api: false,
+        };
+        let mut rest = rest.iter();
+        while let Some(name) = rest.next() {
+            match *name {
+                "--api" => options.api = true,
+                "--port" => options.port = Some(rest.next()?.parse().ok()?),
+                name if name == Workers::SETTING => {
+                    let seconds = rest
+                        .next()?
+                        .parse()
+                        .ok()
+                        .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
+                    options.patience = Duration::from_secs(seconds);
+                }
+                _ => return None,
             }
         }
-        Some((port, Duration::from_secs(patience)))
+        (options.port.is_some() || !options.api).then_some(options)
     }
 
     fn run() -> ExitCode {
@@ -6680,15 +9466,16 @@ impl Cli {
         {
             return Frontend::work(library);
         }
-        let rest = match arguments.as_slice() {
-            ["serve", rest @ ..] => rest,
-            rest => rest,
+        let (served, rest) = match arguments.as_slice() {
+            ["serve", rest @ ..] => (true, rest),
+            ["mcp", rest @ ..] => (false, rest),
+            rest => (true, rest),
         };
         let (target, rest) = match rest {
             [first, rest @ ..] if !first.starts_with("--") => (*first, rest),
             rest => (".", rest),
         };
-        let Some((port, patience)) = Self::options(rest) else {
+        let Some(options) = Self::options(rest, served) else {
             eprintln!("{}", Self::USAGE);
             return ExitCode::from(2);
         };
@@ -6696,38 +9483,73 @@ impl Cli {
             eprintln!("rusterpret: {target} is neither a folder nor a readable .rs file");
             return ExitCode::from(2);
         };
-        let refused = |error: io::Error| {
-            eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}");
-            ExitCode::FAILURE
-        };
-        let listener = match Server::bind(port) {
+        let listener = match options.port.map(Server::bind).transpose() {
             Ok(listener) => listener,
-            Err(error) => return refused(error),
+            Err(error) => {
+                eprintln!(
+                    "rusterpret: cannot serve on 127.0.0.1:{}: {error}",
+                    options.port.unwrap_or_default()
+                );
+                return ExitCode::FAILURE;
+            }
         };
-        let library = match Library::prepare() {
+        let address = listener
+            .as_ref()
+            .and_then(|listener| listener.local_addr().ok());
+        let journal = Arc::new(Journal::new(served));
+        let library = match Library::prepare(&journal) {
             Ok(library) => library,
             Err(message) => {
                 eprintln!("rusterpret: {message}");
                 return ExitCode::FAILURE;
             }
         };
-        let server = Server {
+        let access = address
+            .filter(|_| options.api)
+            .map(|address| Access::open(address.port()));
+        let within = if options.api || !served {
+            site.root.display().to_string()
+        } else {
+            String::new()
+        };
+        let server = Arc::new(Server {
             site,
             workshop: Workshop {
                 shelf: Mutex::default(),
                 workers: Workers {
                     library,
-                    patience,
+                    patience: options.patience,
+                    within,
                     pool: Mutex::default(),
                     freed: Condvar::new(),
                 },
+                journal: Arc::clone(&journal),
             },
             limits: Limits::DEFAULT,
             arenas: Arenas::default(),
-        };
-        match server.serve(listener) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => refused(error),
+            journal,
+            access,
+            address,
+        });
+        server.announce();
+        match listener {
+            Some(listener) if served => {
+                Tether::hold();
+                server.workshop.workers.warm();
+                server.listen(&listener);
+                ExitCode::SUCCESS
+            }
+            Some(listener) => {
+                let site = Arc::clone(&server);
+                match thread::Builder::new().spawn(move || site.listen(&listener)) {
+                    Ok(_) => Mcp::serve(&server),
+                    Err(error) => {
+                        eprintln!("rusterpret: the site cannot be served: {error}");
+                        ExitCode::FAILURE
+                    }
+                }
+            }
+            None => Mcp::serve(&server),
         }
     }
 }

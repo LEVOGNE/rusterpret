@@ -1,5 +1,7 @@
 import argparse
 import glob
+import http.client
+import json
 import os
 import re
 import shutil
@@ -7,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -98,6 +101,118 @@ class Server:
     def close(self):
         self.process.kill()
         self.process.wait()
+
+
+class Interface:
+    TOKEN = "measurement-token"
+    MODERN = "2026-07-28"
+    META = {
+        "io.modelcontextprotocol/protocolVersion": MODERN,
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    FRESH = "X-Rusterpret-Prepared"
+
+    def __init__(self, binary, folder, port, cache):
+        environment = dict(os.environ, RUSTERPRET_CACHE=str(cache), RUSTERPRET_TOKEN=self.TOKEN)
+        self.folder = folder
+        self.port = port
+        self.count = 0
+        self.served = subprocess.Popen(
+            [str(binary), "serve", str(folder), "--port", str(port), "--api"],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        while "http://" not in (line := self.served.stdout.readline()):
+            if not line:
+                self.close()
+                raise RuntimeError(f"{binary} ended before it printed its address")
+        threading.Thread(target=self.drain, daemon=True).start()
+        self.piped = subprocess.Popen(
+            [str(binary), "mcp", str(folder)],
+            env=environment,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def drain(self):
+        for _ in self.served.stdout:
+            pass
+
+    def close(self):
+        for process in (self.served, getattr(self, "piped", None)):
+            if process:
+                process.kill()
+                process.wait()
+
+    def http(self, method, path, body=None, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
+        connection.request(method, path, body=body, headers=headers or {})
+        reply = connection.getresponse()
+        data = reply.read()
+        connection.close()
+        if reply.status != 200:
+            raise RuntimeError(f"{method} {path} answered {reply.status}: {data[:200]!r}")
+        return reply, data
+
+    def authorized(self, more=None):
+        return dict({"Authorization": f"Bearer {self.TOKEN}", "Content-Type": "application/json"}, **(more or {}))
+
+    def message(self, tool, given, modern):
+        self.count += 1
+        params = {"name": tool, "arguments": given}
+        if modern:
+            params["_meta"] = self.META
+        return json.dumps({"jsonrpc": "2.0", "id": self.count, "method": "tools/call", "params": params})
+
+    @staticmethod
+    def result(text):
+        result = json.loads(text)["result"]
+        if result["isError"]:
+            raise RuntimeError(result["content"][0]["text"])
+        return result["structuredContent"]
+
+    def api(self, operation, given):
+        return json.loads(self.http("POST", f"/.rusterpret/api/{operation}", json.dumps(given), self.authorized())[1])
+
+    def remote(self, tool, given):
+        headers = self.authorized({
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": self.MODERN,
+            "Mcp-Method": "tools/call",
+            "Mcp-Name": tool,
+        })
+        return self.result(self.http("POST", "/.rusterpret/mcp", self.message(tool, given, True), headers)[1])
+
+    def local(self, tool, given):
+        self.piped.stdin.write(self.message(tool, given, False) + "\n")
+        self.piped.stdin.flush()
+        return self.result(self.piped.stdout.readline())
+
+    def browser_run(self, page, values):
+        reply, data = self.http("GET", f"{page}?{urllib.parse.urlencode(values)}" if values else page)
+        return data.decode(), reply.headers[self.FRESH]
+
+    def through(self, call, page, values):
+        answer = call("run", {"page": page, "arguments": values})
+        return answer["body"], answer["headers"][self.FRESH]
+
+    def ways(self):
+        return (
+            ("browser: GET", self.browser_run, lambda file, text: (self.folder / file).write_text(text)),
+            ("api: run", lambda page, values: self.through(self.api, page, values), lambda file, text: self.api("write", {"file": file, "content": text})),
+            ("mcp over http: run", lambda page, values: self.through(self.remote, page, values), lambda file, text: self.remote("write", {"file": file, "content": text})),
+            ("mcp over stdio: run", lambda page, values: self.through(self.local, page, values), lambda file, text: self.local("write", {"file": file, "content": text})),
+        )
 
 
 class Memory:
@@ -204,7 +319,9 @@ class Report:
         for title, first, second in self.PAIRS:
             self.pair(title, first, second)
         self.endurance()
-        for name in ("pause.txt", "pages-older.txt", "pages.txt", "long-older.txt", "long.txt"):
+        names = ["pause.txt", "pages-older.txt", "pages.txt", "long-older.txt", "long.txt"]
+        names += sorted(path.name for path in self.results.glob("interface-*.txt"))
+        for name in names:
             if (self.results / name).exists():
                 print(f"\n{name}")
                 print((self.results / name).read_text().rstrip())
@@ -216,12 +333,14 @@ class Measurement:
     NEWER = ROOT / "target/release/rusterpret"
     EXAMPLE = ROOT / "examples/calculator.rs"
     PROGRAMS = ("numbers", "shapes", "collections", "abstractions", "system", "waiting", "details", "math", "integers")
-    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "report")
+    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "report")
     QUIET = 0.25
     SHARED = 1.5
     CLIENTS = 4
     ROUNDS = 1000
     STARTS = 15
+    CALLS = 2000
+    CHANGES = 200
     PAUSES = (0.0, 0.2, 0.5, 1.0)
 
     def __init__(self, arguments):
@@ -475,6 +594,57 @@ class Measurement:
     def long(self):
         self.lasting(self.NEWER, self.blocks, "long.txt")
         self.lasting(self.older, self.older_blocks, "long-older.txt")
+
+    @staticmethod
+    def row(way, page, lines, samples):
+        ordered = sorted(samples)
+        middle = ordered[len(ordered) // 2]
+        high = ordered[round((len(ordered) - 1) * 0.95)]
+        return f"| {way} | {page} | {lines} | {len(ordered)} | {middle:.3f} | {high:.3f} | {ordered[-1]:.3f} |"
+
+    def interface(self):
+        for run in self.runs:
+            if not (self.results / f"interface-{run}.txt").exists():
+                self.interfaced(f"interface-{run}")
+
+    def interfaced(self, name):
+        pages = (("small", self.EXAMPLE, {}), ("large", self.ROOT / "tests/programs/abstractions.rs", {"x": 7}))
+        folder = self.site({f"{page}.rs": source.read_text() for page, source, _ in pages})
+        head = "| way | page | lines | calls | median ms | p95 ms | highest ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |"
+        unchanged, changed = [head], [head]
+        self.settle()
+        self.note(f"start {name}")
+        began = time.monotonic()
+        others = Others(os.getsid(0))
+        others.start()
+        with Interface(self.NEWER, folder, self.port, self.CACHE) as interface:
+            for page, source, values in pages:
+                text = source.read_text()
+                lines = text.count("\n")
+                expected = interface.browser_run(f"/{page}", values)[0]
+                for way, run, write in interface.ways():
+                    if run(f"/{page}", values)[0] != expected:
+                        raise RuntimeError(f"{way} answers /{page} differently from the browser")
+                    samples = []
+                    for _ in range(self.CALLS):
+                        start = time.perf_counter()
+                        run(f"/{page}", values)
+                        samples.append((time.perf_counter() - start) * 1000.0)
+                    unchanged.append(self.row(way, f"/{page}", lines, samples))
+                    samples = []
+                    for mark in range(self.CHANGES):
+                        start = time.perf_counter()
+                        write(f"{page}.rs", f"{text}\n// {way} {mark}\n")
+                        body, prepared = run(f"/{page}", values)
+                        samples.append((time.perf_counter() - start) * 1000.0)
+                        if body != expected or prepared != "fresh":
+                            raise RuntimeError(f"{way} did not prepare /{page} again after change {mark}")
+                    changed.append(self.row(way.replace("run", "write and run").replace("GET", "save and GET"), f"/{page}", lines, samples))
+        foreign = others.stop() / (time.monotonic() - began)
+        shutil.rmtree(folder)
+        text = "an unchanged page\n" + "\n".join(unchanged) + "\n\nthe first request after a change\n" + "\n".join(changed) + "\n"
+        (self.results / f"{name}.txt").write_text(text)
+        self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
 
     def report(self):
         Report(self.results).run()

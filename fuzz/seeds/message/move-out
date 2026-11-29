@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"move","arguments":{"from":"note.txt","to":"beside/note.txt"}}}

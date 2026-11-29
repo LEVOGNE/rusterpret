@@ -57,11 +57,12 @@ $ cargo test
 
 | Path | Content |
 | --- | --- |
-| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, command line |
+| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `fuzz/` | the fuzz target for the HTTP parser with its seed corpus, a package of its own, in the repository but not in the published crate |
+| `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
+| `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader and for whole messages to the interface, with their seed corpora, a package of its own, in the repository but not in the published crate |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
@@ -69,7 +70,7 @@ $ cargo test
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
-| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, and reads the memory over many preparations |
+| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, and times the same call through the browser's way, the HTTP API and MCP |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
@@ -77,13 +78,18 @@ $ cargo test
 
 - **One file per concern.** The program is one file, the tests are one file. Structure comes from
   types (`Machine`, `Lowering`, `Scope`, `Frontend`, `Workers`, `Workshop`, `Site`, `MediaType`,
-  `Request`, `Response`, `Server`, `Library`, `Cli`), not from files. No utility modules, no helper
-  folders.
+  `Request`, `Response`, `Json`, `Control`, `Access`, `Mcp`, `Server`, `Library`, `Cli`), not from
+  files. No utility modules, no helper folders.
 - **Everything belongs to a type.** No free functions except `main` and the test functions the test
   framework requires.
 - **No comments in the code.** Names and structure carry the meaning.
-- **No dependencies from crates.io.** HTTP is written by hand on `std::net`. The fuzz target in
-  `fuzz/` is a package of its own and has one, `libfuzzer-sys`. It is not part of the program.
+- **No dependencies from crates.io.** HTTP is written by hand on `std::net`, and so are JSON and
+  MCP. The fuzz targets in `fuzz/` are a package of their own and have one, `libfuzzer-sys`. It is
+  not part of the program.
+- **One set of operations, three ways in.** What a program can ask of Rusterpret is one entry in
+  `Control::OPERATIONS` with its input schema and its output schema. The HTTP API, MCP over
+  standard input and MCP over HTTP all call `Control::call`, so they cannot drift apart. A page is
+  run through `Server::reply`, the same function a browser's request takes.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
 - **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
   generated native program or Miri for it. Cargo runs once, at the first start, to prepare the
@@ -149,8 +155,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 46 tests, the ignored benchmark and the ignored measurement `endurance` |
-| Fuzzing | one target, `request`: the request line, the choice of the delivered file and the head of the answer |
+| Tests | `tests/acceptance.rs`, 56 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Fuzzing | three targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out |
+| Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
 | Persistence | none for pages. The cache folder holds what the program prepared for itself: the standard library, and since 0.1.1 the translated library functions an analysis process starts with, which are read back at every start |
@@ -167,6 +174,8 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds) and `fuzz-request` (coverage-guided) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
+| JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
+| Interface for programs (`Access`, `Site::place`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; files and variables a page asks for at compile time; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
 
 ### Areas
 
@@ -181,17 +190,20 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-format` | `cargo fmt --check` in `fuzz/` | quick, nightly, full | deterministic |
 | `fuzz-lint` | `cargo clippy -- -D warnings` in `fuzz/` with `--cfg fuzzing`, which is the only run that sees the type `Fuzz` | quick, nightly, full | deterministic |
 | `acceptance` | `cargo test` | quick, nightly, full | deterministic (fixed seed) |
+| `mcp-client` | `node check.mjs <program> <cache folder>` with `tests/reference/check.mjs`, in the folder `RUSTERPRET_REFERENCE` names. Skipped with that reason when the variable is not set or the folder does not hold `@modelcontextprotocol/sdk` | quick, nightly, full | deterministic |
 | `random-deep` | `cargo test --test acceptance -- like_native_rust random_requests` with `RUSTERPRET_SEED=<new>` and `RUSTERPRET_ROUNDS=20000` | nightly, full | varying, cumulative |
 | `fuzz-request` | the fuzz target `request` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/request` | nightly, full | varying, cumulative |
+| `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
+| `fuzz-message` | the fuzz target `message` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/message` | nightly, full | varying, cumulative |
 | `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
 
 ### Profiles
 
 | Profile | When | What | Budget |
 | --- | --- | --- | --- |
-| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `acceptance`. Unchanged, valid results are reused | 5 minutes |
+| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `acceptance`, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | 5 minutes |
 | `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
-| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and `fuzz-request` | 90 minutes |
+| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the three fuzz areas | 90 minutes |
 | `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
 
 `nightly` and `full` do not run in the working tree. `testctl.py` takes a snapshot of the working
@@ -225,7 +237,7 @@ all other processes during a run, so that a run on a machine in use is recognise
 
 ```console
 $ cargo install rusterpret@0.1.0 --root <folder of the older version>
-$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> benchmarks written older_written reread starts pause endurance pages long
+$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> benchmarks written older_written reread starts pause endurance pages long interface
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
@@ -245,6 +257,7 @@ kept.
 | `endurance` | the measurement `endurance` three times. It keeps every processor busy for a part of each run | 30 minutes |
 | `pages` | a folder of 24 pages, asked once and edited twice, with the anonymous memory of the analysis process and of the server after every page, for both programs | 1 minute |
 | `long` | 100,000 preparations with four clients on four pages for the new program and 20,000 for the older one, with the memory of the process tree after every 4,000 | 22 minutes |
+| `interface` | three runs, each with one page of 8 lines and one of 196 lines, asked for 2,000 times and changed 200 times through four ways: as a browser does, through the HTTP API, through MCP over HTTP and through MCP over standard input | 3 minutes |
 | `report` | reads the results folder and prints, for every row, the lowest and the highest value of the runs. The tables of `BENCHMARKS.md` are these lines |
 
 `--runs`, `--pages`, `--blocks` and `--older-blocks` set smaller numbers for a trial. The numbers of
@@ -257,6 +270,7 @@ measured with `measure.py` itself.
 | Change | Run at once |
 | --- | --- |
 | HTTP parser, delivery of folders or the head of an answer (`Request`, `Site`, `Response`) | `quick`, then `nightly` for `random-deep` and `fuzz-request` |
+| JSON reader, the operations, access to the interface or MCP (`Json`, `Control`, `Access`, `Mcp`) | `quick` with `RUSTERPRET_REFERENCE` set, then `nightly` for `fuzz-json` and `fuzz-message` |
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the arithmetic catalogue and every file of the compiler's suite |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
@@ -267,7 +281,7 @@ measured with `measure.py` itself.
 `.teststatus/status.json`, written atomically, not in git. For each area: last attempt, last success,
 checked state (hash), commit (only if the working tree is clean), command, configuration, tool
 versions, duration, result, log file, next due date, whether it ran on the isolated copy, and for
-`random-deep` the seeds and the cumulative rounds, for `fuzz-request` the cumulative inputs and
+`random-deep` the seeds and the cumulative rounds, for the fuzz areas the cumulative inputs and
 seconds. Besides the areas: for Miri and Loom the moment of the last check and since when a check
 is due, and for `nightly` and `full` the last run a schedule started. Logs are in
 `.teststatus/logs/`, the corpus and the finds of the fuzzer in `.teststatus/fuzz/`. A lock file
@@ -282,7 +296,7 @@ Every run lists separately: `executed`, `reused` (explicitly taken over), `skipp
 of budget, or a check that is due and does not exist). An incomplete area stays due and the run ends
 with an error code.
 
-`random-deep` and `fuzz-request` report "nothing found in budget". That means nothing was found
+`random-deep` and the three fuzz areas report "nothing found in budget". That means nothing was found
 within the budget. It does not mean the code is correct.
 
 ### Not run
@@ -342,11 +356,20 @@ $ RUSTFLAGS="--cfg fuzzing -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverag
 
 `--target` keeps the flags away from the build script. For each input `Fuzz::request` parses the
 request line, resolves the address against a site it creates in the temporary folder, and builds
-the answer. The site has pages, files, hidden files, a file outside the folder and links that lead
+the answer. `testctl.py` gives every fuzz run a temporary folder of its own below
+`.teststatus/fuzz/` and removes it afterwards. A run by hand leaves its site in the temporary
+folder of the system. The site has pages, files, hidden files, a file outside the folder and links that lead
 out. A fixed list says which files and programs may be chosen. That list is the oracle, so the
 check does not repeat the logic it checks. A find is written to
 `.teststatus/fuzz/request/artifacts`. It becomes a seed in `fuzz/seeds/request` and a case in
 `tests/acceptance.rs` that fails before the correction.
+
+The targets `json` and `message` are built and run in the same way, with their names in the place
+of `request`. `Fuzz::json` reads the input as JSON and checks that what it writes is read back to
+the same value. `Fuzz::message` gives the input to the MCP server as one message, and to the HTTP
+interface as one request when it has a head. It works on a server without analysis processes and
+on a site of its own, which it lays out again after every input that changed a file. After every
+input it checks that the files outside the site and the hidden files in it are what they were.
 
 ### Found errors stay as tests
 
@@ -422,6 +445,54 @@ and a fixed case as well.
   files are kept. This is the first data the program writes and reads back, so the file is
   written under another name and renamed, and a test damages it.
 - The text a page prints goes to the log of the server, not into the answer.
+- Programs reach Rusterpret through one set of operations and three ways in: the HTTP API below
+  `/.rusterpret/api`, MCP over HTTP at `/.rusterpret/mcp`, and MCP over standard input and output
+  (`rusterpret mcp`). An address that starts with `/.rusterpret/` was never a page, because names
+  that start with a dot are not delivered.
+- The interface over HTTP is off until `--api` is given. It needs a token (`RUSTERPRET_TOKEN`, or
+  16 bytes from `/dev/urandom` printed at the start), a `Host` of `127.0.0.1` or `localhost` with
+  the server's port, and no foreign `Origin`. The body of a request is read only after these
+  checks. That keeps out a web page in the user's browser, which can send requests
+  to the local machine. MCP over standard input needs none of this: only the process that started
+  Rusterpret holds its input.
+- The interface touches files inside the served folder only: no path that leaves it, no name that
+  starts with a dot, no link that leads out. `move` replaces nothing and `remove` takes one file
+  or one empty folder, so no single call destroys more than one file.
+- While the interface is on, the analysis reads only what the operation `read` returns: files
+  inside the served folder whose names do not start with a dot, or the one served file (and the
+  sources of the standard library). `Site::holds` is the one check for both. The analysis
+  processes start with an empty environment.
+  Rust source can include files and read the environment when it is compiled, and a program that
+  writes pages must not get the user's files and variables that way. Without the interface a
+  page is compiled as before. When the interpreter learns to read files or the environment at run
+  time, the same border has to hold there.
+- The log is kept in a ring that is laid out once at the start: 2,000 lines and 512 KiB of text
+  at most. Its first form allocated every line in the thread of the request, and these small
+  lasting allocations held 21 to 34 MiB of the memory of the request threads (see the changelog
+  of 0.1.2). What lives long is not allocated piece by piece on the way of a request.
+- The server gives up the prepared program of a page when its file is gone. It looks when a file
+  is removed or moved through the interface and when a page is prepared for the first time. So
+  the memory follows the pages that exist, not the pages that ever existed.
+- `pages` does not enter a folder that is a link. Links in a circle cannot make the list endless,
+  and a file is listed under one name.
+- Of a link, `remove` deletes the link and never what it leads to, and `move` moves no links,
+  because where a relative link leads depends on where it lies.
+- A page that asked for a file it may not read is prepared again by every request, so that the
+  refusal ends when the file can be read. The diagnostic names the files that were not read.
+- An array of messages carries 16 at most, and only messages of the revisions that have arrays.
+- Code that takes input from a program is read by a second reviewer who attacks the built program,
+  before it is published. For 0.1.2 that found a hidden file that could be read through
+  `include_str!`, in a border the author had just written and tested.
+- A page that fails is a result, not a failed call: `run` returns the status a browser gets. Only
+  what the interface itself refuses is an error, with one of the kinds `invalid` (400),
+  `unauthorized` (401), `denied` (403), `missing` (404) and `failed` (500).
+- The MCP server speaks two generations of the protocol. A request whose `_meta` names the
+  revision `2026-07-28` is answered without a handshake, with `resultType` and caching hints.
+  Every other request is answered as the revisions with `initialize` expect, the newest of them
+  `2025-11-25`. A tool result that failed carries no `structuredContent`, because the tool's
+  output schema describes the successful result and a client checks against it.
+- A JSON number is kept as the text it was written with and is never converted to a float, so a
+  value of a page's parameter arrives as the caller wrote it.
 - The step limit is 100,000,000. With library code a page needs more steps for the same work.
 - The library's checks for unsafe preconditions are off. Undefined behaviour is not diagnosed.
 - Every request starts with fresh memory. A `static` has its initial value at the start of every
@@ -465,7 +536,8 @@ and a fixed case as well.
    patch number after the newest version on crates.io, without a gap. A new minor number is used
    only when the owner has approved it in so many words.
 4. `examples/calculator.rs` is the example shown in the README.
-5. `uv run --no-project testctl.py full` passes.
+5. `uv run --no-project testctl.py full` passes. If the interface for programs changed, it ran
+   with `RUSTERPRET_REFERENCE` set, so that the area `mcp-client` was executed and not skipped.
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
    version, crates.io does not list it, and no other thread has announced a release. Since
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
@@ -699,19 +771,42 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   request comes 0.2 seconds or more after the start, because the compiler is no longer warmed by
   the translation at the start. An analysis process could prepare its small page while it waits
   for its first job, if a job that arrives in between does not have to wait for that.
-- **One slow run of `integers.rs` and of `math.rs` in the measurement of 0.1.1 is not
-  explained.** In one of three runs each program took 9 to 12 percent longer than with the
-  installed 0.1.0, and not in the same run. The interpreter did not change. Next: run the
-  benchmark several times against two builds of one source, and against one build started
-  several times, to see whether the placement of a build or of a process is what differs.
-- **An analysis process of 0.1.1 has two sizes.** With one client it had about 122 or about 140
-  MiB at the readings of `endurance`, in one run both, where 0.1.0 stayed at 126.5 MiB. It does
-  not grow. Find out what is kept or released differently since the library functions of a panic
-  are read from a file.
+- **Two builds of one interpreter differ by 1 to 3 percent, and single runs by more.** In the
+  measurement of 0.1.1 one of three runs of `integers.rs` and of `math.rs` took 9 to 12 percent
+  longer than with the installed 0.1.0. In the two series of 0.1.2 that did not happen again,
+  but `fib(27)` was 1 to 3 percent slower in one build and not in the other, and each series
+  showed other pages above the older version. The interpreter did not change in either version.
+  Next: run the benchmark several times against two builds of one source, and against one build
+  started several times, to see whether the placement of a build or of a process is what
+  differs, and whether the loop of the interpreter can be laid out the same in every build.
+- **An analysis process had two sizes in the measurement of 0.1.1.** With one client it had about
+  122 or about 140 MiB at the readings of `endurance`, in one run both, where 0.1.0 stayed at
+  126.5 MiB. In the measurement of 0.1.2 it stayed at 123 MiB in every run, with the same code
+  in the analysis process. It does not grow. The log of the server showed in 0.1.2 how small
+  lasting allocations hold memory (see the changelog), and the same may happen here.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
-- The fuzz target creates its site in the temporary folder and leaves it there after every run.
+- **MCP was not tried with an assistant.** The server is checked by its own tests in both
+  generations of the protocol and by the official TypeScript client, which speaks `2025-11-25`. No
+  assistant product was connected to it, and no foreign client that speaks `2026-07-28` was
+  available. Both are to be done as soon as they can be.
+- **The MCP server sends no notifications.** It does not tell a client that a file or the list of
+  files changed, and `subscriptions/listen` and `resources/subscribe` are not there. A client asks
+  again. Telling it needs a watch on the folder, which the program does not have.
+- **Long lists of the interface are cut.** `pages` and the resources of MCP list at most 5,000
+  files and say when there are more. There is no cursor to ask for the rest.
+- **What a page prints without a line feed at its end is lost.** The standard output of the
+  interpreted program is buffered by lines, and nothing flushes it when `run` returns. Native
+  Rust flushes it when the process ends. The interpreter has to run that cleanup of the library
+  after `run`, and a test program has to compare it with native Rust.
+- **An analysis has a limit of time and none of memory.** Source that makes the compiler build
+  huge types or expand macros without end is stopped after the limit of the analysis, and until
+  then the analysis process may take as much memory as the system gives it. Through the interface
+  a program can send such source.
+- **The fuzz target `message` runs no page.** A fuzz program cannot start an analysis process, so
+  `describe`, `run`, `evaluate` and `get` for a page end there with the answer of a failed start.
+  What comes after the analysis is reached by the tests only.
 - **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
   project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
   for a check of the tests, the benchmark and the installer, or macOS is taken out of what the

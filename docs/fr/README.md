@@ -17,6 +17,9 @@ c'est le nouveau code qui répond. Le processus du serveur ne redémarre jamais 
 entre-temps. Un dossier de tels fichiers forme un site web : des pages écrites en Rust qui répondent
 en HTML, à côté de fichiers ordinaires.
 
+Ce que vous faites à la main, un programme peut le faire aussi : Rusterpret a un serveur MCP pour les
+assistants et une API HTTP pour les scripts, voir [MCP et API](#mcp-et-api).
+
 ## Installation
 
 Une seule commande :
@@ -48,10 +51,10 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.2
 ```
 
-Rusterpret 0.1.1 est testé sous Linux sur x86_64. La 0.0.1 a été testée sous macOS sur Apple
+Rusterpret 0.1.2 est testé sous Linux sur x86_64. La 0.0.1 a été testée sous macOS sur Apple
 Silicon, et aucune version depuis n'a tourné sur un Mac. Windows n'est pas encore pris en charge.
 
 ## Votre première page
@@ -68,7 +71,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.1 serving hello.rs
+rusterpret 0.1.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -236,7 +239,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.1. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.2. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -244,16 +247,16 @@ un jalon prouvé : son arithmétique a été comparée à Rust natif sur 25,456 
 différait, et sur les 70 fichiers de test du compilateur lui-même pour l'arithmétique, dont 66 se
 terminent comme les programmes natifs et quatre sont signalés comme non pris en charge. Depuis la
 0.1.0, une panique déroule la pile comme en Rust natif : `catch_unwind` l'intercepte et les
-destructeurs s'exécutent. La 0.1.1 durcit cette version et exécute le même Rust. Elle reste un outil
-de développement pour une seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se
-trouve plus bas.
+destructeurs s'exécutent. La 0.1.1 a durci cette version. La 0.1.2 exécute le même Rust et ajoute une
+interface pour les programmes : un serveur MCP et une API HTTP. Elle reste un outil de développement
+pour une seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.1 sait exécuter
+## Ce que la 0.1.2 sait exécuter
 
-Rusterpret 0.1.1 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.2 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.1 |
+| Domaine | Pris en charge dans la 0.1.2 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -383,16 +386,207 @@ serveur reste disponible. Sur la machine de test Linux, la limite de pas est att
 Ce budget appartient à la page en cours d'exécution et se compte en pas. La limite d'une analyse
 appartient à la préparation de la page et se mesure en temps.
 
+## MCP et API
+
+Tout ce que vous faites à la main avec Rusterpret, un programme peut le faire aussi : lister les
+pages, lire et écrire les sources, exécuter une page avec des valeurs, lire le diagnostic du
+compilateur et lire ce que le serveur a écrit dans son journal. Il y a deux voies d'accès, et toutes
+deux offrent les mêmes onze opérations :
+
+- un serveur MCP pour les assistants qui parlent le Model Context Protocol,
+- une API HTTP en JSON pour les scripts et les éditeurs.
+
+### Les opérations
+
+| Opération | Ce qu'elle fait | Modifie des fichiers |
+| --- | --- | --- |
+| `about` | version, toolchain, ce qui est servi, où un navigateur atteint le site, les limites d'une requête, combien de pages sont gardées préparées | non |
+| `pages` | chaque fichier du dossier avec l'adresse qui répond pour lui, s'il y en a une | non |
+| `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les fichiers à partir desquels elle a été construite, ou le diagnostic du compilateur | non |
+| `run` | exécute une page avec des valeurs nommées, exactement comme le fait une requête `GET` avec ces paramètres | non |
+| `get` | donne la réponse de n'importe quelle adresse telle qu'un navigateur la reçoit, page ou fichier | non |
+| `evaluate` | analyse et exécute un texte source avec `pub fn run` sans écrire de fichier | non |
+| `read` | le contenu d'un fichier, sources Rust comprises | non |
+| `write` | crée ou remplace un fichier, à partir de texte ou de base64, ainsi que les dossiers qui y mènent | oui |
+| `move` | déplace ou renomme un fichier ou un dossier. Rien n'est remplacé : le nouveau chemin doit être libre | oui |
+| `remove` | supprime un seul fichier ou un seul dossier vide | oui |
+| `log` | des lignes du journal du serveur : préparations, requêtes et ce que les pages ont affiché | non |
+
+`run`, `get` et `evaluate` renvoient ce qu'un navigateur reçoit : `status`, `content_type`, `headers`
+et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
+standard. Une page qui ne compile pas n'est pas une opération échouée. C'est une réponse avec le
+statut 500 et le diagnostic dans `body`, comme dans le navigateur.
+
+Un fichier est désigné par son chemin à l'intérieur du dossier servi, par exemple `blog/post.rs`.
+Sont refusés un chemin qui sort du dossier, un nom qui commence par un point, et un lien qui mène
+au-dehors ou vers un tel nom. Quand Rusterpret sert un fichier au lieu d'un dossier, seul ce fichier
+peut être lu et écrit. `pages` et `describe` nomment les fichiers sous la forme que `read` accepte.
+`pages` n'entre pas dans un dossier qui est un lien. D'un lien, `remove` supprime le lien lui-même et
+jamais ce vers quoi il mène, et `move` ne déplace aucun lien.
+
+Une réponse transporte au plus 1,048,576 octets d'un corps, d'un fichier et de ce qu'une page a
+affiché. Un corps plus long est coupé et `truncated` le dit, un fichier plus long est refusé par
+`read`, et `printed_bytes` dit combien une page a affiché en tout. `write` accepte autant que `read`
+renvoie. Le texte arrive sous forme de texte. Un contenu qui n'est pas de l'UTF-8, ou qui contient
+des caractères de contrôle autres que la tabulation, le saut de ligne et le retour chariot, arrive en
+base64, et `encoding` dit de laquelle des deux formes il s'agit. `write` accepte les deux de la même
+façon, une image peut donc être lue à un endroit et écrite à un autre.
+
+`pages` liste au plus 5,000 fichiers et dit dans `truncated` quand il y en a davantage. `log` renvoie
+les 200 lignes les plus récentes des 2,000 dernières que le serveur conserve, ou, avec `after`, les
+lignes qui suivent un numéro de ligne. Les lignes conservées contiennent au plus 512 KiB de texte,
+il y en a donc moins quand les lignes sont longues. Une ligne de plus de 1,024 octets y est coupée
+et se termine par sa longueur totale.
+
+### MCP pour un assistant
+
+```console
+$ rusterpret mcp ./site
+```
+
+Cette commande parle MCP sur l'entrée standard et la sortie standard. C'est ainsi qu'un client MCP
+lance un serveur local, la ligne ci-dessus est donc la commande à donner à votre client. La plupart
+des clients l'acceptent sous cette forme :
+
+```json
+{
+  "mcpServers": {
+    "rusterpret": {
+      "command": "rusterpret",
+      "args": ["mcp", "/path/to/site"]
+    }
+  }
+}
+```
+
+Pour Claude Code, la même chose tient en une commande. Elle suit l'aide de ce client et n'a pas été
+exécutée pour cette version :
+
+```console
+$ claude mcp add rusterpret -- rusterpret mcp /path/to/site
+```
+
+Dans ce mode, rien n'écoute sur un port et il n'y a pas de jeton : seul le programme qui a lancé
+Rusterpret peut lui parler. Le journal va sur la sortie d'erreur standard.
+
+Avec un port, l'assistant et vous regardez le même site. L'assistant travaille par MCP, et vous
+ouvrez les pages dans le navigateur. `about` indique l'adresse à l'assistant :
+
+```console
+$ rusterpret mcp ./site --port 8787
+```
+
+Ce qu'offre le serveur MCP :
+
+| Partie de MCP | Ce qu'offre Rusterpret |
+| --- | --- |
+| Outils | les onze opérations. Chacune a un schéma d'entrée et un schéma de sortie. Un résultat arrive sous forme de `structuredContent` et sous forme du même JSON dans un bloc de texte |
+| Ressources | chaque fichier du dossier servi sous son adresse `file://`, et un modèle pour un fichier désigné par son chemin |
+| Prompts | `new-page`, `fix-page` et `explain-page` : trois consignes qui guident un assistant à travers les outils |
+| Révisions du protocole | `2026-07-28` sans poignée de main, et `2025-11-25`, `2025-06-18`, `2025-03-26` et `2024-11-05` avec `initialize`. Jusqu'à 16 messages dans un seul tableau JSON, ce que permet la révision `2025-03-26`, reçoivent leurs réponses dans un seul tableau |
+| Transports | l'entrée et la sortie standard, et, avec `--api` et le jeton, HTTP sous `/.rusterpret/mcp` : une réponse JSON pour chaque requête, et le statut 202 sans corps pour un message qui n'en demande pas |
+
+Une opération refusée, par exemple pour un chemin hors du dossier, est un résultat d'outil avec
+`isError` et la raison. Un outil inconnu et une requête mal formée sont des erreurs de protocole.
+
+Rusterpret n'envoie pas de notifications. Un client apprend qu'un fichier a changé quand il redemande.
+L'échantillonnage, l'élicitation, la complétion et les tâches sont absents.
+
+### L'API HTTP
+
+L'API est désactivée tant que vous ne l'activez pas :
+
+```console
+$ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
+rusterpret 0.1.2 serving /home/you/site
+http://127.0.0.1:8787/
+api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+```
+
+Sans `RUSTERPRET_TOKEN`, Rusterpret crée un nouveau jeton à chaque démarrage, 16 octets tirés de la
+source d'aléa du système, et l'affiche dans cette ligne.
+
+Une opération qui ne modifie rien accepte `GET` avec une chaîne de requête ou `POST` avec un objet
+JSON. Une opération qui modifie des fichiers n'accepte que `POST` :
+
+```console
+$ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":924,"translated":1}}
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
+       -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"4","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
+       -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
+       http://127.0.0.1:8787/.rusterpret/api/write
+{"file":"triple.rs","bytes":40,"created":true}
+$ curl 'http://127.0.0.1:8787/triple?x=14'
+42
+```
+
+`GET /.rusterpret/api` liste les opérations avec leurs schémas.
+
+| Situation | Statut | Corps |
+| --- | --- | --- |
+| L'opération a été effectuée | 200 | son résultat en JSON |
+| Un argument manque ou est incorrect, ou l'opération demande `POST` | 400 | `{"error":{"kind":"invalid","message":…}}` |
+| Aucun jeton, ou un mauvais jeton | 401 | type `unauthorized` |
+| Un chemin auquel le serveur n'a pas le droit de toucher, ou une requête venant d'une autre origine | 403 | type `denied` |
+| Aucun fichier ni aucune opération de ce nom | 404 | type `missing` |
+| Autre méthode que `GET` et `POST` | 405 | type `invalid` |
+| Un corps de plus de 4 MiB, dans une requête qui porte le jeton | 413 | court message |
+| Un corps de `POST` qui n'est pas déclaré comme `application/json` | 415 | type `invalid` |
+| Le système de fichiers a refusé | 500 | type `failed` |
+
+### Qui peut l'atteindre
+
+Le serveur n'écoute que sur `127.0.0.1`, avec ou sans `--api`. L'interface ne répond à une requête
+que si elle porte le jeton, s'adresse à `127.0.0.1` ou à `localhost` avec le port du serveur, et ne
+nomme aucune autre origine. Une page web ouverte dans votre navigateur ne peut donc pas l'appeler,
+bien qu'elle s'exécute sur le même ordinateur.
+
+Quiconque a le jeton peut écrire et supprimer des fichiers à l'intérieur du dossier servi, et rien en
+dehors. Rusterpret écrit dans son journal le jeton qu'il a créé lui-même : gardez donc ce journal
+pour vous, ou définissez `RUSTERPRET_TOKEN`.
+
+### Ce qu'une page peut lire tant que l'interface est active
+
+Une page est du code source Rust, et du code source Rust peut faire entrer d'autres fichiers et
+l'environnement pendant sa compilation : `include_str!("../notes.txt")`,
+`#[path = "/somewhere/else.rs"]`, `option_env!("HOME")`. Pour les pages que vous écrivez vous-même,
+c'est du Rust ordinaire. Un programme qui écrit des pages pour vous pourrait s'en servir pour lire ce
+que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec `--api` ou avec
+`rusterpret mcp` :
+
+- une page n'est compilée qu'à partir de fichiers que l'interface elle-même peut lire : les fichiers
+  à l'intérieur du dossier servi dont le nom ne commence pas par un point, et, quand un seul fichier
+  est servi, ce fichier seul. Servez donc le dossier quand une page a des modules. Pour tout autre
+  fichier, le compilateur signale qu'il n'a pas pu le lire, même quand un lien à l'intérieur du
+  dossier y mène, et le diagnostic se termine par les fichiers qui n'ont pas été lus. Les sources de
+  la bibliothèque standard restent lisibles, parce que les diagnostics les citent,
+- l'analyse s'exécute avec un environnement vide, `option_env!` ne trouve donc rien et `env!` ne
+  compile pas.
+
+Sans l'interface, rien ne change : `rusterpret serve` compile ce que vous avez écrit, avec les
+fichiers et l'environnement que vous lui avez donnés. Une page en cours d'exécution n'atteint ni les
+fichiers ni l'environnement, quel que soit le mode, parce que l'interpréteur n'exécute pas encore ces
+appels.
+
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--api]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>]
 ```
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
 
-Le serveur n'écoute que sur `127.0.0.1`. Le port par défaut est `8787`. Avec `--port 0`, le système
-choisit un port libre et Rusterpret l'affiche.
+`serve` répond aux navigateurs. Le serveur n'écoute que sur `127.0.0.1`. Le port par défaut est
+`8787`. Avec `--port 0`, le système choisit un port libre et Rusterpret l'affiche.
+
+`mcp` répond à un client MCP sur l'entrée standard et la sortie standard et n'écoute sur aucun port.
+Avec `--port`, il sert aussi le site à un navigateur.
+
+`--api` active l'API HTTP et MCP sur HTTP sous `/.rusterpret/`, voir [MCP et API](#mcp-et-api).
 
 `--analysis-limit` est le temps que peut durer une analyse, en secondes entières de 1 à 3600. La valeur
 par défaut est 30.
@@ -409,7 +603,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.1 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1 : macOS 27 sur Apple Silicon (`aarch64-apple-darwin`) |
+| Plateforme testée | 0.0.2 à 0.1.2 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1 : macOS 27 sur Apple Silicon (`aarch64-apple-darwin`) |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -432,19 +626,20 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.1, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
-`serve` y a donc été lancé avec `--port` et un autre port, et chaque `curl` a interrogé ce port :
+0.1.2, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+`serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
+interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 3.9 s depuis un répertoire cible vide, binaire de 934,160 octets |
+| `cargo build --release` | 5.6 s depuis un répertoire cible vide, binaire de 1,213,016 octets |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard en 14.15 à 14.71 s dans 100 MB, puis sert |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard en 14 à 15 s dans 100 MB, puis sert |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -453,10 +648,14 @@ Chaque commande de ce tableau a été exécutée sur la machine de test Linux su
 | `let x = 21;` remplacé par `let x = 50;` dans `index.rs` | `50 doubled is 100.` à la requête suivante |
 | `rusterpret serve ./examples/vorgaenge`, puis `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 et A-103, puis A-101 seul après avoir changé le statut de A-103 dans `records.rs` |
 | une page qui lit un fichier, une qui lit l'environnement et une qui lance un thread | statut 501 avec le nom de la fonction atteinte |
+| `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
+| la première de ces lignes `curl` sans le jeton, puis avec le jeton et `Origin: http://example.com` | statut 401, et statut 403 |
+| `rusterpret mcp <copy of examples/site>`, interrogé par le client TypeScript officiel pour MCP | onze outils, trois prompts, les fichiers du dossier comme ressources, et `42` de l'outil `run` pour `/double` avec `x=21` |
+| `rusterpret mcp <copy of examples/site> --port 8787`, puis `curl 'http://127.0.0.1:8787/double?x=21'` pendant que le client est connecté | `42`, et l'outil `about` nomme cette adresse |
 | ouverture de l'adresse dans un navigateur, modification du fichier, rechargement | non répété depuis la 0.0.1, parce que le navigateur de la machine de test n'a pas le droit d'ouvrir des adresses locales. Dernière exécution avec la 0.0.1 sur un Mac |
-| `cargo test` | 46 tests réussis |
-| `uv run --no-project measure.py <results> <program of 0.1.0> <port> benchmarks pause starts written endurance`, qui exécute neuf fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois la mesure `endurance` | les mesures de `BENCHMARKS.md` |
-| `uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, exécution aléatoire approfondie, trois minutes de fuzzing et paquet réussis |
+| `cargo test` | 56 tests réussis |
+| `uv run --no-project measure.py <results> <program of 0.1.1> <port> benchmarks pause starts interface endurance`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois la mesure `endurance` | les mesures de `BENCHMARKS.md` |
+| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des trois cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
 version rendue publique. Cette vérification est la dernière étape de chaque publication, et son
@@ -476,6 +675,10 @@ des entrées aléatoires issues d'une graine. Là où le Rust natif panique sur 
 capacité, Rusterpret doit répondre par une erreur de dépassement. Les pages qui renvoient du texte
 doivent concorder caractère par caractère.
 
+L'interface pour les programmes est testée de la même façon. Les mêmes appels passent par l'API HTTP,
+par MCP sur HTTP et par MCP sur l'entrée standard et doivent renvoyer la même chose, et chaque
+résultat est vérifié par rapport au schéma que son outil annonce.
+
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md) explique comment préparer une copie de travail, comment les
 tests sont organisés, quelles règles suit le code et comment une version est publiée.
 
@@ -489,7 +692,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.1
+## Limites connues de la 0.1.2
 
 - Un seul point d'entrée par page. Une page ne répond qu'avec la valeur que `run` renvoie : pas de
   codes de statut, d'en-têtes ni de cookies propres, et pas de formulaires, car seul `GET` est accepté.
@@ -508,18 +711,24 @@ compilateur sont en anglais.
 - Seul le contenu le plus récent de chaque page est conservé. Revenir à un contenu antérieur le fait
   préparer à nouveau.
 - Un thread par connexion, pas de keep-alive. C'est un serveur de développement pour une seule machine.
+- Ce qu'une page affiche sans saut de ligne final est perdu, sauf si la page vide le tampon de sa
+  sortie standard. Le Rust natif l'écrit quand le programme se termine.
+- Le serveur MCP n'envoie aucune notification. Un client apprend qu'un fichier a changé quand il
+  redemande. Il a été vérifié avec le client TypeScript officiel pour MCP, et avec aucun assistant.
+- L'interface ne peut ni démarrer ni arrêter un serveur, et elle ne transmet aucun corps de requête à
+  une page : les pages n'acceptent que `GET`, par l'interface comme dans le navigateur.
 - `Instant` tire sa valeur de l'heure système. Il revient en arrière quand l'horloge de la machine est
   reculée.
-- La première requête après une modification prend 10 à 41 ms sur la machine de test Linux, selon la
+- La première requête après une modification prend 9 à 41 ms sur la machine de test Linux, selon la
   page. Une requête qui arrive au moment où le serveur a démarré prend environ 34 ms, et une requête
-  qui arrive 0.2 seconde plus tard 26 ms. Les chiffres se trouvent dans
+  qui arrive 0.2 seconde plus tard 25 ms. Les chiffres se trouvent dans
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain
   épinglée, et 15 secondes au premier démarrage.
 - Chaque version prépare sa propre bibliothèque standard. Après une mise à jour, le dossier de
   l'ancienne version reste dans le dossier de cache jusqu'à ce que vous le supprimiez.
 - Le serveur garde environ 3 MiB de mémoire pour chaque page préparée. Chacun de ses processus
-  d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation et 98 à 154 MiB ensuite.
+  d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation et 98 à 153 MiB ensuite.
 
 ## Licence
 

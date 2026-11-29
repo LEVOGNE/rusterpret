@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"evaluate","arguments":{"source":"pub fn run() -> i32 {\n    1\n}\n","name":"e.rs"}}}

@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::panic;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
@@ -291,6 +291,7 @@ impl Live {
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
+    const TOKEN: &'static str = "acceptance-token";
 
     fn start(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
@@ -310,6 +311,57 @@ impl Live {
         let mut command = Self::server();
         command.current_dir(&site).args(["--port", "0"]);
         Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn interface(name: &str, files: &[(&str, &str)]) -> Live {
+        let directory = Self::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Self::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Self::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0", "--api"])
+            .env("RUSTERPRET_TOKEN", Self::TOKEN);
+        Self::launch(command, directory, site.join("index.rs"))
+    }
+
+    fn post(&self, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Reply {
+        let mut head = format!("POST {path} HTTP/1.1\r\nContent-Length: {}\r\n", body.len());
+        for (name, value) in headers {
+            head.push_str(&format!("{name}: {value}\r\n"));
+        }
+        head.push_str("\r\n");
+        self.send(&[head.as_bytes(), body].concat())
+    }
+
+    fn api(&self, operation: &str, arguments: &str) -> Reply {
+        let token = format!("Bearer {}", Self::TOKEN);
+        self.post(
+            &format!("/.rusterpret/api/{operation}"),
+            &[
+                ("Host", &self.address),
+                ("Authorization", &token),
+                ("Content-Type", "application/json"),
+            ],
+            arguments.as_bytes(),
+        )
+    }
+
+    fn mcp(&self, headers: &[(&str, &str)], message: &str) -> Reply {
+        let token = format!("Bearer {}", Self::TOKEN);
+        let fixed = [
+            ("Host", self.address.as_str()),
+            ("Authorization", token.as_str()),
+            ("Content-Type", "application/json"),
+            ("Accept", "application/json, text/event-stream"),
+        ];
+        self.post(
+            "/.rusterpret/mcp",
+            &[&fixed[..], headers].concat(),
+            message.as_bytes(),
+        )
     }
 
     fn gated(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
@@ -412,6 +464,7 @@ impl Live {
         {
             command.env("RUSTERPRET_CACHE", Self::CACHE);
         }
+        command.env("RUSTERPRET_PROBE", "visible");
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -491,7 +544,11 @@ impl Live {
     }
 
     fn send(&self, raw: &[u8]) -> Reply {
-        let mut stream = TcpStream::connect(&self.address).expect("connection to rusterpret");
+        Self::exchange(&self.address, raw)
+    }
+
+    fn exchange(address: &str, raw: &[u8]) -> Reply {
+        let mut stream = TcpStream::connect(address).expect("connection to rusterpret");
         stream
             .set_read_timeout(Some(Duration::from_secs(60)))
             .expect("read timeout");
@@ -2274,6 +2331,10 @@ fn command_line_rejects_bad_invocations() {
         &["serve", "x.rs", "--analysis-limit", "3601"],
         &["serve", "x.rs", "--analysis-limit", "soon"],
         &["serve", "x.rs", "--port", "0", "--speed", "9"],
+        &["serve", "x.rs", "--api", "yes"],
+        &["mcp", "x.rs", "--port"],
+        &["mcp", "x.rs", "--api"],
+        &["mcp", "a", "b"],
     ] {
         let output = Command::new(Live::BINARY)
             .args(arguments)
@@ -2584,6 +2645,2880 @@ impl Document {
         }
         (blocks, headings, rows)
     }
+}
+
+struct Wire;
+
+impl Wire {
+    const META: &'static str = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}";
+    const VERSION: (&'static str, &'static str) = ("MCP-Protocol-Version", "2026-07-28");
+    const NAMES: [&'static str; 11] = [
+        "about", "pages", "describe", "run", "get", "evaluate", "read", "write", "move", "remove",
+        "log",
+    ];
+
+    fn quoted(text: &str) -> String {
+        let mut out = String::from("\"");
+        for character in text.chars() {
+            match character {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                control if (control as u32) < 0x20 => {
+                    out.push_str(&format!("\\u{:04x}", control as u32));
+                }
+                other => out.push(other),
+            }
+        }
+        out.push('"');
+        out
+    }
+
+    fn text(json: &str, name: &str) -> String {
+        let mark = format!("\"{name}\":\"");
+        let start = json
+            .find(&mark)
+            .unwrap_or_else(|| panic!("no text member `{name}` in {json}"))
+            + mark.len();
+        let mut out = String::new();
+        let mut rest = json[start..].chars();
+        while let Some(character) = rest.next() {
+            match character {
+                '"' => return out,
+                '\\' => match rest.next() {
+                    Some('n') => out.push('\n'),
+                    Some('r') => out.push('\r'),
+                    Some('t') => out.push('\t'),
+                    Some('u') => {
+                        let digits: String = rest.by_ref().take(4).collect();
+                        let code = u32::from_str_radix(&digits, 16).expect("four hex digits");
+                        out.push(char::from_u32(code).expect("a character"));
+                    }
+                    Some(other) => out.push(other),
+                    None => break,
+                },
+                other => out.push(other),
+            }
+        }
+        panic!("unfinished text member `{name}` in {json}")
+    }
+
+    fn returned(reply: &str) -> String {
+        match reply.split_once("\"structuredContent\":") {
+            Some((_, rest)) => rest
+                .rsplit_once(",\"isError\":")
+                .unwrap_or_else(|| panic!("no isError in {reply}"))
+                .0
+                .to_owned(),
+            None => Self::text(reply, "text"),
+        }
+    }
+
+    fn call(id: u32, tool: &str, arguments: &str, meta: bool) -> String {
+        let meta = if meta {
+            format!(",{}", Self::META)
+        } else {
+            String::new()
+        };
+        format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":{{\"name\":\"{tool}\",\"arguments\":{arguments}{meta}}}}}"
+        )
+    }
+
+    fn steady(text: &str) -> String {
+        let mut parts = text.split("thread '<unnamed>' (");
+        let mut steady = parts.next().unwrap_or("").to_owned();
+        for part in parts {
+            steady.push_str("thread '<unnamed>' (");
+            steady.push_str(part.trim_start_matches(|digit: char| digit.is_ascii_digit()));
+        }
+        steady
+    }
+
+    fn names(listing: &str) -> Vec<String> {
+        listing
+            .split("{\"name\":\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .map(str::to_owned)
+            .collect()
+    }
+}
+
+struct Pipe {
+    child: Child,
+    input: Option<ChildStdin>,
+    lines: Receiver<String>,
+    site: PathBuf,
+}
+
+impl Pipe {
+    fn open(name: &str, files: &[(&str, &str)]) -> Pipe {
+        Self::started(name, files, "", &[])
+    }
+
+    fn started(name: &str, files: &[(&str, &str)], target: &str, options: &[&str]) -> Pipe {
+        let site = Live::directory(name).join("site");
+        for (path, content) in files {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let mut child = Live::server()
+            .arg("mcp")
+            .arg(site.join(target))
+            .args(options)
+            .env("RUSTERPRET_CACHE", Live::CACHE)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_PROBE", "visible")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("rusterpret must start");
+        let output = BufReader::new(child.stdout.take().expect("piped stdout"));
+        let (sender, lines) = mpsc::channel();
+        thread::spawn(move || {
+            for line in output.lines().map_while(Result::ok) {
+                let _ = sender.send(line);
+            }
+        });
+        Pipe {
+            input: child.stdin.take(),
+            child,
+            lines,
+            site,
+        }
+    }
+
+    fn tell(&mut self, line: &str) {
+        let input = self.input.as_mut().expect("open input");
+        input.write_all(line.as_bytes()).expect("write");
+        input.write_all(b"\n").expect("write");
+        input.flush().expect("flush");
+    }
+
+    fn ask(&mut self, line: &str) -> String {
+        self.tell(line);
+        let reply = self
+            .lines
+            .recv_timeout(Duration::from_secs(60))
+            .unwrap_or_else(|_| panic!("no answer to {line}"));
+        assert!(
+            reply
+                .trim_start_matches('[')
+                .starts_with("{\"jsonrpc\":\"2.0\","),
+            "not an MCP message: {reply}"
+        );
+        reply
+    }
+
+    fn ended(&mut self) -> bool {
+        drop(self.input.take());
+        let patience = Instant::now() + Duration::from_secs(20);
+        while Instant::now() < patience {
+            if let Ok(Some(status)) = self.child.try_wait() {
+                return status.success();
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+}
+
+impl Drop for Pipe {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Parsed {
+    Null,
+    Flag(bool),
+    Number(String),
+    Text(String),
+    List(Vec<Parsed>),
+    Object(Vec<(String, Parsed)>),
+}
+
+impl Parsed {
+    fn parse(text: &str) -> Parsed {
+        let mut rest = text.chars().peekable();
+        let tree = Self::value(&mut rest);
+        assert!(rest.next().is_none(), "text after the JSON value: {text}");
+        tree
+    }
+
+    fn value(rest: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Parsed {
+        match rest.next().expect("a JSON value") {
+            'n' => Self::word(rest, "ull", Parsed::Null),
+            't' => Self::word(rest, "rue", Parsed::Flag(true)),
+            'f' => Self::word(rest, "alse", Parsed::Flag(false)),
+            '"' => Parsed::Text(Self::string(rest)),
+            '[' => {
+                let mut items = Vec::new();
+                if rest.next_if_eq(&']').is_some() {
+                    return Parsed::List(items);
+                }
+                loop {
+                    items.push(Self::value(rest));
+                    match rest.next() {
+                        Some(',') => {}
+                        Some(']') => return Parsed::List(items),
+                        other => panic!("{other:?} in a list"),
+                    }
+                }
+            }
+            '{' => {
+                let mut members: Vec<(String, Parsed)> = Vec::new();
+                if rest.next_if_eq(&'}').is_some() {
+                    return Parsed::Object(members);
+                }
+                loop {
+                    assert_eq!(rest.next(), Some('"'), "a member name");
+                    let name = Self::string(rest);
+                    assert_eq!(rest.next(), Some(':'), "a colon after {name}");
+                    assert!(
+                        !members.iter().any(|(known, _)| *known == name),
+                        "the member {name} twice"
+                    );
+                    members.push((name, Self::value(rest)));
+                    match rest.next() {
+                        Some(',') => {}
+                        Some('}') => return Parsed::Object(members),
+                        other => panic!("{other:?} in an object"),
+                    }
+                }
+            }
+            first => {
+                let mut number = String::from(first);
+                while let Some(next) =
+                    rest.next_if(|next| next.is_ascii_digit() || ".eE+-".contains(*next))
+                {
+                    number.push(next);
+                }
+                assert!(number.parse::<f64>().is_ok(), "not a number: {number}");
+                Parsed::Number(number)
+            }
+        }
+    }
+
+    fn word(
+        rest: &mut std::iter::Peekable<std::str::Chars<'_>>,
+        expected: &str,
+        tree: Parsed,
+    ) -> Parsed {
+        let found: String = rest.by_ref().take(expected.len()).collect();
+        assert_eq!(found, expected, "an unknown JSON word");
+        tree
+    }
+
+    fn unit(rest: &mut std::iter::Peekable<std::str::Chars<'_>>) -> u32 {
+        let digits: String = rest.by_ref().take(4).collect();
+        u32::from_str_radix(&digits, 16).expect("four hex digits")
+    }
+
+    fn string(rest: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
+        let mut out = String::new();
+        loop {
+            match rest.next().expect("an unfinished string") {
+                '"' => return out,
+                '\\' => match rest.next().expect("an escape") {
+                    'n' => out.push('\n'),
+                    'r' => out.push('\r'),
+                    't' => out.push('\t'),
+                    'b' => out.push('\u{8}'),
+                    'f' => out.push('\u{c}'),
+                    'u' => {
+                        let high = Self::unit(rest);
+                        let code = if (0xD800..0xDC00).contains(&high) {
+                            assert_eq!((rest.next(), rest.next()), (Some('\\'), Some('u')));
+                            0x10000 + ((high - 0xD800) << 10) + (Self::unit(rest) - 0xDC00)
+                        } else {
+                            high
+                        };
+                        out.push(char::from_u32(code).expect("a character"));
+                    }
+                    other => out.push(other),
+                },
+                other => out.push(other),
+            }
+        }
+    }
+
+    fn find(&self, name: &str) -> Option<&Parsed> {
+        match self {
+            Parsed::Object(members) => members
+                .iter()
+                .find(|(known, _)| known == name)
+                .map(|(_, value)| value),
+            _ => None,
+        }
+    }
+
+    fn get(&self, name: &str) -> &Parsed {
+        self.find(name)
+            .unwrap_or_else(|| panic!("no member `{name}` in {self:?}"))
+    }
+
+    fn text(&self) -> &str {
+        match self {
+            Parsed::Text(text) => text,
+            other => panic!("not a string: {other:?}"),
+        }
+    }
+
+    fn items(&self) -> &[Parsed] {
+        match self {
+            Parsed::List(items) => items,
+            other => panic!("not a list: {other:?}"),
+        }
+    }
+
+    fn names(&self) -> Vec<&str> {
+        match self {
+            Parsed::Object(members) => members.iter().map(|(name, _)| name.as_str()).collect(),
+            other => panic!("not an object: {other:?}"),
+        }
+    }
+
+    fn kind(&self) -> &'static str {
+        match self {
+            Parsed::Null => "null",
+            Parsed::Flag(_) => "boolean",
+            Parsed::Number(number) if number.contains(['.', 'e', 'E']) => "number",
+            Parsed::Number(_) => "integer",
+            Parsed::Text(_) => "string",
+            Parsed::List(_) => "array",
+            Parsed::Object(_) => "object",
+        }
+    }
+
+    fn is(&self, kind: &str) -> bool {
+        self.kind() == kind || (kind == "number" && self.kind() == "integer")
+    }
+
+    fn faults(&self, schema: &Parsed, place: &str) -> Vec<String> {
+        let Parsed::Object(rules) = schema else {
+            panic!("the schema at {place} is not an object");
+        };
+        let properties = match schema.find("properties") {
+            Some(Parsed::Object(properties)) => properties.as_slice(),
+            _ => &[],
+        };
+        let described = |name: &str| {
+            properties
+                .iter()
+                .find(|(known, _)| known == name)
+                .map(|(_, schema)| schema)
+        };
+        let mut faults = Vec::new();
+        for (rule, expected) in rules {
+            match (rule.as_str(), expected, self) {
+                ("description" | "title", Parsed::Text(_), _) => {}
+                ("type", Parsed::Text(kind), _) => {
+                    if !self.is(kind) {
+                        faults.push(format!("{place} is {} and not {kind}", self.kind()));
+                    }
+                }
+                ("type", Parsed::List(kinds), _) => {
+                    if !kinds.iter().any(|kind| self.is(kind.text())) {
+                        faults.push(format!("{place} is {} and none of {kinds:?}", self.kind()));
+                    }
+                }
+                ("enum", Parsed::List(values), _) => {
+                    if !values.contains(self) {
+                        faults.push(format!("{place} is {self:?} and none of {values:?}"));
+                    }
+                }
+                ("required", Parsed::List(names), Parsed::Object(_)) => {
+                    for name in names.iter().map(Parsed::text) {
+                        if self.find(name).is_none() {
+                            faults.push(format!("{place} lacks {name}"));
+                        }
+                    }
+                }
+                ("properties", Parsed::Object(_), Parsed::Object(members)) => {
+                    for (name, value) in members {
+                        if let Some(schema) = described(name) {
+                            faults.extend(value.faults(schema, &format!("{place}.{name}")));
+                        }
+                    }
+                }
+                ("additionalProperties", rule, Parsed::Object(members)) => {
+                    for (name, value) in
+                        members.iter().filter(|(name, _)| described(name).is_none())
+                    {
+                        match rule {
+                            Parsed::Flag(false) => {
+                                faults.push(format!("{place} has the unknown member {name}"));
+                            }
+                            Parsed::Flag(true) => {}
+                            schema => {
+                                faults.extend(value.faults(schema, &format!("{place}.{name}")));
+                            }
+                        }
+                    }
+                }
+                ("items", schema, Parsed::List(items)) => {
+                    for (index, item) in items.iter().enumerate() {
+                        faults.extend(item.faults(schema, &format!("{place}[{index}]")));
+                    }
+                }
+                ("required" | "properties" | "additionalProperties" | "items", _, _) => {}
+                _ => panic!("the test does not know the schema keyword `{rule}` at {place}"),
+            }
+        }
+        faults
+    }
+}
+
+#[test]
+fn api_runs_reads_and_writes_what_a_browser_and_an_editor_do() {
+    let live = Live::interface(
+        "api",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("text.rs", Live::COLLECTIONS),
+            ("about.html", "<p>about</p>\n"),
+        ],
+    );
+    fs::write(live.site("blob.bin"), [0xFFu8, 0x00, 0x10]).expect("binary file");
+    let index = live.get("/.rusterpret/api");
+    assert_eq!(
+        index.status, 401,
+        "without the token the prefix must stay closed"
+    );
+    let token = format!("Bearer {}", Live::TOKEN);
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(index.status, 200, "{}", index.body);
+    assert_eq!(index.header("content-type"), "application/json");
+    let operations = index
+        .body
+        .split_once("\"operations\":")
+        .map_or("", |(_, rest)| rest);
+    assert_eq!(Wire::names(operations), Wire::NAMES);
+    for x in [0, 7, -3, 1_073_741_823, 1_073_741_824, 2_000_000_000] {
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        match Live::native(|| doubled::run(x).to_string()) {
+            Ok(expected) => {
+                assert!(reply.body.starts_with("{\"status\":200,"), "{}", reply.body);
+                assert_eq!(Wire::text(&reply.body, "body"), expected, "x={x}");
+            }
+            Err(message) => {
+                assert!(reply.body.starts_with("{\"status\":500,"), "{}", reply.body);
+                assert_eq!(Wire::text(&reply.body, "X-Rusterpret-Error"), "runtime");
+                let body = Wire::text(&reply.body, "body");
+                assert!(body.ends_with(&format!(":\n{message}")), "x={x}: {body}");
+            }
+        }
+    }
+    for x in [39, -7, 12] {
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/text\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        assert_eq!(
+            Wire::text(&reply.body, "body"),
+            collections::run(x),
+            "x={x}"
+        );
+        let asked = live.api(
+            "evaluate",
+            &format!(
+                "{{\"source\":{},\"arguments\":{{\"x\":\"{x}\"}}}}",
+                Wire::quoted(Live::COLLECTIONS)
+            ),
+        );
+        assert_eq!(
+            Wire::text(&asked.body, "body"),
+            collections::run(x),
+            "x={x}"
+        );
+    }
+    let printing = "pub fn run(n: u8) -> u8 {\n    println!(\"seen {n}\");\n    n + 1\n}\n";
+    let printed = live.api(
+        "evaluate",
+        &format!(
+            "{{\"source\":{},\"arguments\":{{\"n\":3}}}}",
+            Wire::quoted(printing)
+        ),
+    );
+    assert_eq!(
+        (
+            Wire::text(&printed.body, "body"),
+            Wire::text(&printed.body, "printed")
+        ),
+        (String::from("4"), String::from("seen 3\n")),
+        "{}",
+        printed.body
+    );
+    let log = live.api("log", "{}");
+    assert!(log.body.contains("\"text\":\"seen 3\""), "{}", log.body);
+    let last = log
+        .body
+        .split_once("\"last\":")
+        .and_then(|(_, rest)| rest.split(',').next())
+        .expect("last line number")
+        .to_owned();
+    let later = live.api("log", &format!("{{\"after\":{last}}}"));
+    let next = last.parse::<u64>().expect("a line number") + 1;
+    assert_eq!(
+        later.body,
+        format!(
+            "{{\"last\":{next},\"lines\":[{{\"number\":{next},\"text\":\"POST /.rusterpret/api/log -> 200 OK\"}}]}}"
+        )
+    );
+    let loud =
+        "pub fn run(n: usize) -> usize {\n    println!(\"{}\", \"y\".repeat(n));\n    n\n}\n";
+    for (n, kept) in [(3_000usize, 3_001usize), (1_500_000, 1_048_576)] {
+        let reply = live.api(
+            "evaluate",
+            &format!(
+                "{{\"source\":{},\"arguments\":{{\"n\":{n}}}}}",
+                Wire::quoted(loud)
+            ),
+        );
+        let answer = Parsed::parse(&reply.body);
+        assert_eq!(answer.get("body").text(), n.to_string());
+        assert_eq!(answer.get("printed").text().len(), kept, "n={n}");
+        assert_eq!(
+            answer.get("printed_bytes"),
+            &Parsed::Number((n + 1).to_string()),
+            "n={n}"
+        );
+    }
+    let kept = Parsed::parse(&live.api("log", "{\"limit\":1000}").body);
+    let long: Vec<&str> = kept
+        .get("lines")
+        .items()
+        .iter()
+        .map(|line| line.get("text").text())
+        .filter(|text| text.starts_with("yyy"))
+        .collect();
+    assert_eq!(
+        long,
+        [
+            format!("{} ... (3000 bytes)", "y".repeat(1_024)),
+            format!("{} ... (1500000 bytes)", "y".repeat(1_024)),
+        ]
+    );
+    let many = "pub fn run(n: u32, width: usize) -> u32 {\n    for line in 0..n {\n        println!(\"{} {line}\", \"z\".repeat(width));\n    }\n    n\n}\n";
+    let fill = |n: u32, width: usize| {
+        let reply = live.api(
+            "evaluate",
+            &format!(
+                "{{\"source\":{},\"arguments\":{{\"n\":{n},\"width\":{width}}}}}",
+                Wire::quoted(many)
+            ),
+        );
+        assert_eq!(Wire::text(&reply.body, "body"), n.to_string());
+        Parsed::parse(&live.api("log", "{\"after\":0,\"limit\":1000}").body)
+    };
+    let number = |value: &Parsed| match value {
+        Parsed::Number(number) => number.parse::<u64>().expect("a line number"),
+        other => panic!("not a number: {other:?}"),
+    };
+    let short = fill(2_100, 3);
+    let oldest = &short.get("lines").items()[0];
+    assert_eq!(
+        number(short.get("last")) - number(oldest.get("number")),
+        1_999,
+        "the server keeps its last 2,000 lines"
+    );
+    let long = fill(600, 1_000);
+    let kept = Parsed::parse(&live.api("log", "{\"limit\":1000}").body);
+    let wide: Vec<&str> = kept
+        .get("lines")
+        .items()
+        .iter()
+        .map(|line| line.get("text").text())
+        .filter(|text| text.len() > 1_000)
+        .collect();
+    assert!(
+        (500..=524).contains(&wide.len()),
+        "512 KiB of text are kept, and {} lines of 1,000 bytes were",
+        wide.len()
+    );
+    assert_eq!(
+        wide.last().copied(),
+        Some(format!("{} 599", "z".repeat(1_000)).as_str())
+    );
+    assert!(number(long.get("last")) > number(short.get("last")) + 600);
+    let heavy = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"heavy.txt\",\"content\":\"{}\"}}",
+            "x".repeat(1_048_577)
+        ),
+    );
+    assert_eq!(
+        heavy.status,
+        400,
+        "{}",
+        &heavy.body[..heavy.body.len().min(300)]
+    );
+    assert_eq!(
+        Wire::text(&heavy.body, "message"),
+        "the content has 1048577 bytes, and `write` takes at most 1048576"
+    );
+    assert!(!live.site("heavy.txt").exists());
+    let described = live.api("describe", "{\"page\":\"/\"}");
+    for expected in [
+        "\"kind\":\"program\",\"file\":\"index.rs\"",
+        "\"state\":\"ready\"",
+        "\"parameters\":[{\"name\":\"x\",\"type\":\"i32\",\"example\":\"7\"}]",
+        "\"returns\":\"integer\"",
+    ] {
+        assert!(
+            described.body.contains(expected),
+            "{expected} in {}",
+            described.body
+        );
+    }
+    let broken = "pub fn run(x: i32) -> i32 {\n    \"text\"\n}\n";
+    let written = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"new/page.rs\",\"content\":{}}}",
+            Wire::quoted(broken)
+        ),
+    );
+    assert_eq!(
+        written.body,
+        format!(
+            "{{\"file\":\"new/page.rs\",\"bytes\":{},\"created\":true}}",
+            broken.len()
+        )
+    );
+    assert_eq!(
+        fs::read_to_string(live.site("new/page.rs")).expect("written file"),
+        broken
+    );
+    let described = live.api("describe", "{\"page\":\"/new/page\"}");
+    assert!(
+        described.body.contains("\"state\":\"diagnostic\""),
+        "{}",
+        described.body
+    );
+    assert!(Wire::text(&described.body, "report").contains("error[E0308]"));
+    let repaired = "pub fn run(x: i32) -> i32 {\n    x - 1\n}\n";
+    let written = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"new/page.rs\",\"content\":{}}}",
+            Wire::quoted(repaired)
+        ),
+    );
+    assert!(
+        written.body.ends_with("\"created\":false}"),
+        "{}",
+        written.body
+    );
+    let reply = live.api("run", "{\"page\":\"/new/page\",\"arguments\":{\"x\":10}}");
+    assert_eq!(Wire::text(&reply.body, "body"), "9");
+    assert_eq!(live.get("/new/page?x=10").body, "9");
+    let read = live.api("read", "{\"file\":\"new/page.rs\"}");
+    assert_eq!(Wire::text(&read.body, "content"), repaired);
+    assert_eq!(
+        live.api("pages", "{}").body,
+        "{\"pages\":[{\"file\":\"about.html\",\"address\":\"/about\",\"kind\":\"file\"},{\"file\":\"blob.bin\",\"address\":\"/blob.bin\",\"kind\":\"file\"},{\"file\":\"index.rs\",\"address\":\"/\",\"kind\":\"program\"},{\"file\":\"new/page.rs\",\"address\":\"/new/page\",\"kind\":\"program\"},{\"file\":\"text.rs\",\"address\":\"/text\",\"kind\":\"program\"}],\"truncated\":false}"
+    );
+    assert_eq!(
+        live.api("remove", "{\"file\":\"new/page.rs\"}").body,
+        "{\"file\":\"new/page.rs\",\"removed\":true}"
+    );
+    assert!(!live.site("new/page.rs").exists());
+    let gone = live.api("run", "{\"page\":\"/new/page\"}");
+    assert!(gone.body.starts_with("{\"status\":404,"), "{}", gone.body);
+    assert_eq!(live.api("remove", "{\"file\":\"new/page.rs\"}").status, 404);
+    let blob = live.api("get", "{\"address\":\"/blob.bin\"}");
+    assert!(
+        blob.body
+            .contains("\"body\":\"/wAQ\",\"encoding\":\"base64\",\"bytes\":3"),
+        "{}",
+        blob.body
+    );
+    let read = live.api("read", "{\"file\":\"blob.bin\"}");
+    assert_eq!(Wire::text(&read.body, "encoding"), "base64");
+    let copied = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"copy.bin\",\"content\":{},\"encoding\":\"base64\"}}",
+            Wire::quoted(&Wire::text(&read.body, "content"))
+        ),
+    );
+    assert_eq!(
+        (copied.status, copied.body.as_str()),
+        (200, "{\"file\":\"copy.bin\",\"bytes\":3,\"created\":true}")
+    );
+    assert_eq!(
+        fs::read(live.site("copy.bin")).expect("copy"),
+        fs::read(live.site("blob.bin")).expect("blob")
+    );
+    assert_eq!(live.api("remove", "{\"file\":\"copy.bin\"}").status, 200);
+    for (arguments, expected) in [
+        (
+            "{\"file\":\"copy.bin\",\"content\":\"not base64!\",\"encoding\":\"base64\"}",
+            "the argument `content` is not valid base64",
+        ),
+        (
+            "{\"file\":\"copy.bin\",\"content\":\"x\",\"encoding\":\"hex\"}",
+            "the argument `encoding` must be utf-8 or base64",
+        ),
+    ] {
+        let refused = live.api("write", arguments);
+        assert_eq!(refused.status, 400, "{arguments}");
+        assert_eq!(Wire::text(&refused.body, "message"), expected);
+    }
+    assert!(!live.site("copy.bin").exists());
+    let about = live.api("get", "{\"address\":\"/about\"}");
+    assert_eq!(Wire::text(&about.body, "body"), "<p>about</p>\n");
+    assert_eq!(Wire::text(&about.body, "content_type"), Live::HTML);
+    let by_query = live.send(
+        format!(
+            "GET /.rusterpret/api/run?page=/&arguments=%7B%22x%22%3A4%7D HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(Wire::text(&by_query.body, "body"), "8");
+    for (operation, arguments, status, expected) in [
+        (
+            "run",
+            "{\"page\":\"/\",\"extra\":1}",
+            400,
+            "`run` takes no argument `extra`",
+        ),
+        ("run", "{}", 400, "the argument `page` is missing"),
+        (
+            "run",
+            "{\"page\":7}",
+            400,
+            "the argument `page` must be a string",
+        ),
+        (
+            "run",
+            "{\"page\":\"/?x=1\"}",
+            400,
+            "an address without a query",
+        ),
+        (
+            "run",
+            "{\"page\":\"/\",\"arguments\":{\"x\":[1]}}",
+            400,
+            "must be a string, a number or a boolean",
+        ),
+        ("run", "[1]", 400, "the arguments must be a JSON object"),
+        ("run", "{\"page\":\"/\"", 400, "the body is not valid JSON"),
+        (
+            "get",
+            "{\"address\":\"double\"}",
+            400,
+            "must be an address of this site",
+        ),
+        (
+            "get",
+            "{\"address\":\"/.rusterpret/api/about\"}",
+            400,
+            "must be an address of this site",
+        ),
+        (
+            "evaluate",
+            "{\"source\":\"\",\"name\":\"../x.rs\"}",
+            400,
+            "a plain file name that ends in .rs",
+        ),
+        (
+            "log",
+            "{\"after\":-1}",
+            400,
+            "a whole number that is not negative",
+        ),
+        (
+            "nothing",
+            "{}",
+            404,
+            "there is nothing at /.rusterpret/api/nothing",
+        ),
+        (
+            "describe",
+            "{\"page\":\"/missing\"}",
+            404,
+            "Rusterpret looks for missing.rs and missing.html",
+        ),
+    ] {
+        let reply = live.api(operation, arguments);
+        assert_eq!(
+            reply.status, status,
+            "{operation} {arguments}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.starts_with("{\"error\":{\"kind\":\"") && reply.body.contains(expected),
+            "{operation} {arguments}: {}",
+            reply.body
+        );
+    }
+    assert_eq!(live.get("/?x=4").body, "8");
+}
+
+#[test]
+fn api_moves_files_and_removes_empty_folders() {
+    let live = Live::interface(
+        "api-move",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("old/page.rs", Live::TRIPLED),
+            ("keep.html", "<p>keep</p>\n"),
+        ],
+    );
+    let expected = tripled::run(5).to_string();
+    assert_eq!(live.get("/old/page?x=5").body, expected);
+    let moved = live.api("move", r#"{"from":"old/page.rs","to":"new/deep/page.rs"}"#);
+    assert_eq!(
+        (moved.status, moved.body.as_str()),
+        (
+            200,
+            r#"{"from":"old/page.rs","to":"new/deep/page.rs","moved":true}"#
+        )
+    );
+    live.logged("moved old/page.rs to new/deep/page.rs");
+    assert_eq!(live.get("/old/page?x=5").status, 404);
+    assert_eq!(live.get("/new/deep/page?x=5").body, expected);
+    let outside = live.directory.join("outside");
+    fs::create_dir_all(&outside).expect("folder");
+    std::os::unix::fs::symlink(&outside, live.site("link")).expect("link");
+    for (arguments, status, kind, message) in [
+        (
+            r#"{"from":"index.rs","to":"keep.html"}"#,
+            400,
+            "invalid",
+            "keep.html exists already, and `move` replaces nothing",
+        ),
+        (
+            r#"{"from":"missing.rs","to":"x.rs"}"#,
+            404,
+            "missing",
+            "there is no file missing.rs",
+        ),
+        (
+            r#"{"from":"index.rs","to":"../x.rs"}"#,
+            403,
+            "denied",
+            "../x.rs is not a file this server may touch",
+        ),
+        (
+            r#"{"from":"../x.rs","to":"x.rs"}"#,
+            403,
+            "denied",
+            "../x.rs is not a file this server may touch",
+        ),
+        (
+            r#"{"from":"index.rs","to":"link/x.rs"}"#,
+            403,
+            "denied",
+            "link/x.rs is not a file this server may touch",
+        ),
+        (
+            r#"{"from":"index.rs","to":".hidden.rs"}"#,
+            403,
+            "denied",
+            ".hidden.rs is not a file this server may touch",
+        ),
+        (
+            r#"{"from":"new","to":"new/deep/inner"}"#,
+            400,
+            "invalid",
+            "new/deep/inner lies inside new",
+        ),
+        (
+            r#"{"from":"index.rs"}"#,
+            400,
+            "invalid",
+            "the argument `to` is missing",
+        ),
+    ] {
+        let reply = live.api("move", arguments);
+        assert_eq!(
+            (reply.status, reply.body),
+            (
+                status,
+                format!(r#"{{"error":{{"kind":"{kind}","message":"{message}"}}}}"#)
+            ),
+            "{arguments}"
+        );
+    }
+    assert!(fs::read_dir(&outside).expect("folder").next().is_none());
+    assert_eq!(live.get("/?x=5").body, doubled::run(5).to_string());
+    let folder = live.api("move", r#"{"from":"new","to":"shop"}"#);
+    assert_eq!(folder.status, 200, "{}", folder.body);
+    assert_eq!(live.get("/shop/deep/page?x=5").body, expected);
+    let full = live.api("remove", r#"{"file":"shop"}"#);
+    assert_eq!(
+        (full.status, full.body.as_str()),
+        (
+            400,
+            r#"{"error":{"kind":"invalid","message":"the folder shop is not empty"}}"#
+        )
+    );
+    for file in ["shop/deep/page.rs", "shop/deep", "shop", "old"] {
+        let removed = live.api("remove", &format!(r#"{{"file":"{file}"}}"#));
+        assert_eq!(
+            (removed.status, removed.body),
+            (200, format!(r#"{{"file":"{file}","removed":true}}"#)),
+            "{file}"
+        );
+    }
+    assert!(!live.site("shop").exists() && !live.site("old").exists());
+    let gone = live.api("remove", r#"{"file":"shop"}"#);
+    assert_eq!(
+        (gone.status, gone.body.as_str()),
+        (
+            404,
+            r#"{"error":{"kind":"missing","message":"there is no file shop"}}"#
+        )
+    );
+    let token = format!("Bearer {}", Live::TOKEN);
+    let read = live.send(
+        format!(
+            "GET /.rusterpret/api/move?from=index.rs&to=x.rs HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nConnection: close\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(
+        (read.status, read.body.as_str()),
+        (
+            400,
+            r#"{"error":{"kind":"invalid","message":"`move` changes files and needs a POST request"}}"#
+        )
+    );
+    assert!(live.site("index.rs").exists() && !live.site("x.rs").exists());
+}
+
+#[test]
+fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
+    let closed = Live::folder("api-closed", &[("index.rs", Live::DOUBLED)]);
+    let token = format!("Bearer {}", Live::TOKEN);
+    let reply = closed.post(
+        "/.rusterpret/api/about",
+        &[("Host", &closed.address), ("Authorization", &token)],
+        b"",
+    );
+    assert_eq!(reply.status, 405, "{}", reply.body);
+    assert_eq!(closed.get("/.rusterpret/api").status, 404);
+    let announced = closed.send(
+        format!(
+            "POST /.rusterpret/api/write HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nContent-Type: application/json\r\nContent-Length: 4194305\r\n\r\n",
+            closed.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(
+        announced.status, 405,
+        "without --api no body is looked at: {}",
+        announced.body
+    );
+    let live = Live::interface("api-guard", &[("index.rs", Live::DOUBLED)]);
+    let port = live.address.rsplit(':').next().expect("port").to_owned();
+    let local = format!("localhost:{port}");
+    let own = format!("http://{}", live.address);
+    let json = ("Content-Type", "application/json");
+    let key = ("Authorization", token.as_str());
+    let host = ("Host", live.address.as_str());
+    for (headers, body, status) in [
+        (&[host, key, json][..], &b"{}"[..], 200),
+        (&[("Host", local.as_str()), key, json], b"{}", 200),
+        (&[host, key, json, ("Origin", own.as_str())], b"{}", 200),
+        (&[host, key], b"", 200),
+        (&[host, json], b"{}", 401),
+        (&[host, ("Authorization", "Bearer wrong"), json], b"{}", 401),
+        (
+            &[host, ("Authorization", "Bearer acceptance-toke"), json],
+            b"{}",
+            401,
+        ),
+        (
+            &[host, ("Authorization", "acceptance-token"), json],
+            b"{}",
+            401,
+        ),
+        (&[host, key, key, json], b"{}", 401),
+        (&[("Host", "example.com"), key, json], b"{}", 403),
+        (&[key, json], b"{}", 403),
+        (&[host, host, key, json], b"{}", 403),
+        (
+            &[host, key, json, ("Origin", "http://example.com")],
+            b"{}",
+            403,
+        ),
+        (&[host, key, json, ("Origin", "null")], b"{}", 403),
+        (&[host, key, ("Content-Type", "text/plain")], b"{}", 415),
+        (&[host, key], b"{}", 415),
+    ] {
+        let reply = live.post("/.rusterpret/api/about", headers, body);
+        assert_eq!(reply.status, status, "{headers:?}: {}", reply.body);
+        assert_eq!(reply.header("content-type"), "application/json");
+        assert_eq!(
+            reply.body.starts_with("{\"name\":\"rusterpret\""),
+            status == 200,
+            "{}",
+            reply.body
+        );
+    }
+    let unauthorized = live.post("/.rusterpret/api/about", &[host, json], b"{}");
+    assert_eq!(unauthorized.header("www-authenticate"), "Bearer");
+    let changing = live.send(
+        format!(
+            "GET /.rusterpret/api/write?file=x.rs&content=x HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(changing.status, 400, "{}", changing.body);
+    assert!(!live.site("x.rs").exists());
+    let other = live.send(
+        format!(
+            "PUT /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!((other.status, other.header("allow")), (405, "GET, POST"));
+    let large = live.send(
+        format!(
+            "POST /.rusterpret/api/write HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nContent-Type: application/json\r\nContent-Length: 4194305\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(large.status, 413, "{}", large.body);
+    let unread = live.send(
+        format!(
+            "POST /.rusterpret/api/write HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: 4194305\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(
+        unread.status, 401,
+        "a request without the token must be refused before its body is looked at: {}",
+        unread.body
+    );
+    let page = live.send(
+        format!(
+            "POST / HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nContent-Length: 4194305\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!((page.status, page.header("allow")), (405, "GET"));
+    let heavy = vec![b'x'; 5 * 1024 * 1024];
+    for (key, status) in [(token.as_str(), 413), ("Bearer wrong", 401)] {
+        let head = format!(
+            "POST /.rusterpret/api/write HTTP/1.1\r\nHost: {}\r\nAuthorization: {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+            live.address,
+            heavy.len()
+        );
+        let sent = live.send(&[head.as_bytes(), &heavy].concat());
+        assert_eq!(
+            sent.status, status,
+            "the answer must arrive although the whole body was sent: {}",
+            sent.body
+        );
+    }
+    let mut waiting = TcpStream::connect(&live.address).expect("connection to rusterpret");
+    waiting
+        .set_read_timeout(Some(Duration::from_secs(60)))
+        .expect("read timeout");
+    waiting
+        .write_all(
+            format!(
+                "POST /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nContent-Type: application/json\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n",
+                live.address
+            )
+            .as_bytes(),
+        )
+        .expect("head");
+    let mut interim = [0u8; 25];
+    waiting.read_exact(&mut interim).expect("interim answer");
+    assert_eq!(&interim, b"HTTP/1.1 100 Continue\r\n\r\n");
+    waiting.write_all(b"{}").expect("body");
+    let mut answer = Vec::new();
+    let _ = waiting.read_to_end(&mut answer);
+    assert_eq!(Reply::parse(&answer).status, 200);
+    let tabbed = live.send(
+        format!(
+            "GET /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nOrigin: http://example.com\tx\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(tabbed.status, 403, "{}", tabbed.body);
+    let chunked = live.send(
+        format!(
+            "POST /.rusterpret/api/about HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(chunked.status, 400, "{}", chunked.body);
+    let outside = live.directory.join("outside.txt");
+    fs::write(&outside, "outside\n").expect("file outside the site");
+    fs::create_dir_all(live.directory.join("beside")).expect("folder outside the site");
+    fs::write(live.directory.join("beside/secret.rs"), "secret\n").expect("file outside the site");
+    fs::write(live.site(".env"), "KEY=1\n").expect("hidden file");
+    fs::create_dir_all(live.site("sub/.git")).expect("hidden folder");
+    fs::write(live.site("sub/.git/config"), "[core]\n").expect("hidden file");
+    std::os::unix::fs::symlink(&outside, live.site("link.txt")).expect("link");
+    std::os::unix::fs::symlink(live.directory.join("beside"), live.site("beside")).expect("link");
+    std::os::unix::fs::symlink(live.directory.join("nowhere"), live.site("dangling"))
+        .expect("link");
+    for file in [
+        "../outside.txt",
+        "..",
+        "/etc/passwd",
+        ".env",
+        "sub/.git/config",
+        "sub/../../outside.txt",
+        "sub//x.rs",
+        "",
+        "sub/",
+        "a\\\\b.rs",
+        "link.txt",
+        "beside/secret.rs",
+        "beside/new.rs",
+        "dangling/new.rs",
+        "dangling",
+        "line\\nfeed.rs",
+    ] {
+        for (operation, arguments) in [
+            ("read", format!("{{\"file\":\"{file}\"}}")),
+            (
+                "write",
+                format!("{{\"file\":\"{file}\",\"content\":\"changed\"}}"),
+            ),
+            ("remove", format!("{{\"file\":\"{file}\"}}")),
+        ] {
+            let link = operation == "remove" && matches!(file, "link.txt" | "dangling");
+            let reply = live.api(operation, &arguments);
+            assert_eq!(
+                reply.status,
+                if link { 200 } else { 403 },
+                "{operation} {file}: {}",
+                reply.body
+            );
+        }
+    }
+    assert!(
+        fs::symlink_metadata(live.site("link.txt")).is_err(),
+        "of a link, `remove` deletes the link"
+    );
+    assert_eq!(fs::read_to_string(&outside).expect("outside"), "outside\n");
+    assert_eq!(
+        fs::read_to_string(live.directory.join("beside/secret.rs")).expect("beside"),
+        "secret\n"
+    );
+    assert_eq!(
+        fs::read_to_string(live.site(".env")).expect("hidden"),
+        "KEY=1\n"
+    );
+    assert!(!live.directory.join("beside/new.rs").exists());
+    assert!(!live.directory.join("nowhere").exists());
+    let listed = live.api("pages", "{}").body;
+    assert_eq!(
+        listed,
+        "{\"pages\":[{\"file\":\"index.rs\",\"address\":\"/\",\"kind\":\"program\"}],\"truncated\":false}"
+    );
+    let single = Live::start("api-single", Live::DOUBLED);
+    drop(single);
+}
+
+#[test]
+fn mcp_over_stdio_serves_both_eras_of_the_protocol() {
+    let mut pipe = Pipe::open(
+        "mcp-stdio",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("text.rs", Live::COLLECTIONS),
+            ("about.html", "<p>about</p>\n"),
+        ],
+    );
+    let started = pipe.ask(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+    );
+    assert!(
+        started.starts_with(concat!(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{},\"resources\":{},\"prompts\":{}},\"serverInfo\":{\"name\":\"rusterpret\",\"title\":\"Rusterpret\",\"version\":\"",
+            env!("CARGO_PKG_VERSION"),
+            "\"},\"instructions\":\""
+        )),
+        "{started}"
+    );
+    for (requested, answered) in [
+        ("2025-06-18", "2025-06-18"),
+        ("2024-11-05", "2024-11-05"),
+        ("2026-07-28", "2025-11-25"),
+        ("1999-01-01", "2025-11-25"),
+    ] {
+        let reply = pipe.ask(&format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":\"v\",\"method\":\"initialize\",\"params\":{{\"protocolVersion\":\"{requested}\",\"capabilities\":{{}},\"clientInfo\":{{\"name\":\"test\",\"version\":\"1\"}}}}}}"
+        ));
+        assert!(
+            reply.starts_with(&format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":\"v\",\"result\":{{\"protocolVersion\":\"{answered}\","
+            )),
+            "{requested}: {reply}"
+        );
+    }
+    pipe.tell("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+    pipe.tell(
+        "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}",
+    );
+    pipe.tell("");
+    assert_eq!(
+        pipe.ask("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}"),
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"
+    );
+    let listed = pipe.ask("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}");
+    assert!(
+        listed.starts_with(
+            "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"tools\":[{\"name\":\"about\","
+        ),
+        "{listed}"
+    );
+    assert_eq!(Wire::names(&listed), Wire::NAMES);
+    for schema in ["inputSchema", "outputSchema"] {
+        assert_eq!(
+            listed
+                .matches(&format!("\"{schema}\":{{\"type\":\"object\","))
+                .count(),
+            Wire::NAMES.len(),
+            "{schema}"
+        );
+    }
+    assert!(
+        !listed.contains("resultType") && !listed.contains("ttlMs"),
+        "{listed}"
+    );
+    let modern = pipe.ask(&format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\",\"params\":{{{}}}}}",
+        Wire::META
+    ));
+    assert!(
+        modern.starts_with(
+            "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"resultType\":\"complete\",\"tools\":["
+        ),
+        "{modern}"
+    );
+    assert!(
+        modern.ends_with(concat!(
+            "],\"ttlMs\":3600000,\"cacheScope\":\"public\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"rusterpret\",\"title\":\"Rusterpret\",\"version\":\"",
+            env!("CARGO_PKG_VERSION"),
+            "\"}}}}"
+        )),
+        "{modern}"
+    );
+    assert_eq!(
+        modern
+            .split("\"tools\":")
+            .nth(1)
+            .and_then(|rest| rest.split(",\"ttlMs\"").next()),
+        listed
+            .split("\"tools\":")
+            .nth(1)
+            .and_then(|rest| rest.strip_suffix("}}")),
+        "both eras must list the same tools"
+    );
+    let discovered = pipe.ask(&format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":\"d\",\"method\":\"server/discover\",\"params\":{{{}}}}}",
+        Wire::META
+    ));
+    assert!(
+        discovered.starts_with("{\"jsonrpc\":\"2.0\",\"id\":\"d\",\"result\":{\"resultType\":\"complete\",\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{},\"resources\":{},\"prompts\":{}},\"instructions\":\""),
+        "{discovered}"
+    );
+    assert!(discovered.contains("\"ttlMs\":3600000,\"cacheScope\":\"public\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":"), "{discovered}");
+    let mut id = 10;
+    for x in [0, 7, -3, 1_073_741_824] {
+        for meta in [false, true] {
+            id += 1;
+            let reply = pipe.ask(&Wire::call(
+                id,
+                "run",
+                &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+                meta,
+            ));
+            let opening = if meta {
+                format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"resultType\":\"complete\",\"content\":[{{\"type\":\"text\",\"text\":\""
+                )
+            } else {
+                format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"content\":[{{\"type\":\"text\",\"text\":\""
+                )
+            };
+            assert!(reply.starts_with(&opening), "{reply}");
+            assert!(reply.contains(",\"isError\":false"), "{reply}");
+            let structured = &Wire::returned(&reply);
+            assert_eq!(
+                &Wire::text(&reply, "text"),
+                structured,
+                "the text block must be the serialized structured content"
+            );
+            match Live::native(|| doubled::run(x).to_string()) {
+                Ok(expected) => assert_eq!(Wire::text(structured, "body"), expected, "x={x}"),
+                Err(message) => {
+                    assert!(structured.starts_with("{\"status\":500,"), "{structured}");
+                    assert!(
+                        Wire::text(structured, "body").ends_with(&message),
+                        "{structured}"
+                    );
+                }
+            }
+        }
+    }
+    for x in [39, -7] {
+        let reply = pipe.ask(&Wire::call(
+            50,
+            "run",
+            &format!("{{\"page\":\"/text\",\"arguments\":{{\"x\":{x}}}}}"),
+            true,
+        ));
+        assert_eq!(
+            Wire::text(&Wire::returned(&reply), "body"),
+            collections::run(x)
+        );
+    }
+    let echo = "pub fn run(word: &str) -> String {\n    format!(\"{} {}\", word.chars().count(), word)\n}\n";
+    let reply = pipe.ask(&Wire::call(
+        60,
+        "evaluate",
+        &format!(
+            "{{\"source\":{},\"arguments\":{{\"word\":\"gr\\u00fc\\u00df \\ud83d\\ude00 \\\"x\\\" \\/ \\\\\"}}}}",
+            Wire::quoted(echo)
+        ),
+        false,
+    ));
+    assert_eq!(
+        Wire::text(&Wire::returned(&reply), "body"),
+        "14 grüß 😀 \"x\" / \\"
+    );
+    let failed = pipe.ask(&Wire::call(61, "read", "{\"file\":\"../x\"}", true));
+    assert!(
+        failed.contains("}],\"isError\":true") && !failed.contains("structuredContent"),
+        "{failed}"
+    );
+    assert_eq!(
+        Wire::text(&failed, "text"),
+        "{\"error\":{\"kind\":\"denied\",\"message\":\"../x is not a file this server may touch\"}}"
+    );
+    let wrong = pipe.ask(&Wire::call(62, "run", "{\"page\":7}", false));
+    assert!(
+        wrong.contains("\"isError\":true")
+            && wrong.contains("the argument `page` must be a string"),
+        "{wrong}"
+    );
+    for (line, expected) in [
+        (
+            Wire::call(70, "nothing", "{}", false),
+            "{\"jsonrpc\":\"2.0\",\"id\":70,\"error\":{\"code\":-32602,\"message\":\"Unknown tool: nothing\"}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":71,\"method\":\"tools/call\",\"params\":{\"arguments\":{}}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":71,\"error\":{\"code\":-32602,\"message\":\"Invalid params: `name` is missing\"}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":72,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":[1]}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":72,\"error\":{\"code\":-32602,\"message\":\"Invalid params: `arguments` must be an object\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":73,\"method\":\"completion/complete\"}"),
+            "{\"jsonrpc\":\"2.0\",\"id\":73,\"error\":{\"code\":-32601,\"message\":\"Method not found: completion/complete\"}}",
+        ),
+        (
+            format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":74,\"method\":\"ping\",\"params\":{{{}}}}}",
+                Wire::META
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":74,\"error\":{\"code\":-32601,\"message\":\"Method not found: ping\"}}",
+        ),
+        (
+            format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":75,\"method\":\"initialize\",\"params\":{{{}}}}}",
+                Wire::META
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":75,\"error\":{\"code\":-32601,\"message\":\"Method not found: initialize\"}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":76,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"1900-01-01\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":76,\"error\":{\"code\":-32022,\"message\":\"Unsupported protocol version\",\"data\":{\"supported\":[\"2026-07-28\"],\"requested\":\"1900-01-01\"}}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":77,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":77,\"error\":{\"code\":-32602,\"message\":\"Invalid params: `_meta` needs `io.modelcontextprotocol/clientCapabilities`\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":78,\"method\":\"server/discover\"}"),
+            "{\"jsonrpc\":\"2.0\",\"id\":78,\"error\":{\"code\":-32602,\"message\":\"Invalid params: `_meta` needs `io.modelcontextprotocol/protocolVersion`\"}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":79,\"method\":\"tools/list\",\"params\":{\"cursor\":\"next\"}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"id\":79,\"error\":{\"code\":-32602,\"message\":\"Invalid params: `tools/list` has one page and takes no cursor\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":80,\"method\":\"tools/list\","),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":81,\"method\":\"ping\",\"id\":82}"),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+        ),
+        (
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"id\":83,\"method\":\"ping\",\"params\":{\"word\":\"\\ud83d\"}}",
+            ),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":84,\"method\":\"ping\",\"params\":[1,]}"),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+        ),
+        (
+            format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":85,\"method\":\"ping\",\"params\":{}{}}}",
+                "[".repeat(100),
+                "]".repeat(100)
+            ),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+        ),
+        (
+            String::from("[{\"jsonrpc\":\"2.0\",\"id\":86,\"method\":\"ping\"}]"),
+            "[{\"jsonrpc\":\"2.0\",\"id\":86,\"result\":{}}]",
+        ),
+        (
+            String::from(
+                "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"},{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"},{\"id\":2},{\"jsonrpc\":\"2.0\",\"id\":\"b\",\"method\":\"nothing\"}]",
+            ),
+            "[{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}},{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}},{\"jsonrpc\":\"2.0\",\"id\":\"b\",\"error\":{\"code\":-32601,\"message\":\"Method not found: nothing\"}}]",
+        ),
+        (
+            String::from("[]"),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid request: an array carries 1 to 16 messages\"}}",
+        ),
+        (
+            format!(
+                "[{}]",
+                vec!["{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"; 17].join(",")
+            ),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid request: an array carries 1 to 16 messages\"}}",
+        ),
+        (
+            format!(
+                "[{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}},{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{{{}}}}},{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"server/discover\"}}]",
+                Wire::META
+            ),
+            "[{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}},{\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32600,\"message\":\"Invalid request: the revision 2026-07-28 has no arrays of messages\"}},{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32600,\"message\":\"Invalid request: the revision 2026-07-28 has no arrays of messages\"}}]",
+        ),
+        (
+            format!(
+                "[{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}},{{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{{{}}}}}]",
+                Wire::META
+            ),
+            "[{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}]",
+        ),
+        (
+            String::from("[2]"),
+            "[{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}}]",
+        ),
+        (
+            String::from("{\"id\":87,\"method\":\"ping\"}"),
+            "{\"jsonrpc\":\"2.0\",\"id\":87,\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}}",
+        ),
+        (
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"ping\"}"),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid request\"}}",
+        ),
+        (
+            format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":88,\"method\":\"ping\",\"params\":{{\"filler\":\"{}\"}}}}",
+                "x".repeat(4 * 1024 * 1024)
+            ),
+            "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Invalid request: the message is too large\"}}",
+        ),
+    ] {
+        assert_eq!(
+            pipe.ask(&line),
+            expected,
+            "{}",
+            &line[..line.len().min(200)]
+        );
+    }
+    let resources = pipe.ask(&format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":90,\"method\":\"resources/list\",\"params\":{{{}}}}}",
+        Wire::META
+    ));
+    let root = fs::canonicalize(&pipe.site)
+        .expect("site")
+        .display()
+        .to_string();
+    assert!(
+        resources.starts_with(&format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":90,\"result\":{{\"resultType\":\"complete\",\"resources\":[{{\"uri\":\"file://{root}/about.html\",\"name\":\"about.html\",\"mimeType\":\"text/html\"}},{{\"uri\":\"file://{root}/index.rs\",\"name\":\"index.rs\",\"mimeType\":\"text/x-rust\"}},{{\"uri\":\"file://{root}/text.rs\",\"name\":\"text.rs\",\"mimeType\":\"text/x-rust\"}}],\"ttlMs\":0,\"cacheScope\":\"private\","
+        )),
+        "{resources}"
+    );
+    let read = pipe.ask(&format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":91,\"method\":\"resources/read\",\"params\":{{\"uri\":\"file://{root}/text.rs\",{}}}}}",
+        Wire::META
+    ));
+    assert!(
+        read.contains("\"mimeType\":\"text/x-rust\",\"text\":\""),
+        "{read}"
+    );
+    assert!(
+        read.contains("\"ttlMs\":0,\"cacheScope\":\"private\""),
+        "{read}"
+    );
+    assert_eq!(Wire::text(&read, "text"), Live::COLLECTIONS);
+    for (uri, meta, code) in [
+        (format!("file://{root}/missing.rs"), true, -32602),
+        (format!("file://{root}/missing.rs"), false, -32002),
+        (String::from("file:///etc/passwd"), true, -32602),
+        (format!("file://{root}/../outside.txt"), true, -32602),
+        (format!("file://{root}/%2E%2E/outside.txt"), true, -32602),
+        (format!("file://{root}"), true, -32602),
+        (String::from("https://example.com/index.rs"), false, -32002),
+    ] {
+        let meta = if meta {
+            format!(",{}", Wire::META)
+        } else {
+            String::new()
+        };
+        let reply = pipe.ask(&format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":92,\"method\":\"resources/read\",\"params\":{{\"uri\":{}{meta}}}}}",
+            Wire::quoted(&uri)
+        ));
+        assert_eq!(
+            reply,
+            format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":92,\"error\":{{\"code\":{code},\"message\":\"Resource not found\",\"data\":{{\"uri\":{}}}}}}}",
+                Wire::quoted(&uri)
+            )
+        );
+    }
+    let templates =
+        pipe.ask("{\"jsonrpc\":\"2.0\",\"id\":93,\"method\":\"resources/templates/list\"}");
+    assert_eq!(
+        templates,
+        format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":93,\"result\":{{\"resourceTemplates\":[{{\"uriTemplate\":\"file://{root}/{{+path}}\",\"name\":\"file\",\"title\":\"A file of the served folder\",\"description\":\"Any file of the served folder by its path, for example index.rs or blog/post.rs.\"}}]}}}}"
+        )
+    );
+    assert!(pipe.ended(), "the server must end when its input closes");
+}
+
+#[test]
+fn mcp_results_fit_the_schemas_the_tools_announce() {
+    let mut pipe = Pipe::open(
+        "mcp-schemas",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("text.rs", Live::COLLECTIONS),
+            ("page.rs", Live::TRIPLED),
+            ("page.html", "<p>page</p>\n"),
+            (
+                "broken.rs",
+                "pub fn run(x: i32) -> i32 {\n    x + \"one\"\n}\n",
+            ),
+            ("blog/index.rs", Live::DOUBLED),
+        ],
+    );
+    fs::write(pipe.site.join("blob.bin"), [0xFFu8, 0x00, 0x10]).expect("binary file");
+    let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#));
+    let tools = listed.get("result").get("tools").items();
+    let schema = |tool: &str, member: &str| {
+        tools
+            .iter()
+            .find(|listed| listed.get("name").text() == tool)
+            .unwrap_or_else(|| panic!("no tool {tool}"))
+            .get(member)
+    };
+    for tool in tools {
+        for member in ["inputSchema", "outputSchema"] {
+            assert_eq!(tool.get(member).get("type").text(), "object", "{tool:?}");
+        }
+    }
+    let wrong = Parsed::parse(
+        r#"{"status":"200","content_type":"text/plain","headers":{"X":1},"body":"","encoding":"hex","bytes":0,"truncated":false,"extra":1}"#,
+    );
+    assert_eq!(
+        wrong.faults(schema("run", "outputSchema"), "result"),
+        [
+            "result.status is string and not integer",
+            "result.headers.X is integer and not string",
+            "result.encoding is Text(\"hex\") and none of [Text(\"utf-8\"), Text(\"base64\")]",
+            "result lacks printed",
+            "result lacks printed_bytes",
+            "result has the unknown member extra",
+        ]
+    );
+    let source = "pub fn run(x: i32) -> i32 {\n    x - 1\n}\n";
+    let calls = [
+        ("about", String::from("{}")),
+        ("pages", String::from("{}")),
+        ("describe", String::from(r#"{"page":"/"}"#)),
+        ("describe", String::from(r#"{"page":"/broken"}"#)),
+        ("describe", String::from(r#"{"page":"/page"}"#)),
+        ("describe", String::from(r#"{"page":"/blob.bin"}"#)),
+        ("describe", String::from(r#"{"page":"/blog"}"#)),
+        ("run", String::from(r#"{"page":"/","arguments":{"x":21}}"#)),
+        (
+            "run",
+            String::from(r#"{"page":"/","arguments":{"x":1073741824}}"#),
+        ),
+        (
+            "run",
+            String::from(r#"{"page":"/broken","arguments":{"x":1}}"#),
+        ),
+        ("get", String::from(r#"{"address":"/blob.bin"}"#)),
+        ("get", String::from(r#"{"address":"/missing"}"#)),
+        (
+            "evaluate",
+            format!(
+                r#"{{"source":{},"arguments":{{"x":5}}}}"#,
+                Wire::quoted(source)
+            ),
+        ),
+        ("read", String::from(r#"{"file":"index.rs"}"#)),
+        ("read", String::from(r#"{"file":"blob.bin"}"#)),
+        (
+            "write",
+            format!(
+                r#"{{"file":"made/new.rs","content":{}}}"#,
+                Wire::quoted(source)
+            ),
+        ),
+        (
+            "move",
+            String::from(r#"{"from":"made/new.rs","to":"made/renamed.rs"}"#),
+        ),
+        ("remove", String::from(r#"{"file":"made/renamed.rs"}"#)),
+        ("remove", String::from(r#"{"file":"made"}"#)),
+        ("log", String::from("{}")),
+        ("log", String::from(r#"{"after":0,"limit":3}"#)),
+    ];
+    let mut called: Vec<&str> = Vec::new();
+    let mut results = Vec::new();
+    for (index, (tool, arguments)) in calls.iter().enumerate() {
+        assert_eq!(
+            Parsed::parse(arguments).faults(schema(tool, "inputSchema"), "arguments"),
+            Vec::<String>::new(),
+            "{tool} {arguments}"
+        );
+        let id = u32::try_from(index).expect("a small number") + 10;
+        let reply = Parsed::parse(&pipe.ask(&Wire::call(id, tool, arguments, index % 2 == 0)));
+        let result = reply.get("result");
+        assert_eq!(
+            result.get("isError"),
+            &Parsed::Flag(false),
+            "{tool} {arguments}: {result:?}"
+        );
+        let structured = result.get("structuredContent").clone();
+        assert_eq!(
+            structured.faults(schema(tool, "outputSchema"), "result"),
+            Vec::<String>::new(),
+            "{tool} {arguments}"
+        );
+        assert_eq!(
+            Parsed::parse(result.get("content").items()[0].get("text").text()),
+            structured,
+            "{tool} {arguments}: the text block must be the structured content"
+        );
+        if !called.contains(tool) {
+            called.push(tool);
+        }
+        results.push(structured);
+    }
+    let names: Vec<&str> = tools.iter().map(|tool| tool.get("name").text()).collect();
+    assert_eq!(called, names, "every tool must have been called");
+    assert_eq!(results[0].get("address"), &Parsed::Null);
+    assert_eq!(results[2].get("state").text(), "ready");
+    assert_eq!(results[3].get("state").text(), "diagnostic");
+    assert!(
+        results[3]
+            .get("report")
+            .text()
+            .starts_with("rusterpret: broken.rs does not compile.\n\nerror[E0277]")
+    );
+    assert_eq!(results[4].get("hides").text(), "page.html");
+    assert_eq!(results[5].get("kind").text(), "file");
+    assert_eq!(
+        (
+            results[6].get("kind").text(),
+            results[6].get("location").text()
+        ),
+        ("moved", "/blog/")
+    );
+    assert_eq!(results[7].get("body").text(), doubled::run(21).to_string());
+    assert_eq!(
+        results[8].get("status"),
+        &Parsed::Number(String::from("500"))
+    );
+    assert_eq!(
+        results[9].get("status"),
+        &Parsed::Number(String::from("500"))
+    );
+    assert_eq!(results[10].get("encoding").text(), "base64");
+    assert_eq!(
+        results[11].get("status"),
+        &Parsed::Number(String::from("404"))
+    );
+    assert_eq!(results[12].get("body").text(), "4");
+    assert_eq!(results[14].get("encoding").text(), "base64");
+    assert_eq!(results[16].get("moved"), &Parsed::Flag(true));
+    assert_eq!(results[18].get("removed"), &Parsed::Flag(true));
+    assert!(!pipe.site.join("made").exists());
+    assert_eq!(results[20].get("lines").items().len(), 3);
+
+    let refused = Parsed::parse(&pipe.ask(&Wire::call(
+        90,
+        "move",
+        r#"{"from":"index.rs","to":"text.rs"}"#,
+        false,
+    )));
+    let result = refused.get("result");
+    assert_eq!(result.names(), ["content", "isError"]);
+    assert_eq!(result.get("isError"), &Parsed::Flag(true));
+    assert_eq!(
+        Parsed::parse(result.get("content").items()[0].get("text").text()),
+        Parsed::parse(
+            r#"{"error":{"kind":"invalid","message":"text.rs exists already, and `move` replaces nothing"}}"#
+        )
+    );
+}
+
+#[test]
+fn mcp_prompts_lead_through_the_tools() {
+    let files = [("index.rs", Live::DOUBLED)];
+    let mut pipe = Pipe::open("mcp-prompts", &files);
+    let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":1,"method":"prompts/list"}"#));
+    assert_eq!(listed.get("result").names(), ["prompts"]);
+    let prompts = listed.get("result").get("prompts").items();
+    let names: Vec<&str> = prompts
+        .iter()
+        .map(|prompt| prompt.get("name").text())
+        .collect();
+    assert_eq!(names, ["new-page", "fix-page", "explain-page"]);
+    let modern = Parsed::parse(&pipe.ask(&format!(
+        r#"{{"jsonrpc":"2.0","id":2,"method":"prompts/list","params":{{{}}}}}"#,
+        Wire::META
+    )));
+    assert_eq!(
+        modern.get("result").names(),
+        ["resultType", "prompts", "ttlMs", "cacheScope", "_meta"]
+    );
+    assert_eq!(modern.get("result").get("prompts").items(), prompts);
+    let tools = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#));
+    let mut known = vec!["pub fn run", "String", "ready"];
+    for tool in tools.get("result").get("tools").items() {
+        known.push(tool.get("name").text());
+        known.extend(tool.get("outputSchema").get("properties").names());
+    }
+    for (index, prompt) in prompts.iter().enumerate() {
+        let name = prompt.get("name").text();
+        let arguments: Vec<String> = prompt
+            .get("arguments")
+            .items()
+            .iter()
+            .map(|argument| {
+                assert_eq!(argument.get("required"), &Parsed::Flag(true), "{name}");
+                let argument = argument.get("name").text();
+                format!(
+                    "{}:{}",
+                    Wire::quoted(argument),
+                    Wire::quoted(&format!("<{argument}>"))
+                )
+            })
+            .collect();
+        let message = |meta: &str| {
+            format!(
+                r#"{{"jsonrpc":"2.0","id":{},"method":"prompts/get","params":{{"name":"{name}","arguments":{{{}}}{meta}}}}}"#,
+                index + 10,
+                arguments.join(",")
+            )
+        };
+        let reply = Parsed::parse(&pipe.ask(&message("")));
+        let result = reply.get("result");
+        assert_eq!(result.names(), ["description", "messages"], "{name}");
+        assert_eq!(result.get("description"), prompt.get("description"));
+        let messages = result.get("messages").items();
+        assert_eq!(messages.len(), 1, "{name}");
+        assert_eq!(messages[0].get("role").text(), "user");
+        assert_eq!(messages[0].get("content").get("type").text(), "text");
+        let text = messages[0].get("content").get("text").text();
+        assert!(!text.contains(['{', '}']), "{name}: {text}");
+        for argument in prompt.get("arguments").items() {
+            let value = format!("<{}>", argument.get("name").text());
+            assert!(text.contains(&value), "{name} must use {value}: {text}");
+        }
+        for word in text.split('`').skip(1).step_by(2) {
+            assert!(
+                known.contains(&word),
+                "the prompt {name} names `{word}`, which no tool and no result has"
+            );
+        }
+        let later = Parsed::parse(&pipe.ask(&message(&format!(",{}", Wire::META))));
+        assert_eq!(
+            later.get("result").names(),
+            ["resultType", "description", "messages", "_meta"],
+            "{name}"
+        );
+        assert_eq!(later.get("result").get("messages").items(), messages);
+    }
+    let literal = Parsed::parse(&pipe.ask(
+        r#"{"jsonrpc":"2.0","id":20,"method":"prompts/get","params":{"name":"new-page","arguments":{"address":"/{purpose}","purpose":"P {address}"}}}"#,
+    ));
+    let text = literal.get("result").get("messages").items()[0]
+        .get("content")
+        .get("text")
+        .text()
+        .to_owned();
+    assert!(
+        text.starts_with(
+            "Create a Rusterpret page at the address /{purpose}. It shall do this: P {address}\n"
+        ),
+        "{text}"
+    );
+    for (params, message) in [
+        (r#"{"name":"nothing"}"#, "Unknown prompt: nothing"),
+        (r#"{}"#, "Invalid params: `name` is missing"),
+        (
+            r#"{"name":"fix-page"}"#,
+            "Invalid params: the prompt `fix-page` needs the argument `page`",
+        ),
+        (
+            r#"{"name":"fix-page","arguments":{"page":"  "}}"#,
+            "Invalid params: the prompt `fix-page` needs the argument `page`",
+        ),
+        (
+            r#"{"name":"fix-page","arguments":{"page":"/","x":"1"}}"#,
+            "Invalid params: the prompt `fix-page` takes no argument `x`",
+        ),
+        (
+            r#"{"name":"fix-page","arguments":{"page":7}}"#,
+            "Invalid params: the argument `page` must be a string",
+        ),
+        (
+            r#"{"name":"fix-page","arguments":["/"]}"#,
+            "Invalid params: `arguments` must be an object",
+        ),
+        (
+            r#"{"cursor":"2"}"#,
+            "Invalid params: `prompts/list` has one page and takes no cursor",
+        ),
+    ] {
+        let method = if params.contains("cursor") {
+            "prompts/list"
+        } else {
+            "prompts/get"
+        };
+        let reply = Parsed::parse(&pipe.ask(&format!(
+            r#"{{"jsonrpc":"2.0","id":30,"method":"{method}","params":{params}}}"#
+        )));
+        let error = reply.get("error");
+        assert_eq!(
+            error.get("code"),
+            &Parsed::Number(String::from("-32602")),
+            "{params}"
+        );
+        assert_eq!(error.get("message").text(), message, "{params}");
+    }
+
+    let live = Live::interface("mcp-prompts-http", &files);
+    let asked = format!(
+        r#"{{"jsonrpc":"2.0","id":40,"method":"prompts/get","params":{{"name":"fix-page","arguments":{{"page":"/double"}},{}}}}}"#,
+        Wire::META
+    );
+    let over_http = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "prompts/get"),
+            ("Mcp-Name", "fix-page"),
+        ],
+        &asked,
+    );
+    assert_eq!(over_http.status, 200, "{}", over_http.body);
+    assert_eq!(
+        Parsed::parse(&over_http.body),
+        Parsed::parse(&pipe.ask(&asked))
+    );
+    let mismatched = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "prompts/get"),
+            ("Mcp-Name", "new-page"),
+        ],
+        &asked,
+    );
+    assert_eq!(mismatched.status, 400, "{}", mismatched.body);
+    assert_eq!(
+        Parsed::parse(&mismatched.body)
+            .get("error")
+            .get("message")
+            .text(),
+        "Header mismatch: Mcp-Name header value 'new-page' does not match body value 'fix-page'"
+    );
+}
+
+#[test]
+fn mcp_with_a_port_shows_the_site_to_a_browser_too() {
+    let mut pipe = Pipe::started(
+        "mcp-port",
+        &[("index.rs", Live::DOUBLED)],
+        "",
+        &["--port", "0", "--api"],
+    );
+    let about = Parsed::parse(&pipe.ask(&Wire::call(1, "about", "{}", false)));
+    let about = about.get("result").get("structuredContent");
+    let host = about
+        .get("address")
+        .text()
+        .strip_prefix("http://")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .expect("an address")
+        .to_owned();
+    let get = |target: &str| {
+        Live::exchange(
+            &host,
+            format!("GET {target} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n")
+                .as_bytes(),
+        )
+    };
+    let first = get("/?x=21");
+    assert_eq!(
+        (first.status, first.body),
+        (200, doubled::run(21).to_string())
+    );
+    let written = Parsed::parse(&pipe.ask(&Wire::call(
+        2,
+        "write",
+        &format!(
+            r#"{{"file":"index.rs","content":{}}}"#,
+            Wire::quoted(Live::TRIPLED)
+        ),
+        false,
+    )));
+    assert_eq!(
+        written.get("result").get("isError"),
+        &Parsed::Flag(false),
+        "{written:?}"
+    );
+    let second = get("/?x=21");
+    assert_eq!(
+        (second.status, second.body),
+        (200, tripled::run(21).to_string())
+    );
+    let log = Parsed::parse(&pipe.ask(&Wire::call(3, "log", "{}", false)));
+    let lines: Vec<&str> = log
+        .get("result")
+        .get("structuredContent")
+        .get("lines")
+        .items()
+        .iter()
+        .map(|line| line.get("text").text())
+        .collect();
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| line.starts_with("GET /?x=21 -> 200"))
+            .count(),
+        2,
+        "{lines:?}"
+    );
+    assert!(
+        lines.contains(&format!("http://{host}/").as_str()),
+        "{lines:?}"
+    );
+    let request = format!(
+        "POST /.rusterpret/api/about HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{{}}",
+        Live::TOKEN
+    );
+    let direct = Live::exchange(&host, request.as_bytes());
+    assert_eq!(direct.status, 200, "{}", direct.body);
+    let again = Parsed::parse(&pipe.ask(&Wire::call(4, "about", "{}", false)));
+    assert_eq!(
+        &Parsed::parse(&direct.body),
+        again.get("result").get("structuredContent")
+    );
+    assert!(pipe.ended(), "the server must end when its input closes");
+    assert!(
+        TcpStream::connect(&host).is_err(),
+        "the port must be closed when the server has ended"
+    );
+
+    let mut closed = Pipe::started(
+        "mcp-port-closed",
+        &[("index.rs", Live::DOUBLED)],
+        "",
+        &["--port", "0"],
+    );
+    let about = Parsed::parse(&closed.ask(&Wire::call(1, "about", "{}", false)));
+    let host = about
+        .get("result")
+        .get("structuredContent")
+        .get("address")
+        .text()
+        .strip_prefix("http://")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .expect("an address")
+        .to_owned();
+    let request = format!(
+        "POST /.rusterpret/api/about HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{{}}",
+        Live::TOKEN
+    );
+    assert_eq!(
+        Live::exchange(&host, request.as_bytes()).status,
+        405,
+        "without --api the interface must stay closed"
+    );
+}
+
+#[test]
+fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
+    let files = [
+        ("index.rs", Live::DOUBLED),
+        ("note.txt", "inside\n"),
+        (
+            "helper.rs",
+            "pub fn word() -> &'static str {\n    \"from-the-helper\"\n}\n",
+        ),
+        ("blog/post.rs", Live::DOUBLED),
+        (".env", "hidden-secret"),
+        ("blog/.git/config", "hidden-secret"),
+    ];
+    let secret = "outside-secret";
+    let refused = "the file is not one the interface for programs can read";
+    let prepare = |directory: &std::path::Path| {
+        fs::write(directory.join("outside.txt"), secret).expect("file");
+        fs::write(
+            directory.join("outside.rs"),
+            format!("pub const WORD: &str = \"{secret}\";\n"),
+        )
+        .expect("file");
+        for (target, link) in [
+            (directory.join("outside.txt"), "site/link.txt"),
+            (directory.join("site/.env"), "site/visible.txt"),
+            (directory.join("site/blog/.git"), "site/gitlink"),
+        ] {
+            std::os::unix::fs::symlink(target, directory.join(link)).expect("link");
+        }
+    };
+    let text = |call: &str| format!("pub fn run() -> String {{\n    String::from({call})\n}}\n");
+    let asked = |source: &str| format!("{{\"source\":{}}}", Wire::quoted(source));
+    let status = |number: u16| Parsed::Number(number.to_string());
+    let module = "mod helper;\n\npub fn run() -> String {\n    String::from(helper::word())\n}\n";
+    let stolen = "#[path = \"../outside.rs\"]\nmod stolen;\n\npub fn run() -> String {\n    String::from(stolen::WORD)\n}\n";
+    let dotted = "#[path = \".env\"]\nmod dotted;\n\npub fn run() -> i32 {\n    1\n}\n";
+    let probe = |name: &str| text(&format!("option_env!(\"{name}\").unwrap_or(\"hidden\")"));
+
+    let live = Live::interface("confined", &files);
+    prepare(&live.directory);
+    let site = live.site("").display().to_string();
+    let site = site.trim_end_matches('/');
+    let absolute = live.directory.join("outside.txt").display().to_string();
+    let evaluate = |source: &str| {
+        let reply = live.api("evaluate", &asked(source));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let answer = Parsed::parse(&reply.body);
+        (
+            answer.get("status").clone(),
+            answer.get("body").text().to_owned(),
+        )
+    };
+    for call in [
+        String::from("include_str!(\"note.txt\")"),
+        String::from("include_str!(\"blog/../note.txt\")"),
+        format!("include_str!(\"{site}/note.txt\")"),
+        format!("include_str!(\"/usr/../{site}/note.txt\")"),
+        format!("include_str!(\"/no-such-folder/../{site}/note.txt\")"),
+    ] {
+        assert_eq!(
+            evaluate(&text(&call)),
+            (status(200), String::from("inside\n")),
+            "{call}"
+        );
+    }
+    assert_eq!(
+        evaluate(module),
+        (status(200), String::from("from-the-helper"))
+    );
+    for call in [
+        String::from("include_str!(\"../outside.txt\")"),
+        format!("include_str!({absolute:?})"),
+        String::from("include_str!(\"link.txt\")"),
+        String::from("include_str!(\"../missing.txt\")"),
+        String::from("std::str::from_utf8(include_bytes!(\"../outside.txt\")).unwrap_or(\"\")"),
+        String::from("include_str!(\".env\")"),
+        String::from("include_str!(\"blog/.git/config\")"),
+        String::from("include_str!(\"visible.txt\")"),
+        String::from("include_str!(\"gitlink/config\")"),
+    ] {
+        let (found, body) = evaluate(&text(&call));
+        assert_eq!(found, status(500), "{call}: {body}");
+        assert!(body.contains(refused), "{call}: {body}");
+        assert!(!body.contains("secret"), "{call}: {body}");
+    }
+    for source in [stolen, dotted] {
+        let (found, body) = evaluate(source);
+        assert_eq!(found, status(500), "{body}");
+        assert!(!body.contains("secret"), "{body}");
+    }
+    for name in ["RUSTERPRET_PROBE", "RUSTERPRET_TOKEN", "PATH", "HOME"] {
+        assert_eq!(
+            evaluate(&probe(name)),
+            (status(200), String::from("hidden")),
+            "{name}"
+        );
+    }
+    let toolchain = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("rustc must run");
+    let toolchain = String::from_utf8_lossy(&toolchain.stdout).trim().to_owned();
+    let count = |file: &str| {
+        format!("pub fn run() -> usize {{\n    include_bytes!(\"{toolchain}/{file}\").len()\n}}\n")
+    };
+    let (found, body) = evaluate(&count("bin/rustc"));
+    assert_eq!(found, status(500), "{body}");
+    assert!(body.contains(refused), "{body}");
+    let library = "lib/rustlib/src/rust/library/core/src/lib.rs";
+    let length = fs::metadata(format!("{toolchain}/{library}"))
+        .expect("the sources of the standard library")
+        .len();
+    assert_eq!(
+        evaluate(&count(library)),
+        (status(200), length.to_string()),
+        "diagnostics quote the sources of the standard library, so they stay readable"
+    );
+    let waiting = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"waits.rs\",\"content\":{}}}",
+            Wire::quoted(&text("include_str!(\"later.txt\")"))
+        ),
+    );
+    assert_eq!(waiting.status, 200, "{}", waiting.body);
+    std::os::unix::fs::symlink(live.site(".env"), live.site("later.txt")).expect("link");
+    let early = live.get("/waits");
+    assert_eq!(early.status, 500, "{}", early.body);
+    assert!(
+        early.body.contains("It was not shown: ") && early.body.contains("later.txt"),
+        "{}",
+        early.body
+    );
+    assert!(!early.body.contains("secret"), "{}", early.body);
+    fs::remove_file(live.site("later.txt")).expect("the link is removed");
+    fs::write(live.site("later.txt"), "now a file").expect("file");
+    let late = live.get("/waits");
+    assert_eq!(
+        (late.status, late.body.as_str()),
+        (200, "now a file"),
+        "a refusal must not be kept when the file can be read now"
+    );
+    for (operation, arguments) in [
+        ("read", "{\"file\":\"visible.txt\"}"),
+        (
+            "write",
+            "{\"file\":\"visible.txt\",\"content\":\"changed\"}",
+        ),
+        ("write", "{\"file\":\"gitlink/new.txt\",\"content\":\"x\"}"),
+        ("write", "{\"file\":\"link.txt\",\"content\":\"changed\"}"),
+        (
+            "move",
+            "{\"from\":\"note.txt\",\"to\":\"gitlink/note.txt\"}",
+        ),
+    ] {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 403, "{operation} {arguments}: {}", reply.body);
+    }
+    assert_eq!(
+        fs::read_to_string(live.site(".env")).expect("hidden file"),
+        "hidden-secret"
+    );
+    assert!(!live.site("blog/.git/new.txt").exists() && live.site("note.txt").exists());
+    let moving = live.api("move", "{\"from\":\"visible.txt\",\"to\":\"seen.txt\"}");
+    assert_eq!(moving.status, 400, "{}", moving.body);
+    assert_eq!(
+        Wire::text(&moving.body, "message"),
+        "visible.txt is a link, and `move` moves no links: where a link leads depends on where it lies"
+    );
+    for link in ["visible.txt", "link.txt", "gitlink"] {
+        let removed = live.api("remove", &format!("{{\"file\":\"{link}\"}}"));
+        assert_eq!(removed.status, 200, "{link}: {}", removed.body);
+        assert!(fs::symlink_metadata(live.site(link)).is_err(), "{link}");
+    }
+    assert_eq!(
+        fs::read_to_string(live.directory.join("outside.txt")).expect("file outside"),
+        secret
+    );
+    assert_eq!(
+        fs::read_to_string(live.site("blog/.git/config")).expect("hidden file"),
+        "hidden-secret"
+    );
+    let written = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"leak.rs\",\"content\":{}}}",
+            Wire::quoted(&text("include_str!(\"../outside.txt\")"))
+        ),
+    );
+    assert_eq!(written.status, 200, "{}", written.body);
+    let page = live.get("/leak");
+    assert_eq!(
+        (page.status, page.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        page.body
+    );
+    assert!(!page.body.contains(secret), "{}", page.body);
+    let broken = live.get("/?x=1073741824");
+    assert_eq!(broken.status, 500, "{}", broken.body);
+
+    for (target, alone) in [("", false), ("index.rs", true)] {
+        let mut pipe = Pipe::started(&format!("confined-pipe-{alone}"), &files, target, &[]);
+        let directory = pipe.site.parent().expect("folder").to_path_buf();
+        prepare(&directory);
+        let mut ask = |id: u32, source: &str| {
+            let reply =
+                Parsed::parse(&pipe.ask(&Wire::call(id, "evaluate", &asked(source), false)));
+            let answer = reply.get("result").get("structuredContent");
+            (
+                answer.get("status").clone(),
+                answer.get("body").text().to_owned(),
+            )
+        };
+        for (id, source, expected) in [
+            (1, text("include_str!(\"note.txt\")"), "inside\n"),
+            (2, String::from(module), "from-the-helper"),
+        ] {
+            let (found, body) = ask(id, &source);
+            if alone {
+                assert_eq!(found, status(500), "{source}: {body}");
+                assert!(!body.contains(expected), "{source}: {body}");
+                assert!(body.contains("It was not shown: "), "{source}: {body}");
+            } else {
+                assert_eq!((found, body.as_str()), (status(200), expected), "{source}");
+            }
+        }
+        for (id, call) in [
+            (3, "include_str!(\"../outside.txt\")"),
+            (4, "include_str!(\".env\")"),
+        ] {
+            let (found, body) = ask(id, &text(call));
+            assert_eq!(found, status(500), "{target} {call}: {body}");
+            assert!(!body.contains("secret"), "{target} {call}: {body}");
+        }
+        assert_eq!(
+            ask(5, &probe("RUSTERPRET_PROBE")),
+            (status(200), String::from("hidden")),
+            "{target}"
+        );
+        assert_eq!(
+            ask(6, "pub fn run() -> i32 {\n    7\n}\n"),
+            (status(200), String::from("7")),
+            "{target}"
+        );
+    }
+
+    let plain = Live::folder("unconfined", &files);
+    prepare(&plain.directory);
+    fs::write(
+        plain.site("leak.rs"),
+        text("include_str!(\"../outside.txt\")"),
+    )
+    .expect("page");
+    let open = plain.get("/leak");
+    assert_eq!((open.status, open.body.as_str()), (200, secret));
+    fs::write(plain.site("probe.rs"), probe("RUSTERPRET_PROBE")).expect("page");
+    assert_eq!(plain.get("/probe").body, "visible");
+}
+
+#[test]
+fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
+    let live = Live::interface(
+        "api-pages",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("a/x.txt", "x\n"),
+            ("b/y.txt", "y\n"),
+            ("c/z.txt", "z\n"),
+            ("sub/page.rs", Live::TRIPLED),
+            ("sub/page.html", "<p>page</p>\n"),
+            ("UP.RS", Live::DOUBLED),
+            ("README", "read me\n"),
+            ("README.rs", Live::DOUBLED),
+            ("@at.rs", "pub fn run() -> i32 {\n    5\n}\n"),
+            ("twin", "twin\n"),
+            ("twin.html", "<p>twin</p>\n"),
+            ("code.rs.html", "<p>code</p>\n"),
+        ],
+    );
+    for (target, link) in [
+        (".", "a/self"),
+        ("../b", "a/to-b"),
+        ("../c", "a/to-c"),
+        ("../a", "b/to-a"),
+        ("../c", "b/to-c"),
+        ("../a", "c/to-a"),
+        ("../b", "c/to-b"),
+        ("a/x.txt", "linked.txt"),
+    ] {
+        std::os::unix::fs::symlink(target, live.site(link)).expect("link");
+    }
+    let started = Instant::now();
+    let listed = Parsed::parse(&live.api("pages", "{}").body);
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "links in a circle must not be followed"
+    );
+    let pages: Vec<(String, Option<String>, String)> = listed
+        .get("pages")
+        .items()
+        .iter()
+        .map(|page| {
+            let address = match page.get("address") {
+                Parsed::Null => None,
+                address => Some(address.text().to_owned()),
+            };
+            (
+                page.get("file").text().to_owned(),
+                address,
+                page.get("kind").text().to_owned(),
+            )
+        })
+        .collect();
+    let entry = |file: &str, address: Option<&str>, kind: &str| {
+        (file.to_owned(), address.map(str::to_owned), kind.to_owned())
+    };
+    assert_eq!(
+        pages,
+        [
+            entry("@at.rs", Some("/%40at"), "program"),
+            entry("README", Some("/README"), "file"),
+            entry("README.rs", None, "program"),
+            entry("UP.RS", None, "file"),
+            entry("a/x.txt", Some("/a/x.txt"), "file"),
+            entry("b/y.txt", Some("/b/y.txt"), "file"),
+            entry("c/z.txt", Some("/c/z.txt"), "file"),
+            entry("code.rs.html", Some("/code.rs.html"), "file"),
+            entry("index.rs", Some("/"), "program"),
+            entry("linked.txt", Some("/linked.txt"), "file"),
+            entry("sub/page.html", Some("/sub/page.html"), "file"),
+            entry("sub/page.rs", Some("/sub/page"), "program"),
+            entry("twin", Some("/twin"), "file"),
+            entry("twin.html", Some("/twin.html"), "file"),
+        ]
+    );
+    assert_eq!(listed.get("truncated"), &Parsed::Flag(false));
+    let hidden = listed
+        .get("pages")
+        .items()
+        .iter()
+        .find(|page| page.get("file").text() == "sub/page.html")
+        .expect("the page")
+        .get("hidden_by")
+        .text()
+        .to_owned();
+    assert_eq!(hidden, "sub/page.rs");
+    assert_eq!(
+        live.api("read", &format!("{{\"file\":\"{hidden}\"}}"))
+            .status,
+        200
+    );
+    for (file, address, _) in &pages {
+        let answer = address.as_ref().map(|address| live.get(address).status);
+        assert_ne!(answer, Some(404), "{file}");
+    }
+    assert_eq!(live.get("/twin.html").body, "<p>twin</p>\n");
+    assert_eq!(live.get("/twin").body, "twin\n");
+    for address in ["/UP.RS", "/UP"] {
+        assert_eq!(live.get(address).status, 404, "{address}");
+    }
+    assert_eq!(live.get("/README").body, "read me\n");
+    assert_eq!(live.get("/%40at").body, "5");
+    let at = Parsed::parse(&live.api("run", "{\"page\":\"/%40at\"}").body);
+    assert_eq!(at.get("body").text(), "5");
+    let named = Parsed::parse(
+        &live
+            .api(
+                "evaluate",
+                "{\"source\":\"pub fn run() -> i32 {\\n    6\\n}\\n\",\"name\":\"@one.rs\"}",
+            )
+            .body,
+    );
+    assert_eq!(
+        (named.get("status"), named.get("body").text()),
+        (&Parsed::Number(String::from("200")), "6")
+    );
+
+    let page = "mod part;\n\npub fn run() -> i32 {\n    part::VALUE\n}\n";
+    let written = live.api(
+        "write",
+        &format!(
+            "{{\"file\":\"deep/main.rs\",\"content\":{}}}",
+            Wire::quoted(page)
+        ),
+    );
+    assert_eq!(written.status, 200, "{}", written.body);
+    let missing = Parsed::parse(&live.api("describe", "{\"page\":\"/deep/main\"}").body);
+    assert_eq!(missing.get("state").text(), "diagnostic");
+    let looked: Vec<(&str, &Parsed)> = missing
+        .get("sources")
+        .items()
+        .iter()
+        .map(|source| (source.get("file").text(), source.get("found")))
+        .collect();
+    assert_eq!(
+        looked,
+        [
+            ("deep/part.rs", &Parsed::Flag(false)),
+            ("deep/part/mod.rs", &Parsed::Flag(false)),
+        ]
+    );
+    let part = live.api(
+        "write",
+        "{\"file\":\"deep/part.rs\",\"content\":\"pub const VALUE: i32 = 9;\\n\"}",
+    );
+    assert_eq!(part.status, 200, "{}", part.body);
+    let ready = Parsed::parse(&live.api("describe", "{\"page\":\"/deep/main\"}").body);
+    assert_eq!(ready.get("state").text(), "ready");
+    let found: Vec<&str> = ready
+        .get("sources")
+        .items()
+        .iter()
+        .filter(|source| source.get("found") == &Parsed::Flag(true))
+        .map(|source| source.get("file").text())
+        .collect();
+    assert_eq!(found, ["deep/part.rs"]);
+    for file in found {
+        let read = live.api("read", &format!("{{\"file\":\"{file}\"}}"));
+        assert_eq!(read.status, 200, "{file}: {}", read.body);
+    }
+
+    let held = || {
+        Parsed::parse(&live.api("about", "{}").body)
+            .get("prepared_pages")
+            .clone()
+    };
+    let count = |number: usize| Parsed::Number(number.to_string());
+    let before = match held() {
+        Parsed::Number(number) => number.parse::<usize>().expect("a count"),
+        other => panic!("not a count: {other:?}"),
+    };
+    for name in ["one", "two"] {
+        let source = "pub fn run() -> i32 {\n    1\n}\n";
+        let made = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"made/{name}.rs\",\"content\":{}}}",
+                Wire::quoted(source)
+            ),
+        );
+        assert_eq!(made.status, 200, "{}", made.body);
+        assert_eq!(live.get(&format!("/made/{name}")).body, "1");
+    }
+    assert_eq!(held(), count(before + 2));
+    assert_eq!(live.api("remove", "{\"file\":\"made/one.rs\"}").status, 200);
+    assert_eq!(held(), count(before + 1));
+    fs::remove_file(live.site("made/two.rs")).expect("a file removed by hand");
+    assert_eq!(held(), count(before + 1));
+    fs::write(
+        live.site("made/three.rs"),
+        "pub fn run() -> i32 {\n    3\n}\n",
+    )
+    .expect("a page");
+    assert_eq!(live.get("/made/three").body, "3");
+    assert_eq!(
+        held(),
+        count(before + 1),
+        "a new page must take the place of the one whose file is gone"
+    );
+
+    let alone = Pipe::started(
+        "api-pages-alone",
+        &[("index.rs", Live::DOUBLED)],
+        "index.rs",
+        &[],
+    );
+    let mut alone = alone;
+    let pages = Parsed::parse(&alone.ask(&Wire::call(1, "pages", "{}", false)));
+    let file = pages
+        .get("result")
+        .get("structuredContent")
+        .get("pages")
+        .items()[0]
+        .get("file")
+        .text()
+        .to_owned();
+    assert_eq!(file, "index.rs");
+    let described =
+        Parsed::parse(&alone.ask(&Wire::call(2, "describe", "{\"page\":\"/\"}", false)));
+    assert_eq!(
+        described
+            .get("result")
+            .get("structuredContent")
+            .get("file")
+            .text(),
+        file
+    );
+    let read = Parsed::parse(&alone.ask(&Wire::call(
+        3,
+        "read",
+        &format!("{{\"file\":\"{file}\"}}"),
+        false,
+    )));
+    assert_eq!(
+        read.get("result")
+            .get("structuredContent")
+            .get("content")
+            .text(),
+        Live::DOUBLED
+    );
+}
+
+#[test]
+fn mcp_over_http_agrees_with_stdio_and_with_the_api() {
+    let files = [
+        ("index.rs", Live::DOUBLED),
+        ("text.rs", Live::COLLECTIONS),
+        ("about.html", "<p>about</p>\n"),
+    ];
+    let live = Live::interface("mcp-http", &files);
+    let mut pipe = Pipe::open("mcp-http-pipe", &files);
+    let named = |method: &'static str, name: &'static str| {
+        [Wire::VERSION, ("Mcp-Method", method), ("Mcp-Name", name)]
+    };
+    let mut id = 0;
+    for (tool, arguments) in [
+        ("pages", "{}"),
+        ("describe", "{\"page\":\"/\"}"),
+        ("run", "{\"page\":\"/\",\"arguments\":{\"x\":21}}"),
+        ("run", "{\"page\":\"/text\",\"arguments\":{\"x\":39}}"),
+        ("run", "{\"page\":\"/\",\"arguments\":{\"x\":1073741824}}"),
+        ("run", "{\"page\":\"/\"}"),
+        ("get", "{\"address\":\"/about\"}"),
+        ("get", "{\"address\":\"/missing\"}"),
+        ("read", "{\"file\":\"index.rs\"}"),
+        (
+            "write",
+            "{\"file\":\"made.rs\",\"content\":\"pub fn run() -> i32 {\\n    5\\n}\\n\"}",
+        ),
+        ("run", "{\"page\":\"/made\"}"),
+        ("remove", "{\"file\":\"made.rs\"}"),
+        ("read", "{\"file\":\"made.rs\"}"),
+        ("run", "{\"page\":7}"),
+    ] {
+        id += 1;
+        let modern = live.mcp(
+            &named("tools/call", tool),
+            &Wire::call(id, tool, arguments, true),
+        );
+        assert_eq!(modern.status, 200, "{tool} {arguments}: {}", modern.body);
+        assert_eq!(modern.header("content-type"), "application/json");
+        let legacy = pipe.ask(&Wire::call(id, tool, arguments, false));
+        let (over_http, over_stdio) = (&Wire::returned(&modern.body), &Wire::returned(&legacy));
+        assert_eq!(
+            Wire::steady(over_http),
+            Wire::steady(over_stdio),
+            "{tool} {arguments}"
+        );
+        assert_eq!(
+            modern.body.contains(",\"isError\":true"),
+            legacy.contains(",\"isError\":true"),
+            "{tool} {arguments}"
+        );
+        if tool == "write" || tool == "remove" {
+            continue;
+        }
+        let direct = live.api(tool, arguments);
+        assert_eq!(
+            Wire::steady(over_http).replace("\"fresh\"", "\"reused\""),
+            Wire::steady(&direct.body).replace("\"fresh\"", "\"reused\""),
+            "{tool} {arguments}"
+        );
+        assert_eq!(
+            modern.body.contains(",\"isError\":true"),
+            direct.status != 200,
+            "{tool} {arguments}: {} and {}",
+            modern.body,
+            direct.body
+        );
+    }
+    let about = live.mcp(
+        &named("tools/call", "about"),
+        &Wire::call(1, "about", "{}", true),
+    );
+    assert_eq!(Wire::returned(&about.body), live.api("about", "{}").body);
+    let discover = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{{{}}}}}",
+        Wire::META
+    );
+    let listing = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{{{}}}}}",
+        Wire::META
+    );
+    let run = Wire::call(1, "run", "{\"page\":\"/\",\"arguments\":{\"x\":2}}", true);
+    let old = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+    let lost = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"nothing/here\",\"params\":{{{}}}}}",
+        Wire::META
+    );
+    let stray = Wire::call(1, "nothing", "{}", true);
+    let bare = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}".to_owned();
+    let future = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2031-01-01\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}".to_owned();
+    let mismatch = |header: &str, sent: &str, body: &str| {
+        format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{{\"code\":-32020,\"message\":\"Header mismatch: {header} header value '{sent}' does not match body value '{body}'\"}}}}"
+        )
+    };
+    for (headers, message, status, expected) in [
+        (
+            &[Wire::VERSION, ("Mcp-Method", "server/discover")][..],
+            discover.as_str(),
+            200,
+            String::from("\"supportedVersions\":[\"2026-07-28\"]"),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+            listing.as_str(),
+            200,
+            String::from("\"resultType\":\"complete\",\"tools\":["),
+        ),
+        (
+            &[
+                Wire::VERSION,
+                ("mcp-method", "tools/call"),
+                ("MCP-NAME", "run"),
+            ],
+            run.as_str(),
+            200,
+            String::from("\\\"body\\\":\\\"4\\\""),
+        ),
+        (
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", "=?base64?cnVu?="),
+            ],
+            run.as_str(),
+            200,
+            String::from("\\\"body\\\":\\\"4\\\""),
+        ),
+        (
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", "read"),
+            ],
+            run.as_str(),
+            400,
+            mismatch("Mcp-Name", "read", "run"),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "tools/call")],
+            run.as_str(),
+            400,
+            mismatch("Mcp-Name", "", "run"),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+            run.as_str(),
+            400,
+            mismatch("Mcp-Method", "tools/list", "tools/call"),
+        ),
+        (
+            &[Wire::VERSION],
+            listing.as_str(),
+            400,
+            mismatch("Mcp-Method", "", "tools/list"),
+        ),
+        (
+            &[("Mcp-Method", "tools/list")],
+            listing.as_str(),
+            400,
+            mismatch("MCP-Protocol-Version", "", "2026-07-28"),
+        ),
+        (
+            &[
+                ("MCP-Protocol-Version", "2025-11-25"),
+                ("Mcp-Method", "tools/list"),
+            ],
+            listing.as_str(),
+            400,
+            mismatch("MCP-Protocol-Version", "2025-11-25", "2026-07-28"),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+            old,
+            400,
+            mismatch("MCP-Protocol-Version", "2026-07-28", ""),
+        ),
+        (
+            &[Wire::VERSION, Wire::VERSION, ("Mcp-Method", "tools/list")],
+            listing.as_str(),
+            400,
+            mismatch("MCP-Protocol-Version", "", "2026-07-28"),
+        ),
+        (
+            &[],
+            old,
+            200,
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":["),
+        ),
+        (
+            &[("MCP-Protocol-Version", "2025-06-18")],
+            old,
+            200,
+            String::from("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":["),
+        ),
+        (
+            &[("MCP-Protocol-Version", "2031-01-01")],
+            old,
+            400,
+            String::from("\"code\":-32600"),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+            200,
+            String::from("\"result\":{\"protocolVersion\":\"2025-11-25\""),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+            202,
+            String::new(),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}",
+            202,
+            String::new(),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"nothing/here\"}",
+            200,
+            String::from("\"code\":-32601"),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "nothing/here")],
+            lost.as_str(),
+            404,
+            String::from("\"code\":-32601"),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"nothing\"}}",
+            200,
+            String::from("\"code\":-32602,\"message\":\"Unknown tool: nothing\""),
+        ),
+        (
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", "nothing"),
+            ],
+            stray.as_str(),
+            200,
+            String::from("\"code\":-32602,\"message\":\"Unknown tool: nothing\""),
+        ),
+        (
+            &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+            bare.as_str(),
+            400,
+            String::from(
+                "\"code\":-32602,\"message\":\"Invalid params: `_meta` needs `io.modelcontextprotocol/clientCapabilities`\"",
+            ),
+        ),
+        (
+            &[
+                ("MCP-Protocol-Version", "2031-01-01"),
+                ("Mcp-Method", "tools/list"),
+            ],
+            future.as_str(),
+            400,
+            String::from(
+                "\"code\":-32022,\"message\":\"Unsupported protocol version\",\"data\":{\"supported\":[\"2026-07-28\"],\"requested\":\"2031-01-01\"}",
+            ),
+        ),
+        (
+            &[],
+            "{\"jsonrpc\":\"2.0\",\"id\":1,",
+            400,
+            String::from(
+                "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}",
+            ),
+        ),
+        (&[], "[]", 400, String::from("\"code\":-32600")),
+    ] {
+        let reply = live.mcp(headers, message);
+        assert_eq!(
+            reply.status, status,
+            "{headers:?} {message}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&expected) && (status != 202 || reply.body.is_empty()),
+            "{headers:?} {message}: {}",
+            reply.body
+        );
+    }
+    let token = format!("Bearer {}", Live::TOKEN);
+    let asked = live.send(
+        format!(
+            "GET /.rusterpret/mcp HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!((asked.status, asked.header("allow")), (405, "POST"));
+    let open = live.post(
+        "/.rusterpret/mcp",
+        &[
+            ("Host", &live.address),
+            ("Content-Type", "application/json"),
+        ],
+        old.as_bytes(),
+    );
+    assert_eq!(open.status, 401, "{}", open.body);
+    let foreign = live.mcp(&[("Origin", "http://example.com")], old);
+    assert_eq!(foreign.status, 403, "{}", foreign.body);
 }
 
 #[test]

@@ -15,6 +15,9 @@ geri gönderir. Dosyayı değiştirirsin, sayfayı yenilersin ve yanıtı yeni k
 yeniden başlamaz ve arada hiçbir şey derlenmez. Bu tür dosyalardan oluşan bir klasör bir web
 sitesidir: sıradan dosyaların yanında, HTML ile yanıt veren ve Rust ile yazılmış sayfalar.
 
+Elle yaptığını bir program da yapabilir: Rusterpret'ın asistanlar için bir MCP sunucusu, betikler için
+de bir HTTP API'si vardır, bkz. [MCP ve API](#mcp-ve-api).
+
 ## Kurulum
 
 Tek komut:
@@ -45,10 +48,10 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.1
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.2
 ```
 
-Rusterpret 0.1.1, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te
+Rusterpret 0.1.2, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te
 test edilmişti; o zamandan beri hiçbir sürüm bir Mac'te çalıştırılmadı. Windows henüz
 desteklenmiyor.
 
@@ -66,7 +69,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.1 serving hello.rs
+rusterpret 0.1.2 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -231,22 +234,23 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.1 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.2 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
 25,456 uç durumda karşılaştırıldı ve hiçbir fark çıkmadı; ayrıca derleyicinin aritmetik için kendi
 70 test dosyasında karşılaştırıldı: bunların 66'sı native programlar gibi biter, dördü desteklenmiyor
 olarak bildirilir. 0.1.0'dan beri bir panic, native Rust'taki gibi yığını geri sarar: `catch_unwind`
-onu yakalar ve yıkıcılar çalışır. 0.1.1 o sürümü sağlamlaştırır ve aynı Rust'ı çalıştırır. Hâlâ tek
-bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
+onu yakalar ve yıkıcılar çalışır. 0.1.1 o sürümü sağlamlaştırdı. 0.1.2 aynı Rust'ı çalıştırır ve
+programlar için bir arayüz ekler: bir MCP sunucusu ve bir HTTP API'si. Hâlâ tek bir makine için bir
+geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.1 neleri çalıştırabilir
+## 0.1.2 neleri çalıştırabilir
 
-Rusterpret 0.1.1 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.2 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.1'de desteklenenler |
+| Alan | 0.1.2'de desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -372,16 +376,203 @@ ve sunucu erişilebilir kalır. Linux test makinesinde adım sınırına yaklaş
 Bu bütçe çalışan sayfaya aittir ve adımlarla sayılır. Bir analizin sınırı ise sayfanın hazırlanmasına
 aittir ve zamanla ölçülür.
 
+## MCP ve API
+
+Rusterpret ile elle yaptığın her şeyi bir program da yapabilir: sayfaları listelemek, kaynak
+dosyalarını okuyup yazmak, bir sayfayı değerlerle çalıştırmak, derleyicinin tanılama mesajını okumak
+ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de aynı on bir işlemi sunar:
+
+- Model Context Protocol konuşan asistanlar için bir MCP sunucusu,
+- betikler ve editörler için JSON kullanan bir HTTP API'si.
+
+### İşlemler
+
+| İşlem | Ne yapar | Dosyaları değiştirir |
+| --- | --- | --- |
+| `about` | sürüm, toolchain, neyin sunulduğu, bir tarayıcının siteye hangi adresten ulaştığı, bir isteğin sınırları, kaç sayfanın hazırlanmış olarak tutulduğu | hayır |
+| `pages` | klasörün her dosyası ve varsa onun için yanıt veren adres | hayır |
+| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
+| `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi | hayır |
+| `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | hayır |
+| `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır | hayır |
+| `read` | bir dosyanın içeriği, Rust kaynakları dâhil | hayır |
+| `write` | bir dosyayı metinden ya da base64'ten oluşturur veya yenisiyle değiştirir, ona giden yoldaki klasörleri de oluşturur | evet |
+| `move` | bir dosyayı ya da klasörü taşır veya yeniden adlandırır. Hiçbir şeyin üzerine yazmaz: yeni yol boş olmak zorundadır | evet |
+| `remove` | tek bir dosyayı ya da tek bir boş klasörü siler | evet |
+| `log` | sunucu log'unun satırları: hazırlamalar, istekler ve sayfaların yazdırdıkları | hayır |
+
+`run`, `get` ve `evaluate` bir tarayıcının aldığını döndürür: `status`, `content_type`, `headers` ve
+`body`, ayrıca `printed` içinde sayfanın standart çıktıya ve standart hataya yazdıkları. Derlenmeyen
+bir sayfa başarısız bir işlem değildir. Tarayıcıdaki gibi, 500 durum kodunu ve `body` içinde tanılama
+mesajını taşıyan bir yanıttır.
+
+Bir dosya, sunulan klasörün içindeki yoluyla adlandırılır, örneğin `blog/post.rs`. Klasörden çıkan bir
+yol, nokta ile başlayan bir ad ve dışarıya ya da böyle bir ada götüren bir bağlantı reddedilir.
+Rusterpret bir klasör yerine tek bir dosya sunuyorsa yalnızca o dosya okunabilir ve yazılabilir.
+`pages` ve `describe`, dosyaları `read` işleminin kabul ettiği biçimde adlandırır. `pages`, bağlantı
+olan bir klasörün içine girmez. `remove` bir bağlantının kendisini siler, götürdüğü yeri asla silmez;
+`move` ise bağlantıları taşımaz.
+
+Tek bir yanıt bir gövdeden, bir dosyadan ve bir sayfanın yazdırdıklarından en fazla 1,048,576 bayt
+taşır. Daha uzun bir gövde kesilir ve bunu `truncated` söyler, daha uzun bir dosyayı `read` reddeder,
+`printed_bytes` ise bir sayfanın toplamda ne kadar yazdırdığını söyler. `write`, `read` işleminin
+döndürdüğü kadarını kabul eder. Metin, metin olarak gelir. UTF-8 olmayan ya da sekme, satır sonu ve
+satır başı dışında kontrol karakterleri içeren içerik base64 olarak gelir; ikisinden hangisi olduğunu
+`encoding` söyler. `write` ikisini de aynı şekilde kabul eder, böylece bir görsel bir yerden okunup
+başka bir yere yazılabilir.
+
+`pages` en fazla 5,000 dosya listeler ve daha fazlası varsa bunu `truncated` içinde söyler. `log`,
+sunucunun sakladığı son 2,000 satırın en yeni 200 satırını, `after` ile de bir satır numarasını
+izleyen satırları döndürür. Saklanan satırlar en fazla 512 KiB metin tutar; bu yüzden satırlar uzun
+olduğunda sayıları daha az olur. 1,024 bayttan uzun bir satır orada kesilir ve sonuna tam uzunluğu
+yazılır.
+
+### Bir asistan için MCP
+
+```console
+$ rusterpret mcp ./site
+```
+
+Bu komut, standart girdi ve standart çıktı üzerinden MCP konuşur. Bir MCP istemcisi yerel bir sunucuyu
+böyle başlatır; yani yukarıdaki satır, istemcine vereceğin komuttur. Çoğu istemci onu şu biçimde alır:
+
+```json
+{
+  "mcpServers": {
+    "rusterpret": {
+      "command": "rusterpret",
+      "args": ["mcp", "/path/to/site"]
+    }
+  }
+}
+```
+
+Claude Code için aynısı tek bir komuttur. Komut o istemcinin kendi yardım metnine göre yazıldı ve bu
+sürüm için çalıştırılmadı:
+
+```console
+$ claude mcp add rusterpret -- rusterpret mcp /path/to/site
+```
+
+Bu modda hiçbir şey bir portta dinlemez ve token yoktur: Rusterpret ile yalnızca onu başlatan program
+konuşabilir. Log standart hataya gider.
+
+Bir port verildiğinde asistan ve sen aynı siteye bakarsınız. Asistan MCP üzerinden çalışır, sen de
+sayfaları tarayıcıda açarsın. `about` asistana adresi söyler:
+
+```console
+$ rusterpret mcp ./site --port 8787
+```
+
+MCP sunucusunun sundukları:
+
+| MCP'nin bölümü | Rusterpret'ın sunduğu |
+| --- | --- |
+| Araçlar (tools) | on bir işlem. Her birinin bir girdi şeması ve bir çıktı şeması vardır. Bir sonuç `structuredContent` olarak ve aynı JSON'u taşıyan bir metin bloğu olarak gelir |
+| Kaynaklar (resources) | sunulan klasörün her dosyası kendi `file://` adresiyle, ayrıca yoluyla verilen bir dosya için tek bir şablon |
+| Prompt'lar | `new-page`, `fix-page` ve `explain-page`: bir asistanı araçlar boyunca yönlendiren üç yönerge |
+| Protokol revizyonları | el sıkışma olmadan `2026-07-28`, `initialize` ile `2025-11-25`, `2025-06-18`, `2025-03-26` ve `2024-11-05`. `2025-03-26` revizyonunun izin verdiği gibi tek bir JSON dizisinde gelen en fazla 16 mesaj, tek bir dizi içinde yanıtlanır |
+| Aktarım yolları | standart girdi ve çıktı, ayrıca `--api` ve token ile `/.rusterpret/mcp` adresinde HTTP: her istek için tek bir JSON yanıtı, yanıt istemeyen bir mesaj için de gövdesiz 202 durum kodu |
+
+Reddedilen bir işlem, örneğin klasörün dışındaki bir yol, `isError` ve nedeniyle birlikte gelen bir
+araç sonucudur. Bilinmeyen bir araç ve bozuk biçimli bir istek ise protokol hatasıdır.
+
+Rusterpret bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir. Örnekleme
+(sampling), bilgi isteme (elicitation), tamamlama (completion) ve görevler (tasks) yoktur.
+
+### HTTP API'si
+
+API, sen açana kadar kapalıdır:
+
+```console
+$ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
+rusterpret 0.1.2 serving /home/you/site
+http://127.0.0.1:8787/
+api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+```
+
+`RUSTERPRET_TOKEN` yoksa Rusterpret her başlatılışta, sistemin rastgele kaynağından aldığı 16 baytla
+yeni bir token üretir ve onu o satırda yazdırır.
+
+Hiçbir şeyi değiştirmeyen bir işlem, bir sorguyla `GET` ya da bir JSON nesnesiyle `POST` kabul eder.
+Dosyaları değiştiren bir işlem yalnızca `POST` kabul eder:
+
+```console
+$ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":924,"translated":1}}
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
+       -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"4","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
+       -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
+       http://127.0.0.1:8787/.rusterpret/api/write
+{"file":"triple.rs","bytes":40,"created":true}
+$ curl 'http://127.0.0.1:8787/triple?x=14'
+42
+```
+
+`GET /.rusterpret/api`, işlemleri şemalarıyla birlikte listeler.
+
+| Durum | Durum kodu | Gövde |
+| --- | --- | --- |
+| İşlem gerçekleştirildi | 200 | JSON olarak sonucu |
+| Bir argüman eksik ya da yanlış, ya da işlem `POST` gerektiriyor | 400 | `{"error":{"kind":"invalid","message":…}}` |
+| Token yok ya da yanlış | 401 | `unauthorized` türü |
+| Sunucunun dokunmasına izin verilmeyen bir yol ya da başka bir kökenden (origin) gelen bir istek | 403 | `denied` türü |
+| Böyle bir dosya ya da işlem yok | 404 | `missing` türü |
+| `GET` ve `POST` dışında bir metot | 405 | `invalid` türü |
+| Token'ı taşıyan bir istekte 4 MiB'tan büyük bir gövde | 413 | kısa bir bildirim |
+| `application/json` olarak bildirilmemiş bir `POST` gövdesi | 415 | `invalid` türü |
+| Dosya sistemi reddetti | 500 | `failed` türü |
+
+### Ona kim erişebilir
+
+Sunucu, `--api` olsa da olmasa da yalnızca `127.0.0.1` üzerinde dinler. Arayüz bir isteği ancak
+token'ı taşıyorsa, sunucunun portuyla birlikte `127.0.0.1` ya da `localhost` adresine gönderilmişse
+ve başka bir köken belirtmiyorsa yanıtlar. Bu yüzden tarayıcında açık olan bir web sayfası, aynı
+bilgisayarda çalıştığı hâlde onu çağıramaz.
+
+Token'a sahip olan herkes sunulan klasörün içindeki dosyaları yazabilir ve silebilir, klasörün
+dışındaki hiçbir şeye dokunamaz. Rusterpret kendi ürettiği token'ı log'una yazdırır; bu yüzden o log'u
+kendine sakla ya da `RUSTERPRET_TOKEN` değişkenini ayarla.
+
+### Arayüz açıkken bir sayfa neleri okuyabilir
+
+Bir sayfa Rust kaynağıdır ve Rust kaynağı derlenirken başka dosyaları ve ortamı içine alabilir:
+`include_str!("../notes.txt")`, `#[path = "/somewhere/else.rs"]`, `option_env!("HOME")`. Kendi
+yazdığın sayfalar için bu sıradan Rust'tır. Senin için sayfa yazan bir program ise bunu, ona hiç
+göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken, yani `--api` ya da
+`rusterpret mcp` ile:
+
+- bir sayfa yalnızca arayüzün kendisinin okuyabildiği dosyalardan derlenir: sunulan klasörün
+  içindeki, adı nokta ile başlamayan dosyalar; tek bir dosya sunuluyorsa da yalnızca o dosya. Bu
+  yüzden bir sayfanın modülleri varsa klasörü sun. Başka her dosya için derleyici, klasörün içindeki
+  bir bağlantı oraya götürse bile, onu okuyamadığını bildirir ve tanılama mesajı okunmayan dosyaların
+  listesiyle biter. Standart kütüphanenin kaynakları okunabilir kalır, çünkü tanılama mesajları
+  onlardan alıntı yapar,
+- analiz boş bir ortamla çalışır; bu yüzden `option_env!` hiçbir şey bulmaz ve `env!` derlenmez.
+
+Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona verdiğin dosyalar ve ortamla
+derler. Çalışan bir sayfa ise hiçbir modda dosyalara da ortama da ulaşamaz, çünkü yorumlayıcı bu
+çağrıları henüz çalıştırmıyor.
+
 ## Komut satırı
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--api]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>]
 ```
 
 Klasör veya dosya verilmezse geçerli klasör sunulur.
 
-Sunucu yalnızca `127.0.0.1` üzerinde dinler. Varsayılan port `8787`. `--port 0` ile sistem boş bir
-port seçer ve Rusterpret bunu yazdırır.
+`serve` tarayıcılara yanıt verir. Sunucu yalnızca `127.0.0.1` üzerinde dinler. Varsayılan port `8787`.
+`--port 0` ile sistem boş bir port seçer ve Rusterpret bunu yazdırır.
+
+`mcp`, bir MCP istemcisine standart girdi ve standart çıktı üzerinden yanıt verir ve hiçbir portta
+dinlemez. `--port` ile siteyi bir tarayıcıya da sunar.
+
+`--api`, `/.rusterpret/` altında HTTP API'sini ve HTTP üzerinden MCP'yi açar, bkz.
+[MCP ve API](#mcp-ve-api).
 
 `--analysis-limit`, tek bir analizin sürebileceği süredir; 1 ile 3600 arasında tam saniye olarak
 verilir. Varsayılan değer 30'dur.
@@ -398,7 +589,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.1: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
+| Test edilen platform | 0.0.2 ila 0.1.2: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -418,20 +609,20 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.1'in son kodu üzerinde Linux test makinesinde
-çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` orada `--port` ve
-başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
+Bu tablodaki her komut, yayımlanmasından önce 0.1.2'nin son kodu üzerinde Linux test makinesinde
+çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen
+her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 3.9 s, 934,160 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 5.6 s, 1,213,016 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 14.15 ila 14.71 s içinde, 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 14 ila 15 s içinde, 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -440,10 +631,14 @@ başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 | `index.rs` içinde `let x = 21;` satırı `let x = 50;` yapıldı | sonraki istekte `50 doubled is 100.` |
 | `rusterpret serve ./examples/vorgaenge`, ardından `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 ve A-103, `records.rs` içinde A-103'ün durumu değiştirildikten sonra yalnızca A-101 |
 | bir dosya okuyan bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu |
+| `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
+| bu `curl` satırlarının ilki, bir kez token olmadan, bir kez de token ve `Origin: http://example.com` ile | 401 durum kodu ve 403 durum kodu |
+| `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
+| `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
-| `cargo test` | 46 test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.0> <port> benchmarks pause starts written endurance`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu dokuz kez, `endurance` ölçümünü üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
-| `uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, derin rastgele çalıştırma, üç dakikalık fuzzing ve paketleme geçti |
+| `cargo test` | 56 test geçti |
+| `uv run --no-project measure.py <results> <program of 0.1.1> <port> benchmarks pause starts interface endurance`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, `endurance` ölçümünü üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, üç hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
 çalıştırılabilir. Bu kontrol her sürüm yayınının son adımıdır ve sonucu değişiklik günlüğüne
@@ -462,6 +657,10 @@ programının içine de derlenir ve ikisi sabit girdiler, uç değerler ve seed'
 aynı sonucu vermek zorundadır. Native Rust'ın taşma yüzünden panic verdiği yerde Rusterpret bir taşma
 hatasıyla yanıt vermek zorundadır. Metin döndüren sayfalar karakter karakter aynı olmak zorundadır.
 
+Programlar için arayüz de aynı şekilde test edilir. Aynı çağrılar HTTP API'sinden, HTTP üzerinden
+MCP'den ve standart girdi üzerinden MCP'den geçer ve aynı sonucu döndürmek zorundadır; her sonuç da
+aracının bildirdiği şemaya göre denetlenir.
+
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md) dosyası, çalışma kopyasının nasıl hazırlanacağını,
 testlerin nasıl düzenlendiğini, kodun hangi kurallara uyduğunu ve bir sürümün nasıl yayımlandığını
 anlatır.
@@ -476,7 +675,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.1 sürümünün bilinen sınırları
+## 0.1.2 sürümünün bilinen sınırları
 
 - Sayfa başına tek bir giriş noktası. Bir sayfa yalnızca `run` fonksiyonunun döndürdüğü değerle yanıt
   verir: kendi durum kodları, başlıkları veya çerezleri yok, form da yok, çünkü yalnızca `GET` kabul
@@ -494,16 +693,22 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
+- Bir sayfanın sonunda satır sonu olmadan yazdırdığı şey, sayfa standart çıktısını boşaltmadıkça
+  (flush) kaybolur. Native Rust bunu program biterken yazar.
+- MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
+  Sunucu, MCP'nin resmî TypeScript istemcisiyle denetlendi; hiçbir asistanla denetlenmedi.
+- Arayüz bir sunucuyu başlatamaz ve durduramaz, bir sayfaya istek gövdesi de veremez: sayfalar,
+  tarayıcıda olduğu gibi arayüz üzerinden de yalnızca `GET` kabul eder.
 - `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
-- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 10 ila 41 ms sürer. Sunucunun
-  başladığı anda gelen bir istek yaklaşık 34 ms, 0.2 saniye sonra gelen bir istek ise 26 ms sürer.
+- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 9 ila 41 ms sürer. Sunucunun
+  başladığı anda gelen bir istek yaklaşık 34 ms, 0.2 saniye sonra gelen bir istek ise 25 ms sürer.
   Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.
 - Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen
   silene kadar önbellek klasöründe kalır.
 - Sunucu, hazırlanmış her sayfa için yaklaşık 3 MiB bellek tutar. En fazla dört tane olan analiz
-  süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında 98 ila 154 MiB yer kaplar.
+  süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında 98 ila 153 MiB yer kaplar.
 
 ## Lisans
 

@@ -1,0 +1,6 @@
+POST /.rusterpret/mcp HTTP/1.1
+Host: 127.0.0.1:1
+Authorization: Bearer fuzz
+Content-Type: application/json
+
+{"jsonrpc":"2.0","id":1,"method":"tools/list"}

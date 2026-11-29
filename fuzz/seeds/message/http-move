@@ -1,0 +1,6 @@
+POST /.rusterpret/api/move HTTP/1.1
+Host: 127.0.0.1:1
+Authorization: Bearer fuzz
+Content-Type: application/json
+
+{"from":"about.html","to":"b.html"}

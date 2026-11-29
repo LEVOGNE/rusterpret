@@ -10,6 +10,325 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.2 (2026-11-29)
+
+0.1.2, Rusterpret'a programlar için bir arayüz kazandırır: bir MCP sunucusu ve bir HTTP API'si. Bir
+insanın Rusterpret ile elle yaptığını artık bir asistan ya da bir betik de yapabilir. Yorumlayıcı ve
+dilin çalıştırdığı bölümü 0.1.1'dekilerdir. Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te ya da Windows'ta çalıştırılmadı.
+
+### On bir işlem
+
+| İşlem | Bir insanın bunun yerine elle yaptığı |
+| --- | --- |
+| `about` | sunucunun yazdırdığı ilk satırları okumak |
+| `pages` | klasörün içine bakmak |
+| `describe` | sayfayı açıp tanılama mesajını okumak ya da `run` fonksiyonunun imzasını okumak |
+| `run` | bir sayfanın adresini sorgudaki değerlerle açmak |
+| `get` | herhangi bir adresi açmak |
+| `evaluate` | bir dosyayı kaydetmek, açmak ve yeniden silmek |
+| `read` | bir dosyayı editörde açmak |
+| `write` | bir dosyayı editörde kaydetmek ya da bir görseli klasöre kopyalamak |
+| `move` | bir dosyayı yeniden adlandırmak ya da taşımak |
+| `remove` | bir dosyayı ya da boş bir klasörü silmek |
+| `log` | sunucunun çalıştığı terminali okumak |
+
+- **Tek gerçekleştirim, üç giriş yolu.** HTTP API'si, standart girdi üzerinden MCP ve HTTP üzerinden
+  MCP her işlem için aynı fonksiyonu çağırır; bir sayfa da bir tarayıcının isteğini yanıtlayan
+  fonksiyon üzerinden çalıştırılır. Bir test aynı çağrıları üç yolun üçünden de yapar ve sonuçları
+  karşılaştırır.
+- **Başarısız olan bir sayfa bir sonuçtur.** `run`, `get` ve `evaluate` bir tarayıcının aldığı durum
+  kodunu döndürür; gövdede tanılama mesajı ya da panic'in mesajı bulunur. Yalnızca arayüzün kendisinin
+  reddettiği şey bir hatadır ve beş türden birini taşır: `invalid`, `unauthorized`, `denied`,
+  `missing` ve `failed`.
+- **`describe` bir sayfanın ne aldığını söyler.** Sayfayı bir isteğin yapacağı gibi hazırlar ve
+  şunları döndürür: `run` fonksiyonunun parametreleri, bunların Rust tipleri ve her biri için bir
+  örnek değer, `run` fonksiyonunun ne döndürdüğü, sayfanın hangi dosyalardan oluşturulduğu ve sayfa
+  derlenmiyorsa derleyicinin tanılama mesajı.
+- **`evaluate` diskte olmayan kaynağı çalıştırır.** Metin, bir sayfa gibi, bir analiz süreci
+  tarafından analiz edilir, modülleri sunulan klasörden okunur ve ondan geriye hiçbir şey saklanmaz.
+- **`read` ve `write` her dosyayı taşır.** Metin, metin olarak gider. Düz metin olmayan bir dosya
+  base64 olarak gider; ikisinden hangisi olduğunu `encoding` söyler.
+- **`log` terminalin gösterdiğini döndürür.** Sunucu artık log'unun son 2,000 satırını, en fazla
+  512 KiB metni, belleği sunucu başlarken bir kez ayrılan bir halkada saklıyor. Gördüğü son satırın
+  numarasını veren bir çağıran yalnızca ondan sonra gelenleri alır. 1,024 bayttan uzun bir satır
+  kesilir ve sonuna tam uzunluğu yazılır; böylece çok yazdıran bir sayfa sunucunun belleğini
+  dolduramaz.
+- **Dosyalar sunulan klasörün içinde kalır.** Klasörden çıkan bir yol, nokta ile başlayan bir ad ve
+  dışarıya götüren bir bağlantı reddedilir. `move` hiçbir şeyin üzerine yazmaz, `remove` ise tek bir
+  dosyayı ya da tek bir boş klasörü alır; böylece tek bir çağrı birden fazla dosyayı yok edemez. Bir
+  klasör yerine tek bir dosya sunuluyorsa yalnızca o dosya okunabilir ve yazılabilir.
+
+### MCP sunucusu
+
+- **`rusterpret mcp <folder>`** standart girdi ve standart çıktı üzerinden MCP konuşur; bir istemci
+  yerel bir sunucuyu böyle başlatır. Hiçbir şey bir portta dinlemez. Log standart hataya gider.
+- **`rusterpret mcp <folder> --port <port>`** siteyi bir tarayıcıya da sunar; böylece bir insan, bir
+  asistanın yazdığı sayfaları izler. `about` adresi döndürür.
+- **Araçlar (tools).** On bir işlem; her birinin bir girdi şeması ve bir çıktı şeması var. Bir sonuç
+  `structuredContent` olarak ve aynı JSON'u taşıyan bir metin bloğu olarak gelir. Reddedilen bir
+  işlem, `isError` taşıyan ve `structuredContent` taşımayan bir sonuçtur, çünkü çıktı şeması başarılı
+  sonucu tanımlar ve bir istemci sonucu ona göre denetler.
+- **Kaynaklar (resources).** Sunulan klasörün her dosyası kendi `file://` adresiyle, ayrıca yoluyla
+  verilen bir dosya için tek bir şablon.
+- **Prompt'lar.** `new-page`, `fix-page` ve `explain-page` bir asistanı araçlar boyunca yönlendirir.
+  Bir test, bir prompt'un adını andığı her aracın ve her sonuç üyesinin var olduğunu denetler.
+- **Protokolün iki kuşağı.** `_meta` alanı `2026-07-28` revizyonunu belirten bir istek el sıkışma
+  olmadan, `resultType`, önbellekleme ipuçları ve sunucunun kimliğiyle yanıtlanır. Diğer her istek,
+  `initialize` içeren revizyonların beklediği gibi yanıtlanır: `2025-11-25`, `2025-06-18`,
+  `2025-03-26` ve `2024-11-05`.
+- **HTTP üzerinden** aynı sunucu `/.rusterpret/mcp` adresinde yanıt verir: yanıt isteyen her `POST`
+  için tek bir JSON yanıtıyla, diğerleri için gövdesiz 202 durum koduyla. Yeni revizyonun
+  `MCP-Protocol-Version`, `Mcp-Method` ve `Mcp-Name` başlıkları gövdeyle uyuşmak zorundadır.
+- **Olmayanlar:** bildirimler, `subscriptions/listen` ve `resources/subscribe`, örnekleme (sampling),
+  bilgi isteme (elicitation), tamamlama (completion) ve görevler (tasks). Bir istemci, değişen bir
+  dosyayı yeniden sorduğunda öğrenir.
+
+### HTTP API'si
+
+- **Onu `--api` açar.** Bu seçenek olmadan `/.rusterpret/` altındaki her adres eskisi gibi yanıt
+  verir: `GET` için 404, diğer her metot için 405 ile.
+- **Bir token gerekir.** Onu `RUSTERPRET_TOKEN` belirler. Değişken yoksa Rusterpret her başlatılışta
+  sistemin rastgele kaynağından 16 bayt okur ve bunları token olarak yazdırır.
+- **`GET` ya da `POST`.** Hiçbir şeyi değiştirmeyen bir işlem bir sorgu ya da bir JSON nesnesi kabul
+  eder. Dosyaları değiştiren bir işlem yalnızca `POST` kabul eder. `GET /.rusterpret/api`, işlemleri
+  şemalarıyla birlikte listeler.
+- **İsteklerin artık bir gövdesi var.** Sunucu, arayüzün bir adresi için 4 MiB'a kadar bir gövde
+  okur; bunu da ancak istek token, host ve köken (origin) denetimlerinden geçtikten sonra yapar.
+  `--api` olmadan hiçbir gövde okunmaz ve bir sayfa hâlâ yalnızca `GET` kabul eder.
+- **Bir yanıtın taşıdığı şey sınırlıdır.** Bir gövde ve bir sayfanın yazdırdığı metin 1,048,576
+  baytta kesilir, daha uzun bir dosyayı `read` reddeder, `write` de `read` işleminin döndürdüğü
+  kadarını kabul eder. Sunucu, log'unun bir satırını en fazla 1,024 bayt olarak saklar.
+
+### Arayüze kim erişebilir
+
+Sunucu, eskisi gibi, yalnızca `127.0.0.1` üzerinde dinler. Aynı bilgisayardaki bir tarayıcıda açık
+olan bir web sayfası o adrese istek gönderebilir; bu yüzden HTTP üzerinden arayüz yalnızca token'ı
+taşıyan, sunucunun portuyla birlikte `127.0.0.1` ya da `localhost` adresine gönderilmiş olan ve başka
+bir köken belirtmeyen bir isteği yanıtlar. Token karşılaştırması, farklı olan ilk baytta durmaz.
+Standart girdi üzerinden MCP bunların hiçbirine ihtiyaç duymaz: Rusterpret'ın girdisini yalnızca onu
+başlatan süreç elinde tutar.
+
+### Arayüz açıkken bir sayfa klasörün dışında hiçbir şey okumaz
+
+Rust kaynağı derlenirken `include_str!`, `include_bytes!`, `#[path]` ve `option_env!` ile başka
+dosyaları ve ortamı içine alabilir. Arayüz üzerinden sayfa yazan bir program bununla kullanıcının
+herhangi bir dosyasını ve sunucunun ortam değişkenlerini, bunların arasında token'ı da okuyabilirdi.
+Arayüz açıkken, yani `--api` ya da `rusterpret mcp` ile:
+
+- **Analiz yalnızca arayüzün okuyabildiğini okur:** sunulan klasörün içindeki, adı nokta ile
+  başlamayan dosyaları; tek bir dosya sunuluyorsa da yalnızca o dosyayı. Başka her dosya, klasörün
+  içindeki bir bağlantının arkasında olsa bile, bir gerekçeyle reddedilir ve derleyici onu
+  okuyamadığını bildirir. Bir yol önce yalın biçimine getirilir; böylece `..`, başka bir yerde bir
+  klasörün var olup olmadığını sormak için kullanılamaz. Standart kütüphanenin kaynakları okunabilir
+  kalır, çünkü tanılama mesajları onlardan alıntı yapar.
+- **Analiz süreçleri boş bir ortamla başlar.**
+- **Arayüz olmadan hiçbir şey değişmez.** `--api` olmadan `rusterpret serve` sayfaları eskisi gibi
+  derler.
+- **Test.** Bir test, klasörün dışındaki bir dosyayı altı yoldan, gizli bir dosyayı da beş yoldan
+  ister: API üzerinden, API'nin yazdığı bir sayfa üzerinden ve MCP üzerinden, bir klasörle ve tek bir
+  dosyayla. İçeriğin hiçbir zaman ortaya çıkmadığını denetler. Arayüz kapalıyken aynı sayfanın
+  içerikle yanıt verdiğini de denetler.
+
+### Elle yazılmış JSON
+
+Rusterpret'ın hiçbir bağımlılığı yok, bu yüzden JSON'u kendisi okur ve yazar. Okuyucu katıdır: bir
+nesnede iki kez geçen bir adı, yarım bir surrogate çiftini, JSON'un izin vermediği bir sayıyı ve
+64'ten fazla iç içe düzeyi reddeder. Bir sayı, yazıldığı metin olarak saklanır ve asla kayan noktalı
+sayıya dönüşmez; böylece bir sayfanın parametresi için verilen değer, çağıranın yazdığı gibi ulaşır.
+
+### Testler
+
+- **On yeni test,** toplam 56: API üzerinden işlemler, kapalı arayüz (seçenek, token, `Host`,
+  `Origin`, metot, medya tipi, okunmayan bir gövde), taşıma ve silme, her iki kuşakta standart girdi
+  üzerinden MCP, standart girdiye ve API'ye karşı HTTP üzerinden MCP, her sonucun aracının bildirdiği
+  çıktı şemasına göre denetimi, prompt'lar, bir portla `mcp`, bir sayfanın derlenirken istediği
+  dosyalar ve değişkenler, ayrıca daire çizen bağlantılar, hiçbir yerde yanıt vermeyen adlar ve
+  dosyası artık olmayan sayfalarla sayfa listesi.
+- **Sonuçları şemalara göre ikinci bir okuyucu denetler.** Testin kendine ait bir JSON okuyucusu ve
+  kendine ait bir şema denetimi var; böylece programın çıktısı hakkında hükmü programın okuyucusu
+  vermez.
+- **İki fuzz hedefi daha.** `json`: JSON okuyucusunun okuduğu şey yazılır ve yeniden okunduğunda aynı
+  değeri verir; base64 ve yüzde kodlaması da içine konulanı geri verir. `message`: eksiksiz MCP
+  mesajları ve HTTP arayüzüne gelen eksiksiz istekler, geçici klasördeki bir siteye karşı çalışır;
+  okuma, yazma, taşıma ve silme gerçekten yapılır. Her girdiden sonra sitenin dışındaki dosyalar ve
+  içindeki gizli dosyalar eskisi gibi olmak, her yanıt da tek satırlık geçerli JSON olmak zorundadır.
+- **Resmî istemci.** `tests/reference/check.mjs`, sunucuyu MCP'nin TypeScript SDK'sının 1.32.2
+  sürümüyle, her iki aktarım yolu üzerinden kullanır: her birinde 32 denetim. Bu istemci her sonucu,
+  kendine ait bir doğrulayıcıyla aracın çıktı şemasına göre denetler. SDK deponun parçası değildir;
+  bu yüzden `testctl.py` bu alanı SDK'nın kurulu olduğu yerde çalıştırır, başka yerlerde atlandı
+  olarak bildirir.
+
+### Yayından önce bağımsız bir inceleme
+
+0.1.2 yayımlanmadan önce, kodu yazmamış olan ikinci bir inceleyici kodu okudu ve derlenmiş programa
+saldırdı: tarayıcıdaki bir web sayfası olarak, token'ı olmayan bir istemci olarak ve token'a sahip bir
+istemci olarak. Erişim denetimleri dayandı. On dört nokta bulundu. Hepsi düzeltildi ve her birinin bir
+testi var:
+
+| Bulunan | Düzeltme |
+| --- | --- |
+| `evaluate` üzerinden `include_str!(".env")` klasörün gizli bir dosyasını, tek bir dosya sunulurken de çevresindeki klasörün her dosyasını döndürüyordu | analiz yalnızca `read` işleminin döndürdüğünü okur |
+| Klasördeki bağlantılar bir daire çizdiğinde `pages` ve MCP kaynaklarının listesi bitmiyordu | bağlantı olan bir klasör listelenir ama içine girilmez |
+| Sunucu her sayfanın hazırlanmış programını sonsuza dek tutuyordu, silinen sayfalarınkini de | dosyası artık yoksa hazırlanmış bir program bırakılır. Kaç tanesinin tutulduğunu `about` söyler |
+| `@` ile başlayan bir ad, derleyicinin bir argüman dosyası okumasına yol açıyordu | böyle bir ad derleyiciye `./@…` olarak ulaşır |
+| `describe` ve `pages`, dosyaları `read` işleminin reddettiği bir biçimde adlandırıyordu: mutlak yollar, komut satırındaki ad, klasörü olmayan bir ad | dosyaları `read` işleminin kabul ettiği biçimde adlandırırlar |
+| İstemci gövdeyi gerçekten gönderdiğinde, fazla büyük bir gövdeye verilen yanıt ulaşmıyordu | sunucu kapatmadan önce, kullanmadığı verinin 8 MiB'a kadarını okur ve `Expect: 100-continue` başlığını yanıtlar |
+| Sitenin dışındaki bir klasörün ardına eklenen `..`, o klasörün var olup olmadığını ele veriyordu | bir yol, dosya sistemine herhangi bir şey sorulmadan önce yalın biçimine getirilir |
+| Klasörde gizli bir dosyaya götüren bir bağlantı, o dosyayı `read` ve `write` için açıyordu | bir bağlantının götürdüğü ad, istenen ad gibi denetlenir |
+| Analiz dört ortam değişkenini koruyordu | hiçbirini korumaz |
+| 1,048,576 baytta bir karakterin ortasından kesilen bir gövde base64 olarak geliyordu | kesme, bir önceki karakterde yapılır |
+| `read`, bir megabaytlık sıfır baytı altı megabaytlık metin olarak döndürüyor, `write` de bunu reddediyordu | böyle kontrol karakterleri içeren metin base64 olarak gelir |
+| `pages`, `UP.RS` için ve aynı adlı bir dosyanın yanındaki bir program için yanıt vermeyen adresler veriyordu | her adres, bir isteği yanıtlayan aynı koda sorulur. Adresi olmayan bir dosya için adres verilmez |
+| `2025-03-26` revizyonu sunuluyordu ama mesaj dizileri reddediliyordu | diziler yanıtlanır |
+| Sekme içeren bir başlık değeri sessizce atılıyordu | sekme, değerin bir parçasıdır |
+
+Ardından `message` fuzz hedefi bir hata daha buldu; bu hata hedefin kendi denetimindeydi: bir mesaj
+dizisinin bir yanıt dizisi aldığı yerde tek bir yanıt bekliyordu. Girdi bir seed olarak ve testlerin
+bir durumu olarak saklanıyor.
+
+Düzeltilmiş program inceleyiciye geri gitti; o da on dört düzeltmeyi doğruladı ve çoğu düzeltmelerin
+kendisinde olan sekiz küçük nokta daha buldu:
+
+- **Bir mesaj dizisi her boyutta bir yanıt isteyebiliyordu.** Bir dizi artık en fazla 16 mesaj taşır.
+- **Reddedilen bir dosya reddedilmiş kalıyordu.** Okumasına izin verilmeyen bir dosyayı istemiş olan
+  bir sayfa, dosya okunabilir hâle geldiğinde de tanılama mesajını koruyordu. Böyle bir sayfa artık
+  her istekte yeniden hazırlanır.
+- **Yanıltıcı bir tanılama mesajı.** Tek bir dosya sunulurken `mod helper;`, var olan bir dosyayı
+  oluşturma önerisiyle yanıtlanıyordu. Tanılama mesajı artık okunmayan dosyaların listesiyle biter.
+- **`pages`, tam adı yanıt veren bir dosya için adres vermiyordu:** `twin` dosyasının yanındaki
+  `twin.html` için. Artık önce kısa adresi, sonra tam adresi dener.
+- **Bir dizinin içindeki `2026-07-28` revizyonuna ait bir mesaj, başlıklarla karşılaştırmayı
+  atlıyordu.** O revizyonda dizi yoktur, bu yüzden böyle bir mesaj orada reddedilir.
+- **`move` bir bağlantıyı dışarıya götürecek şekilde çevirebiliyordu,** sonrasında da ona hiçbir şey
+  dokunamıyordu. `move` artık bağlantıları taşımıyor, `remove` ise nereye götürürse götürsün
+  bağlantının kendisini siliyor.
+- **Analiz toolchain'in her dosyasını okuyabiliyordu,** yalnızca standart kütüphanenin kaynaklarını
+  değil. Artık yalnızca o kaynakları okuyabilir.
+- **Bir sayfanın sonunda satır sonu olmadan yazdırdığı şey kaybolur.** Bu, arayüzden daha eskidir ve
+  0.1.2'de düzeltilmedi. Bilinen sınırlar arasında listelenmiştir.
+
+Üçüncü bir inceleme turu bu düzeltmeleri doğruladı ve iki şey daha buldu. Derleyiciye gösterilmeyen
+dosyaları sayan satır, yanlış yazılmış bir dosya adında da ortaya çıkıyordu, çünkü derleyici bir öneri
+bulmak için bir üst klasöre bakar: satır artık sayfanın neden başarısız olduğunu değil, ne olduğunu
+söylüyor. Ayrıca bir dizinin içindeki `2026-07-28` revizyonuna ait bir bildirim yanıtlanıyordu; oysa
+bir bildirim hiçbir zaman yanıtlanmaz.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, `measure.py` ile, dönüşümlü olarak crates.io'dan
+kurulduğu hâliyle `rusterpret` 0.1.1'e karşı, her birine karşı üç çalıştırmayla ve 0.1.1'in
+sayılarıyla makinenin aynı başlatılışından sonra ölçüldü. Çalıştırmalar sırasında diğer süreçler
+0.02 ila 0.06 işlemci kullandı. Sayılar, yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md)
+dosyasındadır.
+
+- **Bir istek 0.1.1'deki kadar sürer.** Yeni başlatılmış bir sunucunun ilk isteği 33.5 ila 34.1 ms'ye
+  karşılık 33.7 ila 34.4 ms sürer; düzenlemeden sonraki bir istek ise 7 satırlık bir sayfa için
+  9.4 ila 9.9 ms, 196 satırlık bir program için 40.2 ila 41.1 ms sürer.
+- **`fib(27)` yüzde 1 ila 3 daha yavaş çıktı,** 32.91 ila 33.40 ms'ye karşılık 33.73 ila 33.85 ms;
+  modüllü sayfa ise 0.1 ila 0.7 ms daha yavaş çıktı. Yorumlayıcı aynı kaynak koddur ve bunun nedeni
+  saptanmadı. 0.1.2'nin başka bir derlemesiyle yapılan ilk bir seri, `fib(27)` için bunu
+  göstermemişti.
+- **Arayüz üzerinden bir çağrı, bir tarayıcının isteğinden yalnızca biraz daha fazlasına mal olur:**
+  HTTP API'si üzerinden 0.02 ila 0.08 ms, HTTP üzerinden MCP ile 0.05 ila 0.11 ms daha fazla.
+  Standart girdi üzerinden MCP en hızlı yoldur; küçük bir sayfa için 0.08 ila 0.10 ms sürer, çünkü
+  hiçbir bağlantı açılmaz.
+- **Arayüz üzerinden bir değişiklik, aşağı yukarı elle neye mal oluyorsa ona mal olur.** `write` ve
+  `run` birlikte küçük bir sayfa için 9.3 ila 10.7 ms, 196 satır için 41.3 ila 42.3 ms sürer. Dosyayı
+  kaydedip bir tarayıcı gibi istemek 10.2 ms ve 41.0 ila 41.2 ms sürer.
+- **Bellek olduğu yerde duruyor;** ilk seri ise sunucuyu dört istemciyle 75 ila 80 MiB'ta göstermişti
+  (bkz. aşağıdaki hatalar). Yayımlanan hâlinde sunucu orada, 0.1.1'deki 46 ila 54 MiB'a karşılık
+  45 ila 56 MiB, bütün süreçler birlikte ise 592 ila 644 MiB'a karşılık 574 ila 653 MiB yer kaplar.
+- **Program yüzde 30 daha büyük:** 934,160 yerine 1,213,016 bayt; 3.9 yerine 5.6 saniyede derlenir.
+  İlk başlatma standart kütüphaneyi 14.13 ila 14.63 s içinde hazırlar, eskisi gibi.
+
+### 0.1.2'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 56 test var, hepsi Linux'ta. Bunların 55'i gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar ve bir belgede bırakılmış bir yer tutucuyu reddeder. Native Rust ile
+  karşılaştırmalar 0.1.0'ınkilerdir.
+- 0.1.1'e göre yeni testler: yukarıda listelenen on arayüz testi. Bir arayüz testi bir sayfayı
+  çalıştırdığı yerde, sayfa testlerinin yaptığı gibi, yanıtı native olarak derlenmiş aynı dosyayla
+  karşılaştırır.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada,
+  `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve fuzz paketinin
+  biçimlendirmesi ve lint'i, 56 test, resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu
+  üzerinden 32 denetim), yeni bir seed ile derin rastgele çalıştırma (aritmetik kataloğunun her
+  durumu, derleyicinin 70 dosyasının her biri ve diğer karşılaştırmalar ile rastgele istekler için
+  20,000'er tur, bu bütçede hiçbir şey bulunmadı), üç hedefin her biri için üç dakikalık fuzzing (bu
+  bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok.
+  Atlananlar: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı.
+  Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Yukarıda anlatılan inceleme: kodu yazmamış bir inceleyicinin derlenmiş programla yaptığı üç tur.
+  Üçüncü turdan sonra program iki yerde değişti: bir tanılama mesajının bir satırının ifadesi ve bir
+  dizinin içindeki bir bildirime verilen yanıt; ikisinin de bir testi var.
+- Ölçümler `measure.py` ile yayımlanan kod üzerinde çalıştı: benchmark dönüşümlü olarak üç kez kurulu
+  0.1.1'e, üç kez 0.1.2'ye karşı, `endurance` ölçümünün üç çalıştırması, sürüm başına üç kez ilk
+  başlatma, satır başına 15 başlatmayla bir beklemeden sonraki ilk istek ve `interface` aşamasının üç
+  çalıştırması. Belgelerin 0.1.2 için verdiği her sayı bu çalıştırmalardan gelir. Bunun dışında
+  kalanlar, belgelerin ilk serinin sayıları ve sunucunun belleğini karşılaştıran, `long` aşamasının
+  kısa çalıştırmasının sayıları olarak andığı sayılardır.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, MCP sunucusuna bağlanan bir asistan
+  ürünü, `2026-07-28` revizyonunun başkasının yazdığı bir istemcisi, `measure.py` betiğinin `written`
+  ve `pages` aşamaları ile 8,000'den fazla hazırlama boyunca `long` aşaması, birkaç saatlik bir ölçüm,
+  aynı anda dörtten fazla istemci.
+
+### 0.1.2'de henüz desteklenmeyenler
+
+0.1.1 için listelenen her şey hâlâ geçerli. 0.1.2 dile hiçbir şey eklemez. Arayüz için:
+
+- **Bir sayfanın sonunda satır sonu olmadan yazdırdığı şey kaybolur;** sayfa standart çıktısını
+  boşaltırsa (flush) kaybolmaz. Bunu arayüzün incelemesi buldu ve aynısı sunucunun log'u için de
+  geçerlidir.
+- **Hiçbir asistan bağlanmadı.** MCP sunucusu kendi testleriyle ve `2025-11-25` revizyonunu konuşan
+  resmî TypeScript istemcisiyle denetlendi. Hiçbir asistan ürünü denenmedi ve `2026-07-28` konuşan,
+  başkasının yazdığı bir istemci elde yoktu.
+- **Bildirim yok.** Sunucu hiçbir istemciye bir dosyanın değiştiğini söylemez.
+- **Bir sayfa yalnızca `GET` kabul eder,** bu yüzden arayüzün bir sayfaya gövde göndermesinin bir
+  yolu yoktur.
+- **Uzun listeler kesilir.** `pages` ve MCP kaynakları en fazla 5,000 dosya listeler ve daha fazlası
+  varsa bunu söyler. Geri kalanını istemenin bir yolu yoktur.
+
+### 0.1.2'deki hatalar ve öğrettikleri
+
+- **İstek thread'lerinin belleğini elinde tutan bir log.** Log'un ilk hâli her satırı, isteği
+  yanıtlayan thread'de yapılan küçük ve ayrı bir bellek ayırması olarak saklıyordu. Bu ayırmalar
+  uzun yaşar ve aynı thread'in büyük ama kısa ömürlü ayırmalarının arasında duruyordu; bu yüzden
+  ayırıcı o bellekten hiçbir şeyi geri veremiyordu. Dört istemciyle sunucu 46 ila 54 MiB yerine
+  75 ila 80 MiB yer kapladı; bu, 21 ila 34 MiB daha fazladır. Bunu `endurance` ölçümü gösterdi,
+  saklanan satırlar olmadan yapılan bir çalıştırma nedeni doğruladı ve log artık belleği bir kez
+  ayrılan bir halkadır. 0.1.1'in kuralı işe yaradı: bir sürümün kötüleştirdiği şeye, sürüm
+  yayımlanmadan önce bakılır. Eklenen kural: uzun yaşayacak şeyin belleği, bir isteğin yolu üzerinde
+  parça parça ayrılmaz.
+- **Tek bir dosyada üç çalıştırma.** `measure.py` betiğinin arayüz için olan aşaması tek bir
+  çalıştırmayla denendi, sonra üçe çıkarıldı. Bir döngü değişkeni, sonuç dosyasını adlandıran
+  değişkenin adını taşıyordu; bu yüzden her çalıştırma aynı dosyaya yazıldı ve üçünden ikisi kayboldu.
+  Aşama yeniden çalıştı. Kural: bir ölçüm betiği, makinenin sakin olduğu zaman aralığı ona
+  harcanmadan önce son hâliyle bir kez çalışır.
+- **Aynı kişinin yazdığı ve test ettiği bir sınır.** Bir sayfanın klasörün dışında hiçbir şey
+  okumadığı kuralı, dışarıdaki bir dosyayı altı yoldan isteyen bir testle birlikte yazılmıştı ve
+  altısı da reddediliyordu. Klasörün içindeki gizli bir dosya bunların arasında değildi, oysa `read`
+  işlemi tam da bunu reddeder. İnceleyici ilk olarak `.env` dosyasını istedi. Kural: bir programdan
+  girdi alan koda, yayımlanmadan önce, onu yazmamış biri saldırır; bir sınır da komşu sınırın
+  reddettiği her şeye karşı test edilir.
+- **İstemcinin okuyamadığı bir durum kodu.** Kodun ilk hâli, HTTP üzerinden her JSON-RPC hatasını 400
+  durum koduyla yanıtlıyordu. Resmî istemci bir hatayı yalnızca 200 durum kodlu bir yanıttan okur ve
+  "bilinmeyen araç" yerine kopuk bir bağlantı bildirdi. Projenin kendi testleri geçmişti, çünkü
+  programın yaptığını bekliyorlardı. Kural: bir protokol, yayımlanmadan önce başka birinin yazdığı
+  bir gerçekleştirimle denetlenir.
+- **Adların sırasını karşılaştıran bir denetim.** Yeteneklerin (capabilities) denetimi iki JSON
+  nesnesini metin olarak karşılaştırıyordu ve ikisi de aynı üyeleri taşıdığı hâlde başarısız oldu.
+  Kural: bir denetim protokolün tanımladığını karşılaştırır; bir nesnenin üyelerinin sırası buna dâhil
+  değildir.
+- **Bir çıktı şeması, bir hatanın neyi taşıyabileceğini değiştirir.** Şemalarla birlikte, reddedilen
+  bir işlem nedenini artık `structuredContent` olarak döndüremezdi: istemci bu üyeyi başarılı sonucun
+  şemasına göre denetler ve her reddi geri çevirirdi. Bu, başarısız olan bir testle değil, şemalar
+  yazılmadan önce istemcinin kaynağı okunarak bulundu.
+
 ## 0.1.1 (2026-11-29)
 
 0.1.1, 0.1.0'ı sağlamlaştırır ve dilin aynı bölümünü çalıştırır. 0.1.0'ın yavaşlattığı tek şeyi, yani

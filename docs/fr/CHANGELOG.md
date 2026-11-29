@@ -11,6 +11,342 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.2 (2026-11-29)
+
+La 0.1.2 donne à Rusterpret une interface pour les programmes : un serveur MCP et une API HTTP. Ce
+qu'une personne fait à la main avec Rusterpret, un assistant ou un script peut désormais le faire
+aussi. L'interpréteur et la partie du langage qu'il exécute sont ceux de la 0.1.1. Elle a été
+développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) et n'a tourné ni sur un
+Mac ni sous Windows.
+
+### Onze opérations
+
+| Opération | Ce qu'une personne fait à la main à la place |
+| --- | --- |
+| `about` | lire les premières lignes que le serveur affiche |
+| `pages` | regarder dans le dossier |
+| `describe` | ouvrir la page et lire le diagnostic, ou lire la signature de `run` |
+| `run` | ouvrir l'adresse d'une page avec des valeurs dans la chaîne de requête |
+| `get` | ouvrir n'importe quelle adresse |
+| `evaluate` | enregistrer un fichier, l'ouvrir et le supprimer ensuite |
+| `read` | ouvrir un fichier dans l'éditeur |
+| `write` | enregistrer un fichier dans l'éditeur, ou copier une image dans le dossier |
+| `move` | renommer ou déplacer un fichier |
+| `remove` | supprimer un fichier ou un dossier vide |
+| `log` | lire le terminal dans lequel le serveur tourne |
+
+- **Une seule implémentation, trois voies d'accès.** L'API HTTP, MCP sur l'entrée standard et MCP sur
+  HTTP appellent la même fonction pour chaque opération, et une page est exécutée par la fonction qui
+  répond à la requête d'un navigateur. Un test fait les mêmes appels par les trois voies et compare
+  les résultats.
+- **Une page qui échoue est un résultat.** `run`, `get` et `evaluate` renvoient le statut qu'un
+  navigateur reçoit, avec le diagnostic ou le message de la panique dans le corps. Seul ce que
+  l'interface elle-même refuse est une erreur, de l'un des cinq types suivants : `invalid`,
+  `unauthorized`, `denied`, `missing` et `failed`.
+- **`describe` dit ce qu'une page attend.** L'opération prépare la page comme le ferait une requête
+  et renvoie les paramètres de `run` avec leurs types Rust et une valeur d'exemple pour chacun, ce
+  que `run` renvoie, les fichiers à partir desquels la page a été construite, et le diagnostic du
+  compilateur quand elle ne compile pas.
+- **`evaluate` exécute une source qui n'est pas sur le disque.** Le texte est analysé par un
+  processus d'analyse comme une page, ses modules sont lus dans le dossier servi, et rien n'en est
+  conservé.
+- **`read` et `write` transportent n'importe quel fichier.** Le texte voyage sous forme de texte. Un
+  fichier qui n'est pas du texte brut voyage en base64, et `encoding` dit de laquelle des deux formes
+  il s'agit.
+- **`log` renvoie ce que montre le terminal.** Le serveur conserve désormais les 2,000 dernières
+  lignes de son journal, 512 KiB de texte au plus, dans un tampon circulaire alloué une seule fois
+  au démarrage du serveur. Un appelant qui transmet le numéro de la dernière ligne qu'il a vue ne
+  reçoit que ce qui est venu après. Une ligne de plus de 1,024 octets est coupée et se termine par
+  sa longueur totale, une page qui affiche beaucoup ne peut donc pas remplir la mémoire du serveur.
+- **Les fichiers restent à l'intérieur du dossier servi.** Un chemin qui en sort, un nom qui commence
+  par un point et un lien qui mène au-dehors sont refusés. `move` ne remplace rien, et `remove` prend
+  un seul fichier ou un seul dossier vide, aucun appel ne détruit donc à lui seul plus d'un fichier.
+  Quand un fichier est servi au lieu d'un dossier, seul ce fichier peut être lu et écrit.
+
+### Le serveur MCP
+
+- **`rusterpret mcp <folder>`** parle MCP sur l'entrée standard et la sortie standard, et c'est ainsi
+  qu'un client lance un serveur local. Rien n'écoute sur un port. Le journal va sur la sortie
+  d'erreur standard.
+- **`rusterpret mcp <folder> --port <port>`** sert aussi le site à un navigateur, une personne
+  regarde ainsi les pages qu'un assistant écrit. `about` renvoie l'adresse.
+- **Outils.** Les onze opérations, chacune avec un schéma d'entrée et un schéma de sortie. Un
+  résultat arrive sous forme de `structuredContent` et sous forme du même JSON dans un bloc de texte.
+  Une opération refusée est un résultat avec `isError` et sans `structuredContent`, parce que le
+  schéma de sortie décrit le résultat réussi et qu'un client vérifie par rapport à ce schéma.
+- **Ressources.** Chaque fichier du dossier servi sous son adresse `file://`, et un modèle pour un
+  fichier désigné par son chemin.
+- **Prompts.** `new-page`, `fix-page` et `explain-page` guident un assistant à travers les outils. Un
+  test vérifie que chaque outil et chaque membre d'un résultat qu'un prompt nomme existent.
+- **Deux générations du protocole.** Une requête dont le `_meta` nomme la révision `2026-07-28`
+  reçoit sa réponse sans poignée de main, avec `resultType`, des indications de mise en cache et
+  l'identité du serveur. Toute autre requête reçoit la réponse qu'attendent les révisions avec
+  `initialize` : `2025-11-25`, `2025-06-18`, `2025-03-26` et `2024-11-05`.
+- **Sur HTTP**, le même serveur répond sous `/.rusterpret/mcp`, avec une réponse JSON pour chaque
+  `POST` qui en demande une, et le statut 202 sans corps pour les autres. Les en-têtes
+  `MCP-Protocol-Version`, `Mcp-Method` et `Mcp-Name` de la révision la plus récente doivent
+  concorder avec le corps.
+- **Absents :** les notifications, `subscriptions/listen` et `resources/subscribe`,
+  l'échantillonnage, l'élicitation, la complétion et les tâches. Un client apprend qu'un fichier a
+  changé quand il redemande.
+
+### L'API HTTP
+
+- **`--api` l'active.** Sans cette option, chaque adresse sous `/.rusterpret/` répond comme avant :
+  par 404 pour `GET` et par 405 pour toute autre méthode.
+- **Il faut un jeton.** `RUSTERPRET_TOKEN` le définit. Sans cette variable, Rusterpret lit à chaque
+  démarrage 16 octets dans la source d'aléa du système et les affiche comme jeton.
+- **`GET` ou `POST`.** Une opération qui ne modifie rien accepte une chaîne de requête ou un objet
+  JSON. Une opération qui modifie des fichiers n'accepte que `POST`. `GET /.rusterpret/api` liste les
+  opérations avec leurs schémas.
+- **Les requêtes ont désormais un corps.** Le serveur lit un corps de 4 MiB au plus pour une adresse
+  de l'interface, et seulement après que la requête a passé les vérifications du jeton, de l'hôte et
+  de l'origine. Sans `--api`, aucun corps n'est lu, et une page n'accepte toujours que `GET`.
+- **Ce qu'une réponse transporte est borné.** Un corps et le texte qu'une page a affiché sont coupés
+  à 1,048,576 octets, `read` refuse un fichier plus long, et `write` accepte autant que `read`
+  renvoie. Le serveur conserve une ligne de son journal jusqu'à 1,024 octets.
+
+### Qui peut atteindre l'interface
+
+Le serveur n'écoute que sur `127.0.0.1`, comme avant. Une page web ouverte dans un navigateur sur le
+même ordinateur peut envoyer des requêtes à cette adresse, l'interface sur HTTP ne répond donc qu'à
+une requête qui porte le jeton, s'adresse à `127.0.0.1` ou à `localhost` avec le port du serveur, et
+ne nomme aucune autre origine. La comparaison du jeton ne s'arrête pas au premier octet qui diffère.
+MCP sur l'entrée standard n'a besoin de rien de tout cela : seul le processus qui a lancé Rusterpret
+détient son entrée.
+
+### Une page ne lit rien hors du dossier tant que l'interface est active
+
+Du code source Rust peut faire entrer d'autres fichiers et l'environnement pendant sa compilation,
+avec `include_str!`, `include_bytes!`, `#[path]` et `option_env!`. Un programme qui écrit des pages
+par l'interface aurait pu lire ainsi n'importe quel fichier de l'utilisateur, ainsi que les variables
+de l'environnement du serveur, dont le jeton. Tant que l'interface est active, avec `--api` ou avec
+`rusterpret mcp` :
+
+- **L'analyse ne lit que ce que l'interface peut lire :** les fichiers à l'intérieur du dossier servi
+  dont le nom ne commence pas par un point, et, quand un seul fichier est servi, ce fichier seul.
+  Tout autre fichier, même derrière un lien à l'intérieur du dossier, est refusé avec une raison, et
+  le compilateur signale qu'il n'a pas pu le lire. Un chemin est d'abord ramené à sa forme simple,
+  `..` ne peut donc pas servir à demander si un dossier existe ailleurs. Les sources de la
+  bibliothèque standard restent lisibles, parce que les diagnostics les citent.
+- **Les processus d'analyse démarrent avec un environnement vide.**
+- **Sans l'interface, rien ne change.** `rusterpret serve` sans `--api` compile les pages comme
+  avant.
+- **Test.** Un test demande un fichier hors du dossier de six façons et un fichier caché de cinq, par
+  l'API, par une page écrite par l'API et par MCP, avec un dossier et avec un seul fichier, et
+  vérifie que le contenu n'apparaît jamais. Il vérifie aussi que la même page répond avec le contenu
+  quand l'interface est désactivée.
+
+### JSON, écrit à la main
+
+Rusterpret n'a aucune dépendance, il lit et écrit donc le JSON lui-même. Le lecteur est strict : il
+refuse un nom qui apparaît deux fois dans un objet, la moitié d'une paire de substitution, un nombre
+que JSON n'autorise pas et plus de 64 niveaux d'imbrication. Un nombre est conservé sous la forme du
+texte avec lequel il a été écrit et ne devient jamais un flottant, la valeur destinée au paramètre
+d'une page arrive donc telle que l'appelant l'a écrite.
+
+### Tests
+
+- **Dix nouveaux tests,** 56 en tout : les opérations par l'API, l'interface fermée (option, jeton,
+  `Host`, `Origin`, méthode, type de média, un corps qui n'est pas lu), le déplacement et la
+  suppression, MCP sur l'entrée standard dans les deux générations, MCP sur HTTP comparé à l'entrée
+  standard et à l'API, chaque résultat par rapport au schéma de sortie que son outil annonce, les
+  prompts, `mcp` avec un port, les fichiers et les variables qu'une page demande à sa compilation, et
+  la liste des pages avec des liens en cercle, des noms qui ne répondent nulle part et des pages dont
+  le fichier a disparu.
+- **Les résultats sont vérifiés par rapport aux schémas par un second lecteur.** Le test a son propre
+  lecteur JSON et sa propre vérification de schéma, ce n'est donc pas le lecteur du programme qui
+  juge la sortie du programme.
+- **Deux cibles de fuzzing de plus.** `json` : ce que le lecteur JSON lit est écrit puis relu et
+  donne la même valeur, et base64 et l'encodage-pourcent rendent ce qui y a été mis. `message` : des
+  messages MCP entiers et des requêtes entières à l'interface HTTP s'exécutent sur un site dans le
+  dossier temporaire, où la lecture, l'écriture, le déplacement et la suppression sont réellement
+  effectués. Après chaque entrée, les fichiers hors du site et les fichiers cachés qu'il contient
+  doivent être ce qu'ils étaient, et chaque réponse doit être une ligne de JSON valide.
+- **Le client officiel.** `tests/reference/check.mjs` pilote le serveur avec le SDK TypeScript pour
+  MCP, version 1.32.2, sur les deux transports : 32 vérifications chacun. Ce client vérifie chaque
+  résultat par rapport au schéma de sortie de l'outil avec son propre validateur. Le SDK ne fait pas
+  partie du dépôt, `testctl.py` exécute donc ce domaine là où il est installé et le signale comme
+  omis ailleurs.
+
+### Une relecture indépendante avant la publication
+
+Avant la publication de la 0.1.2, un second relecteur, qui n'avait pas écrit le code, l'a lu et a
+attaqué le programme compilé : en tant que page web dans le navigateur, en tant que client sans le
+jeton, et en tant que client qui l'a. Les contrôles d'accès ont tenu. Quatorze points ont été
+trouvés. Tous sont corrigés, et chacun a un test :
+
+| Trouvé | Corrigé |
+| --- | --- |
+| Par `evaluate`, `include_str!(".env")` renvoyait un fichier caché du dossier, et, avec un seul fichier servi, chaque fichier du dossier qui l'entoure | l'analyse ne lit que ce que `read` renvoie |
+| `pages` et la liste des ressources ne se terminaient pas quand des liens du dossier formaient un cercle | un dossier qui est un lien est listé, et l'on n'y entre pas |
+| Le serveur gardait pour toujours le programme préparé de chaque page, même des pages supprimées | un programme préparé est abandonné quand son fichier a disparu. `about` dit combien sont gardés |
+| Un nom qui commence par `@` faisait lire au compilateur un fichier d'arguments | un tel nom parvient au compilateur sous la forme `./@…` |
+| `describe` et `pages` nommaient des fichiers sous une forme que `read` refuse : des chemins absolus, le nom donné sur la ligne de commande, un nom sans son dossier | ils nomment les fichiers sous la forme que `read` accepte |
+| La réponse à un corps trop grand n'arrivait pas quand le client envoyait réellement le corps | le serveur lit jusqu'à 8 MiB de ce qu'il n'utilise pas avant de fermer, et répond à `Expect: 100-continue` |
+| `..` derrière un dossier hors du site révélait si ce dossier existe | un chemin est ramené à sa forme simple avant que le système de fichiers soit interrogé |
+| Un lien du dossier vers un fichier caché ouvrait ce fichier à `read` et à `write` | le nom vers lequel mène un lien est vérifié comme le nom qui a été demandé |
+| L'analyse gardait quatre variables de l'environnement | elle n'en garde aucune |
+| Un corps coupé à 1,048,576 octets au milieu d'un caractère arrivait en base64 | la coupe se fait au caractère précédent |
+| `read` renvoyait un mégaoctet d'octets nuls sous la forme de six mégaoctets de texte, que `write` refusait | un texte avec de tels caractères de contrôle arrive en base64 |
+| `pages` nommait des adresses qui ne répondent pas, pour `UP.RS` et pour un programme à côté d'un fichier du même nom | chaque adresse est demandée au même code qui répond à une requête. Un fichier auquel ce code n'en donne pas n'en a aucune |
+| La révision `2025-03-26` était proposée, et ses tableaux de messages étaient refusés | les tableaux reçoivent une réponse |
+| Une valeur d'en-tête contenant une tabulation était écartée sans un mot | une tabulation fait partie d'une valeur |
+
+La cible de fuzzing `message` a ensuite trouvé une erreur de plus, dans sa propre vérification : elle
+attendait une seule réponse là où un tableau de messages reçoit un tableau de réponses. L'entrée est
+conservée comme graine et comme cas des tests.
+
+Le programme corrigé est retourné chez le relecteur, qui a confirmé les quatorze corrections et
+trouvé huit points plus petits, la plupart dans les corrections elles-mêmes :
+
+- **Un tableau de messages pouvait demander une réponse de n'importe quelle taille.** Un tableau
+  transporte désormais 16 messages au plus.
+- **Un fichier refusé restait refusé.** Une page qui avait demandé un fichier qu'elle n'a pas le
+  droit de lire gardait son diagnostic quand le fichier devenait lisible. Une telle page est
+  désormais préparée de nouveau à chaque requête.
+- **Un diagnostic trompeur.** Avec un seul fichier servi, `mod helper;` recevait pour réponse le
+  conseil de créer un fichier qui existe. Le diagnostic se termine désormais par les fichiers qui
+  n'ont pas été lus.
+- **`pages` ne nommait aucune adresse pour un fichier dont le nom complet répond,** pour `twin.html`
+  à côté d'un fichier `twin`. L'opération essaie désormais l'adresse courte, puis l'adresse complète.
+- **Un message de la révision `2026-07-28` dans un tableau échappait à la comparaison avec les
+  en-têtes.** Cette révision n'a pas de tableaux, un tel message y est donc refusé.
+- **`move` pouvait faire en sorte qu'un lien mène au-dehors,** et plus rien ne pouvait y toucher
+  ensuite. `move` ne déplace plus aucun lien, et `remove` supprime le lien lui-même, où qu'il mène.
+- **L'analyse pouvait lire chaque fichier de la toolchain,** et pas seulement les sources de la
+  bibliothèque standard. Ce sont désormais ces sources seules.
+- **Ce qu'une page affiche sans saut de ligne final est perdu.** C'est plus ancien que l'interface et
+  ce n'est pas corrigé dans la 0.1.2. C'est listé parmi les limites connues.
+
+Une troisième passe a confirmé ces corrections et trouvé deux choses de plus. La ligne qui nomme les
+fichiers qui n'ont pas été montrés au compilateur apparaissait aussi pour un nom de fichier mal
+saisi, parce que le compilateur regarde un dossier plus haut pour faire une suggestion : la ligne
+dit désormais ce qui s'est passé, et non pourquoi la page échoue. Et une notification de la révision
+`2026-07-28` dans un tableau recevait une réponse, ce qu'une notification ne reçoit jamais.
+
+### Mesuré
+
+Tous les chiffres ont été mesurés sur la machine de test Linux pendant qu'elle était au repos, avec
+`measure.py`, en alternance avec `rusterpret` 0.1.1 tel qu'installé depuis crates.io, trois
+exécutions chacun, après le même démarrage de la machine que les chiffres de la 0.1.1. Les autres
+processus ont utilisé 0.02 à 0.06 processeur pendant les exécutions. Les chiffres sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode.
+
+- **Une requête prend autant de temps que dans la 0.1.1.** La première requête d'un serveur
+  fraîchement démarré prend 33.7 à 34.4 ms contre 33.5 à 34.1 ms, une requête après une modification
+  9.4 à 9.9 ms pour une page de 7 lignes et 40.2 à 41.1 ms pour un programme de 196 lignes.
+- **`fib(27)` est ressorti plus lent de 1 à 3 pour cent,** 33.73 à 33.85 ms contre 32.91 à 33.40 ms,
+  et la page avec un module de 0.1 à 0.7 ms. L'interpréteur a le même code source, et la cause n'a
+  pas été isolée. Une première série, avec un autre build de la 0.1.2, ne l'avait pas montré pour
+  `fib(27)`.
+- **Un appel par l'interface coûte à peine plus que la requête d'un navigateur :** 0.02 à 0.08 ms de
+  plus par l'API HTTP, 0.05 à 0.11 ms de plus par MCP sur HTTP. MCP sur l'entrée standard est la
+  voie la plus rapide, avec 0.08 à 0.10 ms pour une petite page, parce qu'aucune connexion n'est
+  ouverte.
+- **Une modification par l'interface coûte à peu près ce qu'elle coûte à la main.** `write` et `run`
+  prennent ensemble 9.3 à 10.7 ms pour une petite page et 41.3 à 42.3 ms pour 196 lignes.
+  Enregistrer le fichier puis demander la page à la manière d'un navigateur prend 10.2 ms et 41.0 à
+  41.2 ms.
+- **La mémoire en est au même point,** après que la première série avait montré un serveur de 75 à
+  80 MiB avec quatre clients (voir les erreurs ci-dessous). Dans la forme publiée, le serveur y
+  occupe 45 à 56 MiB, contre 46 à 54 MiB dans la 0.1.1, et tous les processus ensemble 574 à
+  653 MiB contre 592 à 644 MiB.
+- **Le programme est 30 pour cent plus gros :** 1,213,016 octets au lieu de 934,160, compilé en
+  5.6 secondes au lieu de 3.9. Le premier démarrage prépare la bibliothèque standard en 14.13 à
+  14.63 s, comme avant.
+
+### Vérification de la 0.1.2
+
+- 56 tests dans `tests/acceptance.rs`, tous sous Linux. 55 d'entre eux lancent le vrai programme et
+  lui parlent en HTTP ou par son entrée standard, un maintient en phase les six langues et
+  l'installeur et refuse un espace réservé resté dans un document. Les comparaisons avec le Rust
+  natif sont celles de la 0.1.0.
+- Nouveaux tests par rapport à la 0.1.1 : les dix tests de l'interface listés plus haut. Là où un
+  test de l'interface exécute une page, il compare la réponse avec le même fichier compilé
+  nativement, comme le font les tests des pages.
+- `uv run --no-project testctl.py full` a réussi sur l'état final, sur une copie isolée, avec
+  `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du programme et du paquet de fuzzing,
+  les 56 tests, la vérification avec le client TypeScript officiel (32 vérifications sur chaque
+  transport), l'exécution aléatoire approfondie avec une nouvelle graine (chaque cas du catalogue
+  d'arithmétique, chacun des 70 fichiers du compilateur, et 20,000 tours chacun pour les autres
+  comparaisons et pour les requêtes aléatoires, rien trouvé dans ce budget), trois minutes de
+  fuzzing pour chacune des trois cibles (rien trouvé dans ce budget) et `cargo package`. Repris
+  d'une exécution antérieure : rien. Omis : Miri et Loom, parce que le script n'a trouvé ni
+  `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`. Incomplet : rien. Aucune planification n'est
+  en place, et l'exécution le dit.
+- La relecture décrite plus haut : trois passes par un relecteur qui n'avait pas écrit le code, avec
+  le programme compilé. Après la troisième passe, le programme a changé en deux endroits, la
+  formulation d'une ligne d'un diagnostic et la réponse à une notification dans un tableau, et les
+  deux ont un test.
+- Les mesures ont été exécutées avec `measure.py` sur le code qui est publié : le benchmark trois
+  fois sur la 0.1.1 installée et trois fois sur la 0.1.2, en alternance, trois exécutions de la
+  mesure `endurance`, le premier démarrage trois fois par version, la première requête après une
+  pause avec 15 démarrages par ligne, et trois exécutions de la phase `interface`. Chaque chiffre
+  que les documents citent pour la 0.1.2 vient de ces exécutions, sauf les chiffres qu'ils
+  présentent comme ceux de la première série et de la courte exécution de la phase `long` qui a
+  comparé la mémoire du serveur.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final, avec la crate empaquetée installée hors de la copie de travail. Une ligne n'a pas été
+  répétée : l'ouverture d'une page dans un navigateur. Le navigateur de cette machine n'a pas le droit
+  d'ouvrir des adresses locales.
+- Non exécuté : quoi que ce soit sous macOS, quoi que ce soit sous Windows, un produit d'assistant
+  connecté au serveur MCP, un client de la révision `2026-07-28` écrit par quelqu'un d'autre, les
+  phases `written` et `pages` de `measure.py` et sa phase `long` sur plus de 8,000 préparations,
+  une mesure de plusieurs heures, plus de quatre clients à la fois.
+
+### Pas encore pris en charge dans la 0.1.2
+
+Tout ce qui est listé pour la 0.1.1 reste valable. La 0.1.2 n'ajoute rien au langage. Pour
+l'interface :
+
+- **Ce qu'une page affiche sans saut de ligne final est perdu,** sauf si la page vide le tampon de sa
+  sortie standard. La relecture de l'interface l'a trouvé, et cela vaut aussi pour le journal du
+  serveur.
+- **Aucun assistant n'a été connecté.** Le serveur MCP a été vérifié par ses propres tests et par le
+  client TypeScript officiel, qui parle la révision `2025-11-25`. Aucun produit d'assistant n'a été
+  essayé, et aucun client tiers qui parle `2026-07-28` n'était disponible.
+- **Pas de notifications.** Le serveur ne dit à aucun client qu'un fichier a changé.
+- **Une page n'accepte que `GET`,** l'interface n'a donc aucun moyen d'envoyer un corps à une page.
+- **Les longues listes sont coupées.** `pages` et les ressources listent au plus 5,000 fichiers et
+  disent quand il y en a davantage. Il n'y a aucun moyen de demander le reste.
+
+### Erreurs de la 0.1.2 et leurs enseignements
+
+- **Un journal qui retenait la mémoire des threads de requête.** La première forme du journal
+  conservait chaque ligne comme une petite allocation à part, faite dans le thread qui répondait à
+  la requête. Ces allocations vivent longtemps, et elles se trouvaient entre les grandes
+  allocations brèves du même thread, l'allocateur ne pouvait donc rien rendre de cette mémoire.
+  Avec quatre clients, le serveur occupait 75 à 80 MiB au lieu de 46 à 54 MiB, soit 21 à 34 MiB de
+  plus. La mesure `endurance` l'a montré, une exécution sans les lignes conservées a confirmé la
+  cause, et le journal est désormais un tampon circulaire alloué une seule fois. La règle de la
+  0.1.1 a tenu : ce qu'une version dégrade est examiné avant sa publication. Règle ajoutée : ce qui
+  vit longtemps n'est pas alloué morceau par morceau sur le chemin d'une requête.
+- **Trois exécutions dans un seul fichier.** La phase de `measure.py` pour l'interface a été essayée
+  avec une exécution, puis portée à trois. Une variable de boucle portait le nom de la variable qui
+  désignait le fichier de résultats, chaque exécution a donc été écrite dans le même fichier et deux
+  sur trois ont été perdues. La phase a été exécutée de nouveau. Règle : un script de mesure tourne
+  une fois dans sa forme finale avant qu'on lui consacre le créneau où la machine est au repos.
+- **Une frontière écrite et testée par la même personne.** La règle selon laquelle une page ne lit
+  rien hors du dossier a été écrite avec un test qui demandait un fichier au-dehors de six façons, et
+  les six ont été refusées. Un fichier caché à l'intérieur du dossier n'en faisait pas partie, alors
+  que l'opération `read` refuse exactement cela. Le relecteur a demandé `.env` en premier. Règle : un
+  code qui reçoit ses entrées d'un programme est attaqué par quelqu'un qui ne l'a pas écrit, avant
+  d'être publié, et une frontière est testée contre tout ce que la frontière voisine refuse.
+- **Un code de statut que le client ne pouvait pas lire.** La première version répondait à chaque
+  erreur JSON-RPC sur HTTP par le statut 400. Le client officiel ne lit une erreur que dans une
+  réponse de statut 200, et il signalait une connexion rompue au lieu de « unknown tool ». Les tests
+  du projet avaient réussi, parce qu'ils attendaient ce que le programme faisait. Règle : un
+  protocole est vérifié avec une implémentation écrite par quelqu'un d'autre avant d'être publié.
+- **Une vérification qui comparait l'ordre des noms.** La vérification des capacités comparait deux
+  objets JSON en tant que texte et échouait alors que les deux contenaient les mêmes membres. Règle :
+  une vérification compare ce que le protocole définit, et l'ordre des membres d'un objet n'en fait
+  pas partie.
+- **Un schéma de sortie change ce qu'une erreur peut transporter.** Avec les schémas, une opération
+  refusée ne pouvait plus renvoyer sa raison sous forme de `structuredContent` : le client vérifie ce
+  membre par rapport au schéma du résultat réussi et aurait rejeté chaque refus. Cela a été trouvé en
+  lisant les sources du client avant l'écriture des schémas, et non par un test en échec.
+
 ## 0.1.1 (2026-11-29)
 
 La 0.1.1 durcit la 0.1.0 et exécute la même partie du langage. Elle annule le seul ralentissement

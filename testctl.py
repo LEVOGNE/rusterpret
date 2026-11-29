@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -33,6 +34,42 @@ class Area:
 
     def account(self, entry, configuration, log, passed):
         return ""
+
+    def missing(self):
+        return ""
+
+
+class Reference(Area):
+    SETTING = "RUSTERPRET_REFERENCE"
+    PACKAGE = "node_modules/@modelcontextprotocol/sdk/package.json"
+
+    def __init__(self, name, profiles):
+        super().__init__(name, [], profiles, timeout=300)
+
+    def home(self):
+        return Path(os.environ.get(self.SETTING, "")).resolve()
+
+    def missing(self):
+        if os.environ.get(self.SETTING) and (self.home() / self.PACKAGE).is_file():
+            return ""
+        return (
+            f"the reference client is not installed: {self.SETTING} must name a folder "
+            "in which `pnpm add @modelcontextprotocol/sdk` has run"
+        )
+
+    def arguments(self, control):
+        script = self.home() / "check.mjs"
+        shutil.copyfile(control.base / "tests/reference/check.mjs", script)
+        self.folder = str(self.home())
+        program = control.base / "target/debug/rusterpret"
+        return ["node", str(script), str(program), str(control.base / "target/tmp/cache")]
+
+    def configuration(self):
+        version = json.loads((self.home() / self.PACKAGE).read_text()).get("version", "")
+        return {"profile": "dev", "sdk": version}
+
+    def account(self, entry, configuration, log, passed):
+        return f", TypeScript SDK {configuration['sdk']}"
 
 
 class Seeded(Area):
@@ -67,7 +104,8 @@ class Fuzzing(Area):
 
     def arguments(self, control):
         store = control.STORE / "fuzz" / self.target
-        for part in ("corpus", "artifacts"):
+        self.site = store / "site"
+        for part in ("corpus", "artifacts", "site"):
             (store / part).mkdir(parents=True, exist_ok=True)
         build = ["cargo", "run", "--release", "--target", control.host(), "--target-dir", "../target/fuzz"]
         limits = [f"-max_total_time={self.SECONDS}", "-max_len=512", "-print_final_stats=1"]
@@ -77,7 +115,11 @@ class Fuzzing(Area):
     def configuration(self):
         return {"profile": "release", "seconds": self.SECONDS, "flags": self.FLAGS}
 
+    def environment(self, configuration):
+        return {"RUSTFLAGS": self.flags, "TMPDIR": str(self.site)}
+
     def account(self, entry, configuration, log, passed):
+        shutil.rmtree(self.site, ignore_errors=True)
         done = re.search(r"Done (\d+) runs in (\d+) second", log)
         runs, seconds = (int(done.group(1)), int(done.group(2))) if done else (0, 0)
         entry["cumulative_runs"] = entry.get("cumulative_runs", 0) + runs
@@ -197,6 +239,7 @@ class TestControl:
             flags="--cfg fuzzing",
         ),
         Area("acceptance", ["cargo", "test"], ALWAYS),
+        Reference("mcp-client", ALWAYS),
         Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
@@ -204,6 +247,8 @@ class TestControl:
             timeout=1800,
         ),
         Fuzzing("fuzz-request", "request", DEEP),
+        Fuzzing("fuzz-json", "json", DEEP),
+        Fuzzing("fuzz-message", "message", DEEP),
         Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
@@ -336,8 +381,8 @@ class TestControl:
 
     def execute(self, area, entry):
         configuration = area.configuration()
-        environment = dict(os.environ, **area.environment(configuration))
         command = area.arguments(self)
+        environment = dict(os.environ, **area.environment(configuration))
         moment = self.now()
         self.LOGS.mkdir(exist_ok=True)
         log = self.LOGS / f"{area.name}-{moment.strftime('%Y%m%dT%H%M%SZ')}.log"
@@ -414,6 +459,8 @@ class TestControl:
             entry = self.status["areas"].get(area.name)
             if self.profile not in area.profiles:
                 self.outcomes.append(Outcome("skipped", area.name, f"not part of profile {self.profile}"))
+            elif area.missing():
+                self.outcomes.append(Outcome("skipped", area.name, area.missing()))
             elif entry and self.reusable(area, entry):
                 detail = f"passed on {entry['last_success']}, inputs unchanged, due again {entry['next_due']}"
                 self.outcomes.append(Outcome("reused", area.name, detail))

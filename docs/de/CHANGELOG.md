@@ -10,6 +10,345 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.2 (2026-11-29)
+
+0.1.2 gibt Rusterpret eine Schnittstelle für Programme: einen MCP-Server und eine HTTP-API. Was ein
+Mensch mit Rusterpret von Hand tut, kann jetzt auch ein Assistent oder ein Skript tun. Der
+Interpreter und der Teil der Sprache, den er ausführt, sind die von 0.1.1. Es wurde unter Linux
+entwickelt und getestet (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) und ist weder auf einem Mac noch
+unter Windows gelaufen.
+
+### Elf Operationen
+
+| Operation | Was ein Mensch stattdessen von Hand tut |
+| --- | --- |
+| `about` | die ersten Zeilen lesen, die der Server ausgibt |
+| `pages` | in den Ordner schauen |
+| `describe` | die Seite öffnen und die Diagnose lesen oder die Signatur von `run` lesen |
+| `run` | die Adresse einer Seite mit Werten in der Query öffnen |
+| `get` | eine beliebige Adresse öffnen |
+| `evaluate` | eine Datei speichern, sie öffnen und wieder löschen |
+| `read` | eine Datei im Editor öffnen |
+| `write` | eine Datei im Editor speichern oder ein Bild in den Ordner kopieren |
+| `move` | eine Datei umbenennen oder verschieben |
+| `remove` | eine Datei oder einen leeren Ordner löschen |
+| `log` | das Terminal lesen, in dem der Server läuft |
+
+- **Eine Implementierung, drei Zugänge.** Die HTTP-API, MCP über die Standardeingabe und MCP über
+  HTTP rufen für jede Operation dieselbe Funktion auf, und eine Seite wird durch die Funktion
+  ausgeführt, die auch die Anfrage eines Browsers beantwortet. Ein Test macht dieselben Aufrufe über
+  alle drei Zugänge und vergleicht die Ergebnisse.
+- **Eine Seite, die scheitert, ist ein Ergebnis.** `run`, `get` und `evaluate` geben den Status
+  zurück, den ein Browser bekommt, mit der Diagnose oder der Meldung der Panic im Body. Ein Fehler
+  ist nur, was die Schnittstelle selbst ablehnt, mit einer von fünf Arten: `invalid`,
+  `unauthorized`, `denied`, `missing` und `failed`.
+- **`describe` sagt, was eine Seite annimmt.** Es bereitet die Seite so vor, wie eine Anfrage es
+  täte, und gibt die Parameter von `run` mit ihren Rust-Typen und je einem Beispielwert zurück,
+  dazu, was `run` zurückgibt, die Dateien, aus denen die Seite gebaut wurde, und die Diagnose des
+  Compilers, wenn sie nicht kompiliert.
+- **`evaluate` führt Quelltext aus, der nicht auf der Platte liegt.** Der Text wird wie eine Seite
+  von einem Analyseprozess analysiert, seine Module werden aus dem ausgelieferten Ordner gelesen,
+  und nichts davon wird behalten.
+- **`read` und `write` übertragen jede Datei.** Text wird als Text übertragen. Eine Datei, die kein
+  reiner Text ist, wird in base64 übertragen, und `encoding` sagt, welches von beiden es ist.
+- **`log` gibt zurück, was das Terminal zeigt.** Der Server behält jetzt die letzten 2,000 Zeilen
+  seines Logs, höchstens 512 KiB Text, in einem Ring, der einmal beim Start des Servers angelegt
+  wird. Ein Aufrufer, der die Nummer der letzten Zeile mitgibt, die er gesehen hat, bekommt
+  nur, was danach kam. Eine Zeile von mehr als 1,024 Bytes wird abgeschnitten und endet mit der
+  Angabe ihrer ganzen Länge, eine Seite, die viel ausgibt, kann also den Speicher des Servers nicht
+  füllen.
+- **Dateien bleiben im ausgelieferten Ordner.** Ein Pfad, der ihn verlässt, ein Name, der mit einem
+  Punkt beginnt, und ein Link, der nach außen führt, werden abgelehnt. `move` ersetzt nichts, und
+  `remove` nimmt eine einzelne Datei oder einen einzelnen leeren Ordner, kein einzelner Aufruf
+  zerstört also mehr als eine Datei. Wird statt eines Ordners eine einzelne Datei ausgeliefert, kann
+  nur diese Datei gelesen und geschrieben werden.
+
+### Der MCP-Server
+
+- **`rusterpret mcp <folder>`** spricht MCP über Standardeingabe und Standardausgabe, und so startet
+  ein Client einen lokalen Server. Nichts lauscht auf einem Port. Das Log geht auf die
+  Standardfehlerausgabe.
+- **`rusterpret mcp <folder> --port <port>`** liefert die Website zusätzlich an einen Browser aus,
+  ein Mensch sieht also die Seiten, die ein Assistent schreibt. `about` gibt die Adresse zurück.
+- **Tools.** Die elf Operationen, jede mit einem Eingabeschema und einem Ausgabeschema. Ein Ergebnis
+  kommt als `structuredContent` und als dasselbe JSON in einem Textblock. Eine abgelehnte Operation
+  ist ein Ergebnis mit `isError` und ohne `structuredContent`, weil das Ausgabeschema das
+  erfolgreiche Ergebnis beschreibt und ein Client dagegen prüft.
+- **Ressourcen.** Jede Datei des ausgelieferten Ordners unter ihrer `file://`-Adresse und eine
+  Vorlage für eine Datei über ihren Pfad.
+- **Prompts.** `new-page`, `fix-page` und `explain-page` führen einen Assistenten durch die Tools.
+  Ein Test prüft, dass es jedes Tool und jedes Feld eines Ergebnisses gibt, das ein Prompt nennt.
+- **Zwei Generationen des Protokolls.** Eine Anfrage, deren `_meta` die Revision `2026-07-28` nennt,
+  wird ohne Handshake beantwortet, mit `resultType`, Cache-Hinweisen und der Identität des Servers.
+  Jede andere Anfrage wird so beantwortet, wie es die Revisionen mit `initialize` erwarten:
+  `2025-11-25`, `2025-06-18`, `2025-03-26` und `2024-11-05`.
+- **Über HTTP** antwortet derselbe Server unter `/.rusterpret/mcp`, mit einer JSON-Antwort für jedes
+  `POST`, das eine verlangt, und mit Status 202 ohne Body für die anderen. Die Header
+  `MCP-Protocol-Version`, `Mcp-Method` und `Mcp-Name` der neueren Revision müssen mit dem Body
+  übereinstimmen.
+- **Nicht vorhanden:** Benachrichtigungen, `subscriptions/listen` und `resources/subscribe`,
+  Sampling, Elicitation, Completion und Tasks. Von einer geänderten Datei erfährt ein Client, wenn
+  er erneut fragt.
+
+### Die HTTP-API
+
+- **`--api` schaltet sie ein.** Ohne den Schalter antwortet jede Adresse unterhalb von
+  `/.rusterpret/` wie bisher: mit 404 für `GET` und 405 für jede andere Methode.
+- **Ein Token ist nötig.** `RUSTERPRET_TOKEN` setzt es. Ohne die Variable liest Rusterpret bei jedem
+  Start 16 Bytes aus der Zufallsquelle des Systems und gibt sie als Token aus.
+- **`GET` oder `POST`.** Eine Operation, die nichts ändert, nimmt eine Query oder ein JSON-Objekt
+  an. Eine Operation, die Dateien ändert, nimmt nur `POST` an. `GET /.rusterpret/api` listet die
+  Operationen mit ihren Schemas auf.
+- **Anfragen haben jetzt einen Body.** Der Server liest für eine Adresse der Schnittstelle einen
+  Body von bis zu 4 MiB, und erst nachdem die Anfrage die Prüfungen von Token, Host und Origin
+  bestanden hat. Ohne `--api` wird überhaupt kein Body gelesen, und eine Seite nimmt weiterhin nur
+  `GET` an.
+- **Was eine Antwort enthält, ist begrenzt.** Ein Body und der Text, den eine Seite ausgegeben hat,
+  werden bei 1,048,576 Bytes abgeschnitten, eine längere Datei lehnt `read` ab, und `write` nimmt so
+  viel an, wie `read` zurückgibt. Der Server behält von einer Zeile seines Logs bis zu 1,024 Bytes.
+
+### Wer die Schnittstelle erreichen kann
+
+Der Server lauscht wie bisher nur auf `127.0.0.1`. Eine Webseite, die in einem Browser auf demselben
+Rechner geöffnet ist, kann Anfragen an diese Adresse senden. Die Schnittstelle über HTTP beantwortet
+deshalb nur eine Anfrage, die das Token trägt, an `127.0.0.1` oder `localhost` mit dem Port des
+Servers gerichtet ist und keinen anderen Origin nennt. Der Vergleich des Tokens hört nicht beim
+ersten abweichenden Byte auf. MCP über die Standardeingabe braucht nichts davon: Nur der Prozess,
+der Rusterpret gestartet hat, hält dessen Eingabe.
+
+### Eine Seite liest nichts außerhalb des Ordners, solange die Schnittstelle eingeschaltet ist
+
+Rust-Quelltext kann beim Kompilieren andere Dateien und die Umgebung einbinden, mit `include_str!`,
+`include_bytes!`, `#[path]` und `option_env!`. Ein Programm, das über die Schnittstelle Seiten
+schreibt, hätte damit jede Datei des Nutzers lesen können, und die Variablen der Umgebung des
+Servers, darunter das Token. Solange die Schnittstelle eingeschaltet ist, mit `--api` oder mit
+`rusterpret mcp`, gilt:
+
+- **Die Analyse liest nur, was die Schnittstelle lesen kann:** Dateien im ausgelieferten Ordner,
+  deren Name nicht mit einem Punkt beginnt, und wenn eine einzelne Datei ausgeliefert wird, nur
+  diese Datei. Jede andere Datei, auch hinter einem Link im Ordner, wird mit einem Grund abgelehnt,
+  und der Compiler meldet, dass er sie nicht lesen konnte. Ein Pfad wird zuerst in seine einfache
+  Form gebracht, mit `..` lässt sich also nicht erfragen, ob es anderswo einen Ordner gibt. Die
+  Quellen der Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
+- **Die Analyseprozesse starten mit einer leeren Umgebung.**
+- **Ohne die Schnittstelle ändert sich nichts.** `rusterpret serve` ohne `--api` kompiliert Seiten
+  wie bisher.
+- **Test.** Ein Test fragt auf sechs Wegen nach einer Datei außerhalb des Ordners und auf fünf nach
+  einer versteckten Datei, über die API, über eine von der API geschriebene Seite und über MCP, mit
+  einem Ordner und mit einer einzelnen Datei, und prüft, dass der Inhalt nie erscheint. Er prüft
+  auch, dass dieselbe Seite mit dem Inhalt antwortet, wenn die Schnittstelle ausgeschaltet ist.
+
+### JSON, von Hand geschrieben
+
+Rusterpret hat keine Abhängigkeiten, es liest und schreibt JSON also selbst. Der Leser ist streng:
+Er lehnt einen Namen ab, der in einem Objekt zweimal vorkommt, ein halbes Surrogatpaar, eine Zahl,
+die JSON nicht erlaubt, und mehr als 64 verschachtelte Ebenen. Eine Zahl bleibt der Text, mit dem
+sie geschrieben wurde, und wird nie zu einer Gleitkommazahl, ein Wert für den Parameter einer Seite
+kommt also so an, wie der Aufrufer ihn geschrieben hat.
+
+### Tests
+
+- **Zehn neue Tests,** insgesamt 56: die Operationen über die API, die geschlossene Schnittstelle
+  (Schalter, Token, `Host`, `Origin`, Methode, Medientyp, ein Body, der nicht gelesen wird),
+  Verschieben und Löschen, MCP über die Standardeingabe in beiden Generationen, MCP über HTTP gegen
+  Standardeingabe und API, jedes Ergebnis gegen das Ausgabeschema, das sein Tool ankündigt, die
+  Prompts, `mcp` mit einem Port, die Dateien und Variablen, nach denen eine Seite beim Kompilieren
+  fragt, und die Liste der Seiten mit Links im Kreis, Namen, die nirgends antworten, und Seiten,
+  deren Datei verschwunden ist.
+- **Die Ergebnisse prüft ein zweiter Leser gegen die Schemas.** Der Test hat einen eigenen
+  JSON-Leser und eine eigene Schemaprüfung, über die Ausgabe des Programms urteilt also nicht der
+  Leser des Programms.
+- **Zwei weitere Fuzz-Ziele.** `json`: Was der JSON-Leser liest, wird geschrieben und erneut gelesen
+  und ergibt denselben Wert, und base64 und Prozentkodierung geben zurück, was hineingegeben wurde.
+  `message`: Ganze MCP-Nachrichten und ganze Anfragen an die HTTP-Schnittstelle laufen gegen eine
+  Website im temporären Ordner, und Lesen, Schreiben, Verschieben und Löschen werden dabei
+  ausgeführt. Nach jeder Eingabe müssen die Dateien außerhalb der Website und die versteckten
+  Dateien in ihr so sein, wie sie waren, und jede Antwort muss eine Zeile gültiges JSON sein.
+- **Der offizielle Client.** `tests/reference/check.mjs` steuert den Server mit dem TypeScript-SDK
+  für MCP, Version 1.32.2, über beide Transporte: je 32 Prüfungen. Dieser Client prüft jedes
+  Ergebnis mit einem eigenen Validator gegen das Ausgabeschema des Tools. Das SDK ist nicht Teil des
+  Repositorys, `testctl.py` führt diesen Bereich also dort aus, wo es installiert ist, und meldet
+  ihn anderswo als übersprungen.
+
+### Ein unabhängiges Review vor der Veröffentlichung
+
+Bevor 0.1.2 veröffentlicht wurde, las ein zweiter Reviewer, der den Code nicht geschrieben hatte,
+den Code und griff das gebaute Programm an: als Webseite im Browser, als Client ohne das Token und
+als Client, der es hat. Die Zugriffsprüfungen hielten. Vierzehn Punkte wurden gefunden. Alle sind
+korrigiert, und jeder hat einen Test:
+
+| Fund | Korrektur |
+| --- | --- |
+| Über `evaluate` lieferte `include_str!(".env")` eine versteckte Datei des Ordners und bei einer einzelnen ausgelieferten Datei jede Datei des Ordners um sie herum | die Analyse liest nur, was `read` zurückgibt |
+| `pages` und die Liste der Ressourcen endeten nicht, wenn Links im Ordner im Kreis führten | ein Ordner, der ein Link ist, wird aufgelistet und nicht betreten |
+| Der Server behielt das vorbereitete Programm jeder Seite für immer, auch von Seiten, die gelöscht wurden | ein vorbereitetes Programm wird aufgegeben, wenn seine Datei verschwunden ist. `about` sagt, wie viele gehalten werden |
+| Ein Name, der mit `@` beginnt, ließ den Compiler eine Datei mit Argumenten lesen | ein solcher Name erreicht den Compiler als `./@…` |
+| `describe` und `pages` nannten Dateien in einer Form, die `read` ablehnt: absolute Pfade, der Name von der Kommandozeile, ein Name ohne seinen Ordner | sie nennen Dateien so, wie `read` sie annimmt |
+| Die Antwort auf einen zu großen Body kam nicht an, wenn der Client den Body wirklich sendete | der Server liest bis zu 8 MiB dessen, was er nicht verwendet, bevor er schließt, und beantwortet `Expect: 100-continue` |
+| `..` hinter einem Ordner außerhalb der Website verriet, ob es diesen Ordner gibt | ein Pfad wird in seine einfache Form gebracht, bevor das Dateisystem nach irgendetwas gefragt wird |
+| Ein Link im Ordner auf eine versteckte Datei öffnete diese Datei für `read` und `write` | der Name, zu dem ein Link führt, wird geprüft wie der Name, nach dem gefragt wurde |
+| Die Analyse behielt vier Variablen der Umgebung | sie behält keine |
+| Ein Body, der bei 1,048,576 Bytes mitten in einem Zeichen abgeschnitten wurde, kam in base64 | abgeschnitten wird am Zeichen davor |
+| `read` gab ein Megabyte Nullbytes als sechs Megabyte Text zurück, den `write` ablehnte | Text mit solchen Steuerzeichen kommt in base64 |
+| `pages` nannte Adressen, die nicht antworten, für `UP.RS` und für ein Programm neben einer Datei desselben Namens | jede Adresse wird bei demselben Code erfragt, der eine Anfrage beantwortet. Eine Datei ohne Adresse hat keine |
+| Die Revision `2025-03-26` wurde angeboten, und ihre Arrays von Nachrichten wurden abgelehnt | Arrays werden beantwortet |
+| Ein Header-Wert mit einem Tabulator wurde wortlos verworfen | ein Tabulator ist Teil eines Werts |
+
+Das Fuzz-Ziel `message` fand danach einen weiteren Fehler, und zwar in seiner eigenen Prüfung: Es
+erwartete eine einzelne Antwort, wo ein Array von Nachrichten ein Array von Antworten bekommt. Die
+Eingabe bleibt als Starteingabe und als Fall der Tests erhalten.
+
+Das korrigierte Programm ging zurück an den Reviewer, der die vierzehn Korrekturen bestätigte und
+acht kleinere Punkte fand, die meisten davon in den Korrekturen selbst:
+
+- **Ein Array von Nachrichten konnte eine Antwort beliebiger Größe verlangen.** Ein Array enthält
+  jetzt höchstens 16 Nachrichten.
+- **Eine abgelehnte Datei blieb abgelehnt.** Eine Seite, die nach einer Datei gefragt hatte, die sie
+  nicht lesen darf, behielt ihre Diagnose, als die Datei lesbar wurde. Eine solche Seite wird jetzt
+  von jeder Anfrage erneut vorbereitet.
+- **Eine irreführende Diagnose.** Bei einer einzelnen ausgelieferten Datei wurde `mod helper;` mit
+  dem Rat beantwortet, eine Datei anzulegen, die es gibt. Die Diagnose endet jetzt mit den Dateien,
+  die nicht gelesen wurden.
+- **`pages` nannte keine Adresse für eine Datei, deren voller Name antwortet,** für `twin.html`
+  neben einer Datei `twin`. Es versucht jetzt die kurze Adresse und dann die volle.
+- **Eine Nachricht der Revision `2026-07-28` in einem Array übersprang den Vergleich mit den
+  Headern.** Diese Revision kennt keine Arrays, eine solche Nachricht wird dort also abgelehnt.
+- **`move` konnte einen Link so umlenken, dass er nach außen führte,** und danach konnte ihn nichts
+  mehr anfassen. `move` verschiebt jetzt keine Links mehr, und `remove` löscht einen Link selbst,
+  wohin er auch führt.
+- **Die Analyse konnte jede Datei der Toolchain lesen,** nicht nur die Quellen der
+  Standardbibliothek. Jetzt sind es nur noch diese Quellen.
+- **Was eine Seite ohne Zeilenvorschub am Ende ausgibt, geht verloren.** Das ist älter als die
+  Schnittstelle und wird in 0.1.2 nicht korrigiert. Es steht unter den bekannten Grenzen.
+
+Ein dritter Durchgang bestätigte diese Korrekturen und fand noch zwei Dinge. Die Zeile, die die
+Dateien nennt, die dem Compiler nicht gezeigt wurden, erschien auch bei einem vertippten Dateinamen,
+weil der Compiler für einen Vorschlag einen Ordner weiter oben nachsieht: Die Zeile sagt jetzt, was
+geschehen ist, und nicht, warum die Seite scheitert. Und eine Benachrichtigung der Revision
+`2026-07-28` in einem Array wurde beantwortet, was mit einer Benachrichtigung nie geschieht.
+
+### Gemessen
+
+Alle Zahlen wurden auf der Linux-Testmaschine gemessen, während sie ruhig war, mit `measure.py`,
+abwechselnd gegen `rusterpret` 0.1.1, wie von crates.io installiert, je drei Läufe, nach demselben
+Start der Maschine wie die Zahlen von 0.1.1. Andere Prozesse verbrauchten während der Läufe 0.02 bis
+0.06 Prozessoren. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Eine Anfrage dauert so lange wie in 0.1.1.** Die erste Anfrage eines frisch gestarteten Servers
+  dauert 33.7 bis 34.4 ms gegenüber 33.5 bis 34.1 ms, eine Anfrage nach einer Änderung 9.4 bis
+  9.9 ms bei einer Seite mit 7 Zeilen und 40.2 bis 41.1 ms bei einem Programm mit 196 Zeilen.
+- **`fib(27)` fiel 1 bis 3 Prozent langsamer aus,** 33.73 bis 33.85 ms gegenüber 32.91 bis 33.40 ms,
+  und die Seite mit einem Modul 0.1 bis 0.7 ms. Der Interpreter hat denselben Quellcode, und die
+  Ursache wurde nicht eingegrenzt. Eine erste Serie mit einem anderen Build von 0.1.2 hatte das für
+  `fib(27)` nicht gezeigt.
+- **Ein Aufruf über die Schnittstelle kostet kaum mehr als die Anfrage eines Browsers:** 0.02 bis
+  0.08 ms mehr über die HTTP-API, 0.05 bis 0.11 ms mehr mit MCP über HTTP. MCP über die
+  Standardeingabe ist der schnellste Weg, mit 0.08 bis 0.10 ms bei einer kleinen Seite, weil keine
+  Verbindung geöffnet wird.
+- **Eine Änderung über die Schnittstelle kostet etwa, was sie von Hand kostet.** `write` und `run`
+  dauern zusammen 9.3 bis 10.7 ms bei einer kleinen Seite und 41.3 bis 42.3 ms bei 196 Zeilen. Die
+  Datei zu speichern und wie ein Browser anzufragen, dauert 10.2 ms und 41.0 bis 41.2 ms.
+- **Der Speicher liegt dort, wo er war,** nachdem die erste Serie den Server mit vier Clients bei 75
+  bis 80 MiB gezeigt hatte (siehe die Fehler unten). In der veröffentlichten Form belegt der Server
+  dort 45 bis 56 MiB, gegenüber 46 bis 54 MiB in 0.1.1, und alle Prozesse zusammen 574 bis 653 MiB
+  gegenüber 592 bis 644 MiB.
+- **Das Programm ist 30 Prozent größer:** 1,213,016 Bytes statt 934,160, gebaut in 5.6 Sekunden
+  statt 3.9. Der erste Start bereitet die Standardbibliothek in 14.13 bis 14.63 s vor, wie zuvor.
+
+### Überprüfung von 0.1.2
+
+- 56 Tests in `tests/acceptance.rs`, alle unter Linux. Davon starten 55 das echte Programm und
+  sprechen mit ihm über HTTP oder über seine Standardeingabe, einer hält die sechs Sprachen und den
+  Installer synchron und lehnt einen Platzhalter ab, der in einem Dokument stehen geblieben ist. Die
+  Vergleiche mit nativem Rust sind die von 0.1.0.
+- Neue Tests gegenüber 0.1.1: die zehn oben aufgeführten Tests der Schnittstelle. Wo ein Test der
+  Schnittstelle eine Seite ausführt, vergleicht er die Antwort mit derselben Datei, nativ
+  kompiliert, wie es die Tests der Seiten tun.
+- `uv run --no-project testctl.py full` lief auf dem endgültigen Stand durch, auf einer isolierten
+  Kopie, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt: Formatierung und Lint des Programms und
+  des Fuzz-Pakets, die 56 Tests, die Prüfung mit dem offiziellen TypeScript-Client (32 Prüfungen
+  über jeden Transport), der vertiefte Zufallslauf mit neuem Seed (jeder Fall des Katalogs der
+  Arithmetik, jede der 70 Dateien des Compilers und je 20,000 Runden für die anderen Vergleiche und
+  für Zufallsanfragen, in diesem Budget nichts gefunden), drei Minuten Fuzzing für jedes der drei
+  Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen:
+  nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und
+  kein `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet, und
+  der Lauf sagt das.
+- Das oben beschriebene Review: drei Durchgänge eines Reviewers, der den Code nicht geschrieben
+  hatte, mit dem gebauten Programm. Nach dem dritten Durchgang änderte sich das Programm an zwei
+  Stellen, im Wortlaut einer Zeile einer Diagnose und in der Antwort auf eine Benachrichtigung in
+  einem Array, und beide haben einen Test.
+- Die Messungen liefen mit `measure.py` auf dem Code, der veröffentlicht wird: der Benchmark dreimal
+  gegen das installierte 0.1.1 und dreimal gegen 0.1.2, abwechselnd, drei Läufe der Messung
+  `endurance`, der erste Start dreimal pro Version, die erste Anfrage nach einer Pause mit 15 Starts
+  pro Zeile und drei Läufe der Phase `interface`. Jede Zahl, die die Dokumente für 0.1.2 nennen,
+  stammt aus diesen Läufen, außer den Zahlen, die sie als die der ersten Serie bezeichnen und als
+  die des kurzen Laufs der Phase `long`, der den Speicher des Servers verglichen hat.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen Code
+  ausgeführt, mit dem paketierten Crate, das außerhalb des Checkouts installiert war. Eine Zeile wurde
+  nicht wiederholt: das Öffnen einer Seite im Browser. Der Browser dieser Maschine darf keine lokalen
+  Adressen öffnen.
+- Nicht ausgeführt: alles unter macOS, alles unter Windows, ein an den MCP-Server angeschlossenes
+  Produkt mit einem Assistenten, ein Client der Revision `2026-07-28`, den jemand anderes
+  geschrieben hat, die Phasen `written` und `pages` von `measure.py` und dessen Phase `long` über
+  mehr als 8,000 Vorbereitungen, eine Messung über mehrere Stunden, mehr als vier Clients
+  gleichzeitig.
+
+### In 0.1.2 noch nicht unterstützt
+
+Alles, was für 0.1.1 aufgeführt ist, gilt weiterhin. 0.1.2 fügt der Sprache nichts hinzu. Für die
+Schnittstelle:
+
+- **Was eine Seite ohne Zeilenvorschub am Ende ausgibt, geht verloren,** es sei denn, die Seite
+  leert den Puffer ihrer Standardausgabe. Das Review der Schnittstelle hat es gefunden, und es gilt
+  auch für das Log des Servers.
+- **Kein Assistent war angeschlossen.** Der MCP-Server wurde von seinen eigenen Tests und vom
+  offiziellen TypeScript-Client geprüft, der die Revision `2025-11-25` spricht. Kein Produkt mit
+  einem Assistenten wurde ausprobiert, und ein fremder Client, der `2026-07-28` spricht, stand nicht
+  zur Verfügung.
+- **Keine Benachrichtigungen.** Der Server sagt keinem Client, dass sich eine Datei geändert hat.
+- **Eine Seite nimmt nur `GET` an,** die Schnittstelle kann einer Seite also keinen Body senden.
+- **Lange Listen werden abgeschnitten.** `pages` und die Ressourcen listen höchstens 5,000 Dateien
+  auf und sagen, wenn es mehr gibt. Nach dem Rest lässt sich nicht fragen.
+
+### Fehler in 0.1.2 und was sie gelehrt haben
+
+- **Ein Log, das den Speicher der Anfrage-Threads festhielt.** Die erste Form des Logs behielt jede
+  Zeile als eigene kleine Allokation, vorgenommen in dem Thread, der die Anfrage beantwortete. Diese
+  Allokationen leben lange, und sie lagen zwischen den großen kurzlebigen desselben Threads, der
+  Allokator konnte also nichts von diesem Speicher zurückgeben. Mit vier Clients belegte der Server
+  75 bis 80 MiB statt 46 bis 54 MiB, das sind 21 bis 34 MiB mehr. Die Messung `endurance` zeigte
+  es, ein Lauf ohne die behaltenen Zeilen bestätigte die Ursache, und das Log ist jetzt ein Ring,
+  der einmal angelegt wird. Die Regel von 0.1.1 hat gegriffen: Was eine Version schlechter macht,
+  wird angesehen, bevor sie veröffentlicht wird. Neue Regel: Was lange lebt, wird nicht Stück für
+  Stück auf dem Weg einer Anfrage allokiert.
+- **Drei Läufe in einer Datei.** Die Phase von `measure.py` für die Schnittstelle wurde mit einem
+  Lauf ausprobiert und dann auf drei umgestellt. Eine Schleifenvariable trug den Namen der
+  Variablen, die die Ergebnisdatei benannte, jeder Lauf wurde also in dieselbe Datei geschrieben,
+  und zwei von drei gingen verloren. Die Phase lief erneut. Regel: Ein Messskript läuft einmal in
+  seiner endgültigen Form, bevor das ruhige Zeitfenster dafür verbraucht wird.
+- **Eine Grenze, die dieselbe Person geschrieben und getestet hat.** Die Regel, dass eine Seite
+  nichts außerhalb des Ordners liest, wurde mit einem Test geschrieben, der auf sechs Wegen nach
+  einer Datei außerhalb fragte, und alle sechs wurden abgelehnt. Eine versteckte Datei im Ordner war
+  nicht darunter, obwohl die Operation `read` genau das ablehnt. Der Reviewer fragte zuerst nach
+  `.env`. Regel: Code, der Eingaben von einem Programm annimmt, wird vor der Veröffentlichung von
+  jemandem angegriffen, der ihn nicht geschrieben hat, und eine Grenze wird gegen alles getestet,
+  was die benachbarte Grenze ablehnt.
+- **Ein Statuscode, den der Client nicht lesen konnte.** Die erste Fassung beantwortete jeden
+  JSON-RPC-Fehler über HTTP mit Status 400. Der offizielle Client liest einen Fehler nur aus einer
+  Antwort mit Status 200 und meldete eine abgebrochene Verbindung statt „unknown tool“. Die eigenen
+  Tests waren durchgelaufen, weil sie erwarteten, was das Programm tat. Regel: Ein Protokoll wird
+  vor der Veröffentlichung mit einer Implementierung geprüft, die jemand anderes geschrieben hat.
+- **Eine Prüfung, die die Reihenfolge von Namen verglich.** Die Prüfung der Fähigkeiten verglich
+  zwei JSON-Objekte als Text und scheiterte, obwohl beide dieselben Felder enthielten. Regel: Eine
+  Prüfung vergleicht, was das Protokoll festlegt, und die Reihenfolge der Felder eines Objekts
+  gehört nicht dazu.
+- **Ein Ausgabeschema ändert, was ein Fehler enthalten darf.** Mit den Schemas konnte eine
+  abgelehnte Operation ihren Grund nicht mehr als `structuredContent` zurückgeben: Der Client prüft
+  dieses Feld gegen das Schema des erfolgreichen Ergebnisses und hätte jede Ablehnung
+  zurückgewiesen. Gefunden wurde das beim Lesen der Quellen des Clients, bevor die Schemas
+  geschrieben wurden, nicht durch einen fehlschlagenden Test.
+
 ## 0.1.1 (2026-11-29)
 
 0.1.1 härtet 0.1.0 und führt denselben Teil der Sprache aus. Es macht das Einzige wieder schnell,
