@@ -48,10 +48,10 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.0
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.1
 ```
 
-Rusterpret 0.1.0 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
+Rusterpret 0.1.1 ist unter Linux auf x86_64 getestet. 0.0.1 wurde unter macOS auf Apple Silicon
 getestet, und keine Version seither ist auf einem Mac gelaufen. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
@@ -68,7 +68,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.0 serving hello.rs
+rusterpret 0.1.1 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -236,23 +236,23 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.0. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.1. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
-die Standardbibliothek. 0.1.0 führt dasselbe Rust aus und ist die erste Version mit einem belegten
-Meilenstein: Ihre Arithmetik wurde mit nativem Rust verglichen, auf 25,456 Randfällen, bei denen
-nichts abwich, und auf den 70 eigenen Testdateien des Compilers für Arithmetik, von denen 66 wie die
-nativen Programme enden und vier als nicht unterstützt gemeldet werden. Eine Panic wickelt den Stack
-jetzt ab wie in nativem Rust: `catch_unwind` fängt sie ab, und Destruktoren laufen. Es ist weiterhin
-ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht
-ausführen kann, steht weiter unten.
+die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
+wurde mit nativem Rust verglichen, auf 25,456 Randfällen, bei denen nichts abwich, und auf den 70
+eigenen Testdateien des Compilers für Arithmetik, von denen 66 wie die nativen Programme enden und
+vier als nicht unterstützt gemeldet werden. Seit 0.1.0 wickelt eine Panic den Stack ab wie in
+nativem Rust: `catch_unwind` fängt sie ab, und Destruktoren laufen. 0.1.1 härtet diese Version und
+führt dasselbe Rust aus. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und
+die Liste dessen, was es noch nicht ausführen kann, steht weiter unten.
 
-## Was 0.1.0 ausführen kann
+## Was 0.1.1 ausführen kann
 
-Rusterpret 0.1.0 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.1 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.1.0 unterstützt |
+| Bereich | In 0.1.1 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -406,7 +406,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.0: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
+| Getestete Plattform | 0.0.2 bis 0.1.1: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -427,7 +427,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.0
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.1
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb lief jedes `serve` dort mit `--port` und einem anderen Port, und jedes `curl`
 fragte diesen Port ab:
@@ -435,13 +435,13 @@ fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 3.9 s bei leerem Target-Verzeichnis, Binärdatei von 902,376 Bytes |
+| `cargo build --release` | 3.9 s bei leerem Target-Verzeichnis, Binärdatei von 934,160 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14.3 bis 14.5 s in 100 MB vor und läuft dann als Server |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14.15 bis 14.71 s in 100 MB vor und läuft dann als Server |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -451,8 +451,8 @@ fragte diesen Port ab:
 | `rusterpret serve ./examples/vorgaenge`, danach `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 und A-103, und A-101 allein nach der Änderung des Status von A-103 in `records.rs` |
 | eine Seite, die eine Datei liest, eine, die die Umgebung liest, und eine, die einen Thread startet | Status 501 mit dem Namen der Funktion, die erreicht wurde |
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
-| `cargo test` | 45 Tests bestanden |
-| `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | die Messwerte in `BENCHMARKS.md` |
+| `cargo test` | 46 Tests bestanden |
+| `uv run --no-project measure.py <results> <program of 0.1.0> <port> benchmarks pause starts written endurance`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` neunmal und die Messung `endurance` dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, vertiefter Zufallslauf, drei Minuten Fuzzing und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -485,7 +485,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.0
+## Bekannte Grenzen von 0.1.1
 
 - Ein Einstiegspunkt pro Seite. Eine Seite antwortet nur mit dem Wert, den `run` zurückgibt: keine
   eigenen Statuscodes, Header oder Cookies und keine Formulare, weil nur `GET` angenommen wird.
@@ -505,16 +505,17 @@ Compilers sind englisch.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - `Instant` wird aus der Systemzeit beantwortet und geht zurück, wenn die Uhr der Maschine
   zurückgestellt wird.
-- Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 10 bis 42 ms.
-  Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 110 ms, und
-  eine, die 0.2 Sekunden später eintrifft, 22 ms. Die Zahlen stehen in
+- Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 10 bis 41 ms.
+  Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 34 ms, und
+  eine, die 0.2 Sekunden später eintrifft, 26 ms. Die Zahlen stehen in
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
   und 15 Sekunden beim ersten Start.
 - Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der
   älteren Version im Cache-Ordner, bis du ihn löschst.
-- Der Server hält etwa 3 MiB Speicher für jede vorbereitete Seite, und jeder seiner Analyseprozesse,
-  von denen es höchstens vier gibt, belegt 105 bis 160 MiB.
+- Der Server hält etwa 3 MiB Speicher für jede vorbereitete Seite. Jeder seiner Analyseprozesse, von
+  denen es höchstens vier gibt, belegt vor seiner ersten Vorbereitung 30 MiB und danach 98 bis
+  154 MiB.
 
 ## Lizenz
 

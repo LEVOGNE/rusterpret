@@ -11,6 +11,147 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.1 (2026-11-29)
+
+La 0.1.1 durcit la 0.1.0 et exécute la même partie du langage. Elle annule le seul ralentissement
+apporté par la 0.1.0, celui de la première requête d'un serveur fraîchement démarré, elle fait entrer
+les scripts des mesures dans le dépôt, et elle corrige une indication de l'installeur. Elle a été
+développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) et n'a tourné ni sur un
+Mac ni sous Windows.
+
+### La première requête n'attend plus les fonctions de bibliothèque d'une panique
+
+Depuis la 0.1.0, chaque processus d'analyse traduit à son démarrage les fonctions de bibliothèque
+d'une panique, environ 900, pour que chaque page puisse partir d'elles. Cela prenait environ 80 ms,
+et une requête qui arrivait au moment où le serveur avait ouvert son port devait l'attendre : 112 à
+116 ms au lieu des 34 à 35 ms de la 0.0.3, dans la mesure de la 0.1.0.
+
+Un processus d'analyse écrit désormais ces fonctions traduites dans le dossier de cache, à côté de la
+bibliothèque standard préparée, et le processus d'analyse suivant les lit au lieu de les traduire.
+
+- **Le fichier appartient à un programme et à une bibliothèque.** Son nom contient un hachage du
+  programme `rusterpret` qui l'a écrit, et il se trouve dans le dossier de la bibliothèque à partir
+  de laquelle il a été traduit. Un autre build du programme ne le lit pas.
+- **Un fichier endommagé ne coûte que du temps.** Le fichier se termine par un hachage de son
+  contenu. Un fichier dont le hachage ne correspond pas est ignoré, les fonctions sont traduites
+  comme avant, et le fichier est remplacé. Il est d'abord écrit sous un autre nom puis renommé, aucun
+  processus ne lit donc un fichier à moitié écrit.
+- **Les trois fichiers les plus récents sont conservés,** les builds qui se succèdent pendant le
+  développement ne remplissent donc pas le dossier.
+- **Ce que cela coûte.** La traduction au démarrage était aussi le premier travail du compilateur
+  dans ce processus. Sans elle, la première préparation d'un processus d'analyse prend 25.9 à 26.7 ms
+  au lieu de 22.1 à 24.4 ms quand la requête arrive 0.2 seconde ou plus après le démarrage. Seule
+  cette préparation-là est concernée.
+- **Test.** Un test lance un serveur sur son propre dossier de cache et vérifie que le fichier
+  apparaît, qu'un second serveur le lit et ne l'écrit pas de nouveau, et qu'un fichier endommagé et
+  un fichier dont un octet a été changé sont remplacés. La page du test intercepte des paniques, les
+  fonctions qui ont été lues sont donc celles qui s'exécutent.
+
+### Les mesures sont dans le dépôt
+
+Les chiffres de la 0.1.0 ont été mesurés avec des scripts qui se trouvaient hors du dépôt.
+`measure.py` les réunit : il exécute le benchmark en alternance avec un programme plus ancien, fixe
+l'état du cache de pages avant chaque exécution, additionne ce qu'utilisent les autres processus de
+la machine, et mesure le premier démarrage, la première requête après une pause, la mémoire avec de
+nombreuses pages et au fil de 100,000 préparations. Sa dernière phase affiche la valeur la plus basse
+et la plus haute des exécutions, c'est-à-dire les lignes des tableaux de
+[`BENCHMARKS.md`](BENCHMARKS.md). `CONTRIBUTING.md` décrit chaque phase avec sa durée. Les chiffres
+de la 0.1.1 ont été mesurés avec `measure.py` lui-même.
+
+### L'installeur nomme le bon dossier
+
+Lancé avec `--root <folder>`, l'installeur se terminait par l'indication d'ajouter `~/.cargo/bin` au
+PATH, alors que la commande avait été placée dans `<folder>/bin`. La vérification de l'installation
+de la 0.1.0 l'a constaté. L'indication nomme désormais le dossier demandé.
+
+### Mesuré
+
+Tous les chiffres ont été mesurés sur la machine de test Linux pendant qu'elle était au repos, avec
+`measure.py`, en alternance avec `rusterpret` 0.1.0 tel qu'installé depuis crates.io, trois
+exécutions chacun, après le même démarrage de la machine que les chiffres de la 0.1.0. Les autres
+processus ont utilisé 0.03 à 0.08 processeur pendant les exécutions. Les chiffres sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode.
+
+- **La première requête d'un serveur fraîchement démarré prend 33.5 à 33.8 ms au lieu de 114.5 à
+  115.5 ms.** C'est de nouveau le temps de la 0.0.3, qui était de 34.3 à 35.1 ms.
+- **Une requête qui arrive 0.2 seconde ou plus après le démarrage prend 25.9 à 26.7 ms au lieu de
+  22.1 à 24.4 ms,** parce qu'elle est désormais le premier travail du compilateur dans le processus
+  d'analyse.
+- **Un processus d'analyse neuf a besoin de 86 à 94 ms pour sa première préparation d'un programme
+  de 196 lignes au lieu de 156 à 158 ms,** et il occupe jusque-là 30 MiB au lieu de 123 à 124 MiB.
+- **Une requête après une modification prend autant de temps que dans la 0.1.0 :** 9.8 à 9.9 ms pour
+  une page de 7 lignes, 40.8 à 41.3 ms pour un programme de 196 lignes et 28.7 à 29.1 ms pour une
+  page avec un module.
+- **L'interprétation a le même code source, et deux programmes sont ressortis plus lents.**
+  `fib(27)` prend 33.3 à 33.5 ms, comme dans la 0.1.0. `integers.rs` et `math.rs`, les deux
+  programmes de test qui calculent le plus, se situent 0.3 à 2.7 pour cent au-dessus de la 0.1.0
+  dans deux exécutions sur trois et 8.7 à 11.8 pour cent dans la troisième. La 0.1.0 installée et le
+  build de la 0.1.1 dans la copie de travail sont des builds différents, et le build de la 0.1.0
+  dans la copie de travail s'était trouvé aussi loin au-dessus de son build installé que le sont les
+  deux exécutions ordinaires. L'unique exécution lente de chaque programme n'est pas expliquée.
+- **Sur une machine chargée,** avec chacun des 32 processeurs maintenu occupé, une préparation du
+  programme de 196 lignes prend 113 à 116 ms au lieu de 41 à 42 ms, et la plus lente de 4,500 a pris
+  160 ms.
+- **Avec quatre clients, la mémoire en est au même point :** le serveur et ses quatre processus
+  d'analyse occupaient ensemble 592 à 644 MiB au fil de 20,004 préparations, contre 587 à 658 MiB
+  dans la 0.1.0. Avec un seul client, le processus d'analyse avait 121 à 142 MiB au lieu de 126.3 à
+  126.5 MiB. Il ne grossit pas, et pourquoi sa taille bouge désormais n'a pas été recherché.
+- **Le premier démarrage prépare la bibliothèque standard en 14.15 à 14.62 s,** comme avant. Le
+  binaire occupe 934,160 octets au lieu de 902,376, et le fichier dans le dossier de cache
+  716,455 octets.
+
+### Vérification de la 0.1.1
+
+- 46 tests dans `tests/acceptance.rs`, tous sous Linux. 45 d'entre eux s'exécutent sur le vrai serveur,
+  en vrai HTTP, un maintient en phase les six langues et l'installeur et refuse un espace réservé
+  resté dans un document. Le nouveau test est celui du fichier dans le dossier de cache. Les
+  comparaisons avec le Rust natif sont celles de la 0.1.0.
+- `uv run --no-project testctl.py full` a réussi sur l'état final, sur une copie isolée. Exécuté :
+  formatage et lint du programme et du paquet de fuzzing, les 46 tests, l'exécution aléatoire
+  approfondie avec une nouvelle graine (chaque cas du catalogue d'arithmétique, chacun des
+  70 fichiers du compilateur, et 20,000 tours chacun pour les autres comparaisons et pour les
+  requêtes aléatoires, rien trouvé dans ce budget), trois minutes de fuzzing de l'analyseur HTTP
+  (rien trouvé dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Omis :
+  Miri et Loom, parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans
+  `src/`. Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
+- Les mesures ont été exécutées avec `measure.py` sur le code qui est publié : le benchmark trois
+  fois sur la 0.1.0 installée et trois fois sur la 0.1.1, en alternance, trois autres exécutions avec
+  une bibliothèque fraîchement écrite, trois exécutions de la mesure `endurance`, le premier
+  démarrage trois fois par version, et la première requête après une pause avec 15 démarrages par
+  ligne. Chaque chiffre que les documents citent pour la 0.1.1 vient de ces exécutions. Une première
+  série avait été mesurée avant que le fichier reçoive le hachage de son contenu. Elle n'est pas
+  citée.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final, avec la crate empaquetée installée hors de la copie de travail. Une ligne n'a pas été
+  répétée : l'ouverture d'une page dans un navigateur. Le navigateur de cette machine n'a pas le droit
+  d'ouvrir des adresses locales.
+- Non exécuté : quoi que ce soit sous macOS, quoi que ce soit sous Windows, les phases `pages` et
+  `long` de `measure.py` (la mémoire avec 24 pages et au fil de 100,000 préparations, mesurée pour la
+  dernière fois pour la 0.1.0), une mesure de plusieurs heures, plus de quatre clients à la fois, et
+  le fuzzing d'autre chose que l'analyseur HTTP.
+
+### Pas encore pris en charge dans la 0.1.1
+
+Tout ce qui est listé pour la 0.1.0 reste valable. La 0.1.1 n'ajoute rien au langage.
+
+### Erreurs de la 0.1.1 et leurs enseignements
+
+- **Des chiffres issus de scripts que personne d'autre n'a.** Les mesures de la 0.1.0 venaient de
+  scripts placés dans un dossier temporaire, et le document de travail décrivait en mots ce qu'ils
+  faisaient. Ce document dit aussi que rien du projet n'est conservé hors du dépôt. Règle : un script
+  qui produit un chiffre publié est commité avant que le chiffre soit publié.
+- **Ralenti en connaissance de cause, et pas corrigé avant la publication.** La 0.1.0 a été publiée
+  avec une première requête trois fois plus lente que dans la 0.0.3. Le journal des modifications le
+  disait, et les travaux ouverts nommaient la solution. Cette solution a pris une heure, quelques
+  heures après la publication. Règle : avant qu'une version soit publiée, tout ce qu'elle ralentit
+  est examiné une fois de plus, à la recherche d'une correction qui tienne dans la même version.
+- **Un numéro de version que le propriétaire n'attendait pas.** La 0.1.0 a suivi la 0.0.3, parce que
+  la règle en vigueur laissait le développeur donner un nouveau numéro mineur quand un jalon de la
+  feuille de route était atteint. Le propriétaire attendait la 0.0.4 et a jugé ce saut erroné. Un
+  numéro publié ne peut pas être repris, la 0.1.0 reste donc. Règle : chaque publication prend le
+  numéro de correctif suivant, sans trou, et un nouveau numéro mineur demande l'accord du
+  propriétaire, en toutes lettres.
+
 ## 0.1.0 (2026-11-29)
 
 La 0.1.0 a été développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Elle n'a

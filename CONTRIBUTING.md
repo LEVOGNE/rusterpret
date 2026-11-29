@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-45 tests, about 26 seconds. 44 of them start the real server as a separate process on a free port and
+46 tests, about 27 seconds. 45 of them start the real server as a separate process on a free port and
 talk to it over real HTTP. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -149,18 +149,18 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 45 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 46 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | one target, `request`: the request line, the choice of the delivered file and the head of the answer |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
-| Persistence | none |
+| Persistence | none for pages. The cache folder holds what the program prepared for itself: the standard library, and since 0.1.1 the translated library functions an analysis process starts with, which are read back at every start |
 
 ### Critical areas
 
 | Area | Why it is critical | Checked by | Maximum age |
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
-| Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages) and the measurement `endurance` | 7 days |
+| Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages, the file of translated functions in the cache folder written, read, damaged and changed by one byte) and the measurement `endurance` | 7 days |
 | Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, and the compiler's own 70 files for arithmetic) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
@@ -249,8 +249,8 @@ kept.
 
 `--runs`, `--pages`, `--blocks` and `--older-blocks` set smaller numbers for a trial. The numbers of
 0.1.0 were measured before `measure.py` existed, with the scripts it was put together from: the
-phases are the same, the code that starts and reads them is new. The next version is measured with
-`measure.py` itself.
+phases are the same, the code that starts and reads them is new. Since 0.1.1 the numbers are
+measured with `measure.py` itself.
 
 ### Changes that need more than `quick`
 
@@ -416,15 +416,24 @@ and a fixed case as well.
 - An analysis process keeps the translated library functions of the sixteen pages it prepared
   last, one stock per page, and starts every stock from a small page it prepares at its start. A
   stock holds only functions whose instance names no type of the page.
+- Since 0.1.1 the stock every analysis process starts with is kept in the cache folder, next to
+  the prepared library, in a file whose name holds a hash of the program and whose end holds a
+  hash of its content. A file that does not fit is ignored and replaced, and the three newest
+  files are kept. This is the first data the program writes and reads back, so the file is
+  written under another name and renamed, and a test damages it.
 - The text a page prints goes to the log of the server, not into the answer.
 - The step limit is 100,000,000. With library code a page needs more steps for the same work.
 - The library's checks for unsafe preconditions are off. Undefined behaviour is not diagnosed.
 - Every request starts with fresh memory. A `static` has its initial value at the start of every
   request, so nothing a page stores survives the request. A native server would keep it.
 - Since 2026-11-28 the owner's roadmap sets the direction (see [Roadmap to 1.0.0](#roadmap-to-100)).
-  Version numbers stay patch numbers. A minor number is earned: it is given when a series of the
-  roadmap has really passed its proof, not when it begins, and the developer decides when that is.
-  The owner decided this on 2026-11-28.
+  Version numbers stay patch numbers.
+- Since 2026-11-29 a new minor number needs the owner's explicit approval. The developer had given
+  0.1.0 after the proof of the arithmetic series without asking, as the rule of 2026-11-28 allowed.
+  The owner called the jump from 0.0.3 wrong: he had expected 0.0.4. A published number cannot be
+  taken back, so 0.1.0 stays. From 0.1.1 on every release takes the next patch number, without a
+  gap, whatever it contains. A proof that a series has passed is recorded in the table "State of
+  the series" and changes no number by itself.
 - After every successful 0.0.x the version is published on GitHub and crates.io. Until 0.0.2 the owner
   approved every version. On the evening of 2026-11-28 the owner lifted that: the developer commits,
   tags, pushes and publishes without asking, as soon as the release procedure below is complete, and
@@ -447,12 +456,14 @@ and a fixed case as well.
 
 1. All six languages of README, changelog and benchmarks are up to date, and every feature in the
    working tree is described in them.
-2. If the interpreter or the request path changed, the benchmark has run three times and every number
-   the documents quote agrees with it.
+2. If the interpreter, the preparation or the request path changed, `measure.py` has run its phases
+   against the previous version as installed from crates.io, on the final code, and every number
+   the documents quote agrees with its report. What became slower was looked at once more for a
+   correction that fits into the same version.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
-   the README agree with `rust-toolchain.toml`. The test checks this. The number itself follows the
-   version model of the roadmap: the next patch number, and a new minor number only when a series of
-   the roadmap has passed its proof.
+   the README agree with `rust-toolchain.toml`. The test checks this. The number itself is the next
+   patch number after the newest version on crates.io, without a gap. A new minor number is used
+   only when the owner has approved it in so many words.
 4. `examples/calculator.rs` is the example shown in the README.
 5. `uv run --no-project testctl.py full` passes.
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
@@ -462,7 +473,8 @@ and a fixed case as well.
 8. `cargo publish --target-dir target/verify`.
 9. GitHub release for the tag.
 10. Run the installation as a user would, outside the checkout, and start the result: the one-line
-    installer from the README into an empty directory (`sh -s -- --root <directory>`). If `install.sh`
+    installer from the README into an empty directory (`sh -s -- --root <directory>`), and the same
+    line for a directory that holds the previous version, which is an update. If `install.sh`
     changed, also run it as on a machine without Rust:
     `env -i HOME=<empty directory> PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=<shell> sh install.sh`,
     with `/bin/zsh` on macOS and `/bin/bash` on Linux.
@@ -502,10 +514,12 @@ connection or a fitting emulation, and the product shows that border.
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
   adds a capability. Work that exists is kept.
-- **A minor number is earned.** 0.N.0 is given when the series N of the table below has really passed
-  its proof: the milestone is reached, not begun. The developer decides when that is. The owner
-  decided this on 2026-11-28. The roadmap as it arrived gave every new capability of the language a
-  minor version at once.
+- **A minor number is given by the owner.** The roadmap as it arrived gave every new capability of
+  the language a minor version at once. On 2026-11-28 the owner changed that to: 0.N.0 when the
+  series N of the table below has really passed its proof, decided by the developer. That is how
+  0.1.0 came about. On 2026-11-29 the owner took the decision back to himself: the developer
+  reports that a series has passed its proof and asks, and until the owner answers, the next
+  release is the next patch number.
 - **A milestone is reached** when the defined use case passes natively and interpreted, the critical
   open deviations are fixed, the risk checks that are due are complete and the comparison measurement
   is recorded. Single errors can still be fixed later in a maintenance patch.
@@ -681,16 +695,23 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   are kept now. What remains is the compiler's own analysis and the translation of every function
   that carries a type of the page. Next: measure the two parts for the 196-line program, and keep
   the functions of the page that an edit did not touch.
-- **The first request of a fresh analysis process takes about 110 ms,** 77 to 82 ms more than in
-  0.0.3, because the process first translates the library functions of a panic. A request that
-  comes 0.2 seconds after the start does not wait for it. The translated functions could be kept
-  in the cache folder, next to the prepared library.
+- **The first preparation of an analysis process is 1.6 to 3.8 ms slower than in 0.1.0** when the
+  request comes 0.2 seconds or more after the start, because the compiler is no longer warmed by
+  the translation at the start. An analysis process could prepare its small page while it waits
+  for its first job, if a job that arrives in between does not have to wait for that.
+- **One slow run of `integers.rs` and of `math.rs` in the measurement of 0.1.1 is not
+  explained.** In one of three runs each program took 9 to 12 percent longer than with the
+  installed 0.1.0, and not in the same run. The interpreter did not change. Next: run the
+  benchmark several times against two builds of one source, and against one build started
+  several times, to see whether the placement of a build or of a process is what differs.
+- **An analysis process of 0.1.1 has two sizes.** With one client it had about 122 or about 140
+  MiB at the readings of `endurance`, in one run both, where 0.1.0 stayed at 126.5 MiB. It does
+  not grow. Find out what is kept or released differently since the library functions of a panic
+  are read from a file.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
 - The fuzz target creates its site in the temporary folder and leaves it there after every run.
-- With `--root <directory>` the installer ends with the hint to add `~/.cargo/bin` to the PATH. The
-  command is in `<directory>/bin` then. Found in the installation check of 0.1.0.
 - **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
   project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
   for a check of the tests, the benchmark and the installer, or macOS is taken out of what the

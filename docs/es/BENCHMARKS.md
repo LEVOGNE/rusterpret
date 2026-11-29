@@ -38,6 +38,226 @@ Reglas para que las ejecuciones sean comparables:
   de la caché de páginas, y di qué estado es
 - anota cuánto tiempo de procesador usaron los demás procesos de la máquina durante una ejecución
 
+Desde la 0.1.1, el script `measure.py` del repositorio se encarga de ello: ejecuta el benchmark por
+turnos contra un programa más antiguo, fija el estado de la caché de páginas antes de cada ejecución,
+cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
+describe sus fases.
+
+## 0.1.1
+
+Medido el 2026-11-29 entre las 06:57 y las 07:54 en la máquina con Linux descrita en la 0.0.3, con la
+misma toolchain y tras el mismo arranque de la máquina que las mediciones de la 0.1.0. La 0.1.1 guarda
+en la carpeta de caché las funciones de biblioteca de un pánico, que un proceso de análisis traducía
+en cada arranque (consulta [`CHANGELOG.md`](CHANGELOG.md)). El intérprete es el de la 0.1.0.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-11-28 a las 17:40 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 934,160 bytes |
+| Comparado con | `rusterpret` 0.1.0 tal como se instala desde crates.io, 902,496 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | en reposo. `measure.py` inicia una ejecución cuando la carga media del último minuto no supera 0.9. Leída un momento después, cuando las bibliotecas ya se habían expulsado de la caché de páginas, fue de 0.13 a 0.92 al inicio de las seis ejecuciones de la comparación. Los demás procesos usaron de 0.03 a 0.05 procesadores durante estas ejecuciones y de 0.03 a 0.08 procesadores durante las demás |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+Todo lo de esta sección se midió con el `measure.py` del repositorio, con las fases `benchmarks`,
+`pause`, `starts`, `written` y `endurance`, sobre el código que se publica. Cada tabla da el valor más
+bajo y el más alto de tres ejecuciones, en milisegundos salvo que una columna indique otra cosa. Las
+bibliotecas preparadas se expulsaron de la caché de páginas antes de cada ejecución, salvo donde se
+dice «escrita». Las fases `pages` y `long` no se ejecutaron para la 0.1.1: lo que miden, la memoria
+con 24 páginas y a lo largo de 100,000 preparaciones, está en la sección de la 0.1.0.
+
+### Peticiones en la 0.1.1
+
+| Medición | Muestras por ejecución | Mediana 0.1.0 | p95 0.1.0 | Mediana 0.1.1 | p95 0.1.1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desde el arranque del proceso hasta que el puerto está abierto | 20 | 6.455 a 6.709 | 6.928 a 8.810 | 6.381 a 6.622 | 7.479 a 9.788 |
+| Primera petición de un proceso recién iniciado (incluye la primera preparación) | 20 | 114.529 a 115.512 | 129.948 a 135.918 | 33.469 a 33.782 | 47.513 a 50.722 |
+| Petición sobre una versión reutilizada, programa de 7 líneas, `x=7` | 5000 | 0.143 a 0.170 | 0.181 a 0.215 | 0.132 a 0.154 | 0.168 a 0.199 |
+| Petición tras una edición, programa de 7 líneas | 300 | 9.833 a 9.926 | 10.827 a 11.892 | 9.772 a 9.865 | 10.387 a 11.252 |
+| Petición tras una edición, programa de 59 líneas | 300 | 11.505 a 11.734 | 12.579 a 13.219 | 11.507 a 11.618 | 12.291 a 15.305 |
+| Petición tras una edición, error de tipos (la respuesta es el diagnóstico) | 300 | 10.223 a 10.459 | 10.954 a 14.203 | 10.215 a 10.305 | 15.347 a 15.651 |
+| Petición tras una edición, programa de 196 líneas (`abstractions.rs`) | 300 | 40.803 a 41.783 | 46.902 a 50.051 | 40.798 a 41.252 | 47.137 a 48.004 |
+| Petición tras una edición de un módulo, página y módulo de 101 líneas (`examples/vorgaenge`) | 300 | 29.801 a 29.963 | 31.607 a 32.523 | 28.690 a 29.092 | 30.421 a 31.277 |
+| Petición `fib(27)`, interpretada | 30 | 32.979 a 33.423 | 34.077 a 34.785 | 33.349 a 33.490 | 34.596 a 36.365 |
+| `fib(27)` en Rust nativo, mismo archivo, dentro del proceso de pruebas, tras 300 ms de calentamiento | 300 | 0.568 a 0.628 | 0.573 a 0.632 | 0.566 a 0.628 | 0.576 a 0.634 |
+| Petición detenida por el límite de pasos | 10 | 509.149 a 521.256 | 520.632 a 530.378 | 513.234 a 517.875 | 526.030 a 528.806 |
+
+Qué dicen las cifras:
+
+- **La primera petición de un proceso recién iniciado tarda de 33.5 a 33.8 ms en lugar de 114.5 a
+  115.5 ms.** Es de nuevo el tiempo de la 0.0.3, que fue de 34.3 a 35.1 ms en la comparación de la
+  versión 0.1.0. El proceso de análisis lee las funciones de biblioteca de un pánico de la carpeta de
+  caché en lugar de traducirlas.
+- **Una petición tras una edición tarda lo mismo que en la 0.1.0.** Los rangos se solapan para el
+  programa de 7 líneas, el programa de 59 líneas, el error de tipos y el programa de 196 líneas. La
+  página con un módulo salió de 0.7 a 1.3 ms más rápida. No se conoce nada en la 0.1.1 que lo
+  explique, y no se presenta como una mejora. El percentil 95 del error de tipos es de 15.3 a 15.7 ms
+  frente a 11.0 a 14.2 ms. Para la 0.1.0 por sí sola, ese valor fue de 11.0 a 18.2 ms en su propia
+  comparación, así que esta fila varía más de lo que difieren las dos versiones.
+- **`fib(27)` tarda lo mismo que en la 0.1.0,** de 33.3 a 33.5 ms frente a 33.0 a 33.4 ms, y lo mismo
+  vale para una petición que el límite de pasos detiene.
+
+La primera petición, enviada un rato después de que se imprimiera la dirección, medida por la fase
+`pause`: 15 arranques del servidor con `examples/calculator.rs` por línea, con ambas bibliotecas en el
+estado «expulsada» de la sección de la 0.1.0.
+
+| Pausa antes de la primera petición | Mediana 0.1.0 | Más bajo y más alto 0.1.0 | Mediana 0.1.1 | Más bajo y más alto 0.1.1 |
+| --- | ---: | ---: | ---: | ---: |
+| ninguna | 115.7 | 108.4 a 961.1 | 34.4 | 32.8 a 58.5 |
+| 0.2 segundos | 22.1 | 20.0 a 29.1 | 25.9 | 24.5 a 27.3 |
+| 0.5 segundos | 24.4 | 23.4 a 34.0 | 26.0 | 25.4 a 28.0 |
+| 1.0 segundos | 24.1 | 21.8 a 35.8 | 26.7 | 25.4 a 29.1 |
+
+- **Sin pausa, la primera petición es 81 ms más rápida. Tras una pausa es de 1.6 a 3.8 ms más
+  lenta.** En la 0.1.0, la traducción al arrancar era también el primer trabajo del compilador en el
+  proceso de análisis, y una petición que llegaba más tarde encontraba el compilador ya caliente. En
+  la 0.1.1, la primera petición es el primer trabajo del compilador. Solo se ve afectada la primera
+  preparación de un proceso de análisis.
+
+### Páginas normales en la 0.1.1
+
+Los programas de prueba del proyecto y el ejemplo de aceptación, cada uno como página preparada con
+`x=39` y como la misma función compilada de forma nativa dentro del proceso de pruebas, cronometrados
+2,000 veces por ejecución tras 300 ms de calentamiento. Los tiempos nativos están en microsegundos.
+
+| Programa | Líneas | Pasos por petición, 0.1.0 | Pasos por petición, 0.1.1 | Mediana 0.1.0 | Mediana 0.1.1 | p95 0.1.1 | Mediana nativa, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la página más pequeña | 7 | 8 | 8 | 0.129 a 0.144 | 0.131 a 0.178 | 0.146 a 0.215 | 0.03 |
+| `waiting.rs` | 49 | 4,541 | 4,541 | 0.198 a 0.236 | 0.202 a 0.225 | 0.230 a 0.290 | 0.33 a 0.35 |
+| `examples/vorgaenge`, página y módulo | 101 | 9,518 | 9,518 | 0.299 a 0.308 | 0.304 a 0.344 | 0.369 a 0.485 | 0.51 a 0.54 |
+| `abstractions.rs` | 196 | 25,233 | 25,233 | 0.353 a 0.420 | 0.355 a 0.358 | 0.408 a 0.590 | 1.28 a 1.35 |
+| `shapes.rs` | 169 | 26,086 | 26,086 | 0.338 a 0.349 | 0.346 a 0.352 | 0.404 a 0.571 | 1.60 a 1.70 |
+| `numbers.rs` | 72 | 35,254 | 35,254 | 0.419 a 0.425 | 0.427 a 0.456 | 0.476 a 0.556 | 1.83 a 1.90 |
+| `system.rs` | 101 | 39,379 a 39,486 | 39,462 a 39,488 | 0.451 a 0.458 | 0.450 a 0.461 | 0.512 a 0.540 | 1.24 a 1.32 |
+| `details.rs` | 212 | 82,898 | 82,898 | 0.769 a 0.802 | 0.775 a 0.795 | 0.912 a 0.946 | 4.31 a 4.54 |
+| `collections.rs` | 127 | 130,466 | 130,466 | 0.978 a 0.982 | 0.983 a 0.989 | 1.025 a 1.078 | 4.93 a 5.27 |
+| `math.rs` | 189 | 392,109 | 392,109 | 3.100 a 3.170 | 3.181 a 3.466 | 4.109 a 4.555 | 24.40 a 26.72 |
+| `integers.rs` | 214 | 1,148,522 | 1,148,522 | 8.348 a 8.431 | 8.508 a 9.162 | 9.842 a 10.406 | 79.42 a 83.74 |
+
+Qué dicen las cifras:
+
+- **Todos los programas ejecutan los mismos pasos que en la 0.1.0.** `system.rs` llena un `HashMap`,
+  cuyos hashes parten de bytes aleatorios, así que su número de pasos varía de una petición a otra en
+  ambas versiones.
+- **Nueve de los once programas responden tan rápido como en la 0.1.0.** Sus rangos se solapan o
+  quedan como mucho a 0.002 ms uno del otro.
+- **Los dos programas que más calculan salieron más lentos.** `integers.rs` tardó de 8.508 a 9.162 ms
+  frente a 8.348 a 8.431 ms, y `math.rs` de 3.181 a 3.466 ms frente a 3.100 a 3.170 ms. En dos de las
+  tres ejecuciones, cada uno queda entre un 0.3 y un 2.7 por ciento por encima de la 0.1.0, y en la
+  tercera ejecución entre un 8.7 y un 11.8 por ciento. El intérprete es el mismo código fuente en
+  ambas versiones. Lo que se compara son dos compilaciones de `rusterpret`, la 0.1.0 instalada y la
+  compilación de la 0.1.1 en el checkout, y las compilaciones de un mismo código fuente ya han
+  diferido antes: en la comparación de la 0.1.0, la compilación de la 0.1.0 en el checkout tardó de
+  8.452 a 8.633 ms para `integers.rs` y de 3.200 a 3.235 ms para `math.rs`. Las dos ejecuciones
+  normales de la 0.1.1 tardaron eso o menos. La tercera ejecución, que no fue la misma para
+  `integers.rs` y para `math.rs`, no está explicada.
+
+### El primer arranque, el tamaño y una biblioteca escrita
+
+| Medición | 0.1.0 | 0.1.1 |
+| --- | ---: | ---: |
+| Primer arranque con una carpeta de caché vacía hasta que se imprime la dirección, tres arranques cada una, por turnos | 14.23 a 14.73 s | 14.15 a 14.62 s |
+| Biblioteca estándar preparada en la carpeta de caché | 104,683,038 bytes | 104,683,038 bytes |
+| Archivo de las funciones de biblioteca traducidas en la carpeta de caché | ninguno | 716,455 bytes |
+| Binario release | 902,376 bytes en el checkout, 902,496 bytes una vez instalado | 934,160 bytes |
+| `cargo build --release` desde un directorio target limpio | 3.89 s | 3.91 s |
+| Memoria residente del servidor antes de otras 2,000 preparaciones | 34.3 a 35.4 MiB | 34.3 a 35.3 MiB |
+| Memoria residente del servidor después de ellas | 34.4 a 35.5 MiB | 34.4 a 35.4 MiB |
+
+El primer arranque tarda lo mismo que antes. El binario es un 3.5 por ciento más grande, y la carpeta
+de caché contiene un archivo más, de 0.7 MB, que el primer proceso de análisis escribe después de que
+se imprima la dirección. A lo largo de las 2,000 preparaciones, el servidor creció de 0.05 a 0.06 KiB
+por preparación en ambas versiones. El tiempo de compilación de la 0.1.0 es el que se midió para su
+propia sección, y su memoria es la de las tres ejecuciones de aquí contra la 0.1.0 instalada.
+
+El mismo benchmark con la biblioteca de la 0.1.1 escrita de nuevo antes de cada ejecución, que es el
+estado «escrita» de la sección de la 0.1.0, frente al estado «expulsada» de las tablas de arriba:
+
+| Medición | Muestras por ejecución | Mediana, expulsada | p95, expulsada | Mediana, escrita | p95, escrita |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desde el arranque del proceso hasta que el puerto está abierto | 20 | 6.381 a 6.622 | 7.479 a 9.788 | 6.404 a 6.472 | 9.443 a 9.975 |
+| Primera petición de un proceso recién iniciado (incluye la primera preparación) | 20 | 33.469 a 33.782 | 47.513 a 50.722 | 31.763 a 32.523 | 45.922 a 46.644 |
+| Petición sobre una versión reutilizada, programa de 7 líneas, `x=7` | 5000 | 0.132 a 0.154 | 0.168 a 0.199 | 0.129 a 0.174 | 0.163 a 0.207 |
+| Petición tras una edición, programa de 7 líneas | 300 | 9.772 a 9.865 | 10.387 a 11.252 | 8.596 a 9.122 | 10.712 a 11.056 |
+| Petición tras una edición, programa de 59 líneas | 300 | 11.507 a 11.618 | 12.291 a 15.305 | 10.602 a 10.885 | 11.336 a 11.806 |
+| Petición tras una edición, error de tipos (la respuesta es el diagnóstico) | 300 | 10.215 a 10.305 | 15.347 a 15.651 | 8.627 a 8.754 | 9.521 a 10.345 |
+| Petición tras una edición, programa de 196 líneas (`abstractions.rs`) | 300 | 40.798 a 41.252 | 47.137 a 48.004 | 37.975 a 38.299 | 43.230 a 44.674 |
+| Petición tras una edición de un módulo, página y módulo de 101 líneas (`examples/vorgaenge`) | 300 | 28.690 a 29.092 | 30.421 a 31.277 | 26.425 a 26.561 | 28.447 a 30.083 |
+| Petición `fib(27)`, interpretada | 30 | 33.349 a 33.490 | 34.596 a 36.365 | 32.963 a 33.426 | 34.529 a 43.845 |
+| `fib(27)` en Rust nativo, mismo archivo, dentro del proceso de pruebas, tras 300 ms de calentamiento | 300 | 0.566 a 0.628 | 0.576 a 0.634 | 0.575 a 0.605 | 0.586 a 0.613 |
+| Petición detenida por el límite de pasos | 10 | 513.234 a 517.875 | 526.030 a 528.806 | 505.621 a 515.513 | 528.263 a 538.261 |
+
+- **La caché de páginas sigue decidiendo de 0.6 a 3.3 ms de una preparación,** como encontró la
+  sección de la 0.1.0. Con una biblioteca recién escrita, una petición tras una edición tarda de 8.6
+  a 9.1 ms para el programa de 7 líneas en lugar de 9.8 a 9.9 ms, y de 38.0 a 38.3 ms para el
+  programa de 196 líneas en lugar de 40.8 a 41.3 ms. Las tablas de arriba muestran el estado más
+  lento para ambas versiones.
+
+### Preparaciones con cuatro clientes y en una máquina ocupada
+
+La prueba ignorada `endurance`, como en la sección de la 0.1.0: edita una y otra vez un programa de
+196 líneas (`abstractions.rs`) y lo pide, así que cada petición es una preparación. Se ejecutó tres
+veces, entre las 07:24 y las 07:54, con la biblioteca expulsada de la caché de páginas antes de cada
+ejecución. «Ocupada» significa que un proceso por procesador, 32 en total, ejecutó un bucle sin fin
+durante la medición.
+
+| Medición | Muestras por ejecución | Más bajo | Mediana | p95 | Más alto |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primera preparación de un proceso de análisis recién iniciado | 20 | 75.498 a 78.939 | 85.620 a 94.458 | 102.509 a 106.378 | 951.939 a 998.948 |
+| Preparación, un cliente, máquina en reposo | 300 | 37.831 a 39.077 | 40.772 a 41.558 | 47.095 a 49.318 | 56.903 a 69.641 |
+| Preparación, cuatro clientes en cuatro páginas, máquina en reposo | 1200 | 35.999 a 36.130 | 41.642 a 41.761 | 49.374 a 51.861 | 66.937 a 72.508 |
+| Preparación, un cliente, todos los procesadores ocupados | 300 | 66.355 a 81.839 | 113.171 a 115.549 | 136.839 a 139.486 | 142.882 a 159.965 |
+| Preparación, cuatro clientes en cuatro páginas, todos los procesadores ocupados | 1200 | 52.444 a 76.778 | 113.504 a 114.451 | 132.790 a 137.693 | 154.865 a 157.531 |
+
+Qué dicen las cifras:
+
+- **Un proceso de análisis recién iniciado necesita de 86 a 94 ms para su primera preparación de este
+  programa, en lugar de 156 a 158 ms.** Ya no traduce primero las funciones de biblioteca de un
+  pánico. Cada preparación posterior tarda de 41 a 42 ms, como en la 0.1.0.
+- **Cuatro clientes no se frenan entre sí.** Cada uno tiene un proceso de análisis propio, y la
+  mediana es de 41.6 a 41.8 ms frente a 40.8 a 41.6 ms con un cliente.
+- **En una máquina ocupada, una preparación tarda de 2.7 a 2.8 veces más tiempo,** de 113 a 116 ms, y
+  la más lenta de las 4,500 tardó 160 ms.
+- **La preparación más lenta de todas tardó 1.00 segundos.** Es la primera de una ejecución, cuando
+  la biblioteca no está en la caché de páginas y se lee del disco. El límite de un análisis,
+  30 segundos, es 30 veces eso.
+
+### Memoria a lo largo de 25,005 preparaciones
+
+Las mismas tres ejecuciones de `endurance` leyeron el tamaño residente de cada proceso, y su memoria
+anónima de `/proc/<pid>/smaps_rollup`: 5,001 preparaciones de una página con un cliente, y después
+20,004 preparaciones de cuatro páginas con cuatro clientes. En MiB:
+
+| Preparaciones | Clientes | Servidor | Procesos de análisis | Cada proceso de análisis | Todos los procesos juntos | Memoria anónima de todos los procesos |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 0 | 1 | 27.4 a 27.5 | 1 | 29.9 a 30.0 | 57.3 a 57.5 | 12.4 |
+| 1 | 1 | 31.1 | 1 | 98.1 a 98.2 | 129.2 a 129.3 | 36.8 |
+| 1,001 | 1 | 34.5 | 1 | 122.6 a 142.0 | 157.1 a 176.6 | 64.3 a 83.7 |
+| 3,001 | 1 | 34.5 | 1 | 121.7 a 142.0 | 156.2 a 176.5 | 63.5 a 83.7 |
+| 5,001 | 1 | 34.5 | 1 | 122.7 a 141.5 | 157.2 a 176.0 | 64.4 a 83.1 |
+| 4 | 4 | 40.8 a 40.9 | 4 | 98.0 a 98.4 | 433.5 a 433.6 | 135.9 a 136.1 |
+| 4,004 | 4 | 46.1 a 53.0 | 4 | 129.3 a 153.5 | 592.3 a 615.7 | 293.4 a 317.2 |
+| 12,004 | 4 | 48.2 a 53.9 | 4 | 129.4 a 153.0 | 611.6 a 637.4 | 312.4 a 338.4 |
+| 20,004 | 4 | 48.4 a 52.4 | 4 | 131.4 a 153.5 | 618.4 a 643.9 | 319.9 a 344.7 |
+
+Qué dicen las cifras:
+
+- **Un proceso de análisis que todavía no ha preparado ninguna página ocupa 30 MiB en lugar de 123 a
+  124 MiB.** Ha leído de un archivo las funciones de biblioteca de un pánico y todavía no ha
+  ejecutado el compilador. El servidor y este proceso ocupan juntos 57 MiB antes de la primera
+  petición, en lugar de 151 a 152 MiB.
+- **Una página, editada 5,000 veces, no cuesta memoria.** Tras las primeras mil preparaciones, el
+  servidor se queda en 34.5 MiB. Su proceso de análisis tampoco crece, pero ya no se queda en un solo
+  tamaño: en las cinco lecturas de cada ejecución, de las que la tabla muestra tres, tuvo de 121.4
+  a 142.0 MiB, en torno a 122 MiB o en torno a 140 MiB, y en una ejecución ambos. En la 0.1.0 se
+  había quedado entre 126.3 y 126.5 MiB. No se buscó por qué ahora tiene dos tamaños.
+- **Con cuatro clientes, todos los procesos juntos ocuparon de 592 a 644 MiB,** frente a 587 a
+  658 MiB en la 0.1.0, y cada proceso de análisis de 129 a 154 MiB.
+- **No se midió para la 0.1.1:** la memoria a lo largo de 100,000 preparaciones y con 24 páginas. La
+  versión 0.1.1 no cambia lo que el servidor o un proceso de análisis conserva entre preparaciones.
+
 ## 0.1.0
 
 Medido el 2026-11-29 entre las 00:27 y las 02:03 en la máquina con Linux descrita en la 0.0.3, con la

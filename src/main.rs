@@ -12,7 +12,7 @@ extern crate rustc_span;
 use std::collections::{HashMap, VecDeque};
 use std::fmt::{self, Write as _};
 use std::fs;
-use std::hash::{BuildHasher, DefaultHasher, Hasher, RandomState};
+use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
@@ -191,6 +191,23 @@ impl<T: Wire> Wire for Vec<T> {
     fn take(reader: &mut Reader<'_>) -> Option<Vec<T>> {
         let length = usize::take(reader)?;
         (0..length).map(|_| T::take(reader)).collect()
+    }
+}
+
+impl<K: Wire + Eq + Hash, V: Wire> Wire for HashMap<K, V> {
+    fn put(&self, packet: &mut Packet) {
+        self.len().put(packet);
+        for (key, value) in self {
+            key.put(packet);
+            value.put(packet);
+        }
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<HashMap<K, V>> {
+        let length = usize::take(reader)?;
+        (0..length)
+            .map(|_| Some((K::take(reader)?, V::take(reader)?)))
+            .collect()
     }
 }
 
@@ -2164,11 +2181,83 @@ struct Stock {
     closed: bool,
 }
 
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed });
+
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
     const PAGES: usize = 16;
     const SEED: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
     const NAME: &'static str = "seed.rs";
+    const PREFIX: &'static str = "seed-";
+    const KEPT: usize = 3;
+
+    fn seeded(library: &str) -> Stock {
+        let file = Self::file(library);
+        if let Some(stock) = file.as_deref().and_then(Self::load) {
+            return stock;
+        }
+        let mut seed = Stock::default();
+        let verdict = Frontend::prepare(
+            &Job {
+                path: String::from(Self::NAME),
+                source: String::from(Self::SEED),
+                root: String::new(),
+            },
+            library,
+            &mut seed,
+        );
+        if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
+            seed.store(file);
+        }
+        seed
+    }
+
+    fn file(library: &str) -> Option<PathBuf> {
+        let program = fs::read(std::env::current_exe().ok()?).ok()?;
+        let folder = Path::new(library).parent()?;
+        Some(folder.join(format!("{}{:016x}", Self::PREFIX, Sources::mark(&program))))
+    }
+
+    fn load(file: &Path) -> Option<Stock> {
+        let bytes = fs::read(file).ok()?;
+        let (content, mark) = bytes.split_last_chunk::<8>()?;
+        if Sources::mark(content) != u64::from_le_bytes(*mark) {
+            return None;
+        }
+        Packet(content.to_vec()).open().ok()
+    }
+
+    fn store(&self, file: &Path) {
+        let Some(folder) = file.parent() else {
+            return;
+        };
+        let draft = file.with_extension(std::process::id().to_string());
+        let mut bytes = Packet::of(self).0;
+        let mark = Sources::mark(&bytes);
+        bytes.extend_from_slice(&mark.to_le_bytes());
+        let written = fs::write(&draft, &bytes).and_then(|()| fs::rename(&draft, file));
+        if written.is_err() {
+            let _ = fs::remove_file(&draft);
+            return;
+        }
+        let mut seeds: Vec<(SystemTime, PathBuf)> = fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(Self::PREFIX)
+            })
+            .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
+            .collect();
+        seeds.sort();
+        let surplus = seeds.len().saturating_sub(Self::KEPT);
+        for (_, path) in seeds.into_iter().take(surplus) {
+            let _ = fs::remove_file(path);
+        }
+    }
 
     fn mark(&self) -> (usize, usize, usize) {
         (self.functions.len(), self.image.len(), self.reasons.len())
@@ -5167,16 +5256,7 @@ impl Frontend {
     fn work(library: &str) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
-        let mut seed = Stock::default();
-        Self::prepare(
-            &Job {
-                path: String::from(Stock::NAME),
-                source: String::from(Stock::SEED),
-                root: String::new(),
-            },
-            library,
-            &mut seed,
-        );
+        let seed = Stock::seeded(library);
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;

@@ -10,6 +10,138 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.1 (2026-11-29)
+
+0.1.1, 0.1.0'ı sağlamlaştırır ve dilin aynı bölümünü çalıştırır. 0.1.0'ın yavaşlattığı tek şeyi, yani
+yeni başlatılmış bir sunucunun ilk isteğini eski hızına döndürür, ölçümlerin betiklerini depoya alır
+ve kurulum betiğinin bir ipucunu düzeltir. Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te ya da Windows'ta çalıştırılmadı.
+
+### İlk istek artık bir panic'in kütüphane fonksiyonlarını beklemiyor
+
+0.1.0'dan beri her analiz süreci başlarken bir panic'in kütüphane fonksiyonlarını, yaklaşık 900
+tanesini çevirir; böylece her sayfa onlardan başlayabilir. Bu yaklaşık 80 ms sürüyordu ve sunucunun
+portunu açtığı anda gelen bir istek bunu bekliyordu: 0.1.0'ın ölçümünde, 0.0.3'ün 34 ila 35 ms'si
+yerine 112 ila 116 ms.
+
+Bir analiz süreci artık bu çevrilmiş fonksiyonları önbellek klasörüne, hazırlanmış standart
+kütüphanenin yanına yazar; bir sonraki analiz süreci de onları çevirmek yerine okur.
+
+- **Dosya tek bir programa ve tek bir kütüphaneye aittir.** Adı, onu yazan `rusterpret` programının
+  bir hash'ini taşır ve dosya, çevrildiği kütüphanenin klasöründe durur. Programın başka bir
+  derlemesi onu okumaz.
+- **Bozuk bir dosya zamandan başka hiçbir şeye mal olmaz.** Dosya, içeriğinin bir hash'iyle biter.
+  Hash'i uymayan bir dosya yok sayılır, fonksiyonlar eskisi gibi çevrilir ve dosya yenisiyle
+  değiştirilir. Dosya önce başka bir adla yazılır, sonra yeniden adlandırılır; böylece hiçbir süreç
+  yarım yazılmış bir dosyayı okumaz.
+- **En yeni üç dosya saklanır;** böylece geliştirme sırasında art arda gelen derlemeler klasörü
+  doldurmaz.
+- **Bedeli.** Başlangıçtaki çeviri, aynı zamanda derleyicinin o süreçteki ilk işiydi. O olmadan,
+  istek başlangıçtan 0.2 saniye ya da daha sonra geldiğinde bir analiz sürecinin ilk hazırlaması
+  22.1 ila 24.4 ms yerine 25.9 ila 26.7 ms sürer. Yalnızca o tek hazırlama etkilenir.
+- **Test.** Bir test, kendine ait bir önbellek klasörüyle bir sunucu başlatır ve şunları denetler:
+  dosya ortaya çıkar, ikinci bir sunucu onu okur ve yeniden yazmaz, bozuk bir dosya ile tek baytı
+  değiştirilmiş bir dosya yenisiyle değiştirilir. Testin sayfası panic'leri yakalar; yani çalışan
+  fonksiyonlar, okunmuş olan fonksiyonlardır.
+
+### Ölçümler depoda
+
+0.1.0'ın sayıları, deponun dışında duran betiklerle ölçülmüştü. `measure.py` bunları bir araya
+getirir: benchmark'ı dönüşümlü olarak daha eski bir programa karşı çalıştırır, her çalıştırmadan
+önce sayfa önbelleğinin durumunu ayarlar, makinenin diğer süreçlerinin kullandığını toplar ve ilk
+başlatmayı, bir beklemeden sonraki ilk isteği, çok sayfayla ve 100,000 hazırlama boyunca belleği
+ölçer. Son aşaması çalıştırmaların en düşük ve en yüksek değerini yazdırır; bunlar
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındaki tabloların satırlarıdır. `CONTRIBUTING.md` her aşamayı
+süresiyle birlikte anlatır. 0.1.1'in sayıları doğrudan `measure.py` ile ölçüldü.
+
+### Kurulum betiği doğru klasörü söylüyor
+
+`--root <folder>` ile çalıştırıldığında kurulum betiği, komut `<folder>/bin` klasörüne gittiği hâlde
+`~/.cargo/bin` dizinini PATH'e ekleme ipucuyla bitiyordu. Bunu 0.1.0'ın kurulum denetimi buldu.
+İpucu artık istenen klasörü söylüyor.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, `measure.py` ile, dönüşümlü olarak crates.io'dan
+kurulduğu hâliyle `rusterpret` 0.1.0'a karşı, her birine karşı üç çalıştırmayla ve 0.1.0'ın
+sayılarıyla makinenin aynı başlatılışından sonra ölçüldü. Çalıştırmalar sırasında diğer süreçler
+0.03 ila 0.08 işlemci kullandı. Sayılar, yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md)
+dosyasındadır.
+
+- **Yeni başlatılmış bir sunucunun ilk isteği 114.5 ila 115.5 ms yerine 33.5 ila 33.8 ms sürer.**
+  Bu yine 0.0.3'ün süresidir; o, 34.3 ila 35.1 ms idi.
+- **Başlangıçtan 0.2 saniye ya da daha sonra gelen bir istek 22.1 ila 24.4 ms yerine 25.9 ila
+  26.7 ms sürer,** çünkü artık derleyicinin analiz sürecindeki ilk işi odur.
+- **Yeni bir analiz süreci, 196 satırlık bir programın ilk hazırlaması için 156 ila 158 ms yerine
+  86 ila 94 ms'ye ihtiyaç duyar,** o zamana kadar da 123 ila 124 MiB yerine 30 MiB yer kaplar.
+- **Düzenlemeden sonraki bir istek 0.1.0'daki kadar sürer:** 7 satırlık bir sayfa için 9.8 ila
+  9.9 ms, 196 satırlık bir program için 40.8 ila 41.3 ms ve modüllü bir sayfa için 28.7 ila 29.1 ms.
+- **Yorumlamanın kaynak kodu aynı ve iki program daha yavaş çıktı.** `fib(27)`, 0.1.0'daki gibi
+  33.3 ila 33.5 ms sürer. En çok hesap yapan iki test programı olan `integers.rs` ve `math.rs`, üç
+  çalıştırmanın ikisinde 0.1.0'ın yüzde 0.3 ila 2.7, üçüncüsünde yüzde 8.7 ila 11.8 üzerindedir.
+  Kurulu 0.1.0 ile 0.1.1'in çalışma kopyasındaki derlemesi farklı derlemelerdir; 0.1.0'ın çalışma
+  kopyasındaki derlemesi de kendi kurulu derlemesinin, bu iki olağan çalıştırma kadar üzerindeydi.
+  Her programın tek yavaş çalıştırması açıklanmadı.
+- **Meşgul bir makinede,** 32 işlemcinin her biri meşgul tutulurken, 196 satırlık programın bir
+  hazırlaması 41 ila 42 ms yerine 113 ila 116 ms sürer ve 4,500 hazırlamanın en yavaşı 160 ms sürdü.
+- **Dört istemciyle bellek olduğu yerde duruyor:** sunucu ve dört analiz süreci birlikte 20,004
+  hazırlama boyunca 592 ila 644 MiB kullandı; 0.1.0'da bu 587 ila 658 MiB idi. Tek istemciyle analiz
+  süreci, 126.3 ila 126.5 MiB yerine 121 ila 142 MiB kullandı. Büyümüyor; boyutunun artık neden
+  oynadığı ise araştırılmadı.
+- **İlk başlatma standart kütüphaneyi 14.15 ila 14.62 s içinde hazırlar,** eskisi gibi.
+  Çalıştırılabilir dosya 902,376 yerine 934,160 bayt, önbellek klasöründeki dosya ise 716,455 bayt
+  yer tutar.
+
+### 0.1.1'in doğrulanması
+
+- `tests/acceptance.rs` içinde 46 test var, hepsi Linux'ta. Bunların 45'i gerçek HTTP üzerinden gerçek
+  sunucuya karşı çalışır, biri altı dili ve kurulum betiğini eşgüdümlü tutar ve bir belgede bırakılmış
+  bir yer tutucuyu reddeder. Yeni test, önbellek klasöründeki dosyanın testidir. Native Rust ile
+  karşılaştırmalar 0.1.0'ınkilerdir.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada geçti.
+  Çalıştırılanlar: programın ve fuzz paketinin biçimlendirmesi ve lint'i, 46 test, yeni bir seed ile
+  derin rastgele çalıştırma (aritmetik kataloğunun her durumu, derleyicinin 70 dosyasının her biri ve
+  diğer karşılaştırmalar ile rastgele istekler için 20,000'er tur, bu bütçede hiçbir şey bulunmadı),
+  HTTP ayrıştırıcısına üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha
+  önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü betik `src/` içinde
+  `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve
+  çalıştırma bunu söylüyor.
+- Ölçümler `measure.py` ile yayımlanan kod üzerinde çalıştı: benchmark dönüşümlü olarak üç kez kurulu
+  0.1.0'a, üç kez 0.1.1'e karşı, üç çalıştırma daha yeni yazılmış bir kütüphaneyle, `endurance`
+  ölçümünün üç çalıştırması, sürüm başına üç kez ilk başlatma ve satır başına 15 başlatmayla bir
+  beklemeden sonraki ilk istek. Belgelerin 0.1.1 için verdiği her sayı bu çalıştırmalardan gelir. İlk
+  bir seri, dosyaya içeriğinin hash'i eklenmeden önce ölçülmüştü. O serinin sayıları belgelerde yer
+  almıyor.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, `measure.py` betiğinin `pages` ve
+  `long` aşamaları (24 sayfayla ve 100,000 hazırlama boyunca bellek, en son 0.1.0 için ölçüldü),
+  birkaç saatlik bir ölçüm, aynı anda dörtten fazla istemci ve HTTP ayrıştırıcısı dışında herhangi
+  bir şeyin fuzzing'i.
+
+### 0.1.1'de henüz desteklenmeyenler
+
+0.1.0 için listelenen her şey hâlâ geçerli. 0.1.1 dile hiçbir şey eklemez.
+
+### 0.1.1'deki hatalar ve öğrettikleri
+
+- **Başka kimsede olmayan betiklerden gelen sayılar.** 0.1.0'ın ölçümleri geçici bir klasördeki
+  betiklerden geliyordu ve çalışma belgesi bunların ne yaptığını sözle anlatıyordu. Aynı belge,
+  projeye ait hiçbir şeyin deponun dışında tutulmadığını da söyler. Kural: yayımlanan bir sayıyı
+  üreten betik, sayı yayımlanmadan önce commit edilir.
+- **Bile bile yavaşlatıldı ve yayından önce düzeltilmedi.** 0.1.0, ilk isteği 0.0.3'tekinin üç katı
+  kadar yavaş olarak yayımlandı. Değişiklik günlüğü bunu söylüyordu, açık işler de çıkış yolunu
+  adıyla anıyordu. Çıkış yolu, yayından birkaç saat sonra, bir saat sürdü. Kural: bir sürüm
+  yayımlanmadan önce, yavaşlattığı her şeye, aynı sürüme sığan bir düzeltme var mı diye bir kez daha
+  bakılır.
+- **Proje sahibinin beklemediği bir sürüm numarası.** 0.1.0, 0.0.3'ün ardından geldi, çünkü
+  yürürlükteki kural, yol haritasının bir kilometre taşına ulaşıldığında geliştiricinin yeni bir
+  minor numarası vermesine izin veriyordu. Proje sahibi 0.0.4 bekliyordu ve bu sıçramayı yanlış
+  buldu. Yayımlanmış bir numara geri alınamaz, bu yüzden 0.1.0 kalıyor. Kural: her sürüm yayını
+  boşluk bırakmadan bir sonraki patch numarasını alır, yeni bir minor numarası ise proje sahibinin
+  açıkça verdiği onayı gerektirir.
+
 ## 0.1.0 (2026-11-29)
 
 0.1.0 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te

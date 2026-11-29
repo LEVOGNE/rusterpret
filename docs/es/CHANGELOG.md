@@ -11,6 +11,144 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.1 (2026-11-29)
+
+La 0.1.1 refuerza la 0.1.0 y ejecuta la misma parte del lenguaje. Vuelve a hacer rápido lo único que
+la 0.1.0 había hecho más lento, la primera petición de un servidor recién iniciado, lleva al
+repositorio los scripts de las mediciones y corrige una indicación del instalador. Se desarrolló y se
+probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) y no se ha ejecutado en un Mac ni en
+Windows.
+
+### La primera petición ya no espera a las funciones de biblioteca de un pánico
+
+Desde la 0.1.0, cada proceso de análisis traduce al arrancar las funciones de biblioteca de un
+pánico, unas 900, para que cada página pueda partir de ellas. Eso tardaba unos 80 ms, y una petición
+que llegaba en el momento en que el servidor había abierto su puerto tenía que esperarlo: de 112 a
+116 ms en lugar de los 34 a 35 ms de la 0.0.3, en la medición de la 0.1.0.
+
+Ahora un proceso de análisis escribe estas funciones traducidas en la carpeta de caché, junto a la
+biblioteca estándar preparada, y el siguiente proceso de análisis las lee en lugar de traducirlas.
+
+- **El archivo pertenece a un programa y a una biblioteca.** Su nombre lleva un hash del programa
+  `rusterpret` que lo escribió, y está en la carpeta de la biblioteca a partir de la cual se tradujo.
+  Otra compilación del programa no lo lee.
+- **Un archivo dañado no cuesta más que tiempo.** El archivo termina con un hash de su contenido. Un
+  archivo cuyo hash no coincide se ignora, las funciones se traducen como antes y el archivo se
+  sustituye. Primero se escribe con otro nombre y después se renombra, así que ningún proceso lee un
+  archivo a medio escribir.
+- **Se conservan los tres archivos más recientes,** para que las compilaciones que se suceden durante
+  el desarrollo no llenen la carpeta.
+- **Lo que cuesta.** La traducción al arrancar había sido también el primer trabajo del compilador en
+  ese proceso. Sin ella, la primera preparación de un proceso de análisis tarda de 25.9 a 26.7 ms en
+  lugar de 22.1 a 24.4 ms cuando la petición llega 0.2 segundos o más después del arranque. Solo se
+  ve afectada esa única preparación.
+- **Prueba.** Una prueba inicia un servidor con una carpeta de caché propia y comprueba que el
+  archivo aparece, que un segundo servidor lo lee y no lo escribe de nuevo, y que un archivo dañado y
+  un archivo con un byte cambiado se sustituyen. La página de la prueba captura pánicos, así que las
+  funciones que se leyeron son las que se ejecutan.
+
+### Las mediciones están en el repositorio
+
+Las cifras de la 0.1.0 se midieron con scripts que estaban fuera del repositorio. `measure.py` los
+reúne: ejecuta el benchmark por turnos contra un programa más antiguo, fija el estado de la caché de
+páginas antes de cada ejecución, suma lo que usan los demás procesos de la máquina, y mide el primer
+arranque, la primera petición tras una pausa, y la memoria con muchas páginas y a lo largo de
+100,000 preparaciones. Su última fase imprime el valor más bajo y el más alto de las ejecuciones, que
+son las líneas de las tablas de [`BENCHMARKS.md`](BENCHMARKS.md). `CONTRIBUTING.md` describe cada
+fase con su duración. Las cifras de la 0.1.1 se midieron con el propio `measure.py`.
+
+### El instalador nombra la carpeta correcta
+
+Ejecutado con `--root <folder>`, el instalador terminaba con la indicación de añadir `~/.cargo/bin`
+al PATH, aunque el comando había ido a parar a `<folder>/bin`. Lo encontró la comprobación de la
+instalación de la 0.1.0. Ahora la indicación nombra la carpeta que se pidió.
+
+### Medido
+
+Todas las cifras se midieron en la máquina de pruebas con Linux mientras estaba en reposo, con
+`measure.py`, por turnos contra `rusterpret` 0.1.0 tal como se instala desde crates.io, tres
+ejecuciones por versión, tras el mismo arranque de la máquina que las cifras de la 0.1.0. Los demás
+procesos usaron de 0.03 a 0.08 procesadores durante las ejecuciones. Las cifras están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **La primera petición de un servidor recién iniciado tarda de 33.5 a 33.8 ms en lugar de 114.5 a
+  115.5 ms.** Es de nuevo el tiempo de la 0.0.3, que fue de 34.3 a 35.1 ms.
+- **Una petición que llega 0.2 segundos o más después del arranque tarda de 25.9 a 26.7 ms en lugar
+  de 22.1 a 24.4 ms,** porque ahora es el primer trabajo del compilador en el proceso de análisis.
+- **Un proceso de análisis recién iniciado necesita de 86 a 94 ms para su primera preparación de un
+  programa de 196 líneas en lugar de 156 a 158 ms,** y hasta entonces ocupa 30 MiB en lugar de 123 a
+  124 MiB.
+- **Una petición tras una edición tarda lo mismo que en la 0.1.0:** de 9.8 a 9.9 ms para una página
+  de 7 líneas, de 40.8 a 41.3 ms para un programa de 196 líneas y de 28.7 a 29.1 ms para una página
+  con un módulo.
+- **El código del intérprete es el mismo, y dos programas salieron más lentos.** `fib(27)` tarda de
+  33.3 a 33.5 ms, como en la 0.1.0. `integers.rs` y `math.rs`, los dos programas de prueba que más
+  calculan, quedan entre un 0.3 y un 2.7 por ciento por encima de la 0.1.0 en dos de tres
+  ejecuciones, y entre un 8.7 y un 11.8 por ciento en la tercera. La 0.1.0 instalada y la compilación
+  de la 0.1.1 en el checkout son compilaciones distintas, y la compilación de la 0.1.0 en el checkout
+  había quedado tan por encima de su compilación instalada como lo están las dos ejecuciones
+  normales. La única ejecución lenta de cada programa no está explicada.
+- **En una máquina ocupada,** con cada uno de los 32 procesadores ocupado, una preparación del
+  programa de 196 líneas tarda de 113 a 116 ms en lugar de 41 a 42 ms, y la más lenta de 4,500 tardó
+  160 ms.
+- **La memoria con cuatro clientes está donde estaba:** el servidor y sus cuatro procesos de análisis
+  ocuparon juntos de 592 a 644 MiB a lo largo de 20,004 preparaciones, frente a 587 a 658 MiB en la
+  versión 0.1.0. Con un cliente, el proceso de análisis tuvo de 121 a 142 MiB en lugar de 126.3 a
+  126.5 MiB. No crece, y no se buscó por qué ahora su tamaño se mueve.
+- **El primer arranque prepara la biblioteca estándar en 14.15 a 14.62 s,** como antes. El binario
+  ocupa 934,160 bytes en lugar de 902,376, y el archivo de la carpeta de caché 716,455 bytes.
+
+### Verificación de la 0.1.1
+
+- 46 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 45 se ejecutan contra el servidor real
+  por HTTP real, y una mantiene sincronizados los seis idiomas y el instalador y rechaza un marcador
+  de posición que se haya quedado en un documento. La prueba nueva es la del archivo de la carpeta de
+  caché. Las comparaciones con Rust nativo son las de la 0.1.0.
+- `uv run --no-project testctl.py full` pasó sobre el estado final, en una copia aislada. Ejecutado:
+  formato y lint del programa y del paquete de fuzzing, las 46 pruebas, la ejecución aleatoria en
+  profundidad con una semilla nueva (cada caso del catálogo de aritmética, cada uno de los
+  70 archivos del compilador, y 20,000 rondas tanto para las demás comparaciones como para las
+  peticiones aleatorias, sin encontrar nada dentro de ese presupuesto), tres minutos de fuzzing del
+  parser de HTTP (sin encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una
+  ejecución anterior: nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`,
+  ningún atómico y ningún `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación
+  configurada, y la ejecución lo dice.
+- Las mediciones se ejecutaron con `measure.py` sobre el código que se publica: el benchmark tres
+  veces contra la 0.1.0 instalada y tres veces contra la 0.1.1, por turnos, otras tres ejecuciones con
+  una biblioteca recién escrita, tres ejecuciones de la medición `endurance`, el primer arranque tres
+  veces por versión, y la primera petición tras una pausa con 15 arranques por línea. Todas las
+  cifras que los documentos citan para la 0.1.1 proceden de estas ejecuciones. Una primera serie se
+  había medido antes de que el archivo recibiera el hash de su contenido. No se cita.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final, con el crate empaquetado instalado fuera de la copia de trabajo. Una línea no se repitió:
+  abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
+- No se ejecutó: nada en macOS, nada en Windows, las fases `pages` y `long` de `measure.py` (la
+  memoria con 24 páginas y a lo largo de 100,000 preparaciones, medida por última vez para la 0.1.0),
+  una medición de varias horas, más de cuatro clientes a la vez, ni fuzzing de algo que no sea el
+  parser de HTTP.
+
+### Todavía no admitido en la 0.1.1
+
+Todo lo que figura para la 0.1.0 sigue valiendo. La 0.1.1 no añade nada al lenguaje.
+
+### Errores cometidos en la 0.1.1 y lo que enseñaron
+
+- **Cifras de scripts que nadie más tiene.** Las mediciones de la 0.1.0 salieron de scripts que
+  estaban en una carpeta temporal, y el documento de trabajo describía con palabras lo que hacían. El
+  documento dice también que nada del proyecto se guarda fuera del repositorio. Regla: un script que
+  produce una cifra publicada se incluye en un commit antes de que la cifra se publique.
+- **Más lenta a sabiendas, y sin corregir antes de la publicación.** La 0.1.0 se publicó con una
+  primera petición tres veces más lenta que en la 0.0.3. El registro de cambios lo decía, y el
+  trabajo pendiente nombraba la salida. La salida costó una hora, pocas horas después de la
+  publicación. Regla: antes de publicar una versión, todo lo que esa versión vuelve más lento se mira
+  una vez más en busca de una corrección que quepa en la misma versión.
+- **Un número de versión que el propietario no esperaba.** La 0.1.0 siguió a la 0.0.3, porque la
+  regla vigente permitía al desarrollador dar un nuevo número menor cuando se alcanzaba un hito de la
+  hoja de ruta. El propietario esperaba la 0.0.4 y consideró que el salto era un error. Un número
+  publicado no se puede retirar, así que la 0.1.0 se queda. Regla: cada lanzamiento recibe el
+  siguiente número de parche, sin huecos, y un nuevo número menor necesita la aprobación expresa del
+  propietario.
+
 ## 0.1.0 (2026-11-29)
 
 La 0.1.0 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). No se ha

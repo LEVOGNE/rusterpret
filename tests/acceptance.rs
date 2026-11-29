@@ -395,9 +395,24 @@ impl Live {
         }
     }
 
+    fn kept(name: &str, source: &str, cache: &std::path::Path) -> Live {
+        let directory = Self::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, source).expect("source file");
+        let mut command = Self::server();
+        command.arg("serve").arg(&file).args(["--port", "0"]);
+        command.env("RUSTERPRET_CACHE", cache);
+        Self::launch(command, directory, file)
+    }
+
     fn attach(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        if !command
+            .get_envs()
+            .any(|(name, _)| name == "RUSTERPRET_CACHE")
+        {
+            command.env("RUSTERPRET_CACHE", Self::CACHE);
+        }
         let mut child = command
-            .env("RUSTERPRET_CACHE", Self::CACHE)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -1089,6 +1104,68 @@ fn library_functions_are_translated_once_per_analysis_process() {
     live.agrees_on_text(abstractions::run, 39);
     live.write(Live::SYSTEM);
     live.agrees_on_text(system::run, -7);
+}
+
+#[test]
+fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
+    drop(Live::start("seed-shared", Live::DOUBLED));
+    let version = concat!(env!("CARGO_PKG_VERSION"), "-");
+    let named = |path: &PathBuf, start: &str| {
+        path.file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with(start))
+    };
+    let shared = fs::read_dir(Live::CACHE)
+        .expect("cache folder")
+        .map(|entry| entry.expect("entry").path())
+        .find(|path| named(path, version))
+        .expect("the prepared library of this version");
+    let cache = Live::directory("seed-cache");
+    let folder = cache.join(shared.file_name().expect("name"));
+    fs::create_dir_all(&folder).expect("folder");
+    std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
+    fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+    let seeds = || -> Vec<(PathBuf, u64, SystemTime)> {
+        fs::read_dir(&folder)
+            .expect("folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|path| named(path, "seed-"))
+            .map(|path| {
+                let data = fs::metadata(&path).expect("seed");
+                (path, data.len(), data.modified().expect("time"))
+            })
+            .collect()
+    };
+    let caught = |name: &str| {
+        let live = Live::kept(name, Live::UNWINDING, &cache);
+        live.agrees_on_text(unwinding::run, 0);
+        live.agrees_on_text(unwinding::run, 7);
+    };
+    assert!(seeds().is_empty());
+    caught("seed-first");
+    let written = seeds();
+    assert_eq!(written.len(), 1, "{written:?}");
+    assert!(written[0].1 > 100_000, "{written:?}");
+    caught("seed-second");
+    assert_eq!(
+        seeds(),
+        written,
+        "a seed that was read must not be written again"
+    );
+    fs::write(&written[0].0, b"not a seed").expect("damage");
+    caught("seed-damaged");
+    let repaired = seeds();
+    assert_eq!(repaired.len(), 1, "{repaired:?}");
+    assert!(repaired[0].1 > 100_000, "{repaired:?}");
+    let mut changed = fs::read(&repaired[0].0).expect("seed");
+    let middle = changed.len() / 2;
+    changed[middle] ^= 0x55;
+    fs::write(&repaired[0].0, &changed).expect("damage");
+    caught("seed-changed");
+    assert_ne!(
+        fs::read(&repaired[0].0).expect("seed"),
+        changed,
+        "a seed with one changed byte must be replaced"
+    );
 }
 
 #[test]

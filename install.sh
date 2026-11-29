@@ -1,10 +1,21 @@
 #!/bin/sh
 set -eu
 
-version="0.1.0"
+version="0.1.1"
 toolchain="nightly-2026-11-14"
 path_before="$PATH"
 PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
+folder=""
+previous=""
+for argument in "$@"; do
+    case "$argument" in
+        --root=*) folder="${argument#--root=}/bin" ;;
+    esac
+    if [ "$previous" = "--root" ]; then
+        folder="$argument/bin"
+    fi
+    previous="$argument"
+done
 
 if [ "$(uname -s)" = "Darwin" ] && ! xcode-select -p >/dev/null 2>&1; then
     echo "Rusterpret needs the Command Line Tools of Xcode to link programs." >&2
@@ -47,7 +58,10 @@ echo "    rusterpret serve hello.rs"
 echo
 echo "Then open http://127.0.0.1:8787/ in your browser."
 echo "The first start prepares the standard library once, which takes about 15 seconds."
-if ! command -v rusterpret >/dev/null 2>&1; then
+if [ -n "$folder" ]; then
+    echo
+    echo "The rusterpret command is in $folder. Start it from there, or add that folder to PATH."
+elif ! command -v rusterpret >/dev/null 2>&1; then
     echo
     echo "The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH."
 fi

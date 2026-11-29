@@ -10,6 +10,137 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.1 (2026-11-29)
+
+0.1.1 hardens 0.1.0 and runs the same part of the language. It takes back the one thing 0.1.0 had
+made slower, the first request of a freshly started server, it brings the scripts of the
+measurements into the repository, and it corrects a hint of the installer. It was developed and
+tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) and has not been run on a Mac or on
+Windows.
+
+### The first request no longer waits for the library functions of a panic
+
+Since 0.1.0 every analysis process translates the library functions of a panic when it starts,
+about 900 of them, so that every page can start from them. That took about 80 ms, and a request
+that arrived at the moment the server had opened its port waited for it: 112 to 116 ms instead of
+the 34 to 35 ms of 0.0.3, in the measurement of 0.1.0.
+
+An analysis process now writes these translated functions into the cache folder, next to the
+prepared standard library, and the next analysis process reads them instead of translating them.
+
+- **The file belongs to one program and one library.** Its name holds a hash of the `rusterpret`
+  program that wrote it, and it lies in the folder of the library it was translated from. Another
+  build of the program does not read it.
+- **A damaged file costs nothing but time.** The file ends with a hash of its content. A file
+  whose hash does not fit is ignored, the functions are translated as before, and the file is
+  replaced. It is written under another name first and then renamed, so no process reads a
+  half-written file.
+- **The three newest files are kept,** so builds that follow each other during development do not
+  fill the folder.
+- **What it costs.** The translation at the start had also been the first work of the compiler in
+  that process. Without it, the first preparation of an analysis process takes 25.9 to 26.7 ms
+  instead of 22.1 to 24.4 ms when the request comes 0.2 seconds or more after the start. Only that
+  one preparation is affected.
+- **Test.** A test starts a server on a cache folder of its own and checks that the file appears,
+  that a second server reads it and does not write it again, and that a damaged file and a file
+  with one changed byte are replaced. The page of the test catches panics, so the functions that
+  were read are the ones that run.
+
+### The measurements are in the repository
+
+The numbers of 0.1.0 were measured with scripts that lay outside the repository. `measure.py` puts
+them together: it runs the benchmark in turn against an older program, sets the state of the page
+cache before every run, adds up what the other processes of the machine use, and measures the
+first start, the first request after a pause, the memory with many pages and over 100,000
+preparations. Its last phase prints the lowest and the highest value of the runs, which are the
+lines of the tables in [`BENCHMARKS.md`](BENCHMARKS.md). `CONTRIBUTING.md` describes every phase
+with its duration. The numbers of 0.1.1 were measured with `measure.py` itself.
+
+### The installer names the right folder
+
+Run with `--root <folder>`, the installer ended with the hint to add `~/.cargo/bin` to the PATH,
+although the command had gone to `<folder>/bin`. The installation check of 0.1.0 found that. The
+hint now names the folder that was asked for.
+
+### Measured
+
+All numbers were measured on the Linux test machine while it was quiet, with `measure.py`, in turn
+against `rusterpret` 0.1.0 as installed from crates.io, three runs each, after the same start of
+the machine as the numbers of 0.1.0. Other processes used 0.03 to 0.08 processors during the runs.
+The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **The first request of a freshly started server takes 33.5 to 33.8 ms instead of 114.5 to 115.5
+  ms.** That is the time of 0.0.3 again, which was 34.3 to 35.1 ms.
+- **A request that arrives 0.2 seconds or more after the start takes 25.9 to 26.7 ms instead of
+  22.1 to 24.4 ms,** because it is now the first work of the compiler in the analysis process.
+- **A fresh analysis process needs 86 to 94 ms for its first preparation of a 196-line program
+  instead of 156 to 158 ms,** and it takes 30 MiB instead of 123 to 124 MiB until then.
+- **A request after an edit takes as long as in 0.1.0:** 9.8 to 9.9 ms for a 7-line page, 40.8 to
+  41.3 ms for a program of 196 lines and 28.7 to 29.1 ms for a page with a module.
+- **Interpreting has the same source, and two programs came out slower.** `fib(27)` takes 33.3 to
+  33.5 ms, as in 0.1.0. `integers.rs` and `math.rs`, the two test programs that calculate most,
+  lie 0.3 to 2.7 percent above 0.1.0 in two of three runs and 8.7 to 11.8 percent in the third.
+  The installed 0.1.0 and the build of 0.1.1 in the checkout are different builds, and the build
+  of 0.1.0 in the checkout had been as far above its installed build as the two ordinary runs
+  are. The one slow run of each program is not explained.
+- **On a busy machine,** with every one of the 32 processors kept busy, a preparation of the
+  196-line program takes 113 to 116 ms instead of 41 to 42 ms, and the slowest of 4,500 took 160
+  ms.
+- **Memory with four clients is where it was:** the server and its four analysis processes
+  together took 592 to 644 MiB over 20,004 preparations, against 587 to 658 MiB in 0.1.0. With
+  one client the analysis process had 121 to 142 MiB instead of 126.3 to 126.5 MiB. It does not
+  grow, and why its size now moves was not looked into.
+- **The first start prepares the standard library in 14.15 to 14.62 s,** as before. The binary
+  takes 934,160 bytes instead of 902,376, and the file in the cache folder 716,455 bytes.
+
+### Verification of 0.1.1
+
+- 46 tests in `tests/acceptance.rs`, all on Linux. 45 of them run against the real server over real
+  HTTP, one keeps the six languages and the installer in step and refuses a placeholder left in a
+  document. The new test is the one for the file in the cache folder. The comparisons with native
+  Rust are those of 0.1.0.
+- `uv run --no-project testctl.py full` passed on the final state, on an isolated copy. Executed:
+  format and lint of the program and of the fuzz package, the 46 tests, the deep random run with a
+  new seed (every case of the catalogue of arithmetic, every one of the compiler's 70 files, and
+  20,000 rounds each for the other comparisons and for random requests, nothing found in that
+  budget), three minutes of fuzzing of the HTTP parser (nothing found in that budget) and
+  `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri and Loom, because the
+  script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`. Incomplete: nothing. No
+  schedule is set up, and the run says so.
+- The measurements ran with `measure.py` on the code that is published: the benchmark three times
+  against the installed 0.1.0 and three times against 0.1.1, in turn, three more runs with a
+  library that was just written, three runs of the measurement `endurance`, the first start three
+  times per version, and the first request after a pause with 15 starts per line. Every number
+  the documents quote for 0.1.1 comes from these runs. A first series had been measured before
+  the file got the hash of its content. It is not quoted.
+- Every command of the table "What was actually run" in the README was run on the final code, with
+  the packaged crate installed outside the checkout. One line was not repeated: opening a page in a
+  browser. The browser of that machine may not open local addresses.
+- Not run: anything on macOS, anything on Windows, the phases `pages` and `long` of `measure.py`
+  (the memory with 24 pages and over 100,000 preparations, last measured for 0.1.0), a measurement
+  of several hours, more than four clients at once, and fuzzing of anything but the HTTP parser.
+
+### Not supported yet in 0.1.1
+
+Everything listed for 0.1.0 still applies. 0.1.1 adds nothing to the language.
+
+### Mistakes and what they taught in 0.1.1
+
+- **Numbers from scripts nobody else has.** The measurements of 0.1.0 came from scripts in a
+  temporary folder, and the working document described what they did in words. The document also
+  says that nothing of the project is kept outside the repository. Rule: a script that produces a
+  published number is committed before the number is published.
+- **Made slower with open eyes, and not fixed before publication.** 0.1.0 was published with a
+  first request three times as slow as in 0.0.3. The changelog said so, and the open work named
+  the way out. The way out took an hour, a few hours after the publication. Rule: before a
+  version is published, everything it makes slower is looked at once more for a correction that
+  fits into the same version.
+- **A version number the owner had not expected.** 0.1.0 followed 0.0.3, because the rule in
+  force let the developer give a new minor number when a milestone of the roadmap was reached.
+  The owner had expected 0.0.4 and called the jump wrong. A published number cannot be taken
+  back, so 0.1.0 stays. Rule: every release takes the next patch number, without a gap, and a new
+  minor number needs the owner's approval in so many words.
+
 ## 0.1.0 (2026-11-29)
 
 0.1.0 was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). It has not been
