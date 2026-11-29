@@ -403,7 +403,10 @@ and a fixed case as well.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
-  measurement, `full`) are not started while another one is running.
+  measurement, `full`) are not started while another one is running. What a thread prepares for a
+  version is committed on its branch, also unfinished documents and translations, and a thread that
+  takes work over reads the notes of the other one before it writes anything. For 0.1.0 one thread
+  kept drafts in six languages in a temporary folder, and the other one wrote them again.
 - The repository and the working folder are identical. Since 2026-11-28 the Linux machine holds the
   only working copy: nothing of the project is on the Mac any more, and all work happens on the
   Linux machine. The repository on GitHub is the second copy, so every finished state is pushed.
@@ -653,6 +656,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
+- With `--root <directory>` the installer ends with the hint to add `~/.cargo/bin` to the PATH. The
+  command is in `<directory>/bin` then. Found in the installation check of 0.1.0.
 - **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
   project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
   for a check of the tests, the benchmark and the installer, or macOS is taken out of what the

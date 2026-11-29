@@ -307,6 +307,19 @@ Maschine währenddessen verbrauchten: 0.03 bis 0.04 Prozessoren.
 - Nicht ausgeführt: alles unter macOS, alles unter Windows, eine Messung über mehrere Stunden, mehr als
   vier Clients gleichzeitig und Fuzzing von etwas anderem als dem HTTP-Parser.
 
+### Veröffentlichung von 0.1.0
+
+Veröffentlicht am 2026-11-29: der Commit `1b03fe3` mit dem Tag `v0.1.0` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.0 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.0 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 5.6 Sekunden, der Build 4.2 Sekunden. Der erste Start des installierten Befehls bereitete die Standardbibliothek in 14.6 Sekunden vor, etwas mehr als die 14.3 bis 14.5 Sekunden, die vor der Veröffentlichung gemessen wurden. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/`: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 902,496 Bytes, etwas mehr als der Build im Checkout, weil die hineinkompilierten Pfade länger sind. Mit `--root` endet der Installer weiterhin mit dem Hinweis, `~/.cargo/bin` in den PATH aufzunehmen, und dieser Hinweis nennt in dem Fall den falschen Ordner.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.0.3 enthielt, ersetzte es in 4.7 Sekunden durch 0.1.0. Der erste Start danach bereitete die Standardbibliothek erneut vor, in 14.6 Sekunden. Der Ordner von 0.0.3 blieb im Cache-Ordner neben dem neuen, mit 98 MB und 100 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.0. 50 Sekunden insgesamt, 4.4 Sekunden für den Build. Der Installer von rustup meldete, dass das Home-Verzeichnis nicht das des Nutzers war, und genau das tut die Nachstellung, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys bestand `cargo test` mit 45 Tests.
+
+Außerhalb der Verzeichnisse dieser Prüfung wurde auf dem Rechner nichts verändert. Dieselbe Prüfung auf einem Mac ist derzeit nicht möglich: Für dieses Projekt gibt es keinen Mac.
+
 ### In 0.1.0 noch nicht unterstützt
 
 - Ein Backtrace für eine Panic.
@@ -416,6 +429,14 @@ Maschine währenddessen verbrauchten: 0.03 bis 0.04 Prozessoren.
   Cache machte ihren Build langsam. Regel: Bevor zwei Builds verglichen werden, werden ihre
   vorbereiteten Bibliotheken in denselben Zustand gebracht, und ein Unterschied, der keine Ursache im
   Code hat, wird zerlegt, bevor er aufgeschrieben wird.
+- **Dokumente, zweimal geschrieben.** Die Sitzung, die die Basis gehärtet hat, hatte ihren Teil des
+  Changelogs und der Benchmarks entworfen, in allen sechs Sprachen, außerhalb des Repositorys. Die
+  Sitzung, die die Branches zusammengeführt hat, las die Commits und nicht diese Entwürfe. Sie schrieb
+  die Dokumente neu, ließ sie neu übersetzen und fand die Entwürfe eine Stunde vor der
+  Veröffentlichung. Fünf der Lehren oben, zwei Angaben zum Katalog und eine Messung wurden zu diesem
+  Zeitpunkt aus ihnen übernommen. Regel: Was eine Sitzung für eine Version vorbereitet, wird auf ihrem
+  Branch committet, auch wenn es nicht fertig ist, und eine Sitzung, die Arbeit übernimmt, liest
+  zuerst die Notizen der anderen.
 
 ## 0.0.3 (2026-11-28)
 

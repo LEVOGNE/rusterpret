@@ -288,6 +288,19 @@ Benchmark dönüşümlü olarak kurulu 0.0.3'e ve yeni derlemeye karşı çalı�
 - Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, birkaç saatlik bir ölçüm, aynı anda
   dörtten fazla istemci ve HTTP ayrıştırıcısı dışında herhangi bir şeyin fuzzing'i.
 
+### 0.1.0'ın yayını
+
+2026-11-29 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.0` etiketli `1b03fe3` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.0 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.0'ı crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 5.6 saniye, derleme 4.2 saniye sürdü. Kurulan komutun ilk başlatılışı standart kütüphaneyi 14.6 saniyede hazırladı; bu, yayından önce ölçülen 14.3 ila 14.5 saniyeden biraz fazladır. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 902,496 bayttır; checkout içindeki derlemeden biraz daha büyüktür, çünkü içine derlenen yollar daha uzundur. `--root` ile kurucu yine de `~/.cargo/bin` dizinini PATH'e ekleme ipucuyla biter; bu ipucu o durumda yanlış klasörü gösterir.
+- Bir güncelleme: `rusterpret` 0.0.3'ü içeren bir dizin için çalıştırılan aynı satır, onu 4.7 saniyede 0.1.0 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden, 14.6 saniyede hazırladı. 0.0.3'ün klasörü önbellek klasöründe yenisinin yanında kaldı; biri 98 MB, diğeri 100 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.0'ı kurdu. Toplam 50 saniye, derleme 4.4 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını bildirdi, ki taklidin yaptığı tam olarak budur, ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun yeni bir klonu `cargo test` ile 45 testi geçti.
+
+Bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi. Aynı denetim şu anda bir Mac'te yapılamıyor: bu proje için bir Mac yok.
+
 ### 0.1.0'da henüz desteklenmeyenler
 
 - Bir panic için backtrace.
@@ -389,6 +402,13 @@ Benchmark dönüşümlü olarak kurulu 0.0.3'e ve yeni derlemeye karşı çalı�
   iki derlemeyi de aynı hıza getirdi; bir kütüphaneyi sayfa önbelleğinden atmak ise onun derlemesini
   yavaşlattı. Kural: iki derleme karşılaştırılmadan önce hazırlanmış kütüphaneleri aynı duruma getirilir
   ve kodda nedeni olmayan bir fark, yazıya dökülmeden önce parçalarına ayrılır.
+- **İki kez yazılan belgeler.** Temeli sağlamlaştıran oturum, değişiklik günlüğünün ve benchmark'ların
+  kendi bölümünü altı dilin hepsinde, deponun dışında taslak olarak yazmıştı. Dalları birleştiren
+  oturum commit'leri okudu, o taslakları okumadı. Belgeleri yeniden yazdı, yeniden çevirtti ve
+  taslakları yayından bir saat önce buldu. Yukarıdaki derslerin beşi, katalogla ilgili iki bilgi ve
+  bir ölçüm o noktada bu taslaklardan devralındı. Kural: bir oturumun bir sürüm için hazırladığı şey,
+  bitmemiş olsa da kendi dalında commit edilir ve işi devralan bir oturum önce diğerinin notlarını
+  okur.
 
 ## 0.0.3 (2026-11-28)
 

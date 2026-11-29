@@ -312,6 +312,19 @@ autres processus de la machine utilisaient pendant ce temps : 0.03 à 0.04 proce
 - Non exécuté : quoi que ce soit sous macOS, quoi que ce soit sous Windows, une mesure de plusieurs
   heures, plus de quatre clients à la fois, et le fuzzing d'autre chose que l'analyseur HTTP.
 
+### Publication de la 0.1.0
+
+Publié le 2026-11-29 : le commit `1b03fe3` avec l'étiquette `v0.1.0` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.0 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.0 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 5.6 secondes, la compilation 4.2 secondes. Le premier démarrage de la commande installée a préparé la bibliothèque standard en 14.6 secondes, un peu plus que les 14.3 à 14.5 secondes mesurées avant la publication. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 902,496 octets, un peu plus que le build dans le checkout, parce que les chemins qui y sont compilés sont plus longs. Avec `--root`, l'installeur se termine encore par l'indication d'ajouter `~/.cargo/bin` au PATH, qui nomme le mauvais dossier dans ce cas.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.0.3, l'a remplacé par la 0.1.0 en 4.7 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard, en 14.6 secondes. Le dossier de la 0.0.3 est resté dans le dossier de cache à côté du nouveau, avec 98 MB et 100 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.0. 50 secondes au total, 4.4 secondes pour la compilation. L'installeur de rustup a signalé que le répertoire personnel n'était pas celui de l'utilisateur, ce qui est exactement ce que fait la simulation, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt a passé `cargo test` avec 45 tests.
+
+Rien n'a été modifié sur la machine en dehors des répertoires de cette vérification. La même vérification sur un Mac n'est pas possible actuellement : il n'y a pas de Mac pour ce projet.
+
 ### Pas encore pris en charge dans la 0.1.0
 
 - Une trace d'appels pour une panique.
@@ -425,6 +438,13 @@ autres processus de la machine utilisaient pendant ce temps : 0.03 à 0.04 proce
   l'autre, et retirer une bibliothèque du cache de pages rendait son build lent. Règle : avant de
   comparer deux builds, leurs bibliothèques préparées sont amenées dans le même état, et une
   différence qui n'a pas de cause dans le code est démontée avant d'être consignée.
+- **Des documents écrits deux fois.** La session qui a durci la base avait rédigé sa partie du
+  journal des modifications et des benchmarks, dans les six langues, en dehors du dépôt. La session
+  qui a réuni les branches a lu les commits et non ces brouillons. Elle a réécrit les documents, les
+  a fait retraduire, et a trouvé les brouillons une heure avant la publication. Cinq des leçons
+  ci-dessus, deux faits sur le catalogue et une mesure en ont alors été repris. Règle : ce qu'une
+  session prépare pour une version est commité sur sa branche, même inachevé, et une session qui
+  reprend un travail lit d'abord les notes de l'autre.
 
 ## 0.0.3 (2026-11-28)
 

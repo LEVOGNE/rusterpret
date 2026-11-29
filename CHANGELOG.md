@@ -283,6 +283,19 @@ what all other processes of the machine used during it: 0.03 to 0.04 processors.
 - Not run: anything on macOS, anything on Windows, a measurement of several hours, more than four
   clients at once, and fuzzing of anything but the HTTP parser.
 
+### Publication of 0.1.0
+
+Published on 2026-11-29: the commit `1b03fe3` with the tag `v0.1.0` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.0 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.0 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 5.6 seconds, the build 4.2 seconds. The first start of the installed command prepared the standard library in 14.6 seconds, a little more than the 14.3 to 14.5 seconds measured before publication. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/`: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 902,496 bytes, a little more than the build in the checkout, because the paths compiled into it are longer. With `--root` the installer still ends with the hint to add `~/.cargo/bin` to the PATH, which names the wrong folder in that case.
+- An update: the same line, run for a directory that held `rusterpret` 0.0.3, replaced it with 0.1.0 in 4.7 seconds. The first start after it prepared the standard library again, in 14.6 seconds. The folder of 0.0.3 stayed in the cache folder next to the new one, with 98 MB and 100 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.0. 50 seconds in total, 4.4 seconds for the build. The installer of rustup reported that the home directory was not the one of the user, which is exactly what the simulation does, and went on. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository passed `cargo test` with 45 tests.
+
+Nothing outside the directories of this check was changed on the machine. The same check on a Mac is not possible at present: there is no Mac for this project.
+
 ### Not supported yet in 0.1.0
 
 - A backtrace for a panic.
@@ -382,6 +395,13 @@ what all other processes of the machine used during it: 0.03 to 0.04 processors.
   and dropping a library from the page cache made its build slow. Rule: before two builds are
   compared, their prepared libraries are brought into the same state, and a difference that has no
   cause in the code is taken apart before it is written down.
+- **Documents written twice.** The session that hardened the base had drafted its part of the
+  changelog and of the benchmarks, in all six languages, outside the repository. The session that
+  put the branches together read the commits and not those drafts. It wrote the documents anew, had
+  them translated anew, and found the drafts an hour before publication. Five of the lessons above,
+  two facts about the catalogue and one measurement were taken over from them at that point. Rule:
+  what a session prepares for a version is committed on its branch, also when it is not finished,
+  and a session that takes work over reads the notes of the other one first.
 
 ## 0.0.3 (2026-11-28)
 
