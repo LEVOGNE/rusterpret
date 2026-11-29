@@ -69,6 +69,7 @@ $ cargo test
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
+| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, and reads the memory over many preparations |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
@@ -219,6 +220,37 @@ every preparation (see `BENCHMARKS.md`, 0.1.0). The comparison of 0.1.0 dropped 
 the page cache before every run, with `posix_fadvise` and `POSIX_FADV_DONTNEED` on every file of
 `target/tmp/cache`, which needs no special rights. The script also added up the processor time of
 all other processes during a run, so that a run on a machine in use is recognised.
+
+`measure.py` does all of this. It is plain Python without dependencies, like `testctl.py`:
+
+```console
+$ cargo install rusterpret@0.1.0 --root <folder of the older version>
+$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> benchmarks written older_written reread starts pause endurance pages long
+$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
+```
+
+The results folder is outside the checkout. Every phase waits for a load average below 0.9, writes
+what it did to `log.txt` there and keeps its raw output next to it. A run during which other
+processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
+kept.
+
+| Phase | What it does | Time on the Linux machine |
+| --- | --- | --- |
+| `benchmarks` | the benchmark three times against the older program and three times against the new one, in turn, with the libraries dropped from the page cache before every run | 15 minutes |
+| `written` | the benchmark three times against the new program, its library written again before every run | 7 minutes |
+| `older_written` | the same for the older program | 8 minutes |
+| `reread` | the benchmark three times against the new program, its library dropped and then read from start to end before every run | 7 minutes |
+| `starts` | the first start with an empty cache folder, three times per program in turn, and a release build from a clean target directory | 4 minutes |
+| `pause` | the first request after a pause of 0, 0.2, 0.5 and 1 seconds, 15 starts per line and program | 1 minute |
+| `endurance` | the measurement `endurance` three times. It keeps every processor busy for a part of each run | 30 minutes |
+| `pages` | a folder of 24 pages, asked once and edited twice, with the anonymous memory of the analysis process and of the server after every page, for both programs | 1 minute |
+| `long` | 100,000 preparations with four clients on four pages for the new program and 20,000 for the older one, with the memory of the process tree after every 4,000 | 22 minutes |
+| `report` | reads the results folder and prints, for every row, the lowest and the highest value of the runs. The tables of `BENCHMARKS.md` are these lines |
+
+`--runs`, `--pages`, `--blocks` and `--older-blocks` set smaller numbers for a trial. The numbers of
+0.1.0 were measured before `measure.py` existed, with the scripts it was put together from: the
+phases are the same, the code that starts and reads them is new. The next version is measured with
+`measure.py` itself.
 
 ### Changes that need more than `quick`
 
@@ -656,6 +688,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
+- The fuzz target creates its site in the temporary folder and leaves it there after every run.
 - With `--root <directory>` the installer ends with the hint to add `~/.cargo/bin` to the PATH. The
   command is in `<directory>/bin` then. Found in the installation check of 0.1.0.
 - **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
