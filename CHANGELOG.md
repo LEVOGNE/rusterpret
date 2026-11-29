@@ -120,6 +120,19 @@ The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
   (the memory with 24 pages and over 100,000 preparations, last measured for 0.1.0), a measurement
   of several hours, more than four clients at once, and fuzzing of anything but the HTTP parser.
 
+### Publication of 0.1.1
+
+Published on 2026-11-29: the commit `dc3f250` with the tag `v0.1.1` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.1 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.1 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 5.2 seconds, the build 4.4 seconds. With `--root` the installer now ends with the folder the command went to. The first start of the installed command prepared the standard library in 14.8 seconds, while other work was running on the machine. Before publication it had taken 14.15 to 14.62 seconds in the three measured starts and 14.71 seconds with the packaged crate, and the README gives both as one range. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/`: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 934,376 bytes, a little more than the build in the checkout, because the paths compiled into it are longer. After the first start the cache folder held the prepared library and the file of the translated library functions.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.0, replaced it with 0.1.1 in 4.8 seconds. The first start after it prepared the standard library again, in 14.8 seconds. The folder of 0.1.0 stayed in the cache folder next to the new one, with 100 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.1. 27 seconds in total, 4.4 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. Without `--root` the installer ends with the hint to add `~/.cargo/bin` to the PATH, which is where the command went. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository passed `cargo test` with 46 tests.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine. The same check on a Mac is not possible at present: there is no Mac for this project.
+
 ### Not supported yet in 0.1.1
 
 Everything listed for 0.1.0 still applies. 0.1.1 adds nothing to the language.

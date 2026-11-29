@@ -130,6 +130,19 @@ processus ont utilisé 0.03 à 0.08 processeur pendant les exécutions. Les chif
   dernière fois pour la 0.1.0), une mesure de plusieurs heures, plus de quatre clients à la fois, et
   le fuzzing d'autre chose que l'analyseur HTTP.
 
+### Publication de la 0.1.1
+
+Publié le 2026-11-29 : le commit `dc3f250` avec l'étiquette `v0.1.1` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.1 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.1 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 5.2 secondes, la compilation 4.4 secondes. Avec `--root`, l'installeur se termine désormais par le dossier où la commande a été placée. Le premier démarrage de la commande installée a préparé la bibliothèque standard en 14.8 secondes, alors que d'autres travaux tournaient sur la machine. Avant la publication, il avait pris 14.15 à 14.62 secondes dans les trois démarrages mesurés et 14.71 secondes avec le crate empaqueté, et le README donne les deux en une seule plage. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 934,376 octets, un peu plus que le build dans le checkout, parce que les chemins qui y sont compilés sont plus longs. Après le premier démarrage, le dossier de cache contenait la bibliothèque préparée et le fichier des fonctions de bibliothèque traduites.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.0, l'a remplacé par la 0.1.1 en 4.8 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard, en 14.8 secondes. Le dossier de la 0.1.0 est resté dans le dossier de cache à côté du nouveau, avec 100 MB et 101 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.1. 27 secondes au total, 4.4 secondes pour la compilation. L'installeur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Sans `--root`, l'installeur se termine par l'indication d'ajouter `~/.cargo/bin` au PATH, et c'est bien là que la commande a été placée. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt a passé `cargo test` avec 46 tests.
+
+À part le stock où cargo conserve lui-même les crates qu'il télécharge, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification. La même vérification sur un Mac n'est pas possible actuellement : il n'y a pas de Mac pour ce projet.
+
 ### Pas encore pris en charge dans la 0.1.1
 
 Tout ce qui est listé pour la 0.1.0 reste valable. La 0.1.1 n'ajoute rien au langage.
