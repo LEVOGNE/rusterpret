@@ -974,26 +974,42 @@ fn rust_outside_the_scope_is_reported() {
             usize::from(expected.starts_with("line "))
         );
     }
-    live.write("pub fn run(x: i32) -> String {\n    match std::fs::read_to_string(\"/nothing\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n");
-    let reached = live.run(7);
-    assert_eq!(
-        (reached.status, reached.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "{}",
-        reached.body
-    );
-    assert!(
-        reached
-            .body
-            .contains("the program reached a call to the foreign function `"),
-        "{}",
-        reached.body
-    );
-    assert!(
-        reached.body.ends_with("which is not supported yet"),
-        "{}",
-        reached.body
-    );
+    for (source, function) in [
+        (
+            "pub fn run(x: i32) -> String {\n    match std::fs::read_to_string(\"/nothing\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
+            "open64`",
+        ),
+        (
+            "pub fn run(x: i32) -> String {\n    match std::env::var(\"HOME\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
+            "`getenv`",
+        ),
+        (
+            "pub fn run(x: i32) -> i32 {\n    std::thread::spawn(move || x + 1).join().unwrap_or(0)\n}\n",
+            "`getenv`",
+        ),
+    ] {
+        live.write(source);
+        let reached = live.run(7);
+        assert_eq!(
+            (reached.status, reached.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reached.body
+        );
+        assert!(
+            reached
+                .body
+                .contains("the program reached a call to the foreign function `"),
+            "{}",
+            reached.body
+        );
+        assert!(reached.body.contains(function), "{}", reached.body);
+        assert!(
+            reached.body.ends_with("which is not supported yet"),
+            "{}",
+            reached.body
+        );
+    }
     live.write(Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
 }
@@ -1098,7 +1114,16 @@ fn panics_are_caught_and_destructors_run_like_native_rust() {
         "{}",
         reply.body
     );
-    live.logged("dropped 9");
+    let hook = live.logged("panicked at");
+    assert!(
+        hook.starts_with("thread '") && hook.contains(&format!("({})", live.child.id())),
+        "{hook}"
+    );
+    assert_eq!(
+        live.logged(""),
+        "index out of bounds: the len is 3 but the index is 9"
+    );
+    assert_eq!(live.logged(""), "dropped 9");
     live.write(
         "struct Twice;\n\nimpl Drop for Twice {\n    fn drop(&mut self) {\n        panic!(\"second\");\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    let _kept = Twice;\n    if x > 0 {\n        panic!(\"first\");\n    }\n    x\n}\n",
     );
@@ -1458,12 +1483,11 @@ impl Suite {
         "warnings",
     ];
     const WRAPPER: &'static str = "\npub fn run() -> i32 {\n    let _ = main();\n    0\n}\n";
-    const DIFFERENT: [(&'static str, &'static str); 5] = [
+    const DIFFERENT: [(&'static str, &'static str); 4] = [
         ("f16-f128-lit.rs", "unsupported"),
         ("float_math.rs", "unsupported"),
         ("int-abs-overflow.rs", "unsupported"),
         ("issue-8460.rs", "unsupported"),
-        ("next-power-of-two-overflow-debug.rs", "panic"),
     ];
 
     fn files() -> Vec<PathBuf> {
@@ -2505,6 +2529,27 @@ fn documents_and_installer_stay_in_step() {
                 "{path}: table rows differ from {name}"
             );
         }
+    }
+    let translated = Document::LANGUAGES.iter().flat_map(|language| {
+        Document::NAMES
+            .iter()
+            .map(move |name| format!("docs/{language}/{name}"))
+    });
+    let written = Document::NAMES
+        .iter()
+        .map(|name| name.to_string())
+        .chain([String::from("CONTRIBUTING.md")])
+        .chain(translated);
+    for path in written {
+        let text = Document::read(&path).0;
+        let left = text
+            .split("{{")
+            .skip(1)
+            .any(|rest| rest.starts_with(|first: char| first.is_ascii_uppercase()));
+        assert!(
+            !left,
+            "{path}: a placeholder for a number was left in the text"
+        );
     }
     let version = env!("CARGO_PKG_VERSION");
     let pinned = Document::read("rust-toolchain.toml").0;

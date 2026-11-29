@@ -10,6 +10,386 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.0 (2026-11-29)
+
+0.1.0 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te
+ya da Windows'ta çalıştırılmadı.
+
+0.1.0, minor numarası olan ilk sürümdür. Yol haritası böyle bir numarayı, bir seri kanıtını
+tamamladığında verir ve bu sürümle iki seri tamamladı: 0.0.x'in temeli sağlamlaştırıldı, 0.1.x'in
+aritmetiği de native Rust'a karşı kanıtlandı. Sürüm üzerinde iki oturum aynı anda çalıştı, her biri
+kendi dalında: biri sağlamlaştırma ve kanıt üzerinde, diğeri geri sarma ve daha hızlı bir hazırlama
+üzerinde. Dallar birleştirildi ve aşağıdaki her şey birleştirilmiş kod üzerinde test edildi ve ölçüldü.
+
+### Aritmetik kanıtlandı
+
+Yol haritasının 0.1.x serisi, tip başına bir uç değerler kataloğu ve aynı taşma denetimlerine sahip
+native bir referans ister.
+
+- **25,456 durumluk bir katalog.** `tests/programs/arithmetic.rs` şunları içerir: 8 × 8 uç değer
+  üzerinde 28 işlem grubuyla on iki tamsayı tipi, işaretli tiplerin işaret değiştirmesi ve mutlak
+  değeri, her tamsayı tipinden dönüşümler, NaN, sonsuzluklar ve iki sıfır dâhil 12 × 12 uç değer
+  üzerinde on grupla `f32` ve `f64`, ayrıca karakterler, boolean'lar, bileşik atamalar, başka tiplerle
+  kaydırmalar, `Wrapping`, `Saturating` ve `NonZero`. Durumların 2,952'sinde native Rust on iki farklı
+  mesajla panic verir (bir operatörün taşması, sıfıra bölme, `MIN / -1`, fazla geniş bir kaydırma,
+  sıfırın logaritması) ve orada mesaj aynı olmak zorundadır. Hiçbir durumda fark yok.
+- **Katalog gerçek hataları bulur.** Kataloğun 24,624 durumluk daha önceki bir hâli, 2026-11-28
+  öğleden sonrasının çalışma kopyasına karşı da çalıştırıldı; bu, 0.0.3'ün içerdiği `f32` ve matematik
+  fonksiyonları düzeltmelerinden önceydi. Orada 22 grupta 1,218 sapma bildirdi; yani o hataları da
+  bulurdu.
+- **Derleyicinin kendi test dosyaları.** `tests/suite/numbers-arithmetic`, derleyicinin sabitlenen
+  commit'teki `tests/ui/numbers-arithmetic` klasörünün 70 Rust dosyasını değiştirilmeden içerir. Bir
+  test her birini yorumlayıcının bayraklarıyla (edition 2024, taşma denetimleri ve debug
+  assertion'ları açık) native olarak derler, çalıştırır ve aynı dosyayı, sonuna bir giriş noktası
+  eklenmiş hâliyle Rusterpret'tan ister. İkisi aynı şekilde bitmek zorundadır: başarıyla, aynı satır
+  ve sütunda aynı panic'le ya da bir tanılama mesajıyla. 70 dosyanın 66'sı uyuşuyor. Diğer dördü,
+  Rusterpret'ın verdiği yanıtla birlikte testte listelenir; bu yanıt her biri için 501 durum kodudur:
+  ikisi thread başlatır, biri `f16` ve `f128` kullanır, biri fast-math intrinsic'lerini kullanır.
+  Hiçbiri yanlış bir sonuç değildir.
+- **0.0.3'te yalnızca 59'u uyuşuyordu.** Altı dosya, `black_box` fonksiyonu için `test` crate'ine
+  ihtiyaç duyar ve hazırlanmış standart kütüphane bu crate'i içermiyordu. Artık içeriyor. Bir dosya
+  `catch_unwind` fonksiyonuna ihtiyaç duyar; o da bu sürümden beri çalışıyor.
+- **Ne sıklıkta çalışırlar.** Normal test, kataloğun her 29. durumunu ve her yedinci dosyayı
+  çalıştırır. Derin çalıştırma, yani `testctl.py` içindeki `random-deep`, hepsini çalıştırır.
+
+Her sürüm ilk başlatılışında kendi standart kütüphanesini hazırlar; bu yüzden 0.1.0 bunu bir
+güncellemeden sonra, yeni bir kurulumun yaptığı gibi, bir kez yapar. Eski bir sürümün klasörü, elle
+silinene kadar önbellek klasöründe kalır.
+
+0.1.0 numarasının söylediği: stable dilin aritmetiği, sabitlenen derleyicide, karşılaştırıldığı her
+yerde, aynı taşma denetimleriyle, x86_64 üzerinde Linux'ta native Rust gibi davranır. Açık bıraktığı:
+macOS'te ya da Windows'ta hiçbir şey çalıştırılmadı, `f16`, `f128` ve fast-math intrinsic'leri 501 ile
+yanıtlanır ve thread'lerin içindeki aritmetik buna dâhil değildir, çünkü thread'ler de dâhil değildir.
+
+### Hiç bitmeyen bir analiz durdurulur
+
+Şimdiye kadar bir istek, analizi ne kadar sürerse o kadar bekliyordu. Takılıp kalan bir analiz süreci
+isteklerini sonsuza dek tutuyordu.
+
+- **Bir sınır.** Bir hazırlama 30 saniye ya da `--analysis-limit <seconds>` ne diyorsa o kadar
+  sürebilir; bu değer 1 ile 3600 arasındadır. Süre, isteğin bir analiz süreci istediği andan itibaren
+  sayılır, yani boş bir süreci beklemek de buna dâhildir.
+- **Sınırdan sonra** analiz süreci öldürülür ve yenisiyle değiştirilir. Bekleyen istek ve onunla
+  birlikte bekleyen her istek aynı yanıtı alır: `compiler` türünde 503 durum kodu, sınırla ve onu
+  değiştiren seçenekle birlikte. Sonuç saklanmaz, bu yüzden sonraki istek yeni bir analiz süreciyle
+  yeniden dener. Hazırlanmış sayfalar bütün bu süre boyunca yanıt vermeye devam eder.
+- **`unsafe` olmadan.** Analiz süreciyle alışveriş bir scoped thread içinde yürür, isteğin thread'i de
+  zaman aşımlı bir kanalda bekler. Bunu kuran oturumun bir ölçümü, bir hazırlamada bu thread'in hiçbir
+  maliyetini bulmadı. Ölçüm [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+- **Neden 30 saniye.** Ölçülen en yavaş hazırlama 1.04 saniye sürdü: yeni bir analiz sürecinin ilk
+  hazırlaması, hazırlanmış kütüphane sayfa önbelleğinde değilken. Makinenin her işlemcisi meşgulken
+  196 satırlık bir programın en yavaş hazırlaması 158 ms sürdü. 30 saniye, birincisinin 28 katından ve
+  ikincisinin 180 katından fazladır ve yaygın araçların bir istekten vazgeçtiği 60 saniyeden azdır.
+- **Testler.** İki test analizleri kapıda bekletir. Birincisinde istekler bir sayfanın bekletilen
+  analizine katılır, bu sırada hazırlanmış bir sayfa yanıt vermeye devam eder. İkincisinde beş sayfa
+  dört analiz sürecini ister, bu yüzden beşincisi önce bir süreç bekler ve beşi de sınırda biter.
+
+### Daha küçük sağlamlaştırmalar
+
+- **Port, standart kütüphane hazırlanmadan önce açılır.** En ilk başlatmada sunucu standart
+  kütüphaneyi yaklaşık 15 saniye boyunca hazırlıyor ve portu ancak ondan sonra deniyordu; bu yüzden
+  kullanımdaki bir port o 15 saniyeden sonra bildiriliyordu. Bir test sunucuyu boş bir önbellek
+  klasörüyle, dolu bir portta başlatır. Test değişiklikten önce 14.7 saniye sonra başarısız oluyordu,
+  şimdi 0.1 saniyede geçiyor.
+- **Bir sunucu, onu başlatan testle birlikte sonlanır.** Öldürülen bir test, sunucusunu ve analiz
+  süreçlerini geride bırakıyordu. `RUSTERPRET_TETHER` ayarlandığında sunucu standart girdisini bir
+  thread içinde okur ve girdi kapandığında sonlanır. Testler her sunucuyu bu şekilde başlatır. Değişken
+  olmadan kapalı bir girdi hiçbir şeyi değiştirmez; bunu da bir test denetler.
+- **Bir ölçümün yükü, testiyle birlikte sonlanır.** `endurance` ölçümü her işlemciyi birer süreçle
+  meşgul eder. Bu süreçler artık her turda üst süreçlerini arıyor. Öldürülen bir test bunların 32'sini
+  çalışır hâlde bırakmıştı.
+
+### HTTP ayrıştırıcısına fuzzing uygulanıyor ve yönlendirmenin iki hatası düzeltildi
+
+`fuzz/` paketi, `src/main.rs` dosyasını dâhil eden bir libFuzzer hedefi içerir. Yalnızca program
+fuzzing için derlendiğinde var olan `Fuzz` tipi istek satırını ayrıştırır, adresi gizli dosyaları,
+klasörün dışında bir dosyası ve dışarı giden bağlantıları olan küçük bir siteye karşı çözer ve yanıtı
+oluşturur. Hangi dosyaların seçilebileceğini sabit bir liste söyler; böylece denetim, denetlediği
+mantığı tekrarlamaz. Bir yönlendirme sunucuda kalmak zorundadır ve başlık bölümünün hiçbir satırı
+kontrol karakteri içeremez. `cargo-fuzz` gerekmez: hedef cargo ile ve derleyicinin kapsam (coverage)
+bayraklarıyla derlenir. Fuzz paketi yayımlanan crate'in parçası değildir; crate'in hâlâ hiçbir
+bağımlılığı yok.
+
+İlk bulgu yaklaşık 40,000 girdiden sonra geldi. Bu, 0.0.3'ün değişiklik günlüğünün bilinen olarak
+listelediği, ikisi de 0.0.1'den beri var olan iki hataydı: adresteki bir satır sonu karakteri, bir
+klasör yönlendirmesinin `Location` başlığına kendi başına bir başlık satırı olarak ulaşıyordu ve
+`//blog`, bir tarayıcının host adı olarak okuduğu `//blog/` adresine yönlendiriliyordu.
+
+**Düzeltme.** Ayrıştırıcı; kontrol karakteri içeren, `HTTP/1.0` ve `HTTP/1.1` dışında bir sürüm
+taşıyan ya da metodu boş olan bir istek satırını reddeder ve 400 ile yanıtlar. Bir yönlendirme tam
+olarak bir eğik çizgiyle başlar. Her başlık değeri, kaynağı ne olursa olsun, kontrol karakterlerini
+tek bir yerde kaybeder.
+
+**Testler.** Fuzzer için üç seed, 400 ile yanıtlanması gereken sekiz istek satırı, iki yönlendirme ve
+dosya adında satır sonu karakteri olan bir sayfa.
+
+**İkinci bir bulgu, fuzz hedefinin kendi hatasıydı.** Bitmiş belgeler üzerindeki bir `full`
+çalıştırmasında, toplam 37 milyon girdiden sonra fuzzer `/sub/page.html` adresini istedi. Hedefin
+sitesinde bu dosyanın yanında bir `page.rs` programı durur. Program `/sub/page` adresinde yanıt verir,
+dosya da kendi adıyla yine teslim edilir. Bu, 0.0.1'den beri böyledir ve bir test bunu şart koşar. Fuzz
+hedefinin sabit listesi buna izin vermiyordu, bu yüzden fuzzer seçilmemesi gereken bir dosya bildirdi.
+Liste düzeltildi, girdi iki seed olarak saklanıyor (fuzzer'ın yazdığı hâliyle ve eksiksiz bir istek
+olarak), README de böyle bir dosyaya ne olduğunu ayrı bir cümleyle söylüyor.
+
+### Bir panic yığını geri sarar
+
+Şimdiye kadar bir panic isteği hemen sonlandırıyordu: yıkıcılar çalışmıyordu, `catch_unwind` ise
+closure'ını çalıştırıyor ama yakalayamıyordu. Artık bir panic, native Rust'taki gibi yığını geri
+sarar.
+
+- **Kütüphanenin kendi panic işleme kodu çalışır.** Yorumlayıcı, hiçbir şeyin yakalamadığı bir
+  panic'in yanıtı için mesajı hâlâ kütüphanenin `PanicInfo` değerinden alır. Sonra panic'i kütüphanenin
+  işleyicisine verir: hook çalışır (varsayılan hook mesajı yazdırır ve bu sunucunun log'una gider),
+  panic runtime'ı da geri sarmayı başlatır.
+- **Geri sarmayı yorumlayıcı yürütür.** MIR'in temizlik blokları diğer her blok gibi çevrilir. Geri
+  sarabilen her çağrı kendine ait bir yere döner ve bir fonksiyon, bu yerleri temizliklerine eşleyen
+  bir tablo tutar. Geri sarma, birinin tabloda kaydı olana kadar çerçeveleri birer birer terk eder,
+  onun temizliğini çalıştırır ve devam eder; `catch_unwind` panic'i alana ya da sayfadan çıkılana
+  kadar.
+- **Çalışanlar:** `catch_unwind`, `resume_unwind`, `panic_any`, `&str`, `String` ve başka herhangi bir
+  tipte payload'lar, native sıradaki yıkıcılar, bir yıkıcının içinde `std::thread::panicking()`,
+  `set_hook` ve `take_hook`. Geri sarma sırasında bir yıkıcıda oluşan panic, native bir programı
+  sonlandırdığı gibi isteği de abort ile sonlandırır.
+- **Hiçbir şeyin yakalamadığı bir panic eskisi gibi yanıtlanır,** yıkıcıları çalıştıktan sonra, 500
+  durum kodu ve mesajla.
+- **Yorumlayıcının ana döngüsü değişmedi.** Bir panic'i başlatmak, sürdürmek ve yakalamak yeni talimat
+  türleri değil, host çağrılarıdır ve iniş yerleri tablosu talimatların dışındadır. 0.0.3, bir talimat
+  türünün daha yüzde 10'a mal olduğunu göstermişti.
+- **Testler.** `tests/programs/unwinding.rs`, iç içe bir çağrıyı altı yolla bitirir (bir metinle
+  panic, biçimlendirilmiş bir metinle panic, payload olarak bir sayıyla panic, sınır dışı bir indeks,
+  bir taşma, bir dönüş); yol üzerinde, geri sarma sırasında çalışıp çalışmadıklarını kaydeden yıkıcılar
+  ve yakalanıp yeniden fırlatılan bir panic vardır. 128 sabit girdi ve 100 seed'li rastgele girdi için
+  native Rust ile karşılaştırılır. Üç sayfa daha şunları denetler: hiçbir şeyin yakalamadığı bir panic
+  (yıkıcı çalışır, hook satırını log'a yazar), geri sarma sırasında bir yıkıcının içindeki bir panic
+  (istek abort ile sonlandırılır) ve sayfanın ayarladığı bir hook.
+
+Yorumlayıcının bunun için kendisinin sağladıkları ve nedenleri:
+
+| İşlem | Neden kütüphane MIR'inden gelemez | Şununla denetlenir |
+| --- | --- | --- |
+| Geri sarmanın başlangıcı (`_Unwind_RaiseException`) | geri sarıcı (unwinder), makine çerçevelerini dolaşan yabancı bir kütüphanedir | `unwinding.rs`, native Rust ile karşılaştırılarak |
+| `syscall` üzerinden `gettid` | bir işletim sistemi çağrısı, sunucunun süreç numarasıyla yanıtlanır. Varsayılan hook onu yazdırır | hiçbir şeyin yakalamadığı bir panic'in testi, hook'un log'daki satırını okur |
+| `RUST_BACKTRACE` için `getenv` | bir işletim sistemi çağrısı. Yorumlayıcı, değişkenin ayarlanmadığı yanıtını verir. Diğer her değişken isteği hâlâ 501 ile sonlandırır | aynı test ve başka bir değişkeni okuyan bir sayfa |
+| Bir backtrace'in boyutu ve çerçeveleri (`miri_backtrace_size`, `miri_get_backtrace`) | kütüphane `--cfg miri` ile hazırlanır ve bu yüzden backtrace'i Miri'den ister. Onun yerine Rusterpret, boş bir backtrace ile yanıt verir | bir yıkıcının içinde panic içeren test |
+
+Kütüphanenin yalnızca bildirdiği ve başka bir crate'inde tanımladığı bir fonksiyon, örneğin
+`__rust_start_panic`, bir bağlayıcının yapacağı gibi tanımıyla bağlanır. Varsayılan hook, metnine
+backtrace'lerle ilgili iki not ekler. Rusterpret'ın backtrace'i yoktur, bu yüzden notlar log'a
+alınmaz.
+
+### Kütüphane fonksiyonları bir kez çevrilir
+
+Her hazırlama, bir sayfanın ulaştığı kütüphane fonksiyonlarını yeniden çeviriyordu; oysa bunlar bir
+hazırlamadan ötekine aynıdır. 0.0.3'te, 196 satırlık bir program için bu, 581 fonksiyonun 547'si ve
+55 ms'nin 24'ü demekti. Bir analiz süreci artık, örneğinde sayfanın hiçbir tipi geçmeyen her kütüphane
+fonksiyonunun çevirisini, kullandığı sabitler ve static'lerle birlikte saklar ve o sayfanın bir
+sonraki hazırlaması bu stoktan başlar. Bir program sunucuya hâlâ bütün olarak gönderilir. 196 satırlık
+programın isteği 24 değil, 15 ila 16 ms hızlandı: saklanan fonksiyonları bulmak ve programa vermek,
+kazanılanın bir kısmına mal olur.
+
+- **Sayfa başına.** Bütün sayfalar için ortak tek bir stok, her programın saklanan her fonksiyonu
+  taşımasına yol açıyordu: tek bir ad altındaki on farklı programdan sonra 3,138 fonksiyon içeriyordu
+  ve en küçük sayfa 3 ms daha yavaş hazırlanıyordu. Bu yüzden her sayfanın kendi stoku var; bu, bir
+  analiz sürecinin en son hazırladığı on altı sayfa için geçerlidir.
+- **Bir seed.** Geri sarmayla birlikte her sayfa bir panic için yaklaşık 900 kütüphane fonksiyonuna
+  ihtiyaç duyar. Bir analiz süreci başlarken küçük bir sayfa hazırlar ve sonucu her stokun başlangıcı
+  olarak kullanır.
+- **Log'da görünür.** Bir hazırlama, kaç kütüphane fonksiyonunun saklandığını ve kaçının çevrildiğini
+  söyler; bir test de bunu okur.
+- **Ölçüldü ve benimsenmedi:** derleyicinin artımlı modu (`-Cincremental`). Tip denetiminden, yani
+  196 satırlık bir programın 10 ms'sinden, yalnızca düzenlemenin öncesindeki hiçbir satır
+  kaymadığında tasarruf sağlar ve her hazırlamada durumunu yazmak için 4 ila 5 ms'ye mal olur.
+
+### Derin testler yalıtılmış bir kopya üzerinde çalışır
+
+`testctl.py`, `nightly` ve `full` çalıştırmalarını çalışma kopyasının bir anlık görüntüsü üzerinde
+yapar: izlenen ve izlenmeyen dosyalar, `.teststatus/deep` içinde bir git worktree olarak checkout
+edilir. Uzun bir çalıştırma sırasındaki bir düzenleme ona ulaşmaz ve bir sonuç yalnızca çalışma kopyası
+temizdiyse bir commit'e ait olur. Betik her çalıştırmada `src/` içinde `unsafe`, atomic'ler ve
+`UnsafeCell` arar ve Miri ile Loom'un hâlâ denetleyecek bir şeyi olmadığını bildirir, fuzz paketinin
+biçimlendirmesini ve lint'ini denetler ve bir zamanlamanın etkin olup olmadığını bildirir. `nightly` ve
+`full`, HTTP ayrıştırıcısına üç dakika boyunca fuzzing uygular ve girdileri saklanan bir korpusa ekler.
+Etkin bir zamanlama yok: çalıştırmalar, biri onları başlattığında başlar.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, 0.0.3'ün sayılarıyla makinenin aynı
+başlatılışından sonra ölçüldü ve yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında.
+Benchmark dönüşümlü olarak kurulu 0.0.3'e ve yeni derlemeye karşı çalıştı, her birine karşı üç
+çalıştırma. Her çalıştırmayı bir betik başlattı, öncesinde hazırlanmış kütüphaneleri sayfa
+önbelleğinden attı ve çalıştırma sırasında makinenin diğer bütün süreçlerinin kullandığını topladı:
+0.03 ila 0.04 işlemci.
+
+- **Küçük bir sayfanın düzenlenmesinden sonraki ilk istek yarısı kadar sürer.** 7 satırlık bir sayfa
+  için 19.1 ila 19.4 ms yerine 9.8 ila 10.0 ms. Bu isteğin 95. yüzdelik dilimi 10.5 ila 11.1 ms'dir;
+  böylece yol haritasının ilk hedefi olan 15 ms, küçük sayfalar için tutturuldu. 196 satırlık bir
+  program 56.6 ila 56.8 ms yerine 40.8 ila 41.7 ms, modüllü bir sayfa 33.7 ila 33.8 ms yerine 29.6 ila
+  30.1 ms sürer. İkisi de hedefi hâlâ tutturamıyor.
+- **En ilk istek yavaşladı.** Sunucunun portunu açtığı anda gelen bir istek 34 ila 35 ms yerine 112
+  ila 116 ms sürer, çünkü bir analiz süreci artık başlarken bir panic'in kütüphane fonksiyonlarını
+  çevirir. 0.2 saniye sonra gelen bir istek 22 ms sürer; 0.0.3'te bu 31 ms idi.
+- **Yorumlama değişmedi.** `fib(27)` 32.7 ila 34.0 ms, hazırlanmış 7 satırlık bir sayfa 0.15 ila
+  0.17 ms ve sıradan hazırlanmış bir sayfa 0.2 ila 1.0 ms sürer, 0.0.3'teki gibi. En küçüğü dışındaki
+  her program yüzde 1.2 ila 1.9 daha fazla adım yürütür, çünkü temizleyecek bir şeyi olan bir çağrıyı
+  bir adım daha izler.
+- **Her hazırlamanın 3.7 ms'ye kadarını sayfa önbelleği belirler.** Hazırlanmış kütüphaneye ilk
+  dokunan analiz süreçleri olduğunda bir hazırlama, kütüphanenin dosyaları önceden bütün olarak
+  yazılmış ya da okunmuş olduğundakinden 0.5 ila 3.7 ms daha yavaştır. Karşılaştırma iki sürüm için de
+  daha yavaş durumu gösterir. 0.0.3 bölümündeki sayılar ikisinin arasında yer alır.
+- **Meşgul bir makinede,** 32 işlemcinin her biri meşgul tutulurken, 196 satırlık programın bir
+  hazırlaması 42 ms yerine 114 ila 115 ms sürer ve 4,500 hazırlamanın en yavaşı 158 ms sürdü.
+- **Bellek bir bandın içinde kalır.** 5,000 kez düzenlenen tek bir sayfa sunucuyu 34.5 MiB'ta, analiz
+  sürecini 126.5 MiB'ta bırakır. Dört sayfada dört istemciyle, sunucu ve dört analiz süreci birlikte
+  100,000 hazırlama boyunca 613 ile 660 MiB arasında bellek kullandı, bir eğilim göstermeden. 0.0.3,
+  aynı çalıştırmanın ilk 20,000 hazırlamasında 527 ila 610 MiB kullandı; yani bu belleğin çoğu
+  derleyicinindir.
+- **Hazırlanmış bir sayfa eskisinden daha fazla belleğe mal olur.** Sunucu hazırlanmış her sayfa için
+  1.2 MiB yerine 2.8 MiB tutar, çünkü her program artık bir panic'in kütüphane fonksiyonlarını taşır.
+  Bir analiz süreci, sakladığı kütüphane fonksiyonları için 0.0.3'tekinden 25 ila 60 MiB daha fazla
+  kendi belleğini tutar.
+- **İlk başlatma standart kütüphaneyi 14.3 ila 14.5 s içinde hazırlar,** eskisi gibi. Kütüphane 98 MB
+  yerine 100 MB, çalıştırılabilir dosya 757,920 yerine 902,376 bayt yer tutar.
+
+### 0.1.0'ın doğrulanması
+
+- `tests/acceptance.rs` içinde 45 test var, hepsi Linux'ta. Bunların 44'ü gerçek HTTP üzerinden gerçek
+  sunucuya karşı çalışır, biri altı dili ve kurulum betiğini eşgüdümlü tutar ve bir belgede bırakılmış
+  bir yer tutucuyu reddeder. On bir test programı teste native olarak derlenir ve yorumlanır, her biri
+  128 sabit girdi ve 100 seed'li rastgele girdi için; native Rust'ın panic verdiği girdiler de buna
+  dâhildir: yenisi `unwinding.rs` dosyasıdır. Aritmetik kataloğu ve derleyicinin 70 dosyası, native
+  Rust ile iki karşılaştırma daha oluşturur; `exotic.rs` ve `hook.rs` dosyalarının ise sabit
+  beklentileri vardır.
+- 0.0.3'e göre yeni testler: katalog, derleyicinin dosyaları, hiç bitmeyen bir analiz, bir analiz
+  sürecini bekleme, başlatanı ortadan kalkmış bir sunucu, ilk başlatmada dolu bir port, reddedilen
+  istek satırları ve yönlendirmeler, düzenlemeler ve sayfalar boyunca saklanan kütüphane
+  fonksiyonları, yıkıcılarıyla birlikte yakalanan panic'ler ve ortamı okuyan ya da bir thread başlatan
+  bir sayfa.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada geçti.
+  Çalıştırılanlar: programın ve fuzz paketinin biçimlendirmesi ve lint'i, 45 test, yeni bir seed ile
+  derin rastgele çalıştırma (kataloğun her durumu, 70 dosyanın her biri ve diğer karşılaştırmalar ile
+  rastgele istekler için 20,000'er tur, bu bütçede hiçbir şey bulunmadı), HTTP ayrıştırıcısına üç
+  dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan
+  devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da
+  `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Daha önceki iki `full` çalıştırması başarısız oldu. Birincisi, belgeler yazılmadan önce, derin
+  rastgele çalıştırmada başarısız oldu: farklı olan dosyalar listesinde geri sarmanın yanlış hâle
+  getirdiği kaydı buldu (bkz. aşağıdaki hatalar). İkincisi, bitmiş belgeler üzerinde, fuzzer'da
+  başarısız oldu; fuzzer, kendi hedefinin listesindeki, yukarıda anlatılan hatayı bulmuştu. Normal
+  testler iki seferde de geçti. İkinci ile son çalıştırma arasında yalnızca o liste, iki seed ve
+  belgeler değişti; derlenen program da ölçülen programla bayt bayt aynıdır.
+- Benchmark, yayımlanan kod üzerinde dönüşümlü olarak üç kez 0.0.3'e, üç kez 0.1.0'a karşı çalıştı.
+  Dokuz çalıştırma daha sayfa önbelleğinin durumlarını, üç çalıştırma `endurance` ölçümünü, iki betik
+  de 100,000 hazırlama boyunca ve 24 sayfayla belleği ölçtü. Boş bir önbellek klasörüyle ilk başlatma
+  sürüm başına üç kez, bir beklemeden sonraki ilk istek ise satır başına 15 başlatmayla ölçüldü.
+  Belgelerin 0.1.0 için verdiği her sayı bu çalıştırmalardan gelir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, birkaç saatlik bir ölçüm, aynı anda
+  dörtten fazla istemci ve HTTP ayrıştırıcısı dışında herhangi bir şeyin fuzzing'i.
+
+### 0.1.0'da henüz desteklenmeyenler
+
+- Bir panic için backtrace.
+- Dosyalar, dizinler, ortam, süreçler ve soketler. Bunlardan birine ulaşmak 501 ile yanıtlanır.
+- Thread'ler. Atomic'ler, `Mutex`, `OnceLock` ve `Arc`, bir isteğin sahip olduğu tek thread üzerinde
+  çalışır. Bir thread başlatan bir sayfa 501 ile ve `getenv` adıyla yanıtlanır, çünkü bu, kütüphanenin
+  bir thread'e giden yolda ulaştığı ilk yabancı fonksiyondur.
+- `async` closure'lar ve bir crate'ten gelen bir runtime. `async fn`, `.await` ve elle yazılmış
+  future'lar, `waiting.rs` dosyasının gösterdiği gibi, sayfanın içinde yazılmış bir executor ile
+  çalışır.
+- İstekler arasındaki durum. Her istek taze bellekle başlar, bu yüzden bir `static` yeniden başlangıç
+  değerine sahip olur. Native bir sunucu onu korurdu.
+- Standart kütüphane dışındaki crate'ler. Onlarla birlikte build script'leri ve procedural makrolar
+  da.
+- Bu değişiklik günlüğünün tablolarındakiler dışındaki yabancı fonksiyonlar, satır içi assembly, SIMD,
+  `f16`, `f128` ve fast-math intrinsic'leri.
+- Tanımsız davranışın algılanması. Kütüphanenin unsafe ön koşullar için kendi denetimleri kapalıdır.
+- Bir isteğin sonunda satır sonu olmadan `print!` ile yazılan metin kaybolur.
+- Hiç geri gitmeyen bir saat. `Instant`, sistem saatinden yanıtlanır.
+- macOS ve Windows. 0.1.0'ın hiçbir parçası ikisinde de çalıştırılmadı.
+
+### 0.1.0'daki hatalar ve öğrettikleri
+
+- **Önce sessizlik istendi, sonra gürültü yapıldı.** 0.0.3'ün ölçümleri için projenin diğer
+  oturumundan ağır hiçbir şey başlatmaması istenmişti. Bir saat sonra, bunu isteyen aynı oturum, diğeri
+  ölçüm yaparken yirmi dakika boyunca derlemeler ve testler çalıştırdı ve ancak sonradan sordu. Diğer
+  oturumun bütün bir serisinin tekrarlanması gerekti. Kural: hesap yapan her şeyden önce bir ölçümün
+  çalışıp çalışmadığına bak ve sor; birkaç saniyelik bir derleme ve tek thread üzerindeki bir test
+  için de.
+- **Bir ad, iki fonksiyon.** Çevrilmiş kütüphane fonksiyonlarının stokunda anahtar sembol adıydı.
+  Kütüphanenin yalnızca bildirdiği bir fonksiyon ile onu tanımlayan fonksiyon, bilerek, aynı sembol
+  adını taşır; bu yüzden panic işleyicisi kendi bildiriminin anahtarı altında bulundu ve derinlik
+  sınırına kadar kendi kendini çağırdı. Kural: bir kimliğin yerine geçen bir anahtar, onu tasarım
+  gereği paylaşan çiftlere karşı denetlenir.
+- **Herkes için tek bir stok.** Stokun ilk hâli analiz süreci başına bir taneydi. Her sayfayla büyüdü
+  ve her program onun tamamını taşıdı. Kural: saklanan şey, benchmark'ın tek sayfasıyla değil, çok
+  sayıda farklı sayfayla ölçülür.
+- **Nedeninden uzun yaşayan bir istisna listesi.** Derleyicinin, native programlar gibi bitmeyen
+  dosyalarının listesi, `catch_unwind` fonksiyonuna ihtiyaç duyan bir dosyayı anıyordu. Geri sarma
+  diğer dalda geldi ve normal test yeşil kaldı, çünkü her yedinci dosyayı çalıştırır ve o dosya
+  bunlardan biri değildir. Kural: bir yetenek geldiğinde, farklı olduğu bilinenlerin listeleri, sonuç
+  hakkında herhangi bir şey yazılmadan önce eksiksiz çalıştırılır.
+- **Bir denetim tablosunda "elle".** Geri sarma için yazılan ilk metin, panic hook'unun log'daki
+  satırının elle denetlendiğini söylüyordu; ortamı okuyan bir sayfanın ve bir thread başlatan bir
+  sayfanın yanıtları da yalnızca README için çalıştırılmıştı. 0.0.3'ün kuralı, bir davranış vaat eden
+  bir cümlenin bir testi olduğunu söyler. Üçü de artık birer test. Kural, daha keskin hâliyle: bir
+  denetim listesindeki "elle" bir denetim değil, bir görevdir.
+- **Commit edilmiş bir belgede bir yer tutucu.** Çalışma belgesi, bir sayının henüz ölçülecek olduğu
+  yerde bir yer tutucuyla commit edildi ve onu yazan oturum ölçümden önce sessizleşti. Kural: henüz
+  ölçülmemiş bir sayı, bunu söyleyen bir cümle olarak yazılır. Belgelerin testi artık bunlardan birinde
+  bırakılmış bir yer tutucuyu reddeder.
+- **İki oturum, tek sürüm.** Bir oturum 0.1.0'ı hazırlamış ve iki dosya değiştirilmiş ama commit
+  edilmemiş hâldeyken durmuştu. Diğeri değişiklikleri, nereden geldiklerini söyleyen bir mesajla ayrı
+  bir commit olarak devraldı ve sürümü ikisinden oluşturdu. Kural: bir oturum uzun bir ölçüme
+  başlamadan önce elindekini commit eder; böylece geride bıraktığı şey bir çalışma kopyası değil, bir
+  commit olur.
+- **Yanlış profilde bir karşılaştırma.** İki karşılaştırma testi `--release` ile çalıştırıldı ve
+  başarısız oldu: native referans, yorumlayıcının taşma yüzünden panic verdiği yerde taşan değeri sarıp
+  devam etmişti, çünkü release profilinde taşma denetimleri yoktur. Yorumlayıcıda hiçbir yanlış yoktu.
+  Kural: testler çalışma belgesinin adını verdiği profilde çalışır ve çalışma belgesi artık nedenini de
+  söylüyor.
+- **Bir testle çelişen bir oracle.** Fuzz hedefinin, hangi dosyaların teslim edilebileceğini söyleyen
+  listesi, "gizli" sözünün ne anlama geldiğine dair bir fikirden yola çıkılarak yazılmıştı. 0.0.1'in
+  bir testi bunun ne anlama geldiğini söyler ve başka bir şey söyler. Fuzzer'ın, ikisinin ayrıştığı
+  tek dosyayı istemesi 37 milyon girdi sürdü; bu, planlanan yayından bir saat önceydi. Kural: bir fuzz
+  hedefinin oracle'ı, çalışmadan önce aynı davranışın var olan testleriyle karşılaştırılır.
+- **Kendini bulan bir bekleyiş.** Ölçümler, aynı makinedeki başka bir projenin fuzzing çalıştırması
+  bittiğinde başlayacaktı. Bekleyen komut bir süreci komut satırının bir parçasına göre arıyordu ve o
+  parça bekleyen komutun komut satırında da vardı; bu yüzden sonsuza dek bekleyecekti. On dakika
+  sonra, diğer çalıştırma bitmeden önce fark edildi. Bu, projede bu türden dördüncü hatadır. Kural: bir
+  komut süreçleri asla kendi komut satırının içerdiği bir metne göre bulmaz.
+- **Kendi kabuğunu sonlandıran bir komut.** Geride kalmış bir ölçüm, komut satırının bir parçasıyla
+  sonlandırıldı. Desen, komutu çalıştıran kabukla da eşleşiyordu. Kabuk onunla birlikte sonlandı ve
+  sonraki adımlar hiç çalışmadı. Kural sunucular için vardı ve testlere uygulanmadı. Kural: bir süreç
+  numarasıyla sonlandırılır ve numara, kendini bulamayan bir aramadan gelir.
+- **Testinden uzun yaşayan süreçler.** Ölçüm her işlemciyi 32 küçük süreçle meşgul eder. Test
+  dışarıdan sonlandırıldığında bunlar çalışmaya devam etti ve sonraki ölçüm, bunu söylemeden meşgul
+  bir makinede çalışacaktı. Testi dışarıdan sonlandırılan bir sunucu da aynı şekilde kalıyordu. Artık
+  yük süreçlerinin her biri üst sürecinin hâlâ var olduğunu denetliyor. Testler de başlattıkları
+  sunucunun standart girdisini ellerinde tutuyor: `RUSTERPRET_TETHER` ayarlandığında sunucu bu girdi
+  kapandığında sonlanır; bu da test nasıl biterse bitsin, ortadan kalktığı anda olur. Bir test ikisini
+  de kapsıyor: bağlı bir sunucuyu ve girdisi kapandıktan sonra hizmet vermeye devam eden bir sunucuyu.
+- **Kopyalanan bir dosya başka bir değişiklik taşıdı.** Bir değişiklik, son commit'in ayrı bir
+  kopyasında denetlendi. Ortak klasörden oraya bütün bir dosya kopyalandı ve başka bir oturumun az
+  önce yükselttiği bir sürüm numarasını beraberinde getirdi. Denetim yanlış nedenle başarısız oldu.
+  Kural: bir değişiklik bir test kopyasına kendi satırlarının yaması olarak gider, asla bir dosyanın
+  kopyası olarak değil.
+- **Komşulara bağlı iki sütun.** Bellek ölçümünün tablosunda önce süreç ağacının orantılı boyutu için,
+  sonra da özel boyutu için bir sütun vardı. Ölçülen süreçler aynı işi yaptığı hâlde ikisi de
+  makinedeki başka süreçlerin yaptıklarıyla değişiyordu: iki okuma arasında birincisi 169'dan 120
+  MiB'a düştü, ikincisi 64'ten 108 MiB'a çıktı. İkisi de derleyici kütüphanesinin sayfalarını sayar ve
+  böyle bir sayfanın paylaşılan sayılıp sayılmaması, dosyayı başka kimin açtığına bağlıdır. Sütun artık
+  anonim belleği içeriyor; bunu ölçülen süreçler kendileri ayırmıştır.
+- **Aslında sayfa önbelleği olan bir üstünlük.** Bir hazırlamada hiçbir şeyi değiştirmeyen
+  sağlamlaştırma dalının tek başına yapılan ilk karşılaştırması, onu üç çalıştırmanın üçünde de, her
+  hazırlamada 0.0.3'ten iki milisaniye daha hızlı gösterdi. Neden dal değildi. Derlemelerden birinin
+  kütüphanesi dakikalar önce yazılmıştı, diğerininki ise bir yeniden başlatmadan sonra diskten geri
+  okunmuştu ve Linux bu ikisini farklı biçimde sunar. Kütüphanelerden herhangi birinin taze bir kopyası
+  iki derlemeyi de aynı hıza getirdi; bir kütüphaneyi sayfa önbelleğinden atmak ise onun derlemesini
+  yavaşlattı. Kural: iki derleme karşılaştırılmadan önce hazırlanmış kütüphaneleri aynı duruma getirilir
+  ve kodda nedeni olmayan bir fark, yazıya dökülmeden önce parçalarına ayrılır.
+
 ## 0.0.3 (2026-11-28)
 
 0.0.3 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te

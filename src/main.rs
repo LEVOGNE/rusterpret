@@ -6147,7 +6147,7 @@ impl Fuzz {
         ("site/note.txt", "note\n"),
         ("site/sub/index.html", "<p>sub</p>\n"),
         ("site/sub/page.rs", "pub fn run() -> i32 {\n    2\n}\n"),
-        ("site/sub/page.html", "<p>hidden by the program</p>\n"),
+        ("site/sub/page.html", "<p>reached by its own name</p>\n"),
         ("site/assets/app.js", "export const answer = 42;\n"),
         ("site/.env", "KEY=1\n"),
         ("site/.hidden/secret.txt", "hidden\n"),
@@ -6155,8 +6155,13 @@ impl Fuzz {
         ("outside.txt", "outside\n"),
         ("beside/secret.rs", "pub fn run() -> i32 {\n    3\n}\n"),
     ];
-    const DELIVERED: [&'static str; 4] =
-        ["about.html", "note.txt", "sub/index.html", "assets/app.js"];
+    const DELIVERED: [&'static str; 5] = [
+        "about.html",
+        "note.txt",
+        "sub/index.html",
+        "sub/page.html",
+        "assets/app.js",
+    ];
     const PROGRAMS: [&'static str; 2] = ["index.rs", "sub/page.rs"];
 
     fn site() -> &'static Site {

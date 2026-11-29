@@ -11,6 +11,421 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.0 (2026-11-29)
+
+La 0.1.0 a été développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Elle n'a
+tourné ni sur un Mac ni sous Windows.
+
+La 0.1.0 est la première version avec un numéro mineur. La feuille de route donne un tel numéro quand
+une série a réussi sa preuve, et c'est le cas de deux séries avec cette version : la base de la 0.0.x
+est durcie, et l'arithmétique de la 0.1.x est prouvée face au Rust natif. Deux sessions y ont
+travaillé en même temps, chacune sur sa propre branche : l'une sur le durcissement et sur la preuve,
+l'autre sur le déroulement de la pile et sur une préparation plus rapide. Les branches ont été
+réunies, et tout ce qui suit a été testé et mesuré sur le code réuni.
+
+### L'arithmétique est prouvée
+
+La série 0.1.x de la feuille de route demande un catalogue de valeurs limites par type et une
+référence native avec les mêmes vérifications de dépassement de capacité.
+
+- **Un catalogue de 25,456 cas.** `tests/programs/arithmetic.rs` contient les douze types entiers
+  avec 28 groupes d'opérations sur 8 × 8 valeurs limites, la négation et la valeur absolue des types
+  signés, les conversions depuis chaque type entier, `f32` et `f64` avec dix groupes sur 12 × 12
+  valeurs limites dont NaN, les infinis et les deux zéros, ainsi que les caractères, les booléens,
+  les affectations composées, les décalages de bits par d'autres types, `Wrapping`, `Saturating` et
+  `NonZero`. Dans 2,952 des cas, le Rust natif panique, avec douze messages différents (le
+  dépassement de capacité d'un opérateur, la division par zéro, `MIN / -1`, un décalage trop large,
+  le logarithme de zéro), et là le message doit être le même. Aucun cas ne diffère.
+- **Le catalogue trouve de vraies erreurs.** Une forme antérieure du catalogue, avec 24,624 cas, a
+  aussi été exécutée sur la copie de travail de l'après-midi du 2026-11-28, avant les corrections de
+  `f32` et des fonctions mathématiques que contient la 0.0.3. Elle y a signalé 1,218 écarts dans
+  22 groupes, elle aurait donc trouvé ces erreurs elle aussi.
+- **Les fichiers de test du compilateur lui-même.** `tests/suite/numbers-arithmetic` contient les
+  70 fichiers Rust de `tests/ui/numbers-arithmetic` du compilateur au commit épinglé, inchangés. Un
+  test compile chacun nativement avec les options de l'interpréteur (édition 2024, vérifications de
+  dépassement de capacité et assertions de débogage activées), l'exécute, et demande à Rusterpret le
+  même fichier auquel un point d'entrée est ajouté. Les deux doivent se terminer de la même façon :
+  par un succès, par la même panique à la même ligne et à la même colonne, ou par un diagnostic.
+  66 des 70 concordent. Les quatre autres sont listés dans le test avec ce que répond Rusterpret, à
+  savoir le statut 501 pour chacun : deux lancent des threads, un utilise `f16` et `f128`, un utilise
+  les intrinsèques fast-math. Aucun n'est un résultat faux.
+- **Avec la 0.0.3, seuls 59 concordaient.** Six fichiers ont besoin de la crate `test` pour son
+  `black_box`, et la bibliothèque standard préparée ne contenait pas cette crate. Elle la contient
+  désormais. Un fichier a besoin de `catch_unwind`, qui fonctionne depuis cette version.
+- **À quelle fréquence ils s'exécutent.** Le test habituel exécute un cas du catalogue sur 29 et un
+  fichier sur sept. L'exécution approfondie, `random-deep` de `testctl.py`, les exécute tous.
+
+Chaque version prépare sa propre bibliothèque standard à son premier démarrage, la 0.1.0 le fait donc
+une fois après une mise à jour, comme le fait une nouvelle installation. Le dossier d'une version
+plus ancienne reste dans le dossier de cache jusqu'à ce qu'il soit supprimé à la main.
+
+Ce que dit le numéro 0.1.0 : l'arithmétique du langage stable sur le compilateur épinglé se comporte
+comme le Rust natif partout où elle a été comparée, avec les mêmes vérifications de dépassement de
+capacité, sous Linux sur x86_64. Ce qu'il laisse ouvert : rien n'a tourné sous macOS ni sous Windows,
+`f16`, `f128` et les intrinsèques fast-math reçoivent un 501, et l'arithmétique à l'intérieur des
+threads n'en fait pas partie, parce que les threads n'en font pas partie non plus.
+
+### Une analyse qui ne se termine jamais est arrêtée
+
+Jusqu'ici, une requête attendait son analyse aussi longtemps que l'analyse durait. Un processus
+d'analyse bloqué retenait ses requêtes indéfiniment.
+
+- **Une limite.** Une préparation peut durer 30 secondes, ou ce qu'indique
+  `--analysis-limit <seconds>`, de 1 à 3600. Le temps compte à partir du moment où la requête demande
+  un processus d'analyse, l'attente d'un processus libre en fait donc partie.
+- **Passé la limite**, le processus d'analyse est tué et remplacé. La requête qui attendait et toutes
+  celles qui attendaient avec elle reçoivent la même réponse : le statut 503 du type `compiler`, avec
+  la limite et l'option qui la modifie. Le résultat n'est pas conservé, la requête suivante réessaie
+  donc avec un nouveau processus d'analyse. Les pages préparées continuent de répondre pendant tout
+  ce temps.
+- **Sans `unsafe`.** L'échange avec le processus d'analyse s'exécute dans un thread à portée limitée,
+  et le thread de la requête attend sur un canal avec un délai d'attente. Une mesure de la session
+  qui l'a construit n'a trouvé aucun coût de ce thread dans une préparation. Elle est dans
+  [`BENCHMARKS.md`](BENCHMARKS.md).
+- **Pourquoi 30 secondes.** La préparation la plus lente mesurée a pris 1.04 seconde : la première
+  d'un processus d'analyse neuf, alors que la bibliothèque préparée n'était pas dans le cache de
+  pages. Avec tous les processeurs de la machine occupés, la préparation la plus lente d'un programme
+  de 196 lignes a pris 158 ms. 30 secondes représentent plus de 28 fois la première et plus de
+  180 fois la seconde, et moins que les 60 secondes après lesquelles les outils courants abandonnent
+  une requête.
+- **Tests.** Deux tests retiennent des analyses à la barrière. Dans le premier, des requêtes
+  rejoignent l'analyse retenue d'une page pendant qu'une page préparée continue de répondre. Dans le
+  second, cinq pages demandent quatre processus d'analyse, la cinquième attend donc d'abord un
+  processus, et les cinq se terminent à la limite.
+
+### Petits durcissements
+
+- **Le port est ouvert avant que la bibliothèque standard soit préparée.** Au tout premier démarrage,
+  le serveur préparait la bibliothèque standard pendant environ 15 secondes et n'essayait le port
+  qu'ensuite, un port occupé n'était donc signalé qu'après ces 15 secondes. Un test lance le serveur
+  avec un dossier de cache vide sur un port déjà pris. Le test échouait après 14.7 secondes avant le
+  changement et réussit en 0.1 seconde.
+- **Un serveur se termine avec le test qui l'a lancé.** Un test tué laissait derrière lui son serveur
+  et les processus d'analyse. Quand `RUSTERPRET_TETHER` est définie, le serveur lit son entrée
+  standard dans un thread et se termine quand l'entrée se ferme. Les tests lancent chaque serveur de
+  cette façon. Sans la variable, une entrée fermée ne change rien, et un test le vérifie aussi.
+- **La charge d'une mesure se termine avec son test.** La mesure `endurance` occupe chaque processeur
+  avec un processus. Ces processus cherchent désormais leur parent à chaque tour. Un test tué en
+  avait laissé 32 en marche.
+
+### L'analyseur HTTP est soumis au fuzzing, et deux erreurs de la redirection sont corrigées
+
+Le paquet `fuzz/` contient une cible de fuzzing pour libFuzzer qui inclut `src/main.rs`. Le type
+`Fuzz`, qui n'existe que lorsque le programme est compilé pour le fuzzing, analyse la ligne de
+requête, résout l'adresse sur un petit site avec des fichiers cachés, un fichier hors du dossier et
+des liens qui en sortent, et construit la réponse. Une liste fixe dit quels fichiers peuvent être
+choisis, la vérification ne répète donc pas la logique qu'elle vérifie. Une redirection doit rester
+sur le serveur, et aucune ligne de l'en-tête ne peut contenir de caractère de contrôle. `cargo-fuzz`
+n'est pas nécessaire : la cible est compilée avec cargo et les options de couverture du compilateur.
+Le paquet de fuzzing ne fait pas partie de la crate publiée, qui n'a toujours aucune dépendance.
+
+La première découverte est arrivée après environ 40,000 entrées. C'étaient les deux erreurs que le
+journal des modifications de la 0.0.3 liste comme connues, toutes deux présentes depuis la 0.0.1 : un
+saut de ligne dans l'adresse atteignait l'en-tête `Location` d'une redirection de dossier comme une
+ligne d'en-tête à part entière, et `//blog` était redirigé vers `//blog/`, qu'un navigateur lit comme
+le nom d'un hôte.
+
+**Correctif.** L'analyseur refuse une ligne de requête avec un caractère de contrôle, avec une autre
+version que `HTTP/1.0` et `HTTP/1.1` ou avec une méthode vide, et répond 400. Une redirection
+commence par exactement une barre oblique. Chaque valeur d'en-tête perd ses caractères de contrôle en
+un seul endroit, quelle que soit son origine.
+
+**Tests.** Trois graines pour le fuzzer, huit lignes de requête qui doivent recevoir un 400, deux
+redirections, et une page dont le nom de fichier contient un saut de ligne.
+
+**Une seconde découverte était une erreur de la cible de fuzzing elle-même.** Dans une exécution de
+`full` sur les documents terminés, après 37 millions d'entrées en tout, le fuzzer a demandé
+`/sub/page.html`. Dans son site, un programme `page.rs` se trouve à côté de ce fichier. Le programme
+répond sous `/sub/page`, et le fichier reste livré sous son propre nom. Il en est ainsi depuis la
+0.0.1, et un test l'exige. La liste fixe de la cible de fuzzing ne le permettait pas, le fuzzer a
+donc signalé un fichier qui ne doit pas être choisi. La liste a été corrigée, l'entrée est conservée
+sous la forme de deux graines, telle que le fuzzer l'a écrite et comme requête complète, et le README
+dit dans une phrase à part ce qu'il advient d'un tel fichier.
+
+### Une panique déroule la pile
+
+Jusqu'ici, une panique mettait fin à la requête aussitôt : les destructeurs ne s'exécutaient pas, et
+`catch_unwind` exécutait sa fermeture mais ne pouvait rien intercepter. Désormais, une panique
+déroule la pile comme en Rust natif.
+
+- **Le traitement des paniques de la bibliothèque elle-même s'exécute.** L'interpréteur prend
+  toujours le message dans le `PanicInfo` de la bibliothèque, pour la réponse d'une panique que rien
+  n'intercepte. Puis il remet la panique au gestionnaire de la bibliothèque : le hook s'exécute
+  (celui par défaut affiche le message, qui va dans le journal du serveur), et le runtime de panique
+  lance le déroulement de la pile.
+- **L'interpréteur effectue le déroulement.** Les blocs de nettoyage du MIR sont traduits comme tous
+  les autres blocs. Chaque appel qui peut dérouler la pile revient à un point qui lui est propre, et
+  une fonction garde une table qui associe ces points à leur nettoyage. Le déroulement quitte cadre
+  après cadre jusqu'à ce que l'un d'eux ait une entrée, exécute son nettoyage et continue, jusqu'à ce
+  que `catch_unwind` prenne la panique ou que la page soit quittée.
+- **Ce qui fonctionne :** `catch_unwind`, `resume_unwind`, `panic_any`, les charges utiles de type
+  `&str`, `String` et de tout autre type, les destructeurs dans l'ordre natif,
+  `std::thread::panicking()` à l'intérieur d'un destructeur, `set_hook` et `take_hook`. Une panique
+  dans un destructeur pendant le déroulement arrête brutalement la requête, comme elle arrête
+  brutalement un programme natif.
+- **Une panique que rien n'intercepte répond comme avant,** avec le statut 500 et le message, après
+  l'exécution de ses destructeurs.
+- **La boucle principale de l'interpréteur n'a pas changé.** Lancer, poursuivre et intercepter une
+  panique sont des appels à l'hôte, pas de nouvelles sortes d'instruction, et la table des points
+  d'atterrissage est en dehors des instructions. La 0.0.3 avait montré qu'une sorte d'instruction de
+  plus coûte 10 pour cent.
+- **Tests.** `tests/programs/unwinding.rs` termine un appel imbriqué de six façons (une panique avec
+  un texte, avec un texte formaté, avec un nombre comme charge utile, un indice hors limites, un
+  dépassement de capacité, un retour), avec sur le chemin des destructeurs qui notent s'ils
+  s'exécutent pendant le déroulement, et avec une panique interceptée puis relancée. Il est comparé
+  avec le Rust natif pour 128 entrées fixes et 100 entrées aléatoires issues d'une graine. Trois
+  autres pages vérifient une panique que rien n'intercepte (le destructeur s'exécute, le hook écrit
+  sa ligne dans le journal), une panique à l'intérieur d'un destructeur pendant le déroulement (la
+  requête est arrêtée brutalement) et un hook défini par la page.
+
+Ce que l'interpréteur fournit lui-même pour cela, et pourquoi :
+
+| Opération | Pourquoi elle ne peut pas venir du MIR de la bibliothèque | Vérifié par |
+| --- | --- | --- |
+| Le début du déroulement (`_Unwind_RaiseException`) | le dérouleur de pile est une bibliothèque externe qui parcourt les cadres machine | `unwinding.rs`, comparé avec le Rust natif |
+| `gettid`, à travers `syscall` | un appel au système d'exploitation, qui reçoit pour réponse le numéro de processus du serveur. Le hook par défaut l'affiche | le test d'une panique que rien n'intercepte lit la ligne du hook dans le journal |
+| `getenv` pour `RUST_BACKTRACE` | un appel au système d'exploitation. L'interpréteur répond que la variable n'est pas définie. Toute autre variable continue de mettre fin à la requête avec un 501 | le même test, et une page qui lit une autre variable |
+| La taille et les cadres d'une trace d'appels (`miri_backtrace_size`, `miri_get_backtrace`) | la bibliothèque est préparée avec `--cfg miri` et demande donc une trace d'appels à Miri. Rusterpret répond à sa place, avec une trace d'appels vide | le test avec une panique à l'intérieur d'un destructeur |
+
+Une fonction que la bibliothèque ne fait que déclarer et qu'elle définit dans une autre de ses
+crates, comme `__rust_start_panic`, est reliée à sa définition, comme le ferait un éditeur de liens.
+Le hook par défaut ajoute à son texte deux notes sur les traces d'appels. Rusterpret n'a pas de trace
+d'appels, les notes sont donc omises du journal.
+
+### Les fonctions de bibliothèque sont traduites une seule fois
+
+Chaque préparation traduisait de nouveau les fonctions de bibliothèque qu'une page atteint, alors
+qu'elles sont les mêmes d'une préparation à l'autre. Dans la 0.0.3, pour un programme de 196 lignes,
+cela représentait 547 des 581 fonctions et 24 des 55 ms. Un processus d'analyse conserve désormais
+la traduction de chaque fonction de bibliothèque dont l'instance ne nomme aucun type de la page,
+avec les constantes et les variables statiques qu'elle utilise, et la préparation suivante de cette
+page part de ce stock. Un programme reste envoyé au serveur en entier. La requête pour le programme
+de 196 lignes est devenue plus rapide de 15 à 16 ms, pas de 24 : trouver les fonctions conservées et
+les remettre au programme coûte une partie de ce qui est économisé.
+
+- **Par page.** Un stock commun à toutes les pages faisait porter à chaque programme toutes les
+  fonctions conservées : après dix programmes différents sous un même nom, il contenait
+  3,138 fonctions, et la plus petite page était préparée 3 ms plus lentement. Chaque page a donc son
+  propre stock, pour les seize pages qu'un processus d'analyse a préparées en dernier.
+- **Une graine.** Avec le déroulement de la pile, chaque page a besoin d'environ 900 fonctions de
+  bibliothèque pour une panique. Un processus d'analyse prépare une petite page à son démarrage et
+  utilise le résultat comme début de chaque stock.
+- **Visible dans le journal.** Une préparation dit combien de fonctions de bibliothèque ont été
+  conservées et combien ont été traduites, et un test le lit.
+- **Mesuré et non retenu :** le mode incrémental du compilateur (`-Cincremental`). Il n'épargne la
+  vérification des types, 10 ms d'un programme de 196 lignes, que si aucune ligne avant la
+  modification ne bouge, et il coûte 4 à 5 ms pour écrire son état à chaque préparation.
+
+### Les tests approfondis s'exécutent sur une copie isolée
+
+`testctl.py` exécute `nightly` et `full` sur un instantané de la copie de travail, fichiers suivis et
+non suivis, extrait comme worktree git dans `.teststatus/deep`. Une modification pendant une longue
+exécution ne l'atteint pas, et un résultat n'appartient à un commit que si la copie de travail était
+propre. À chaque exécution, le script cherche dans `src/` les `unsafe`, les atomiques et les
+`UnsafeCell` et signale que Miri et Loom n'ont toujours rien à vérifier, il vérifie le formatage et
+le lint du paquet de fuzzing, et il signale si une planification est active. `nightly` et `full`
+soumettent l'analyseur HTTP au fuzzing pendant trois minutes et ajoutent les entrées à un corpus qui
+est conservé. Aucune planification n'est active : les exécutions démarrent quand quelqu'un les lance.
+
+### Mesuré
+
+Tous les chiffres ont été mesurés sur la machine de test Linux pendant qu'elle était au repos, après
+le même démarrage de la machine que les chiffres de la 0.0.3, et ils sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode. Le benchmark a été exécuté en alternance sur la
+0.0.3 installée et sur le nouveau build, trois exécutions chacun. Un script lançait chaque exécution,
+retirait auparavant les bibliothèques préparées du cache de pages et additionnait ce que tous les
+autres processus de la machine utilisaient pendant ce temps : 0.03 à 0.04 processeur.
+
+- **La première requête après une modification d'une petite page prend moitié moins de temps.** 9.8 à
+  10.0 ms au lieu de 19.1 à 19.4 ms pour une page de 7 lignes. Son 95e centile est de 10.5 à 11.1 ms,
+  le premier objectif de la feuille de route, 15 ms, est donc atteint pour les petites pages. Un
+  programme de 196 lignes prend 40.8 à 41.7 ms au lieu de 56.6 à 56.8 ms, et une page avec un module
+  29.6 à 30.1 ms au lieu de 33.7 à 33.8 ms. Les deux manquent encore l'objectif.
+- **La toute première requête est devenue plus lente.** Une requête qui arrive au moment où le
+  serveur a ouvert son port prend 112 à 116 ms au lieu de 34 à 35 ms, parce qu'un processus d'analyse
+  traduit désormais les fonctions de bibliothèque d'une panique à son démarrage. Une requête qui
+  arrive 0.2 seconde plus tard prend 22 ms, contre 31 ms dans la 0.0.3.
+- **L'interprétation n'a pas changé.** `fib(27)` prend 32.7 à 34.0 ms, une page de 7 lignes préparée
+  0.15 à 0.17 ms et une page ordinaire préparée 0.2 à 1.0 ms, comme dans la 0.0.3. Chaque programme
+  sauf le plus petit exécute 1.2 à 1.9 pour cent de pas en plus, parce qu'un appel qui a quelque
+  chose à nettoyer est suivi d'un pas de plus.
+- **Le cache de pages décide de jusqu'à 3.7 ms de chaque préparation.** Une préparation est 0.5 à
+  3.7 ms plus lente quand les processus d'analyse ont été les premiers à toucher à la bibliothèque
+  préparée que quand ses fichiers avaient été écrits ou lus en entier auparavant. La comparaison
+  montre l'état le plus lent pour les deux versions. Les chiffres de la section de la 0.0.3 se
+  situent entre les deux.
+- **Sur une machine chargée,** avec chacun des 32 processeurs maintenu occupé, une préparation du
+  programme de 196 lignes prend 114 à 115 ms au lieu de 42 ms, et la plus lente de 4,500 a pris
+  158 ms.
+- **La mémoire reste dans une bande.** Une page modifiée 5,000 fois laisse le serveur à 34.5 MiB et
+  son processus d'analyse à 126.5 MiB. Avec quatre clients sur quatre pages, le serveur et ses quatre
+  processus d'analyse avaient ensemble entre 613 et 660 MiB au fil de 100,000 préparations, sans
+  tendance. La 0.0.3 avait 527 à 610 MiB dans les 20,000 premières de la même exécution, la majeure
+  partie de cette mémoire est donc celle du compilateur.
+- **Une page préparée coûte plus de mémoire qu'avant.** Le serveur garde 2.8 MiB pour chaque page
+  préparée au lieu de 1.2 MiB, parce que chaque programme porte désormais les fonctions de
+  bibliothèque d'une panique. Un processus d'analyse détient 25 à 60 MiB de plus qui lui sont propres
+  que dans la 0.0.3, pour les fonctions de bibliothèque qu'il conserve.
+- **Le premier démarrage prépare la bibliothèque standard en 14.3 à 14.5 s,** comme avant. La
+  bibliothèque occupe 100 MB au lieu de 98 MB et le binaire 902,376 octets au lieu de 757,920.
+
+### Vérification de la 0.1.0
+
+- 45 tests dans `tests/acceptance.rs`, tous sous Linux. 44 d'entre eux s'exécutent sur le vrai serveur,
+  en vrai HTTP, un maintient en phase les six langues et l'installeur et refuse un espace réservé
+  resté dans un document. Onze programmes de test sont compilés nativement dans le test et
+  interprétés, chacun pour 128 entrées fixes et 100 entrées aléatoires issues d'une graine, y compris
+  les entrées sur lesquelles le Rust natif panique : `unwinding.rs` est le nouveau. Le catalogue
+  d'arithmétique et les 70 fichiers du compilateur sont deux comparaisons de plus avec le Rust natif,
+  et `exotic.rs` et `hook.rs` ont des attentes fixes.
+- Nouveaux tests par rapport à la 0.0.3 : le catalogue, les fichiers du compilateur, une analyse qui
+  ne se termine jamais, l'attente d'un processus d'analyse, un serveur dont le lanceur a disparu, un
+  port déjà pris au premier démarrage, les lignes de requête refusées et les redirections, les
+  fonctions de bibliothèque conservées d'une modification à l'autre et d'une page à l'autre, les
+  paniques interceptées avec leurs destructeurs, et une page qui lit l'environnement ou lance un
+  thread.
+- `uv run --no-project testctl.py full` a réussi sur l'état final, sur une copie isolée. Exécuté :
+  formatage et lint du programme et du paquet de fuzzing, les 45 tests, l'exécution aléatoire
+  approfondie avec une nouvelle graine (chaque cas du catalogue, chacun des 70 fichiers, et
+  20,000 tours chacun pour les autres comparaisons et pour les requêtes aléatoires, rien trouvé dans
+  ce budget), trois minutes de fuzzing de l'analyseur HTTP (rien trouvé dans ce budget) et
+  `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri et Loom, parce que le script
+  n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`. Incomplet : rien. Aucune
+  planification n'est en place, et l'exécution le dit.
+- Deux exécutions antérieures de `full` ont échoué. La première, avant la rédaction des documents, a
+  échoué dans l'exécution aléatoire approfondie : elle a trouvé l'entrée de la liste des fichiers qui
+  diffèrent que le déroulement de la pile avait rendue fausse (voir les erreurs plus bas). La
+  seconde, sur les documents terminés, a échoué dans le fuzzer, qui avait trouvé dans la liste de sa
+  propre cible l'erreur décrite plus haut. Les tests habituels ont réussi les deux fois. Entre la
+  seconde et la dernière exécution, seuls cette liste, deux graines et les documents ont changé, et
+  le programme compilé est le même, à l'octet près, que celui qui a été mesuré.
+- Le benchmark a été exécuté trois fois sur la 0.0.3 et trois fois sur la 0.1.0, en alternance, sur
+  le code qui est publié. Neuf autres exécutions ont mesuré les états du cache de pages, trois
+  exécutions la mesure `endurance`, et deux scripts la mémoire au fil de 100,000 préparations et avec
+  24 pages. Le premier démarrage avec un dossier de cache vide a été mesuré trois fois par version,
+  et la première requête après une pause avec 15 démarrages par ligne. Chaque chiffre que les
+  documents citent pour la 0.1.0 vient de ces exécutions.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final, avec la crate empaquetée installée hors de la copie de travail. Une ligne n'a pas été
+  répétée : l'ouverture d'une page dans un navigateur. Le navigateur de cette machine n'a pas le droit
+  d'ouvrir des adresses locales.
+- Non exécuté : quoi que ce soit sous macOS, quoi que ce soit sous Windows, une mesure de plusieurs
+  heures, plus de quatre clients à la fois, et le fuzzing d'autre chose que l'analyseur HTTP.
+
+### Pas encore pris en charge dans la 0.1.0
+
+- Une trace d'appels pour une panique.
+- Les fichiers, les répertoires, l'environnement, les processus et les sockets. Atteindre l'un d'eux
+  donne un 501.
+- Les threads. Les atomiques, `Mutex`, `OnceLock` et `Arc` fonctionnent sur l'unique thread dont
+  dispose une requête. Une page qui lance un thread reçoit un 501 et le nom `getenv`, parce que c'est
+  la première fonction externe que la bibliothèque atteint sur son chemin vers un thread.
+- Les fermetures `async` et un runtime venant d'une crate. `async fn`, `.await` et les futures écrites
+  à la main fonctionnent avec un exécuteur écrit dans la page, comme le montre `waiting.rs`.
+- L'état entre les requêtes. Chaque requête démarre avec une mémoire neuve, un `static` retrouve donc
+  sa valeur initiale. Un serveur natif la conserverait.
+- Les crates autres que la bibliothèque standard. Et avec elles les scripts de build et les macros
+  procédurales.
+- Les fonctions externes autres que celles des tableaux de ce journal des modifications, l'assembleur
+  en ligne, SIMD, `f16`, `f128` et les intrinsèques fast-math.
+- La détection du comportement indéfini. Les vérifications propres à la bibliothèque pour les
+  préconditions du code unsafe sont désactivées.
+- Le texte écrit avec `print!` sans fin de ligne à la fin d'une requête est perdu.
+- Une horloge qui ne recule jamais. `Instant` tire sa valeur de l'heure système.
+- macOS et Windows. Rien de la 0.1.0 n'a tourné sous l'un ni sous l'autre.
+
+### Erreurs de la 0.1.0 et leurs enseignements
+
+- **Demander le calme, puis faire du bruit.** Pour les mesures de la 0.0.3, il a été demandé à
+  l'autre session du projet de ne rien lancer de lourd. Une heure plus tard, la session même qui
+  l'avait demandé a exécuté des builds et des tests pendant vingt minutes alors que l'autre mesurait,
+  et n'a demandé qu'après coup. Une série entière de l'autre session a dû être répétée. Règle : avant
+  tout ce qui calcule, regarder si une mesure est en cours et demander, y compris pour un build de
+  quelques secondes et un test sur un seul thread.
+- **Un nom, deux fonctions.** Le stock de fonctions de bibliothèque traduites était indexé par le nom
+  de symbole. Une fonction que la bibliothèque ne fait que déclarer et la fonction qui la définit ont
+  le même nom de symbole, à dessein, le gestionnaire de panique a donc été trouvé sous la clé de sa
+  propre déclaration et s'est appelé lui-même jusqu'à la limite de profondeur. Règle : une clé qui
+  tient lieu d'identité est vérifiée par rapport aux paires qui la partagent par conception.
+- **Un stock pour tout le monde.** La première forme du stock était un stock par processus d'analyse.
+  Il grandissait avec chaque page, et chaque programme le portait en entier. Règle : ce qui est
+  conservé se mesure avec de nombreuses pages différentes, pas avec la seule page du benchmark.
+- **Une liste d'exceptions qui a survécu à sa raison d'être.** La liste des fichiers du compilateur
+  qui ne se terminent pas comme les programmes natifs nommait un fichier qui a besoin de
+  `catch_unwind`. Le déroulement de la pile est arrivé sur l'autre branche, et le test habituel est
+  resté vert, parce qu'il exécute un fichier sur sept et que ce fichier n'en fait pas partie. Règle :
+  quand une capacité arrive, les listes de ce qui est connu pour différer sont exécutées en entier,
+  avant d'écrire quoi que ce soit sur le résultat.
+- **« À la main » dans un tableau de vérifications.** Le premier texte sur le déroulement de la pile
+  disait que la ligne du hook de panique dans le journal avait été vérifiée à la main, et les
+  réponses pour une page qui lit l'environnement et pour une page qui lance un thread n'avaient été
+  exécutées que pour le README. La règle de la 0.0.3 dit qu'une phrase qui promet un comportement a
+  un test. Les trois sont désormais des tests. Règle, plus stricte : « à la main » dans une liste de
+  vérifications est une tâche, pas une vérification.
+- **Un espace réservé dans un document commité.** Le document de travail a été commité avec un espace
+  réservé là où un chiffre restait à mesurer, et la session qui l'avait écrit s'est tue avant la
+  mesure. Règle : un chiffre qui n'est pas encore mesuré s'écrit comme une phrase qui le dit. Le test
+  des documents refuse désormais un espace réservé resté dans l'un d'eux.
+- **Deux sessions, une version.** Une session avait préparé la 0.1.0 et s'était arrêtée avec deux
+  fichiers modifiés et non commités. L'autre a repris les modifications dans un commit à part, avec
+  un message qui dit d'où elles viennent, et a construit la version à partir des deux. Règle : une
+  session commite ce qu'elle a avant de lancer une longue mesure, de sorte que ce qu'elle laisse
+  derrière elle soit un commit et non une copie de travail.
+- **Une comparaison dans le mauvais profil.** Deux tests de comparaison ont été exécutés avec
+  `--release` et ont échoué : la référence native avait rebouclé là où l'interpréteur paniquait sur
+  un dépassement de capacité, parce que le profil release n'a pas de vérifications de dépassement de
+  capacité. L'interpréteur n'était pas en cause. Règle : les tests s'exécutent dans le profil que
+  nomme le document de travail, et le document de travail dit désormais pourquoi.
+- **Un oracle qui contredisait un test.** La liste de la cible de fuzzing qui dit quels fichiers
+  peuvent être livrés a été écrite d'après une idée de ce que « masqué » veut dire. Un test de la
+  0.0.1 dit ce que cela veut dire, et il dit autre chose. Il a fallu 37 millions d'entrées pour que
+  le fuzzer demande le seul fichier sur lequel les deux diffèrent, une heure avant la publication
+  prévue. Règle : l'oracle d'une cible de fuzzing est comparé avec les tests existants du même
+  comportement avant de tourner.
+- **Une attente qui s'est trouvée elle-même.** Les mesures devaient commencer quand une exécution de
+  fuzzing d'un autre projet sur la même machine serait terminée. La commande qui attendait cherchait
+  un processus d'après une partie de sa ligne de commande, et cette partie figurait aussi dans la
+  ligne de commande de la commande en attente, elle aurait donc attendu indéfiniment. Cela a été
+  remarqué au bout de dix minutes, avant la fin de l'autre exécution. C'est la quatrième erreur de ce
+  genre dans le projet. Règle : une commande ne cherche jamais des processus d'après un texte que sa
+  propre ligne de commande contient.
+- **Une commande qui a mis fin à son propre shell.** Une mesure restée en marche a été arrêtée
+  d'après une partie de sa ligne de commande. Le motif correspondait aussi au shell qui exécutait la
+  commande. Le shell s'est arrêté avec elle, et les étapes suivantes n'ont jamais été exécutées. La
+  règle existait pour les serveurs et n'a pas été appliquée aux tests. Règle : un processus est
+  arrêté d'après son numéro, et le numéro vient d'une recherche qui ne peut pas se trouver elle-même.
+- **Des processus qui ont survécu à leur test.** La mesure occupe tous les processeurs avec 32 petits
+  processus. Quand le test a été arrêté de l'extérieur, ils ont continué de tourner, et la mesure
+  suivante se serait exécutée sur une machine chargée sans le dire. Un serveur dont le test avait été
+  arrêté de l'extérieur restait en marche de la même façon. Désormais, chacun des processus de charge
+  vérifie que son parent existe encore. Et les tests tiennent l'entrée standard du serveur qu'ils
+  lancent : quand `RUSTERPRET_TETHER` est définie, le serveur se termine quand cette entrée se ferme,
+  ce qui arrive dès que le test a disparu, quelle que soit la façon dont il s'est terminé. Un test
+  couvre les deux cas, un serveur attaché et un serveur qui continue de servir après la fermeture de
+  son entrée.
+- **Un fichier copié portait une autre modification.** Une modification a été vérifiée sur une copie
+  séparée du dernier commit. Un fichier entier y a été copié depuis le dossier partagé, et il a
+  apporté un numéro de version qu'une autre session venait d'augmenter. La vérification a échoué pour
+  la mauvaise raison. Règle : une modification arrive dans une copie de test comme un correctif de
+  ses propres lignes, jamais comme la copie d'un fichier.
+- **Deux colonnes qui dépendaient des voisins.** Le tableau de la mesure de mémoire a d'abord eu une
+  colonne pour la taille proportionnelle de l'arbre de processus, puis une pour sa taille privée. Les
+  deux changeaient avec ce que faisaient d'autres processus de la machine, alors que les processus
+  mesurés faisaient le même travail : entre deux relevés, la première est tombée de 169 à 120 MiB,
+  et la seconde est montée de 64 à 108 MiB. Les deux comptent des pages de la bibliothèque du
+  compilateur, et le fait qu'une telle page compte comme partagée dépend de qui d'autre a ouvert le
+  fichier. La colonne contient désormais la mémoire anonyme, celle que les processus mesurés ont
+  allouée eux-mêmes.
+- **Une avance qui était le cache de pages.** La première comparaison de la branche de durcissement
+  seule, qui ne change rien à une préparation, la montrait plus rapide de deux millisecondes que la
+  0.0.3 à chaque préparation, dans trois exécutions sur trois. Ce n'était pas la branche. La
+  bibliothèque de l'un des builds avait été écrite quelques minutes plus tôt et celle de l'autre
+  relue depuis le disque après un redémarrage, et Linux ne sert pas les deux de la même façon. Une
+  copie fraîche de l'une ou l'autre bibliothèque rendait les deux builds aussi rapides l'un que
+  l'autre, et retirer une bibliothèque du cache de pages rendait son build lent. Règle : avant de
+  comparer deux builds, leurs bibliothèques préparées sont amenées dans le même état, et une
+  différence qui n'a pas de cause dans le code est démontée avant d'être consignée.
+
 ## 0.0.3 (2026-11-28)
 
 La 0.0.3 a été développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Elle n'a

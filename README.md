@@ -201,8 +201,9 @@ and reload.
 | `/blog`, if `blog` is a folder | redirect (301) to `/blog/` |
 | `/favicon.svg` | the file `favicon.svg`, as it is |
 
-- If `about.rs` and `about.html` both exist, the program answers. The response names the hidden file
-  in `X-Rusterpret-Hidden` and the server log says which file takes precedence.
+- If `about.rs` and `about.html` both exist, the program answers at `/about`. The response names the
+  hidden file in `X-Rusterpret-Hidden` and the server log says which file takes precedence. The file
+  itself is still delivered at `/about.html`.
 - Every page is prepared and cached on its own. `?x=` works on every page whose `run` takes `x`.
 - `.rs` files are never delivered as files, not even as `/index.rs`. Files and folders whose names
   start with a dot are not delivered, and neither is anything a symbolic link points to outside the
@@ -230,8 +231,10 @@ This is version 0.1.0. 0.0.1 was the first complete path from a real `.rs` file 
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 runs the same Rust and is the first version with a proven milestone: its arithmetic was
-compared with native Rust on 25,456 edge cases and on the compiler's own test files, and nothing
-differed. It is still a development tool for one machine, and the list of what it cannot run yet is
+compared with native Rust on 25,456 edge cases, where nothing differed, and on the compiler's own
+70 test files for arithmetic, of which 66 end like the native programs and four are reported as
+not supported. A panic now unwinds as in native Rust: `catch_unwind` catches it and destructors
+run. It is still a development tool for one machine, and the list of what it cannot run yet is
 further down.
 
 ## What 0.1.0 can run
@@ -244,6 +247,7 @@ Rusterpret 0.1.0 interprets ordinary Rust. A page is one `.rs` file with the mod
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
 | Expressions | every operator, `as` casts, `match` with ranges, guards and bindings, `if let`, `let else`, closures of all three kinds, `?` |
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
+| Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()` |
 | Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, sorting, searching, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `println!` (to the log of the server), `Instant` and `SystemTime`, statics, atomics, `Mutex` and `OnceLock` on one thread |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
@@ -261,9 +265,9 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-Not supported yet: catching a panic (`catch_unwind`, and destructors after a panic), files,
-directories, the environment, processes and sockets, threads, `async` closures, crates other than
-the standard library, foreign functions, inline assembly, SIMD, `f16` and `f128`.
+Not supported yet: files, directories, the environment, processes and sockets, threads, `async`
+closures, crates other than the standard library, foreign functions, inline assembly, SIMD, `f16`,
+`f128` and the fast-math intrinsics.
 
 ## How it works
 
@@ -275,7 +279,8 @@ the standard library, foreign functions, inline assembly, SIMD, `f16` and `f128`
    can reach, with its generic arguments filled in. That includes the functions of the standard
    library, which Rusterpret prepared with their MIR at its first start.
 4. The MIR is translated into instructions owned by Rusterpret. They work on bytes: sizes, field
-   offsets and the layout of enums are the compiler's own. The analysis process sends the
+   offsets and the layout of enums are the compiler's own. The analysis process keeps the translated
+   functions of the standard library for the next preparation of the same page, and sends the
    instructions and the constants back to the server.
 5. Rusterpret's own interpreter executes them inside the server, in one block of memory per request
    with constants, a stack and a heap.
@@ -283,8 +288,8 @@ the standard library, foreign functions, inline assembly, SIMD, `f16` and `f128`
 
 For user code the server never runs `cargo run`, never starts a generated native program and never
 uses Miri. The standard library is interpreted like user code. What the interpreter provides itself
-(allocation, the end of a panic, intrinsics, mathematical functions, random bytes, standard output,
-the clock) is listed in the changelog.
+(allocation, the message of a panic and the unwinding after it, intrinsics, mathematical functions,
+random bytes, standard output, the clock) is listed in the changelog.
 
 ### Live reload
 
@@ -320,12 +325,12 @@ Five response headers make this visible:
 | Other file of a folder | 200 | the file, with the type of its extension |
 | Folder without a trailing `/` | 301 | `Location` with the `/` |
 | `x` repeated or not an `i32`, or missing although `run` takes it | 400 | what is wrong with `x` |
-| No page or file for the address, a `.rs` source, a hidden file | 404 | which files were looked for |
+| No page or file for the address, a `.rs` source, a file or folder whose name starts with a dot | 404 | which files were looked for |
 | Other method than `GET` | 405 | `Allow: GET` |
 | Request head started but not complete after 5 seconds | 408 | short notice |
 | Request head larger than 8 KiB | 431 | short notice |
 | File does not compile | 500 | the compiler's diagnostic, unchanged |
-| Panic (overflow, index, `unwrap`, `panic!`) or a limit reached | 500 | function, position and the message native Rust would print |
+| A panic that nothing catches (overflow, index, `unwrap`, `panic!`), or a limit reached | 500 | function, position and the message native Rust would print |
 | The program reached something Rusterpret cannot run yet | 501 | what was reached |
 | File not readable | 500 | the reason |
 | Valid Rust outside the supported part | 501 | position and construct |
@@ -347,7 +352,8 @@ measurements behind the 30 seconds are in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### Runtime errors and limits
 
 Arithmetic is checked exactly as in a debug build of Rust, because the checks are the same code. A
-panic ends the request, not the server:
+panic that nothing catches ends the request, not the server, after the destructors on its way have
+run:
 
 ```console
 $ curl 'http://127.0.0.1:8787/?x=2000000000'
@@ -385,7 +391,7 @@ The installer takes care of this. The details:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Components | `rustc-dev` (the compiler as a library), `llvm-tools` (without it linking fails with `ld: library 'LLVM' not found`), `rust-src` (the sources of the standard library, prepared at the first start) |
-| Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 98 MB for the prepared standard library |
+| Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
 | Tested platform | 0.0.2 to 0.1.0: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
@@ -415,13 +421,13 @@ there with `--port` and another port, and every `curl` asked that port:
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 3.4 s from a clean target directory, binary of 757,920 bytes |
+| `cargo build --release` | 3.9 s from a clean target directory, binary of 902,376 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
-| the first start of the installed command with an empty cache folder | prepares the standard library in 14.4 to 14.6 s into 98 MB, then serves |
+| the first start of the installed command with an empty cache folder | prepares the standard library in 14.3 to 14.5 s into 100 MB, then serves |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
 | `curl http://127.0.0.1:8787/` with `examples/calculator.rs` | `16`, and `18` after changing `let x = 8;` to `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, without `x` and with `?x=2000000000`, with `run(x: i32)` | `14`, `0`, the sentence about the missing parameter with status 400, and the overflow message with status 500 |
@@ -431,7 +437,7 @@ there with `--port` and another port, and every `curl` asked that port:
 | `rusterpret serve ./examples/vorgaenge`, then `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 and A-103, and A-101 alone after changing the status of A-103 in `records.rs` |
 | a page that reads a file, one that reads the environment and one that starts a thread | status 501 with the name of the function that was reached |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
-| `cargo test` | 43 tests passed |
+| `cargo test` | 45 tests passed |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | the measurements in `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, deep random run, three minutes of fuzzing and package passed |
 
@@ -469,7 +475,8 @@ English.
 
 - One entry point per page. A page answers only with the value `run` returns: no own status codes,
   headers or cookies, and no forms, because only `GET` is accepted.
-- A panic ends the request and cannot be caught. Destructors do not run after a panic.
+- A panic has no backtrace. The text of the default panic hook goes to the log of the server, without
+  its two notes about backtraces.
 - Files, the environment, threads, other crates and foreign functions are not supported yet.
 - A `static` starts with its initial value in every request. Nothing a page stores outlives the
   request.
@@ -477,13 +484,20 @@ English.
 - Every `.rs` file of a folder is a page, a module file too. Asked directly, a module answers that
   its entry point is missing.
 - A file is checked when a request arrives. There is no background watcher.
+- An analysis that is stopped at its limit is not explained. The answer does not say what the
+  compiler was doing.
 - Only the newest content of each page is kept. Returning to an earlier content prepares it again.
 - One thread per connection, no keep-alive. This is a development server for one machine.
 - `Instant` is answered from the system time. It goes back when the clock of the machine is set back.
-- The first request after an edit takes 18 to 55 ms on the Linux test machine, depending on the
-  page. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
+- The first request after an edit takes 10 to 42 ms on the Linux test machine, depending on the
+  page. A request that arrives at the moment the server has started takes about 110 ms, and one
+  that arrives 0.2 seconds later 22 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
+- Every version prepares a standard library of its own. After an update the folder of the older
+  version stays in the cache folder until you delete it.
+- The server keeps about 3 MiB of memory for every prepared page, and each of its analysis
+  processes, of which there are at most four, takes 105 to 160 MiB.
 
 ## License
 

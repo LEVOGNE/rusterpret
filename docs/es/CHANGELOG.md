@@ -11,6 +11,408 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.0 (2026-11-29)
+
+La 0.1.0 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). No se ha
+ejecutado en un Mac ni en Windows.
+
+La 0.1.0 es la primera versión con un número menor. La hoja de ruta da un número así cuando una serie
+ha superado su demostración, y con esta versión lo han hecho dos: la base de la 0.0.x está reforzada,
+y la aritmética de la 0.1.x está demostrada frente a Rust nativo. Dos sesiones trabajaron en ella al
+mismo tiempo, cada una en una rama propia: una en el refuerzo y en la demostración, la otra en el
+desenrollado de la pila y en una preparación más rápida. Las ramas se unieron, y todo lo que sigue se
+probó y se midió sobre el código combinado.
+
+### La aritmética está demostrada
+
+La serie 0.1.x de la hoja de ruta pide un catálogo de valores límite por tipo y una referencia nativa
+con las mismas comprobaciones de desbordamiento.
+
+- **Un catálogo de 25,456 casos.** `tests/programs/arithmetic.rs` contiene los doce tipos enteros con
+  28 grupos de operaciones sobre 8 × 8 valores límite, la negación y el valor absoluto de los tipos
+  con signo, las conversiones desde cada tipo entero, `f32` y `f64` con diez grupos sobre 12 × 12
+  valores límite, incluidos NaN, los infinitos y ambos ceros, y caracteres, booleanos, asignaciones
+  compuestas, desplazamientos de bits por otros tipos, `Wrapping`, `Saturating` y `NonZero`. En 2,952
+  de los casos Rust nativo entra en pánico, con doce mensajes distintos (el desbordamiento de un
+  operador, la división por cero, `MIN / -1`, un desplazamiento demasiado ancho, el logaritmo de
+  cero), y ahí el mensaje debe ser el mismo. Ningún caso difiere.
+- **El catálogo encuentra errores reales.** Una forma anterior del catálogo, con 24,624 casos, se
+  ejecutó también contra la copia de trabajo de la tarde del 2026-11-28, antes de las correcciones
+  que la 0.0.3 contiene para `f32` y para las funciones matemáticas. Allí informó de 1,218
+  desviaciones en 22 grupos, así que también habría encontrado esos errores.
+- **Los archivos de prueba del propio compilador.** `tests/suite/numbers-arithmetic` contiene los 70
+  archivos de Rust de `tests/ui/numbers-arithmetic` del compilador en el commit fijado, sin cambios.
+  Una prueba compila cada uno de forma nativa con las opciones del intérprete (edición 2024,
+  comprobaciones de desbordamiento y aserciones de depuración activadas), lo ejecuta y le pide a
+  Rusterpret el mismo archivo con un punto de entrada añadido al final. Ambos deben terminar igual:
+  con éxito, con el mismo pánico en la misma línea y columna, o con un diagnóstico. 66 de los 70
+  coinciden. Los otros cuatro figuran en la prueba con lo que responde Rusterpret, que es el estado
+  501 para cada uno de ellos: dos inician hilos, uno usa `f16` y `f128`, uno usa los intrínsecos de
+  fast-math. Ninguno de ellos es un resultado erróneo.
+- **Con la 0.0.3 solo coincidían 59.** Seis archivos necesitan el crate `test` por su `black_box`, y
+  la biblioteca estándar preparada no contenía ese crate. Ahora lo contiene. Un archivo necesita
+  `catch_unwind`, que funciona desde esta versión.
+- **Con qué frecuencia se ejecutan.** La prueba habitual ejecuta uno de cada 29 casos del catálogo y
+  uno de cada siete archivos. La ejecución en profundidad, `random-deep` de `testctl.py`, los ejecuta
+  todos.
+
+Cada versión prepara una biblioteca estándar propia en su primer arranque, así que la 0.1.0 lo hace
+una vez tras una actualización, como hace una instalación nueva. La carpeta de una versión anterior
+se queda en la carpeta de caché hasta que se borra a mano.
+
+Lo que dice el número 0.1.0: la aritmética del lenguaje estable en el compilador fijado se comporta
+como Rust nativo allí donde se comparó, con las mismas comprobaciones de desbordamiento, en Linux
+sobre x86_64. Lo que deja abierto: nada se ejecutó en macOS ni en Windows, `f16`, `f128` y los
+intrínsecos de fast-math se responden con 501, y la aritmética dentro de hilos no forma parte de ello,
+porque los hilos tampoco.
+
+### Un análisis que nunca termina se detiene
+
+Hasta ahora una petición esperaba su análisis todo el tiempo que el análisis tardara. Un proceso de
+análisis que se colgaba retenía sus peticiones para siempre.
+
+- **Un límite.** Una preparación puede durar 30 segundos, o lo que diga `--analysis-limit <seconds>`,
+  de 1 a 3600. El tiempo cuenta desde el momento en que la petición pide un proceso de análisis, así
+  que la espera de uno libre forma parte de él.
+- **Pasado el límite** se mata el proceso de análisis y se sustituye por otro. La petición que
+  esperaba y todas las que esperaban con ella reciben la misma respuesta: el estado 503 del tipo
+  `compiler`, con el límite y la opción que lo cambia. El resultado no se conserva, así que la
+  siguiente petición lo intenta de nuevo con un proceso de análisis nuevo. Las páginas ya preparadas
+  siguen respondiendo todo el tiempo.
+- **Sin `unsafe`.** El intercambio con el proceso de análisis se ejecuta en un hilo con ámbito, y el
+  hilo de la petición espera en un canal con tiempo de espera. Una medición de la sesión que lo
+  construyó no encontró que ese hilo cueste nada en una preparación. Está en
+  [`BENCHMARKS.md`](BENCHMARKS.md).
+- **Por qué 30 segundos.** La preparación más lenta que se midió tardó 1.04 segundos: la primera de un
+  proceso de análisis recién iniciado, con la biblioteca preparada fuera de la caché de páginas. Con
+  todos los procesadores de la máquina ocupados, la preparación más lenta de un programa de
+  196 líneas tardó 158 ms. 30 segundos son más de 28 veces la primera y más de 180 veces la segunda,
+  y menos que los 60 segundos tras los que las herramientas habituales abandonan una petición.
+- **Pruebas.** Dos pruebas retienen análisis en la compuerta. En la primera, varias peticiones se
+  suman al análisis retenido de una página mientras una página preparada sigue respondiendo. En la
+  segunda, cinco páginas piden cuatro procesos de análisis, así que la quinta espera primero un
+  proceso, y las cinco terminan en el límite.
+
+### Refuerzos menores
+
+- **El puerto se abre antes de preparar la biblioteca estándar.** En el primerísimo arranque, el
+  servidor preparaba la biblioteca estándar durante unos 15 segundos y solo entonces probaba el
+  puerto, así que un puerto en uso se notificaba pasados esos 15 segundos. Una prueba inicia el
+  servidor con una carpeta de caché vacía en un puerto ocupado. Antes del cambio, la prueba fallaba
+  al cabo de 14.7 segundos, y ahora pasa en 0.1 segundos.
+- **Un servidor termina con la prueba que lo inició.** Una prueba a la que se mataba dejaba atrás su
+  servidor y los procesos de análisis. Con `RUSTERPRET_TETHER` definida, el servidor lee su entrada
+  estándar en un hilo y termina cuando la entrada se cierra. Las pruebas inician así todos los
+  servidores. Sin la variable, una entrada cerrada no cambia nada, y una prueba lo comprueba también.
+- **La carga de una medición termina con su prueba.** La medición `endurance` mantiene ocupados todos
+  los procesadores con un proceso cada uno. Ahora esos procesos buscan a su proceso padre en cada
+  ronda. Una prueba a la que se mató había dejado 32 de ellos en marcha.
+
+### Se hace fuzzing del parser de HTTP y se corrigen dos errores de la redirección
+
+El paquete `fuzz/` contiene un objetivo de libFuzzer que incluye `src/main.rs`. El tipo `Fuzz`, que
+solo existe cuando el programa se compila para fuzzing, analiza la línea de petición, resuelve la
+dirección contra un sitio pequeño con archivos ocultos, un archivo fuera de la carpeta y enlaces que
+salen de ella, y construye la respuesta. Una lista fija dice qué archivos se pueden elegir, así que la
+comprobación no repite la lógica que comprueba. Una redirección tiene que quedarse en el servidor, y
+ninguna línea de la cabecera puede contener un carácter de control. `cargo-fuzz` no hace falta: el
+objetivo se compila con cargo y las opciones de cobertura del compilador. El paquete de fuzzing no
+forma parte del crate publicado, que sigue sin tener dependencias.
+
+El primer hallazgo llegó tras unas 40,000 entradas. Eran los dos errores que el registro de cambios
+de la 0.0.3 recoge como conocidos, ambos presentes desde la 0.0.1: un salto de línea en la dirección
+llegaba a la cabecera `Location` de una redirección de carpeta como una línea de cabecera propia, y
+`//blog` se redirigía a `//blog/`, que un navegador lee como el nombre de un host.
+
+**Corrección.** El parser rechaza una línea de petición con un carácter de control, con una versión
+distinta de `HTTP/1.0` y `HTTP/1.1` o con un método vacío, y responde 400. Una redirección empieza con
+exactamente una barra. Cada valor de cabecera pierde sus caracteres de control en un único lugar, sea
+cual sea su origen.
+
+**Pruebas.** Tres semillas para el fuzzer, ocho líneas de petición que deben responderse con 400, dos
+redirecciones y una página cuyo nombre de archivo contiene un salto de línea.
+
+**Un segundo hallazgo fue un error del propio objetivo de fuzzing.** En una ejecución de `full` sobre
+los documentos terminados, tras 37 millones de entradas en total, el fuzzer pidió `/sub/page.html`.
+En su sitio hay un programa `page.rs` junto a ese archivo. El programa responde en `/sub/page`, y el
+archivo se sigue entregando bajo su propio nombre. Así es desde la 0.0.1, y una prueba lo exige. La
+lista fija del objetivo de fuzzing no lo permitía, así que el fuzzer notificó un archivo que no debe
+elegirse. La lista se corrigió, la entrada se conserva como dos semillas, tal como la escribió el
+fuzzer y como una petición completa, y el README dice en una frase propia qué ocurre con un archivo
+así.
+
+### Un pánico desenrolla la pila
+
+Hasta ahora un pánico terminaba la petición de inmediato: los destructores no se ejecutaban, y
+`catch_unwind` ejecutaba su closure pero no podía capturar nada. Ahora un pánico desenrolla la pila
+como en Rust nativo.
+
+- **Se ejecuta el tratamiento de pánicos de la propia biblioteca.** El intérprete sigue tomando el
+  mensaje del `PanicInfo` de la biblioteca, para la respuesta de un pánico que nada captura. Después
+  entrega el pánico al manejador de la biblioteca: se ejecuta el hook (el hook por defecto imprime el
+  mensaje, que va al log del servidor), y el runtime de pánico inicia el desenrollado.
+- **El intérprete lleva a cabo el desenrollado.** Los bloques de limpieza del MIR se traducen como
+  cualquier otro bloque. Cada llamada que puede desenrollar la pila vuelve a un lugar propio, y una
+  función guarda una tabla que lleva de esos lugares a su limpieza. El desenrollado abandona un marco
+  tras otro hasta que uno tiene una entrada, ejecuta su limpieza y continúa, hasta que `catch_unwind`
+  recoge el pánico o se sale de la página.
+- **Lo que funciona:** `catch_unwind`, `resume_unwind`, `panic_any`, cargas útiles de tipo `&str`,
+  `String` y cualquier otro tipo, los destructores en el orden nativo, `std::thread::panicking()`
+  dentro de un destructor, `set_hook` y `take_hook`. Un pánico en un destructor durante el
+  desenrollado aborta la petición, igual que aborta un programa nativo.
+- **Un pánico que nada captura responde como antes,** con el estado 500 y el mensaje, después de que
+  se hayan ejecutado sus destructores.
+- **El bucle principal del intérprete no cambió.** Iniciar, continuar y capturar un pánico son
+  llamadas al host, no clases nuevas de instrucción, y la tabla de lugares de aterrizaje está fuera
+  de las instrucciones. La 0.0.3 había mostrado que una clase más de instrucción cuesta un 10 por
+  ciento.
+- **Pruebas.** `tests/programs/unwinding.rs` termina una llamada anidada de seis maneras (un pánico
+  con un texto, con un texto formateado, con un número como carga útil, un índice fuera de rango, un
+  desbordamiento, un retorno), con destructores en el camino que anotan si se ejecutan durante el
+  desenrollado, y con un pánico que se captura y se vuelve a lanzar. Se compara con Rust nativo para
+  128 entradas fijas y 100 entradas aleatorias con semilla. Otras tres páginas comprueban un pánico
+  que nada captura (el destructor se ejecuta, el hook escribe su línea en el log), un pánico dentro
+  de un destructor durante el desenrollado (la petición se aborta) y un hook definido por la página.
+
+Lo que el intérprete aporta por sí mismo para esto, y por qué:
+
+| Operación | Por qué no puede venir del MIR de la biblioteca | Comprobado por |
+| --- | --- | --- |
+| El inicio del desenrollado (`_Unwind_RaiseException`) | el desenrollador es una biblioteca externa que recorre marcos de máquina | `unwinding.rs`, comparado con Rust nativo |
+| `gettid`, a través de `syscall` | una llamada al sistema operativo, que se responde con el número de proceso del servidor. El hook por defecto lo imprime | la prueba de un pánico que nada captura lee la línea del hook en el log |
+| `getenv` para `RUST_BACKTRACE` | una llamada al sistema operativo. El intérprete responde que la variable no está definida. Cualquier otra variable sigue terminando la petición con 501 | la misma prueba, y una página que lee otra variable |
+| El tamaño y los marcos de un backtrace (`miri_backtrace_size`, `miri_get_backtrace`) | la biblioteca se prepara con `--cfg miri` y por eso le pide un backtrace a Miri. Rusterpret responde en su lugar, con un backtrace vacío | la prueba con un pánico dentro de un destructor |
+
+Una función que la biblioteca solo declara y que define en otro de sus crates, como
+`__rust_start_panic`, se conecta con su definición, como haría un enlazador. El hook por defecto añade
+a su texto dos notas sobre backtraces. Rusterpret no tiene backtrace, así que las notas se omiten en
+el log.
+
+### Las funciones de biblioteca se traducen una sola vez
+
+Cada preparación traducía de nuevo las funciones de biblioteca que una página alcanza, aunque son las
+mismas de una preparación a la siguiente. En la 0.0.3, para un programa de 196 líneas, eso eran 547 de
+581 funciones y 24 de 55 ms. Ahora un proceso de análisis conserva la traducción de cada función de
+biblioteca cuya instancia no nombra ningún tipo de la página, con las constantes y los statics que
+usa, y la siguiente preparación de esa página parte de este almacén. Un programa se sigue enviando
+entero al servidor. La petición del programa de 196 líneas se volvió de 15 a 16 ms más rápida, no 24:
+encontrar las funciones conservadas y entregárselas al programa cuesta una parte de lo que se ahorra.
+
+- **Por página.** Un almacén para todas las páginas juntas hacía que cada programa cargara con todas
+  las funciones conservadas: tras diez programas distintos bajo un mismo nombre contenía 3,138
+  funciones, y la página más pequeña se preparaba 3 ms más despacio. Por eso cada página tiene un
+  almacén propio, para las últimas dieciséis páginas que preparó un proceso de análisis.
+- **Una semilla.** Con el desenrollado, cada página necesita unas 900 funciones de biblioteca para un
+  pánico. Un proceso de análisis prepara una página pequeña al arrancar y usa el resultado como
+  comienzo de cada almacén.
+- **Visible en el log.** Una preparación dice cuántas funciones de biblioteca se conservaron y cuántas
+  se tradujeron, y una prueba lo lee.
+- **Medido y no adoptado:** el modo incremental del compilador (`-Cincremental`). Ahorra la
+  comprobación de tipos, 10 ms de un programa de 196 líneas, solo cuando no se mueve ninguna línea
+  anterior a la edición, y cuesta de 4 a 5 ms por escribir su estado en cada preparación.
+
+### Las pruebas en profundidad se ejecutan sobre una copia aislada
+
+`testctl.py` ejecuta `nightly` y `full` sobre una instantánea de la copia de trabajo, archivos con y
+sin seguimiento, extraída como un worktree de git en `.teststatus/deep`. Una edición durante una
+ejecución larga no llega a ella, y un resultado pertenece a un commit solo cuando la copia de trabajo
+estaba limpia. En cada ejecución, el script busca `unsafe`, atómicos y `UnsafeCell` en `src/` e
+informa de que Miri y Loom siguen sin tener nada que comprobar, comprueba el formato y el lint del
+paquete de fuzzing, e informa de si hay una planificación activa. `nightly` y `full` hacen fuzzing del
+parser de HTTP durante tres minutos y añaden las entradas a un corpus que se conserva. No hay ninguna
+planificación activa: las ejecuciones empiezan cuando alguien las inicia.
+
+### Medido
+
+Todas las cifras se midieron en la máquina de pruebas con Linux mientras estaba en reposo, tras el
+mismo arranque de la máquina que las cifras de la 0.0.3, y están en [`BENCHMARKS.md`](BENCHMARKS.md)
+con su método. El benchmark se ejecutó por turnos contra la 0.0.3 instalada y contra la nueva
+compilación, tres ejecuciones cada una. Un script inició cada ejecución, expulsó antes de ella las
+bibliotecas preparadas de la caché de páginas y sumó lo que usaron durante ella todos los demás
+procesos de la máquina: de 0.03 a 0.04 procesadores.
+
+- **La primera petición tras una edición de una página pequeña tarda la mitad.** De 9.8 a 10.0 ms en
+  lugar de 19.1 a 19.4 ms para una página de 7 líneas. Su percentil 95 es de 10.5 a 11.1 ms, así que
+  el primer objetivo de la hoja de ruta, 15 ms, se cumple para las páginas pequeñas. Un programa de
+  196 líneas tarda de 40.8 a 41.7 ms en lugar de 56.6 a 56.8 ms, y una página con un módulo de 29.6 a
+  30.1 ms en lugar de 33.7 a 33.8 ms. Ambos siguen sin cumplir el objetivo.
+- **La primerísima petición se volvió más lenta.** Una petición que llega en el momento en que el
+  servidor ha abierto su puerto tarda de 112 a 116 ms en lugar de 34 a 35 ms, porque ahora un proceso
+  de análisis traduce las funciones de biblioteca de un pánico al arrancar. Una petición que llega
+  0.2 segundos más tarde tarda 22 ms, frente a 31 ms en la 0.0.3.
+- **Interpretar no cambió.** `fib(27)` tarda de 32.7 a 34.0 ms, una página preparada de 7 líneas de
+  0.15 a 0.17 ms y una página normal preparada de 0.2 a 1.0 ms, como en la 0.0.3. Todos los programas
+  salvo el más pequeño ejecutan entre un 1.2 y un 1.9 por ciento más de pasos, porque a una llamada
+  con algo que limpiar le sigue un paso más.
+- **La caché de páginas decide hasta 3.7 ms de cada preparación.** Una preparación es de 0.5 a 3.7 ms
+  más lenta cuando los procesos de análisis fueron los primeros en tocar la biblioteca preparada que
+  cuando sus archivos se habían escrito o leído enteros antes. La comparación muestra el estado más
+  lento para ambas versiones. Las cifras de la sección de la 0.0.3 quedan entre los dos.
+- **En una máquina ocupada,** con cada uno de los 32 procesadores ocupado, una preparación del
+  programa de 196 líneas tarda de 114 a 115 ms en lugar de 42 ms, y la más lenta de 4,500 tardó
+  158 ms.
+- **La memoria se mantiene dentro de una franja.** Una página editada 5,000 veces deja el servidor en
+  34.5 MiB y su proceso de análisis en 126.5 MiB. Con cuatro clientes en cuatro páginas, el servidor
+  y sus cuatro procesos de análisis tuvieron juntos entre 613 y 660 MiB a lo largo de 100,000
+  preparaciones, sin tendencia. La 0.0.3 tuvo de 527 a 610 MiB en las primeras 20,000 de la misma
+  ejecución, así que la mayor parte de esa memoria es del compilador.
+- **Una página preparada cuesta más memoria que antes.** El servidor conserva 2.8 MiB por cada página
+  preparada en lugar de 1.2 MiB, porque ahora cada programa lleva consigo las funciones de biblioteca
+  de un pánico. Un proceso de análisis tiene de 25 a 60 MiB propios más que en la 0.0.3, por las
+  funciones de biblioteca que conserva.
+- **El primer arranque prepara la biblioteca estándar en 14.3 a 14.5 s,** como antes. La biblioteca
+  ocupa 100 MB en lugar de 98 MB y el binario 902,376 bytes en lugar de 757,920.
+
+### Verificación de la 0.1.0
+
+- 45 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 44 se ejecutan contra el servidor real
+  por HTTP real, y una mantiene sincronizados los seis idiomas y el instalador y rechaza un marcador
+  de posición que se haya quedado en un documento. Once programas de prueba se compilan de forma
+  nativa dentro de la prueba y se interpretan, cada uno para 128 entradas fijas y 100 entradas
+  aleatorias con semilla, incluidas las entradas en las que Rust nativo entra en pánico:
+  `unwinding.rs` es el nuevo. El catálogo de aritmética y los 70 archivos del compilador son otras dos
+  comparaciones con Rust nativo, y `exotic.rs` y `hook.rs` tienen expectativas fijas.
+- Pruebas nuevas respecto a la 0.0.3: el catálogo, los archivos del compilador, un análisis que nunca
+  termina, la espera de un proceso de análisis, un servidor cuyo iniciador ha desaparecido, un puerto
+  ocupado en el primer arranque, las líneas de petición que se rechazan y las redirecciones, las
+  funciones de biblioteca conservadas a través de ediciones y páginas, los pánicos capturados con sus
+  destructores, y una página que lee el entorno o inicia un hilo.
+- `uv run --no-project testctl.py full` pasó sobre el estado final, en una copia aislada. Ejecutado:
+  formato y lint del programa y del paquete de fuzzing, las 45 pruebas, la ejecución aleatoria en
+  profundidad con una semilla nueva (cada caso del catálogo, cada uno de los 70 archivos, y 20,000
+  rondas tanto para las demás comparaciones como para las peticiones aleatorias, sin encontrar nada
+  dentro de ese presupuesto), tres minutos de fuzzing del parser de HTTP (sin encontrar nada dentro
+  de ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido: Miri y
+  Loom, porque el script no encontró ningún `unsafe`, ningún atómico y ningún `UnsafeCell` en `src/`.
+  Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice.
+- Dos ejecuciones anteriores de `full` fallaron. La primera, antes de escribir los documentos, falló
+  en la ejecución aleatoria en profundidad: encontró la entrada de la lista de archivos que difieren
+  que el desenrollado había vuelto errónea (consulta los errores de más abajo). La segunda, sobre los
+  documentos terminados, falló en el fuzzer, que había encontrado el error en la lista de su propio
+  objetivo que se describe más arriba. Las pruebas habituales pasaron las dos veces. Entre la segunda
+  y la última ejecución solo cambiaron esa lista, dos semillas y los documentos, y el programa que se
+  compiló es el mismo, byte a byte, que el que se midió.
+- El benchmark se ejecutó tres veces contra la 0.0.3 y tres veces contra la 0.1.0, por turnos, sobre
+  el código que se publica. Otras nueve ejecuciones midieron los estados de la caché de páginas, tres
+  ejecuciones la medición `endurance`, y dos scripts la memoria a lo largo de 100,000 preparaciones y
+  con 24 páginas. El primer arranque con una carpeta de caché vacía se midió tres veces por versión, y
+  la primera petición tras una pausa con 15 arranques por línea. Todas las cifras que los documentos
+  citan para la 0.1.0 proceden de estas ejecuciones.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final, con el crate empaquetado instalado fuera de la copia de trabajo. Una línea no se repitió:
+  abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
+- No se ejecutó: nada en macOS, nada en Windows, una medición de varias horas, más de cuatro clientes
+  a la vez, ni fuzzing de algo que no sea el parser de HTTP.
+
+### Todavía no admitido en la 0.1.0
+
+- Un backtrace para un pánico.
+- Archivos, directorios, el entorno, procesos y sockets. Alcanzar uno de ellos se responde con 501.
+- Hilos. Los atómicos, `Mutex`, `OnceLock` y `Arc` funcionan en el único hilo que tiene una petición.
+  Una página que inicia un hilo se responde con 501 y el nombre `getenv`, porque esa es la primera
+  función externa que la biblioteca alcanza de camino a un hilo.
+- Closures `async` y un runtime procedente de un crate. `async fn`, `.await` y los futures escritos a
+  mano funcionan con un ejecutor escrito en la página, como muestra `waiting.rs`.
+- Estado entre peticiones. Cada petición empieza con memoria nueva, así que un `static` vuelve a tener
+  su valor inicial. Un servidor nativo lo conservaría.
+- Crates distintos de la biblioteca estándar. Con ellos, los scripts de compilación y las macros
+  procedimentales.
+- Funciones externas distintas de las de las tablas de este registro de cambios, ensamblador en línea,
+  SIMD, `f16`, `f128` y los intrínsecos de fast-math.
+- Detección del comportamiento indefinido. Las comprobaciones propias de la biblioteca para las
+  precondiciones del código unsafe están desactivadas.
+- El texto escrito con `print!` sin un fin de línea al final de una petición se pierde.
+- Un reloj que nunca retrocede. `Instant` se responde a partir de la hora del sistema.
+- macOS y Windows. Nada de la 0.1.0 se ha ejecutado en ninguno de los dos.
+
+### Errores cometidos en la 0.1.0 y lo que enseñaron
+
+- **Pidió silencio y después hizo ruido.** Para las mediciones de la 0.0.3 se pidió a la otra sesión
+  del proyecto que no iniciara nada pesado. Una hora después, la misma sesión que lo había pedido
+  ejecutó compilaciones y pruebas durante veinte minutos mientras la otra medía, y preguntó solo
+  después. Hubo que repetir una serie entera de la otra sesión. Regla: antes de cualquier cosa que
+  calcule, mirar si hay una medición en marcha y preguntar, también para una compilación de pocos
+  segundos y una prueba en un solo hilo.
+- **Un nombre, dos funciones.** El almacén de funciones de biblioteca traducidas usaba como clave el
+  nombre del símbolo. Una función que la biblioteca solo declara y la función que la define tienen el
+  mismo nombre de símbolo, a propósito, así que el manejador de pánicos se encontró bajo la clave de
+  su propia declaración y se llamó a sí mismo hasta el límite de profundidad. Regla: una clave que
+  representa una identidad se comprueba contra los pares que la comparten por diseño.
+- **Un almacén para todos.** La primera forma del almacén era uno por proceso de análisis. Crecía con
+  cada página, y cada programa cargaba con todo él. Regla: lo que se conserva se mide con muchas
+  páginas distintas, no con la única página del benchmark.
+- **Una lista de excepciones que sobrevivió a su motivo.** La lista de los archivos del compilador que
+  no terminan como los programas nativos nombraba un archivo que necesita `catch_unwind`. El
+  desenrollado llegó en la otra rama, y la prueba habitual siguió en verde, porque ejecuta uno de cada
+  siete archivos y ese archivo no está entre ellos. Regla: cuando llega una capacidad, las listas de
+  lo que se sabe que difiere se ejecutan completas, antes de escribir nada sobre el resultado.
+- **«A mano» en una tabla de comprobaciones.** El primer texto sobre el desenrollado decía que la
+  línea del hook de pánico en el log se había comprobado a mano, y las respuestas de una página que
+  lee el entorno y de una que inicia un hilo solo se ejecutaron para el README. La regla de la 0.0.3
+  dice que una frase que promete un comportamiento tiene una prueba. Ahora las tres son pruebas.
+  Regla, más estricta: «a mano» en una lista de comprobaciones es una tarea, no una comprobación.
+- **Un marcador de posición en un documento ya incluido en un commit.** El documento de trabajo se
+  incluyó en un commit con un marcador de posición donde aún había que medir un número, y la sesión
+  que lo escribió se quedó en silencio antes de la medición. Regla: un número que aún no se ha medido
+  se escribe como una frase que lo dice. La prueba de los documentos rechaza ahora un marcador de
+  posición que se haya quedado en alguno de ellos.
+- **Dos sesiones, una versión.** Una sesión había preparado la 0.1.0 y se detuvo con dos archivos
+  cambiados y sin commit. La otra recogió los cambios en un commit propio, con un mensaje que dice de
+  dónde vienen, y construyó el lanzamiento a partir de ambas. Regla: una sesión hace commit de lo que
+  tiene antes de iniciar una medición larga, para que lo que deja atrás sea un commit y no una copia
+  de trabajo.
+- **Una comparación en el perfil equivocado.** Dos pruebas de comparación se ejecutaron con
+  `--release` y fallaron: la referencia nativa había dado la vuelta donde el intérprete entró en
+  pánico por un desbordamiento, porque el perfil release no tiene comprobaciones de desbordamiento.
+  El intérprete no tenía ningún fallo. Regla: las pruebas se ejecutan en el perfil que nombra el
+  documento de trabajo, y el documento de trabajo dice ahora por qué.
+- **Un oráculo que contradecía una prueba.** La lista del objetivo de fuzzing que dice qué archivos
+  se pueden entregar se escribió a partir de una idea de lo que significa «oculto». Una prueba de la
+  0.0.1 dice lo que significa, y dice otra cosa. Hicieron falta 37 millones de entradas hasta que el
+  fuzzer pidió el único archivo en el que las dos difieren, una hora antes de la publicación
+  prevista. Regla: el oráculo de un objetivo de fuzzing se compara con las pruebas existentes del
+  mismo comportamiento antes de ejecutarlo.
+- **Una espera que se encontró a sí misma.** Las mediciones debían empezar cuando terminara una
+  ejecución de fuzzing de otro proyecto en la misma máquina. El comando que esperaba buscaba un
+  proceso por una parte de su línea de comandos, y esa parte estaba también en la línea de comandos
+  del comando que esperaba, así que habría esperado para siempre. Se notó a los diez minutos, antes de
+  que terminara la otra ejecución. Es el cuarto error de esta clase en el proyecto. Regla: un comando
+  nunca busca procesos por un texto que su propia línea de comandos contiene.
+- **Un comando que terminó su propia shell.** Una medición sobrante se terminó por una parte de su
+  línea de comandos. El patrón coincidía también con la shell que ejecutaba el comando. La shell
+  terminó con ella, y los pasos siguientes nunca se ejecutaron. La regla existía para los servidores y
+  no se aplicó a las pruebas. Regla: un proceso se termina por su número, y el número sale de una
+  búsqueda que no puede encontrarse a sí misma.
+- **Procesos que sobrevivieron a su prueba.** La medición mantiene ocupados todos los procesadores
+  con 32 procesos pequeños. Cuando la prueba se terminó desde fuera, siguieron en marcha, y la
+  siguiente medición se habría ejecutado en una máquina ocupada sin decirlo. Un servidor cuya prueba
+  se terminaba desde fuera se quedaba del mismo modo. Ahora cada uno de los procesos de carga
+  comprueba que su proceso padre sigue existiendo. Y las pruebas retienen la entrada estándar del
+  servidor que inician: con `RUSTERPRET_TETHER` definida, el servidor termina cuando esa entrada se
+  cierra, lo que ocurre en cuanto la prueba desaparece, termine como termine. Una prueba cubre ambas
+  cosas, un servidor atado y uno que sigue sirviendo tras cerrarse su entrada.
+- **Un archivo copiado llevaba otro cambio.** Un cambio se comprobó en una copia separada del último
+  commit. Se copió allí un archivo entero desde la carpeta compartida, y trajo consigo un número de
+  versión que otra sesión acababa de subir. La comprobación falló por la razón equivocada. Regla: un
+  cambio llega a una copia de prueba como un parche de sus propias líneas, nunca como la copia de un
+  archivo.
+- **Dos columnas que dependían de los vecinos.** La tabla de la medición de memoria tuvo primero una
+  columna para el tamaño proporcional del árbol de procesos y luego otra para su tamaño privado.
+  Ambas cambiaban con lo que hacían otros procesos de la máquina, aunque los procesos medidos hacían
+  el mismo trabajo: entre dos lecturas la primera cayó de 169 a 120 MiB, y la segunda subió de 64 a
+  108 MiB. Ambas cuentan páginas de la biblioteca del compilador, y que una de esas páginas cuente
+  como compartida depende de quién más tenga abierto el archivo. La columna contiene ahora la
+  memoria anónima, la que los procesos medidos han reservado por sí mismos.
+- **Una ventaja que era la caché de páginas.** La primera comparación de la rama de refuerzo sola,
+  que no cambia nada en una preparación, la mostró dos milisegundos más rápida que la 0.0.3 en cada
+  preparación, en tres ejecuciones de tres. No era la rama. La biblioteca de una compilación se había
+  escrito minutos antes y la de la otra se había leído de nuevo del disco tras un reinicio, y Linux
+  sirve las dos de forma distinta. Una copia nueva de cualquiera de las dos bibliotecas hizo que
+  ambas compilaciones fueran igual de rápidas, y expulsar una biblioteca de la caché de páginas
+  volvió lenta a su compilación. Regla: antes de comparar dos compilaciones, sus bibliotecas
+  preparadas se llevan al mismo estado, y una diferencia que no tiene causa en el código se desmonta
+  antes de ponerla por escrito.
+
 ## 0.0.3 (2026-11-28)
 
 La 0.0.3 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). No se ha

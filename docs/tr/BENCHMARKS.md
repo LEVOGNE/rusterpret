@@ -36,6 +36,348 @@ Karşılaştırılabilir çalıştırmalar için kurallar:
   sürümü yeniden ölç
 - native kodun süresini ancak kod bir süre çalıştıktan sonra ölç, çünkü boşta duran bir işlemci saat
   hızını düşürür
+- iki sürüm karşılaştırılmadan önce ikisinin de hazırlanmış standart kütüphanesini sayfa önbelleğinin
+  aynı durumuna getir ve bunun hangi durum olduğunu söyle
+- makinenin diğer süreçlerinin bir çalıştırma sırasında ne kadar işlemci süresi kullandığını kaydet
+
+## 0.1.0
+
+2026-11-29 tarihinde 00:27 ile 02:03 arasında, 0.0.3 altında anlatılan Linux makinesinde, aynı
+toolchain ile ve 0.0.3 ölçümleriyle makinenin aynı başlatılışından sonra ölçüldü. 0.1.0 bir panic'ten
+sonra yığını geri sarar, çevrilmiş kütüphane fonksiyonlarını hazırlamalar arasında saklar ve bir
+analizin süresini sınırlar (bkz. [`CHANGELOG.md`](CHANGELOG.md)).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, 2026-11-28 günü saat 17:40'taki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 902,376 baytlık çalıştırılabilir dosya |
+| Karşılaştırılan | crates.io'dan kurulduğu hâliyle `rusterpret` 0.0.3, 758,008 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | sakin. Son dakikanın yük ortalaması, karşılaştırmanın altı çalıştırmasının başında 0.83 ila 0.88, sonunda 1.05 ila 1.23 idi; bu son değer benchmark'ın kendisidir. Çalıştırmalar sırasında diğer süreçler 0.03 ila 0.04 işlemci kullandı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Her tablo, üç çalıştırmanın en düşük ve en yüksek değerini verir; bir sütun aksini söylemedikçe
+milisaniye cinsinden.
+
+### 0.1.0 nasıl karşılaştırıldı
+
+Aynı benchmark, yani 0.1.0 çalışma kopyasının benchmark'ı, dönüşümlü olarak kurulu 0.0.3'e ve yeni
+derlemeye karşı çalıştı: 0.0.3, 0.1.0, 0.0.3, 0.1.0, 0.0.3, 0.1.0. `RUSTERPRET_BINARY=<program>` ile
+testler, cargo'nun derlediği program yerine o programı başlatır. Her çalıştırmayı bir betik başlattı
+ve önceki ölçümlerin yapmadığı üç şey yaptı:
+
+- Son dakikanın yük ortalaması 0.9'un altına düşene kadar bekledi.
+- Her çalıştırmadan önce iki sürümün de hazırlanmış standart kütüphanesini sayfa önbelleğinden attı;
+  nedenini bir sonraki bölüm verir.
+- Makinede çalıştırmaya ait olmayan her sürecin işlemci süresini topladı ve çalıştırmanın süresine
+  böldü. Karşılaştırmanın altı çalıştırmasında diğer süreçler 0.03 ila 0.04 işlemci kullandı.
+
+### Sayfa önbelleği her hazırlamayı değiştirir
+
+Analiz süreci, hazırlanmış standart kütüphaneyi her hazırlama için belleğe eşler. Bir hazırlamanın ne
+kadar sürdüğü, kütüphanenin dosyalarının sistemin sayfa önbelleğine nasıl girdiğine bağlıdır. Üç durum
+aynı benchmark ile ölçüldü; sürüm ve durum başına üç çalıştırma, toplam 15 çalıştırma. 0.0.3 üçüncü
+durumda ölçülmedi.
+
+- **Atılmış:** kütüphane çalıştırmadan önce sayfa önbelleğinden atılır (`POSIX_FADV_DONTNEED` ile
+  `posix_fadvise`), böylece ona ilk dokunan, sayfa sayfa, analiz süreçleri olur.
+- **Yazılmış:** çalıştırmadan önce kütüphanenin klasörü silinir ve sunucu bir kez başlatılır, yani
+  kütüphane birkaç saniye önce yazılmış ve hiç atılmamıştır.
+- **Atılmış ve okunmuş:** kütüphane çalıştırmadan önce atılır ve sonra bir kez, her dosya baştan sona
+  olmak üzere okunur.
+
+"Atılmış", karşılaştırmanın 00:27 ile 00:42 arasındaki altı çalıştırmasıdır. "Yazılmış", 0.1.0 için
+00:42 ile 00:49 arasında, 0.0.3 için 01:26 ile 01:34 arasında, "atılmış ve okunmuş" ise 01:34 ile 01:41
+arasında ölçüldü. İlk başlatmalar, bir beklemeden sonraki ilk istek ve `endurance` ölçümü bunların
+arasında, bellek için olan iki betik ise sonrasında çalıştı. Hiçbir iki ölçüm aynı anda çalışmadı.
+
+Medyanlar:
+
+| Ölçüm | 0.0.3, atılmış | 0.0.3, yazılmış | 0.1.0, atılmış | 0.1.0, yazılmış | 0.1.0, atılmış ve okunmuş |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Yeni bir sürecin ilk isteği | 34.345 ila 35.123 | 31.823 ila 32.057 | 112.112 ila 116.265 | 106.361 ila 107.288 | 107.240 ila 109.969 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 0.151 ila 0.160 | 0.141 ila 0.171 | 0.152 ila 0.165 | 0.139 ila 0.152 | 0.131 ila 0.180 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 19.050 ila 19.446 | 16.686 ila 16.842 | 9.760 ila 9.955 | 9.123 ila 9.255 | 8.935 ila 9.399 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 20.713 ila 21.106 | 18.317 ila 18.573 | 11.534 ila 11.820 | 10.800 ila 11.021 | 10.726 ila 11.107 |
+| Düzenlemeden sonraki istek, tip hatası | 10.234 ila 10.311 | 8.424 ila 8.598 | 10.222 ila 10.521 | 8.567 ila 8.689 | 8.705 ila 9.109 |
+| Düzenlemeden sonraki istek, 196 satırlık program | 56.634 ila 56.786 | 53.418 ila 53.534 | 40.838 ila 41.671 | 37.972 ila 38.359 | 38.160 ila 39.260 |
+| Bir modülün düzenlenmesinden sonraki istek, 101 satırlık sayfa ve modül | 33.656 ila 33.832 | 30.669 ila 31.028 | 29.555 ila 30.086 | 26.539 ila 27.250 | 27.019 ila 27.348 |
+| `fib(27)` isteği, yorumlanmış | 33.653 ila 34.076 | 33.288 ila 34.284 | 32.672 ila 33.978 | 33.192 ila 33.874 | 33.460 ila 33.512 |
+
+Sayılar ne söylüyor:
+
+- **Kütüphaneye ilk dokunan analiz süreçleri olduğunda bir hazırlama 0.5 ila 3.7 ms daha yavaştır.**
+  0.1.0'da bu, 7 satırlık sayfa için 0.5 ila 0.8 ms, 196 satırlık program için 2.5 ila 3.7 ms;
+  0.0.3'te ise 2.2 ila 2.8 ms ve 3.1 ila 3.4 ms'dir. Yeni bir sürecin ilk isteği 0.1.0'da 5 ila 10 ms
+  daha yavaştır. Hiçbir şey hazırlamayan bir istek değişmez.
+- **Kütüphaneyi bir kez okumak süreyi geri verir.** "Atılmış ve okunmuş" durumu "yazılmış" kadar
+  hızlıdır. Demek ki yardımcı olan yazma değil, dosyaların sayfa önbelleğine bütün olarak girmiş
+  olmasıdır. İlk kez eşleme üzerinden dokunulan sayfaların neden daha yavaş kaldığı aranmadı.
+- **Aşağıdaki 0.1.0 tabloları en yavaş durumu gösterir,** iki sürüm için de; böylece ikisi aynı
+  durumda karşılaştırılır.
+- **En hızlı durumda sonuç aynıdır:** 7 satırlık sayfa için 16.7 ila 16.8 ms yerine 9.1 ila 9.3 ms,
+  196 satırlık program için 53.4 ila 53.5 ms yerine 38.0 ila 38.4 ms ve modüllü sayfa için 30.7 ila
+  31.0 ms yerine 26.5 ila 27.3 ms.
+- **0.0.3 bölümündeki sayılar iki durumun arasında yer alır.** O bölüm 7 satırlık sayfa için 18.0 ila
+  18.3 ms verir; aynı sürüm bu gece 16.7 ila 16.8 ms ve 19.1 ila 19.4 ms sürdü. Kütüphanesi, makine
+  yeniden başlatılmadan 70 dakika önce yazılmıştı ve yeniden başlatmadan sonra, bir saatlik testler
+  sırasında geri okundu. Aşağıdaki daha önceki denetim, aynı geçmişe sahip başka bir kütüphaneyi yavaş
+  durumda buldu: 19.1 ila 19.2 ms. Yani makine yeniden başlatıldıktan sonra bir kütüphane,
+  dosyalarının ilk olarak nasıl okunduğuna bağlı olarak iki durumun arasında bir yerdedir. Ne
+  "yazılmış" durumundan daha iyidir ne de "atılmış" durumundan daha kötüdür.
+- **Rusterpret kütüphaneyi henüz kendisi okumuyor.** Bunu sunucu başlarken yapmak her kurulumu hızlı
+  duruma getirirdi. Bu, açık işler arasındadır.
+
+**Aynı etkinin daha önceki bir denetimi.** Temeli sağlamlaştıran oturum bu etkiyle ilk olarak
+2026-11-28 akşamı, iki dal birleştirilmeden önce karşılaştı. Onun derlemesi, bir analizin sınırını
+içeren ve bir hazırlamaya dokunan başka hiçbir şey içermeyen 0.0.3'tü ve 0.0.3'ün iki milisaniye önünde
+çıktı. Küçük bir istemci nedenini denetledi: blok başına 7 satırlık sayfanın 200 düzenlemesi ve
+programlar dönüşümlü olarak. Tablo, blokların en düşük ve en yüksek medyanını milisaniye cinsinden
+verir.
+
+| Program ve kütüphanesinin durumu | Blok | Medyan |
+| --- | ---: | ---: |
+| crates.io'dan kurulduğu hâliyle 0.0.3, kütüphane yeniden başlatmadan sonra geri okunmuş | 3 | 19.07 ila 19.22 |
+| Çalışma kopyasında derlenmiş 0.0.3, aynı kütüphane | 3 | 19.02 ila 19.28 |
+| Sağlamlaştırma dalı, kütüphane dakikalar önce yazılmış | 3 | 16.87 ila 17.36 |
+| Alışverişi kendi thread'i yerine istek thread'inde yapan sağlamlaştırma dalı | 3 | 16.84 ila 17.16 |
+| Dalın kütüphanesinin taze bir kopyasıyla 0.0.3 | 2 | 16.78 ila 16.86 |
+| 0.0.3 kütüphanesinin taze bir kopyasıyla sağlamlaştırma dalı | 2 | 16.91 ila 16.99 |
+| Kütüphanesi sayfa önbelleğinden atıldıktan sonra sağlamlaştırma dalı | 2 | 19.20 ila 19.51 |
+
+Neden iki derlemeden hiçbiri değildi: kütüphanenin aynı durumunda ikisi de aynı hızdadır. Sınırın
+gerektirdiği, bir analizi bekleyen thread de bu denetimin görebildiği hiçbir şeye mal olmaz.
+
+Yeni yazılmış bir kütüphaneyle yapılan altı çalıştırmanın her birinde, düzenlemeden sonraki tek bir
+istek, en son çalışan iki ölçümden birinde, 326 ila 467 ms sürdü. Kütüphanenin atıldığı dokuz
+çalıştırmada düzenlemeden sonraki en yavaş istek 135 ms sürdü; bu, 0.0.3'ün bir çalıştırmasındaydı.
+Neden aranmadı.
+
+### 0.1.0'da istekler
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.0.3 medyan | 0.0.3 p95 | 0.1.0 medyan | 0.1.0 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 6.373 ila 6.915 | 8.896 ila 9.536 | 6.033 ila 6.191 | 6.758 ila 7.456 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 34.345 ila 35.123 | 48.223 ila 51.887 | 112.112 ila 116.265 | 124.707 ila 132.380 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.151 ila 0.160 | 0.191 ila 0.209 | 0.152 ila 0.165 | 0.180 ila 0.204 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 19.050 ila 19.446 | 20.402 ila 21.199 | 9.760 ila 9.955 | 10.521 ila 11.061 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 20.713 ila 21.106 | 21.882 ila 22.813 | 11.534 ila 11.820 | 12.646 ila 13.742 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 10.234 ila 10.311 | 10.911 ila 14.772 | 10.222 ila 10.521 | 10.977 ila 18.156 |
+| Düzenlemeden sonraki istek, 196 satırlık program (`abstractions.rs`) | 300 | 56.634 ila 56.786 | 61.743 ila 62.459 | 40.838 ila 41.671 | 46.684 ila 50.298 |
+| Bir modülün düzenlenmesinden sonraki istek, 101 satırlık sayfa ve modül (`examples/vorgaenge`) | 300 | 33.656 ila 33.832 | 38.195 ila 39.180 | 29.555 ila 30.086 | 31.222 ila 36.703 |
+| `fib(27)` isteği, yorumlanmış | 30 | 33.653 ila 34.076 | 34.855 ila 35.668 | 32.672 ila 33.978 | 34.963 ila 35.855 |
+| Native Rust'ta `fib(27)`, aynı dosya, test sürecinin içinde, 300 ms ısınmadan sonra | 300 | 0.610 ila 0.638 | 0.627 ila 0.645 | 0.614 ila 0.647 | 0.622 ila 0.651 |
+| Adım sınırının durdurduğu istek | 10 | 517.535 ila 536.338 | 531.864 ila 565.359 | 505.310 ila 519.387 | 519.959 ila 555.912 |
+
+Düzenlemeden sonraki en yavaş tekil istek, 7 satırlık programda 23 ila 26 ms, 59 satırlık programda
+24 ila 55 ms, modülüyle birlikte sayfada 43 ms ve 196 satırlık programda 58 ila 63 ms sürdü. Her
+çalıştırmanın 20 yeni sürecinden ilki, kütüphane sayfa önbelleğinden atılmışken başladı ve ilk isteği
+iki sürümde de 0.83 ila 0.92 saniye sürdü. O satırın medyanları ve 95. yüzdelik dilimleri bunu
+içermez.
+
+Sayılar ne söylüyor:
+
+- **Küçük bir sayfanın düzenlenmesinden sonraki ilk istek yarısı kadar sürer.** 7 satırlık sayfa için
+  19.1 ila 19.4 ms yerine 9.8 ila 10.0 ms, 59 satır için 20.7 ila 21.1 ms yerine 11.5 ila 11.8 ms. Bu
+  sayfaların ulaştığı kütüphane fonksiyonları artık yeniden çevrilmiyor.
+- **Yol haritasının ilk hedefi küçük sayfalar için tutturuldu, daha büyükler için tutturulamadı.**
+  Hedef, tek dosyalık küçük bir programın düzenlenmesi için en fazla 15 ms'lik bir 95. yüzdelik
+  dilimdir. Bu değer 7 satır için 10.5 ila 11.1 ms, 59 satır için 12.6 ila 13.7 ms'dir. 196 satırlık
+  program için 46.7 ila 50.3 ms, modüllü sayfa için 31.2 ila 36.7 ms'dir.
+- **Daha büyük bir sayfa daha az kazanır.** 196 satırlık program 56.6 ila 56.8 ms yerine 40.8 ila
+  41.7 ms sürer, yani yüzde 26 ila 28 daha az; modüllü sayfa ise yüzde 11 ila 13 daha az. Geriye
+  kalan, derleyicinin sayfa üzerindeki kendi analizi ve sayfanın bir tipini taşıyan fonksiyonların
+  çevirisidir; bunlar bir düzenlemenin ötesinde saklanamaz. Değişiklik günlüğü, 0.0.3'ün böyle bir
+  hazırlamanın 24 ms'sini kütüphane fonksiyonlarına harcadığını söyler. İstek 24 değil, 15 ila 16 ms
+  hızlandı: saklanan fonksiyonları bulmak ve programa vermek, kazanılanın bir kısmına mal olur. Bu
+  kısım ayrıca ölçülmedi.
+- **Yeni bir sürecin ilk isteği 77 ila 82 ms daha uzun sürer.** Geri sarmayla birlikte her sayfa bir
+  panic için yaklaşık 900 kütüphane fonksiyonuna ihtiyaç duyar ve bir analiz süreci bunları başlarken
+  bir kez çevirir. Benchmark isteğini port açıldığı anda gönderir, bu yüzden o istek bekler. Aşağıdaki
+  tablo, 0.2 saniye sonra gelen bir isteğin beklemediğini ve o zaman 0.0.3'tekinden daha erken
+  yanıtlandığını gösterir. En fazla dört tane olan sonraki her analiz süreci aynı bedeli bir kez öder.
+- **Yorumlama değişmedi.** `fib(27)`, 33.7 ila 34.1 ms'ye karşılık 32.7 ila 34.0 ms sürer; bu,
+  saniyede 187.4 ila 189.7 milyon adıma karşılık 187.9 ila 195.5 milyon adım ve native fonksiyonun
+  53 ila 55 katına karşılık 50 ila 55 katı demektir. Aralıklar örtüşür. Geri sarma hiçbir talimat türü
+  eklemedi. 0.0.3 bölümü aynı 0.0.3 için 57 ila 66 kat verir. Orada native fonksiyon 0.54 ila 0.60 ms,
+  yorumlanan ise 34.1 ila 35.9 ms sürmüştü; burada 0.61 ila 0.64 ms ve 33.7 ila 34.1 ms. Çarpan
+  ikisiyle birlikte değişir.
+- **Hazırlanmış bir sayfa, bir tip hatası ve sürecin başlangıcı eskisi kadar sürer.**
+
+Adres yazdırıldıktan bir süre sonra gönderilen ilk istek. Her satır, sunucunun
+`examples/calculator.rs` ile 15 kez başlatılmasıdır ve 00:52 ile 00:54 arasında ölçüldü. 0.1.0'ın
+kütüphanesi "yazılmış", 0.0.3'ünki ise "atılmış" durumdaydı; yani iki sürüm burada aynı durumda değil.
+Tablo, tek bir sürümün satırları arasındaki fark için var:
+
+| İlk istekten önceki bekleme | 0.0.3 medyan | 0.0.3 en düşük ve en yüksek | 0.1.0 medyan | 0.1.0 en düşük ve en yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| yok | 34.6 | 33.2 ila 789.4 | 107.5 | 103.7 ila 110.7 |
+| 0.2 saniye | 30.7 | 29.3 ila 32.6 | 21.6 | 19.8 ila 23.4 |
+| 0.5 saniye | 30.7 | 28.5 ila 31.1 | 22.5 | 20.1 ila 31.6 |
+| 1.0 saniye | 30.3 | 29.3 ila 32.3 | 23.1 | 20.6 ila 35.4 |
+
+### 0.1.0'da sıradan sayfalar
+
+Projenin test programları ve kabul örneği: her biri `x=39` ile hazırlanmış bir sayfa olarak ve test
+sürecinin içine native olarak derlenmiş aynı fonksiyon olarak, 300 ms ısınmadan sonra çalıştırma
+başına 2,000 kez ölçüldü. Native süreler mikrosaniye cinsindendir.
+
+| Program | Satır | İstek başına adım, 0.0.3 | İstek başına adım, 0.1.0 | 0.0.3 medyan | 0.1.0 medyan | 0.1.0 p95 | Native medyan, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, en küçük sayfa | 7 | 8 | 8 | 0.127 ila 0.174 | 0.131 ila 0.156 | 0.145 ila 0.196 | 0.03 |
+| `waiting.rs` | 49 | 4,456 | 4,541 | 0.192 ila 0.206 | 0.211 ila 0.215 | 0.230 ila 0.304 | 0.32 ila 0.35 |
+| `examples/vorgaenge`, sayfa ve modül | 101 | 9,354 | 9,518 | 0.291 ila 0.330 | 0.285 ila 0.312 | 0.310 ila 0.468 | 0.49 ila 0.53 |
+| `abstractions.rs` | 196 | 24,777 | 25,233 | 0.347 ila 0.353 | 0.353 ila 0.356 | 0.392 ila 0.584 | 1.27 ila 1.33 |
+| `shapes.rs` | 169 | 25,689 | 26,086 | 0.338 ila 0.339 | 0.342 ila 0.353 | 0.542 ila 0.570 | 1.64 ila 1.72 |
+| `numbers.rs` | 72 | 34,769 | 35,254 | 0.422 ila 0.432 | 0.425 ila 0.441 | 0.467 ila 0.495 | 1.82 ila 1.93 |
+| `system.rs` | 101 | 38,685 ila 38,691 | 39,225 ila 39,413 | 0.449 ila 0.500 | 0.458 ila 0.485 | 0.519 ila 0.540 | 1.26 ila 1.31 |
+| `details.rs` | 212 | 81,428 | 82,898 | 0.775 ila 0.791 | 0.785 ila 0.800 | 0.913 ila 0.952 | 4.27 ila 4.56 |
+| `collections.rs` | 127 | 128,270 | 130,466 | 0.999 ila 1.038 | 0.980 ila 1.030 | 1.022 ila 1.152 | 5.07 ila 5.25 |
+| `math.rs` | 189 | 387,589 | 392,109 | 3.170 ila 3.236 | 3.200 ila 3.235 | 4.091 ila 4.375 | 23.94 ila 25.52 |
+| `integers.rs` | 214 | 1,128,705 | 1,148,522 | 8.534 ila 8.668 | 8.452 ila 8.633 | 9.606 ila 9.875 | 81.23 ila 85.45 |
+
+Sayılar ne söylüyor:
+
+- **Hazırlanmış bir sayfa 0.0.3'teki kadar hızlı yanıt verir.** Her programda iki aralık ya örtüşür
+  ya da birbirine 0.01 ms'den yakındır.
+- **En küçüğü dışındaki her program yüzde 1.2 ila 1.9 daha fazla adım yürütür.** Bir panic geçerken
+  temizleyecek bir şeyi olan bir çağrıyı bir adım daha izler: iniş yerinin ötesine atlama. Adım sınırı
+  bunu sayar. `fib(27)` ve en küçük sayfa içinde böyle bir çağrı yoktur ve bunlar eskisi gibi
+  6,356,207 ve 8 adım yürütür.
+- **Native Rust'a göre hiçbir şey değişmedi.** Aynı çalıştırmanın en küçük sayfası çıkarıldığında
+  programların sekizi, native fonksiyonlarından 99 ila 263 kat daha yavaştır. 0.0.3 aynı
+  çalıştırmalarda 96 ila 267 kat daha yavaştı. En küçük iki programda iki isteğin farkı 0.06 ila
+  0.18 ms'dir ve iyi ölçülemeyecek kadar küçüktür.
+
+### İlk başlatma ve boyut
+
+| Ölçüm | 0.0.3 | 0.1.0 |
+| --- | ---: | ---: |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar; dönüşümlü olarak üçer başlatma | 14.30 ila 14.47 s | 14.26 ila 14.48 s |
+| Önbellek klasöründeki hazırlanmış standart kütüphane | 101,631,104 bayt, `du` sayımıyla 98 MB | 104,683,038 bayt, `du` sayımıyla 100 MB |
+| Release çalıştırılabilir dosyası | çalışma kopyasında 757,920 bayt, kurulduğu hâliyle 758,008 bayt | 902,376 bayt |
+| temiz bir target dizininden `cargo build --release` | 3.41 s | 3.89 s |
+| standart kütüphane önceden hazırlanmışken `cargo test` | 38 test, yaklaşık 26 s | 45 test, yaklaşık 26 s |
+| 2,000 ek hazırlamadan önce sunucunun yerleşik belleği | 30.8 ila 31.0 MiB | 34.3 ila 36.2 MiB |
+| Onlardan sonra sunucunun yerleşik belleği | 28.8 ila 28.9 MiB | 34.4 ila 36.3 MiB |
+
+İlk başlatma, kütüphane artık `test` crate'ini içerdiği hâlde eskisi kadar sürer. Çalıştırılabilir
+dosya yüzde 19 daha büyük. Sunucunun yerleşik belleği 3 ila 8 MiB daha yüksek. Hazırlanmış bir program
+eskisinden daha büyüktür, çünkü bir panic'in kütüphane fonksiyonlarını taşır; bunlar yaklaşık 900
+tanedir. Bunun farkın ne kadarını açıkladığı ölçülmedi. 2,000 hazırlama boyunca sunucu, üç
+çalıştırmanın her birinde hazırlama başına 0.05 KiB büyüdü; bu, toplamda 0.1 MiB eder. 0.0.3'ün
+derleme süresi ve test süresi, kendi bölümü için ölçülenlerdir.
+
+### Dört istemciyle ve meşgul bir makinede hazırlamalar
+
+```console
+$ cargo test --release --test acceptance endurance -- --ignored --nocapture
+```
+
+Yok sayılan `endurance` testi 196 satırlık bir programı (`abstractions.rs`) tekrar tekrar düzenler ve
+ister; böylece her istek bir hazırlamadır. 00:54 ile 01:25 arasında üç kez çalıştı; her çalıştırmadan
+önce kütüphane sayfa önbelleğinden atıldı. "Meşgul", ölçüm sırasında işlemci başına bir sürecin, yani
+32 sürecin sonsuz bir döngü çalıştırdığı anlamına gelir.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | En düşük | Medyan | p95 | En yüksek |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Yeni bir analiz sürecinin ilk hazırlaması | 20 | 149.653 ila 151.417 | 155.689 ila 158.294 | 167.526 ila 175.560 | 984.345 ila 1041.829 |
+| Hazırlama, bir istemci, sakin makine | 300 | 38.540 ila 39.454 | 41.735 ila 41.832 | 48.052 ila 48.460 | 61.470 ila 63.125 |
+| Hazırlama, dört sayfada dört istemci, sakin makine | 1200 | 35.846 ila 36.514 | 42.156 ila 42.624 | 50.879 ila 52.665 | 62.538 ila 70.219 |
+| Hazırlama, bir istemci, her işlemci meşgul | 300 | 63.875 ila 86.790 | 113.953 ila 114.878 | 138.090 ila 139.015 | 151.893 ila 157.964 |
+| Hazırlama, dört sayfada dört istemci, her işlemci meşgul | 1200 | 57.642 ila 69.433 | 114.128 ila 115.124 | 136.979 ila 138.857 | 153.679 ila 158.295 |
+
+Sayılar ne söylüyor:
+
+- **Dört istemci birbirini yavaşlatmaz.** Her birinin kendi analiz süreci vardır ve medyan, tek
+  istemcideki 41.7 ila 41.8 ms'ye karşılık 42.2 ila 42.6 ms'dir.
+- **Meşgul bir makinede bir hazırlama 2.7 ila 2.8 kat uzun sürer,** yani 114 ila 115 ms; 4,500
+  hazırlamanın en yavaşı 158 ms sürdü.
+- **Hepsinin en yavaş hazırlaması 1.04 saniye sürdü.** Bu, her çalıştırmanın ilk hazırlamasıdır; o
+  sırada kütüphane sayfa önbelleğinde değildir ve diskten okunur.
+- **Bir analizin sınırı buna göre ölçülür.** Varsayılan 30 saniye, bu ölçümün en yavaş hazırlamasının
+  28 katından, meşgul bir makinedeki en yavaş hazırlamanın da 180 katından fazladır.
+- **Yeni bir analiz süreci bu programın ilk hazırlaması için 156 ila 158 ms'ye ihtiyaç duyar,**
+  sonraki her hazırlama ise 42 ms sürer. Önce bir panic'in kütüphane fonksiyonlarını, sonra da ilk kez
+  programın ulaştıklarını çevirir.
+
+### Çok sayıda hazırlama boyunca bellek
+
+Yol haritası, çok sayıda düzenleme boyunca sunucunun ve bütün analiz süreçlerinin belleğini istiyordu.
+Buna üç ölçüm yanıt verir. Hepsi her sürecin yerleşik boyutunu ve `/proc/<pid>/smaps_rollup` içinden
+anonim belleğini okur; anonim bellek, bir sürecin dosyalarla ya da başka süreçlerle paylaşmadığı
+bellektir.
+
+**`endurance` ölçümü,** üç çalıştırma: bir istemciyle tek bir sayfanın 5,001 hazırlaması, sonra dört
+istemciyle dört sayfanın 20,004 hazırlaması. MiB cinsinden:
+
+| Hazırlama | İstemci | Sunucu | Analiz süreçleri | Her analiz süreci | Bütün süreçler birlikte | Bütün süreçlerin anonim belleği |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 0 | 1 | 27.5 ila 27.6 | 1 | 122.9 ila 124.1 | 150.5 ila 151.6 | 26.9 ila 27.2 |
+| 1 | 1 | 31.1 | 1 | 117.2 ila 117.4 | 148.2 ila 148.5 | 55.4 ila 55.8 |
+| 1,001 | 1 | 34.5 | 1 | 126.3 ila 126.4 | 160.8 ila 160.9 | 67.8 ila 67.9 |
+| 3,001 | 1 | 34.5 | 1 | 126.4 ila 126.5 | 160.9 ila 161.0 | 67.9 ila 68.0 |
+| 5,001 | 1 | 34.5 | 1 | 126.5 | 161.0 | 67.9 ila 68.0 |
+| 4 | 4 | 40.8 ila 40.9 | 4 | 106.1 ila 117.4 | 477.0 ila 487.9 | 178.2 ila 189.5 |
+| 4,004 | 4 | 46.2 ila 49.5 | 4 | 120.3 ila 156.9 | 586.7 ila 618.3 | 286.9 ila 318.8 |
+| 12,004 | 4 | 49.2 ila 50.5 | 4 | 132.4 ila 157.1 | 617.3 ila 641.3 | 317.4 ila 341.8 |
+| 20,004 | 4 | 45.3 ila 52.7 | 4 | 131.5 ila 157.1 | 613.2 ila 658.3 | 313.2 ila 358.3 |
+
+**Daha uzun bir çalıştırma,** çünkü `endurance` ölçümünün üçüncü çalıştırması bloktan bloğa yükseldi
+(587, 611, 630, 644 ve 658 MiB) ve 20,004 hazırlama bunun nerede bittiğini gösteremedi. Bir betik aynı
+düzenlemeleri dört sayfada dört istemciyle 100,000 hazırlama boyunca, 1,010 saniyede yaptı ve belleği
+her 4,000 hazırlamadan sonra okudu. 0.0.3 aynısını 20,000 hazırlama boyunca çalıştırdı. MiB cinsinden:
+
+| Hazırlama | 0.0.3, bütün süreçler birlikte | 0.1.0, sunucu | 0.1.0, her analiz süreci | 0.1.0, bütün süreçler birlikte | 0.1.0, anonim bellek |
+| ---: | ---: | ---: | --- | ---: | ---: |
+| 4,000 | 526.7 | 50.1 | 132.3 ila 151.7 | 612.6 | 312.7 |
+| 20,000 | 610.3 | 52.6 | 132.6 ila 152.0 | 637.7 | 337.8 |
+| 40,000 | çalıştırılmadı | 53.9 | 135.9 ila 152.8 | 645.2 | 345.1 |
+| 60,000 | çalıştırılmadı | 52.4 | 132.6 ila 153.5 | 623.1 | 323.1 |
+| 80,000 | çalıştırılmadı | 50.1 | 149.9 ila 153.6 | 658.1 | 358.0 |
+| 100,000 | çalıştırılmadı | 51.6 | 144.4 ila 151.9 | 644.4 | 344.3 |
+| 25 okumanın tamamının en düşüğü ve en yükseği | | 47.5 ila 53.9 | 132.3 ila 153.7 | 612.6 ila 660.1 | 312.7 ila 360.0 |
+
+**Çok sayfa,** çünkü bir analiz süreci en son hazırladığı on altı sayfanın her biri için çevrilmiş
+kütüphane fonksiyonlarını saklar, sunucu da her sayfanın hazırlanmış programını saklar. Bir betik, test
+programlarının dokuzundan oluşturulmuş 24 sayfalık bir klasörü sundu, her sayfayı bir kez istedi, sonra
+her sayfayı iki kez daha düzenleyip istedi; hepsi tek bir istemciyle ve dolayısıyla tek bir analiz
+süreciyle. MiB cinsinden anonim bellek:
+
+| Hazırlanan sayfa | 0.0.3, analiz süreci | 0.0.3, sunucu | 0.1.0, analiz süreci | 0.1.0, sunucu |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 20.8 | 5.4 | 45.1 | 6.9 |
+| 4 | 35.4 | 8.8 | 62.3 | 15.2 |
+| 8 | 40.5 | 13.9 | 74.3 | 26.1 |
+| 16 | 71.4 | 24.2 | 99.3 | 49.2 |
+| 24 | 74.6 | 33.6 | 108.0 | 71.3 |
+| 24, her sayfa bir kez düzenlendikten sonra | 74.6 | 37.7 | 127.9 | 78.5 |
+| 24, her sayfa iki kez düzenlendikten sonra | 70.9 | 38.0 | 130.4 | 79.3 |
+
+Sayılar ne söylüyor:
+
+- **5,000 kez düzenlenen tek bir sayfa belleğe mal olmaz.** İlk bin hazırlamadan sonra sunucu
+  34.5 MiB'ta, analiz süreci 126.3 ila 126.5 MiB'ta kalır.
+- **Dört istemciyle bellek bir bandın içinde hareket eder ve onu terk etmez.** 100,000 hazırlama
+  boyunca bütün süreçler birlikte 613 ile 660 MiB arasında bellek kullandı ve son okuma, 644 MiB,
+  36,000 hazırlamadan sonraki okumadan düşüktür. Her analiz süreci 132 ile 154 MiB arasında,
+  `endurance` ölçümünün üç çalıştırmasında ise 157 MiB'a kadar hareket eder. `endurance` ölçümünün
+  üçüncü çalıştırmasındaki yükseliş, o banda giden yoldu.
+- **Bu belleğin çoğu Rusterpret'ın değil, derleyicinindir.** Hazırlamalar arasında hiçbir şey
+  saklamayan 0.0.3, aynı çalıştırmada 527 ila 610 MiB kullandı ve 20,000 hazırlamadan sonra hâlâ
+  yükseliyordu. 0.1.0, 27 ila 86 MiB daha fazlasına ihtiyaç duyar.
+- **0.1.0'ın bir analiz süreci, 0.0.3'ünkinden yaklaşık 25 ila 60 MiB daha fazla kendi belleğini
+  tutar,** sayfa sayısına göre: tek sayfayla 21 MiB'a karşılık 45 MiB, hepsi iki kez düzenlenmiş
+  24 sayfayla 71 MiB'a karşılık 130 MiB. 24 sayfayla, her sayfa bir kez düzenlendikten sonra 128 MiB'a,
+  ikinci kezden sonra 130 MiB'a ulaştı; yani düzleşir: en fazla on altı sayfanın kütüphane
+  fonksiyonlarını saklar.
+- **Sunucu hazırlanmış her sayfa için 2.8 MiB'a ihtiyaç duyar; 0.0.3'te bu 1.2 MiB idi.** 24 sayfayla
+  bu, 34 MiB yerine 71 MiB eder. Hazırlanmış bir program artık bir panic'in kütüphane fonksiyonlarını,
+  yaklaşık 900 tanesini taşır ve her sayfanın kendi programı vardır. Hepsi açılmış yüz sayfalık bir
+  site sunucuda yaklaşık 280 MiB gerektirirdi. Bu hesaplandı, ölçülmedi.
+- **Ölçülmeyenler:** dörtten fazla istemci, 24'ten fazla sayfa ve birkaç saatlik bir çalıştırma.
 
 ## 0.0.3
 

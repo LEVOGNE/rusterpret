@@ -10,6 +10,413 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.0 (2026-11-29)
+
+0.1.0 wurde unter Linux entwickelt und getestet (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Es ist
+weder auf einem Mac noch unter Windows gelaufen.
+
+0.1.0 ist die erste Version mit einer Minor-Nummer. Die Roadmap vergibt eine solche Nummer, wenn eine
+Serie ihren Nachweis erbracht hat, und mit dieser Version haben das zwei getan: Die Basis von 0.0.x
+ist gehärtet, und die Arithmetik von 0.1.x ist gegen natives Rust belegt. Zwei Sitzungen haben
+gleichzeitig daran gearbeitet, jede auf einem eigenen Branch: die eine an der Härtung und am Nachweis,
+die andere am Unwinding und an einer schnelleren Vorbereitung. Die Branches wurden zusammengeführt,
+und alles Folgende wurde auf dem zusammengeführten Code getestet und gemessen.
+
+### Die Arithmetik ist belegt
+
+Die Serie 0.1.x der Roadmap verlangt einen Katalog von Randwerten je Typ und eine native Referenz mit
+denselben Überlaufprüfungen.
+
+- **Ein Katalog mit 25,456 Fällen.** `tests/programs/arithmetic.rs` enthält die zwölf Ganzzahltypen
+  mit 28 Gruppen von Operationen auf 8 × 8 Randwerten, Negation und Betrag der vorzeichenbehafteten
+  Typen, Casts aus jedem Ganzzahltyp, `f32` und `f64` mit zehn Gruppen auf 12 × 12 Randwerten
+  einschließlich NaN, der Unendlichkeiten und beider Nullen, dazu Zeichen, Wahrheitswerte,
+  zusammengesetzte Zuweisungen, Verschiebungen um Werte anderer Typen, `Wrapping`, `Saturating` und
+  `NonZero`. In 2,952 der Fälle bricht natives Rust mit einer Panic ab, mit zwölf verschiedenen
+  Meldungen (der Überlauf eines Operators, Division durch null, `MIN / -1`, eine zu weite
+  Verschiebung, der Logarithmus von null), und dort muss die Meldung dieselbe sein. Kein Fall weicht
+  ab.
+- **Der Katalog findet echte Fehler.** Eine frühere Form des Katalogs mit 24,624 Fällen lief auch
+  gegen den Arbeitsstand vom Nachmittag des 2026-11-28, vor den Korrekturen für `f32` und die
+  mathematischen Funktionen, die 0.0.3 enthält. Dort meldete sie 1,218 Abweichungen in 22 Gruppen,
+  sie hätte diese Fehler also ebenfalls gefunden.
+- **Die eigenen Testdateien des Compilers.** `tests/suite/numbers-arithmetic` enthält die 70
+  Rust-Dateien aus `tests/ui/numbers-arithmetic` des Compilers am festgelegten Commit, unverändert.
+  Ein Test kompiliert jede davon nativ mit den Flags des Interpreters (Edition 2024,
+  Überlaufprüfungen und Debug-Assertions eingeschaltet), führt sie aus und fragt Rusterpret nach
+  derselben Datei mit angehängtem Einstiegspunkt. Beide müssen auf dieselbe Weise enden: mit Erfolg,
+  mit derselben Panic in derselben Zeile und Spalte oder mit einer Diagnose. 66 der 70 stimmen
+  überein. Die anderen vier sind im Test aufgeführt, mit dem, was Rusterpret antwortet, und das ist
+  bei jeder von ihnen Status 501: Zwei starten Threads, eine verwendet `f16` und `f128`, eine
+  verwendet die Fast-Math-Intrinsics. Keine davon ist ein falsches Ergebnis.
+- **Mit 0.0.3 stimmten nur 59 überein.** Sechs Dateien brauchen das Crate `test` für dessen
+  `black_box`, und die vorbereitete Standardbibliothek enthielt dieses Crate nicht. Jetzt enthält sie
+  es. Eine Datei braucht `catch_unwind`, das seit dieser Version funktioniert.
+- **Wie oft sie laufen.** Der normale Testlauf führt jeden 29. Fall des Katalogs und jede siebte
+  Datei aus. Der vertiefte Lauf, `random-deep` von `testctl.py`, führt alle aus.
+
+Jede Version bereitet bei ihrem ersten Start eine eigene Standardbibliothek vor, 0.1.0 tut das nach
+einem Update also einmal, wie es eine neue Installation tut. Der Ordner einer älteren Version bleibt
+im Cache-Ordner, bis er von Hand gelöscht wird.
+
+Was die Nummer 0.1.0 sagt: Die Arithmetik der stabilen Sprache auf dem festgelegten Compiler verhält
+sich überall, wo sie verglichen wurde, wie natives Rust, mit denselben Überlaufprüfungen, unter Linux
+auf x86_64. Was sie offen lässt: Unter macOS oder Windows ist nichts gelaufen, `f16`, `f128` und die
+Fast-Math-Intrinsics werden mit 501 beantwortet, und Arithmetik in Threads gehört nicht dazu, weil
+Threads nicht dazugehören.
+
+### Eine Analyse, die nie endet, wird gestoppt
+
+Bisher wartete eine Anfrage so lange auf ihre Analyse, wie die Analyse dauerte. Ein Analyseprozess,
+der hing, hielt seine Anfragen für immer fest.
+
+- **Eine Frist.** Eine Vorbereitung darf 30 Sekunden dauern oder so lange, wie
+  `--analysis-limit <seconds>` es sagt, von 1 bis 3600. Die Zeit zählt ab dem Moment, in dem die
+  Anfrage einen Analyseprozess anfordert, das Warten auf einen freien gehört also dazu.
+- **Nach der Frist** wird der Analyseprozess beendet und ersetzt. Die wartende Anfrage und jede
+  Anfrage, die mit ihr gewartet hat, bekommen dieselbe Antwort: Status 503 der Art `compiler`, mit der
+  Frist und der Option, die sie ändert. Das Ergebnis wird nicht behalten, die nächste Anfrage versucht
+  es also erneut, mit einem neuen Analyseprozess. Vorbereitete Seiten antworten die ganze Zeit weiter.
+- **Ohne `unsafe`.** Der Austausch mit dem Analyseprozess läuft in einem Scoped Thread, und der
+  Thread der Anfrage wartet an einem Kanal mit Timeout. Eine Messung der Sitzung, die das gebaut hat,
+  fand in einer Vorbereitung keine Kosten dieses Threads. Sie steht in
+  [`BENCHMARKS.md`](BENCHMARKS.md).
+- **Warum 30 Sekunden.** Die langsamste gemessene Vorbereitung dauerte 1.04 Sekunden: die erste eines
+  frischen Analyseprozesses, als die vorbereitete Bibliothek nicht im Page Cache lag. War jeder
+  Prozessor der Maschine ausgelastet, dauerte die langsamste Vorbereitung eines Programms mit 196
+  Zeilen 158 ms. 30 Sekunden sind mehr als das 28-Fache der ersten und mehr als das 180-Fache der
+  zweiten und weniger als die 60 Sekunden, nach denen gängige Werkzeuge eine Anfrage aufgeben.
+- **Tests.** Zwei Tests halten Analysen am Gate an. Im ersten schließen sich Anfragen der angehaltenen
+  Analyse einer Seite an, während eine vorbereitete Seite weiter antwortet. Im zweiten fordern fünf
+  Seiten vier Analyseprozesse an, die fünfte wartet also zuerst auf einen Prozess, und alle fünf enden
+  an der Frist.
+
+### Kleinere Härtungen
+
+- **Der Port wird geöffnet, bevor die Standardbibliothek vorbereitet wird.** Beim allerersten Start
+  bereitete der Server etwa 15 Sekunden lang die Standardbibliothek vor und versuchte erst dann den
+  Port, ein belegter Port wurde also erst nach diesen 15 Sekunden gemeldet. Ein Test startet den
+  Server mit leerem Cache-Ordner auf einem belegten Port. Vor der Änderung scheiterte der Test nach
+  14.7 Sekunden, jetzt besteht er in 0.1 Sekunden.
+- **Ein Server endet mit dem Test, der ihn gestartet hat.** Ein abgebrochener Test ließ seinen Server
+  und die Analyseprozesse zurück. Ist `RUSTERPRET_TETHER` gesetzt, liest der Server seine
+  Standardeingabe in einem Thread und endet, wenn die Eingabe geschlossen wird. Die Tests starten
+  jeden Server so. Ohne die Variable ändert eine geschlossene Eingabe nichts, und auch das prüft ein
+  Test.
+- **Die Last einer Messung endet mit ihrem Test.** Die Messung `endurance` lastet jeden Prozessor mit
+  je einem Prozess aus. Diese Prozesse sehen jetzt in jeder Runde nach ihrem Elternprozess. Ein
+  abgebrochener Test hatte 32 von ihnen weiterlaufen lassen.
+
+### Der HTTP-Parser wird gefuzzt, und zwei Fehler der Weiterleitung sind korrigiert
+
+Das Paket `fuzz/` enthält ein Fuzz-Ziel für libFuzzer, das `src/main.rs` einbindet. Der Typ `Fuzz`,
+den es nur gibt, wenn das Programm für das Fuzzing gebaut wird, parst die Anfragezeile, löst die
+Adresse gegen eine kleine Website mit versteckten Dateien, einer Datei außerhalb des Ordners und
+hinausführenden Links auf und baut die Antwort. Eine feste Liste sagt, welche Dateien gewählt werden
+dürfen, die Prüfung wiederholt also nicht die Logik, die sie prüft. Eine Weiterleitung muss auf dem
+Server bleiben, und keine Zeile des Kopfes darf ein Steuerzeichen enthalten. `cargo-fuzz` wird nicht
+gebraucht: Das Ziel wird mit cargo und den Coverage-Flags des Compilers gebaut. Das Fuzz-Paket ist
+nicht Teil des veröffentlichten Crates, das weiterhin keine Abhängigkeiten hat.
+
+Der erste Fund kam nach etwa 40,000 Eingaben. Es waren die beiden Fehler, die das Changelog von 0.0.3
+als bekannt aufführt, beide seit 0.0.1 vorhanden: Ein Zeilenvorschub in der Adresse erreichte den
+Header `Location` einer Ordner-Weiterleitung als eigene Header-Zeile, und `//blog` wurde auf `//blog/`
+weitergeleitet, was ein Browser als Namen eines Hosts liest.
+
+**Korrektur.** Der Parser lehnt eine Anfragezeile mit einem Steuerzeichen, mit einer anderen Version
+als `HTTP/1.0` und `HTTP/1.1` oder mit leerer Methode ab und antwortet mit 400. Eine Weiterleitung
+beginnt mit genau einem Schrägstrich. Jeder Header-Wert verliert seine Steuerzeichen an einer einzigen
+Stelle, woher er auch stammt.
+
+**Tests.** Drei Starteingaben für den Fuzzer, acht Anfragezeilen, die mit 400 beantwortet werden
+müssen, zwei Weiterleitungen und eine Seite, deren Dateiname einen Zeilenvorschub enthält.
+
+**Ein zweiter Fund war ein Fehler des Fuzz-Ziels selbst.** In einem Lauf von `full` auf den fertigen
+Dokumenten, nach insgesamt 37 Millionen Eingaben, fragte der Fuzzer nach `/sub/page.html`. In seiner
+Website steht neben dieser Datei ein Programm `page.rs`. Das Programm antwortet unter `/sub/page`,
+und die Datei wird weiterhin unter ihrem eigenen Namen ausgeliefert. So ist es seit 0.0.1, und ein
+Test verlangt es. Die feste Liste des Fuzz-Ziels erlaubte das nicht, der Fuzzer meldete also eine
+Datei, die nicht gewählt werden darf. Die Liste wurde korrigiert, die Eingabe bleibt als zwei
+Starteingaben erhalten, so wie der Fuzzer sie geschrieben hat und als vollständige Anfrage, und das
+README sagt in einem eigenen Satz, was mit einer solchen Datei geschieht.
+
+### Eine Panic wickelt den Stack ab
+
+Bisher beendete eine Panic die Anfrage sofort: Destruktoren liefen nicht, und `catch_unwind` führte
+seine Closure aus, konnte aber nichts abfangen. Jetzt wickelt eine Panic den Stack ab wie in nativem
+Rust.
+
+- **Die eigene Panic-Behandlung der Bibliothek läuft.** Der Interpreter nimmt die Meldung weiterhin
+  aus dem `PanicInfo` der Bibliothek, für die Antwort auf eine nicht abgefangene Panic. Dann übergibt
+  er die Panic dem Handler der Bibliothek: Der Hook läuft (der Standard-Hook gibt die Meldung aus, die
+  ins Log des Servers geht), und die Panic-Runtime beginnt das Unwinding.
+- **Der Interpreter führt das Unwinding aus.** Die Cleanup-Blöcke der MIR werden wie jeder andere
+  Block übersetzt. Jeder Aufruf, der abwickeln kann, kehrt an eine eigene Stelle zurück, und eine
+  Funktion führt eine Tabelle von diesen Stellen zu ihrem Cleanup. Das Unwinding verlässt Frame um
+  Frame, bis einer einen Eintrag hat, führt dessen Cleanup aus und geht weiter, bis `catch_unwind` die
+  Panic entgegennimmt oder die Seite verlassen ist.
+- **Was funktioniert:** `catch_unwind`, `resume_unwind`, `panic_any`, Payloads vom Typ `&str`,
+  `String` und jedes anderen Typs, Destruktoren in der nativen Reihenfolge,
+  `std::thread::panicking()` in einem Destruktor, `set_hook` und `take_hook`. Eine Panic in einem
+  Destruktor während des Unwindings bricht die Anfrage ab, wie sie ein natives Programm abbricht.
+- **Eine nicht abgefangene Panic antwortet wie bisher,** mit Status 500 und der Meldung, nachdem ihre
+  Destruktoren gelaufen sind.
+- **Die Hauptschleife des Interpreters hat sich nicht geändert.** Das Starten, das Fortsetzen und das
+  Abfangen einer Panic sind Host-Aufrufe, keine neuen Arten von Instruktionen, und die Tabelle der
+  Landestellen liegt außerhalb der Instruktionen. 0.0.3 hatte gezeigt, dass eine weitere Art von
+  Instruktion 10 Prozent kostet.
+- **Tests.** `tests/programs/unwinding.rs` beendet einen verschachtelten Aufruf auf sechs Arten (eine
+  Panic mit einem Text, mit einem formatierten Text, mit einer Zahl als Payload, ein Index außerhalb
+  der Grenzen, ein Überlauf, eine Rückkehr), mit Destruktoren auf dem Weg, die festhalten, ob sie
+  während des Unwindings laufen, und mit einer Panic, die abgefangen und erneut ausgelöst wird. Es
+  wird für 128 feste Eingaben und 100 Zufallseingaben mit Seed mit nativem Rust verglichen. Drei
+  weitere Seiten prüfen eine nicht abgefangene Panic (der Destruktor läuft, der Hook schreibt seine
+  Zeile ins Log), eine Panic in einem Destruktor während des Unwindings (die Anfrage wird abgebrochen)
+  und einen von der Seite gesetzten Hook.
+
+Was der Interpreter dafür selbst bereitstellt, und warum:
+
+| Operation | Warum sie nicht aus der MIR der Bibliothek kommen kann | Geprüft durch |
+| --- | --- | --- |
+| Der Beginn des Unwindings (`_Unwind_RaiseException`) | der Unwinder ist eine fremde Bibliothek, die Maschinen-Frames durchläuft | `unwinding.rs`, verglichen mit nativem Rust |
+| `gettid`, über `syscall` | ein Aufruf des Betriebssystems, beantwortet mit der Prozessnummer des Servers. Der Standard-Hook gibt sie aus | der Test einer nicht abgefangenen Panic liest die Zeile des Hooks im Log |
+| `getenv` für `RUST_BACKTRACE` | ein Aufruf des Betriebssystems. Der Interpreter antwortet, dass die Variable nicht gesetzt ist. Jede andere Variable beendet die Anfrage weiterhin mit 501 | derselbe Test und eine Seite, die eine andere Variable liest |
+| Die Größe und die Frames eines Backtraces (`miri_backtrace_size`, `miri_get_backtrace`) | die Bibliothek ist mit `--cfg miri` vorbereitet und fragt deshalb Miri nach einem Backtrace. Rusterpret antwortet an dessen Stelle, mit einem leeren Backtrace | der Test mit einer Panic in einem Destruktor |
+
+Eine Funktion, die die Bibliothek nur deklariert und in einem anderen ihrer Crates definiert, etwa
+`__rust_start_panic`, wird mit ihrer Definition verbunden, wie es ein Linker täte. Der Standard-Hook
+fügt seinem Text zwei Hinweise zu Backtraces hinzu. Rusterpret hat keinen Backtrace, die Hinweise
+werden im Log also weggelassen.
+
+### Bibliotheksfunktionen werden einmal übersetzt
+
+Jede Vorbereitung übersetzte die Bibliotheksfunktionen, die eine Seite erreicht, von Neuem, obwohl sie
+von einer Vorbereitung zur nächsten dieselben sind. In 0.0.3 waren das bei einem Programm mit 196
+Zeilen 547 von 581 Funktionen und 24 von 55 ms. Ein Analyseprozess behält jetzt die Übersetzung jeder
+Bibliotheksfunktion, deren Instanz keinen Typ der Seite nennt, mit den Konstanten und Statics, die sie
+verwendet, und die nächste Vorbereitung dieser Seite geht von diesem Vorrat aus. Ein Programm wird
+weiterhin als Ganzes an den Server geschickt. Die Anfrage nach dem Programm mit 196 Zeilen wurde 15
+bis 16 ms schneller, nicht 24: Die behaltenen Funktionen zu finden und dem Programm zu übergeben,
+kostet einen Teil dessen, was gespart wird.
+
+- **Pro Seite.** Ein Vorrat für alle Seiten zusammen ließ jedes Programm jede behaltene Funktion
+  mittragen: Nach zehn verschiedenen Programmen unter einem Namen enthielt er 3,138 Funktionen, und
+  die kleinste Seite wurde 3 ms langsamer vorbereitet. Deshalb hat jede Seite einen eigenen Vorrat,
+  für die sechzehn Seiten, die ein Analyseprozess zuletzt vorbereitet hat.
+- **Ein Grundstock.** Mit dem Unwinding braucht jede Seite etwa 900 Bibliotheksfunktionen für eine
+  Panic. Ein Analyseprozess bereitet bei seinem Start eine kleine Seite vor und nimmt das Ergebnis als
+  Anfang jedes Vorrats.
+- **Im Log sichtbar.** Eine Vorbereitung sagt, wie viele Bibliotheksfunktionen behalten und wie viele
+  übersetzt wurden, und ein Test liest das.
+- **Gemessen und nicht übernommen:** der inkrementelle Modus des Compilers (`-Cincremental`). Er
+  spart die Typprüfung, 10 ms bei einem Programm mit 196 Zeilen, nur dann, wenn sich keine Zeile vor
+  der Änderung verschiebt, und er kostet bei jeder Vorbereitung 4 bis 5 ms für das Schreiben seines
+  Zustands.
+
+### Vertiefte Tests laufen auf einer isolierten Kopie
+
+`testctl.py` führt `nightly` und `full` auf einem Snapshot des Arbeitsverzeichnisses aus, mit
+versionierten und unversionierten Dateien, ausgecheckt als git-Worktree in `.teststatus/deep`. Eine
+Änderung während eines langen Laufs erreicht ihn nicht, und ein Ergebnis gehört nur dann zu einem
+Commit, wenn das Arbeitsverzeichnis sauber war. In jedem Lauf durchsucht das Skript `src/` nach
+`unsafe`, Atomics und `UnsafeCell` und meldet, dass Miri und Loom weiterhin nichts zu prüfen haben, es
+prüft Formatierung und Lint des Fuzz-Pakets, und es meldet, ob ein Zeitplan aktiv ist. `nightly` und
+`full` fuzzen den HTTP-Parser drei Minuten lang und fügen die Eingaben einem Korpus hinzu, der
+erhalten bleibt. Kein Zeitplan ist aktiv: Die Läufe beginnen, wenn jemand sie startet.
+
+### Gemessen
+
+Alle Zahlen wurden auf der Linux-Testmaschine gemessen, während sie ruhig war, nach demselben Start
+der Maschine wie die Zahlen von 0.0.3, und sie stehen mit ihrer Methode in
+[`BENCHMARKS.md`](BENCHMARKS.md). Der Benchmark lief abwechselnd gegen das installierte 0.0.3 und
+gegen den neuen Build, je drei Läufe. Ein Skript startete jeden Lauf, verdrängte davor die
+vorbereiteten Bibliotheken aus dem Page Cache und zählte zusammen, was alle anderen Prozesse der
+Maschine währenddessen verbrauchten: 0.03 bis 0.04 Prozessoren.
+
+- **Die erste Anfrage nach einer Änderung an einer kleinen Seite dauert halb so lange.** 9.8 bis
+  10.0 ms statt 19.1 bis 19.4 ms bei einer Seite mit 7 Zeilen. Ihr 95. Perzentil liegt bei 10.5 bis
+  11.1 ms, das erste Ziel der Roadmap, 15 ms, wird für kleine Seiten also erreicht. Ein Programm mit
+  196 Zeilen braucht 40.8 bis 41.7 ms statt 56.6 bis 56.8 ms und eine Seite mit einem Modul 29.6 bis
+  30.1 ms statt 33.7 bis 33.8 ms. Beide verfehlen das Ziel weiterhin.
+- **Die allererste Anfrage wurde langsamer.** Eine Anfrage, die in dem Moment eintrifft, in dem der
+  Server seinen Port geöffnet hat, dauert 112 bis 116 ms statt 34 bis 35 ms, weil ein Analyseprozess
+  jetzt bei seinem Start die Bibliotheksfunktionen einer Panic übersetzt. Eine Anfrage, die 0.2
+  Sekunden später eintrifft, dauert 22 ms, gegenüber 31 ms in 0.0.3.
+- **Das Interpretieren hat sich nicht verändert.** `fib(27)` braucht 32.7 bis 34.0 ms, eine
+  vorbereitete Seite mit 7 Zeilen 0.15 bis 0.17 ms und eine gewöhnliche vorbereitete Seite 0.2 bis
+  1.0 ms, wie in 0.0.3. Jedes Programm außer dem kleinsten führt 1.2 bis 1.9 Prozent mehr Schritte
+  aus, weil auf einen Aufruf, nach dem etwas aufzuräumen ist, ein weiterer Schritt folgt.
+- **Der Page Cache entscheidet über bis zu 3.7 ms jeder Vorbereitung.** Eine Vorbereitung ist 0.5 bis
+  3.7 ms langsamer, wenn die Analyseprozesse die vorbereitete Bibliothek als Erste berührt haben, als
+  wenn ihre Dateien vorher als Ganzes geschrieben oder gelesen wurden. Der Vergleich zeigt für beide
+  Versionen den langsameren Zustand. Die Zahlen im Abschnitt von 0.0.3 liegen zwischen den beiden.
+- **Auf einer ausgelasteten Maschine,** auf der jeder der 32 Prozessoren ausgelastet wird, dauert
+  eine Vorbereitung des Programms mit 196 Zeilen 114 bis 115 ms statt 42 ms, und die langsamste von
+  4,500 dauerte 158 ms.
+- **Der Speicher bleibt in einem Band.** Eine Seite, 5,000-mal geändert, lässt den Server bei 34.5 MiB
+  und seinen Analyseprozess bei 126.5 MiB. Mit vier Clients auf vier Seiten hatten der Server und
+  seine vier Analyseprozesse zusammen über 100,000 Vorbereitungen zwischen 613 und 660 MiB, ohne
+  Trend. 0.0.3 hatte in den ersten 20,000 desselben Laufs 527 bis 610 MiB, der größte Teil dieses
+  Speichers gehört also dem Compiler.
+- **Eine vorbereitete Seite kostet mehr Speicher als zuvor.** Der Server hält 2.8 MiB für jede
+  vorbereitete Seite statt 1.2 MiB, weil jedes Programm jetzt die Bibliotheksfunktionen einer Panic
+  mitträgt. Ein Analyseprozess hält 25 bis 60 MiB mehr eigenen Speicher als in 0.0.3, für die
+  Bibliotheksfunktionen, die er behält.
+- **Der erste Start bereitet die Standardbibliothek in 14.3 bis 14.5 s vor,** wie zuvor. Die
+  Bibliothek belegt 100 MB statt 98 MB und die Binärdatei 902,376 Bytes statt 757,920.
+
+### Überprüfung von 0.1.0
+
+- 45 Tests in `tests/acceptance.rs`, alle unter Linux. Davon laufen 44 gegen den echten Server über
+  echtes HTTP, einer hält die sechs Sprachen und den Installer synchron und lehnt einen Platzhalter
+  ab, der in einem Dokument stehen geblieben ist. Elf Testprogramme werden nativ in den Test
+  kompiliert und interpretiert, jedes für 128 feste Eingaben und 100 Zufallseingaben mit Seed,
+  einschließlich der Eingaben, bei denen natives Rust mit einer Panic abbricht: `unwinding.rs` ist das
+  neue. Der Katalog der Arithmetik und die 70 Dateien des Compilers sind zwei weitere Vergleiche mit
+  nativem Rust, und `exotic.rs` und `hook.rs` haben feste Erwartungen.
+- Neue Tests gegenüber 0.0.3: der Katalog, die Dateien des Compilers, eine Analyse, die nie endet, das
+  Warten auf einen Analyseprozess, ein Server, dessen Starter weg ist, ein belegter Port beim ersten
+  Start, die abgelehnten Anfragezeilen und die Weiterleitungen, Bibliotheksfunktionen, die über
+  Änderungen und Seiten hinweg behalten werden, abgefangene Panics mit ihren Destruktoren und eine
+  Seite, die die Umgebung liest oder einen Thread startet.
+- `uv run --no-project testctl.py full` lief auf dem endgültigen Stand durch, auf einer isolierten
+  Kopie. Ausgeführt: Formatierung und Lint des Programms und des Fuzz-Pakets, die 45 Tests, der
+  vertiefte Zufallslauf mit neuem Seed (jeder Fall des Katalogs, jede der 70 Dateien und je 20,000
+  Runden für die anderen Vergleiche und für Zufallsanfragen, in diesem Budget nichts gefunden), drei
+  Minuten Fuzzing des HTTP-Parsers (in diesem Budget nichts gefunden) und `cargo package`. Aus einem
+  früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein
+  `unsafe`, keine Atomics und kein `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein Zeitplan ist
+  nicht eingerichtet, und der Lauf sagt das.
+- Zwei frühere Läufe von `full` scheiterten. Der erste, bevor die Dokumente geschrieben wurden,
+  scheiterte im vertieften Zufallslauf: Er fand den Eintrag der Liste abweichender Dateien, den das
+  Unwinding falsch gemacht hatte (siehe die Fehler unten). Der zweite, auf den fertigen Dokumenten,
+  scheiterte im Fuzzer, der den oben beschriebenen Fehler in der Liste seines eigenen Ziels gefunden
+  hatte. Die normalen Tests bestanden beide Male. Zwischen dem zweiten und dem letzten Lauf änderten
+  sich nur diese Liste, zwei Starteingaben und die Dokumente, und das gebaute Programm ist Byte für
+  Byte dasselbe wie das gemessene.
+- Der Benchmark lief dreimal gegen 0.0.3 und dreimal gegen 0.1.0, abwechselnd, auf dem Code, der
+  veröffentlicht wird. Neun weitere Läufe maßen die Zustände des Page Cache, drei Läufe die Messung
+  `endurance` und zwei Skripte den Speicher über 100,000 Vorbereitungen und mit 24 Seiten. Der erste
+  Start mit leerem Cache-Ordner wurde dreimal pro Version gemessen und die erste Anfrage nach einer
+  Pause mit 15 Starts pro Zeile. Jede Zahl, die die Dokumente für 0.1.0 nennen, stammt aus diesen
+  Läufen.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen Code
+  ausgeführt, mit dem paketierten Crate, das außerhalb des Checkouts installiert war. Eine Zeile wurde
+  nicht wiederholt: das Öffnen einer Seite im Browser. Der Browser dieser Maschine darf keine lokalen
+  Adressen öffnen.
+- Nicht ausgeführt: alles unter macOS, alles unter Windows, eine Messung über mehrere Stunden, mehr als
+  vier Clients gleichzeitig und Fuzzing von etwas anderem als dem HTTP-Parser.
+
+### In 0.1.0 noch nicht unterstützt
+
+- Ein Backtrace für eine Panic.
+- Dateien, Verzeichnisse, die Umgebung, Prozesse und Sockets. Wird eines davon erreicht, lautet die
+  Antwort 501.
+- Threads. Atomics, `Mutex`, `OnceLock` und `Arc` funktionieren auf dem einen Thread, den eine Anfrage
+  hat. Eine Seite, die einen Thread startet, wird mit 501 und dem Namen `getenv` beantwortet, weil das
+  die erste fremde Funktion ist, die die Bibliothek auf ihrem Weg zu einem Thread erreicht.
+- `async`-Closures und eine Runtime aus einem Crate. `async fn`, `.await` und von Hand geschriebene
+  Futures funktionieren mit einem in der Seite geschriebenen Executor, wie `waiting.rs` zeigt.
+- Zustand zwischen Anfragen. Jede Anfrage beginnt mit frischem Speicher, ein `static` hat also wieder
+  seinen Anfangswert. Ein nativer Server würde ihn behalten.
+- Andere Crates als die Standardbibliothek. Damit auch Build-Skripte und prozedurale Makros.
+- Fremde Funktionen außer denen in den Tabellen dieses Changelogs, Inline-Assembler, SIMD, `f16`,
+  `f128` und die Fast-Math-Intrinsics.
+- Erkennung von undefiniertem Verhalten. Die bibliothekseigenen Prüfungen unsicherer Vorbedingungen
+  sind abgeschaltet.
+- Text, der mit `print!` ohne Zeilenende am Ende einer Anfrage geschrieben wird, geht verloren.
+- Eine Uhr, die nie zurückgeht. `Instant` wird aus der Systemzeit beantwortet.
+- macOS und Windows. Nichts von 0.1.0 ist auf einem der beiden gelaufen.
+
+### Fehler in 0.1.0 und was sie gelehrt haben
+
+- **Um Ruhe gebeten, dann Lärm gemacht.** Für die Messungen von 0.0.3 wurde die andere Sitzung des
+  Projekts gebeten, nichts Schweres zu starten. Eine Stunde später ließ dieselbe Sitzung, die darum
+  gebeten hatte, zwanzig Minuten lang Builds und Tests laufen, während die andere maß, und fragte erst
+  danach. Eine ganze Serie der anderen Sitzung musste wiederholt werden. Regel: Bevor irgendetwas
+  rechnet, nachsehen, ob eine Messung läuft, und fragen, auch bei einem Build von wenigen Sekunden und
+  einem Test auf einem Thread.
+- **Ein Name, zwei Funktionen.** Der Schlüssel im Vorrat übersetzter Bibliotheksfunktionen war der
+  Symbolname. Eine Funktion, die die Bibliothek nur deklariert, und die Funktion, die sie definiert,
+  haben mit Absicht denselben Symbolnamen, der Panic-Handler wurde also unter dem Schlüssel seiner
+  eigenen Deklaration gefunden und rief sich selbst auf, bis zum Tiefenlimit. Regel: Ein Schlüssel,
+  der für eine Identität steht, wird gegen die Paare geprüft, die ihn mit Absicht teilen.
+- **Ein Vorrat für alle.** Die erste Form des Vorrats war einer pro Analyseprozess. Er wuchs mit jeder
+  Seite, und jedes Programm trug ihn ganz mit. Regel: Was behalten wird, wird mit vielen verschiedenen
+  Seiten gemessen, nicht mit der einen Seite des Benchmarks.
+- **Eine Liste von Ausnahmen, die ihren Grund überlebt hat.** Die Liste der Dateien des Compilers, die
+  nicht wie die nativen Programme enden, nannte eine Datei, die `catch_unwind` braucht. Das Unwinding
+  kam auf dem anderen Branch dazu, und der normale Testlauf blieb grün, weil er jede siebte Datei
+  ausführt und diese Datei nicht dazugehört. Regel: Kommt eine Fähigkeit dazu, werden die Listen
+  dessen, was bekanntermaßen abweicht, vollständig ausgeführt, bevor etwas über das Ergebnis
+  geschrieben wird.
+- **„Von Hand“ in einer Tabelle von Prüfungen.** Der erste Text zum Unwinding sagte, die Zeile des
+  Panic-Hooks im Log sei von Hand geprüft worden, und die Antworten für eine Seite, die die Umgebung
+  liest, und für eine, die einen Thread startet, wurden nur für das README ausgeführt. Die Regel von
+  0.0.3 sagt, dass ein Satz, der ein Verhalten verspricht, einen Test hat. Alle drei sind jetzt Tests.
+  Regel, schärfer: „Von Hand“ in einer Liste von Prüfungen ist eine Aufgabe, keine Prüfung.
+- **Ein Platzhalter in einem committeten Dokument.** Das Arbeitsdokument wurde mit einem Platzhalter
+  an der Stelle committet, an der eine Zahl noch zu messen war, und die Sitzung, die es geschrieben
+  hatte, verstummte vor der Messung. Regel: Eine Zahl, die noch nicht gemessen ist, wird als Satz
+  geschrieben, der das sagt. Der Test der Dokumente lehnt jetzt einen Platzhalter ab, der in einem von
+  ihnen stehen geblieben ist.
+- **Zwei Sitzungen, eine Version.** Eine Sitzung hatte 0.1.0 vorbereitet und hörte auf, als zwei
+  Dateien geändert und nicht committet waren. Die andere übernahm die Änderungen als eigenen Commit,
+  mit einer Nachricht, die sagt, woher sie stammen, und baute das Release aus beidem. Regel: Eine
+  Sitzung committet, was sie hat, bevor sie eine lange Messung beginnt, damit das, was sie
+  zurücklässt, ein Commit ist und kein Arbeitsverzeichnis.
+- **Ein Vergleich im falschen Profil.** Zwei Vergleichstests wurden mit `--release` ausgeführt und
+  scheiterten: Weil das Release-Profil keine Überlaufprüfungen hat, hatte die native Referenz mit
+  Umbruch gerechnet, wo der Interpreter bei einem Überlauf mit einer Panic abbrach. Am Interpreter war
+  nichts falsch. Regel: Die Tests laufen in dem Profil, das das Arbeitsdokument nennt, und das
+  Arbeitsdokument sagt jetzt, warum.
+- **Ein Orakel, das einem Test widersprach.** Die Liste des Fuzz-Ziels, die sagt, welche Dateien
+  ausgeliefert werden dürfen, wurde aus einer Vorstellung davon geschrieben, was „verdeckt“ bedeutet.
+  Ein Test von 0.0.1 sagt, was es bedeutet, und er sagt etwas anderes. Es brauchte 37 Millionen
+  Eingaben, bis der Fuzzer nach der einen Datei fragte, bei der sich die beiden unterscheiden, eine
+  Stunde vor der geplanten Veröffentlichung. Regel: Das Orakel eines Fuzz-Ziels wird mit den
+  vorhandenen Tests desselben Verhaltens verglichen, bevor es läuft.
+- **Ein Warten, das sich selbst fand.** Die Messungen sollten beginnen, sobald ein Fuzzing-Lauf eines
+  anderen Projekts auf derselben Maschine beendet war. Der wartende Befehl suchte einen Prozess über
+  einen Teil seiner Kommandozeile, und dieser Teil stand auch in der Kommandozeile des wartenden
+  Befehls, er hätte also für immer gewartet. Das fiel nach zehn Minuten auf, bevor der andere Lauf
+  endete. Es ist der vierte Fehler dieser Art im Projekt. Regel: Ein Befehl findet Prozesse nie über
+  einen Text, den seine eigene Kommandozeile enthält.
+- **Ein Befehl, der seine eigene Shell beendet hat.** Eine übrig gebliebene Messung wurde über einen
+  Teil ihrer Kommandozeile beendet. Das Muster passte auch auf die Shell, die den Befehl ausführte. Die
+  Shell endete mit ihr, und die Schritte danach liefen nie. Die Regel gab es für Server, auf Tests
+  wurde sie nicht angewendet. Regel: Ein Prozess wird über seine Nummer beendet, und die Nummer kommt
+  aus einer Suche, die sich nicht selbst finden kann.
+- **Prozesse, die ihren Test überlebt haben.** Die Messung lastet jeden Prozessor mit 32 kleinen
+  Prozessen aus. Als der Test von außen beendet wurde, liefen sie weiter, und die nächste Messung
+  wäre auf einer ausgelasteten Maschine gelaufen, ohne es zu sagen. Ein Server, dessen Test von außen
+  beendet wurde, blieb genauso zurück. Jetzt prüft jeder der Lastprozesse, ob sein Elternprozess noch
+  existiert. Und die Tests halten die Standardeingabe des Servers, den sie starten: Ist
+  `RUSTERPRET_TETHER` gesetzt, endet der Server, wenn diese Eingabe geschlossen wird, und das
+  geschieht, sobald der Test weg ist, egal wie er endete. Ein Test deckt beides ab, einen
+  angebundenen Server und einen, der weiter ausliefert, nachdem seine Eingabe geschlossen wurde.
+- **Eine kopierte Datei trug eine fremde Änderung mit.** Eine Änderung wurde auf einer getrennten
+  Kopie des letzten Commits geprüft. Eine ganze Datei wurde aus dem gemeinsamen Ordner dorthin
+  kopiert, und sie brachte eine Versionsnummer mit, die eine andere Sitzung gerade erhöht hatte. Die
+  Prüfung scheiterte aus dem falschen Grund. Regel: Eine Änderung kommt als Patch ihrer eigenen Zeilen
+  in eine Testkopie, nie als Kopie einer Datei.
+- **Zwei Spalten, die von den Nachbarn abhingen.** Die Tabelle der Speichermessung hatte zuerst eine
+  Spalte für die anteilige Größe des Prozessbaums und dann eine für seine private Größe. Beide
+  änderten sich mit dem, was andere Prozesse auf der Maschine taten, obwohl die gemessenen Prozesse
+  dieselbe Arbeit verrichteten: Zwischen zwei Ablesungen fiel die erste von 169 auf 120 MiB, und die
+  zweite stieg von 64 auf 108 MiB. Beide zählen Speicherseiten der Compiler-Bibliothek, und ob eine
+  solche Speicherseite als geteilt gilt, hängt davon ab, wer die Datei sonst noch geöffnet hat. Die
+  Spalte enthält jetzt den anonymen Speicher, den die gemessenen Prozesse selbst allokiert haben.
+- **Ein Vorsprung, der der Page Cache war.** Der erste Vergleich des Härtungs-Branches allein, der an
+  einer Vorbereitung nichts ändert, zeigte ihn bei jeder Vorbereitung zwei Millisekunden schneller als
+  0.0.3, in drei von drei Läufen. Es lag nicht am Branch. Die Bibliothek des einen Builds war Minuten
+  zuvor geschrieben worden und die des anderen nach einem Neustart von der Festplatte wieder
+  eingelesen, und Linux bedient die beiden unterschiedlich. Eine frische Kopie jeder der beiden
+  Bibliotheken machte beide Builds gleich schnell, und das Verdrängen einer Bibliothek aus dem Page
+  Cache machte ihren Build langsam. Regel: Bevor zwei Builds verglichen werden, werden ihre
+  vorbereiteten Bibliotheken in denselben Zustand gebracht, und ein Unterschied, der keine Ursache im
+  Code hat, wird zerlegt, bevor er aufgeschrieben wird.
+
 ## 0.0.3 (2026-11-28)
 
 0.0.3 wurde unter Linux entwickelt und getestet (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Es ist

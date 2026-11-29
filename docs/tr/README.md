@@ -204,8 +204,9 @@ satırını değiştir, kaydet ve sayfayı yenile.
 | `/blog`, `blog` bir klasörse | `/blog/` adresine yönlendirme (301) |
 | `/favicon.svg` | `favicon.svg` dosyası, olduğu gibi |
 
-- `about.rs` ve `about.html` ikisi de varsa program yanıt verir. Yanıt, gizlenen dosyayı
-  `X-Rusterpret-Hidden` başlığında belirtir ve sunucu günlüğü hangi dosyanın öncelikli olduğunu söyler.
+- `about.rs` ve `about.html` ikisi de varsa `/about` adresinde program yanıt verir. Yanıt, gizlenen
+  dosyayı `X-Rusterpret-Hidden` başlığında belirtir ve sunucu günlüğü hangi dosyanın öncelikli olduğunu
+  söyler. Dosyanın kendisi `/about.html` adresinde yine teslim edilir.
 - Her sayfa kendi başına hazırlanır ve önbelleğe alınır. `?x=`, `run` fonksiyonu `x` alan her sayfada
   çalışır.
 - `.rs` dosyaları asla dosya olarak teslim edilmez, `/index.rs` olarak bile. Adı nokta ile başlayan
@@ -234,9 +235,11 @@ Bu, 0.1.0 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölü
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0 aynı Rust'ı çalıştırır ve kanıtlanmış bir kilometre taşına sahip ilk sürümdür:
-aritmetiği 25,456 uç durumda ve derleyicinin kendi test dosyalarında native Rust ile karşılaştırıldı
-ve hiçbir fark çıkmadı. Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz
-çalıştıramadıklarının listesi aşağıdadır.
+aritmetiği native Rust ile 25,456 uç durumda karşılaştırıldı ve hiçbir fark çıkmadı; ayrıca
+derleyicinin aritmetik için kendi 70 test dosyasında karşılaştırıldı: bunların 66'sı native programlar
+gibi biter, dördü desteklenmiyor olarak bildirilir. Bir panic artık native Rust'taki gibi yığını geri
+sarar: `catch_unwind` onu yakalar ve yıkıcılar çalışır. Hâlâ tek bir makine için bir geliştirme
+aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
 ## 0.1.0 neleri çalıştırabilir
 
@@ -249,6 +252,7 @@ dosyasıdır.
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
 | İfadeler | her operatör, `as` dönüşümleri, aralıklar, guard'lar ve bağlamalar içeren `match`, `if let`, `let else`, üç türün her birinden closure'lar, `?` |
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
+| Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, sıralama, arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `println!` (sunucunun log'una), `Instant` ve `SystemTime`, static'ler, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock` |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
@@ -266,9 +270,9 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-Henüz desteklenmeyenler: bir panic'i yakalamak (`catch_unwind` ve panic'ten sonraki yıkıcılar),
-dosyalar, dizinler, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, standart kütüphane
-dışındaki crate'ler, yabancı fonksiyonlar, satır içi assembly, SIMD, `f16` ve `f128`.
+Henüz desteklenmeyenler: dosyalar, dizinler, ortam, süreçler ve soketler, thread'ler, `async`
+closure'lar, standart kütüphane dışındaki crate'ler, yabancı fonksiyonlar, satır içi assembly, SIMD,
+`f16`, `f128` ve fast-math intrinsic'leri.
 
 ## Nasıl çalışır
 
@@ -280,16 +284,17 @@ dışındaki crate'ler, yabancı fonksiyonlar, satır içi assembly, SIMD, `f16`
    generic argümanları yerine konmuş hâliyle derleyiciden ister. Buna, Rusterpret'ın ilk
    başlatılışında MIR'leriyle birlikte hazırladığı standart kütüphanenin fonksiyonları da dâhildir.
 4. MIR, Rusterpret'a ait talimatlara çevrilir. Bunlar baytlar üzerinde çalışır: boyutlar, alan
-   ofsetleri ve enum'ların yerleşimi derleyicinin kendisinden gelir. Analiz süreci talimatları ve
-   sabitleri sunucuya geri gönderir.
+   ofsetleri ve enum'ların yerleşimi derleyicinin kendisinden gelir. Analiz süreci, standart
+   kütüphanenin çevrilmiş fonksiyonlarını aynı sayfanın bir sonraki hazırlaması için saklar,
+   talimatları ve sabitleri de sunucuya geri gönderir.
 5. Rusterpret'ın kendi yorumlayıcısı bunları sunucunun içinde, istek başına sabitler, bir yığın ve bir
    heap içeren tek bir bellek bloğunda yürütür.
 6. Sonuç HTTP yanıtı olarak gönderilir: bir tamsayı düz metin olarak, metin HTML olarak.
 
 Sunucu, kullanıcı kodu için asla `cargo run` çalıştırmaz, asla üretilmiş bir native program başlatmaz
 ve asla Miri kullanmaz. Standart kütüphane de kullanıcı kodu gibi yorumlanır. Yorumlayıcının kendisinin
-sağladıkları (bellek ayırma, bir panic'in sonu, intrinsic'ler, matematik fonksiyonları, rastgele
-baytlar, standart çıktı, saat) değişiklik günlüğünde listelenmiştir.
+sağladıkları (bellek ayırma, bir panic'in mesajı ve ardından gelen geri sarma, intrinsic'ler, matematik
+fonksiyonları, rastgele baytlar, standart çıktı, saat) değişiklik günlüğünde listelenmiştir.
 
 ### Canlı yenileme
 
@@ -324,12 +329,12 @@ Beş yanıt başlığı bunu görünür kılar:
 | Bir klasörün diğer dosyası | 200 | dosya, uzantısının tipiyle |
 | Sonunda `/` olmayan klasör | 301 | `/` eklenmiş hâliyle `Location` |
 | `x` tekrarlanmış, bir `i32` değil ya da `run` onu aldığı hâlde eksik | 400 | `x` ile ilgili sorunun ne olduğu |
-| Adres için sayfa veya dosya yok, bir `.rs` kaynağı, gizli bir dosya | 404 | hangi dosyaların arandığı |
+| Adres için sayfa veya dosya yok, bir `.rs` kaynağı, adı nokta ile başlayan bir dosya ya da klasör | 404 | hangi dosyaların arandığı |
 | `GET` dışında bir metot | 405 | `Allow: GET` |
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
 | Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, değiştirilmeden |
-| Panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
+| Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
@@ -351,7 +356,8 @@ belirler. 30 saniyenin dayandığı ölçümler [`BENCHMARKS.md`](BENCHMARKS.md)
 ### Çalışma zamanı hataları ve sınırlar
 
 Aritmetik, Rust'ın debug derlemesindekiyle birebir aynı şekilde denetlenir, çünkü denetimler aynı
-koddur. Bir panic sunucuyu değil, isteği sonlandırır:
+koddur. Hiçbir şeyin yakalamadığı bir panic, yolu üzerindeki yıkıcılar çalıştıktan sonra, sunucuyu
+değil, isteği sonlandırır:
 
 ```console
 $ curl 'http://127.0.0.1:8787/?x=2000000000'
@@ -389,7 +395,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Bileşenler | `rustc-dev` (kütüphane olarak derleyici), `llvm-tools` (o olmadan bağlama `ld: library 'LLVM' not found` hatasıyla başarısız olur), `rust-src` (standart kütüphanenin kaynakları, ilk başlatmada hazırlanır) |
-| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 98 MB |
+| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
 | Test edilen platform | 0.0.2 ila 0.1.0: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
@@ -419,13 +425,13 @@ başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 3.4 s, 757,920 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 3.9 s, 902,376 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 14.4 ila 14.6 s içinde, 98 MB yer tutacak şekilde hazırlar, sonra hizmet verir |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 14.3 ila 14.5 s içinde, 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -435,7 +441,7 @@ başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 | `rusterpret serve ./examples/vorgaenge`, ardından `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 ve A-103, `records.rs` içinde A-103'ün durumu değiştirildikten sonra yalnızca A-101 |
 | bir dosya okuyan bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
-| `cargo test` | 43 test geçti |
+| `cargo test` | 45 test geçti |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, derin rastgele çalıştırma, üç dakikalık fuzzing ve paketleme geçti |
 
@@ -475,7 +481,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Sayfa başına tek bir giriş noktası. Bir sayfa yalnızca `run` fonksiyonunun döndürdüğü değerle yanıt
   verir: kendi durum kodları, başlıkları veya çerezleri yok, form da yok, çünkü yalnızca `GET` kabul
   edilir.
-- Bir panic isteği sonlandırır ve yakalanamaz. Panic'ten sonra yıkıcılar çalışmaz.
+- Bir panic'in backtrace'i yok. Varsayılan panic hook'unun metni, backtrace'lerle ilgili iki notu
+  olmadan sunucunun log'una gider.
 - Dosyalar, ortam, thread'ler, başka crate'ler ve yabancı fonksiyonlar henüz desteklenmiyor.
 - Bir `static`, her istekte başlangıç değeriyle başlar. Bir sayfanın sakladığı hiçbir şey isteğin
   ötesinde yaşamaz.
@@ -483,14 +490,20 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir klasördeki her `.rs` dosyası bir sayfadır, modül dosyası da. Doğrudan istendiğinde bir modül,
   giriş noktasının eksik olduğu yanıtını verir.
 - Bir dosya, bir istek geldiğinde kontrol edilir. Arka planda çalışan bir izleyici yok.
+- Sınırında durdurulan bir analiz açıklanmaz. Yanıt, derleyicinin o sırada ne yaptığını söylemez.
 - Her sayfanın yalnızca en yeni içeriği saklanır. Daha önceki bir içeriğe dönülürse o içerik yeniden
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
 - `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
-- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 18 ila 55 ms sürer. Sayılar
-  [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 10 ila 42 ms sürer. Sunucunun
+  başladığı anda gelen bir istek yaklaşık 110 ms, 0.2 saniye sonra gelen bir istek ise 22 ms sürer.
+  Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.
+- Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen
+  silene kadar önbellek klasöründe kalır.
+- Sunucu, hazırlanmış her sayfa için yaklaşık 3 MiB bellek tutar; en fazla dört tane olan analiz
+  süreçlerinin her biri de 105 ila 160 MiB yer kaplar.
 
 ## Lisans
 

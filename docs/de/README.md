@@ -208,8 +208,9 @@ und lade neu.
 | `/blog`, wenn `blog` ein Ordner ist | Weiterleitung (301) auf `/blog/` |
 | `/favicon.svg` | die Datei `favicon.svg`, so wie sie ist |
 
-- Gibt es `about.rs` und `about.html` zugleich, antwortet das Programm. Die Antwort nennt die verdeckte
-  Datei in `X-Rusterpret-Hidden`, und das Serverlog sagt, welche Datei Vorrang hat.
+- Gibt es `about.rs` und `about.html` zugleich, antwortet unter `/about` das Programm. Die Antwort
+  nennt die verdeckte Datei in `X-Rusterpret-Hidden`, und das Serverlog sagt, welche Datei Vorrang
+  hat. Die Datei selbst wird weiterhin unter `/about.html` ausgeliefert.
 - Jede Seite wird für sich vorbereitet und zwischengespeichert. `?x=` funktioniert auf jeder Seite,
   deren `run` `x` erwartet.
 - `.rs`-Dateien werden nie als Dateien ausgeliefert, auch nicht als `/index.rs`. Dateien und Ordner,
@@ -239,10 +240,12 @@ Das ist Version 0.1.0. 0.0.1 war der erste vollständige Weg von einer echten `.
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 führt dasselbe Rust aus und ist die erste Version mit einem belegten
-Meilenstein: Ihre Arithmetik wurde auf 25,456 Randfällen und auf den eigenen Testdateien des
-Compilers mit nativem Rust verglichen, und nichts wich ab. Es ist weiterhin ein Entwicklungswerkzeug
-für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen kann, steht weiter
-unten.
+Meilenstein: Ihre Arithmetik wurde mit nativem Rust verglichen, auf 25,456 Randfällen, bei denen
+nichts abwich, und auf den 70 eigenen Testdateien des Compilers für Arithmetik, von denen 66 wie die
+nativen Programme enden und vier als nicht unterstützt gemeldet werden. Eine Panic wickelt den Stack
+jetzt ab wie in nativem Rust: `catch_unwind` fängt sie ab, und Destruktoren laufen. Es ist weiterhin
+ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht
+ausführen kann, steht weiter unten.
 
 ## Was 0.1.0 ausführen kann
 
@@ -255,6 +258,7 @@ sie deklariert.
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
 | Ausdrücke | jeder Operator, `as`-Casts, `match` mit Bereichen, Guards und Bindungen, `if let`, `let else`, Closures aller drei Arten, `?` |
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
+| Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, Sortieren, Suchen, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `println!` (ins Log des Servers), `Instant` und `SystemTime`, Statics, Atomics, `Mutex` und `OnceLock` auf einem Thread |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
@@ -272,9 +276,9 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-Noch nicht unterstützt: das Abfangen einer Panic (`catch_unwind` und Destruktoren nach einer Panic),
-Dateien, Verzeichnisse, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, andere Crates
-als die Standardbibliothek, fremde Funktionen, Inline-Assembler, SIMD, `f16` und `f128`.
+Noch nicht unterstützt: Dateien, Verzeichnisse, die Umgebung, Prozesse und Sockets, Threads,
+`async`-Closures, andere Crates als die Standardbibliothek, fremde Funktionen, Inline-Assembler, SIMD,
+`f16`, `f128` und die Fast-Math-Intrinsics.
 
 ## So funktioniert es
 
@@ -286,16 +290,17 @@ als die Standardbibliothek, fremde Funktionen, Inline-Assembler, SIMD, `f16` und
    Seite erreichen kann, mit eingesetzten generischen Argumenten. Dazu gehören die Funktionen der
    Standardbibliothek, die Rusterpret bei seinem ersten Start mit ihrer MIR vorbereitet hat.
 4. Die MIR wird in Rusterpret-eigene Instruktionen übersetzt. Sie arbeiten auf Bytes: Größen,
-   Feld-Offsets und das Layout von Enums sind die des Compilers. Der Analyseprozess schickt die
-   Instruktionen und die Konstanten an den Server zurück.
+   Feld-Offsets und das Layout von Enums sind die des Compilers. Der Analyseprozess behält die
+   übersetzten Funktionen der Standardbibliothek für die nächste Vorbereitung derselben Seite und
+   schickt die Instruktionen und die Konstanten an den Server zurück.
 5. Der eigene Interpreter von Rusterpret führt sie im Server aus, in einem Speicherblock pro Anfrage
    mit Konstanten, einem Stack und einem Heap.
 6. Das Ergebnis wird als HTTP-Antwort gesendet: eine Ganzzahl als reiner Text, Text als HTML.
 
 Für Nutzercode führt der Server nie `cargo run` aus, startet nie ein erzeugtes natives Programm und
 verwendet nie Miri. Die Standardbibliothek wird wie Nutzercode interpretiert. Was der Interpreter
-selbst bereitstellt (Allokation, das Ende einer Panic, Intrinsics, mathematische Funktionen,
-Zufallsbytes, Standardausgabe, die Uhr), ist im Changelog aufgeführt.
+selbst bereitstellt (Allokation, die Meldung einer Panic und das Unwinding danach, Intrinsics,
+mathematische Funktionen, Zufallsbytes, Standardausgabe, die Uhr), ist im Changelog aufgeführt.
 
 ### Live-Reload
 
@@ -330,12 +335,12 @@ Fünf Antwort-Header machen das sichtbar:
 | Andere Datei eines Ordners | 200 | die Datei, mit dem Typ ihrer Endung |
 | Ordner ohne abschließenden `/` | 301 | `Location` mit dem `/` |
 | `x` mehrfach angegeben oder kein `i32`, oder es fehlt, obwohl `run` es erwartet | 400 | was an `x` falsch ist |
-| Keine Seite und keine Datei für die Adresse, eine `.rs`-Quelle, eine versteckte Datei | 404 | welche Dateien gesucht wurden |
+| Keine Seite und keine Datei für die Adresse, eine `.rs`-Quelle, eine Datei oder ein Ordner mit einem Punkt am Anfang des Namens | 404 | welche Dateien gesucht wurden |
 | Andere Methode als `GET` | 405 | `Allow: GET` |
 | Anfragekopf begonnen, aber nach 5 Sekunden nicht vollständig | 408 | kurzer Hinweis |
 | Anfragekopf größer als 8 KiB | 431 | kurzer Hinweis |
 | Datei kompiliert nicht | 500 | die Diagnose des Compilers, unverändert |
-| Panic (Überlauf, Index, `unwrap`, `panic!`) oder ein erreichtes Limit | 500 | Funktion, Position und die Meldung, die natives Rust ausgeben würde |
+| Eine nicht abgefangene Panic (Überlauf, Index, `unwrap`, `panic!`) oder ein erreichtes Limit | 500 | Funktion, Position und die Meldung, die natives Rust ausgeben würde |
 | Das Programm hat etwas erreicht, das Rusterpret noch nicht ausführen kann | 501 | was erreicht wurde |
 | Datei nicht lesbar | 500 | der Grund |
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
@@ -358,7 +363,8 @@ setzt eine andere Frist. Die Messungen hinter den 30 Sekunden stehen in
 ### Laufzeitfehler und Limits
 
 Arithmetik wird genauso geprüft wie in einem Debug-Build von Rust, weil die Prüfungen derselbe Code
-sind. Eine Panic beendet die Anfrage, nicht den Server:
+sind. Eine nicht abgefangene Panic beendet die Anfrage, nicht den Server, nachdem die Destruktoren auf
+ihrem Weg gelaufen sind:
 
 ```console
 $ curl 'http://127.0.0.1:8787/?x=2000000000'
@@ -385,8 +391,8 @@ Ohne Ordner oder Datei wird der aktuelle Ordner ausgeliefert.
 Der Server lauscht nur auf `127.0.0.1`. Der Standardport ist `8787`. Mit `--port 0` wählt das System
 einen freien Port, und Rusterpret gibt ihn aus.
 
-`--analysis-limit` ist die Zeit, die eine einzelne Analyse dauern darf, in ganzen Sekunden von 1 bis
-3600. Der Standardwert ist 30.
+`--analysis-limit` ist die Zeit, die eine einzelne Analyse dauern darf, in ganzen Sekunden von 1
+bis 3600. Der Standardwert ist 30.
 
 ## Voraussetzungen im Detail
 
@@ -397,7 +403,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, Commit `5f4effd57`) |
 | Komponenten | `rustc-dev` (der Compiler als Bibliothek), `llvm-tools` (ohne diese Komponente scheitert das Linken mit `ld: library 'LLVM' not found`), `rust-src` (die Quellen der Standardbibliothek, beim ersten Start vorbereitet) |
-| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 98 MB für die vorbereitete Standardbibliothek |
+| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
 | Getestete Plattform | 0.0.2 bis 0.1.0: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
@@ -429,13 +435,13 @@ fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 3.4 s bei leerem Target-Verzeichnis, Binärdatei von 757,920 Bytes |
+| `cargo build --release` | 3.9 s bei leerem Target-Verzeichnis, Binärdatei von 902,376 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14.4 bis 14.6 s in 98 MB vor und läuft dann als Server |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14.3 bis 14.5 s in 100 MB vor und läuft dann als Server |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -445,7 +451,7 @@ fragte diesen Port ab:
 | `rusterpret serve ./examples/vorgaenge`, danach `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 und A-103, und A-101 allein nach der Änderung des Status von A-103 in `records.rs` |
 | eine Seite, die eine Datei liest, eine, die die Umgebung liest, und eine, die einen Thread startet | Status 501 mit dem Namen der Funktion, die erreicht wurde |
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
-| `cargo test` | 43 Tests bestanden |
+| `cargo test` | 45 Tests bestanden |
 | `cargo test --release --test acceptance benchmark -- --ignored --nocapture` | die Messwerte in `BENCHMARKS.md` |
 | `uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, vertiefter Zufallslauf, drei Minuten Fuzzing und Paket bestanden |
 
@@ -483,8 +489,8 @@ Compilers sind englisch.
 
 - Ein Einstiegspunkt pro Seite. Eine Seite antwortet nur mit dem Wert, den `run` zurückgibt: keine
   eigenen Statuscodes, Header oder Cookies und keine Formulare, weil nur `GET` angenommen wird.
-- Eine Panic beendet die Anfrage und lässt sich nicht abfangen. Destruktoren laufen nach einer Panic
-  nicht.
+- Eine Panic hat keinen Backtrace. Der Text des Standard-Hooks für Panics geht ins Log des Servers,
+  ohne dessen zwei Hinweise zu Backtraces.
 - Dateien, die Umgebung, Threads, andere Crates und fremde Funktionen werden noch nicht unterstützt.
 - Ein `static` beginnt in jeder Anfrage mit seinem Anfangswert. Nichts, was eine Seite speichert,
   überlebt die Anfrage.
@@ -492,15 +498,23 @@ Compilers sind englisch.
 - Jede `.rs`-Datei eines Ordners ist eine Seite, auch eine Moduldatei. Direkt angefragt, antwortet ein
   Modul, dass sein Einstiegspunkt fehlt.
 - Eine Datei wird geprüft, wenn eine Anfrage eintrifft. Es gibt keinen Watcher im Hintergrund.
+- Eine Analyse, die an ihrer Frist gestoppt wird, wird nicht erklärt. Die Antwort sagt nicht, was der
+  Compiler gerade getan hat.
 - Nur der neueste Inhalt jeder Seite wird behalten. Kehrst du zu einem früheren Inhalt zurück, wird er
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - `Instant` wird aus der Systemzeit beantwortet und geht zurück, wenn die Uhr der Maschine
   zurückgestellt wird.
-- Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 18 bis 55 ms.
-  Die Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+- Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 10 bis 42 ms.
+  Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 110 ms, und
+  eine, die 0.2 Sekunden später eintrifft, 22 ms. Die Zahlen stehen in
+  [`BENCHMARKS.md`](BENCHMARKS.md).
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
   und 15 Sekunden beim ersten Start.
+- Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der
+  älteren Version im Cache-Ordner, bis du ihn löschst.
+- Der Server hält etwa 3 MiB Speicher für jede vorbereitete Seite, und jeder seiner Analyseprozesse,
+  von denen es höchstens vier gibt, belegt 105 bis 160 MiB.
 
 ## Lizenz
 

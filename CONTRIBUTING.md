@@ -31,10 +31,14 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-43 tests, about 30 seconds. 42 of them start the real server as a separate process on a free port and
+45 tests, about 26 seconds. 44 of them start the real server as a separate process on a free port and
 talk to it over real HTTP. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
+
+Run them without `--release`. In the release profile the natively compiled references have no
+overflow checks, and the comparisons fail wherever a test program overflows. Only the two
+measurements, `benchmark` and `endurance`, run with `--release`.
 
 How the results are checked: the example and the programs in `tests/programs/` are compiled natively
 into the test program (as `#[path]` modules) and interpreted by Rusterpret from the same text. Both must
@@ -144,7 +148,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 43 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 45 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | one target, `request`: the request line, the choice of the delivered file and the head of the answer |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
@@ -155,9 +159,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Area | Why it is critical | Checked by | Maximum age |
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
-| Analysis processes and the cache of prepared pages | several requests, several processes, failures of the compiler | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes) and the measurement `endurance` | 7 days |
+| Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages) and the measurement `endurance` | 7 days |
 | Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, and the compiler's own 70 files for arithmetic) | 7 days |
-| Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `clock.rs` and a test the clock) | 7 days |
+| Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds) and `fuzz-request` (coverage-guided) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
@@ -209,11 +213,12 @@ is how two versions are compared: the same benchmark runs in turn against an ins
 and against the new one.
 
 Before two builds are compared, their prepared standard libraries must be in the same state of the
-page cache. A library that was written since the last restart of the machine is mapped faster than
-one that was read back from the disk, and that alone is worth about 2 ms in every preparation (see
-`BENCHMARKS.md`, 0.1.0). The comparison of 0.1.0 dropped both libraries from the page cache before
-every run, with `posix_fadvise` and `POSIX_FADV_DONTNEED` on every file of `target/tmp/cache`, which
-needs no special rights.
+page cache. A library whose files were written or read as a whole is mapped faster than one whose
+pages the analysis processes were the first to touch, and that alone is worth 0.5 to 3.7 ms in
+every preparation (see `BENCHMARKS.md`, 0.1.0). The comparison of 0.1.0 dropped both libraries from
+the page cache before every run, with `posix_fadvise` and `POSIX_FADV_DONTNEED` on every file of
+`target/tmp/cache`, which needs no special rights. The script also added up the processor time of
+all other processes during a run, so that a run on a machine in use is recognised.
 
 ### Changes that need more than `quick`
 
@@ -326,10 +331,11 @@ and a fixed case as well.
 - A preparation has a time limit: 30 seconds, or `--analysis-limit <seconds>` from 1 to 3600. It
   covers the wait for a free analysis process and the analysis itself. After it the analysis
   process is killed and replaced, every waiting request gets a 503 of the kind `compiler`, and the
-  result is not kept. The default is more than a hundred times the slowest preparation measured
-  ({{BUSY_MAX}} ms for a 196-line program with every processor busy) and below the 60 seconds after
-  which common tools give up. The budget of a running page is something else: it is counted in
-  steps, calls and memory.
+  result is not kept. The default is more than 28 times the slowest preparation measured (1.04
+  seconds, the first one of a fresh analysis process with the library not in the page cache), more
+  than 180 times the slowest one with every processor busy (158 ms for a 196-line program) and
+  below the 60 seconds after which common tools give up. The budget of a running page is something
+  else: it is counted in steps, calls and memory.
 - The port is opened before the standard library is prepared, so a port in use is reported at
   once and not after the 15 seconds of the first start.
 - A request line with a control character, with another version than `HTTP/1.0` and `HTTP/1.1` or
@@ -344,8 +350,9 @@ and a fixed case as well.
 - The address is the bare `/`. The value lives in the file (`pub fn run() -> i32`). A parameter
   `run(x: i32)` takes its value from `?x=`. `/run` is a second name for `/`.
 - A folder is a website. Every `.rs` file is a page addressed without `.rs`, `index` answers for a
-  folder, a program wins over an `.html` file of the same name, every other file is delivered as it
-  is. `.rs` sources, names starting with a dot and anything outside the folder are never delivered.
+  folder, a program wins over an `.html` file of the same name at the address without the extension,
+  and every other file is delivered as it is, also that `.html` file under its own name. `.rs`
+  sources, names starting with a dot and anything outside the folder are never delivered.
 - A page that returns text answers with HTML, a page that returns `i32` with plain text.
 - `examples/calculator.rs` is the example of the README. The example of the very first version, which
   took `x` from the address, is `tests/programs/doubled.rs`.
@@ -370,7 +377,13 @@ and a fixed case as well.
   translated per instance, and the standard library is interpreted from its own MIR, prepared once
   per installation into the cache folder.
 - `run` takes its parameters from the address by name. Integers, `bool` and `&str` are accepted.
-- A panic ends the request with the library's own message. It is not unwound.
+- A panic unwinds as in native Rust. The library's own handler and hook run, the interpreter
+  carries the unwinding out over the cleanup blocks of the MIR, and a panic that nothing catches
+  ends the request with the library's own message after its destructors have run. There is no
+  backtrace.
+- An analysis process keeps the translated library functions of the sixteen pages it prepared
+  last, one stock per page, and starts every stock from a small page it prepares at its start. A
+  stock holds only functions whose instance names no type of the page.
 - The text a page prints goes to the log of the server, not into the answer.
 - The step limit is 100,000,000. With library code a page needs more steps for the same work.
 - The library's checks for unsafe preconditions are off. Undefined behaviour is not diagnosed.
@@ -526,8 +539,11 @@ rendering separately from the arrival of the HTTP answer.
 The first two cases are measured in [`BENCHMARKS.md`](BENCHMARKS.md) on the Ryzen 9 3950X. 0.0.2 met
 both: a p95 of 0.166 to 0.186 ms for a reused 7-line page and of 5.970 to 6.266 ms for the first
 request after an edit. 0.0.3 meets the first with 0.169 to 0.192 ms and misses the second: 18.952 to
-20.042 ms for the 7-line page and 59.912 to 61.646 ms for a program of 196 lines. The time from a
-save to the visible page in the browser has no measurement yet.
+20.042 ms for the 7-line page and 59.912 to 61.646 ms for a program of 196 lines. 0.1.0 meets the
+first with 0.180 to 0.204 ms, and the second for small programs: 10.521 to 11.061 ms for the 7-line
+page and 12.646 to 13.742 ms for 59 lines. It misses the second for larger ones: 46.684 to
+50.298 ms for a program of 196 lines and 31.222 to 36.703 ms for a page with a module. The time
+from a save to the visible page in the browser has no measurement yet.
 
 The benchmarks continue from 0.0.x. Recorded separately: cold installation with downloads, first
 preparation without a cache, server start, warm cache, an edit in a leaf module, an edit of a central
@@ -566,15 +582,15 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
 | Series | State | Evidence |
 | --- | --- | --- |
 | 0.0.x Harden the base | proof passed with 0.1.0 | pairs, cache and analysis processes are tests of every run. The limit of a preparation with analyses held at the gate, the recovery, and the memory of the process tree over 20,004 preparations (`endurance`, `BENCHMARKS.md`) |
-| 0.1.x Arithmetic | proof passed, number given with 0.1.0 on 2026-11-28 | the catalogue `tests/programs/arithmetic.rs` with 25,456 cases and no deviation from native Rust, 65 of the compiler's own 70 files for arithmetic with the other five listed and none of them wrong, the mathematical functions bit for bit (`math.rs`), the due checks `random-deep` and `fuzz-request`, and the comparison with native Rust in `BENCHMARKS.md` |
+| 0.1.x Arithmetic | proof passed, number given with 0.1.0 on 2026-11-29 | the catalogue `tests/programs/arithmetic.rs` with 25,456 cases and no deviation from native Rust, 66 of the compiler's own 70 files for arithmetic with the other four listed and none of them wrong, the mathematical functions bit for bit (`math.rs`), the due checks `random-deep` and `fuzz-request`, and the comparison with native Rust in `BENCHMARKS.md` |
 | 0.2.x Data and memory | begun, not proven | structs, enums, patterns, arrays, slices and references run since 0.0.3 and are compared with native Rust by `shapes.rs`, `collections.rs` and `details.rs`. The proof of the table above is missing: partial moves, reborrows, alignment, zero-sized types and the order of destructors as a catalogue, and the compiler's own files |
-| 0.3.x Abstractions and library | begun, not proven | generics, traits, trait objects, closures, iterators, `Option`, `Result` and `?` run since 0.0.3 (`abstractions.rs`, the acceptance example). Unwinding is missing, and so is the contract for the used parts of `core` and `alloc` |
+| 0.3.x Abstractions and library | begun, not proven | generics, traits, trait objects, closures, iterators, `Option`, `Result` and `?` run since 0.0.3 (`abstractions.rs`, the acceptance example). Unwinding works since 0.1.0 (`unwinding.rs`). The contract for the used parts of `core` and `alloc` is missing |
 | 0.4.x Several files and live display | begun, not proven | local modules with a shared module and a module file that appears later are tests. A display that updates the open browser by itself does not exist |
 | 0.5.x and later | not begun | |
 
 What the number 0.1.0 says: the arithmetic of the stable language on the pinned compiler behaves
 like native Rust wherever it was compared, with the same overflow checks, on Linux on x86_64. What
-it does not say: nothing was run on macOS or Windows, `f16`, `f128` and the fast-math intrinsics
+it leaves open: nothing was run on macOS or Windows, `f16`, `f128` and the fast-math intrinsics
 are answered with 501, and arithmetic inside threads is not part of it because threads are not.
 
 ### The first work order: harden 0.0.x
@@ -608,37 +624,35 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
   across several calls and the order of destructors, each compared with native Rust. And the
   compiler's own files for these subjects, run as `tests/suite/numbers-arithmetic` is.
-- **A preparation is about 2 ms slower after a restart of the machine,** because the prepared
-  standard library is then read back from the disk in small pieces, and the compiler maps it for
-  every analysis. Writing the library again when the server starts would give that back. Not tried.
+- **Read the prepared library once when the server starts.** A preparation is 0.5 to 3.7 ms slower
+  when the analysis processes were the first to touch the library in the page cache, and as fast
+  as with a freshly written library when its files were read once from start to end before
+  (`BENCHMARKS.md`, 0.1.0). The server does not do that yet. It has to happen before the first
+  analysis process starts, and its cost at a cold start has to be measured.
 - **Fuzz more of what reads input.** The target `request` covers the request line, the choice of
   the file and the head of the answer. The values of the query and their conversion to the
   parameters of `run` are only reached by `random-deep`.
-- Five of the compiler's files for arithmetic do not end like the native programs: three need
-  threads or unwinding, one `f16` and `f128`, one the fast-math intrinsics. They are listed in
+- Four of the compiler's files for arithmetic do not end like the native programs: two start
+  threads, one uses `f16` and `f128`, one the fast-math intrinsics. They are listed in
   `Suite::DIFFERENT` in `tests/acceptance.rs`, and each entry is to be removed when its reason is.
-- **In progress on the branch `unwinding` (it contains `prepare-faster`), not released, not measured
-  with the benchmark, not documented in the public documents:**
-  - Translated library functions are kept per page in the analysis process (`Stock`). Single
-    measurements: 9 to 13 ms instead of 18 ms after an edit of the 7-line page, 37 to 47 ms instead
-    of 55 ms for 196 lines. A stock for all pages together made every program carry every function
-    (3,138 after ten programs, 3 ms more for the smallest page), hence one stock per page.
-  - A panic unwinds. The cleanup blocks are translated, a call that can unwind returns to a place of
-    its own (`Function::landings`), the library's panic handler runs and the interpreter leaves
-    frames until one has a landing place. `tests/programs/unwinding.rs` agrees with native Rust.
-    The first preparation of a page needs about 900 library functions more, so every analysis
-    process prepares a small page at its start and keeps it as the seed of every stock.
-  - Still to do: the whole suite and `full`, the benchmark against 0.0.3 (alternating), the cost of
-    a request that arrives while an analysis process is still starting, the documents in six
-    languages.
-  - Measured and not adopted: the compiler's incremental mode (`-Cincremental`). It saves the type
-    check (10 ms of a 196-line program) only when no line before the edit moves, and costs 4 to 5 ms
-    for writing its state on every preparation.
-- **The first request after an edit is too slow.** It takes 18 ms for a 7-line page, 32 ms for the
-  acceptance example with its module and 55 ms for a program of 196 lines, against a first target of
-  15 ms. Almost all of that time is the translation of library functions, which are the same from
-  one preparation to the next. Keep translated library functions between preparations. This is the
-  next work on the interpreter.
+  The regular test runs every seventh file, so only the deep run notices an entry whose reason is
+  gone.
+- A page that starts a thread is answered with 501 and the name `getenv`, the first foreign
+  function the library reaches on that way, because it reads `RUST_MIN_STACK`. The answer should
+  say that threads are not supported.
+- **The first request after an edit is too slow for larger pages.** Since 0.1.0 it takes 10 ms for
+  a 7-line page and 12 ms for 59 lines, which meets the first target of 15 ms. It takes 30 ms for
+  the acceptance example with its module and 41 ms for a program of 196 lines. Library functions
+  are kept now. What remains is the compiler's own analysis and the translation of every function
+  that carries a type of the page. Next: measure the two parts for the 196-line program, and keep
+  the functions of the page that an edit did not touch.
+- **The first request of a fresh analysis process takes about 110 ms,** 77 to 82 ms more than in
+  0.0.3, because the process first translates the library functions of a panic. A request that
+  comes 0.2 seconds after the start does not wait for it. The translated functions could be kept
+  in the cache folder, next to the prepared library.
+- **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
+  and never removes the folder of an older version. Decide whether a version removes the folders
+  it can no longer use.
 - **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
   project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
   for a check of the tests, the benchmark and the installer, or macOS is taken out of what the
@@ -658,7 +672,8 @@ The goal is ordinary Rust: a function with its own data types, modules and libra
 over unchanged and answers after a save and a reload. The scope is the Rust reference for edition
 2024, the pinned compiler and the standard library of the platform.
 
-Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorgaenge/`):
+Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorgaenge/`,
+`tests/suite/`):
 
 - integer types including `isize`, `u128` and `i128`, floats, `char`, every operator, casts, overflow
   checks with the native messages
@@ -685,24 +700,29 @@ Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorg
   `transmute`, `Box::into_raw`, labelled `break` and `continue` (`tests/programs/system.rs`)
 - `async fn`, `.await`, a future written by hand, a waker and an executor written in the page
   (`tests/programs/waiting.rs`)
+- the arithmetic of every integer type, of `f32` and `f64`, of characters and booleans on a
+  catalogue of 25,456 edge cases (`tests/programs/arithmetic.rs`), and the compiler's own 70 files
+  for arithmetic, of which 66 end like the native programs and four are answered with 501
+- panics: `catch_unwind`, `resume_unwind`, `panic_any`, payloads of three kinds, destructors during
+  unwinding in the native order, `std::thread::panicking()`, a panic inside a destructor, a hook of
+  the page (`tests/programs/unwinding.rs`, `tests/programs/hook.rs`)
 
 Open, in the order planned:
 
-1. **Unwinding.** A panic ends the request. Under `--cfg miri` the library starts unwinding through
-   `miri_start_unwind`, and the cleanup blocks of the MIR are there, but they are not translated.
-   With them `catch_unwind` works and destructors run after a panic.
-2. **One real dependency written in pure Rust.** Prepared by cargo with the same flags as the
+1. **One real dependency written in pure Rust.** Prepared by cargo with the same flags as the
    standard library, with build scripts and procedural macros as part of that preparation, and the
    settings of that preparation tracked for the cache.
-3. **Platform input and output.** Files, directories, the environment, the clock in all its forms.
+2. **Platform input and output.** Files, directories, the environment, the clock in all its forms.
    Each is an operating system call the interpreter must make itself and name as such.
-4. **Threads.** `std::thread`, with atomics and locks that are then really shared.
-5. **The rest of `async`.** `async` closures, and a runtime from a crate once crates are supported.
-6. **Foreign functions and `unsafe` with defined behaviour.** Calls into C libraries, and a check of
+3. **Threads.** `std::thread`, with atomics and locks that are then really shared.
+4. **The rest of `async`.** `async` closures, and a runtime from a crate once crates are supported.
+5. **Foreign functions and `unsafe` with defined behaviour.** Calls into C libraries, and a check of
    pointer accesses against the allocation they belong to.
-7. **Cases from the compiler's own test suite** (`tests/ui` at the pinned commit), run natively and
-   interpreted.
-8. `f16`, `f128`, SIMD, inline assembly, tail calls.
+6. **More cases from the compiler's own test suite** (`tests/ui` at the pinned commit), run natively
+   and interpreted. The 70 files for arithmetic are in. The folders for data and memory are next,
+   as the proof of the series 0.2.x.
+7. `f16`, `f128`, the fast-math intrinsics, SIMD, inline assembly, tail calls.
+8. A backtrace for a panic.
 
 The source of the compiler at the pinned commit `5f4effd579500175af844241eb179e756190f1e7` is the
 reference for every interface used (`https://github.com/rust-lang/rust/archive/<commit>.tar.gz`).
