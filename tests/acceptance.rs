@@ -125,6 +125,10 @@ mod text;
 #[path = "../examples/vorgaenge/vorgaenge.rs"]
 mod vorgaenge;
 
+#[allow(dead_code)]
+#[path = "../examples/ablage/vorgaenge.rs"]
+mod ablage;
+
 struct Reply {
     status: u16,
     headers: Vec<(String, String)>,
@@ -318,6 +322,9 @@ impl Live {
     const CALLS: &'static str = include_str!("programs/calls.rs");
     const VORGANG: &'static str = include_str!("../examples/formular/vorgang.rs");
     const FORM: &'static str = include_str!("programs/form.rs");
+    const ABLAGE: &'static str = include_str!("../examples/ablage/vorgaenge.rs");
+    const SPEICHER: &'static str = include_str!("../examples/ablage/speicher.rs");
+    const FILES: &'static str = include_str!("programs/files.rs");
     const FORM_TYPE: &'static str = "application/x-www-form-urlencoded";
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
@@ -600,6 +607,19 @@ impl Live {
                 Err(mpsc::RecvTimeoutError::Timeout) => return false,
             }
         }
+    }
+
+    fn stop(&mut self) {
+        self.child.kill().expect("the server can be stopped");
+        self.child.wait().expect("the server ends");
+    }
+
+    fn resumed(&self) -> Live {
+        let site = self.directory.join("site");
+        let port = self.address.rsplit(':').next().expect("port").to_owned();
+        let mut command = Self::server();
+        command.current_dir(&site).args(["--port", port.as_str()]);
+        Self::launch(command, self.directory.clone(), site.join("index.rs"))
     }
 
     fn through(&self, gate: &Gate, target: &str, page: &str) -> Reply {
@@ -1128,8 +1148,8 @@ fn rust_outside_the_scope_is_reported() {
     }
     for (source, function) in [
         (
-            "pub fn run(x: i32) -> String {\n    match std::fs::read_to_string(\"/nothing\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
-            "open64`",
+            "pub fn run(x: i32) -> String {\n    match std::fs::read_dir(\".\") {\n        Ok(entries) => format!(\"{x} {}\", entries.count()),\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
+            "opendir`",
         ),
         (
             "pub fn run(x: i32) -> String {\n    match std::env::var(\"HOME\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
@@ -1843,6 +1863,17 @@ fn catalogue_of_calls_answers_like_native_rust() {
     }
 }
 
+#[test]
+fn a_saved_waker_resumes_a_pending_future_like_native_rust() {
+    #[path = "programs/waking.rs"]
+    mod waking;
+
+    let live = Live::start("waking", include_str!("programs/waking.rs"));
+    let expected = waking::run();
+    assert_eq!(expected, "first=Pending before=0 after=1 second=Ready(42)");
+    Live::matches(&live.get("/"), Ok(expected), "wake after Pending");
+}
+
 struct Suite;
 
 impl Suite {
@@ -2465,11 +2496,7 @@ fn a_form_is_posted_redirected_and_confirmed_like_native_rust() {
         "GET after the redirect",
     );
     assert!(confirmed.body.contains("Formular verarbeitet"));
-    assert!(
-        confirmed
-            .body
-            .contains("Gespeichert wird in dieser Version nichts")
-    );
+    assert!(confirmed.body.contains("Diese Seite speichert nichts"));
     let reloaded = live.get(&location);
     Live::answers(&reloaded, native(vorgang::run(Some(erledigt))), "reload");
     let line = format!("GET {location} -> 200 OK");
@@ -2572,6 +2599,371 @@ fn a_form_is_posted_redirected_and_confirmed_like_native_rust() {
     );
     assert_eq!(changed.header("x-rusterpret-version"), "2");
     assert_eq!(live.submit("/vorgang", "id=A-101").status, 303);
+}
+
+struct Waiters;
+
+impl Waiters {
+    fn count(process: u32, inode: u64) -> usize {
+        let locks = fs::read_to_string("/proc/locks").expect("the list of file locks");
+        let process = process.to_string();
+        let file = format!(":{inode}");
+        locks
+            .lines()
+            .filter(|line| {
+                let fields: Vec<&str> = line.split_whitespace().collect();
+                fields.get(1) == Some(&"->")
+                    && fields.get(2) == Some(&"FLOCK")
+                    && fields.get(5) == Some(&process.as_str())
+                    && fields.get(6).is_some_and(|place| place.ends_with(&file))
+            })
+            .count()
+    }
+
+    fn reached(process: u32, inode: u64, wanted: usize) {
+        let deadline = Instant::now() + Gate::PATIENCE;
+        while Self::count(process, inode) < wanted {
+            assert!(
+                Instant::now() < deadline,
+                "{wanted} requests never waited for the lock of the store"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+#[test]
+fn files_answer_like_native_rust() {
+    let live = Live::folder(
+        "files",
+        &[("index.rs", Live::DOUBLED), ("files.rs", Live::FILES)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    print!(\"{}\", run(x));\n}\n";
+    let binary = Process::built("files.rs", Live::FILES, main, &work);
+    let folder = work.join("folder");
+    fs::create_dir_all(&folder).expect("folder of the native program");
+    for round in 0..2 {
+        for x in 0..=21 {
+            let native = Command::new(&binary)
+                .arg(x.to_string())
+                .current_dir(&folder)
+                .output()
+                .expect("the native program must run");
+            assert!(native.status.success(), "x={x}");
+            let reply = live.get(&format!("/files?x={x}"));
+            assert_eq!(reply.status, 200, "x={x}: {}", reply.body);
+            assert_eq!(
+                reply.body,
+                String::from_utf8_lossy(&native.stdout),
+                "round {round}, x={x}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_page_reaches_files_only_inside_its_folder() {
+    let source = "use std::fs;\n\npub fn run(path: &str, text: Option<&str>) -> String {\n    let result = match text {\n        Some(text) => fs::write(path, text).map(|()| String::new()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", result.map_err(|error| error.kind()))\n}\n";
+    let listing = "pub fn run() -> usize {\n    std::fs::read_dir(\".\").map(|entries| entries.count()).unwrap_or(0)\n}\n";
+    let live = Live::folder(
+        "reach",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("reach.rs", source),
+            ("listing.rs", listing),
+        ],
+    );
+    let outside = live.directory.join("outside.txt");
+    fs::write(&outside, "draußen").expect("file outside the site");
+    std::os::unix::fs::symlink(&live.directory, live.site("link")).expect("link out of the site");
+    std::os::unix::fs::symlink(live.directory.join("made.txt"), live.site("dangling"))
+        .expect("link to a missing file outside the site");
+    fs::create_dir_all(live.site(".daten")).expect("data folder");
+    fs::create_dir_all(live.site("inner")).expect("inner folder");
+    std::os::unix::fs::symlink("target.txt", live.site(".daten/inward"))
+        .expect("link to a missing file inside the site");
+    let fifo = Command::new("mkfifo")
+        .arg(live.site(".daten/pipe"))
+        .status()
+        .expect("mkfifo");
+    assert!(fifo.success());
+    let inside = live.site(".daten/absolute.txt");
+    let reached = |path: &str, text: Option<&str>| {
+        let mut target = format!("/reach?path={}", path.replace('/', "%2F"));
+        if let Some(text) = text {
+            target.push_str(&format!("&text={text}"));
+        }
+        live.get(&target)
+    };
+    let ask = |path: &str, text: Option<&str>| {
+        let reply = reached(path, text);
+        assert_eq!(reply.status, 200, "{path}: {}", reply.body);
+        reply.body
+    };
+    let absolute = outside.display().to_string();
+    for (path, text) in [
+        ("../outside.txt", None),
+        ("../outside.txt", Some("x")),
+        (absolute.as_str(), None),
+        (absolute.as_str(), Some("x")),
+        ("link/outside.txt", None),
+        ("link/outside.txt", Some("x")),
+        ("inner/../../outside.txt", Some("x")),
+        ("/definitely/not/here", None),
+        ("dangling", Some("x")),
+    ] {
+        let reply = reached(path, text);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{path} {text:?}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "the program reached the file {path:?}, which lies outside the served folder"
+            )),
+            "{}",
+            reply.body
+        );
+    }
+    assert_eq!(fs::read_to_string(&outside).expect("outside"), "draußen");
+    assert!(!live.directory.join("made.txt").exists());
+    assert_eq!(
+        ask(".daten/missing/inner.txt", Some("innen")),
+        "Err(NotFound)"
+    );
+    assert_eq!(ask(".daten/inner.txt", Some("innen")), "Ok(\"\")");
+    assert_eq!(ask(".daten/inward", Some("durch")), "Ok(\"\")");
+    assert_eq!(
+        fs::read_to_string(live.site(".daten/target.txt")).expect("written through the link"),
+        "durch"
+    );
+    let piped = reached(".daten/pipe", None);
+    assert_eq!(
+        (piped.status, piped.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        piped.body
+    );
+    assert!(
+        piped
+            .body
+            .contains("\".daten/pipe\", which is neither a regular file nor a folder"),
+        "{}",
+        piped.body
+    );
+    assert_eq!(ask(".daten/../.daten/inner.txt", None), "Ok(\"innen\")");
+    let inside_text = inside.display().to_string();
+    assert_eq!(ask(&inside_text, Some("ganz")), "Ok(\"\")");
+    assert_eq!(ask(".daten/absolute.txt", None), "Ok(\"ganz\")");
+    let listed = live.get("/listing");
+    assert_eq!(listed.status, 501, "{}", listed.body);
+    assert_eq!(listed.header("x-rusterpret-error"), "unsupported");
+    assert!(listed.body.contains("opendir"), "{}", listed.body);
+}
+
+#[test]
+fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let mut first = Live::folder(
+        "ablage",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("vorgaenge.rs", Live::ABLAGE),
+            ("speicher.rs", Live::SPEICHER),
+        ],
+    );
+    let native = first.directory.join("native").join(".daten");
+    let data = first.site(".daten");
+    let stored = data.join("erledigt.txt");
+    let natively = |answer: ablage::Antwort| (answer.status, answer.location, answer.body);
+    Live::answers(
+        &first.get("/vorgaenge"),
+        natively(ablage::liste(&native, None)),
+        "nothing stored yet",
+    );
+    fs::create_dir_all(&data).expect("data folder");
+    let held = fs::File::create(data.join("sperre")).expect("lock file of the store");
+    held.lock().expect("the test holds the lock of the store");
+    let inode = held.metadata().expect("lock file").ino();
+    let (sender, receiver) = mpsc::channel();
+    thread::scope(|scope| {
+        for id in ["A-101", "A-103"] {
+            let (sender, live, stored) = (sender.clone(), &first, &stored);
+            scope.spawn(move || {
+                let reply = live.submit("/vorgaenge", &format!("id={id}"));
+                let saved = fs::read_to_string(stored).unwrap_or_default();
+                sender.send((id, reply, saved)).expect("result of a client");
+            });
+        }
+        Waiters::reached(first.child.id(), inode, 2);
+        assert!(
+            receiver.try_recv().is_err(),
+            "a POST was answered while the store was locked"
+        );
+        assert!(
+            !stored.exists(),
+            "something was stored under the lock of the test"
+        );
+        held.unlock().expect("the test releases the lock");
+    });
+    drop(sender);
+    let mut answered: Vec<(&str, Reply, String)> = receiver.iter().collect();
+    answered.sort_by_key(|(id, ..)| *id);
+    assert_eq!(answered.len(), 2);
+    for (id, reply, saved) in &answered {
+        Live::answers(reply, natively(ablage::abschliessen(&native, id)), id);
+        assert_eq!(reply.status, 303, "{id}");
+        assert!(
+            saved.lines().any(|line| line == *id),
+            "{id} was confirmed before it was stored: {saved:?}"
+        );
+    }
+    Live::answers(
+        &first.get("/vorgaenge?erledigt=A-103"),
+        natively(ablage::liste(&native, Some("A-103"))),
+        "confirmation",
+    );
+    let again = first.submit("/vorgaenge", "id=A-101");
+    Live::answers(
+        &again,
+        natively(ablage::abschliessen(&native, "A-101")),
+        "repeated POST",
+    );
+    let before = fs::read_to_string(&stored).expect("stored cases");
+    let mut lines: Vec<&str> = before.lines().collect();
+    lines.sort_unstable();
+    assert_eq!(lines, ["A-101", "A-103"], "{before:?}");
+    first.stop();
+    let second = first.resumed();
+    let listed = second.get("/vorgaenge");
+    Live::answers(
+        &listed,
+        natively(ablage::liste(&native, None)),
+        "after the restart",
+    );
+    for line in [
+        "<strong>A-101</strong> Angebot prüfen: erledigt</li>",
+        "<strong>A-103</strong> Termin bestätigen: erledigt</li>",
+        "<strong>A-102</strong> Rechnung senden: offen",
+    ] {
+        assert!(listed.body.contains(line), "{line}: {}", listed.body);
+    }
+    for folder in [&data, &native] {
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o555)).expect("read-only");
+    }
+    assert!(
+        fs::write(data.join("probe"), "x").is_err(),
+        "this user may write into a read-only folder, as root may: run the test as an ordinary user"
+    );
+    let failed = second.submit("/vorgaenge", "id=A-102");
+    Live::answers(
+        &failed,
+        natively(ablage::abschliessen(&native, "A-102")),
+        "failed write",
+    );
+    assert_eq!(failed.status, 500);
+    assert_eq!(failed.header("x-rusterpret-error"), "");
+    assert!(
+        failed.body.contains("Nicht gespeichert") && failed.body.contains("os error 13"),
+        "{}",
+        failed.body
+    );
+    Live::answers(
+        &second.get("/vorgaenge"),
+        natively(ablage::liste(&native, None)),
+        "readable after the failed write",
+    );
+    assert_eq!(fs::read_to_string(&stored).expect("stored cases"), before);
+    for folder in [&data, &native] {
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).expect("writable");
+    }
+    Live::answers(
+        &second.submit("/vorgaenge", "id=A-102"),
+        natively(ablage::abschliessen(&native, "A-102")),
+        "stored once the folder is writable again",
+    );
+    Live::answers(
+        &second.get("/vorgaenge"),
+        natively(ablage::liste(&native, None)),
+        "all three stored",
+    );
+}
+
+#[test]
+fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
+    let visible = Live::ABLAGE.replace("\".daten\"", "\"daten\"");
+    let reading = "pub fn run(path: &str) -> String {\n    format!(\"{:?}\", std::fs::read_to_string(path).map_err(|error| error.kind()))\n}\n";
+    let live = Live::interface(
+        "hidden",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("vorgaenge.rs", Live::ABLAGE),
+            ("sichtbar.rs", &visible),
+            ("speicher.rs", Live::SPEICHER),
+            ("lesen.rs", reading),
+            (".env", "SECRET=1\n"),
+            ("notiz.txt", "sichtbar\n"),
+        ],
+    );
+    let hidden = |reply: &Reply, path: &str| {
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{path}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches"
+            )),
+            "{}",
+            reply.body
+        );
+    };
+    hidden(&live.submit("/vorgaenge", "id=A-101"), ".daten");
+    hidden(&live.get("/lesen?path=.env"), ".env");
+    assert!(!live.site(".daten").exists());
+    assert_eq!(
+        live.get("/lesen?path=notiz.txt").body,
+        "Ok(\"sichtbar\\n\")"
+    );
+    let through = live.api(
+        "run",
+        "{\"page\":\"/sichtbar\",\"form\":{\"id\":\"A-101\"}}",
+    );
+    let through = Parsed::parse(&through.body);
+    assert_eq!(through.get("status"), &Parsed::Number(String::from("303")));
+    assert_eq!(
+        fs::read_to_string(live.site("daten/erledigt.txt")).expect("stored through the interface"),
+        "A-101\n"
+    );
+    let listed = live.get("/sichtbar");
+    assert!(
+        listed
+            .body
+            .contains("<strong>A-101</strong> Angebot prüfen: erledigt</li>"),
+        "{}",
+        listed.body
+    );
+    let directory = Live::directory("hidden-single");
+    let file = directory.join("live.rs");
+    fs::write(&file, reading).expect("source file");
+    fs::write(directory.join("notiz.txt"), "daneben\n").expect("file beside the page");
+    let mut command = Live::server();
+    command
+        .arg("serve")
+        .arg(&file)
+        .args(["--port", "0", "--api"])
+        .env("RUSTERPRET_TOKEN", Live::TOKEN);
+    let single = Live::launch(command, directory, file);
+    hidden(&single.get("/?path=notiz.txt"), "notiz.txt");
+    assert_eq!(
+        single.get("/?path=live.rs").body,
+        format!("Ok({reading:?})")
+    );
 }
 
 #[test]
@@ -3163,6 +3555,54 @@ fn older_preparation_never_replaces_a_newer_one() {
 }
 
 #[test]
+fn request_after_a_module_change_never_gets_the_older_module() {
+    let gate = Gate::open();
+    let live = Live::gated(
+        "joined",
+        &[
+            (
+                "a.rs",
+                "mod shared;\n\npub fn run() -> i32 {\n    shared::value()\n}\n",
+            ),
+            ("shared.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        &gate,
+    );
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/a"));
+        let held = gate.next("a.rs");
+        fs::write(
+            live.site("shared.rs"),
+            "pub fn value() -> i32 {\n    2\n}\n",
+        )
+        .expect("edit");
+        let later: Vec<_> = (0..3).map(|_| scope.spawn(|| live.get("/a"))).collect();
+        for _ in 0..3 {
+            live.logged("a.rs waits for the preparation of version 1");
+        }
+        held.release();
+        for _ in 0..2 {
+            live.logged("a.rs waits for the preparation of version 2");
+        }
+        gate.next("a.rs").release();
+        let first = first.join().expect("request");
+        assert_eq!(Live::state(&first), (200, "1", "1", "fresh"));
+        let mut kinds: Vec<String> = later
+            .into_iter()
+            .map(|reply| {
+                let reply = reply.join().expect("request");
+                let (status, body, version, kind) = Live::state(&reply);
+                assert_eq!((status, body, version), (200, "2", "2"), "{}", reply.body);
+                kind.to_owned()
+            })
+            .collect();
+        kinds.sort();
+        assert_eq!(kinds, ["fresh", "shared", "shared"]);
+    });
+    assert_eq!(Live::state(&live.get("/a")), (200, "2", "2", "reused"));
+}
+
+#[test]
 fn compiler_failures_are_answered_and_the_next_request_is_served() {
     let gate = Gate::open();
     let live = Live::gated(
@@ -3254,7 +3694,12 @@ fn analysis_that_never_ends_is_stopped_at_the_limit() {
         assert!(
             first
                 .body
-                .contains("the analysis of a.rs took longer than the limit of 3 s and was stopped"),
+                .contains("a.rs was not prepared within the limit of 3 s"),
+            "{}",
+            first.body
+        );
+        assert!(
+            first.body.contains("ms to the analysis, which was stopped"),
             "{}",
             first.body
         );
@@ -3300,7 +3745,7 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
     let live = Live::limited("crowd", &files, &gate, 3);
     let started = Instant::now();
     thread::scope(|scope| {
-        let replies: Vec<_> = (0..5)
+        let replies: Vec<_> = (0..4)
             .map(|number| {
                 let live = &live;
                 scope.spawn(move || live.get(&format!("/p{number}")))
@@ -3309,15 +3754,39 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
         let held: Vec<Held> = (0..4).map(|_| gate.any()).collect();
         let stuck = live.analysers();
         assert_eq!(stuck.len(), 4, "{stuck:?}");
-        for reply in replies {
-            let reply = reply.join().expect("request");
+        let late = live.get("/p4");
+        for reply in replies
+            .into_iter()
+            .map(|reply| reply.join().expect("request"))
+        {
             assert_eq!(reply.status, 503, "{}", reply.body);
             assert_eq!(reply.header("x-rusterpret-error"), "compiler");
-            assert!(reply.body.contains("the limit of 3 s"), "{}", reply.body);
+            assert!(
+                reply
+                    .body
+                    .contains("was not prepared within the limit of 3 s"),
+                "{}",
+                reply.body
+            );
         }
+        assert_eq!(late.status, 503, "{}", late.body);
+        assert_eq!(late.header("x-rusterpret-error"), "compiler");
+        assert!(late.body.contains("the limit of 3 s"), "{}", late.body);
+        let waited = late
+            .body
+            .split(" ms went to waiting")
+            .next()
+            .and_then(|before| before.rsplit(' ').next())
+            .and_then(|number| number.parse::<u64>().ok());
+        assert!(
+            late.body.contains("no analysis process became free")
+                || waited.is_some_and(|waited| waited >= 1_000),
+            "{}",
+            late.body
+        );
         let waited = started.elapsed();
         assert!(
-            (Duration::from_secs(3)..Duration::from_secs(6)).contains(&waited),
+            (Duration::from_secs(3)..Duration::from_secs(8)).contains(&waited),
             "{waited:?}"
         );
         let left = live.analysers();
@@ -6888,6 +7357,33 @@ impl Benchmark {
         })
     }
 
+    fn store() -> Option<[Samples; 3]> {
+        let live = Live::folder(
+            "bench-store",
+            &[
+                ("vorgaenge.rs", Live::ABLAGE),
+                ("speicher.rs", Live::SPEICHER),
+            ],
+        );
+        if live.submit("/vorgaenge", "id=A-101").status == 501 {
+            return None;
+        }
+        let stored = live.site(".daten/erledigt.txt");
+        let mut samples = Vec::new();
+        for _ in 0..300 {
+            fs::remove_file(&stored).expect("stored cases");
+            let started = Instant::now();
+            let reply = live.submit("/vorgaenge", "id=A-101");
+            samples.push(started.elapsed());
+            assert_eq!(reply.status, 303, "{}", reply.body);
+        }
+        let repeated = Samples::measure(300, |_| {
+            assert_eq!(live.submit("/vorgaenge", "id=A-101").status, 303);
+        });
+        let listed = Samples::measure(300, |_| assert_eq!(live.get("/vorgaenge").status, 200));
+        Some([Samples(samples), repeated, listed])
+    }
+
     fn preparation(live: &Live, source: &str, status: u16, rounds: usize) -> Samples {
         let variant = format!("{source}\n");
         live.write(&variant);
@@ -6952,6 +7448,13 @@ impl Benchmark {
         Self::preparation(&live, Live::ABSTRACTIONS, 200, 300)
             .print("request after an edit, 196-line program");
         Self::module().print("request after an edit of a module, page and module of 101 lines");
+        if let Some([stored, repeated, listed]) = Self::store() {
+            stored.print(
+                "form that stores a case: lock, new file, sync_all, rename (examples/ablage)",
+            );
+            repeated.print("form for a case that is stored already: lock and read");
+            listed.print("list read from the store (examples/ablage)");
+        }
 
         live.write(Live::DOUBLED);
         assert_eq!(live.run(7).body, "14");

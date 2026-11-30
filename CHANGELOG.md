@@ -10,6 +10,334 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.6 (2026-11-30)
+
+0.1.6 lets a page keep what it is sent. A page reads and writes files with `std::fs` below the
+folder the server serves, and what it wrote is there at the next request and after a restart of
+the server. `examples/ablage/` marks cases as done with a form and keeps them in a file. Two clients
+that send at the same time both get their confirmation only once their case is stored, a form sent
+twice stores its case once, the list shows both cases after the server was killed and started
+again, and a write that fails is answered with its reason while the list stored before stays
+readable. 0.1.6 also corrects what a request gets when it arrives while its page is being prepared
+and a module of the page has just been saved, and the 503 at the limit of a preparation now says how
+long the request waited for a free analysis process. The operations of the interface for programs
+are unchanged. 0.1.6 was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04)
+and has not been run on a Mac or on Windows.
+
+### What was missing for storage
+
+0.1.5 processed a form and kept nothing. The smallest page that stores a case showed what was
+missing: `std::fs::write` ended at its first call of the C library, `open64`, with 501. Nothing else
+was missing for the example. Creating the folder, the lock, the new file, the rename and `sync_all`
+are ordinary functions of the standard library, and the interpreter runs the library from its MIR.
+What it did not have were the calls the library makes to the system for files.
+
+Three other ways were considered and not taken:
+
+- **A store of Rusterpret's own,** a function a page calls with a key and a value. A page that uses
+  it no longer compiles natively, and every page of the tests is compared with the same file built
+  by `rustc`.
+- **A database such as SQLite.** It is a library written in C, and the interpreter does not run
+  foreign code.
+- **A value kept in the server between two requests.** It is gone at a restart, and a `static`
+  starts with its initial value in every request.
+
+So 0.1.6 answers the calls the standard library makes for files, and the format of the data, the
+lock and what a case is stay in the Rust code of the page.
+
+### Files in a page
+
+The interpreter answers 15 functions of the C library that `std::fs` calls on Linux: `open64`,
+`read`, `write`, `close`, `fsync`, `fdatasync`, `flock`, `lseek64`, `ftruncate64`, `statx`, `mkdir`,
+`rmdir`, `unlink`, `rename`, and `fcntl` for what the library asks of it. It answers them with the
+same operations of the server's own standard library, so an error has the code and the text the
+system gives, as in a native program. What a page can use with them:
+
+- `fs::read`, `fs::read_to_string`, `fs::write`, `File::open`, `File::create`, `File::create_new`,
+  `OpenOptions` with `append`, `truncate`, `create` and reading and writing together, `Read`,
+  `Write` and `Seek` on a file, `BufReader` and `BufWriter`, `set_len`, `try_clone`
+- `fs::metadata` and `File::metadata`: the length, the kind, the permissions and the times
+- `fs::create_dir`, `fs::create_dir_all`, `fs::remove_file`, `fs::remove_dir`, `fs::rename`
+- `sync_all` and `sync_data`, of a file and of a folder
+- `File::lock`, `lock_shared`, `try_lock`, `try_lock_shared` and `unlock`
+
+A request has its own table of open files. The numbers start at 3, as in a new process, at most
+1,021 files are open at once, and every file still open is closed when the request ends, also after
+a panic or at a limit. A lock the request holds ends with it.
+
+**A page reaches the files below its folder.** A relative path starts at the folder the server
+serves, also for a page in a subfolder, or at the folder of the file when the server serves one
+file. A path that leads out of it, with `..`, as an absolute path or through a symbolic link,
+ends the request with 501, as everything else the interpreter does not run, and the answer names
+the path:
+
+```text
+rusterpret: runtime error in `run`: the program reached the file "../outside.txt", which lies outside the served folder: a page reaches only files below its folder
+```
+
+A path inside the folder is resolved as the system resolves it: before each `..` the folder reached
+so far is looked up, so `missing/../file` is not found and `file.txt/` is not a folder, as in a
+native program. A symbolic link inside the folder is followed, also one whose target does not exist
+yet, as long as the target lies inside the folder. A file that is neither a regular file nor a
+folder, such as a named pipe, is reported with 501 when the page opens it.
+
+The server delivers no file whose path has a part that starts with a dot, so a page keeps its data
+in a folder such as `.daten`, which a browser cannot fetch.
+
+### Files while the interface is on
+
+While the interface for programs is on, with `--api` or with `rusterpret mcp`, a page is compiled
+only from files the interface itself can read: the served file alone when the server serves one
+file, otherwise the files below the folder whose names and folders do not start with a dot. That
+rule of 0.1.2 keeps a program that writes pages from reading what the person never showed it, such
+as `.env` or `.git`. A running page that reads files could have gone around it, so the same rule now
+holds for `std::fs`: while the interface is on, a path with a part that starts with a dot ends the
+request with 501:
+
+```text
+rusterpret: runtime error in `run`: the program reached the file ".env", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot
+```
+
+When the server serves one file, the interface reads that file alone, and while it is on a running
+page reaches that file alone as well, not the other files of its folder. `examples/ablage` keeps its
+data in `.daten` and stores with `rusterpret serve`. With the interface on it answers a form with
+that 501. A page that is to store through the interface too keeps its data in a folder without a
+dot, which the server then also delivers to a browser. Without the interface a page reaches every
+file below the folder.
+
+### The example: cases that stay done
+
+`examples/ablage/` has two files. `vorgaenge.rs` lists three cases at `/vorgaenge`, each open one
+with a button "Erledigt", and stores a case in `pub fn post`. `speicher.rs` keeps the numbers of the
+cases that are done in `.daten/erledigt.txt`, one per line. Storing a case:
+
+1. `create_dir_all(".daten")`, then `File::lock` on `.daten/sperre`. A second request waits here
+   until the first has finished.
+2. Read the list. If the case is in it, stop: a form sent twice stores nothing a second time.
+3. Write the whole list into a new file `.daten/erledigt.txt.neu`, `sync_all` it, and `rename` it
+   over the list. Then `sync_all` of the folder, so that the rename is on the disk.
+4. Only then does `post` return `303 See Other` with `Location: /vorgaenge?erledigt=A-101`. The
+   server sends an answer when the function has returned, so the browser gets the confirmation after
+   the case is stored.
+
+Reading needs no lock. The rename replaces the list in one step, so a reader sees the old list or
+the new one, never a part. If a step fails, `post` answers 500 with the reason, and the list that
+was stored stays as it was, because it is only ever replaced by a complete new one.
+
+The lock is needed because the server runs every request on a thread of its own, each with its own
+interpreter. Two requests that store at the same time would both read the old list, and the second
+rename would drop the case of the first. A lock taken with `flock` belongs to an open file, so two
+requests of the same server exclude each other as two processes would.
+
+### A request after the change of a module
+
+New content of a page is prepared once. Requests that arrive during the preparation wait for it and
+share its result (`X-Rusterpret-Prepared: shared`). Whether a request could wait for a running
+preparation was decided by the text of the page alone. The result also depends on the modules and
+included files of the page, and a reused result is checked against them, but a shared one was not.
+The review of 0.1.4 found it: the analysis of a page `a.rs` with `mod shared;` was held, `shared.rs`
+was saved with `2` instead of `1`, and a request sent after the save got `1`, version 1, `shared`.
+Only the request after that one got `2`. 0.1.4 and 0.1.5 have this fault.
+
+When the preparation ends, a waiting request now checks the files its result was built from. If one
+of them changed, the request does not take the result and asks for the page again: the first of the
+waiting requests starts one new preparation, and the others wait for it. A request checks this once,
+because the preparation it then waits for began after the request arrived, so its result is never
+older than the request. The request that started the first preparation still gets its result,
+because it arrived before the save. A failure of the compiler process still reaches every waiting
+request without a new preparation, because such a result records no files.
+
+### The message at the limit of a preparation
+
+The limit of a preparation, 30 seconds or `--analysis-limit`, covers the wait for a free analysis
+process and the analysis together, and at most four analyses run at the same time. When the limit
+was reached, the 503 said that the analysis of the page took longer than the limit, also for a page
+that had waited 2.6 of 3 seconds for a free process. The review of 0.1.4 found that too. The 503 now
+names both parts, for example
+`p4.rs was not prepared within the limit of 3 s: 2624 ms went to waiting for a free analysis process and 381 ms to the analysis, which was stopped`.
+If the limit has passed by the time a process becomes free, the page is not analysed, the process
+goes back to the pool instead of being stopped, and the 503 says that no analysis process became
+free within the limit. No test has reached that last message yet: in the test, a process became free
+before the limit every time. The README said in two places that the limit is the time of one
+analysis; it now names the wait as well.
+
+### Tests
+
+78 tests, six more than 0.1.5:
+
+- `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` serves `examples/ablage/` and
+  compiles it into the test program. The test holds the lock of the store itself, sends `A-101` and
+  `A-103` at the same time and waits until `/proc/locks` shows both requests of the server waiting
+  for that lock. Neither has an answer then, and nothing is stored. When the test releases the lock,
+  both get 303, and each client finds its case in the file at the moment its answer arrives. Then
+  come the confirmation, the same form again (303, and the file keeps two lines), the server killed
+  and started again on the same port with the same folder, the list without a parameter (A-101 and
+  A-103 done, A-102 open), the folder of the data made read-only and A-102 sent (500 with
+  `Permission denied (os error 13)` and without `X-Rusterpret-Error`, the list readable and the file
+  unchanged), and A-102 sent again once the folder is writable, which stores it. Every answer is
+  compared with what the same functions return natively for a folder of their own.
+- `files_answer_like_native_rust` runs `tests/programs/files.rs`, 22 cases with files, as a native
+  program in a folder of its own and as a page, twice in a row, and compares the text: folders,
+  reading and writing, missing files, `create_new`, appending, renaming, removing, metadata, locks,
+  seeking and `set_len`, `sync_all` of a file and of a folder, 200,000 bytes, buffered lines, a
+  folder read as a file, `try_clone`, writing to a file opened for reading, invalid UTF-8, `..` and
+  a slash at the end. Results, the kinds of the errors, their codes and their texts agree.
+- `a_page_reaches_files_only_inside_its_folder` reads and writes outside the folder through `..`, an
+  absolute path, a symbolic link and a link to a missing file, and expects 501 with the path every
+  time and the file outside unchanged. Inside the folder it writes with `..`, with an absolute path
+  and through a link to a missing file, and expects 501 for a named pipe. It also checks that
+  `fs::read_dir` is reported as not supported.
+- `a_page_reaches_no_hidden_file_while_the_interface_is_on` starts the server with `--api` and
+  expects 501 with the reason for a form to `examples/ablage` and for reading `.env`, and nothing
+  created. A page that keeps its data in `daten/` stores a case through `run` of the HTTP API with
+  a form, and the file and the list show it. A server for one file with `--api` answers a page that
+  reads the file beside it with 501, and a page that reads itself with its text.
+- `request_after_a_module_change_never_gets_the_older_module` holds the analysis of `a.rs` at the
+  gate, saves `shared.rs`, sends three requests and checks that all three get `2` in version 2, one
+  `fresh` and two `shared`, and that the request after them gets `reused`. With the code of 0.1.4 it
+  fails.
+- `a_saved_waker_resumes_a_pending_future_like_native_rust`: a future answers its first `poll` with
+  `Pending` and keeps the waker, the page wakes it once and polls again. Natively and interpreted
+  the page returns `first=Pending before=0 after=1 second=Ready(42)`.
+- Changed: `rust_outside_the_scope_is_reported` used reading a file as its example of a call that is
+  not supported. It uses `fs::read_dir` now. `waiting_for_an_analysis_process_counts_against_the_limit`
+  holds four pages at the gate before it requests the fifth, as the review did, and checks that the
+  503 of the fifth names at least one second of waiting or says that no process became free.
+  `analysis_that_never_ends_is_stopped_at_the_limit` checks the new message.
+  `a_form_is_posted_redirected_and_confirmed_like_native_rust` expects the new sentence of
+  `examples/formular`, which no longer says that this version stores nothing.
+- The benchmark has three new lines for the store. An older program, which cannot store, leaves
+  them out.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py`, three runs each, except
+the phase `pause` with 15 starts per line and the phase `pages` with one run per version, after the
+same start of the machine as the numbers of 0.1.1 to 0.1.5. The benchmark, the first starts and
+the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.5 as installed from crates.io.
+For the four ways of the interface and for the measurement `endurance` the numbers of 0.1.5 are
+those of its own section, measured the same day three hours earlier. Other processes used 0.02 to
+0.07 processors during every run. Two comparisons were measured afterwards with programs of their
+own: the native time of storing, and `math.rs` and the start side by side. The numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **Storing a case takes 66.4 to 67.1 ms, and natively 67.1 ms.** The same `speicher.rs` compiled
+  with `rustc -C opt-level=3` and called in a folder on the same disk needs as long, because the
+  two `sync_all` wait for a hard disk that turns. A form for a case that is stored already takes
+  0.47 to 0.50 ms, the list 0.40 to 0.43 ms.
+- **Pages answer as fast as in 0.1.5.** A request after an edit takes 6.37 to 6.61 ms against 6.43
+  to 6.54 ms for a 7-line page and 36.65 to 37.18 ms against 36.29 to 36.84 ms for 196 lines, the
+  four ways of the interface take as long as before or less, and `fib(27)` and the step limit as
+  long as before.
+- **Three of the eleven test programs are slower in every run:** `math.rs` by 4.1 to 7.1 percent and
+  `integers.rs` by 1.1 to 3.5 percent with the same steps, and `system.rs` by 0.8 to 3.2 percent.
+  None of them opens a file. `math.rs` was measured again side by side: the same source of 0.1.5
+  built in a checkout was already 2.6 to 4.0 percent slower than the installed 0.1.5, and 0.1.6 lay
+  1.5 to 4.3 percent above that build. A trial that moved the code for files out of the function
+  that answers the calls of the library was slower still and was not taken over.
+- **The process start lies about 0.46 ms higher in the benchmark,** 7.24 to 7.39 ms against 6.79
+  to 6.93 ms. Started side by side, without the steps the benchmark takes before every start, both
+  take as long, 6.37 to 6.52 ms against 6.34 to 6.48 ms. The difference in the benchmark is not
+  explained.
+- **Memory is the same** in `endurance`: the server held 45.2 to 46.0 MiB with four clients, and
+  all processes together reached 593 MiB against 598 MiB. With 24 pages the server is the same to
+  0.1 MiB. In the benchmark the server held 1.7 to 1.9 MiB less than the one of 0.1.5.
+- **The program is 1.4 percent larger:** 1,338,992 bytes instead of 1,321,072, built in 6.46
+  seconds instead of 6.37. The first start prepares the standard library in 14.44 to 14.74 s, as
+  before.
+
+### Verification of 0.1.6
+
+- 78 tests in `tests/acceptance.rs`, all on Linux. 77 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- New and changed tests against 0.1.5: the six new ones and the four changed ones listed above.
+  Three of the new ones compare with native Rust: the stores of `examples/ablage` with the same
+  functions called in the test process, the 22 cases of `files.rs` with a native program of their
+  own, and the waker with the same function called natively.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `00af3ca`, whose code
+  is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the program
+  and of the fuzz package, the 78 tests, the check with the official TypeScript client for MCP (33
+  checks over each transport), the deep random run with the new seed 1796070099 and 20,000 rounds,
+  three minutes of fuzzing for each of the four targets (nothing found in that budget) and
+  `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri and Loom, because the
+  script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`. Incomplete: nothing. No
+  schedule is set up, and the run says so.
+- An independent check by a second session, the agent "Rusterpret Debugger", over real HTTP with a
+  build of its own: on `c1418e0` the six criteria of the acceptance and three more passed. After
+  the corrections it checked `f095aaf`, whose code is the published code: two forms at the same
+  time held at the lock with two waiting requests in `/proc/locks`, both confirmed only once
+  stored, a repeated form, a kill and a restart, the list without a parameter, a failed write, the
+  limits of the folder, the hidden files and the single served file while the interface is on, and
+  no file descriptor or lock left after the requests. All passed.
+- The measurements ran with `measure.py` on the code that is published, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code, with
+  the packaged crate installed outside the checkout, among them `examples/ablage` with `curl`:
+  stored, stopped with Ctrl+C, started again, a read-only folder, and the same folder with `--api`.
+  One line was not repeated: opening a page in a browser. The browser of that machine may not open
+  local addresses, so the forms were sent by `curl` and by the tests, which send what a browser
+  sends, but not by a browser.
+- Not run: anything on macOS, anything on Windows, a real browser, an assistant product connected
+  to the MCP server, the phases `written` and `long` of `measure.py`, a measurement of several
+  hours, more than four clients at once, a store on a disk without moving parts or on a network
+  file system.
+
+### Not supported yet in 0.1.6
+
+Everything listed for 0.1.5 still applies, except that a page can keep data now. For files:
+
+- **Not answered yet,** and reported with 501 and the name of the function: listing a folder
+  (`fs::read_dir`), `fs::copy`, `fs::canonicalize`, the current directory, setting permissions,
+  creating links, and standard input.
+- **Nothing outside the folder,** also not through a link and also not to look at a link that leads
+  out with `fs::symlink_metadata`.
+- **Only Linux.** On macOS the standard library calls other functions for files (`open`, `fstat`,
+  `lseek`), and 0.1.6 answers only the ones it calls on Linux.
+- **A lock has no time limit.** A request waits for a lock as long as another one holds it, and
+  waiting counts no steps, so the step limit does not end it. A page that takes the same lock twice
+  waits forever, as a native program does, and keeps its thread of the server. The same holds for a
+  lock held by another program of the machine.
+- **The data are files of the folder.** The server neither backs them up nor changes their format
+  when the page changes.
+
+### Mistakes and what they taught in 0.1.6
+
+- **A refusal that looked like an answer.** The first version answered a path outside the folder
+  with "permission denied". A program can handle that error, and native Rust gives another one: the
+  page of the review that reads `/definitely/not/here` gets `NotFound` natively. It was found when
+  the pages of the review that use files were run again, before anything was committed as finished.
+  Such a path now ends the request with 501. Rule: where Rusterpret deliberately does less than
+  native Rust, the request ends with the reason, and it never answers with a value native Rust would
+  not give.
+- **A promise of the README was read after the code was written.** Files for pages were written,
+  tested and committed once before the section of the README about what a page can read while the
+  interface is on was read again. It promised that a program which writes pages through the
+  interface cannot read files with a leading dot, and the new calls broke that promise for the time
+  a page runs. It was found while the README was brought up to date, before the version was measured
+  or published. A translator found a second case while checking that sentence: with one served file
+  the interface reads that file alone, but a running page reached every file without a dot in the
+  folder of the file, which for a file in the home folder is the home folder. It was corrected
+  before the version was published, and the measurement was started again. Rule: a new capability of
+  a running page is checked against every sentence of the documents about what a page can reach,
+  before its first commit.
+- **A path resolved by its text.** The same first version resolved `..` by removing the part before
+  it, so `missing/../file` was written where native Rust finds nothing, and a slash at the end was
+  dropped. It was found while the reasons were written down for this changelog, and a review of
+  that version by a second session found a third case: a link to a missing file outside the folder
+  was answered with `NotFound` instead of being reported. Rule: what the system decides about a
+  path is asked of the system, step by step, and every such rule gets a case in the comparison with
+  native Rust.
+- **One question with two answers.** Whether a prepared result still fits a request was decided in
+  two places: for a reused result by the text of the page and the files it was built from, for a
+  shared result by the text alone. The second place was written later and took over only half of the
+  first. Rule: where a cache decides in more than one place whether content is the same, every place
+  uses the same check, and a test changes a file the page depends on while a preparation is running.
+- **A test lost a line of the log.** The first version of the test for the module waited for three
+  log lines of one kind and then for two of another. The helper that reads the log drops every line
+  that does not match. In the first run of the whole suite a line of the second kind came between two
+  of the first and was dropped, and the test failed. It now waits only for the two lines it needs.
+  Rule: a test waits for log lines of several threads in one search, never in two rounds with a
+  helper that drops what it skips.
+
 ## 0.1.5 (2026-11-30)
 
 0.1.5 lets a page answer an HTML form. A developer writes a `.rs` page with a button, the browser

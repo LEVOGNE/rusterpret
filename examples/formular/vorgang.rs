@@ -38,7 +38,7 @@ pub fn run(erledigt: Option<&str>) -> Antwort {
         Some(id) if id == VORGANG.id => Antwort::seite(
             200,
             &format!(
-                "<h1>Formular verarbeitet</h1>\n<p>Vorgang {} wurde als erledigt gemeldet. Gespeichert wird in dieser Version nichts: Beim nächsten Aufruf ist der Vorgang wieder offen.</p>\n<p><a href=\"/vorgang\">Zurück zum Vorgang</a></p>\n",
+                "<h1>Formular verarbeitet</h1>\n<p>Vorgang {} wurde als erledigt gemeldet. Diese Seite speichert nichts: Beim nächsten Aufruf ist der Vorgang wieder offen. Wie eine Seite speichert, zeigt examples/ablage.</p>\n<p><a href=\"/vorgang\">Zurück zum Vorgang</a></p>\n",
                 VORGANG.id
             ),
         ),

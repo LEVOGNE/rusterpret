@@ -13,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -405,6 +405,19 @@ enum Host {
     ErrorPlace,
     ErrorText,
     Length,
+    Open,
+    Close,
+    Read,
+    Sync,
+    Lock,
+    Seek,
+    Truncate,
+    Status,
+    MakeFolder,
+    RemoveFolder,
+    RemoveFile,
+    Rename,
+    Control,
 }
 
 impl Host {
@@ -447,7 +460,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 30] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 44] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -478,6 +491,20 @@ impl Host {
         ("__errno_location", &[], 8, Host::ErrorPlace),
         ("__xpg_strerror_r", &[4, 8, 8], 4, Host::ErrorText),
         ("strlen", &[8], 8, Host::Length),
+        ("open64", &[8, 4, 4], 4, Host::Open),
+        ("close", &[4], 4, Host::Close),
+        ("read", &[4, 8, 8], 8, Host::Read),
+        ("fsync", &[4], 4, Host::Sync),
+        ("fdatasync", &[4], 4, Host::Sync),
+        ("flock", &[4, 4], 4, Host::Lock),
+        ("lseek64", &[4, 8, 4], 8, Host::Seek),
+        ("ftruncate64", &[4, 8], 4, Host::Truncate),
+        ("statx", &[4, 8, 4, 4, 8], 4, Host::Status),
+        ("mkdir", &[8, 4], 4, Host::MakeFolder),
+        ("rmdir", &[8], 4, Host::RemoveFolder),
+        ("unlink", &[8], 4, Host::RemoveFile),
+        ("rename", &[8, 8], 4, Host::Rename),
+        ("fcntl", &[4, 4, 4], 4, Host::Control),
     ];
     const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
     const INVALID: u64 = 22;
@@ -556,6 +583,19 @@ wire!(enum Host {
     38 => ErrorPlace,
     39 => ErrorText,
     40 => Length,
+    41 => Open,
+    42 => Close,
+    43 => Read,
+    44 => Sync,
+    45 => Lock,
+    46 => Seek,
+    47 => Truncate,
+    48 => Status,
+    49 => MakeFolder,
+    50 => RemoveFolder,
+    51 => RemoveFile,
+    52 => Rename,
+    53 => Control,
 });
 
 #[derive(Clone, Copy)]
@@ -775,6 +815,7 @@ impl Function {
         let taken = self.parameters.len();
         passed == taken
             || (self.variadic && passed > taken)
+            || (self.variadic && matches!(self.code.first(), Some(Op::Host { .. })))
             || matches!(self.code.first(), Some(Op::Trap { .. }))
     }
 
@@ -1031,6 +1072,8 @@ enum Fault {
     Internal(&'static str),
     Unwind,
     Exit(i32),
+    Outside(String),
+    Hidden(String),
 }
 
 impl fmt::Display for Fault {
@@ -1061,6 +1104,14 @@ impl fmt::Display for Fault {
             Fault::Internal(reason) => write!(out, "internal interpreter error: {reason}"),
             Fault::Unwind => write!(out, "internal interpreter error: an unwinding left alone"),
             Fault::Exit(code) => write!(out, "the program ended the process with exit code {code}"),
+            Fault::Outside(path) => write!(
+                out,
+                "the program reached the file {path:?}, which lies outside the served folder: a page reaches only files below its folder"
+            ),
+            Fault::Hidden(path) => write!(
+                out,
+                "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+            ),
         }
     }
 }
@@ -1074,7 +1125,7 @@ struct Failure {
 impl Failure {
     fn trouble(&self) -> Trouble {
         match self.fault {
-            Fault::Unsupported(_) => Trouble::Unsupported,
+            Fault::Unsupported(_) | Fault::Outside(_) | Fault::Hidden(_) => Trouble::Unsupported,
             _ => Trouble::Runtime,
         }
     }
@@ -1134,6 +1185,316 @@ impl Heap {
     }
 }
 
+enum Mishap {
+    Code(i32),
+    Outside(String),
+    Hidden(String),
+    Special(String),
+}
+
+impl From<i32> for Mishap {
+    fn from(code: i32) -> Mishap {
+        Mishap::Code(code)
+    }
+}
+
+struct Files {
+    folder: PathBuf,
+    walled: Option<Option<PathBuf>>,
+    open: Vec<Option<fs::File>>,
+}
+
+impl Files {
+    const FIRST: i32 = 3;
+    const MOST: usize = 1021;
+    const MISSING: i32 = 2;
+    const BAD: i32 = 9;
+    const NO_FOLDER: i32 = 20;
+    const LOOP: i32 = if cfg!(target_vendor = "apple") {
+        62
+    } else {
+        40
+    };
+    const LINKS: u32 = 40;
+    const BLOCKED: i32 = if cfg!(target_vendor = "apple") {
+        35
+    } else {
+        11
+    };
+    const FAULT: i32 = 14;
+    const INVALID: i32 = 22;
+    const MANY: i32 = 24;
+    const LONG: i32 = 36;
+    const LONGEST: usize = 4096;
+    const HERE: i32 = -100;
+    const EMPTY: i32 = 0x1000;
+    const LINK: i32 = 0x100;
+    const ACCESS: i32 = 3;
+    const CREATE: i32 = 0o100;
+    const TEMPORARY: i32 = 0o20000000;
+    const MODE: u32 = 0o666;
+    const SHARED: i32 = 1;
+    const EXCLUSIVE: i32 = 2;
+    const NOW: i32 = 4;
+    const UNLOCK: i32 = 8;
+    const FLAGS: i32 = 1;
+    const SET_FLAGS: i32 = 2;
+    const DUPLICATE: i32 = 1030;
+    const CLOSE_ON_EXEC: u64 = 1;
+
+    fn new(folder: &Path, walled: Option<Option<PathBuf>>) -> Files {
+        Files {
+            folder: folder.to_path_buf(),
+            walled,
+            open: Vec::new(),
+        }
+    }
+
+    fn code(error: &io::Error) -> i32 {
+        error.raw_os_error().unwrap_or(Self::INVALID)
+    }
+
+    fn done(result: io::Result<()>) -> Result<u64, Mishap> {
+        result
+            .map(|()| 0)
+            .map_err(|error| Mishap::Code(Self::code(&error)))
+    }
+
+    fn failed(error: io::Error) -> Mishap {
+        Mishap::Code(Self::code(&error))
+    }
+
+    fn resolve(&self, path: &[u8]) -> Result<PathBuf, Mishap> {
+        use std::os::unix::ffi::OsStrExt;
+        if path.is_empty() {
+            return Err(Mishap::Code(Self::MISSING));
+        }
+        if path.len() >= Self::LONGEST {
+            return Err(Mishap::Code(Self::LONG));
+        }
+        let given = Path::new(std::ffi::OsStr::from_bytes(path));
+        let mut reached = Self::walk(&self.folder.join(given))?;
+        if path.ends_with(b"/") {
+            reached.push("");
+        }
+        let shown = || given.display().to_string();
+        if !self.lands(&reached, 0)? {
+            return Err(Mishap::Outside(shown()));
+        }
+        let reachable = match &self.walled {
+            None => true,
+            Some(Some(only)) => fs::canonicalize(&reached).is_ok_and(|real| real == *only),
+            Some(None) => Site::holds(&self.folder, &reached),
+        };
+        match reachable {
+            true => Ok(reached),
+            false => Err(Mishap::Hidden(shown())),
+        }
+    }
+
+    fn walk(start: &Path) -> Result<PathBuf, Mishap> {
+        let mut reached = PathBuf::new();
+        for part in start.components() {
+            match part {
+                std::path::Component::ParentDir => {
+                    reached = fs::canonicalize(&reached).map_err(Self::failed)?;
+                    if !reached.is_dir() {
+                        return Err(Mishap::Code(Self::NO_FOLDER));
+                    }
+                    reached.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => reached.push(other),
+            }
+        }
+        Ok(reached)
+    }
+
+    fn lands(&self, path: &Path, depth: u32) -> Result<bool, Mishap> {
+        if !path.starts_with(&self.folder) {
+            return Ok(false);
+        }
+        let mut existing = path;
+        while fs::symlink_metadata(existing).is_err() {
+            match existing.parent() {
+                Some(parent) => existing = parent,
+                None => return Ok(false),
+            }
+        }
+        let error = match fs::canonicalize(existing) {
+            Ok(real) => return Ok(real.starts_with(&self.folder)),
+            Err(error) => error,
+        };
+        match fs::read_link(existing) {
+            Ok(_) if depth >= Self::LINKS => Err(Mishap::Code(Self::LOOP)),
+            Ok(target) => {
+                let target = existing.parent().unwrap_or(existing).join(target);
+                self.lands(&Self::walk(&target)?, depth + 1)
+            }
+            Err(_) => Err(Self::failed(error)),
+        }
+    }
+
+    fn keep(&mut self, file: fs::File, from: usize) -> Result<u64, Mishap> {
+        let free = (from..Self::MOST)
+            .find(|index| self.open.get(*index).is_none_or(Option::is_none))
+            .ok_or(Self::MANY)?;
+        if free >= self.open.len() {
+            self.open.resize_with(free + 1, || None);
+        }
+        self.open[free] = Some(file);
+        Ok(free as u64 + Self::FIRST as u64)
+    }
+
+    fn slot(stream: i32) -> Result<usize, i32> {
+        let index = stream.checked_sub(Self::FIRST).ok_or(Self::BAD)?;
+        usize::try_from(index).map_err(|_| Self::BAD)
+    }
+
+    fn file(&self, stream: i32) -> Result<&fs::File, i32> {
+        self.open
+            .get(Self::slot(stream)?)
+            .and_then(Option::as_ref)
+            .ok_or(Self::BAD)
+    }
+
+    fn open(&mut self, path: &[u8], flags: i32, mode: u32) -> Result<u64, Mishap> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let shown = String::from_utf8_lossy(path).into_owned();
+        let path = self.resolve(path)?;
+        if let Ok(data) = fs::metadata(&path)
+            && !data.is_file()
+            && !data.is_dir()
+        {
+            return Err(Mishap::Special(shown));
+        }
+        let access = flags & Self::ACCESS;
+        let mode = match flags & (Self::CREATE | Self::TEMPORARY) {
+            0 => Self::MODE,
+            _ => mode,
+        };
+        let file = fs::OpenOptions::new()
+            .read(access != 1)
+            .write(access != 0)
+            .custom_flags(flags & !Self::ACCESS)
+            .mode(mode)
+            .open(path)
+            .map_err(Self::failed)?;
+        self.keep(file, 0)
+    }
+
+    fn close(&mut self, stream: i32) -> Result<u64, Mishap> {
+        self.file(stream)?;
+        self.open[Self::slot(stream)?] = None;
+        Ok(0)
+    }
+
+    fn read(&self, stream: i32, into: &mut [u8]) -> Result<u64, Mishap> {
+        let mut file = self.file(stream)?;
+        file.read(into)
+            .map(|count| count as u64)
+            .map_err(Self::failed)
+    }
+
+    fn write(&self, stream: i32, from: &[u8]) -> Result<u64, Mishap> {
+        let mut file = self.file(stream)?;
+        file.write(from)
+            .map(|count| count as u64)
+            .map_err(Self::failed)
+    }
+
+    fn sync(&self, stream: i32) -> Result<u64, Mishap> {
+        Self::done(self.file(stream)?.sync_all())
+    }
+
+    fn tried(result: Result<(), fs::TryLockError>) -> io::Result<()> {
+        match result {
+            Ok(()) => Ok(()),
+            Err(fs::TryLockError::WouldBlock) => Err(io::Error::from_raw_os_error(Self::BLOCKED)),
+            Err(fs::TryLockError::Error(error)) => Err(error),
+        }
+    }
+
+    fn lock(&self, stream: i32, operation: i32) -> Result<u64, Mishap> {
+        let file = self.file(stream)?;
+        let now = operation & Self::NOW != 0;
+        Self::done(match (operation & !Self::NOW, now) {
+            (Self::SHARED, false) => file.lock_shared(),
+            (Self::EXCLUSIVE, false) => file.lock(),
+            (Self::SHARED, true) => Self::tried(file.try_lock_shared()),
+            (Self::EXCLUSIVE, true) => Self::tried(file.try_lock()),
+            (Self::UNLOCK, _) => file.unlock(),
+            _ => return Err(Mishap::Code(Self::INVALID)),
+        })
+    }
+
+    fn seek(&self, stream: i32, offset: i64, whence: i32) -> Result<u64, Mishap> {
+        let to = match whence {
+            0 => SeekFrom::Start(u64::try_from(offset).map_err(|_| Self::INVALID)?),
+            1 => SeekFrom::Current(offset),
+            2 => SeekFrom::End(offset),
+            _ => return Err(Mishap::Code(Self::INVALID)),
+        };
+        let mut file = self.file(stream)?;
+        file.seek(to).map_err(Self::failed)
+    }
+
+    fn truncate(&self, stream: i32, length: i64) -> Result<u64, Mishap> {
+        let length = u64::try_from(length).map_err(|_| Self::INVALID)?;
+        Self::done(self.file(stream)?.set_len(length))
+    }
+
+    fn status(&self, at: i32, path: &[u8], flags: i32) -> Result<fs::Metadata, Mishap> {
+        let data = if path.is_empty() && flags & Self::EMPTY != 0 {
+            self.file(at)?.metadata()
+        } else if flags & Self::LINK != 0 {
+            fs::symlink_metadata(self.resolve(path)?)
+        } else {
+            fs::metadata(self.resolve(path)?)
+        };
+        data.map_err(Self::failed)
+    }
+
+    fn make_folder(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
+        use std::os::unix::fs::DirBuilderExt;
+        Self::done(fs::DirBuilder::new().mode(mode).create(self.resolve(path)?))
+    }
+
+    fn remove_folder(&self, path: &[u8]) -> Result<u64, Mishap> {
+        Self::done(fs::remove_dir(self.resolve(path)?))
+    }
+
+    fn remove_file(&self, path: &[u8]) -> Result<u64, Mishap> {
+        Self::done(fs::remove_file(self.resolve(path)?))
+    }
+
+    fn rename(&self, from: &[u8], to: &[u8]) -> Result<u64, Mishap> {
+        Self::done(fs::rename(self.resolve(from)?, self.resolve(to)?))
+    }
+
+    fn control(&mut self, stream: i32, command: i32, argument: i32) -> Option<Result<u64, Mishap>> {
+        let standard = (0..Self::FIRST).contains(&stream);
+        match command {
+            Self::FLAGS if standard => Some(Ok(0)),
+            Self::SET_FLAGS if standard => Some(Ok(0)),
+            Self::FLAGS => Some(
+                self.file(stream)
+                    .map(|_| Self::CLOSE_ON_EXEC)
+                    .map_err(Mishap::Code),
+            ),
+            Self::SET_FLAGS => Some(self.file(stream).map(|_| 0).map_err(Mishap::Code)),
+            Self::DUPLICATE => Some(self.duplicate(stream, argument)),
+            _ => None,
+        }
+    }
+
+    fn duplicate(&mut self, stream: i32, lowest: i32) -> Result<u64, Mishap> {
+        let copy = self.file(stream)?.try_clone().map_err(Self::failed)?;
+        let from = Self::slot(lowest.max(Self::FIRST))?;
+        self.keep(copy, from)
+    }
+}
+
 struct Machine<'p> {
     program: &'p Program,
     entry: &'p Entry,
@@ -1150,6 +1511,7 @@ struct Machine<'p> {
     deferred: Vec<(u64, u64)>,
     keys: Vec<u64>,
     errno: u64,
+    files: Files,
 }
 
 #[derive(Default)]
@@ -1200,6 +1562,8 @@ impl<'p> Machine<'p> {
         limits: Limits,
         inputs: &[Input],
         arenas: &Arenas,
+        folder: &Path,
+        walled: Option<Option<PathBuf>>,
     ) -> Result<Run, Failure> {
         let stack = (program.image.len() + 15) & !15;
         let start = stack + limits.stack;
@@ -1225,6 +1589,7 @@ impl<'p> Machine<'p> {
             deferred: Vec::new(),
             keys: Vec::new(),
             errno: 0,
+            files: Files::new(folder, walled),
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let blamed = machine.panic.take().map(|(function, _)| function);
@@ -1837,6 +2202,99 @@ impl<'p> Machine<'p> {
     }
 
     #[inline(never)]
+    fn error_place(&mut self) -> Result<u64, Fault> {
+        if self.errno == 0 {
+            self.errno = self.allocate(4, 4)?;
+            self.write(Self::place(self.errno), 4, 0)?;
+        }
+        Ok(self.errno)
+    }
+
+    fn told(&mut self, target: usize, size: u8, answer: Result<u64, Mishap>) -> Result<(), Fault> {
+        match answer {
+            Ok(value) => self.write(target, size, value),
+            Err(Mishap::Outside(path)) => Err(Fault::Outside(path)),
+            Err(Mishap::Hidden(path)) => Err(Fault::Hidden(path)),
+            Err(Mishap::Special(path)) => Err(Fault::Unsupported(format!(
+                "the file {path:?}, which is neither a regular file nor a folder"
+            ))),
+            Err(Mishap::Code(code)) => {
+                let place = self.error_place()?;
+                self.write(Self::place(place), 4, u64::from(code as u32))?;
+                self.write(target, size, u64::MAX)
+            }
+        }
+    }
+
+    fn counted(&mut self, target: usize, answer: Result<u64, Mishap>) -> Result<(), Fault> {
+        if let Ok(count) = answer {
+            self.steps += count >> Self::BULK;
+        }
+        self.told(target, 8, answer)
+    }
+
+    fn path(&mut self, address: u64) -> Result<Vec<u8>, Fault> {
+        let tail = self
+            .memory
+            .get(Self::place(address)..)
+            .ok_or(Fault::Access(address))?;
+        let length = tail
+            .iter()
+            .position(|byte| *byte == 0)
+            .ok_or(Fault::Access(address))?;
+        self.steps += length as u64 >> Self::BULK;
+        Ok(tail[..length].to_vec())
+    }
+
+    fn described(&mut self, at: usize, data: &fs::Metadata) -> Result<(), Fault> {
+        use std::os::unix::fs::MetadataExt;
+        let major = |device: u64| ((device >> 32) & 0xffff_f000) | ((device >> 8) & 0xfff);
+        let minor = |device: u64| ((device >> 12) & 0xffff_ff00) | (device & 0xff);
+        let born = data
+            .created()
+            .ok()
+            .map(|time| match time.duration_since(UNIX_EPOCH) {
+                Ok(after) => (after.as_secs() as i64, after.subsec_nanos()),
+                Err(before) => {
+                    let before = before.duration();
+                    match before.subsec_nanos() {
+                        0 => (-(before.as_secs() as i64), 0),
+                        nanos => (-(before.as_secs() as i64) - 1, 1_000_000_000 - nanos),
+                    }
+                }
+            });
+        let mask = 0x7ff | if born.is_some() { 0x800 } else { 0 };
+        let mut fields = vec![
+            (0, 4, mask),
+            (4, 4, data.blksize()),
+            (16, 4, data.nlink()),
+            (20, 4, u64::from(data.uid())),
+            (24, 4, u64::from(data.gid())),
+            (28, 2, u64::from(data.mode())),
+            (32, 8, data.ino()),
+            (40, 8, data.size()),
+            (48, 8, data.blocks()),
+            (64, 8, data.atime() as u64),
+            (72, 4, data.atime_nsec() as u64),
+            (96, 8, data.ctime() as u64),
+            (104, 4, data.ctime_nsec() as u64),
+            (112, 8, data.mtime() as u64),
+            (120, 4, data.mtime_nsec() as u64),
+            (128, 4, major(data.rdev())),
+            (132, 4, minor(data.rdev())),
+            (136, 4, major(data.dev())),
+            (140, 4, minor(data.dev())),
+        ];
+        if let Some((seconds, nanos)) = born {
+            fields.push((80, 8, seconds as u64));
+            fields.push((88, 4, u64::from(nanos)));
+        }
+        for (offset, size, value) in fields {
+            self.write(at + offset, size, value)?;
+        }
+        Ok(())
+    }
+
     fn host(
         &mut self,
         base: usize,
@@ -1884,7 +2342,12 @@ impl<'p> Machine<'p> {
                 let (stream, address) = (word(self, 0)? as u32, word(self, 1)?);
                 let length = word(self, 2)? as usize;
                 if !matches!(stream, 1 | 2) {
-                    return self.write(target, 8, u64::MAX);
+                    let at = Self::place(address);
+                    self.bytes(at, length)?;
+                    let answer = self
+                        .files
+                        .write(stream as i32, &self.memory[at..at + length]);
+                    return self.counted(target, answer);
                 }
                 if length > 0 {
                     let bytes = self.bytes(Self::place(address), length)?.to_vec();
@@ -1971,11 +2434,105 @@ impl<'p> Machine<'p> {
             Host::Terminal => self.write(target, 4, 0),
             Host::Exit => Err(Fault::Exit(word(self, 0)? as u32 as i32)),
             Host::ErrorPlace => {
-                if self.errno == 0 {
-                    self.errno = self.allocate(4, 4)?;
-                    self.write(Self::place(self.errno), 4, 0)?;
+                let place = self.error_place()?;
+                self.write(target, 8, place)
+            }
+            Host::Open => {
+                let path = self.path(word(self, 0)?)?;
+                let flags = word(self, 1)? as u32 as i32;
+                let answer = self.files.open(&path, flags, word(self, 2)? as u32);
+                self.told(target, 4, answer)
+            }
+            Host::Close => {
+                let answer = self.files.close(word(self, 0)? as u32 as i32);
+                self.told(target, 4, answer)
+            }
+            Host::Read => {
+                let (stream, address) = (word(self, 0)? as u32 as i32, word(self, 1)?);
+                let length = word(self, 2)? as usize;
+                if stream == 0 {
+                    return Err(Fault::Unsupported(String::from(
+                        "reading the standard input",
+                    )));
                 }
-                self.write(target, 8, self.errno)
+                let at = Self::place(address);
+                self.bytes(at, length)?;
+                let answer = self.files.read(stream, &mut self.memory[at..at + length]);
+                self.counted(target, answer)
+            }
+            Host::Sync => {
+                let answer = self.files.sync(word(self, 0)? as u32 as i32);
+                self.told(target, 4, answer)
+            }
+            Host::Lock => {
+                let stream = word(self, 0)? as u32 as i32;
+                let answer = self.files.lock(stream, word(self, 1)? as u32 as i32);
+                self.told(target, 4, answer)
+            }
+            Host::Seek => {
+                let (stream, offset) = (word(self, 0)? as u32 as i32, word(self, 1)? as i64);
+                let answer = self
+                    .files
+                    .seek(stream, offset, word(self, 2)? as u32 as i32);
+                self.told(target, 8, answer)
+            }
+            Host::Truncate => {
+                let stream = word(self, 0)? as u32 as i32;
+                let answer = self.files.truncate(stream, word(self, 1)? as i64);
+                self.told(target, 4, answer)
+            }
+            Host::Status => {
+                let (at, address) = (word(self, 0)? as u32 as i32, word(self, 1)?);
+                let (flags, buffer) = (word(self, 2)? as u32 as i32, word(self, 4)?);
+                if address == 0 || buffer == 0 {
+                    return self.told(target, 4, Err(Mishap::Code(Files::FAULT)));
+                }
+                let path = self.path(address)?;
+                let relative = !path.is_empty() && !path.starts_with(b"/");
+                if at != Files::HERE && (relative || flags & Files::EMPTY == 0) {
+                    return Err(Fault::Unsupported(String::from(
+                        "`statx` for a path relative to an open folder",
+                    )));
+                }
+                match self.files.status(at, &path, flags) {
+                    Ok(data) => {
+                        self.described(Self::place(buffer), &data)?;
+                        self.write(target, 4, 0)
+                    }
+                    Err(mishap) => self.told(target, 4, Err(mishap)),
+                }
+            }
+            Host::MakeFolder => {
+                let path = self.path(word(self, 0)?)?;
+                let answer = self.files.make_folder(&path, word(self, 1)? as u32);
+                self.told(target, 4, answer)
+            }
+            Host::RemoveFolder => {
+                let path = self.path(word(self, 0)?)?;
+                let answer = self.files.remove_folder(&path);
+                self.told(target, 4, answer)
+            }
+            Host::RemoveFile => {
+                let path = self.path(word(self, 0)?)?;
+                let answer = self.files.remove_file(&path);
+                self.told(target, 4, answer)
+            }
+            Host::Rename => {
+                let from = self.path(word(self, 0)?)?;
+                let to = self.path(word(self, 1)?)?;
+                let answer = self.files.rename(&from, &to);
+                self.told(target, 4, answer)
+            }
+            Host::Control => {
+                let (stream, command) =
+                    (word(self, 0)? as u32 as i32, word(self, 1)? as u32 as i32);
+                let argument = word(self, 2)? as u32 as i32;
+                match self.files.control(stream, command, argument) {
+                    Some(answer) => self.told(target, 4, answer),
+                    None => Err(Fault::Unsupported(format!(
+                        "the command {command} of the foreign function `fcntl`"
+                    ))),
+                }
             }
             Host::Length => {
                 let address = word(self, 0)?;
@@ -3744,10 +4301,14 @@ impl<'tcx> Lowering<'tcx> {
         let system = linked
             .and_then(|linked| Host::system(linked.as_str()))
             .or_else(|| Host::system(item.as_str()));
-        if let Some((_, _, host)) = system {
+        if let Some((listed, _, host)) = system {
+            let sizes = match signature.c_variadic() && listed.len() > sizes.len() {
+                true => listed,
+                false => sizes.as_slice(),
+            };
             return Function {
                 variadic: signature.c_variadic(),
-                ..self.symbol(name, &sizes, result, host, result)
+                ..self.symbol(name, sizes, result, host, result)
             };
         }
         let math = linked
@@ -6858,7 +7419,15 @@ impl Workers {
 
     fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>) {
         let failed = |report: String| (Outcome::Rejected(Trouble::Compiler, report), Vec::new());
-        let deadline = Instant::now() + self.patience;
+        let unserved = |path: &str| {
+            failed(format!(
+                "rusterpret: no analysis process became free within the limit of {} s, so {path} was not analysed. The limit is set with {} <seconds>.",
+                self.patience.as_secs(),
+                Self::SETTING
+            ))
+        };
+        let arrived = Instant::now();
+        let deadline = arrived + self.patience;
         let keeper = self
             .holdings
             .lock()
@@ -6866,14 +7435,7 @@ impl Workers {
             .keeper(&job.path);
         let mut worker = match self.take(deadline, keeper) {
             Ok(Some(worker)) => worker,
-            Ok(None) => {
-                return failed(format!(
-                    "rusterpret: no analysis process became free within the limit of {} s, so {} was not analysed. The limit is set with {} <seconds>.",
-                    self.patience.as_secs(),
-                    job.path,
-                    Self::SETTING
-                ));
-            }
+            Ok(None) => return unserved(&job.path),
             Err(error) => {
                 return failed(format!(
                     "rusterpret: the analysis process cannot be started: {error}"
@@ -6890,7 +7452,13 @@ impl Workers {
             ..job
         };
         let serial = worker.serial;
-        match worker.analyse(&job, deadline.saturating_duration_since(Instant::now())) {
+        let begun = Instant::now();
+        let left = deadline.saturating_duration_since(begun);
+        if left.is_zero() {
+            self.give(worker);
+            return unserved(&job.path);
+        }
+        match worker.analyse(&job, left) {
             Ok(verdict) if verdict.retire => {
                 worker.end();
                 self.lose();
@@ -6907,9 +7475,11 @@ impl Workers {
                 self.lose();
                 failed(if error.kind() == io::ErrorKind::TimedOut {
                     format!(
-                        "rusterpret: the analysis of {} took longer than the limit of {} s and was stopped. A new analysis process serves the next request. The limit is set with {} <seconds>.",
+                        "rusterpret: {} was not prepared within the limit of {} s: {} ms went to waiting for a free analysis process and {} ms to the analysis, which was stopped. A new analysis process serves the next request. The limit is set with {} <seconds>.",
                         job.path,
                         self.patience.as_secs(),
+                        begun.duration_since(arrived).as_millis(),
+                        begun.elapsed().as_millis(),
                         Self::SETTING
                     )
                 } else {
@@ -7130,8 +7700,9 @@ impl Workshop {
         if !known {
             self.tidy();
         }
-        let (pending, fresh) =
-            {
+        let mut checked = false;
+        let pending = loop {
+            let (pending, fresh) = {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
                 let source = fs::read_to_string(&page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
@@ -7158,13 +7729,23 @@ impl Workshop {
                     }
                 }
             };
-        if !fresh {
+            if fresh {
+                break pending;
+            }
             self.journal.note(format!(
                 "{} waits for the preparation of version {}",
                 page.name, pending.version
             ));
-            return Ok((pending.wait(), Share::Shared));
-        }
+            let prepared = pending.wait();
+            if checked || Sources::unchanged(&prepared.sources) {
+                return Ok((prepared, Share::Shared));
+            }
+            checked = true;
+            self.journal.note(format!(
+                "a source of {} changed while version {} was prepared, so it is prepared again",
+                page.name, pending.version
+            ));
+        };
         let claim = Claim {
             slot: &slot,
             pending: &pending,
@@ -10832,7 +11413,18 @@ impl Server {
                 }
             }
         }
-        match Machine::run(program, entry, self.limits, &inputs, &self.arenas) {
+        let folder = self.site.folder();
+        let walled = (!self.workshop.workers.within.is_empty())
+            .then(|| self.site.single.is_some().then(|| self.site.root.clone()));
+        match Machine::run(
+            program,
+            entry,
+            self.limits,
+            &inputs,
+            &self.arenas,
+            folder,
+            walled,
+        ) {
             Ok(run) => {
                 let response = match run.answer {
                     Answer::Text(text) => Response::file(MediaType::HTML, text.into_bytes()),

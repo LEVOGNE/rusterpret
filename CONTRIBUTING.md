@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-72 tests, about 35 seconds. 71 of them start the real server as a separate process on a free port and
+78 tests, about 30 seconds. 77 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -44,6 +44,9 @@ How the results are checked: the example and the programs in `tests/programs/` a
 into the test program (as `#[path]` modules) and interpreted by Rusterpret from the same text. Both must
 give the same result. Where native Rust panics with an overflow, Rusterpret must answer with an overflow
 error. Expected values are never calculated by hand.
+
+`files.rs` works with files relative to its working folder, so it is compiled into a program of
+its own as well and run in a folder of its own, next to the page in the folder of the server.
 
 Four programs, `printing.rs`, `process.rs`, `allocator.rs` and `exit.rs`, are about what a
 process does as a whole: what it prints until it ends, which thread it is, which allocator it
@@ -84,6 +87,7 @@ $ cargo test
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
+| `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -177,12 +181,12 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 65 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 78 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
-| Persistence | none for pages. The cache folder holds what the program prepared for itself: the standard library, and since 0.1.1 the translated library functions an analysis process starts with, which are read back at every start |
+| Persistence | since 0.1.6 a page keeps files below the served folder with `std::fs`, in its own format. The server keeps no data of pages itself. The cache folder holds what the program prepared for itself: the standard library, and since 0.1.1 the translated library functions an analysis process starts with, which are read back at every start |
 
 ### Critical areas
 
@@ -195,6 +199,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
+| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (22 cases of `files.rs` compared with native Rust twice, paths through `..`, absolute paths, links and links to missing files, a named pipe, hidden files while the interface is on, two requests at the same lock, a restart, a failed write) | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
 | Interface for programs (`Access`, `Site::place`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; files and variables a page asks for at compile time; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
@@ -626,7 +631,17 @@ and a fixed case as well.
   process forgets the page or starts over, and both set its count to zero. A page goes to the
   analysis process that holds its functions when that one is free.
 - Since 2026-11-28 the owner's roadmap sets the direction (see [Roadmap to 1.0.0](#roadmap-to-100)).
-  Version numbers stay patch numbers.
+  Version numbers stay patch numbers. On 2026-11-30 the owner replaced its series with a new plan.
+- Since 2026-11-30 a minor series is completely hardened before the next one begins: all patches it
+  needs are done and its checks have passed. This holds already for the step from 0.1.x to 0.2.x.
+  A new minor number still needs the owner's approval.
+- A page stores data with the standard library, not with a store of Rusterpret's own (0.1.6). A
+  store of its own would keep a page from compiling natively, and every page of the tests is
+  compared with the same file built by `rustc`. The interpreter answers the calls `std::fs` makes
+  to the C library, with a table of open files for every request. A page reaches only the files
+  below the served folder, and while the interface for programs is on, only those the interface
+  reaches. A path out of these ends the request with 501: an error value there would be a result
+  native Rust does not give.
 - Since 2026-11-29 a new minor number needs the owner's explicit approval. The developer had given
   0.1.0 after the proof of the arithmetic series without asking, as the rule of 2026-11-28 allowed.
   The owner called the jump from 0.0.3 wrong: he had expected 0.0.4. A published number cannot be
@@ -684,9 +699,11 @@ A published version can never be replaced. Steps 1 to 6 exist because of that.
 
 ## Roadmap to 1.0.0
 
-The owner's roadmap of 2026-11-28. It was written against commit `3fe8fda`, shortly before 0.0.2 was
-published. The series, the example projects and the speed targets are goals of the development, not
-results. A proof counts only after a recorded run.
+The owner's roadmap. Its first version of 2026-11-28 was written against commit `3fe8fda`, shortly
+before 0.0.2 was published. On 2026-11-30 the owner replaced its series with the plan under
+[Series of 2026-11-30](#series-of-2026-11-30). What 1.0.0 is, the classes of crates and the speed
+targets stay. The series, the example projects and the speed targets are goals of the development,
+not results. A proof counts only after a recorded run.
 
 ### What 1.0.0 is
 
@@ -729,8 +746,51 @@ connection or a fitting emulation, and the product shows that border.
 - **Development, local acceptance and publication are separate steps.** Until 0.0.2 the owner
   approved every release. Since 2026-11-28 the developer publishes once the release procedure is
   complete.
+- **A series is hardened completely before the next one begins** (owner, 2026-11-30): its patches
+  are done and its checks have passed. This holds for the step from 0.1.x to 0.2.x.
 
-### Series
+### Series of 2026-11-30
+
+The product goal up to 0.9.x: a developer installs Rusterpret on Linux or on Apple Silicon and
+starts an ordinary Rust application with a `Cargo.toml`. It uses external crates, processes forms
+and JSON and stores data durably. The way of working stays the same in every version: change a
+`.rs` file or a local module, save, reload the page; Rusterpret checks the code with the Rust
+compiler; the running server delivers the new result or an understandable diagnostic; after the
+correction the same address works without a restart. The management of cases is the first
+reference application. The engine provides general capabilities. What a case is, when it is done and
+how it is shown is decided by the Rust code of the application.
+
+| Series | What it brings | Acceptance |
+| --- | --- | --- |
+| 0.1.6 | a page stores a change bindingly and reads it later | over the real HTTP server: two clients finish two different cases at the same time, both get their confirmation only after the store succeeded, a repeated `POST` for the same case adds no entry, a complete stop and a restart with the same data, the plain list without a confirmation parameter shows both as done, and a failed write is reported in the answer while the stored state stays readable |
+| 0.1.7 to 0.1.x | a second platform and figures to compare | the documented installation from a fresh environment on Linux x86_64 and on the owner's Mac Studio with Apple Silicon, the same example application on both. Measured separately: the first request after the start of the server, the first request of the same page after an edit, repeated requests of the prepared page, with machine, system, toolchain, version, example and number of measurements. The one-time setup of the toolchain or the standard library is reported apart |
+| 0.2.x | Rust execution checked systematically | native comparisons where errors can touch several features at once: calls, return values, closures, trait objects, error paths and the observable run of destructors. Every confirmed wrong result gets a small permanent program, and a catalogue of executable examples shows which forms of a feature and which operations of the library were checked. A future woken through a stored waker is a semantic test of its own: `Pending`, the wake, `Ready` with a fixed result, resumed exactly once, natively and interpreted, a missing capability reported apart from a wrong result. Acceptance: the comparisons are reproducible, and a deviation can be tied to a program, an input and a version |
+| 0.3.x | Cargo projects and first external crates | an application with `Cargo.toml` and `Cargo.lock`, a local library and a published crate. A fresh installation starts the example from the guide, Rusterpret uses the dependencies resolved in the lockfile, a page calls the local library and the external crate, an edit of the local library appears at the next request of the page concerned, further requests of the same version use the prepared results, and single `.rs` files still run |
+| 0.4.x | JSON with `serde` | `serde` and `serde_json` with a type of the application that derives `Serialize` and `Deserialize`, the whole way from the resolution by Cargo through the features and the procedural macros to the interpreted run. Valid JSON is read, processed and answered correctly, invalid input gets an understandable error, and the data are compared with the native variant |
+| 0.5.x | parallelism and the control of workers | where a request really waits: at the HTTP entry, for an analysis process, for the preparation of the same page or in the interpreter. The debugger studies PHP-FPM, Node.js and Uvicorn from their official documentation, and every proposed optimisation gets a before-and-after test on the same machine. `pub async fn run` and `pub async fn post` become entry points, with an executor of Rusterpret, and synchronous pages stay usable. Acceptance: the answer time of the prepared page A is measured while page B is prepared after an edit; several requests that arrive at the same moment for the same new source start exactly one preparation; with busy workers the waiting, the limit of resources and the answers are traceable; measurements show the effect on answer times and memory; with exactly one execution worker, A has demonstrably reached `Pending`, then B finishes completely on the same worker including its HTTP answer, and only then the event wakes A and exactly one complete answer is observed |
+| 0.6.x | load, failure and restart | a slow request, an analysis process that ends unexpectedly, an orderly stop and a restart with data, under agreed and reproducible load. For every failure it is documented what the client sees, how the next request is handled and which data survive the restart. Confirmed writes are there afterwards |
+| 0.7.x | installation, hosting and updates | an administrator installs a given version on a fresh Linux server, runs an application as a service, updates the runtime and goes back to the previous supported version. The same state of the application runs locally on Apple Silicon. A second person can follow the steps, and update and return start the example and read its data correctly |
+| 0.8.x | a second application | another developer builds a small application of their choice from the public documentation. Where they need help or see unexpected behaviour is recorded and prioritised by its effect on the way of working, and they try the most important corrected ways again |
+| 0.9.0 to 0.9.x | stabilisation for 1.0 | 0.9.0 fixes the supported scope of 1.0: platforms, toolchains, features of the language, tested combinations of crates, public interfaces and known limits. The later 0.9.x versions fix errors, regressions and gaps of the documents. The common acceptance run: a fresh installation and start, a changed file or module and the new result, external crates, forms and JSON, two changes stored at the same time and read after a restart, prepared pages during a running analysis, a failed worker, an orderly stop, an update and a return. The final report names exactly which version passed which check on which platform and what is open before 1.0 |
+
+Rules of this plan:
+
+- **A silent semantic error comes first.** When the interpreter accepts supported Rust and quietly
+  gives another result than native Rust, that error goes before the next feature: reduced to a
+  small program, run natively and interpreted with the same inputs and comparable settings, the
+  expected and the actual result recorded, kept as a regression test, and both ways checked again
+  after the correction.
+- **Work with the debugger.** The agent "Rusterpret Debugger" agrees every block of work with the
+  developer before it begins: the question, the commit, the method, the budget of time or resources
+  and the expected result. After every block it reports the version, the platform, what it did, the
+  result and what is open, and for an error a call that reproduces it and the expected behaviour.
+  The developer decides what goes into Rusterpret.
+- **The test fits the question:** browser flows over real HTTP, the semantics of Rust against native
+  reference programs, changes of speed with comparable before-and-after measurements. Miri runs
+  aimed at fitting parts of the engine, agreed beforehand with the debugger, and the property it
+  checked is recorded.
+
+### Series of 2026-11-28, replaced on 2026-11-30
 
 | Series | What the user can do afterwards | Proof before the next series |
 | --- | --- | --- |
@@ -828,6 +888,10 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
 
 ### State of the series
 
+Against the series of 2026-11-30: 0.1.6 passed its acceptance over the real HTTP server, in the
+tests and in an independent check by the debugger (see the changelog of 0.1.6). 0.1.7 is next. The
+table below records the series of 2026-11-28 and how 0.1.0 came about.
+
 | Series | State | Evidence |
 | --- | --- | --- |
 | 0.0.x Harden the base | proof passed with 0.1.0 | pairs, cache and analysis processes are tests of every run. The limit of a preparation with analyses held at the gate, the recovery, and the memory of the process tree over 20,004 preparations (`endurance`, `BENCHMARKS.md`) |
@@ -869,9 +933,24 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **Storage that outlives a request.** 0.1.5 processes a form, and nothing of it is kept. The next
-  version keeps data across requests and across a restart of the server. Its acceptance: two cases
-  edited at the same time, whose changes are still there after a restart.
+- **0.1.7: the second platform.** The installation from a fresh environment on Linux x86_64 and on
+  the owner's Mac Studio, the same example on both, and the first request after the start, the
+  first after an edit and repeated requests measured apart, with the setup of the toolchain
+  reported separately (see the series of 2026-11-30).
+- **The rest of the file calls.** Not answered yet: listing a folder (`opendir`, `readdir64`,
+  `closedir`), `fs::copy` (`copy_file_range` and `fchmod`), `fs::canonicalize` (`realpath`), the
+  current directory (`getcwd`), setting permissions (`chmod`, `fchmod`), creating and reading links
+  (`symlink`, `link`, `readlink`). `fs::symlink_metadata` of a link inside the folder that leads out
+  of it is refused, where native Rust describes the link. On macOS the library calls `open`,
+  `fstat`, `stat` and `lstat` with `struct stat`, `lseek`, `ftruncate`, and `fcntl` with
+  `F_FULLFSYNC` for `sync_all`; the host functions are named by their meaning, so these are entries
+  of the table and a layout of `struct stat`.
+- **A lock has no time limit.** A request that waits in `flock` counts no steps. A page that locks
+  the same file twice, or a lock that another program of the machine holds, keeps a thread of the
+  server for good, as the native program would hang. A limit needs a wait that can be given up after
+  a time, which the standard library does not have.
+- `close` of the descriptors 0, 1 and 2 answers "bad file descriptor", where a native program closes
+  the stream. The standard library never does this.
 - **`Option` around other types than `&str`,** and `multipart/form-data` with files, once a page
   needs them.
 - **The proof for the series 0.2.x, data and memory.** A catalogue like the one for arithmetic:
@@ -911,6 +990,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   Next: run the benchmark several times against two builds of one source, and against one build
   started several times, to see whether the placement of a build or of a process is what
   differs, and whether the loop of the interpreter can be laid out the same in every build.
+  In 0.1.6 the source of 0.1.5 built in a checkout was 2.6 to 4.0 percent slower for `math.rs`
+  than the same source installed with `cargo install`, and `math.rs`, `integers.rs` and
+  `system.rs` were 0.8 to 7.1 percent slower than in 0.1.5 without opening a file. Moving the code
+  for files out of the host function made it slower (`BENCHMARKS.md`, 0.1.6).
+- **The process start of 0.1.6 lies about 0.46 ms higher in the benchmark** and not when the
+  programs are started side by side. The benchmark creates a folder and writes the source before
+  every start and starts 20 times in a row. Find out which of these steps differs.
 - **An analysis process had two sizes in the measurement of 0.1.1.** With one client it had about
   122 or about 140 MiB at the readings of `endurance`, in one run both, where 0.1.0 stayed at
   126.5 MiB. In the measurement of 0.1.2 it stayed at 123 MiB in every run, with the same code
@@ -962,10 +1048,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **The fuzz target `message` runs no page.** A fuzz program cannot start an analysis process, so
   `describe`, `run`, `evaluate` and `get` for a page end there with the answer of a failed start.
   What comes after the analysis is reached by the tests only.
-- **macOS.** Nothing has run on a Mac since 0.0.1, and since 2026-11-28 there is no Mac for this
-  project. The installer and the README still describe macOS as 0.0.1 found it. Either a Mac is found
-  for a check of the tests, the benchmark and the installer, or macOS is taken out of what the
-  documents offer.
+- **macOS.** Nothing has run on a Mac since 0.0.1. The installer and the README still describe macOS
+  as 0.0.1 found it. A Mac runner is in prospect, and 0.1.7 checks macOS: the tests, the benchmark,
+  the installer and the files of pages.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
 - `Instant` is answered from the system time. Give the interpreter a clock that never goes back.
 - Set up a schedule for `nightly` and `full`, or CI.

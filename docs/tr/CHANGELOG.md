@@ -10,6 +10,347 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.6 (2026-11-30)
+
+0.1.6, bir sayfanın kendisine gönderileni tutmasını sağlar. Bir sayfa, sunucunun sunduğu klasörün
+altında `std::fs` ile dosya okur ve yazar; yazdığı şey bir sonraki istekte ve sunucu yeniden
+başlatıldıktan sonra da oradadır. `examples/ablage/` kayıtları bir formla tamamlandı olarak
+işaretler ve onları bir dosyada tutar. Aynı anda gönderen iki istemcinin ikisi de onayını ancak
+kaydı saklandıktan sonra alır, iki kez gönderilen bir form kaydını bir kez saklar, sunucu öldürülüp
+yeniden başlatıldıktan sonra liste iki kaydı da gösterir, başarısız olan bir yazma ise nedeniyle
+yanıtlanır ve daha önce saklanan liste okunabilir kalır. 0.1.6 ayrıca, sayfası hazırlanırken gelen
+ve sayfanın bir modülü az önce kaydedilmiş olan bir isteğin ne aldığını düzeltir; bir hazırlığın
+sınırındaki 503 de artık isteğin boş bir analiz sürecini ne kadar beklediğini söyler. Programlar için
+arayüzün işlemleri değişmedi. 0.1.6 Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te ya da Windows'ta çalıştırılmadı.
+
+### Saklama için eksik olan
+
+0.1.5 bir formu işliyor ve hiçbir şey tutmuyordu. Bir kaydı saklayan en küçük sayfa neyin eksik
+olduğunu gösterdi: `std::fs::write`, C kütüphanesine yaptığı ilk çağrıda, `open64` çağrısında, 501
+ile sona erdi. Örnek için başka hiçbir şey eksik değildi. Klasörün oluşturulması, kilit, yeni dosya,
+yeniden adlandırma ve `sync_all` standart kütüphanenin sıradan fonksiyonlarıdır ve yorumlayıcı
+kütüphaneyi onun MIR'inden çalıştırır. Eksik olan, kütüphanenin dosyalar için sisteme yaptığı
+çağrılardı.
+
+Başka üç yol düşünüldü ve seçilmedi:
+
+- **Rusterpret'ın kendine ait bir deposu,** yani bir sayfanın bir anahtar ve bir değerle çağırdığı
+  bir fonksiyon. Onu kullanan bir sayfa artık native olarak derlenmez; testlerin her sayfası ise
+  `rustc` ile derlenmiş aynı dosyayla karşılaştırılır.
+- **SQLite gibi bir veritabanı.** C ile yazılmış bir kütüphanedir ve yorumlayıcı yabancı kod
+  çalıştırmaz.
+- **Sunucuda iki istek arasında tutulan bir değer.** Yeniden başlatmada kaybolur; bir `static` de
+  her istekte başlangıç değeriyle başlar.
+
+Bu yüzden 0.1.6, standart kütüphanenin dosyalar için yaptığı çağrıları yanıtlar; verilerin biçimi,
+kilit ve bir kaydın ne olduğu sayfanın Rust kodunda kalır.
+
+### Bir sayfada dosyalar
+
+Yorumlayıcı, `std::fs` kütüphanesinin Linux'ta çağırdığı, C kütüphanesine ait 15 fonksiyonu
+yanıtlar: `open64`, `read`, `write`, `close`, `fsync`, `fdatasync`, `flock`, `lseek64`,
+`ftruncate64`, `statx`, `mkdir`, `rmdir`, `unlink`, `rename` ve kütüphanenin ondan istedikleri için
+`fcntl`. Bunları sunucunun kendi standart kütüphanesinin aynı işlemleriyle yanıtlar; böylece bir
+hata, native bir programda olduğu gibi, sistemin verdiği kodu ve metni taşır. Bir sayfanın bunlarla
+kullanabildikleri:
+
+- `fs::read`, `fs::read_to_string`, `fs::write`, `File::open`, `File::create`, `File::create_new`,
+  `append`, `truncate`, `create` ve aynı anda okuma ve yazma ile `OpenOptions`, bir dosya üzerinde
+  `Read`, `Write` ve `Seek`, `BufReader` ve `BufWriter`, `set_len`, `try_clone`
+- `fs::metadata` ve `File::metadata`: uzunluk, tür, izinler ve zamanlar
+- `fs::create_dir`, `fs::create_dir_all`, `fs::remove_file`, `fs::remove_dir`, `fs::rename`
+- bir dosyanın ve bir klasörün `sync_all` ve `sync_data` çağrıları
+- `File::lock`, `lock_shared`, `try_lock`, `try_lock_shared` ve `unlock`
+
+Bir isteğin kendi açık dosyalar tablosu vardır. Numaralar, yeni bir süreçte olduğu gibi 3'ten
+başlar, aynı anda en fazla 1,021 dosya açık olabilir ve hâlâ açık olan her dosya istek bittiğinde
+kapatılır; bir panic'ten sonra ya da bir sınırda da. İsteğin tuttuğu bir kilit de onunla birlikte
+sona erer.
+
+**Bir sayfa klasörünün altındaki dosyalara ulaşır.** Göreli bir yol, alt klasördeki bir sayfa için
+de sunucunun sunduğu klasörden başlar; sunucu tek bir dosya sunuyorsa o dosyanın klasöründen başlar.
+Oradan dışarı çıkan bir yol, ister `..` ile, ister mutlak bir yol olarak, ister sembolik bir bağlantı
+üzerinden olsun, yorumlayıcının çalıştırmadığı diğer her şey gibi isteği 501 ile sonlandırır ve
+yanıt yolu belirtir:
+
+```text
+rusterpret: runtime error in `run`: the program reached the file "../outside.txt", which lies outside the served folder: a page reaches only files below its folder
+```
+
+Klasörün içindeki bir yol, sistemin çözümlediği gibi çözümlenir: her `..` öncesinde o ana kadar
+ulaşılan klasöre bakılır; bu yüzden native bir programda olduğu gibi `missing/../file` bulunmaz ve
+`file.txt/` bir klasör değildir. Klasörün içindeki sembolik bir bağlantı, hedefi klasörün içinde
+olduğu sürece izlenir; hedefi henüz var olmayan bir bağlantı da. Ne sıradan bir dosya ne de bir
+klasör olan bir dosya, örneğin adlandırılmış bir kanal (named pipe), sayfa onu açtığında 501 ile
+bildirilir.
+
+Sunucu, yolunun bir parçası nokta ile başlayan hiçbir dosyayı teslim etmez; bu yüzden bir sayfa
+verilerini `.daten` gibi, bir tarayıcının alamayacağı bir klasörde tutar.
+
+### Arayüz açıkken dosyalar
+
+Programlar için arayüz açıkken, yani `--api` ile ya da `rusterpret mcp` ile, bir sayfa yalnızca
+arayüzün kendisinin okuyabildiği dosyalardan derlenir: sunucu tek bir dosya sunuyorsa yalnızca
+sunulan dosya, aksi hâlde klasörün altındaki, adları ve klasörleri nokta ile başlamayan dosyalar.
+0.1.2'nin bu kuralı, sayfa yazan bir programın, kişinin ona hiç göstermediği `.env` ya da `.git`
+gibi şeyleri okumasını önler. Dosya okuyan çalışan bir sayfa bu kuralı aşabilirdi; bu yüzden aynı
+kural artık `std::fs` için de geçerlidir: arayüz açıkken, bir parçası nokta ile başlayan bir yol
+isteği 501 ile sonlandırır:
+
+```text
+rusterpret: runtime error in `run`: the program reached the file ".env", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot
+```
+
+Sunucu tek bir dosya sunduğunda arayüz yalnızca o dosyayı okur; arayüz açıkken çalışan bir sayfa da
+yalnızca o dosyaya ulaşır, klasörünün diğer dosyalarına ulaşmaz. `examples/ablage` verilerini
+`.daten` içinde tutar ve `rusterpret serve` ile saklar. Arayüz açıkken bir forma bu 501 ile yanıt
+verir. Arayüz üzerinden de saklayacak bir sayfa verilerini adı nokta ile başlamayan bir klasörde
+tutar; sunucu o zaman bu klasörün dosyalarını bir tarayıcıya da teslim eder. Arayüz olmadan bir
+sayfa klasörün altındaki her dosyaya ulaşır.
+
+### Örnek: tamamlanmış kalan kayıtlar
+
+`examples/ablage/` iki dosyadan oluşur. `vorgaenge.rs`, `/vorgaenge` adresinde üç kaydı, açık
+olanların her birini bir "Erledigt" düğmesiyle listeler ve bir kaydı `pub fn post` içinde saklar.
+`speicher.rs`, tamamlanmış kayıtların numaralarını her satıra bir tane olmak üzere
+`.daten/erledigt.txt` içinde tutar. Bir kaydın saklanması:
+
+1. `create_dir_all(".daten")`, ardından `.daten/sperre` üzerinde `File::lock`. İkinci bir istek,
+   birincisi bitene kadar burada bekler.
+2. Listeyi oku. Kayıt listedeyse dur: iki kez gönderilen bir form ikinci kez hiçbir şey saklamaz.
+3. Listenin tamamını yeni bir `.daten/erledigt.txt.neu` dosyasına yaz, ona `sync_all` uygula ve onu
+   `rename` ile listenin üzerine taşı. Ardından, yeniden adlandırma diskte olsun diye klasörün
+   `sync_all` çağrısı.
+4. `post` ancak o zaman `Location: /vorgaenge?erledigt=A-101` ile `303 See Other` döndürür. Sunucu
+   bir yanıtı fonksiyon döndüğünde gönderir; böylece tarayıcı onayı kayıt saklandıktan sonra alır.
+
+Okumak kilit gerektirmez. Yeniden adlandırma listeyi tek adımda değiştirir; böylece bir okuyucu ya
+eski listeyi ya da yenisini görür, asla bir parçasını görmez. Bir adım başarısız olursa `post`
+nedeniyle birlikte 500 ile yanıt verir ve saklanmış olan liste olduğu gibi kalır, çünkü yalnızca
+eksiksiz yeni bir listeyle değiştirilir.
+
+Kilit gereklidir, çünkü sunucu her isteği, her biri kendi yorumlayıcısıyla, kendi thread'inde
+çalıştırır. Aynı anda saklayan iki isteğin ikisi de eski listeyi okurdu ve ikinci yeniden adlandırma
+birincinin kaydını kaybettirirdi. `flock` ile alınan bir kilit açık bir dosyaya aittir; bu yüzden
+aynı sunucunun iki isteği, iki sürecin yapacağı gibi birbirini dışlar.
+
+### Bir modül değiştikten sonra gelen istek
+
+Bir sayfanın yeni içeriği bir kez hazırlanır. Hazırlık sırasında gelen istekler onu bekler ve
+sonucunu paylaşır (`X-Rusterpret-Prepared: shared`). Bir isteğin süren bir hazırlığı bekleyip
+bekleyemeyeceğine yalnızca sayfanın metni karar veriyordu. Oysa sonuç sayfanın modüllerine ve dâhil
+ettiği dosyalara da bağlıdır; yeniden kullanılan bir sonuç bunlara karşı denetlenir, paylaşılan bir
+sonuç ise denetlenmiyordu. 0.1.4'ün incelemesi bunu buldu: `mod shared;` içeren bir `a.rs`
+sayfasının analizi durduruldu, `shared.rs` `1` yerine `2` ile kaydedildi ve kayıttan sonra
+gönderilen bir istek `1`, sürüm 1, `shared` aldı. Ancak ondan sonraki istek `2` aldı. Bu hata
+0.1.4'te ve 0.1.5'te vardır.
+
+Hazırlık bittiğinde bekleyen bir istek artık sonucunun oluşturulduğu dosyaları denetler. Bunlardan
+biri değiştiyse istek sonucu almaz ve sayfayı yeniden ister: bekleyen isteklerin ilki tek bir yeni
+hazırlık başlatır, diğerleri onu bekler. Bir istek bunu bir kez denetler, çünkü sonra beklediği
+hazırlık istek geldikten sonra başlamıştır; dolayısıyla sonucu hiçbir zaman istekten eski değildir.
+İlk hazırlığı başlatan istek yine onun sonucunu alır, çünkü kayıttan önce gelmiştir. Derleyici
+sürecinin bir arızası yeni bir hazırlık olmadan yine bekleyen her isteğe ulaşır, çünkü böyle bir
+sonuç hiçbir dosya kaydetmez.
+
+### Hazırlık sınırındaki mesaj
+
+Bir hazırlığın sınırı, 30 saniye ya da `--analysis-limit`, boş bir analiz sürecini beklemeyi ve
+analizi birlikte kapsar; aynı anda en fazla dört analiz çalışır. Sınıra ulaşıldığında 503, sayfanın
+analizinin sınırdan uzun sürdüğünü söylüyordu; 3 saniyenin 2.6 saniyesini boş bir süreci bekleyerek
+geçirmiş bir sayfa için de. Bunu da 0.1.4'ün incelemesi buldu. 503 artık iki kısmı da adlandırır,
+örneğin
+`p4.rs was not prepared within the limit of 3 s: 2624 ms went to waiting for a free analysis process and 381 ms to the analysis, which was stopped`.
+Bir süreç boşaldığında sınır zaten geçmişse sayfa analiz edilmez, süreç durdurulmak yerine havuza
+geri döner ve 503, sınır içinde hiçbir analiz sürecinin boşalmadığını söyler. Bu son mesaja henüz
+hiçbir test ulaşmadı: testte bir süreç her seferinde sınırdan önce boşaldı. README iki yerde
+sınırın tek bir analizin süresi olduğunu söylüyordu; artık beklemeyi de adlandırıyor.
+
+### Testler
+
+78 test, 0.1.5'tekinden altı fazla:
+
+- `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, `examples/ablage/`
+  klasörünü sunar ve onu test programının içine derler. Test deponun kilidini kendisi tutar, `A-101`
+  ve `A-103` kayıtlarını aynı anda gönderir ve `/proc/locks` sunucunun iki isteğinin de o kilidi
+  beklediğini gösterene kadar bekler. O anda ikisinin de yanıtı yoktur ve hiçbir şey saklanmamıştır.
+  Test kilidi bıraktığında ikisi de 303 alır ve her istemci, yanıtı geldiği anda kendi kaydını
+  dosyada bulur. Ardından şunlar gelir: onay sayfası, aynı form bir kez daha (303, dosya iki satırda
+  kalır), sunucunun öldürülüp aynı portta aynı klasörle yeniden başlatılması, parametresiz liste
+  (A-101 ve A-103 tamamlanmış, A-102 açık), veri klasörünün salt okunur yapılıp A-102'nin
+  gönderilmesi (`Permission denied (os error 13)` ile ve `X-Rusterpret-Error` olmadan 500, liste
+  okunabilir, dosya değişmemiş) ve klasör yazılabilir olduğunda A-102'nin yeniden gönderilip
+  saklanması. Her yanıt, aynı fonksiyonların kendilerine ait bir klasör için native olarak
+  döndürdükleriyle karşılaştırılır.
+- `files_answer_like_native_rust`, dosyalarla ilgili 22 durum içeren `tests/programs/files.rs`
+  dosyasını, kendine ait bir klasörde native bir program olarak ve bir sayfa olarak, art arda iki kez
+  çalıştırır ve metni karşılaştırır: klasörler, okuma ve yazma, eksik dosyalar, `create_new`, sona
+  ekleme, yeniden adlandırma, silme, meta veriler, kilitler, konum değiştirme ve `set_len`, bir
+  dosyanın ve bir klasörün `sync_all` çağrısı, 200,000 bayt, tamponlu satırlar, dosya olarak okunan
+  bir klasör, `try_clone`, okumak için açılmış bir dosyaya yazma, geçersiz UTF-8, `..` ve sondaki
+  bir eğik çizgi. Sonuçlar, hataların türleri, kodları ve metinleri uyuşur.
+- `a_page_reaches_files_only_inside_its_folder`, klasörün dışında `..`, mutlak bir yol, sembolik bir
+  bağlantı ve eksik bir dosyaya giden bir bağlantı üzerinden okur ve yazar; her seferinde yolla
+  birlikte 501 ve dışarıdaki dosyanın değişmemiş olmasını bekler. Klasörün içinde `..` ile, mutlak
+  bir yolla ve eksik bir dosyaya giden bir bağlantı üzerinden yazar ve adlandırılmış bir kanal için
+  501 bekler. Ayrıca `fs::read_dir` çağrısının desteklenmiyor olarak bildirildiğini denetler.
+- `a_page_reaches_no_hidden_file_while_the_interface_is_on`, sunucuyu `--api` ile başlatır;
+  `examples/ablage` sayfasına gönderilen bir form ve `.env` dosyasının okunması için nedeniyle
+  birlikte 501 ve hiçbir şeyin oluşturulmamış olmasını bekler. Verilerini `daten/` içinde tutan bir
+  sayfa, HTTP API'sinin `run` işlemiyle bir form üzerinden bir kayıt saklar; dosya ve liste onu
+  gösterir. `--api` ile tek bir dosya için başlatılan bir sunucu, yanındaki dosyayı okuyan bir
+  sayfaya 501 ile, kendisini okuyan bir sayfaya ise kendi metniyle yanıt verir.
+- `request_after_a_module_change_never_gets_the_older_module`, `a.rs` analizini kapıda durdurur,
+  `shared.rs` dosyasını kaydeder, üç istek gönderir ve üçünün de sürüm 2'de `2` aldığını, birinin
+  `fresh`, ikisinin `shared` olduğunu ve sonraki isteğin `reused` aldığını denetler. 0.1.4'ün koduyla
+  başarısız olur.
+- `a_saved_waker_resumes_a_pending_future_like_native_rust`: bir future ilk `poll` çağrısına
+  `Pending` ile yanıt verir ve waker'ı saklar, sayfa onu bir kez uyandırır ve yeniden poll eder.
+  Sayfa native olarak da yorumlanarak da `first=Pending before=0 after=1 second=Ready(42)` döndürür.
+- Değişti: `rust_outside_the_scope_is_reported`, desteklenmeyen bir çağrının örneği olarak bir
+  dosyanın okunmasını kullanıyordu. Artık `fs::read_dir` kullanıyor.
+  `waiting_for_an_analysis_process_counts_against_the_limit`, incelemedeki gibi beşinci sayfayı
+  istemeden önce dört sayfayı kapıda durdurur ve beşincinin 503'ünün en az bir saniyelik beklemeyi
+  adlandırdığını ya da hiçbir sürecin boşalmadığını söylediğini denetler.
+  `analysis_that_never_ends_is_stopped_at_the_limit` yeni mesajı denetler.
+  `a_form_is_posted_redirected_and_confirmed_like_native_rust`, `examples/formular` sayfasının, bu
+  sürümün hiçbir şey saklamadığını artık söylemeyen yeni cümlesini bekler.
+- Benchmark'ta depo için üç yeni satır var. Saklama yapamayan daha eski bir program bunları dışarıda
+  bırakır.
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde, `measure.py` ile ve 0.1.1 ila 0.1.5'in sayılarıyla makinenin aynı
+başlatılışından sonra ölçüldü. Her ölçüm üç kez çalıştı; yalnızca `pause` aşamasında satır başına 15
+başlatma, `pages` aşamasında da sürüm başına bir çalıştırma yapıldı. Benchmark, ilk başlatmalar ve
+`pause` ile `pages` aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.5'e karşı dönüşümlü
+olarak çalıştı. Arayüzün dört yolu ve `endurance` ölçümü için 0.1.5'in sayıları, aynı gün üç saat
+önce ölçülen kendi bölümündekilerdir. Her çalıştırma sırasında diğer süreçler 0.02 ila 0.07 işlemci
+kullandı. İki karşılaştırma sonradan kendine ait programlarla ölçüldü: saklamanın native süresi ile
+yan yana `math.rs` ve başlatma. Sayılar, yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md)
+dosyasındadır.
+
+- **Bir kaydın saklanması 66.4 ila 67.1 ms, native olarak ise 67.1 ms sürer.** Aynı `speicher.rs`,
+  `rustc -C opt-level=3` ile derlenip aynı diskteki bir klasörde çağrıldığında aynı süreye ihtiyaç
+  duyar, çünkü iki `sync_all` çağrısı dönen bir sabit diski bekler. Zaten saklanmış bir kayıt için
+  form 0.47 ila 0.50 ms, liste ise 0.40 ila 0.43 ms sürer.
+- **Sayfalar 0.1.5'teki kadar hızlı yanıt verir.** Düzenlemeden sonraki bir istek, 7 satırlık bir
+  sayfa için 6.43 ila 6.54 ms'ye karşılık 6.37 ila 6.61 ms, 196 satır için 36.29 ila 36.84 ms'ye
+  karşılık 36.65 ila 37.18 ms sürer; arayüzün dört yolu eskisi kadar ya da daha kısa sürer,
+  `fib(27)` ve adım sınırı da eskisi kadar sürer.
+- **On bir test programının üçü her çalıştırmada daha yavaş:** `math.rs` yüzde 4.1 ila 7.1 ve
+  `integers.rs` yüzde 1.1 ila 3.5, ikisi de aynı adımlarla; `system.rs` ise yüzde 0.8 ila 3.2.
+  Hiçbiri dosya açmaz. `math.rs` yan yana yeniden ölçüldü: bir çalışma kopyasında derlenen aynı
+  0.1.5 kaynağı kurulu 0.1.5'ten zaten yüzde 2.6 ila 4.0 daha yavaştı, 0.1.6 ise o derlemenin yüzde
+  1.5 ila 4.3 üzerindeydi. Dosyalarla ilgili kodu, kütüphanenin çağrılarını yanıtlayan
+  fonksiyondan dışarı taşıyan bir deneme daha da yavaştı ve benimsenmedi.
+- **Süreç başlangıcı benchmark'ta yaklaşık 0.46 ms daha yüksek,** 6.79 ila 6.93 ms'ye karşılık 7.24
+  ila 7.39 ms. Benchmark'ın her başlatmadan önce attığı adımlar olmadan yan yana başlatıldığında
+  ikisi de aynı süreyi alır: 6.34 ila 6.48 ms'ye karşılık 6.37 ila 6.52 ms. Benchmark'taki fark
+  açıklanmadı.
+- **Bellek `endurance` ölçümünde aynıdır:** sunucu dört istemciyle 45.2 ila 46.0 MiB kapladı; bütün
+  süreçler birlikte ise 598 MiB'a karşılık 593 MiB'a ulaştı. 24 sayfayla sunucu, en fazla 0.1 MiB
+  farkla aynı belleği kaplar. Benchmark'ta sunucu, 0.1.5'inkinden 1.7 ila 1.9 MiB daha az bellek
+  kapladı.
+- **Program yüzde 1.4 daha büyük:** 1,321,072 yerine 1,338,992 bayt; 6.37 yerine 6.46 saniyede
+  derlenir. İlk başlatma standart kütüphaneyi 14.44 ila 14.74 s içinde hazırlar, eskisi gibi.
+
+### 0.1.6'nın doğrulanması
+
+- `tests/acceptance.rs` içinde 78 test var, hepsi Linux'ta. Bunların 77'si gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- 0.1.5'e göre yeni ve değiştirilmiş testler: yukarıda listelenen altı yeni ve dört değiştirilmiş
+  test. Yeni testlerin üçü native Rust ile karşılaştırır: `examples/ablage` sayfasının saklama
+  işlemlerini test sürecinde çağrılan aynı fonksiyonlarla, `files.rs` dosyasının 22 durumunu kendine
+  ait native bir programla, waker'ı da native olarak çağrılan aynı fonksiyonla.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `00af3ca` commit'inin yalıtılmış
+  bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve
+  fuzz paketinin biçimlendirmesi ve lint'i, 78 test, MCP için resmî TypeScript istemcisiyle yapılan
+  denetim (her aktarım yolu üzerinden 33 denetim), yeni seed 1796070099 ve 20,000 turla derin
+  rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey
+  bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri
+  ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar:
+  yok. Kurulmuş bir zamanlama yok ve çalıştırma bunu söylüyor.
+- İkinci bir oturumun, "Rusterpret Debugger" ajanının, kendi derlemesiyle gerçek HTTP üzerinden
+  yaptığı bağımsız bir denetim: `c1418e0` üzerinde kabulün altı ölçütü ve üç ölçüt daha geçti.
+  Düzeltmelerden sonra, kodu yayımlanan kod olan `f095aaf` sürümünü denetledi: aynı anda gönderilen
+  iki form `/proc/locks` içinde bekleyen iki istekle kilitte tutuldu ve ikisi de ancak saklandıktan
+  sonra onaylandı; ayrıca tekrarlanan bir form, bir öldürme ve yeniden başlatma, parametresiz liste,
+  başarısız bir yazma, klasörün sınırları, arayüz açıkken gizli dosyalar ve sunulan tek dosya, ve
+  isteklerden sonra geride hiçbir dosya tanımlayıcısının ya da kilidin kalmaması. Hepsi geçti.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile yayımlanan kod üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı; bunların arasında `curl` ile
+  `examples/ablage` de vardı: saklama, Ctrl+C ile durdurma, yeniden başlatma, salt okunur bir klasör
+  ve `--api` ile aynı klasör. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak. O makinenin
+  tarayıcısının yerel adresleri açmasına izin verilmiyor; bu yüzden formlar `curl` ile ve bir
+  tarayıcının gönderdiğini gönderen testlerle gönderildi, ama bir tarayıcıyla gönderilmedi.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, gerçek bir tarayıcı, MCP sunucusuna
+  bağlanan bir asistan ürünü, `measure.py` betiğinin `written` ve `long` aşamaları, birkaç saatlik
+  bir ölçüm, aynı anda dörtten fazla istemci, hareketli parçası olmayan bir diskte ya da bir ağ dosya
+  sisteminde saklama.
+
+### 0.1.6'da henüz desteklenmeyenler
+
+0.1.5 için listelenen her şey, bir sayfanın artık veri tutabilmesi dışında, hâlâ geçerli. Dosyalar
+için:
+
+- **Henüz yanıtlanmayanlar,** 501 ve fonksiyonun adıyla bildirilir: bir klasörü listelemek
+  (`fs::read_dir`), `fs::copy`, `fs::canonicalize`, geçerli dizin, izinlerin ayarlanması, bağlantı
+  oluşturma ve standart girdi.
+- **Klasörün dışında hiçbir şey,** bir bağlantı üzerinden de değil, dışarı götüren bir bağlantıya
+  `fs::symlink_metadata` ile bakmak için de değil.
+- **Yalnızca Linux.** macOS'te standart kütüphane dosyalar için başka fonksiyonlar çağırır (`open`,
+  `fstat`, `lseek`) ve 0.1.6 yalnızca Linux'ta çağırdıklarını yanıtlar.
+- **Bir kilidin zaman sınırı yok.** Bir istek, başka bir istek bir kilidi tuttuğu sürece onu bekler
+  ve beklemek adım saymaz; bu yüzden adım sınırı onu sonlandırmaz. Aynı kilidi iki kez alan bir
+  sayfa, native bir programın yaptığı gibi sonsuza kadar bekler ve sunucudaki thread'ini bırakmaz.
+  Aynısı makinedeki başka bir programın tuttuğu bir kilit için de geçerlidir.
+- **Veriler klasörün dosyalarıdır.** Sunucu onları ne yedekler ne de sayfa değiştiğinde biçimlerini
+  değiştirir.
+
+### 0.1.6'daki hatalar ve öğrettikleri
+
+- **Yanıt gibi görünen bir ret.** İlk sürüm klasörün dışındaki bir yolu "permission denied" ile
+  yanıtlıyordu. Bir program bu hatayı ele alabilir ve native Rust başka bir hata verir: incelemenin
+  `/definitely/not/here` okuyan sayfası native olarak `NotFound` alır. Bu, incelemenin dosya kullanan
+  sayfaları yeniden çalıştırıldığında, hiçbir şey bitmiş olarak commit edilmeden önce bulundu. Böyle
+  bir yol artık isteği 501 ile sonlandırır. Kural: Rusterpret'ın bilerek native Rust'tan daha azını
+  yaptığı yerde istek nedeniyle birlikte sona erer ve Rusterpret asla native Rust'ın vermeyeceği bir
+  değerle yanıt vermez.
+- **README'nin bir sözü, kod yazıldıktan sonra okundu.** Sayfalar için dosyalar, README'nin arayüz
+  açıkken bir sayfanın neleri okuyabileceğini anlatan bölümü yeniden okunmadan önce yazıldı, test
+  edildi ve bir kez commit edildi. O bölüm, arayüz üzerinden sayfa yazan bir programın nokta ile
+  başlayan dosyaları okuyamayacağını vaat ediyordu; yeni çağrılar bu sözü bir sayfanın çalıştığı süre
+  için bozdu. Bu, README güncellenirken, sürüm ölçülmeden ya da yayımlanmadan önce bulundu. Bir
+  çevirmen bu cümleyi denetlerken ikinci bir durum buldu: tek bir dosya sunulurken arayüz yalnızca o
+  dosyayı okur, ama çalışan bir sayfa dosyanın klasöründeki, adı nokta ile başlamayan her dosyaya
+  ulaşıyordu; ev klasöründeki bir dosya için bu klasör ev klasörünün kendisidir. Bu, sürüm
+  yayımlanmadan önce düzeltildi ve ölçüm yeniden başlatıldı. Kural: çalışan bir sayfanın yeni bir
+  yeteneği, ilk commit'inden önce, belgelerin bir sayfanın nelere ulaşabileceğini anlatan her
+  cümlesiyle karşılaştırılarak denetlenir.
+- **Metnine göre çözümlenen bir yol.** Aynı ilk sürüm `..` ifadesini kendinden önceki parçayı
+  silerek çözümlüyordu; bu yüzden native Rust'ın hiçbir şey bulmadığı yerde `missing/../file`
+  yazılıyordu ve sondaki eğik çizgi atılıyordu. Bu, gerekçeler bu değişiklik günlüğü için yazılırken
+  bulundu; o sürümün ikinci bir oturum tarafından incelenmesi de üçüncü bir durum buldu: klasörün
+  dışındaki eksik bir dosyaya giden bir bağlantı, bildirilmek yerine `NotFound` ile yanıtlanıyordu.
+  Kural: sistemin bir yol hakkında karar verdiği şey adım adım sistemin kendisine sorulur ve böyle
+  her kural native Rust ile yapılan karşılaştırmada bir durum alır.
+- **Tek soru, iki cevap.** Hazırlanmış bir sonucun bir isteğe hâlâ uyup uymadığına iki yerde karar
+  veriliyordu: yeniden kullanılan bir sonuç için sayfanın metnine ve sonucun oluşturulduğu dosyalara
+  göre, paylaşılan bir sonuç için yalnızca metne göre. İkinci yer sonradan yazıldı ve birincinin
+  yalnızca yarısını aldı. Kural: bir önbellek bir içeriğin aynı olup olmadığına birden fazla yerde
+  karar veriyorsa her yer aynı denetimi kullanır ve bir test, bir hazırlık sürerken sayfanın bağlı
+  olduğu bir dosyayı değiştirir.
+- **Bir test günlüğün bir satırını kaybetti.** Modül testinin ilk sürümü bir türden üç günlük
+  satırını, ardından başka türden iki satırı bekliyordu. Günlüğü okuyan yardımcı eşleşmeyen her
+  satırı atar. Tüm takımın ilk çalıştırılmasında ikinci türden bir satır birinci türden iki satırın
+  arasına girdi ve atıldı; test başarısız oldu. Artık yalnızca ihtiyaç duyduğu iki satırı bekliyor. Kural: bir
+  test, birden fazla iş parçacığının günlük satırlarını tek bir aramada bekler; atladığını atan bir
+  yardımcıyla asla iki turda beklemez.
+
 ## 0.1.5 (2026-11-30)
 
 0.1.5, bir sayfanın bir HTML formuna yanıt vermesini sağlar. Bir geliştirici düğmesi olan bir `.rs`

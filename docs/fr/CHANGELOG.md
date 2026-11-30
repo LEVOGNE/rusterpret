@@ -11,6 +11,364 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.6 (2026-11-30)
+
+La 0.1.6 permet à une page de garder ce qu'on lui envoie. Une page lit et écrit des fichiers avec
+`std::fs` sous le dossier que le serveur sert, et ce qu'elle a écrit est là à la requête suivante et
+après un redémarrage du serveur. `examples/ablage/` marque des affaires comme réglées à l'aide d'un
+formulaire et les garde dans un fichier. Deux clients qui envoient en même temps ne reçoivent chacun
+leur confirmation qu'une fois leur affaire stockée, un formulaire envoyé deux fois ne stocke son
+affaire qu'une fois, la liste montre les deux affaires après que le serveur a été tué et relancé, et
+une écriture qui échoue reçoit une réponse qui en donne la raison, tandis que la liste stockée
+auparavant reste lisible. La 0.1.6 corrige aussi ce que reçoit une requête qui arrive pendant que sa
+page est en préparation et qu'un module de la page vient d'être enregistré, et le 503 à la limite
+d'une préparation indique maintenant combien de temps la requête a attendu un processus d'analyse
+libre. Les opérations de l'interface pour les programmes sont inchangées. La 0.1.6 a été développée
+et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) et n'a tourné ni sur un Mac ni sous
+Windows.
+
+### Ce qui manquait pour stocker
+
+La 0.1.5 traitait un formulaire et ne gardait rien. La plus petite page qui stocke une affaire a
+montré ce qui manquait : `std::fs::write` s'arrêtait à son premier appel de la bibliothèque C,
+`open64`, avec un 501. Rien d'autre ne manquait pour l'exemple. La création du dossier, le verrou,
+le nouveau fichier, le renommage et `sync_all` sont des fonctions ordinaires de la bibliothèque
+standard, et l'interpréteur exécute la bibliothèque à partir de son MIR. Ce qui lui manquait,
+c'étaient les appels que la bibliothèque fait au système pour les fichiers.
+
+Trois autres voies ont été envisagées et écartées :
+
+- **Un stockage propre à Rusterpret,** une fonction qu'une page appelle avec une clé et une valeur.
+  Une page qui l'utilise ne compile plus nativement, et chaque page des tests est comparée avec le
+  même fichier compilé par `rustc`.
+- **Une base de données comme SQLite.** C'est une bibliothèque écrite en C, et l'interpréteur
+  n'exécute pas de code externe.
+- **Une valeur gardée dans le serveur entre deux requêtes.** Elle disparaît à un redémarrage, et un
+  `static` démarre avec sa valeur initiale à chaque requête.
+
+La 0.1.6 répond donc aux appels que la bibliothèque standard fait pour les fichiers, et le format
+des données, le verrou et ce qu'est une affaire restent dans le code Rust de la page.
+
+### Des fichiers dans une page
+
+L'interpréteur répond à 15 fonctions de la bibliothèque C que `std::fs` appelle sous Linux :
+`open64`, `read`, `write`, `close`, `fsync`, `fdatasync`, `flock`, `lseek64`, `ftruncate64`,
+`statx`, `mkdir`, `rmdir`, `unlink`, `rename`, et `fcntl` pour ce que la bibliothèque lui demande.
+Il y répond avec les mêmes opérations de la propre bibliothèque standard du serveur : une erreur a
+donc le code et le texte que donne le système, comme dans un programme natif. Ce qu'une page peut
+utiliser grâce à elles :
+
+- `fs::read`, `fs::read_to_string`, `fs::write`, `File::open`, `File::create`, `File::create_new`,
+  `OpenOptions` avec `append`, `truncate`, `create` et la lecture et l'écriture ensemble, `Read`,
+  `Write` et `Seek` sur un fichier, `BufReader` et `BufWriter`, `set_len`, `try_clone`
+- `fs::metadata` et `File::metadata` : la longueur, le type, les permissions et les dates
+- `fs::create_dir`, `fs::create_dir_all`, `fs::remove_file`, `fs::remove_dir`, `fs::rename`
+- `sync_all` et `sync_data`, d'un fichier et d'un dossier
+- `File::lock`, `lock_shared`, `try_lock`, `try_lock_shared` et `unlock`
+
+Une requête a sa propre table de fichiers ouverts. Les numéros commencent à 3, comme dans un nouveau
+processus, 1,021 fichiers au plus sont ouverts en même temps, et chaque fichier encore ouvert est
+fermé quand la requête se termine, y compris après une panique ou à une limite. Un verrou que la
+requête tient prend fin avec elle.
+
+**Une page atteint les fichiers sous son dossier.** Un chemin relatif part du dossier que le serveur
+sert, y compris pour une page dans un sous-dossier, ou du dossier du fichier quand le serveur sert un
+seul fichier. Un chemin qui en sort, avec `..`, comme chemin absolu ou par un lien symbolique, met
+fin à la requête avec un 501, comme tout ce que l'interpréteur n'exécute pas, et la réponse nomme le
+chemin :
+
+```text
+rusterpret: runtime error in `run`: the program reached the file "../outside.txt", which lies outside the served folder: a page reaches only files below its folder
+```
+
+Un chemin à l'intérieur du dossier est résolu comme le système le résout : avant chaque `..`, le
+dossier atteint jusque-là est recherché, si bien que `missing/../file` n'est pas trouvé et que
+`file.txt/` n'est pas un dossier, comme dans un programme natif. Un lien symbolique à l'intérieur du
+dossier est suivi, même si sa cible n'existe pas encore, tant que la cible se trouve à l'intérieur du
+dossier. Un fichier qui n'est ni un fichier ordinaire ni un dossier, comme un tube nommé, est signalé
+par un 501 quand la page l'ouvre.
+
+Le serveur ne livre aucun fichier dont le chemin a une partie qui commence par un point : une page
+garde donc ses données dans un dossier comme `.daten`, qu'un navigateur ne peut pas récupérer.
+
+### Les fichiers tant que l'interface est active
+
+Tant que l'interface pour les programmes est active, avec `--api` ou avec `rusterpret mcp`, une page
+n'est compilée qu'à partir de fichiers que l'interface elle-même peut lire : le fichier servi seul
+quand le serveur sert un seul fichier, sinon les fichiers sous le dossier dont le nom et les
+dossiers ne commencent pas par un point. Cette règle de la 0.1.2 empêche un programme qui écrit des
+pages de lire ce que la personne ne lui a jamais montré, comme `.env` ou `.git`. Une page en cours
+d'exécution qui lit des fichiers aurait pu la contourner ; la même règle vaut donc maintenant pour
+`std::fs` : tant que l'interface est active, un chemin dont une partie commence par un point met fin
+à la requête avec un 501 :
+
+```text
+rusterpret: runtime error in `run`: the program reached the file ".env", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot
+```
+
+Quand le serveur sert un seul fichier, l'interface ne lit que ce fichier, et tant qu'elle est
+active, une page en cours d'exécution n'atteint elle aussi que ce fichier, et non les autres fichiers
+de son dossier. `examples/ablage` garde ses données dans `.daten` et stocke avec
+`rusterpret serve`. Quand l'interface est active, il répond à un formulaire par ce 501. Une page qui
+doit aussi stocker par l'interface garde ses données dans un dossier sans point, que le serveur livre
+alors aussi à un navigateur. Sans l'interface, une page atteint tout fichier sous le dossier.
+
+### L'exemple : des affaires qui restent réglées
+
+`examples/ablage/` a deux fichiers. `vorgaenge.rs` liste trois affaires sous `/vorgaenge`, chaque
+affaire ouverte avec un bouton « Erledigt », et stocke une affaire dans `pub fn post`. `speicher.rs`
+garde les numéros des affaires réglées dans `.daten/erledigt.txt`, un par ligne. Stocker une
+affaire :
+
+1. `create_dir_all(".daten")`, puis `File::lock` sur `.daten/sperre`. Une seconde requête attend ici
+   que la première ait terminé.
+2. Lire la liste. Si l'affaire s'y trouve, s'arrêter : un formulaire envoyé deux fois ne stocke rien
+   une seconde fois.
+3. Écrire la liste entière dans un nouveau fichier `.daten/erledigt.txt.neu`, lui appliquer
+   `sync_all`, et le renommer avec `rename` par-dessus la liste. Puis `sync_all` du dossier, pour que
+   le renommage soit sur le disque.
+4. Alors seulement, `post` renvoie `303 See Other` avec `Location: /vorgaenge?erledigt=A-101`. Le
+   serveur envoie une réponse quand la fonction est revenue : le navigateur reçoit donc la
+   confirmation après le stockage de l'affaire.
+
+La lecture n'a pas besoin de verrou. Le renommage remplace la liste en une seule étape : un lecteur
+voit donc l'ancienne liste ou la nouvelle, jamais une partie. Si une étape échoue, `post` répond 500
+avec la raison, et la liste qui était stockée reste telle qu'elle était, car elle n'est jamais
+remplacée que par une nouvelle liste complète.
+
+Le verrou est nécessaire parce que le serveur exécute chaque requête sur un thread qui lui est
+propre, chacun avec son propre interpréteur. Deux requêtes qui stockent en même temps liraient
+toutes deux l'ancienne liste, et le second renommage ferait perdre l'affaire de la première. Un
+verrou pris avec `flock` appartient à un fichier ouvert : deux requêtes du même serveur s'excluent
+donc mutuellement comme le feraient deux processus.
+
+### Une requête après la modification d'un module
+
+Un nouveau contenu de page est préparé une fois. Les requêtes qui arrivent pendant la préparation
+l'attendent et en partagent le résultat (`X-Rusterpret-Prepared: shared`). Le texte de la page
+décidait seul si une requête pouvait attendre une préparation en cours. Or le résultat dépend aussi
+des modules et des fichiers inclus de la page, et un résultat réutilisé est vérifié par rapport à
+eux, mais pas un résultat partagé. La revue de la 0.1.4 l'a trouvé : l'analyse d'une page `a.rs`
+avec `mod shared;` a été retenue, `shared.rs` a été enregistré avec `2` au lieu de `1`, et une
+requête envoyée après l'enregistrement a reçu `1`, version 1, `shared`. Seule la requête suivante a
+reçu `2`. La 0.1.4 et la 0.1.5 ont ce défaut.
+
+Quand la préparation se termine, une requête en attente vérifie maintenant les fichiers à partir
+desquels son résultat a été construit. Si l'un d'eux a changé, la requête ne prend pas le résultat
+et redemande la page : la première des requêtes en attente lance une nouvelle préparation, et les
+autres l'attendent. Une requête ne fait cette vérification qu'une fois, car la préparation qu'elle
+attend alors a commencé après son arrivée, et son résultat n'est donc jamais plus ancien que la
+requête. La requête qui a lancé la première préparation en reçoit toujours le résultat, car elle est
+arrivée avant l'enregistrement. Une défaillance du processus du compilateur atteint toujours chaque
+requête en attente sans nouvelle préparation, car un tel résultat n'enregistre aucun fichier.
+
+### Le message à la limite d'une préparation
+
+La limite d'une préparation, 30 secondes ou `--analysis-limit`, couvre ensemble l'attente d'un
+processus d'analyse libre et l'analyse, et quatre analyses au plus tournent en même temps. Quand la
+limite était atteinte, le 503 disait que l'analyse de la page avait duré plus longtemps que la
+limite, y compris pour une page qui avait attendu 2.6 des 3 secondes un processus libre. La revue de
+la 0.1.4 l'a trouvé aussi. Le 503 nomme maintenant les deux parties, par exemple
+`p4.rs was not prepared within the limit of 3 s: 2624 ms went to waiting for a free analysis process and 381 ms to the analysis, which was stopped`.
+Si la limite est déjà passée quand un processus se libère, la page
+n'est pas analysée, le processus retourne dans la réserve au lieu d'être arrêté, et le 503 dit
+qu'aucun processus d'analyse ne s'est libéré dans la limite. Aucun test n'a encore atteint ce
+dernier message : dans le test, un processus s'est libéré avant la limite à chaque fois. Le README
+disait à deux endroits que la limite est la durée d'une analyse ; il nomme maintenant aussi
+l'attente.
+
+### Tests
+
+78 tests, six de plus que la 0.1.5 :
+
+- `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` sert `examples/ablage/` et le
+  compile dans le programme de test. Le test tient lui-même le verrou du stockage, envoie `A-101` et
+  `A-103` en même temps et attend que `/proc/locks` montre les deux requêtes du serveur en attente
+  de ce verrou. Aucune n'a alors de réponse, et rien n'est stocké. Quand le test libère le verrou,
+  les deux reçoivent 303, et chaque client trouve son affaire dans le fichier au moment où sa
+  réponse arrive. Viennent ensuite la confirmation, le même formulaire à nouveau (303, et le fichier
+  garde deux lignes), le serveur tué et relancé sur le même port avec le même dossier, la liste sans
+  paramètre (A-101 et A-103 réglées, A-102 ouverte), le dossier des données mis en lecture seule et
+  A-102 envoyée (500 avec `Permission denied (os error 13)` et sans `X-Rusterpret-Error`, la liste
+  lisible et le fichier inchangé), et A-102 envoyée à nouveau une fois le dossier accessible en
+  écriture, ce qui la stocke. Chaque réponse est comparée avec ce que les mêmes fonctions
+  renvoient nativement pour un dossier qui leur est propre.
+- `files_answer_like_native_rust` exécute `tests/programs/files.rs`, 22 cas avec des fichiers, comme
+  programme natif dans un dossier qui lui est propre et comme page, deux fois de suite, et compare
+  le texte : dossiers, lecture et écriture, fichiers manquants, `create_new`, ajout en fin de
+  fichier, renommage, suppression, métadonnées, verrous, positionnement et `set_len`, `sync_all`
+  d'un fichier et d'un dossier, 200,000 octets, lignes tamponnées, un dossier lu comme un fichier,
+  `try_clone`, écriture dans un fichier ouvert en lecture, UTF-8 invalide, `..` et une barre oblique
+  finale. Les résultats, les sortes d'erreurs, leurs codes et leurs textes concordent.
+- `a_page_reaches_files_only_inside_its_folder` lit et écrit hors du dossier par `..`, un chemin
+  absolu, un lien symbolique et un lien vers un fichier manquant, et attend chaque fois un 501 avec
+  le chemin et le fichier extérieur inchangé. À l'intérieur du dossier, il écrit avec `..`, avec un
+  chemin absolu et par un lien vers un fichier manquant, et attend un 501 pour un tube nommé. Il
+  vérifie aussi que `fs::read_dir` est signalé comme non pris en charge.
+- `a_page_reaches_no_hidden_file_while_the_interface_is_on` démarre le serveur avec `--api` et
+  attend un 501 avec la raison pour un formulaire vers `examples/ablage` et pour la lecture de
+  `.env`, et rien de créé. Une page qui garde ses données dans `daten/` stocke une affaire par `run`
+  de l'API HTTP avec un formulaire, et le fichier et la liste la montrent. Un serveur pour un seul
+  fichier avec `--api` répond par un 501 à une page qui lit le fichier à côté d'elle, et par son
+  texte à une page qui se lit elle-même.
+- `request_after_a_module_change_never_gets_the_older_module` retient l'analyse de `a.rs` à la
+  barrière, enregistre `shared.rs`, envoie trois requêtes et vérifie que les trois reçoivent `2` en
+  version 2, une `fresh` et deux `shared`, et que la requête suivante reçoit `reused`. Avec le code
+  de la 0.1.4, il échoue.
+- `a_saved_waker_resumes_a_pending_future_like_native_rust` : une future répond à son premier `poll`
+  par `Pending` et garde le waker, la page la réveille une fois et l'interroge à nouveau. En natif
+  comme en interprété, la page renvoie `first=Pending before=0 after=1 second=Ready(42)`.
+- Modifié : `rust_outside_the_scope_is_reported` utilisait la lecture d'un fichier comme exemple
+  d'appel non pris en charge. Il utilise maintenant `fs::read_dir`.
+  `waiting_for_an_analysis_process_counts_against_the_limit` retient quatre pages à la barrière
+  avant de demander la cinquième, comme la revue, et vérifie que le 503 de la cinquième nomme au
+  moins une seconde d'attente ou dit qu'aucun processus ne s'est libéré.
+  `analysis_that_never_ends_is_stopped_at_the_limit` vérifie le nouveau message.
+  `a_form_is_posted_redirected_and_confirmed_like_native_rust` attend la nouvelle phrase de
+  `examples/formular`, qui ne dit plus que cette version ne stocke rien.
+- Le benchmark a trois nouvelles lignes pour le stockage. Un programme plus ancien, qui ne sait pas
+  stocker, les laisse de côté.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py`, trois exécutions
+chacun, sauf la phase `pause` avec 15 démarrages par ligne et la phase `pages` avec une exécution
+par version, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.5. Le
+benchmark, les premiers démarrages et les phases `pause` et `pages` ont été exécutés en alternance
+avec `rusterpret` 0.1.5 tel qu'installé depuis crates.io. Pour les quatre voies de l'interface et
+pour la mesure `endurance`, les chiffres de la 0.1.5 sont ceux de sa propre section, mesurés le
+même jour trois heures plus tôt. Les autres processus ont utilisé 0.02 à 0.07 processeur pendant
+chaque exécution. Deux comparaisons ont été mesurées ensuite avec des programmes à part : le temps
+natif du stockage, ainsi que `math.rs` et le démarrage côte à côte. Les chiffres sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode.
+
+- **Stocker une affaire prend 66.4 à 67.1 ms, et nativement 67.1 ms.** Le même `speicher.rs`
+  compilé avec `rustc -C opt-level=3` et appelé dans un dossier sur le même disque met autant de
+  temps, parce que les deux `sync_all` attendent un disque dur rotatif. Un formulaire pour une
+  affaire déjà stockée prend 0.47 à 0.50 ms, la liste 0.40 à 0.43 ms.
+- **Les pages répondent aussi vite que dans la 0.1.5.** Une requête après une modification prend
+  6.37 à 6.61 ms contre 6.43 à 6.54 ms pour une page de 7 lignes et 36.65 à 37.18 ms contre 36.29 à
+  36.84 ms pour 196 lignes, les quatre voies de l'interface prennent autant de temps qu'avant ou
+  moins, et `fib(27)` et la limite de pas autant qu'avant.
+- **Trois des onze programmes de test sont plus lents dans chaque exécution :** `math.rs` de 4.1 à
+  7.1 pour cent et `integers.rs` de 1.1 à 3.5 pour cent avec les mêmes pas, et `system.rs` de 0.8 à
+  3.2 pour cent. Aucun d'eux n'ouvre de fichier. `math.rs` a été mesuré à nouveau côte à côte : le
+  même code source de la 0.1.5 compilé dans une copie de travail était déjà 2.6 à 4.0 pour cent plus
+  lent que la 0.1.5 installée, et la 0.1.6 se situait 1.5 à 4.3 pour cent au-dessus de cette
+  compilation. Un essai qui sortait le code pour les fichiers de la fonction qui répond aux appels de
+  la bibliothèque était encore plus lent et n'a pas été retenu.
+- **Le démarrage du processus se situe environ 0.46 ms plus haut dans le benchmark,** 7.24 à
+  7.39 ms contre 6.79 à 6.93 ms. Lancés côte à côte, sans les étapes que le benchmark effectue avant
+  chaque démarrage, les deux prennent autant de temps, 6.37 à 6.52 ms contre 6.34 à 6.48 ms. La
+  différence dans le benchmark n'est pas expliquée.
+- **La mémoire est la même** dans `endurance` : le serveur occupait 45.2 à 46.0 MiB avec quatre
+  clients, et tous les processus ensemble ont atteint 593 MiB contre 598 MiB. Avec 24 pages, le
+  serveur est le même à 0.1 MiB près. Dans le benchmark, le serveur occupait 1.7 à 1.9 MiB de moins
+  que celui de la 0.1.5.
+- **Le programme est 1.4 pour cent plus gros :** 1,338,992 octets au lieu de 1,321,072, compilé en
+  6.46 secondes au lieu de 6.37. Le premier démarrage prépare la bibliothèque standard en 14.44 à
+  14.74 s, comme avant.
+
+### Vérification de la 0.1.6
+
+- 78 tests dans `tests/acceptance.rs`, tous sous Linux. 77 d'entre eux lancent le vrai programme et
+  lui parlent en HTTP ou par son entrée standard, un maintient en phase les six langues et
+  l'installeur.
+- Nouveaux tests et tests modifiés par rapport à la 0.1.5 : les six nouveaux et les quatre modifiés
+  listés plus haut. Trois des nouveaux comparent avec le Rust natif : les stockages de
+  `examples/ablage` avec les mêmes fonctions appelées dans le processus de test, les 22 cas de
+  `files.rs` avec un programme natif qui leur est propre, et le waker avec la même fonction appelée
+  nativement.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `00af3ca`, dont le
+  code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
+  programme et du paquet de fuzzing, les 78 tests, la vérification avec le client TypeScript
+  officiel pour MCP (33 vérifications sur chaque transport), l'exécution aléatoire approfondie avec
+  la nouvelle graine 1796070099 et 20,000 tours, trois minutes de fuzzing pour chacune des quatre
+  cibles (rien trouvé dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien.
+  Omis : Miri et Loom, parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell`
+  dans `src/`. Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
+- Une vérification indépendante par une seconde session, l'agent « Rusterpret Debugger », en vrai
+  HTTP avec une compilation qui lui est propre : sur `c1418e0`, les six critères de la recette et
+  trois de plus ont réussi. Après les corrections, il a vérifié `f095aaf`, dont le code est le code
+  publié : deux formulaires en même temps retenus au verrou avec deux requêtes en attente dans
+  `/proc/locks`, tous deux confirmés seulement une fois stockés, un formulaire répété, un processus
+  tué et un redémarrage, la liste sans paramètre, une écriture échouée, les limites du dossier,
+  les fichiers cachés et le fichier servi seul tant que l'interface est active, et aucun descripteur
+  de fichier ni verrou restant après les requêtes. Tout a réussi.
+- Les mesures ont été exécutées avec `measure.py` sur le code qui est publié, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final, avec la crate empaquetée installée hors de la copie de travail, dont `examples/ablage` avec
+  `curl` : stocké, arrêté avec Ctrl+C, relancé, un dossier en lecture seule, et le même dossier avec
+  `--api`. Une ligne n'a pas été répétée : l'ouverture d'une page dans un navigateur. Le navigateur
+  de cette machine n'a pas le droit d'ouvrir des adresses locales, si bien que les formulaires ont
+  été envoyés par `curl` et par les tests, qui envoient ce qu'envoie un navigateur, mais pas par un
+  navigateur.
+- Non exécuté : quoi que ce soit sous macOS, quoi que ce soit sous Windows, un vrai navigateur, un
+  produit d'assistant connecté au serveur MCP, les phases `written` et `long` de `measure.py`, une
+  mesure de plusieurs heures, plus de quatre clients à la fois, un stockage sur un disque sans
+  pièces mobiles ou sur un système de fichiers en réseau.
+
+### Pas encore pris en charge dans la 0.1.6
+
+Tout ce qui est listé pour la 0.1.5 reste valable, sauf qu'une page peut maintenant garder des
+données. Pour les fichiers :
+
+- **Pas encore de réponse,** et signalés par un 501 et le nom de la fonction : le listage d'un
+  dossier (`fs::read_dir`), `fs::copy`, `fs::canonicalize`, le répertoire courant, la modification
+  des permissions, la création de liens, et l'entrée standard.
+- **Rien hors du dossier,** pas non plus par un lien, ni pour examiner avec `fs::symlink_metadata`
+  un lien qui mène au-dehors.
+- **Linux seulement.** Sous macOS, la bibliothèque standard appelle d'autres fonctions pour les
+  fichiers (`open`, `fstat`, `lseek`), et la 0.1.6 ne répond qu'à celles qu'elle appelle sous Linux.
+- **Un verrou n'a pas de limite de temps.** Une requête attend un verrou aussi longtemps qu'une
+  autre le tient, et l'attente ne compte aucun pas : la limite de pas n'y met donc pas fin. Une page
+  qui prend deux fois le même verrou attend indéfiniment, comme le fait un programme natif, et garde
+  son thread du serveur. Il en va de même pour un verrou tenu par un autre programme de la machine.
+- **Les données sont des fichiers du dossier.** Le serveur ne les sauvegarde pas et ne change pas
+  leur format quand la page change.
+
+### Erreurs de la 0.1.6 et leurs enseignements
+
+- **Un refus qui ressemblait à une réponse.** La première version répondait à un chemin hors du
+  dossier par « permission denied ». Un programme peut traiter cette erreur, et le Rust natif en
+  donne une autre : la page de la revue qui lit `/definitely/not/here` reçoit `NotFound` en natif.
+  Cela a été trouvé quand les pages de la revue qui utilisent des fichiers ont été exécutées à
+  nouveau, avant que quoi que ce soit ne soit commité comme terminé. Un tel chemin met maintenant
+  fin à la requête avec un 501. Règle : là où Rusterpret fait délibérément moins que le Rust natif,
+  la requête se termine avec la raison, et il ne répond jamais par une valeur que le Rust natif ne
+  donnerait pas.
+- **Une promesse du README a été lue après l'écriture du code.** Les fichiers pour les pages ont été
+  écrits, testés et commités une fois avant que la section du README sur ce qu'une page peut lire
+  tant que l'interface est active ait été relue. Elle promettait qu'un programme qui écrit des pages
+  par l'interface ne peut pas lire les fichiers dont le nom commence par un point, et les nouveaux
+  appels rompaient cette promesse pendant qu'une page s'exécute. Cela a été trouvé pendant la mise à
+  jour du README, avant que la version soit mesurée ou publiée. Un traducteur a trouvé un second cas
+  en vérifiant cette phrase : avec un seul fichier servi, l'interface ne lit que ce fichier, mais une
+  page en cours d'exécution atteignait chaque fichier sans point dans le dossier du fichier, ce qui,
+  pour un fichier dans le répertoire personnel, est le répertoire personnel. Cela a été corrigé avant
+  la publication de la version, et la mesure a été relancée. Règle : une nouvelle capacité d'une
+  page en cours d'exécution est vérifiée par rapport à chaque phrase des documents sur ce qu'une
+  page peut atteindre, avant son premier commit.
+- **Un chemin résolu d'après son texte.** La même première version résolvait `..` en supprimant la
+  partie qui le précède : `missing/../file` était donc écrit là où le Rust natif ne trouve rien, et
+  une barre oblique finale était abandonnée. Cela a été trouvé pendant la rédaction des raisons pour
+  ce journal des modifications, et une revue de cette version par une seconde session a trouvé un
+  troisième cas : un lien vers un fichier manquant hors du dossier recevait `NotFound` au lieu
+  d'être signalé. Règle : ce que le système décide d'un chemin est demandé au système, étape par
+  étape, et chaque règle de ce genre reçoit un cas dans la comparaison avec le Rust natif.
+- **Une question, deux réponses.** Savoir si un résultat préparé convient encore à une requête se
+  décidait à deux endroits : pour un résultat réutilisé, d'après le texte de la page et les fichiers
+  à partir desquels il a été construit ; pour un résultat partagé, d'après le texte seul. Le second
+  endroit a été écrit plus tard et n'a repris que la moitié du premier. Règle : là où un cache
+  décide à plus d'un endroit si un contenu est le même, chaque endroit utilise la même vérification,
+  et un test modifie un fichier dont dépend la page pendant qu'une préparation est en cours.
+- **Un test a perdu une ligne du journal.** La première version du test pour le module attendait
+  trois lignes du journal d'un type, puis deux d'un autre. L'aide qui lit le journal écarte toute
+  ligne qui ne correspond pas. Lors de la première exécution de toute la suite, une ligne du second
+  type est arrivée entre deux du premier et a été écartée, et le test a échoué. Il n'attend plus que
+  les deux lignes dont il a besoin. Règle : un test attend les lignes du journal de plusieurs threads
+  en une seule recherche, jamais en deux tours avec une aide qui écarte ce qu'elle saute.
+
 ## 0.1.5 (2026-11-30)
 
 La 0.1.5 permet à une page de répondre à un formulaire HTML. Un développeur écrit une page `.rs` avec

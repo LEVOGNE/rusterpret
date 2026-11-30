@@ -51,10 +51,10 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.5
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.6
 ```
 
-Rusterpret 0.1.5 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
+Rusterpret 0.1.6 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
 ninguna versión posterior se ha ejecutado en un Mac. Windows todavía no se admite.
 
 ## Tu primera página
@@ -71,7 +71,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.5 serving hello.rs
+rusterpret 0.1.6 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -296,9 +296,9 @@ HTTP/1.1 400 Bad Request
 Form field id is missing: `post` takes `id: &str`.
 ```
 
-La confirmación dice que el formulario se procesó. No se guarda nada: por ahora una página no
-conserva nada entre dos peticiones, así que en la siguiente visita el expediente vuelve a estar
-abierto. Guardar datos es el siguiente paso.
+La confirmación dice que el formulario se procesó. Esta página no guarda nada, así que en la
+siguiente visita el expediente vuelve a estar abierto. Cómo conserva una página lo que se le envía lo
+muestra la sección siguiente, [Guardar datos](#guardar-datos).
 
 Un programa envía el mismo formulario a través de la interfaz, con `run` y los campos en `form`.
 Iniciado con `--api` y el token `my-secret`, el servidor responde:
@@ -333,6 +333,111 @@ Qué hace el servidor con un formulario:
   página que responde de otro modo recibe 500 con el motivo.
 - El cuerpo de una respuesta de página se envía como HTML.
 
+## Guardar datos
+
+Una página conserva datos en archivos, con `std::fs` como en cualquier programa de Rust. Lo que
+escribe está ahí en la siguiente petición y tras reiniciar el servidor. `examples/ablage/` marca
+expedientes como terminados y los conserva en `.daten/erledigt.txt`:
+
+```console
+$ cd examples/ablage
+$ rusterpret serve
+```
+
+Abre http://127.0.0.1:8787/vorgaenge, pulsa "Erledigt" junto a A-101, detén el servidor con Ctrl+C,
+vuelve a iniciarlo y recarga: A-101 sigue terminado. `vorgaenge.rs` muestra la lista y recibe el
+formulario, `speicher.rs` guarda un expediente. Guardar es Rust normal:
+
+```rust
+pub fn erledigen(&self, id: &str) -> io::Result<bool> {
+    fs::create_dir_all(&self.ordner)?;
+    let sperre = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(self.ordner.join(Self::SPERRE))?;
+    sperre.lock()?;
+    let mut ids = self.erledigte()?;
+    if ids.iter().any(|vorhanden| vorhanden == id) {
+        return Ok(false);
+    }
+    ids.push(id.to_owned());
+    let entwurf = self.ordner.join(Self::ENTWURF);
+    let mut datei = File::create(&entwurf)?;
+    for vorhanden in &ids {
+        writeln!(datei, "{vorhanden}")?;
+    }
+    datei.sync_all()?;
+    fs::rename(&entwurf, self.ordner.join(Self::LISTE))?;
+    File::open(&self.ordner)?.sync_all()?;
+    Ok(true)
+}
+```
+
+El bloqueo impide que dos peticiones que guardan a la vez lean ambas la lista antigua: el servidor
+ejecuta cada petición en un hilo propio. La lista entera se escribe en un archivo nuevo que se
+renombra sobre el antiguo, así que un lector ve la lista antigua o la nueva, y una escritura que
+falla deja la lista antigua como estaba. `post` responde `303 See Other` solo después de que esto
+haya terminado, y el servidor solo envía una respuesta cuando la función ha terminado, así que el
+navegador recibe la confirmación después de que el expediente se haya guardado. Un formulario
+enviado dos veces guarda su expediente una sola vez.
+
+Lo mismo con `curl`, iniciado en una copia de `examples/ablage`:
+
+```console
+$ curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge
+HTTP/1.1 303 See Other
+...
+Location: /vorgaenge?erledigt=A-101
+
+$ cat .daten/erledigt.txt
+A-101
+$ chmod 555 .daten
+$ curl -i -d id=A-102 http://127.0.0.1:8787/vorgaenge
+HTTP/1.1 500 Internal Server Error
+...
+<h1>Nicht gespeichert</h1>
+<p>Vorgang A-102 wurde nicht gespeichert: Permission denied (os error 13). Der bisherige Stand ist unverändert.</p>
+<p><a href="/vorgaenge">Zur Liste</a></p>
+</html>
+```
+
+El 500 viene de la página, que dice por qué; no lleva `X-Rusterpret-Error`, que marca los errores
+del propio Rusterpret.
+
+Qué puede hacer una página con archivos:
+
+- leer y escribir: `fs::read`, `fs::read_to_string`, `fs::write`, `File::open`, `File::create`,
+  `File::create_new`, `OpenOptions`, `Read`, `Write` y `Seek`, `BufReader`, `BufWriter`,
+  `set_len`, `try_clone`
+- carpetas y nombres: `fs::create_dir`, `fs::create_dir_all`, `fs::remove_file`, `fs::remove_dir`,
+  `fs::rename`, `fs::metadata`
+- durabilidad y bloqueos: `sync_all`, `sync_data`, `File::lock`, `lock_shared`, `try_lock`,
+  `try_lock_shared`, `unlock`
+
+Un error tiene el código y el texto que da el sistema, como en un programa nativo, y una prueba
+compara 22 casos con el mismo archivo compilado por `rustc`. Todo archivo que abre una petición se
+cierra cuando termina la petición. Todavía no se admite, y se responde con 501 y el nombre de la
+función: `fs::read_dir`, `fs::copy`, `fs::canonicalize`, el directorio actual, cambiar permisos y
+crear enlaces.
+
+**Una página solo alcanza los archivos dentro de la carpeta servida.** Una ruta relativa empieza en
+la carpeta que sirve el servidor, también para una página en una subcarpeta, o en la carpeta del
+archivo cuando el servidor sirve un solo archivo. Una ruta que sale de ella, con `..`, como ruta
+absoluta o a través de un enlace simbólico, termina la petición con 501 y nombra la ruta. No se
+responde con un error que un programa podría tomar por la respuesta del sistema. El servidor no
+entrega ningún archivo cuya ruta tenga una parte que empiece por un punto, así que un navegador no
+puede obtener los datos de una carpeta como `.daten`.
+
+Mientras la interfaz para programas está activa, una página solo alcanza los archivos que alcanza la
+interfaz: únicamente el archivo servido cuando el servidor sirve un solo archivo y, en otro caso,
+ninguna ruta con una parte que empiece por un punto. Las demás rutas se responden entonces con 501
+(consulta
+[Qué puede leer una página mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa)).
+`examples/ablage` guarda con `rusterpret serve`. Una página que también deba guardar a través de la
+interfaz conserva sus datos en una carpeta sin punto, que el servidor también entrega a un
+navegador.
+
 ## La idea
 
 Algunos lenguajes se ganaron su lugar en la web por ser inmediatos. Pones un archivo en un servidor,
@@ -345,7 +450,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.5. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.6. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -361,15 +466,16 @@ ejecuta llamadas normales a la biblioteca que la 0.1.2 rechazaba, como `collect`
 una búsqueda en un texto largo. La 0.1.4 envía al servidor las funciones de biblioteca traducidas de
 una página una sola vez en lugar de con cada preparación, compara 22,400 llamadas con Rust nativo y
 atiende `std::process::exit`, el número de proceso y los textos de los errores del sistema. La 0.1.5
-permite que una página responda a un formulario con su propio estado y una redirección. Sigue siendo
-una herramienta de desarrollo para una sola máquina, y la lista de lo que todavía no puede ejecutar
-está más abajo.
+permite que una página responda a un formulario con su propio estado y una redirección. La 0.1.6
+permite que una página conserve datos en archivos dentro de su carpeta, de modo que lo que envía un
+formulario sigue ahí tras reiniciar el servidor. Sigue siendo una herramienta de desarrollo para una
+sola máquina, y la lista de lo que todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.5
+## Qué puede ejecutar la 0.1.6
 
-Rusterpret 0.1.5 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
+Rusterpret 0.1.6 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
 
-| Área | Admitido en la 0.1.5 |
+| Área | Admitido en la 0.1.6 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -377,6 +483,7 @@ Rusterpret 0.1.5 interpreta Rust normal. Una página es un archivo `.rs` con los
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` y `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
+| Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, crear y borrar archivos y carpetas, renombrar, metadatos, `sync_all`, `File::lock`, con los errores del sistema, consulta [Guardar datos](#guardar-datos) |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
 | Punto de entrada | `pub fn run`, con parámetros de tipos enteros, `bool`, `&str` u `Option<&str>`, que devuelve un entero, `String`, `&'static str` o una respuesta de página, un struct con `status`, `location` y `body`. `pub fn post` para un formulario, con las mismas reglas |
@@ -395,13 +502,14 @@ de ejecutarse mal. La respuesta es HTTP 501 y lo nombra:
 
 ```console
 $ curl http://127.0.0.1:8787/
-rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::opendir`, which is not supported yet
 ```
 
-Todavía no se admite: archivos, directorios, el entorno, procesos y sockets, hilos, closures `async`,
-crates distintos de la biblioteca estándar, funciones externas, ensamblador en línea, operaciones
-vectoriales más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intrínsecos de
-fast-math.
+Todavía no se admite: listar una carpeta y las demás operaciones con archivos nombradas en
+[Guardar datos](#guardar-datos), archivos fuera de la carpeta servida, el entorno, procesos y
+sockets, hilos, closures `async`, crates distintos de la biblioteca estándar, funciones externas,
+ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca usa para el texto,
+`f16`, `f128` y los intrínsecos de fast-math.
 
 ## Cómo funciona
 
@@ -428,8 +536,8 @@ Para el código del usuario, el servidor nunca ejecuta `cargo run`, nunca inicia
 generado y nunca usa Miri. La biblioteca estándar se interpreta igual que el código del usuario. Lo que
 el intérprete aporta por sí mismo (reserva de memoria, también para el asignador de la biblioteca de C,
 el mensaje de un pánico y el desenrollado de la pila que le sigue, intrínsecos, funciones matemáticas,
-bytes aleatorios, salida estándar, el reloj, y lo que el runtime de la biblioteca hace antes y después
-de `main`) figura en el registro de cambios.
+bytes aleatorios, salida estándar, el reloj, los archivos dentro de la carpeta servida, y lo que el
+runtime de la biblioteca hace antes y después de `main`) figura en el registro de cambios.
 
 ### Recarga en vivo
 
@@ -441,9 +549,11 @@ modo, así que no se analiza de nuevo en cada petición.
 Cada página se prepara por separado. Mientras se analiza una página, las páginas ya preparadas siguen
 respondiendo, y las peticiones del mismo contenido nuevo esperan una única preparación compartida.
 
-Una página conoce los archivos a partir de los que se construyó: sus módulos, los archivos que incluye
-y los archivos de módulo que el compilador buscó y no encontró. Cuando uno de ellos cambia o aparece,
-la página se prepara de nuevo, y también cualquier otra página que lo use.
+Una página conoce los archivos a partir de los que se construyó: sus módulos, los archivos que
+incluye y los archivos de módulo que el compilador buscó y no encontró. Cuando uno de ellos cambia o
+aparece, la página se prepara de nuevo, y también cualquier otra página que lo use. Si uno de ellos
+cambia mientras la página se está preparando, la petición que inició la preparación recibe su
+resultado, y las peticiones que la esperaban comparten una nueva preparación.
 
 Cinco cabeceras de respuesta lo hacen visible:
 
@@ -480,7 +590,7 @@ Cinco cabeceras de respuesta lo hacen visible:
 | Archivo no legible | 500 | el motivo |
 | Rust válido fuera de la parte admitida | 501 | posición y construcción |
 | El proceso de análisis falló (pánico del compilador, aborto, proceso matado) | 503 | qué ocurrió. La siguiente petición inicia un nuevo proceso de análisis |
-| El análisis tardó más que su límite | 503 | el límite y cómo cambiarlo. La siguiente petición inicia un nuevo proceso de análisis |
+| La preparación tardó más que su límite | 503 | el límite, cuánto esperó la petición a un proceso de análisis libre y cuánto duró el análisis, o que ningún proceso de análisis quedó libre, y cómo cambiar el límite. Un proceso de análisis detenido se sustituye para la siguiente petición |
 
 Una conexión que nunca envía nada se cierra sin respuesta. Los navegadores abren conexiones así por
 adelantado.
@@ -489,10 +599,12 @@ Tras una corrección, la misma dirección vuelve a funcionar sin reiniciar. Un f
 análisis nunca termina el servidor: las páginas preparadas siguen respondiendo, y el contenido que
 falló lo vuelve a analizar la siguiente petición.
 
-Un análisis puede durar 30 segundos. Si el proceso de análisis no ha respondido para entonces,
-Rusterpret lo detiene. La petición que esperaba y todas las que esperaban con ella reciben el mismo
-503, las demás páginas siguen respondiendo, y la siguiente petición inicia un nuevo análisis.
-`--analysis-limit` fija otro límite. Las mediciones que respaldan los 30 segundos están en
+Una preparación puede durar 30 segundos: la espera a un proceso de análisis libre, de los que como
+máximo cuatro funcionan a la vez, y el análisis juntos. Si el proceso de análisis no ha respondido
+para entonces, Rusterpret lo detiene. La petición que esperaba y todas las que esperaban con ella
+reciben el mismo 503, que indica cuánto esperó la petición y cuánto duró el análisis. Las demás
+páginas siguen respondiendo, y la siguiente petición inicia un nuevo análisis. `--analysis-limit`
+fija otro límite. Las mediciones que respaldan los 30 segundos están en
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Errores en tiempo de ejecución y límites
@@ -627,7 +739,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.5 serving /home/you/site
+rusterpret 0.1.6 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -692,11 +804,15 @@ activa, con `--api` o con `rusterpret mcp`:
   carpeta lleva hasta él, y el diagnóstico termina con los archivos que no se leyeron. Los fuentes de
   la biblioteca estándar siguen siendo legibles, porque los diagnósticos los citan,
 - el análisis se ejecuta con un entorno vacío, así que `option_env!` no encuentra nada y `env!` no
-  compila.
+  compila,
+- una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
+  servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
+  un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta.
 
 Sin la interfaz no cambia nada: `rusterpret serve` compila lo que escribiste, con los archivos y el
-entorno que le diste. Una página en ejecución no alcanza ni archivos ni el entorno en ningún modo,
-porque el intérprete todavía no ejecuta esas llamadas.
+entorno que le diste, y una página en ejecución alcanza todos los archivos dentro de la carpeta,
+también uno cuyo nombre empieza por un punto. Una página en ejecución no alcanza el entorno en ningún
+modo, porque el intérprete todavía no ejecuta esa llamada.
 
 ## Línea de comandos
 
@@ -716,8 +832,8 @@ puerto. Con `--port` sirve además el sitio a un navegador.
 `--api` activa la API HTTP y MCP sobre HTTP bajo `/.rusterpret/`, consulta
 [MCP y API](#mcp-y-api).
 
-`--analysis-limit` es el tiempo que puede durar un análisis, en segundos enteros de 1 a 3600. El valor
-por defecto es 30.
+`--analysis-limit` es el tiempo que puede durar una preparación, incluida la espera a un proceso de
+análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.
 
 ## Requisitos en detalle
 
@@ -731,7 +847,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.5: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
+| Plataforma probada | 0.0.2 a 0.1.6: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -754,14 +870,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código final
-de la 0.1.5, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
+de la 0.1.6, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
 que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó
 ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 6.4 s desde un directorio target limpio, binario de 1,321,072 bytes |
+| `cargo build --release` | 6.5 s desde un directorio target limpio, binario de 1,338,992 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -780,14 +896,18 @@ ese puerto:
 | `curl -i -d id=B-7`, `curl -i -X POST` y `curl -i -H 'Origin: http://example.com' -d id=A-101` sobre la misma dirección | 400 con el mensaje de la página, 400 con `Form field id is missing`, y 403 |
 | un texto cambiado en `vorgang.rs` mientras el servidor está en marcha | la siguiente petición muestra el texto nuevo |
 | `rusterpret serve ./examples/formular --api` con `RUSTERPRET_TOKEN=my-secret` y después la línea de `curl` de la sección «Formularios» que envía el formulario a través de la API HTTP | la respuesta que se muestra allí, con el estado 303 y la `Location` |
-| una página que lee un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
+| `rusterpret serve` en una copia de `examples/ablage`, después `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge` y después `GET /vorgaenge` | `303 See Other` con `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` contiene `A-101`, y la lista muestra A-101 como terminado |
+| el mismo servidor detenido con Ctrl+C e iniciado de nuevo, y después `GET /vorgaenge` | A-101 sigue terminado |
+| `chmod 555 .daten`, después `curl -i -d id=A-102` sobre la misma dirección y después `GET /vorgaenge` | 500 con `Nicht gespeichert` y `Permission denied (os error 13)`, y después la lista como antes |
+| una página que lista una carpeta, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
+| una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
 | la primera de esas líneas de `curl` sin el token, y con el token y `Origin: http://example.com` | el estado 401, y el estado 403 |
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
-| `cargo test` | 72 pruebas superadas |
-| `uv run --no-project measure.py <results> <program of 0.1.4> <port> benchmarks pause starts interface endurance pages`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
+| `cargo test` | 78 pruebas superadas |
+| `uv run --no-project measure.py <results> <program of 0.1.5> <port> benchmarks pause starts interface endurance pages`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -825,23 +945,30 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.5
+## Límites conocidos de la 0.1.6
 
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
   `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.
 - Un pánico no tiene backtrace. El texto del hook de pánico por defecto va al log del servidor, sin su
   nota sobre backtraces.
-- Los archivos, el entorno, los hilos, otros crates y las funciones externas todavía no se admiten.
-  Tampoco se admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué
-  más encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
+- Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
+  programas está activa, solo los que alcanza la interfaz. Listar una carpeta, `fs::copy`,
+  `fs::canonicalize`, el directorio actual, cambiar permisos y crear enlaces todavía no se admiten,
+  y el acceso a archivos solo se atiende en Linux.
+- Una página espera un bloqueo mientras otra petición u otro programa lo tenga. La espera no cuenta
+  pasos, así que ningún límite la termina, y una página que toma dos veces el mismo bloqueo se queda
+  con su hilo del servidor, igual que un programa nativo se quedaría colgado.
+- El entorno, los hilos, otros crates y las funciones externas todavía no se admiten. Tampoco se
+  admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
+  encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página, un
   pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, un `HashMap`
   con un hasher fijo se recorre en otro orden, y `Backtrace::force_capture()` no captura nada. El
   registro de cambios de la 0.1.3 tiene la lista.
-- Un `static` empieza con su valor inicial en cada petición. Nada de lo que una página guarda sobrevive
-  a la petición.
+- Un `static` empieza con su valor inicial en cada petición. Lo que una página conserva más allá de
+  una petición, lo escribe en un archivo.
 - El comportamiento indefinido en código `unsafe` no se detecta.
 - Cada archivo `.rs` de una carpeta es una página, también un archivo de módulo. Si se le pregunta
   directamente, un módulo responde que le falta el punto de entrada.
