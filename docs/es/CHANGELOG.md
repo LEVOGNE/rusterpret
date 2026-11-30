@@ -11,6 +11,239 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.4 (2026-11-30)
+
+La 0.1.4 hace más rápida la primera petición tras una edición y responde más de lo que un proceso le
+pregunta al sistema. El proceso de análisis envía al servidor las funciones de biblioteca traducidas
+de una página una sola vez en lugar de con cada preparación, y una edición de la página más pequeña
+se responde en 6.3 a 6.6 ms en lugar de 10.0 a 10.2 ms. `std::process::exit`, `std::process::id()`,
+`is_terminal()` y los textos de los errores del sistema funcionan, y a una página que inicia un hilo
+se le responde con un mensaje que nombra ese inicio. Un catálogo nuevo compara 22,400 llamadas con
+Rust nativo, y un cuarto objetivo de fuzzing compara los valores de los parámetros con cómo los lee
+Rust. Al escribirlo se descubrió que un parámetro sin signo aceptaba `-0`. La interfaz para
+programas no ha cambiado. La 0.1.4 se desarrolló y se probó en Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) y no se ha ejecutado en un Mac ni en Windows.
+
+### Las funciones de biblioteca conservadas se envían una sola vez
+
+Un proceso de análisis conserva las funciones de biblioteca que ha traducido, para que la siguiente
+preparación de una página no las traduzca de nuevo. Hasta la 0.1.3, cada página preparada seguía
+llevándolas todas al servidor: el proceso de análisis las copiaba, las enviaba por la tubería y el
+servidor las volvía a leer, 973 funciones en cada preparación de la página más pequeña. La medición
+de la 0.1.3 dio unos 0.004 ms por cada una.
+
+Ahora el proceso de análisis las envía la primera vez que se prepara una página, y después solo las
+que ha añadido. El servidor conserva lo que tiene de cada página, y el intérprete encuentra una
+función allí o entre las funciones de la preparación. Ambos lados llevan la cuenta: con cada
+encargo, el servidor dice cuántas tiene para la página de las que le envió ese proceso de análisis,
+y el proceso de análisis envía a partir de ahí solo cuando su propia cuenta es la misma. Si no, lo
+envía todo, como antes. Eso ocurre cuando otro proceso de análisis prepara la página, cuando el
+proceso de análisis ha olvidado la página (conserva 16) y cuando ha empezado de nuevo porque sus
+funciones de biblioteca superaron su límite. Para que el primer caso siga siendo raro, el servidor
+entrega una página al proceso de análisis que conserva sus funciones siempre que este esté libre, y
+a otro solo cuando está ocupado. Una página con un asignador global propio no conserva nada y envía
+sus funciones cada vez. La línea del log de una preparación dice cuántas se enviaron, por ejemplo
+`ready, 973 library functions kept, 1 translated, 974 sent` la primera vez y
+`ready, 974 library functions kept, 0 translated, 0 sent` tras una edición.
+
+La medición confirma la causa encontrada para la 0.1.3: una edición de la página de 7 líneas tarda
+de 6.33 a 6.57 ms en lugar de 10.04 a 10.17 ms, de 3.5 a 3.8 ms menos, y se esperaba que las 973
+funciones conservadas costaran 3.9 ms. El intérprete, que ahora busca una función en dos listas, es
+tan rápido como antes.
+
+### Una página que termina el proceso
+
+`std::process::exit` se respondía con 501, porque la biblioteca le pregunta a la biblioteca de C
+dónde está la variable `errno` del hilo antes de terminar el proceso. Ahora el intérprete atiende
+esa pregunta, y también el propio final del proceso: la biblioteca vacía la salida estándar, se
+ejecutan los destructores de los valores locales del hilo, como los ejecuta la biblioteca de C en
+`exit`, y la petición se responde con 500 y `the program ended the process with exit code 3`. Lo
+que la página imprimió está en el log, como siempre. Una prueba compara cinco casos con el programa
+nativo, entre ellos uno en el que un destructor de un valor local del hilo imprime después de
+`exit`.
+
+### Servicios del sistema
+
+- **El lugar de `errno`.** Cada petición tiene uno, cuatro bytes en su heap que al principio valen
+  cero. `io::Error::last_os_error()` funciona.
+- **El texto de un error del sistema.** Mostrar un `io::Error` que contiene un número del sistema,
+  como el que crea `io::Error::from_raw_os_error(2)`, le pide su texto a la biblioteca de C. El
+  intérprete se lo pide a la biblioteca de C del servidor, a través de la biblioteca estándar del
+  servidor, así que en la página se lee `No such file or directory (os error 2)`, igual que en un
+  programa nativo en la misma máquina. El texto no está escrito dentro del intérprete.
+- **`strlen`**, a la que la biblioteca llama para leer un texto así.
+- **`std::process::id()`** responde con el número de proceso del servidor. La página se ejecuta en
+  ese proceso, y un mensaje de pánico ya lo nombra como número del hilo. Un programa nativo responde
+  con el suyo.
+- **`is_terminal()`** responde `false` para la entrada estándar, la salida estándar y la salida de
+  error estándar. Lo que una página imprime va al log del servidor, no a una terminal.
+- **Las funciones externas se encuentran también por el nombre con el que se enlazan.** La
+  biblioteca declara el lugar de `errno` como `errno_location` y lo enlaza como `__errno_location`,
+  y el texto de un error como `strerror_r`, enlazado como `__xpg_strerror_r`.
+
+### El inicio de un hilo se nombra
+
+Una página que inicia un hilo se respondía con 501 y el nombre `getenv`, porque la biblioteca lee la
+variable `RUST_MIN_STACK` antes de iniciar el hilo. Ahora `std::thread::spawn`,
+`thread::Builder::spawn` y `std::thread::scope` terminan con
+`the program reached the start of a thread, which is not supported yet`.
+
+### Un parámetro sin signo rechaza el signo menos
+
+`?count=-0` para un parámetro `count: u8` se tomaba como cero. El propio Rust rechaza ese texto:
+`"-0".parse::<u8>()` es un error, porque un tipo sin signo no admite más signo que `+`. Ahora la
+respuesta es 400, como para `-1`. Se encontró mientras se escribía el oráculo del nuevo objetivo de
+fuzzing.
+
+### Un catálogo de llamadas
+
+Lo que la aritmética recibió en la 0.1.0 lo tienen ahora las llamadas. `tests/programs/calls.rs`
+contiene 20 clases de llamada, desde una llamada directa, pasando por punteros a función hechos a
+partir de funciones y de closures, closures detrás de `impl Fn`, `&dyn Fn`, `&mut dyn FnMut`,
+`Box<dyn FnOnce>` y `Rc<dyn Fn>`, métodos de un trait con despacho estático, a través de `&dyn`,
+`Box<dyn>` y `Rc<dyn>`, sobre un tipo de tamaño cero, tras una conversión al segundo supertrait y
+con `self: Box<Self>`, hasta una función con `#[track_caller]` y un puntero a función en un struct
+y en un array. Cada una se llama con diez listas de argumentos: un valor; dos valores; un valor de
+tamaño cero delante de dos valores; `()` entre dos valores; dos valores entre un `u128`, un `f32` y
+un `char`; un array de 96 bytes entre dos valores; un `&str`, una referencia y un valor; un slice
+entre dos valores; un `Box`, un valor y un valor de tamaño cero; y una tupla de dos valores con un
+`i8`. Cada lista se llena con 28 tipos, desde `()` y todos los tamaños de entero, pasando por
+flotantes, `char`, tuplas con relleno, structs, enums con datos, arrays, `&str`, `String`, `Vec`,
+`Box`, `Rc<str>` y slices, hasta `Option` con un nicho y `Result`. Con cuatro valores para cada
+uno, eso son 22,400 casos, y cada uno se compara con el mismo archivo compilado dentro del proceso
+de pruebas. La ejecución habitual toma uno de cada 29, y la ejecución en profundidad todos, lo que
+tarda 45 segundos. Los 22,400 coinciden. La 0.1.2 no puede ejecutar el archivo en absoluto, porque
+rechaza `Rc<dyn Trait>` cuando se prepara la página. A la 0.1.3 publicada se le pidieron 120 casos
+elegidos al azar, y respondió a todos como Rust nativo.
+
+### Un cuarto objetivo de fuzzing
+
+El objetivo `inputs` toma el valor de un parámetro de una consulta y compara cómo lo lee el
+intérprete con cómo lo lee Rust: `str::parse` para los ocho tipos enteros de hasta 64 bits y para
+`bool`, y el texto sin cambios. Comprueba además que aplicar la codificación porcentual a un valor
+y volver a leerlo devuelve el valor. Los otros tres objetivos solo llegan a los valores de una
+consulta a través de la línea de petición.
+
+### Pruebas
+
+70 pruebas, cinco más que la 0.1.3:
+
+- `kept_library_functions_are_sent_once_per_page_and_analysis_process` prepara una página, la
+  edita, prepara 16 páginas más para que el proceso de análisis olvide la primera, edita de nuevo
+  la primera, y convierte la última en una página con un asignador global propio y después la deja
+  como estaba. Lee en el log cuántas funciones de biblioteca envió cada preparación, y comprueba
+  cada respuesta.
+- `a_page_returns_to_the_analysis_process_that_keeps_its_functions` retiene el primer proceso de
+  análisis en la compuerta mientras se prepara una segunda página, de modo que dos procesos de
+  análisis conservan una página cada uno, y después edita las dos páginas por turnos seis veces.
+  Ninguna edición debe enviar ninguna función de biblioteca.
+- `the_process_number_is_the_server_and_no_output_is_a_terminal`.
+- `a_page_that_ends_the_process_prints_what_the_native_program_prints` compila
+  `tests/programs/exit.rs` de forma nativa, lo ejecuta para cinco valores y compara el código de
+  salida y la salida con la respuesta y la salida de la página.
+- `catalogue_of_calls_answers_like_native_rust` ejecuta el catálogo de más arriba.
+- `library_functions_are_translated_once_per_analysis_process` comprueba también cuántas funciones
+  envió cada preparación, `rust_outside_the_scope_is_reported` espera el mensaje nuevo para un hilo
+  iniciado con `spawn` y con `scope`, y `parameters_are_taken_from_the_address_by_name` espera 400
+  para `-0` como `u8` y acepta `+2`.
+- En los archivos de la revisión, `pages/d03-io-errors.rs` coincide ahora con el programa nativo en
+  las 19 entradas, `pages/d02-environment.rs` difiere en 4 en lugar de 5 y
+  `pages/e02-output-more.rs` en 2 en lugar de 3. De los 170 archivos, 141 coinciden en todas las
+  entradas.
+
+### Medido
+
+Todas las cifras se midieron en la máquina de pruebas con Linux mientras estaba en reposo, con
+`measure.py`, tras el mismo arranque de la máquina que las cifras de la 0.1.1 a la 0.1.3, con tres
+ejecuciones de cada medición, salvo la fase `pause`, con 15 arranques por línea, y la fase `pages`,
+con una ejecución por versión. El benchmark, los primeros arranques y las fases `pause` y `pages` se
+ejecutaron por turnos contra `rusterpret` 0.1.3 tal como se instala desde crates.io. Para las cuatro
+vías de la interfaz y para la medición `endurance`, las cifras de la 0.1.3 son las de su propia
+sección, medidas la noche anterior. Los demás procesos usaron de 0.02 a 0.03 procesadores durante
+las ejecuciones. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **Una petición tras una edición tarda de 3.4 a 5.2 ms menos:** de 6.33 a 6.57 ms frente a 10.04 a
+  10.17 ms para una página de 7 líneas, de 7.99 a 8.22 ms frente a 11.60 a 12.00 ms para 59 líneas,
+  de 36.13 a 36.40 ms frente a 40.89 a 41.28 ms para un programa de 196 líneas, y de 25.09 a 25.21
+  ms frente a 28.88 a 29.30 ms para la página con un módulo. Por la API HTTP y por MCP ocurre lo
+  mismo.
+- **Las preparaciones de la medición `endurance` tardan entre un 9 y un 14 por ciento menos:** 36.2
+  ms frente a 40.8 a 41.5 ms con un cliente en una máquina en reposo, y de 102 a 104 ms frente a 114
+  a 116 ms en una máquina ocupada.
+- **El intérprete es tan rápido como en la 0.1.3.** `fib(27)` tarda de 34.21 a 34.97 ms frente a
+  34.14 a 34.73 ms, y una petición sin cambios, la primera petición de un proceso recién iniciado y
+  los once programas de prueba tardan lo mismo que antes.
+- **El servidor ocupa menos memoria:** de 45 a 46 MiB con cuatro clientes frente a 51 a 57 MiB, y
+  todos los procesos juntos de 517 a 574 MiB frente a 616 a 674 MiB. Con 24 páginas ocupa lo mismo
+  que antes, unos 3 MiB por cada una, porque cada página sigue recibiendo la primera vez su propia
+  copia de las funciones conservadas.
+- **El programa es un 3 por ciento más grande:** 1,291,024 bytes en lugar de 1,254,856, compilado en
+  6.1 segundos en lugar de 5.8. El primer arranque prepara la biblioteca estándar en 14.16 a 14.66 s,
+  como antes.
+- **Nada se ha vuelto claramente más lento.** La primera petición de un proceso recién
+  iniciado quedó más alta en el benchmark, con 34.81 a 36.15 ms frente a 34.41 a 35.24 ms. Se midió
+  de nuevo de forma directa, con 100 arranques de cada programa por turnos, tres veces, y las
+  medianas coincidieron con una diferencia de 0.11 ms como mucho. El percentil 95 desde el arranque
+  hasta que el puerto está abierto queda más alto, de 7.8 a 10.0 ms frente a 7.2 a 7.5 ms, mientras
+  que las medianas se solapan, de 6.58 a 6.93 ms frente a 6.60 a 6.71 ms. El arranque del servidor
+  no cambió en la 0.1.4, y esto no se investigó más. Una llamada sin cambios a la página grande
+  tarda de 0.002 a 0.005 ms más por tres de las cuatro vías, frente a cifras de la 0.1.3 que se
+  midieron la noche anterior.
+
+### Verificación de la 0.1.4
+
+- 70 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 69 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador.
+- Pruebas nuevas respecto a la 0.1.3: las cinco enumeradas más arriba. Una de ellas compara con un
+  programa nativo que la prueba compila con `rustc`, y otra con 22,400 casos de un archivo compilado
+  dentro del programa de pruebas.
+- `uv run --no-project testctl.py full` pasó sobre el estado final, en una copia aislada, con
+  `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del programa y del paquete de fuzzing,
+  las 70 pruebas, la comprobación con el cliente oficial de TypeScript por ambos transportes, la
+  ejecución aleatoria en profundidad con una semilla nueva (cada caso de los catálogos de aritmética y
+  de llamadas, cada uno de los 70 archivos del compilador, cada uno de los 170 archivos de la revisión
+  con sus 19 entradas, y 20,000 rondas tanto para las demás comparaciones como para las peticiones
+  aleatorias, sin encontrar nada dentro de ese presupuesto), tres minutos de fuzzing para cada uno de
+  los cuatro objetivos (sin encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una
+  ejecución anterior: nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`,
+  ningún atómico y ningún `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación
+  configurada, y la ejecución lo dice.
+- Las mediciones se ejecutaron con `measure.py` sobre el código que se publica: el benchmark tres
+  veces contra la 0.1.3 instalada y tres veces contra la 0.1.4, por turnos, la primera petición tras
+  una pausa con 15 arranques por línea, el primer arranque tres veces por versión, tres ejecuciones
+  de la fase `interface`, tres ejecuciones de la medición `endurance` y una ejecución de la fase
+  `pages` por versión. Todas las cifras que los documentos citan para la 0.1.4 proceden de estas
+  ejecuciones, salvo la comparación directa de la primera petición, que dice cómo se midió.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final, con el crate empaquetado instalado fuera de la copia de trabajo. Una línea no se repitió:
+  abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
+- No se ejecutó: nada en macOS, nada en Windows, ningún producto de asistente conectado al servidor
+  MCP, las fases `written` y `long` de `measure.py`, una medición de varias horas, ni más de cuatro
+  clientes a la vez.
+
+### Todavía no admitido en la 0.1.4
+
+Todo lo que figura para la 0.1.3 sigue valiendo, salvo `std::process::exit`, `std::process::id()`,
+`is_terminal()`, el texto de un error del sistema e `io::Error::last_os_error()`.
+
+### Errores cometidos en la 0.1.4 y lo que enseñaron
+
+- **Un cambio por el que pasan todas las funciones externas se comprobó con el caso para el que se
+  hizo.** Encontrar las funciones externas por el nombre con el que se enlazan hizo que
+  `__errno_location` funcionara, y su prueba pasó. También hizo que todos los pánicos terminaran
+  con 501, porque la función que notifica un pánico se enlaza con otro nombre. La siguiente prueba
+  con un pánico lo mostró antes de que nada se incluyera en un commit como terminado. Ahora se
+  prueba primero el nombre del enlace y después el nombre del ítem. Regla: a un cambio en un camino
+  que toman todas las llamadas de una clase le sigue todo el conjunto de pruebas antes del
+  siguiente paso, no la prueba del caso nuevo.
+- **Un rango comparado con otras lecturas, y una frase sobre una vía aplicada a todas.** El primer
+  borrador de las cifras medidas comparaba todos los procesos de la 0.1.4 tras 20,004 preparaciones
+  con los de la 0.1.3 en todas las lecturas a partir de las 4,004, y daba la diferencia de la vía del
+  navegador como la de todas las vías. Los traductores encontraron ambas cosas al comprobar las
+  cifras con las tablas. Regla: un rango que se cita frente a otro procede de las mismas lecturas, y
+  una frase sobre varias filas de una tabla se comprueba con cada fila.
+
 ## 0.1.3 (2026-11-30)
 
 La 0.1.3 corrige el intérprete. Varios de sus errores devolvían resultados erróneos sin ningún

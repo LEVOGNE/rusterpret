@@ -10,6 +10,225 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.4 (2026-11-30)
+
+0.1.4 makes the first request after an edit faster and answers more of what a process asks the
+system. The analysis process sends the translated library functions of a page to the server once
+instead of with every preparation, and an edit of the smallest page is answered in 6.3 to 6.6 ms
+instead of 10.0 to 10.2 ms. `std::process::exit`, `std::process::id()`, `is_terminal()` and the
+texts of errors of the system work, and a page that starts a thread is told so by name. A new
+catalogue compares 22,400 calls with native Rust, and a fourth fuzz target compares the values
+of parameters with how Rust reads them. Writing it showed that an unsigned parameter took `-0`.
+The interface for programs is unchanged. 0.1.4 was developed and tested on Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) and has not been run on a Mac or on Windows.
+
+### Kept library functions are sent once
+
+An analysis process keeps the library functions it has translated, so that the next preparation of
+a page does not translate them again. Until 0.1.3 every prepared page still carried all of them to
+the server: the analysis process copied them, sent them through the pipe, and the server read them
+again, 973 functions at every preparation of the smallest page. The measurement of 0.1.3 gave
+about 0.004 ms for each of them.
+
+Now the analysis process sends them the first time a page is prepared, and afterwards only the
+ones it has added. The server keeps what it holds of each page, and the interpreter finds a
+function either there or among the functions of the preparation. Both sides count: the server
+says with every job how many it holds for the page from that analysis process, and the analysis
+process sends from there only when its own count is the same. Otherwise it sends everything, as
+before. That happens when another analysis process prepares the page, when the analysis process
+has forgotten the page (it keeps 16), and when it started over because its library functions
+outgrew their limit. So that the first case stays rare, the server gives a page to the analysis
+process that holds its functions whenever that one is free, and to another one only when it is
+busy. A page with its own global allocator keeps nothing and sends its functions
+every time. The log line of a preparation says how many were sent, for example
+`ready, 973 library functions kept, 1 translated, 974 sent` the first time and
+`ready, 974 library functions kept, 0 translated, 0 sent` after an edit.
+
+The measurement confirms the cause found for 0.1.3: an edit of the 7-line page takes 6.33 to 6.57
+ms instead of 10.04 to 10.17 ms, 3.5 to 3.8 ms less, and the 973 kept functions were expected to
+cost 3.9 ms. The interpreter, which now finds a function in two lists, is as fast as before.
+
+### A page that ends the process
+
+`std::process::exit` was answered with 501, because the library asks the C library where the
+variable `errno` of the thread is before it ends the process. The interpreter now answers that,
+and the end of the process itself: the library flushes standard output, the destructors of
+thread-local values run, as the C library runs them at `exit`, and the request is answered with
+500 and `the program ended the process with exit code 3`. What the page printed is in the log as
+usual. A test compares five cases with the native program, among them one where a destructor of
+a thread-local value prints after `exit`.
+
+### Services of the system
+
+- **The place of `errno`.** Every request has one, four bytes on its heap, zero at first.
+  `io::Error::last_os_error()` works.
+- **The text of an error of the system.** Showing an `io::Error` that holds a number of the
+  system, as `io::Error::from_raw_os_error(2)` does, asks the C library for its text. The
+  interpreter asks the C library of the server, through the standard library of the server, so
+  the page reads `No such file or directory (os error 2)` as a native program on the same
+  machine does. The text is not written into the interpreter.
+- **`strlen`**, which the library calls to read such a text.
+- **`std::process::id()`** answers the process number of the server. The page runs in that
+  process, and a panic message already names it as the number of the thread. A native program
+  answers its own.
+- **`is_terminal()`** answers `false` for standard input, standard output and standard error.
+  What a page prints goes to the log of the server, not to a terminal.
+- **Foreign functions are also found by the name they are linked under.** The library declares
+  the place of `errno` as `errno_location` and links it as `__errno_location`, the text of an
+  error as `strerror_r` linked as `__xpg_strerror_r`.
+
+### The start of a thread is named
+
+A page that starts a thread was answered with 501 and the name `getenv`, because the library
+reads the variable `RUST_MIN_STACK` before it starts the thread. Now `std::thread::spawn`,
+`thread::Builder::spawn` and `std::thread::scope` end with
+`the program reached the start of a thread, which is not supported yet`.
+
+### An unsigned parameter refuses a minus sign
+
+`?count=-0` for a parameter `count: u8` was taken as zero. Rust itself refuses the text:
+`"-0".parse::<u8>()` is an error, because an unsigned type takes no sign but `+`. The answer is
+now 400, as for `-1`. It was found while the oracle of the new fuzz target was being written.
+
+### A catalogue of calls
+
+What the arithmetic got in 0.1.0, the calls now have. `tests/programs/calls.rs` holds 20 kinds of
+call, from a direct call through function pointers made from functions and from closures,
+closures behind `impl Fn`, `&dyn Fn`, `&mut dyn FnMut`, `Box<dyn FnOnce>` and `Rc<dyn Fn>`,
+methods of a trait with static dispatch, through `&dyn`, `Box<dyn>` and `Rc<dyn>`, on a type
+of size zero, after a conversion to the second supertrait and with `self: Box<Self>`, to a
+`#[track_caller]` function and a function pointer in a struct and in an array. Each is called
+with ten lists of arguments: one value; two values; a value of size zero before two values; `()`
+between two values; two values between a `u128`, an `f32` and a `char`; an array of 96 bytes
+between two values; a `&str`, a reference and a value; a slice between two values; a `Box`, a
+value and a value of size zero; and a tuple of two values with an `i8`. Each list is filled with
+28 types, from `()` and every integer size through floats, `char`, tuples with padding, structs,
+enums with data, arrays, `&str`, `String`, `Vec`, `Box`, `Rc<str>`, slices, `Option` with a niche and `Result`. With four
+values for each, that is 22,400 cases, and each is compared with the same file compiled into the
+test process. The regular run takes every 29th, the deep run all of them, which takes 45 seconds.
+All 22,400 agree. 0.1.2 cannot run the file at all, because it refuses `Rc<dyn Trait>` when the
+page is prepared. The published 0.1.3 was asked for 120 cases chosen at random and answered all
+of them like native Rust.
+
+### A fourth fuzz target
+
+The target `inputs` takes the value of a parameter from a query and compares how the interpreter
+reads it with how Rust reads it: `str::parse` for the eight integer types up to 64 bits and for
+`bool`, and the text unchanged. It also checks that percent-encoding a value and reading it back
+gives the value. The other three targets reach the values of a query only through the request
+line.
+
+### Tests
+
+70 tests, five more than 0.1.3:
+
+- `kept_library_functions_are_sent_once_per_page_and_analysis_process` prepares a page, edits it,
+  prepares 16 more pages so that the analysis process forgets the first, edits the first again,
+  and turns the last into a page with its own global allocator and back. It reads from the log
+  how many library functions each preparation sent, and checks every answer.
+- `a_page_returns_to_the_analysis_process_that_keeps_its_functions` holds the first analysis
+  process at the gate while a second page is prepared, so that two analysis processes each keep
+  one page, and then edits both pages in turn six times. Every edit has to send no library
+  function.
+- `the_process_number_is_the_server_and_no_output_is_a_terminal`.
+- `a_page_that_ends_the_process_prints_what_the_native_program_prints` compiles
+  `tests/programs/exit.rs` natively, runs it for five values and compares the exit code and the
+  output with the answer and the output of the page.
+- `catalogue_of_calls_answers_like_native_rust` runs the catalogue above.
+- `library_functions_are_translated_once_per_analysis_process` also checks how many functions each
+  preparation sent, `rust_outside_the_scope_is_reported` expects the new message for a thread
+  started with `spawn` and with `scope`, and `parameters_are_taken_from_the_address_by_name`
+  expects 400 for `-0` as a `u8` and accepts `+2`.
+- In the files of the review, `pages/d03-io-errors.rs` now agrees with the native program for all
+  19 inputs, `pages/d02-environment.rs` differs for 4 instead of 5 and `pages/e02-output-more.rs`
+  for 2 instead of 3. 141 of the 170 files agree for every input.
+
+### Measured
+
+All numbers were measured on the Linux test machine while it was quiet, with `measure.py`, three
+runs each, except the phase `pause` with 15 starts per line and the phase `pages` with one run
+per version, after the same start of the machine as the numbers of 0.1.1 to 0.1.3. The benchmark,
+the first starts and the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.3 as
+installed from crates.io. For the four ways of the interface and for the measurement
+`endurance` the numbers of 0.1.3 are those of its own section, measured the evening before.
+Other processes used 0.02 to 0.03 processors during the runs. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **A request after an edit takes 3.4 to 5.2 ms less:** 6.33 to 6.57 ms against 10.04 to 10.17
+  ms for a 7-line page, 7.99 to 8.22 ms against 11.60 to 12.00 ms for 59 lines, 36.13 to 36.40
+  ms against 40.89 to 41.28 ms for a program of 196 lines, and 25.09 to 25.21 ms against 28.88
+  to 29.30 ms for the page with a module. Through the HTTP API and MCP it is the same.
+- **Preparations in the measurement `endurance` take 9 to 14 percent less:** 36.2 ms against
+  40.8 to 41.5 ms with one client on a quiet machine, 102 to 104 ms against 114 to 116 ms on a
+  busy machine.
+- **The interpreter is as fast as in 0.1.3.** `fib(27)` takes 34.21 to 34.97 ms against 34.14 to
+  34.73 ms, and an unchanged request, the first request of a fresh process and the eleven test
+  programs take as long as before.
+- **The server takes less memory:** 45 to 46 MiB with four clients against 51 to 57 MiB, all
+  processes together 517 to 574 MiB against 616 to 674 MiB. With 24 pages it takes as much as
+  before, about 3 MiB for each, because every page still gets its own copy of the kept functions
+  the first time.
+- **The program is 3 percent larger:** 1,291,024 bytes instead of 1,254,856, built in 6.1
+  seconds instead of 5.8. The first start prepares the standard library in 14.16 to 14.66 s, as
+  before.
+- **Nothing became clearly slower.** The first request of a fresh process lay higher in the
+  benchmark, 34.81 to 36.15 ms against 34.41 to 35.24 ms. It was measured again directly, 100
+  starts of each program in turn, three times, and the medians were the same within 0.11 ms.
+  The 95th percentile of the start until the port is open lies higher, 7.8 to 10.0 ms against
+  7.2 to 7.5 ms, while the medians overlap, 6.58 to 6.93 ms against 6.60 to 6.71 ms. The start
+  of the server did not change in 0.1.4, and this was not looked into further. An unchanged call
+  of the large page lies 0.002 to 0.005 ms higher through three of the four ways, against
+  numbers of 0.1.3 that were measured the evening before.
+
+### Verification of 0.1.4
+
+- 70 tests in `tests/acceptance.rs`, all on Linux. 69 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- New tests against 0.1.3: the five listed above. One compares with a native program that the
+  test builds with `rustc`, one with 22,400 cases of a file compiled into the test program.
+- `uv run --no-project testctl.py full` passed on the final state, on an isolated copy, with
+  `RUSTERPRET_REFERENCE` set. Executed: format and lint of the program and of the fuzz package,
+  the 70 tests, the check with the official TypeScript client over both transports, the deep
+  random run with a new seed (every case of the catalogues of arithmetic and of calls, every one
+  of the compiler's 70 files, every one of the 170 files of the review with its 19 inputs, and
+  20,000 rounds each for the other comparisons and for random requests, nothing found in that
+  budget), three minutes of fuzzing for each of the four targets (nothing found in that budget)
+  and `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri and Loom, because
+  the script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`. Incomplete: nothing.
+  No schedule is set up, and the run says so.
+- The measurements ran with `measure.py` on the code that is published: the benchmark three times
+  against the installed 0.1.3 and three times against 0.1.4, in turn, the first request after a
+  pause with 15 starts per line, the first start three times per version, three runs of the
+  phase `interface`, three runs of the measurement `endurance` and one run of the phase `pages`
+  per version. Every number the documents quote for 0.1.4 comes from these runs, except the
+  direct comparison of the first request, which says how it was measured.
+- Every command of the table "What was actually run" in the README was run on the final code, with
+  the packaged crate installed outside the checkout. One line was not repeated: opening a page in
+  a browser. The browser of that machine may not open local addresses.
+- Not run: anything on macOS, anything on Windows, an assistant product connected to the MCP
+  server, the phases `written` and `long` of `measure.py`, a measurement of several hours, more
+  than four clients at once.
+
+### Not supported yet in 0.1.4
+
+Everything listed for 0.1.3 still applies, except `std::process::exit`, `std::process::id()`,
+`is_terminal()`, the text of an error of the system and `io::Error::last_os_error()`.
+
+### Mistakes and what they taught in 0.1.4
+
+- **A change that every foreign function goes through was checked with the case it was made for.**
+  Finding foreign functions by the name they are linked under made `__errno_location` work, and
+  the test for it passed. It also made every panic end with 501, because the function that
+  reports a panic is linked under another name. The next test with a panic showed it before
+  anything was committed as finished. The name of the link is now tried first and the name of the
+  item after it. Rule: a change on a way that all calls of one kind take is followed by the whole
+  suite before the next step, not by the test of the new case.
+- **A range compared on other readings, and a sentence about one way said of all.** The first
+  draft of the measured numbers compared all processes of 0.1.4 after 20,004 preparations with
+  those of 0.1.3 over every reading from 4,004 on, and gave the difference of the browser's way
+  as that of every way. The translators found both while they checked the numbers against the
+  tables. Rule: a range quoted against another one comes from the same readings, and a sentence
+  about several rows of a table is checked against every row.
+
 ## 0.1.3 (2026-11-30)
 
 0.1.3 corrects the interpreter. Several of its errors returned wrong results without any

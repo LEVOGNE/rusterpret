@@ -10,6 +10,229 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.4 (2026-11-30)
+
+0.1.4, bir düzenlemeden sonraki ilk isteği hızlandırır ve bir sürecin sisteme sorduklarının daha
+fazlasını yanıtlar. Analiz süreci bir sayfanın çevrilmiş kütüphane fonksiyonlarını sunucuya her
+hazırlamayla birlikte değil, bir kez gönderir; en küçük sayfanın bir düzenlemesi artık 10.0 ila 10.2
+ms yerine 6.3 ila 6.6 ms içinde yanıtlanır. `std::process::exit`, `std::process::id()`,
+`is_terminal()` ve sistem hatalarının metinleri çalışıyor; thread başlatan bir sayfaya da bu durum
+adıyla bildiriliyor. Yeni bir katalog 22,400 çağrıyı native Rust ile karşılaştırır; dördüncü bir fuzz
+hedefi de parametrelerin değerlerini Rust'ın onları okuyuşuyla karşılaştırır. Bu hedef yazılırken
+işaretsiz bir parametrenin `-0` değerini kabul ettiği ortaya çıktı. Programlar için arayüz
+değişmedi. 0.1.4 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04). Bir Mac'te ya da Windows'ta çalıştırılmadı.
+
+### Saklanan kütüphane fonksiyonları bir kez gönderilir
+
+Bir analiz süreci çevirdiği kütüphane fonksiyonlarını saklar; böylece bir sayfanın bir sonraki
+hazırlaması onları yeniden çevirmez. 0.1.3'e kadar hazırlanan her sayfa yine de hepsini sunucuya
+taşıyordu: analiz süreci onları kopyalıyor, boru (pipe) üzerinden gönderiyor, sunucu da onları
+yeniden okuyordu; en küçük sayfanın her hazırlamasında 973 fonksiyon. 0.1.3'ün ölçümü bunların her
+biri için yaklaşık 0.004 ms vermişti.
+
+Artık analiz süreci onları bir sayfa ilk kez hazırlandığında gönderir, sonrasında ise yalnızca
+kendi eklediklerini. Sunucu her sayfa için aldığı fonksiyonları saklar ve yorumlayıcı bir fonksiyonu
+ya orada ya da hazırlamanın fonksiyonları arasında bulur. İki taraf da sayar: sunucu analiz sürecine
+verdiği her işle birlikte, o sayfa için o analiz sürecinden kaç fonksiyon tuttuğunu söyler; analiz
+süreci de yalnızca kendi sayısı aynıysa o noktadan sonrasını gönderir. Aksi hâlde, eskisi gibi her
+şeyi gönderir. Bu, sayfayı başka bir analiz süreci hazırladığında, analiz süreci sayfayı unuttuğunda
+(16 sayfa saklar) ve kütüphane fonksiyonları sınırlarını aştığı için baştan başladığında olur. İlk
+durum seyrek kalsın diye sunucu bir sayfayı, fonksiyonlarını tutan analiz süreci boştaysa her zaman
+ona verir; başka birine ancak o meşgulken verir. Kendi global ayırıcısı olan bir sayfa hiçbir şey
+saklamaz ve fonksiyonlarını her seferinde gönderir. Bir hazırlamanın log satırı kaç fonksiyonun
+gönderildiğini söyler; örneğin ilk seferde
+`ready, 973 library functions kept, 1 translated, 974 sent`, bir düzenlemeden sonra ise
+`ready, 974 library functions kept, 0 translated, 0 sent`.
+
+Ölçüm, 0.1.3 için bulunan nedeni doğruluyor: 7 satırlık sayfanın bir düzenlemesi 10.04 ila 10.17 ms
+yerine 6.33 ila 6.57 ms sürer, yani 3.5 ila 3.8 ms daha az; saklanan 973 fonksiyonun bedelinin 3.9 ms
+olması bekleniyordu. Artık bir fonksiyonu iki listede arayan yorumlayıcı eskisi kadar hızlıdır.
+
+### Süreci sonlandıran bir sayfa
+
+`std::process::exit` 501 ile yanıtlanıyordu, çünkü kütüphane süreci sonlandırmadan önce thread'in
+`errno` değişkeninin nerede olduğunu C kütüphanesine sorar. Yorumlayıcı artık bu soruyu yanıtlıyor,
+sürecin sonunu da kendisi üstleniyor: kütüphane standart çıktıyı boşaltır (flush), thread-local
+değerlerin yıkıcıları C kütüphanesinin onları `exit` sırasında çalıştırdığı gibi çalışır ve istek
+500 ve `the program ended the process with exit code 3` ile yanıtlanır. Sayfanın yazdırdıkları her
+zamanki gibi log'dadır. Bir test beş durumu native programla karşılaştırır; bunlardan birinde bir
+thread-local değerin yıkıcısı `exit` sonrasında yazdırır.
+
+### Sistem hizmetleri
+
+- **`errno` değişkeninin yeri.** Her isteğin bir tane var: heap'inde dört bayt, başlangıçta sıfır.
+  `io::Error::last_os_error()` çalışıyor.
+- **Bir sistem hatasının metni.** Sistemin bir hata numarasını tutan bir `io::Error` değerini
+  göstermek, örneğin `io::Error::from_raw_os_error(2)` ile oluşturulanı, C kütüphanesine bu
+  numaranın metnini sorar. Yorumlayıcı bunu, sunucunun standart kütüphanesi üzerinden sunucunun C
+  kütüphanesine sorar; böylece sayfa, aynı makinedeki native bir program gibi
+  `No such file or directory (os error 2)` okur. Metin yorumlayıcının içine yazılmış değildir.
+- **`strlen`**; kütüphane böyle bir metni okumak için onu çağırır.
+- **`std::process::id()`** sunucunun süreç numarasını yanıtlar. Sayfa o süreçte çalışır ve bir
+  panic mesajı onu zaten thread'in numarası olarak gösterir. Native bir program kendi numarasını
+  yanıtlar.
+- **`is_terminal()`** standart girdi, standart çıktı ve standart hata için `false` yanıtını verir.
+  Bir sayfanın yazdırdıkları bir terminale değil, sunucunun log'una gider.
+- **Yabancı fonksiyonlar bağlandıkları adla da bulunur.** Kütüphane `errno` değişkeninin yerini
+  `errno_location` olarak bildirir ve `__errno_location` olarak bağlar; bir hatanın metnini de
+  `strerror_r` olarak bildirip `__xpg_strerror_r` olarak bağlar.
+
+### Bir thread'in başlatılması adıyla bildirilir
+
+Bir thread başlatan bir sayfa 501 ve `getenv` adıyla yanıtlanıyordu, çünkü kütüphane thread'i
+başlatmadan önce `RUST_MIN_STACK` değişkenini okur. Artık `std::thread::spawn`,
+`thread::Builder::spawn` ve `std::thread::scope`,
+`the program reached the start of a thread, which is not supported yet` ile biter.
+
+### İşaretsiz bir parametre eksi işaretini reddeder
+
+`count: u8` parametresi için `?count=-0` sıfır olarak alınıyordu. Rust'ın kendisi bu metni reddeder:
+`"-0".parse::<u8>()` bir hatadır, çünkü işaretsiz bir tip `+` dışında hiçbir işaret almaz. Yanıt
+artık, `-1` için olduğu gibi, 400. Hata, yeni fuzz hedefinin oracle'ı yazılırken bulundu.
+
+### Bir çağrı kataloğu
+
+Aritmetiğin 0.1.0'da kazandığı şey artık çağrılarda da var. `tests/programs/calls.rs` 20 çağrı
+türü içerir. Liste doğrudan bir çağrıyla başlar; fonksiyonlardan ve closure'lardan yapılan fonksiyon
+işaretçilerini, `impl Fn`, `&dyn Fn`, `&mut dyn FnMut`, `Box<dyn FnOnce>` ve `Rc<dyn Fn>` arkasındaki
+closure'ları, statik dispatch ile, `&dyn`, `Box<dyn>` ve `Rc<dyn>` üzerinden, sıfır boyutlu bir tip
+üzerinde, ikinci supertrait'e dönüşümden sonra ve `self: Box<Self>` ile çağrılan trait metotlarını
+kapsar; bir `#[track_caller]` fonksiyonuyla ve bir struct'ın ve bir dizinin içindeki bir fonksiyon
+işaretçisiyle biter. Her biri on argüman listesiyle çağrılır: tek bir değer; iki değer; iki değerden
+önce sıfır boyutlu bir değer; iki değerin arasında `()`; bir `u128`, bir `f32` ve bir `char`
+arasında iki değer; iki değerin arasında 96 baytlık bir dizi; bir `&str`, bir referans ve bir değer;
+iki değerin arasında bir slice; bir `Box`, bir değer ve sıfır boyutlu bir değer; ve bir `i8` ile
+birlikte iki değerden oluşan bir tuple. Her liste 28 tiple doldurulur; aralarında `()`, her tamsayı
+boyutu, kayan noktalı sayılar, `char`, dolgulu (padding) tuple'lar, struct'lar, veri taşıyan
+enum'lar, diziler, `&str`, `String`, `Vec`, `Box`, `Rc<str>`, slice'lar, nişli bir `Option` ve
+`Result` var. Her biri için dört değerle bu 22,400 durum eder ve her biri test sürecinin içine
+derlenmiş aynı dosyayla karşılaştırılır. Olağan çalıştırma her 29. durumu alır, derin çalıştırma ise
+hepsini; bu da 45 saniye sürer. 22,400 durumun hepsi uyuşur. 0.1.2 dosyayı hiç çalıştıramaz, çünkü
+sayfa hazırlanırken `Rc<dyn Trait>` tipini reddeder. Yayımlanan 0.1.3'e rastgele seçilmiş 120 durum
+soruldu ve hepsini native Rust gibi yanıtladı.
+
+### Dördüncü bir fuzz hedefi
+
+`inputs` hedefi bir parametrenin değerini bir sorgudan alır ve yorumlayıcının onu nasıl okuduğunu
+Rust'ın okumasıyla karşılaştırır: 64 bite kadar sekiz tamsayı tipi ve `bool` için `str::parse`,
+metin için ise değiştirilmemiş metin. Bir değeri yüzde kodlamasıyla kodlayıp geri okumanın o değeri
+verdiğini de denetler. Diğer üç hedef bir sorgunun değerlerine yalnızca istek satırı üzerinden
+ulaşır.
+
+### Testler
+
+70 test, 0.1.3'tekinden beş fazla:
+
+- `kept_library_functions_are_sent_once_per_page_and_analysis_process` bir sayfayı hazırlar, onu
+  düzenler, analiz süreci ilkini unutsun diye 16 sayfa daha hazırlar, ilkini yeniden düzenler ve
+  sonuncusunu kendi global ayırıcısı olan bir sayfaya çevirip yeniden eski hâline getirir. Her
+  hazırlamanın kaç kütüphane fonksiyonu gönderdiğini log'dan okur ve her yanıtı denetler.
+- `a_page_returns_to_the_analysis_process_that_keeps_its_functions`, ikinci bir sayfa hazırlanırken
+  ilk analiz sürecini kapıda bekletir; böylece iki analiz sürecinin her biri bir sayfa saklar. Sonra
+  iki sayfayı sırayla altı kez düzenler. Hiçbir düzenleme kütüphane fonksiyonu göndermemelidir.
+- `the_process_number_is_the_server_and_no_output_is_a_terminal`.
+- `a_page_that_ends_the_process_prints_what_the_native_program_prints`,
+  `tests/programs/exit.rs` dosyasını native olarak derler, beş değer için çalıştırır ve çıkış kodunu
+  ve çıktıyı sayfanın yanıtıyla ve çıktısıyla karşılaştırır.
+- `catalogue_of_calls_answers_like_native_rust` yukarıdaki kataloğu çalıştırır.
+- `library_functions_are_translated_once_per_analysis_process` her hazırlamanın kaç fonksiyon
+  gönderdiğini de denetler; `rust_outside_the_scope_is_reported`, `spawn` ile ve `scope` ile
+  başlatılan bir thread için yeni mesajı bekler; `parameters_are_taken_from_the_address_by_name`
+  ise `u8` olarak `-0` için 400 bekler ve `+2` değerini kabul eder.
+- İncelemenin dosyalarında `pages/d03-io-errors.rs` artık 19 girdinin hepsinde native programla
+  uyuşuyor; `pages/d02-environment.rs` 5 yerine 4 girdide, `pages/e02-output-more.rs` ise 3 yerine
+  2 girdide farklı. 170 dosyanın 141'i her girdi için uyuşuyor.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, `measure.py` ile ve 0.1.1 ila 0.1.3'ün
+sayılarıyla makinenin aynı başlatılışından sonra ölçüldü. Her ölçüm üç kez çalıştı; yalnızca
+`pause` aşamasında satır başına 15 başlatma, `pages` aşamasında da sürüm başına bir çalıştırma
+yapıldı. Benchmark, ilk başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan kurulduğu
+hâliyle `rusterpret` 0.1.3'e karşı dönüşümlü olarak çalıştı. Arayüzün dört yolu ve `endurance`
+ölçümü için 0.1.3'ün sayıları, bir önceki akşam ölçülen kendi bölümündekilerdir. Çalıştırmalar
+sırasında diğer süreçler 0.02 ila 0.03 işlemci kullandı. Sayılar, yöntemleriyle birlikte
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Düzenlemeden sonraki bir istek 3.4 ila 5.2 ms daha kısa sürer:** 7 satırlık bir sayfa için 10.04
+  ila 10.17 ms'ye karşılık 6.33 ila 6.57 ms, 59 satır için 11.60 ila 12.00 ms'ye karşılık 7.99 ila
+  8.22 ms, 196 satırlık bir program için 40.89 ila 41.28 ms'ye karşılık 36.13 ila 36.40 ms, modüllü
+  sayfa için de 28.88 ila 29.30 ms'ye karşılık 25.09 ila 25.21 ms. HTTP API'si ve MCP üzerinden de
+  durum aynıdır.
+- **`endurance` ölçümündeki hazırlamalar yüzde 9 ila 14 daha kısa sürer:** sakin bir makinede bir
+  istemciyle 40.8 ila 41.5 ms'ye karşılık 36.2 ms, meşgul bir makinede 114 ila 116 ms'ye karşılık
+  102 ila 104 ms.
+- **Yorumlayıcı 0.1.3'teki kadar hızlıdır.** `fib(27)`, 34.14 ila 34.73 ms'ye karşılık 34.21 ila
+  34.97 ms sürer; değişmemiş bir istek, yeni bir sürecin ilk isteği ve on bir test programı da eskisi
+  kadar sürer.
+- **Sunucu daha az bellek kullanır:** dört istemciyle 51 ila 57 MiB'a karşılık 45 ila 46 MiB, bütün
+  süreçler birlikte 616 ila 674 MiB'a karşılık 517 ila 574 MiB. 24 sayfayla eskisi kadar, her biri
+  için yaklaşık 3 MiB yer kaplar, çünkü her sayfa ilk seferde saklanan fonksiyonların kendi kopyasını
+  hâlâ alır.
+- **Program yüzde 3 daha büyük:** 1,254,856 yerine 1,291,024 bayt; 5.8 yerine 6.1 saniyede derlenir.
+  İlk başlatma standart kütüphaneyi 14.16 ila 14.66 s içinde hazırlar, eskisi gibi.
+- **Belirgin biçimde yavaşlayan hiçbir şey yok.** Yeni bir sürecin ilk isteği benchmark'ta daha yüksek
+  çıktı: 34.41 ila 35.24 ms'ye karşılık 34.81 ila 36.15 ms. Bu istek doğrudan yeniden ölçüldü: her
+  program dönüşümlü olarak 100'er kez başlatıldı, bu üç kez tekrarlandı ve medyanlar 0.11 ms içinde
+  aynıydı. Süreç başlangıcından portun açılmasına kadar geçen sürenin 95. yüzdelik dilimi daha
+  yüksek: 7.2 ila 7.5 ms'ye karşılık 7.8 ila 10.0 ms; medyanlar ise örtüşür: 6.60 ila 6.71 ms'ye
+  karşılık 6.58 ila 6.93 ms. Sunucunun başlatılması 0.1.4'te değişmedi ve bu konu daha fazla
+  incelenmedi. Büyük sayfanın değişmemiş bir çağrısı dört yoldan üçünde 0.002 ila 0.005 ms daha
+  yüksek; karşılaştırılan 0.1.3 sayıları bir önceki akşam ölçülmüştü.
+
+### 0.1.4'ün doğrulanması
+
+- `tests/acceptance.rs` içinde 70 test var, hepsi Linux'ta. Bunların 69'u gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- 0.1.3'e göre yeni testler: yukarıda listelenen beş test. Bunlardan biri, testin `rustc` ile
+  derlediği native bir programla, biri de test programının içine derlenmiş bir dosyanın 22,400
+  durumuyla karşılaştırır.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada,
+  `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve fuzz paketinin
+  biçimlendirmesi ve lint'i, 70 test, resmî TypeScript istemcisiyle iki aktarım yolu üzerinden yapılan
+  denetim, yeni bir seed ile derin rastgele çalıştırma (aritmetik ve çağrı kataloglarının her durumu,
+  derleyicinin 70 dosyasının her biri, incelemenin 170 dosyasının her biri 19 girdisiyle, diğer
+  karşılaştırmalar ile rastgele istekler için de 20,000'er tur, bu bütçede hiçbir şey bulunmadı), dört
+  hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`.
+  Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü betik `src/`
+  içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama
+  yok ve çalıştırma bunu söylüyor.
+- Ölçümler `measure.py` ile yayımlanan kod üzerinde çalıştı: benchmark dönüşümlü olarak üç kez kurulu
+  0.1.3'e, üç kez 0.1.4'e karşı, satır başına 15 başlatmayla bir beklemeden sonraki ilk istek, sürüm
+  başına üç kez ilk başlatma, `interface` aşamasının üç çalıştırması, `endurance` ölçümünün üç
+  çalıştırması ve sürüm başına `pages` aşamasının bir çalıştırması. Belgelerin 0.1.4 için verdiği her
+  sayı bu çalıştırmalardan gelir; bunun dışında kalan tek şey, nasıl ölçüldüğünü kendisi söyleyen,
+  ilk isteğin doğrudan karşılaştırmasıdır.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, MCP sunucusuna bağlanan bir asistan
+  ürünü, `measure.py` betiğinin `written` ve `long` aşamaları, birkaç saatlik bir ölçüm, aynı anda
+  dörtten fazla istemci.
+
+### 0.1.4'te henüz desteklenmeyenler
+
+0.1.3 için listelenen her şey hâlâ geçerli; `std::process::exit`, `std::process::id()`,
+`is_terminal()`, bir sistem hatasının metni ve `io::Error::last_os_error()` dışında.
+
+### 0.1.4'teki hatalar ve öğrettikleri
+
+- **Her yabancı fonksiyonun geçtiği bir değişiklik, yapıldığı durumla denetlendi.** Yabancı
+  fonksiyonları bağlandıkları adla bulmak `__errno_location` fonksiyonunu çalışır hâle getirdi ve
+  onun testi geçti. Aynı değişiklik her panic'in 501 ile bitmesine de yol açtı, çünkü bir panic'i
+  bildiren fonksiyon başka bir adla bağlanır. Panic içeren bir sonraki test, hiçbir şey bitmiş
+  olarak commit edilmeden önce bunu gösterdi. Artık önce fonksiyonun bağlandığı ad, ardından öğenin
+  adı deneniyor. Kural: bir türdeki bütün çağrıların geçtiği bir yolda yapılan değişikliğin
+  ardından, sonraki adımdan önce yeni durumun testi değil, bütün test takımı çalıştırılır.
+- **Başka okumalarla karşılaştırılan bir aralık ve tek bir yol için söylenip hepsine genellenen bir
+  cümle.** Ölçülen sayıların ilk taslağı, 0.1.4'ün 20,004 hazırlamadan sonraki bütün süreçlerini
+  0.1.3'ün 4,004 hazırlamadan itibaren her okumadaki bütün süreçleriyle karşılaştırdı ve
+  tarayıcının yolundaki farkı her yolun farkı olarak verdi. Çevirmenler sayıları tablolarla
+  karşılaştırırken ikisini de buldu. Kural: başka bir aralığa karşı verilen bir aralık aynı
+  okumalardan gelir; bir tablonun birkaç satırı hakkındaki bir cümle her satırla denetlenir.
+
 ## 0.1.3 (2026-11-30)
 
 0.1.3 yorumlayıcıyı düzeltir. Hatalarından birkaçı hiçbir mesaj vermeden yanlış sonuç döndürüyordu.

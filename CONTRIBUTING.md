@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-65 tests, about 30 seconds. 64 of them start the real server as a separate process on a free port and
+70 tests, about 30 seconds. 69 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -45,8 +45,9 @@ into the test program (as `#[path]` modules) and interpreted by Rusterpret from 
 give the same result. Where native Rust panics with an overflow, Rusterpret must answer with an overflow
 error. Expected values are never calculated by hand.
 
-Three programs, `printing.rs`, `process.rs` and `allocator.rs`, are about what a process does
-as a whole: what it prints until it ends, which thread it is, which allocator it has. A module
+Four programs, `printing.rs`, `process.rs`, `allocator.rs` and `exit.rs`, are about what a
+process does as a whole: what it prints until it ends, which thread it is, which allocator it
+has, how it ends. A module
 inside the test program cannot show that, so `Process` in `tests/acceptance.rs` compiles such a
 file with `rustc` to a program of its own, with a `main` that calls `run`, starts it for every
 case with its output in one file, and compares the exit code and that file with the status,
@@ -74,11 +75,11 @@ $ cargo test
 | --- | --- |
 | `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
-| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, three as programs of their own |
+| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, four as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
-| `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader and for whole messages to the interface, with their seed corpora, a package of its own, in the repository but not in the published crate |
+| `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader, for whole messages to the interface and for the values of parameters, with their seed corpora, a package of its own, in the repository but not in the published crate |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
@@ -176,7 +177,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
 | Tests | `tests/acceptance.rs`, 65 tests, the ignored benchmark and the ignored measurement `endurance` |
-| Fuzzing | three targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out |
+| Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. No atomics, no lock-free code |
@@ -188,10 +189,10 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
 | Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages, the file of translated functions in the cache folder written, read, damaged and changed by one byte) and the measurement `endurance` | 7 days |
-| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the compiler's own 70 files for arithmetic, and the 170 files of the review of 0.1.3) | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the catalogue of 22,400 calls, the compiler's own 70 files for arithmetic, and the 170 files of the review of 0.1.3) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
-| HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds) and `fuzz-request` (coverage-guided) | 7 days |
+| HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
@@ -215,6 +216,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-request` | the fuzz target `request` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/request` | nightly, full | varying, cumulative |
 | `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
 | `fuzz-message` | the fuzz target `message` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/message` | nightly, full | varying, cumulative |
+| `fuzz-inputs` | the fuzz target `inputs` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/inputs` | nightly, full | varying, cumulative |
 | `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
 
 ### Profiles
@@ -223,7 +225,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | --- | --- | --- | --- |
 | `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `acceptance`, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | 5 minutes |
 | `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
-| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the three fuzz areas | 90 minutes |
+| `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the four fuzz areas | 90 minutes |
 | `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
 
 `nightly` and `full` do not run in the working tree. `testctl.py` takes a snapshot of the working
@@ -289,9 +291,9 @@ measured with `measure.py` itself.
 
 | Change | Run at once |
 | --- | --- |
-| HTTP parser, delivery of folders or the head of an answer (`Request`, `Site`, `Response`) | `quick`, then `nightly` for `random-deep` and `fuzz-request` |
+| HTTP parser, delivery of folders or the head of an answer (`Request`, `Site`, `Response`), the values of parameters (`Shape`) | `quick`, then `nightly` for `random-deep`, `fuzz-request` and `fuzz-inputs` |
 | JSON reader, the operations, access to the interface or MCP (`Json`, `Control`, `Access`, `Mcp`) | `quick` with `RUSTERPRET_REFERENCE` set, then `nightly` for `fuzz-json` and `fuzz-message` |
-| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the arithmetic catalogue, every file of the compiler's suite and every file of `tests/review/` |
+| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the catalogues of arithmetic and of calls, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
@@ -316,7 +318,7 @@ Every run lists separately: `executed`, `reused` (explicitly taken over), `skipp
 of budget, or a check that is due and does not exist). An incomplete area stays due and the run ends
 with an error code.
 
-`random-deep` and the three fuzz areas report "nothing found in budget". That means nothing was found
+`random-deep` and the four fuzz areas report "nothing found in budget". That means nothing was found
 within the budget. It does not mean the code is correct.
 
 ### Not run
@@ -592,6 +594,22 @@ and a fixed case as well.
   start of the allocation, since `free` is not told the size. A key holds one value, and its
   destructor is never run, as at the end of the main thread of a native program. Every such
   call is a row of `Host::SYSTEM`, and a test compares it with a native program.
+- Since 0.1.4 a page that ends the process with `std::process::exit` is answered with 500 and
+  `the program ended the process with exit code N`. A page answers with what `run` returns, and
+  a page that ends the process returns nothing. Before that the library flushes the output, and
+  the destructors of thread-local values run, as the C library runs them at `exit`.
+- Where a call to the system asks about the process, the process is the server: `getpid`
+  answers the number of the server, as the number of the thread in a panic message already did,
+  and `isatty` answers no for every descriptor, because what a page prints goes to the log. The
+  text of an error of the system comes from the C library of the server, through its standard
+  library, and is not written into the interpreter. Foreign functions are found by the name they
+  are linked under first and by the name of the item after it.
+- Kept library functions travel once per page and analysis process. The server tells the
+  analysis process with every job how many it holds for the page, and the analysis process sends
+  from there only when its own count is the same, otherwise everything. A count can only be the
+  same for the same functions, because the kept functions of a page only grow until the analysis
+  process forgets the page or starts over, and both set its count to zero. A page goes to the
+  analysis process that holds its functions when that one is free.
 - Since 2026-11-28 the owner's roadmap sets the direction (see [Roadmap to 1.0.0](#roadmap-to-100)).
   Version numbers stay patch numbers.
 - Since 2026-11-29 a new minor number needs the owner's explicit approval. The developer had given
@@ -836,14 +854,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **Every prepared page carries all kept library functions.** The analysis process clones them,
-  sends them, and the server reads them again, at every preparation. The measurement of 0.1.3
-  gave about 0.004 ms for each kept function: 973 of them are 3 to 4 ms of the 10 ms that an
-  edit of the smallest page takes, and an analysis process that has once prepared a large
-  program keeps a few hundred more for every later preparation. Send the kept functions once,
-  and afterwards only what was added. The server then needs them in a place every prepared
-  page of that analysis process shares, and the interpreter finds a function in two places
-  instead of one: measure what that costs in a call before deciding the form.
 - **The proof for the series 0.2.x, data and memory.** A catalogue like the one for arithmetic:
   nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
   across several calls and the order of destructors, each compared with native Rust. And the
@@ -853,25 +863,22 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   as with a freshly written library when its files were read once from start to end before
   (`BENCHMARKS.md`, 0.1.0). The server does not do that yet. It has to happen before the first
   analysis process starts, and its cost at a cold start has to be measured.
-- **Fuzz more of what reads input.** The target `request` covers the request line, the choice of
-  the file and the head of the answer. The values of the query and their conversion to the
-  parameters of `run` are only reached by `random-deep`.
 - Four of the compiler's files for arithmetic do not end like the native programs: two start
   threads, one uses `f16` and `f128`, one the fast-math intrinsics. They are listed in
   `Suite::DIFFERENT` in `tests/acceptance.rs`, and each entry is to be removed when its reason is.
   The regular test runs every seventh file, so only the deep run notices an entry whose reason is
   gone.
-- A page that starts a thread is answered with 501 and the name `getenv`, the first foreign
-  function the library reaches on that way, because it reads `RUST_MIN_STACK`. The answer should
-  say that threads are not supported.
-- **The first request after an edit is too slow for larger pages.** Since 0.1.0 it takes 10 ms for
-  a 7-line page and 12 ms for 59 lines, which meets the first target of 15 ms. It takes 30 ms for
-  the acceptance example with its module and 41 ms for a program of 196 lines. Library functions
-  are kept now. What remains is the compiler's own analysis and the translation of every function
-  that carries a type of the page. Next: measure the two parts for the 196-line program, and keep
-  the functions of the page that an edit did not touch.
-- **A request that the step limit stops took 1 to 3 percent longer in the measurement of 0.1.3,**
-  520 to 525 ms against 512 to 516 ms, while `fib(27)` took as long as before. Not isolated.
+- **The first request after an edit is too slow for larger pages.** Since 0.1.4 it takes 6.3 to
+  6.6 ms for a 7-line page and 8 ms for 59 lines, which meets the first target of 15 ms. It takes
+  25 ms for the acceptance example with its module and 36 ms for a program of 196 lines. Library
+  functions are kept and sent once now. What remains is the compiler's own analysis and the
+  translation of every function that carries a type of the page. Next: measure the two parts for
+  the 196-line program, and keep the functions of the page that an edit did not touch.
+- **Every page gets its own copy of the kept library functions.** The analysis process keeps the
+  functions of every page apart, so the first preparation of every page sends all of them, and
+  the server holds one copy per page: about 3 MiB for each of 24 pages (`BENCHMARKS.md`, 0.1.4).
+  One stock per analysis process for all pages, with the page's own functions apart, would let
+  the server hold one copy per analysis process.
 - **The first preparation of an analysis process is 1.6 to 3.8 ms slower than in 0.1.0** when the
   request comes 0.2 seconds or more after the start, because the compiler is no longer warmed by
   the translation at the start. An analysis process could prepare its small page while it waits
@@ -901,27 +908,24 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   again. Telling it needs a watch on the folder, which the program does not have.
 - **Long lists of the interface are cut.** `pages` and the resources of MCP list at most 5,000
   files and say when there are more. There is no cursor to ask for the rest.
-- **A catalogue of calls.** 0.1.3 corrected errors in how the interpreter calls functions,
-  two of which returned wrong results, and all of them were found by accident and by a review,
-  not by a test that was there. What the arithmetic got in 0.1.0 the calls need too: every kind
-  of call the reference names, with every shape of argument and of result, generated and
-  compared with native Rust. The 170 files of `tests/review/` are the start of it. A reviewer
-  wrote them by hand for what came to mind. What is missing is the part that is generated from
-  the reference, as the catalogue of arithmetic is.
+- **The rest of the calls.** The catalogue of 0.1.4 (`tests/programs/calls.rs`) has 20 kinds of
+  call, 10 lists of arguments and 28 types, chosen from the errors of 0.1.3 and from what the
+  reference describes, not taken from it line by line. Not in it yet: `async` functions and
+  their futures, `Arc<dyn Fn + Send + Sync>`, functions with the `extern "C"` ABI written in the
+  page, methods reached through `Deref`, default methods of a trait, generic methods with
+  `where` clauses, `#[track_caller]` behind a pointer, closures that capture by reference and
+  by mutable reference, and results larger than 128 bytes. Go through the chapters of the
+  reference on calls, closures and trait objects and add what is missing.
 - **The deep run of the pages of the review takes 17 minutes**, because the tests run the
   program without optimisation and 27 of the comparisons end at the limit of 100,000,000 steps.
   Decide whether the deep run should use a release build of the program.
 - **A `println!` costs about 2,100 steps.** 60,000 lines end a request at the limit of steps.
   Look at where the steps go: the formatting, the line buffer, the lock.
-- **`std::process::exit` is answered with 501.** The library flushes the output and then calls
-  `exit` of the C library. Decide what a request answers when its page ends the process, and
-  take that call.
 - **What the review of 0.1.3 reached and is still answered with 501:** `Condvar` and `Barrier`
   (the system call `futex`, whose further arguments the interpreter does not get, because a
   function with a variable number of arguments is passed its fixed ones only),
-  `available_parallelism`, `std::process::id`, standard input, `is_terminal`, the texts of
-  errors of the system (`strerror_r`, `__errno_location`), and the vector operations that are
-  not in `Scope::vector`.
+  `available_parallelism`, which reads files of the system, standard input, and the vector
+  operations that are not in `Scope::vector`.
 - **The crate of a page is called `rusterpret_source`.** `type_name` and `module_path!` show
   it. Naming the crate after the file would show what a native build shows, but a file called
   `std.rs` or one whose name is no identifier needs a rule first.

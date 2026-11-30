@@ -47,10 +47,10 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.3
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.4
 ```
 
-Rusterpret 0.1.3 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and no
+Rusterpret 0.1.4 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and no
 version since has been run on a Mac. Windows is not supported yet.
 
 ## Your first page
@@ -67,7 +67,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.3 serving hello.rs
+rusterpret 0.1.4 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -230,7 +230,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.3. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.4. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust
@@ -242,21 +242,23 @@ hardened that version. 0.1.2 added an interface for programs: an MCP server and 
 wrong results, the worst of them with a closure used as a function pointer and with a trait
 object converted to its second supertrait. It lets a request start and end like a process, and it runs
 ordinary library calls that 0.1.2 refused, such as `collect` into a `Result` and a search in a
-long text. It is still a development tool for one machine, and the list of what it cannot run
-yet is further down.
+long text. 0.1.4 sends the translated library functions of a page to the server once instead of
+with every preparation, compares 22,400 calls with native Rust, and answers `std::process::exit`,
+the process number and the texts of errors of the system. It is still a development tool for one
+machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.3 can run
+## What 0.1.4 can run
 
-Rusterpret 0.1.3 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.4 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.3 |
+| Area | Supported in 0.1.4 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
 | Expressions | every operator, `as` casts, `match` with ranges, guards and bindings, `if let`, `let else`, closures of all three kinds, `?` |
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
-| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` and `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread |
+| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` and `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Entry point | `pub fn run`, with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str` |
@@ -266,7 +268,8 @@ Results, text and panic messages are compared in the tests with the same files c
 Every row of this table is covered by such a test, in the forms the test programs use. That is
 not every form the language has: before 0.1.3 function pointers were tested with functions and
 never with closures, and a closure used as a function pointer returned wrong results, as did a
-trait object converted to its second supertrait (see the [changelog](CHANGELOG.md)).
+trait object converted to its second supertrait (see the [changelog](CHANGELOG.md)). Since 0.1.4
+the calls are compared as a catalogue: 20 kinds of call with 10 lists of arguments and 28 types.
 
 What a program reaches and Rusterpret cannot run is **reported explicitly** instead of being run
 wrongly. The answer is HTTP 501 and names it:
@@ -292,7 +295,8 @@ operations beyond the ones the library uses for text, `f16`, `f128` and the fast
 4. The MIR is translated into instructions owned by Rusterpret. They work on bytes: sizes, field
    offsets and the layout of enums are the compiler's own. The analysis process keeps the translated
    functions of the standard library for the next preparation of the same page, and sends the
-   instructions and the constants back to the server.
+   instructions and the constants back to the server. Kept library functions travel once: after
+   the first preparation of a page only the ones that were added are sent.
 5. Rusterpret's own interpreter executes them inside the server, in one block of memory per request
    with constants, a stack and a heap.
 6. The result is sent as the HTTP response: an integer as plain text, text as HTML.
@@ -488,7 +492,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.3 serving /home/you/site
+rusterpret 0.1.4 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -592,7 +596,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.3: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
+| Tested platform | 0.0.2 to 0.1.4: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -612,14 +616,14 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.1.3,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.4,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` and
 every `mcp` with a port ran there with another port, and every `curl` asked that port:
 
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 5.8 s from a clean target directory, binary of 1,254,856 bytes |
+| `cargo build --release` | 6.1 s from a clean target directory, binary of 1,291,024 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
@@ -633,15 +637,15 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret serve ./examples/site`, then `curl` on `/`, `/about`, `/double?x=21` and `/index.rs` | the start page with `21 doubled is 42.`, the static page as HTML, `42`, and status 404 for the source |
 | `let x = 21;` changed to `let x = 50;` in `index.rs` | `50 doubled is 100.` on the next request |
 | `rusterpret serve ./examples/vorgaenge`, then `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 and A-103, and A-101 alone after changing the status of A-103 in `records.rs` |
-| a page that reads a file, one that reads the environment and one that starts a thread | status 501 with the name of the function that was reached |
+| a page that reads a file, one that reads the environment and one that starts a thread | status 501 with the name of the function that was reached, and for the thread `the start of a thread` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, then the four `curl` lines of the section "The HTTP API" | the answers shown there: the description of `/double`, `42` for `x=21`, the new file `triple.rs`, and `42` from `/triple?x=14` |
 | the first of these `curl` lines without the token, and with the token and `Origin: http://example.com` | status 401, and status 403 |
 | `rusterpret mcp <copy of examples/site>`, asked by the official TypeScript client for MCP | eleven tools, three prompts, the files of the folder as resources, and `42` from the tool `run` for `/double` with `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, then `curl 'http://127.0.0.1:8787/double?x=21'` while the client is connected | `42`, and the tool `about` names that address |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
-| `cargo test` | 65 tests passed |
-| `uv run --no-project measure.py <results> <program of 0.1.2> <port> benchmarks pause starts interface endurance`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and the measurement `endurance` three times | the measurements in `BENCHMARKS.md` |
-| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the three targets and package passed |
+| `cargo test` | 70 tests passed |
+| `uv run --no-project measure.py <results> <program of 0.1.3> <port> benchmarks pause starts interface endurance pages`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and the measurement `endurance` three times | the measurements in `BENCHMARKS.md` |
+| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.
 That check is the last step of every release, and its result is recorded in the changelog. The path
@@ -677,15 +681,15 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.3
+## Known limits of 0.1.4
 
 - One entry point per page. A page answers only with the value `run` returns: no own status codes,
   headers or cookies, and no forms, because only `GET` is accepted.
 - A panic has no backtrace. The text of the default panic hook goes to the log of the server, without
   its note about backtraces.
 - Files, the environment, threads, other crates and foreign functions are not supported yet.
-  `std::process::exit`, `Condvar`, standard input and the texts of errors of the system are not
-  supported either. The changelog of 0.1.3 lists what else its review found unsupported.
+  `Condvar` and standard input are not supported either. The changelog of 0.1.3 lists what else
+  its review found unsupported, and the one of 0.1.4 which of these work now.
 - In a few places a page shows something else than the same file built as a native program:
   `std::any::type_name` and `module_path!` name the crate of a page `rusterpret_source`, a panic
   inside the library always names the file in the folder of the toolchain, a `HashMap` with a
@@ -709,15 +713,15 @@ English.
 - The interface cannot start or stop a server, and it gives a page no request body: pages take
   `GET` only, through the interface as in the browser.
 - `Instant` is answered from the system time. It goes back when the clock of the machine is set back.
-- The first request after an edit takes 10 to 41 ms on the Linux test machine, depending on the
+- The first request after an edit takes 6 to 36 ms on the Linux test machine, depending on the
   page. A request that arrives at the moment the server has started takes about 35 ms, and one
-  that arrives 0.2 seconds later 26 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
+  that arrives 0.2 seconds later 27 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older
   version stays in the cache folder until you delete it.
 - The server keeps about 3 MiB of memory for every prepared page. Each of its analysis processes,
-  of which there are at most four, takes 30 MiB before its first preparation and 98 to 156 MiB
+  of which there are at most four, takes 30 MiB before its first preparation and 98 to 140 MiB
   afterwards.
 
 ## License

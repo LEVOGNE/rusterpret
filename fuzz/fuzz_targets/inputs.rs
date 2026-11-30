@@ -1,0 +1,8 @@
+#![no_main]
+#![feature(rustc_private)]
+#![allow(dead_code, unused_attributes)]
+
+#[path = "../../src/main.rs"]
+mod program;
+
+libfuzzer_sys::fuzz_target!(|data: &[u8]| program::Fuzz::inputs(data));

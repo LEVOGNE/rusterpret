@@ -100,6 +100,10 @@ mod exotic;
 mod arithmetic;
 
 #[allow(clippy::all)]
+#[path = "programs/calls.rs"]
+mod calls;
+
+#[allow(clippy::all)]
 #[path = "programs/unwinding.rs"]
 mod unwinding;
 
@@ -301,9 +305,11 @@ impl Live {
     const PRINTING: &'static str = include_str!("programs/printing.rs");
     const PROCESS: &'static str = include_str!("programs/process.rs");
     const ALLOCATOR: &'static str = include_str!("programs/allocator.rs");
+    const EXIT: &'static str = include_str!("programs/exit.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
+    const CALLS: &'static str = include_str!("programs/calls.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
     const TOKEN: &'static str = "acceptance-token";
@@ -1089,10 +1095,6 @@ fn rust_outside_the_scope_is_reported() {
             "pub fn run(x: i32) -> String {\n    match std::env::var(\"HOME\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
             "`getenv`",
         ),
-        (
-            "pub fn run(x: i32) -> i32 {\n    std::thread::spawn(move || x + 1).join().unwrap_or(0)\n}\n",
-            "`getenv`",
-        ),
     ] {
         live.write(source);
         let reached = live.run(7);
@@ -1124,6 +1126,14 @@ fn rust_outside_the_scope_is_reported() {
         (
             "pub fn run(x: usize) -> usize {\n    std::env::vars().count() + x\n}\n",
             "the program reached the environment of the process, which is not supported yet",
+        ),
+        (
+            "pub fn run(x: usize) -> usize {\n    std::thread::spawn(move || x + 1).join().unwrap_or(0)\n}\n",
+            "the program reached the start of a thread, which is not supported yet",
+        ),
+        (
+            "pub fn run(x: usize) -> usize {\n    std::thread::scope(|scope| scope.spawn(|| x + 1).join().unwrap_or(0))\n}\n",
+            "the program reached the start of a thread, which is not supported yet",
         ),
     ] {
         live.write(source);
@@ -1189,36 +1199,158 @@ fn library_functions_are_translated_once_per_analysis_process() {
             .split(' ')
             .filter_map(|word| word.parse().ok())
             .collect();
-        assert_eq!(numbers.len(), 2, "{line}");
-        (reply.body, numbers[0], numbers[1])
+        assert_eq!(numbers.len(), 3, "{line}");
+        (reply.body, numbers[0], numbers[1], numbers[2])
     };
     let variant = format!("{}\n", Live::DOUBLED);
-    let (first, seed, added) = prepared(Live::DOUBLED, 7);
+    let (first, seed, added, sent) = prepared(Live::DOUBLED, 7);
     assert_eq!(first, "14");
     assert!(
         seed > 0,
         "an analysis process must start with the library functions of a panic"
     );
     let kept = seed + added;
-    let (second, again, more) = prepared(&variant, 7);
-    assert_eq!((second.as_str(), again, more), ("14", kept, 0));
-    let (text, before, grown) = prepared(Live::COLLECTIONS, 39);
+    assert_eq!(
+        sent, kept,
+        "the first preparation of a page sends every kept library function"
+    );
+    let (second, again, more, sent) = prepared(&variant, 7);
+    assert_eq!((second.as_str(), again, more, sent), ("14", kept, 0, 0));
+    let (text, before, grown, sent) = prepared(Live::COLLECTIONS, 39);
     assert_eq!(text, collections::run(39));
     assert_eq!(before, kept);
     assert!(
         grown > 0,
         "a page that uses more of the library must add to the kept functions"
     );
-    let (back, all, none) = prepared(Live::DOUBLED, 7);
-    assert_eq!((back.as_str(), all, none), ("14", kept + grown, 0));
-    let (text, all, none) = prepared(Live::COLLECTIONS, 39);
-    assert_eq!((text, all, none), (collections::run(39), kept + grown, 0));
+    assert_eq!(sent, grown, "only the added library functions are sent");
+    let (back, all, none, sent) = prepared(Live::DOUBLED, 7);
+    assert_eq!((back.as_str(), all, none, sent), ("14", kept + grown, 0, 0));
+    let (text, all, none, sent) = prepared(Live::COLLECTIONS, 39);
+    assert_eq!(
+        (text, all, none, sent),
+        (collections::run(39), kept + grown, 0, 0)
+    );
     live.write(Live::SYSTEM);
     live.agrees_on_text(system::run, 39);
     live.write(Live::ABSTRACTIONS);
     live.agrees_on_text(abstractions::run, 39);
     live.write(Live::SYSTEM);
     live.agrees_on_text(system::run, -7);
+}
+
+#[test]
+fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
+    const PAGES: usize = 17;
+    let gate = Gate::open();
+    let page = |n: usize| format!("pub fn run() -> i32 {{\n    {n}\n}}\n");
+    let named: Vec<(String, String)> = (0..PAGES)
+        .map(|n| (format!("p{n:02}.rs"), page(n)))
+        .collect();
+    let files: Vec<(&str, &str)> = named
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::gated("sent", &files, &gate);
+    let prepared = |n: usize, query: &str| {
+        let reply = live.through(&gate, &format!("/p{n:02}{query}"), &format!("p{n:02}.rs"));
+        let line = live.logged("library functions kept");
+        let numbers: Vec<u32> = line
+            .rsplit('(')
+            .next()
+            .unwrap_or("")
+            .split(' ')
+            .filter_map(|word| word.parse().ok())
+            .collect();
+        assert_eq!(numbers.len(), 3, "{line}");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        (reply.body, numbers[0] + numbers[1], numbers[2])
+    };
+    let (body, stocked, sent) = prepared(0, "");
+    assert_eq!((body.as_str(), sent), ("0", stocked));
+    fs::write(live.site("p00.rs"), page(100)).expect("edit");
+    let (body, again, sent) = prepared(0, "");
+    assert_eq!((body.as_str(), again, sent), ("100", stocked, 0));
+    for n in 1..PAGES {
+        let (body, all, sent) = prepared(n, "");
+        assert_eq!(
+            (body, sent),
+            (n.to_string(), all),
+            "a page new to the analysis process gets every kept function"
+        );
+    }
+    fs::write(live.site("p00.rs"), page(200)).expect("edit");
+    let (body, all, sent) = prepared(0, "");
+    assert_eq!(
+        (body.as_str(), sent),
+        ("200", all),
+        "the analysis process forgot the oldest page, so everything is sent again"
+    );
+    let last = PAGES - 1;
+    let file = format!("p{last:02}.rs");
+    fs::write(live.site(&file), Live::ALLOCATOR).expect("edit");
+    let (_, own, sent) = prepared(last, "?x=0");
+    assert_eq!(
+        sent, own,
+        "a page with its own allocator sends its own functions"
+    );
+    fs::write(live.site(&file), page(300)).expect("edit");
+    let (body, _, sent) = prepared(last, "");
+    assert_eq!(
+        (body.as_str(), sent),
+        ("300", 0),
+        "a page with its own allocator leaves the kept functions of the page as they were"
+    );
+}
+
+#[test]
+fn a_page_returns_to_the_analysis_process_that_keeps_its_functions() {
+    let gate = Gate::open();
+    let page = |n: usize| format!("pub fn run() -> i32 {{\n    {n}\n}}\n");
+    let live = Live::gated("keeper", &[("a.rs", &page(1)), ("b.rs", &page(2))], &gate);
+    let sent = |name: &str, version: usize| {
+        let line = live.logged(&format!("prepared {name}.rs version {version} "));
+        let numbers: Vec<u32> = line
+            .rsplit('(')
+            .next()
+            .unwrap_or("")
+            .split(' ')
+            .filter_map(|word| word.parse().ok())
+            .collect();
+        assert_eq!(numbers.len(), 3, "{line}");
+        (numbers[0] + numbers[1], numbers[2])
+    };
+    let (first, second) = thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/a"));
+        let held = gate.next("a.rs");
+        let second = live.through(&gate, "/b", "b.rs");
+        held.release();
+        (first.join().expect("request"), second)
+    });
+    assert_eq!((first.body.as_str(), second.body.as_str()), ("1", "2"));
+    assert_eq!(
+        live.analysers().len(),
+        2,
+        "the second page was prepared while the first analysis process was busy"
+    );
+    let (kept, all) = sent("b", 1);
+    assert_eq!(all, kept);
+    let (kept, all) = sent("a", 1);
+    assert_eq!(all, kept);
+    for (round, name) in ["b", "a", "a", "b", "b", "a"].into_iter().enumerate() {
+        fs::write(live.site(&format!("{name}.rs")), page(10 + round)).expect("edit");
+        let reply = live.through(&gate, &format!("/{name}"), &format!("{name}.rs"));
+        assert_eq!(reply.body, (10 + round).to_string());
+        let version = reply
+            .header("x-rusterpret-version")
+            .parse()
+            .expect("version");
+        assert_eq!(
+            sent(name, version).1,
+            0,
+            "{name}.rs in round {round} went to an analysis process that does not keep its functions"
+        );
+    }
 }
 
 #[test]
@@ -1657,6 +1789,20 @@ fn arithmetic_catalogue_answers_like_native_rust() {
     assert!(panics > 0, "no case of the sample panicked");
 }
 
+#[test]
+fn catalogue_of_calls_answers_like_native_rust() {
+    let live = Live::start("calls", Live::CALLS);
+    let cases = calls::cases();
+    assert_eq!(cases.len(), 22_400);
+    let step = if Random::rounds() >= 20_000 { 1 } else { 29 };
+    let first = Random::seeded().below(step) as usize;
+    for x in cases.into_iter().skip(first).step_by(step as usize) {
+        let reply = live.run(x);
+        let expected = Live::native(|| calls::run(x));
+        Live::matches(&reply, expected, &format!("case {x:#x}"));
+    }
+}
+
 struct Suite;
 
 impl Suite {
@@ -1865,14 +2011,13 @@ impl Review {
     const MAIN: &'static str = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let answer = run(x).to_string();\n    let _ = std::fs::write(std::env::args().nth(2).unwrap_or_default(), answer);\n}\n";
     const PATIENCE: Duration = Duration::from_secs(60);
     const SPARSE: usize = 17;
-    const DIFFERENT: [(&'static str, usize); 30] = [
-        ("pages/d02-environment.rs", 5),
-        ("pages/d03-io-errors.rs", 3),
+    const DIFFERENT: [(&'static str, usize); 29] = [
+        ("pages/d02-environment.rs", 4),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 9),
         ("pages/d06-environment-more.rs", 11),
         ("pages/d07-process-identity.rs", 2),
-        ("pages/e02-output-more.rs", 3),
+        ("pages/e02-output-more.rs", 2),
         ("pages/l05-char-tables.rs", 3),
         ("pages/l08-maps-and-sets.rs", 3),
         ("pages/l17-allocator-accounting.rs", 19),
@@ -2102,6 +2247,54 @@ fn a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system() {
 }
 
 #[test]
+fn a_page_that_ends_the_process_prints_what_the_native_program_prints() {
+    let live = Live::interface(
+        "exit",
+        &[("index.rs", Live::DOUBLED), ("exit.rs", Live::EXIT)],
+    );
+    let work = live.directory.join("native");
+    let binary = Process::built("exit.rs", Live::EXIT, Process::MAIN, &work);
+    for x in [-1, 0, 1, 2, 3] {
+        let (code, native) = Process::ran(&binary, &work, x);
+        let code = code.expect("the native program must end by itself");
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/exit\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let answer = Parsed::parse(&reply.body);
+        let body = answer.get("body").text();
+        if x < 0 {
+            assert_eq!(
+                answer.get("status"),
+                &Parsed::Number(String::from("200")),
+                "{}",
+                reply.body
+            );
+            let returned: i32 = body.parse().expect("an integer");
+            assert_eq!(i32::from(returned as u8), code, "x={x}");
+        } else {
+            assert_eq!(
+                answer.get("status"),
+                &Parsed::Number(String::from("500")),
+                "{}",
+                reply.body
+            );
+            assert_eq!(
+                answer.get("headers").get("X-Rusterpret-Error").text(),
+                "runtime"
+            );
+            let ended = format!("the program ended the process with exit code {code}");
+            assert!(body.ends_with(&ended), "x={x}: {body}");
+        }
+        assert_eq!(
+            Process::told(answer.get("printed").text()),
+            Process::told(&native),
+            "x={x}"
+        );
+    }
+}
+
+#[test]
 fn caller_locations_and_constructors_as_functions_answer_like_native_rust() {
     let live = Live::start("callers", Live::CALLERS);
     live.agrees_on_text_samples(callers::run);
@@ -2129,6 +2322,25 @@ fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
     );
     let plain = Live::plain("unmarked", source);
     assert_eq!(plain.get("/").body, "0");
+}
+
+#[test]
+fn the_process_number_is_the_server_and_no_output_is_a_terminal() {
+    let live = Live::start(
+        "process",
+        "pub fn run() -> u32 {\n    std::process::id()\n}\n",
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body),
+        (200, live.child.id().to_string())
+    );
+    live.write("use std::io::IsTerminal;\n\npub fn run() -> String {\n    let (input, output, errors) = (std::io::stdin(), std::io::stdout(), std::io::stderr());\n    format!(\"{} {} {}\", input.is_terminal(), output.is_terminal(), errors.is_terminal())\n}\n");
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "false false false")
+    );
 }
 
 #[test]
@@ -2208,6 +2420,10 @@ fn parameters_are_taken_from_the_address_by_name() {
             "Parameter count must be an integer in the u8 range (0 to 255).",
         ),
         (
+            "/?name=a&count=-0&loud=true&shift=1",
+            "Parameter count must be an integer in the u8 range (0 to 255).",
+        ),
+        (
             "/?name=a&count=1&loud=yes&shift=1",
             "Parameter loud must be `true` or `false`.",
         ),
@@ -2231,6 +2447,15 @@ fn parameters_are_taken_from_the_address_by_name() {
             "{target}"
         );
     }
+    let signed = live.get("/?name=a&count=%2B2&loud=false&shift=-0");
+    assert_eq!(
+        (signed.status, signed.body.as_str()),
+        (
+            200,
+            format!("aa {}", "-0".parse::<i64>().expect("Rust reads -0") - 1).as_str()
+        )
+    );
+    assert!("-0".parse::<u8>().is_err() && "+2".parse::<u8>() == Ok(2));
     let empty = live.get("/?name=&count=0&loud=false&shift=9223372036854775807");
     assert_eq!(
         (empty.status, empty.body.as_str()),

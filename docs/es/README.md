@@ -51,10 +51,10 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.3
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.4
 ```
 
-Rusterpret 0.1.3 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
+Rusterpret 0.1.4 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
 ninguna versión posterior se ha ejecutado en un Mac. Windows todavía no se admite.
 
 ## Tu primera página
@@ -71,7 +71,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.3 serving hello.rs
+rusterpret 0.1.4 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -236,7 +236,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.3. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.4. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -249,21 +249,24 @@ La 0.1.3 corrige el intérprete allí donde llama a funciones, entre otras cosas
 resultados erróneos, los peores de ellos con un closure usado como puntero a función y con un objeto
 trait convertido a su segundo supertrait. Hace que una petición empiece y termine como un proceso, y
 ejecuta llamadas normales a la biblioteca que la 0.1.2 rechazaba, como `collect` en un `Result` y
-una búsqueda en un texto largo. Sigue siendo una herramienta de desarrollo para una sola máquina, y
-la lista de lo que todavía no puede ejecutar está más abajo.
+una búsqueda en un texto largo. La 0.1.4 envía al servidor las funciones de biblioteca traducidas de
+una página una sola vez en lugar de con cada preparación, compara 22,400 llamadas con Rust nativo y
+atiende `std::process::exit`, el número de proceso y los textos de los errores del sistema. Sigue
+siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que todavía no puede
+ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.3
+## Qué puede ejecutar la 0.1.4
 
-Rusterpret 0.1.3 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
+Rusterpret 0.1.4 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
 
-| Área | Admitido en la 0.1.3 |
+| Área | Admitido en la 0.1.4 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
 | Expresiones | todos los operadores, conversiones con `as`, `match` con rangos, guardas y enlaces, `if let`, `let else`, closures de las tres clases, `?` |
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
-| Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` y `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo |
+| Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` y `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
 | Punto de entrada | `pub fn run`, con parámetros de tipos enteros, `bool` o `&str`, que devuelve un entero, `String` o `&'static str` |
@@ -274,7 +277,8 @@ compilados de forma nativa. Cada fila de esta tabla está cubierta por una prueb
 que usan los programas de prueba. Esas no son todas las formas que tiene el lenguaje: antes de la
 0.1.3 los punteros a función se probaban con funciones y nunca con closures, y un closure usado como
 puntero a función devolvía resultados erróneos, igual que un objeto trait convertido a su segundo
-supertrait (consulta el [registro de cambios](CHANGELOG.md)).
+supertrait (consulta el [registro de cambios](CHANGELOG.md)). Desde la 0.1.4 las llamadas se comparan
+como un catálogo: 20 clases de llamada con 10 listas de argumentos y 28 tipos.
 
 Lo que un programa alcanza y Rusterpret no puede ejecutar se **notifica de forma explícita** en lugar
 de ejecutarse mal. La respuesta es HTTP 501 y lo nombra:
@@ -302,6 +306,8 @@ fast-math.
    los desplazamientos de los campos y la disposición de los enums son los del propio compilador. El
    proceso de análisis conserva las funciones traducidas de la biblioteca estándar para la siguiente
    preparación de la misma página, y envía las instrucciones y las constantes de vuelta al servidor.
+   Las funciones de biblioteca conservadas viajan una sola vez: tras la primera preparación de una
+   página solo se envían las que se han añadido.
 5. El intérprete propio de Rusterpret las ejecuta dentro del servidor, en un bloque de memoria por
    petición con constantes, una pila y un heap.
 6. El resultado se envía como respuesta HTTP: un entero como texto plano, el texto como HTML.
@@ -503,7 +509,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.3 serving /home/you/site
+rusterpret 0.1.4 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -607,7 +613,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.3: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
+| Plataforma probada | 0.0.2 a 0.1.4: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -630,14 +636,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código final
-de la 0.1.3, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
+de la 0.1.4, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
 que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó
 ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 5.8 s desde un directorio target limpio, binario de 1,254,856 bytes |
+| `cargo build --release` | 6.1 s desde un directorio target limpio, binario de 1,291,024 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -651,15 +657,15 @@ ese puerto:
 | `rusterpret serve ./examples/site` y después `curl` sobre `/`, `/about`, `/double?x=21` y `/index.rs` | la página de inicio con `21 doubled is 42.`, la página estática como HTML, `42`, y el estado 404 para el fuente |
 | `let x = 21;` cambiado por `let x = 50;` en `index.rs` | `50 doubled is 100.` en la siguiente petición |
 | `rusterpret serve ./examples/vorgaenge` y después `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 y A-103, y solo A-101 tras cambiar el estado de A-103 en `records.rs` |
-| una página que lee un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó |
+| una página que lee un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
 | la primera de esas líneas de `curl` sin el token, y con el token y `Origin: http://example.com` | el estado 401, y el estado 403 |
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
-| `cargo test` | 65 pruebas superadas |
-| `uv run --no-project measure.py <results> <program of 0.1.2> <port> benchmarks pause starts interface endurance`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
-| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los tres objetivos y empaquetado superados |
+| `cargo test` | 70 pruebas superadas |
+| `uv run --no-project measure.py <results> <program of 0.1.3> <port> benchmarks pause starts interface endurance pages`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
+| `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
 ya es pública. Esa comprobación es el último paso de cada lanzamiento, y su resultado se anota en el
@@ -696,16 +702,15 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.3
+## Límites conocidos de la 0.1.4
 
 - Un único punto de entrada por página. Una página solo responde con el valor que devuelve `run`: sin
   códigos de estado, cabeceras ni cookies propios, y sin formularios, porque solo se acepta `GET`.
 - Un pánico no tiene backtrace. El texto del hook de pánico por defecto va al log del servidor, sin su
   nota sobre backtraces.
 - Los archivos, el entorno, los hilos, otros crates y las funciones externas todavía no se admiten.
-  Tampoco se admiten `std::process::exit`, `Condvar`, la entrada estándar ni los textos de los errores
-  del sistema. El registro de cambios de la 0.1.3 enumera qué más encontró su revisión que no se
-  admite.
+  Tampoco se admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué
+  más encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página, un
   pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, un `HashMap`
@@ -731,16 +736,16 @@ están en inglés.
   petición: las páginas solo aceptan `GET`, por la interfaz igual que en el navegador.
 - `Instant` se responde a partir de la hora del sistema. Retrocede cuando se atrasa el reloj de la
   máquina.
-- La primera petición tras una edición tarda de 10 a 41 ms en la máquina de pruebas con Linux, según
+- La primera petición tras una edición tarda de 6 a 36 ms en la máquina de pruebas con Linux, según
   la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 35 ms,
-  y una que llega 0.2 segundos más tarde, 26 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
+  y una que llega 0.2 segundos más tarde, 27 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la
   versión anterior se queda en la carpeta de caché hasta que la borres.
 - El servidor conserva unos 3 MiB de memoria por cada página preparada. Cada uno de sus procesos de
   análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera preparación y de 98 a
-  156 MiB después.
+  140 MiB después.
 
 ## Licencia
 

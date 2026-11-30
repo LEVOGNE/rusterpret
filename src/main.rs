@@ -389,6 +389,12 @@ enum Host {
     KeyCreate,
     KeySet,
     KeyGet,
+    Process,
+    Terminal,
+    Exit,
+    ErrorPlace,
+    ErrorText,
+    Length,
 }
 
 impl Host {
@@ -431,7 +437,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 24] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 30] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -456,10 +462,17 @@ impl Host {
         ("pthread_setspecific", &[4, 8], 4, Host::KeySet),
         ("pthread_getspecific", &[4], 8, Host::KeyGet),
         ("sched_yield", &[], 4, Host::Nothing),
+        ("getpid", &[], 4, Host::Process),
+        ("isatty", &[4], 4, Host::Terminal),
+        ("exit", &[4], 0, Host::Exit),
+        ("__errno_location", &[], 8, Host::ErrorPlace),
+        ("__xpg_strerror_r", &[4, 8, 8], 4, Host::ErrorText),
+        ("strlen", &[8], 8, Host::Length),
     ];
     const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
     const INVALID: u64 = 22;
     const AGAIN: u64 = 11;
+    const RANGE: u64 = 34;
     const KEYS: usize = 1024;
     const MODULE: &'static str = "__dso_handle";
 
@@ -527,6 +540,12 @@ wire!(enum Host {
     32 => KeyCreate,
     33 => KeySet,
     34 => KeyGet,
+    35 => Process,
+    36 => Terminal,
+    37 => Exit,
+    38 => ErrorPlace,
+    39 => ErrorText,
+    40 => Length,
 });
 
 #[derive(Clone, Copy)]
@@ -749,14 +768,17 @@ impl Function {
             || matches!(self.code.first(), Some(Op::Trap { .. }))
     }
 
-    fn mismatched<'f>(&'f self, all: &'f [Function]) -> impl Iterator<Item = String> + 'f {
+    fn mismatched<'f>(
+        &'f self,
+        find: impl Fn(u32) -> Option<&'f Function> + 'f,
+    ) -> impl Iterator<Item = String> + 'f {
         self.code.iter().filter_map(move |op| match op {
             Op::Call {
                 function,
                 arguments,
                 ..
             } => {
-                let target = all.get(*function as usize)?;
+                let target = find(*function)?;
                 let passed = self.lists.get(*arguments as usize)?.len();
                 let taken = target.parameters.len();
                 (!target.takes(passed)).then(|| {
@@ -793,6 +815,9 @@ impl Shape {
     fn parse(self, text: &str) -> Option<Input> {
         match self {
             Shape::Integer { size, signed } => {
+                if !signed && text.starts_with('-') {
+                    return None;
+                }
                 let number = text.parse::<i128>().ok()?;
                 let (low, high) = Self::bounds(size, signed);
                 (low..=high)
@@ -844,8 +869,22 @@ enum Output {
 
 wire!(enum Output { 0 => Integer { size, signed }, 1 => Text { owned } });
 
+#[derive(Default)]
+struct Shared(Arc<[Function]>);
+
+impl Wire for Shared {
+    fn put(&self, _: &mut Packet) {}
+
+    fn take(_: &mut Reader<'_>) -> Option<Shared> {
+        Some(Shared::default())
+    }
+}
+
 struct Program {
+    shared: Shared,
     functions: Vec<Function>,
+    from: u32,
+    stocked: u32,
     entry: u32,
     viewer: u32,
     around: Vec<u32>,
@@ -858,7 +897,7 @@ struct Program {
     added: u32,
 }
 
-wire!(struct Program { functions, entry, viewer, around, location, parameters, output, image, reasons, kept, added });
+wire!(struct Program { shared, functions, from, stocked, entry, viewer, around, location, parameters, output, image, reasons, kept, added });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -868,6 +907,31 @@ impl Program {
     const CAUGHT: usize = 4;
     const DROPPED: usize = 5;
     const AROUND: usize = 6;
+
+    #[inline(always)]
+    fn function(&self, index: u32) -> &Function {
+        Self::pick(&self.shared.0, &self.functions, index)
+    }
+
+    #[inline(always)]
+    fn pick<'f>(shared: &'f [Function], own: &'f [Function], index: u32) -> &'f Function {
+        let index = index as usize;
+        match shared.get(index) {
+            Some(function) => function,
+            None => &own[index - shared.len()],
+        }
+    }
+
+    fn count(&self) -> usize {
+        self.shared.0.len() + self.functions.len()
+    }
+
+    fn sent(&self) -> u32 {
+        match self.stocked {
+            0 => self.added,
+            stocked => stocked.saturating_sub(self.from),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -914,6 +978,7 @@ enum Fault {
     Unsupported(String),
     Internal(&'static str),
     Unwind,
+    Exit(i32),
 }
 
 impl fmt::Display for Fault {
@@ -943,6 +1008,7 @@ impl fmt::Display for Fault {
             }
             Fault::Internal(reason) => write!(out, "internal interpreter error: {reason}"),
             Fault::Unwind => write!(out, "internal interpreter error: an unwinding left alone"),
+            Fault::Exit(code) => write!(out, "the program ended the process with exit code {code}"),
         }
     }
 }
@@ -1025,6 +1091,7 @@ struct Machine<'p> {
     panic: Option<(String, String)>,
     deferred: Vec<(u64, u64)>,
     keys: Vec<u64>,
+    errno: u64,
 }
 
 #[derive(Default)]
@@ -1097,6 +1164,7 @@ impl<'p> Machine<'p> {
             panic: None,
             deferred: Vec::new(),
             keys: Vec::new(),
+            errno: 0,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let blamed = machine.panic.take().map(|(function, _)| function);
@@ -1110,7 +1178,7 @@ impl<'p> Machine<'p> {
         if matches!(outcome, Err(Fault::Panic(_))) {
             let _ = machine.released();
         }
-        if matches!(outcome, Ok(_) | Err(Fault::Panic(_)))
+        if matches!(outcome, Ok(_) | Err(Fault::Panic(_) | Fault::Exit(_)))
             && let (Err(fault), true) = (machine.part(), outcome.is_ok())
         {
             culprit = Some(machine.culprit());
@@ -1161,25 +1229,22 @@ impl<'p> Machine<'p> {
     #[inline(always)]
     fn callee(program: &Program, address: u64) -> Result<u32, Fault> {
         let callee = address.wrapping_sub(Self::FUNCTIONS) / 16;
-        if address < Self::FUNCTIONS
-            || address % 16 != 0
-            || callee >= program.functions.len() as u64
-        {
+        if address < Self::FUNCTIONS || address % 16 != 0 || callee >= program.count() as u64 {
             return Err(Fault::Access(address));
         }
         Ok(callee as u32)
     }
 
     fn culprit(&self) -> String {
-        let functions = &self.program.functions;
-        let named = |frame: &Frame| &functions[frame.function as usize];
+        let program = self.program;
+        let named = |frame: &Frame| program.function(frame.function);
         self.frames
             .iter()
             .rev()
             .map(named)
             .find(|function| function.local)
             .or_else(|| self.frames.last().map(named))
-            .unwrap_or(&functions[self.program.entry as usize])
+            .unwrap_or_else(|| program.function(program.entry))
             .name
             .clone()
     }
@@ -1233,10 +1298,10 @@ impl<'p> Machine<'p> {
     }
 
     fn call(&mut self, function: u32, arguments: &[Vec<u8>]) -> Result<Vec<u8>, Fault> {
-        let target = &self.program.functions[function as usize];
+        let target = self.program.function(function);
         let top = target.above(self.program.image.len());
         self.frames.clear();
-        self.enter(function, top, 0)?;
+        self.enter(function, target.frame, top, 0)?;
         if arguments.len() != target.parameters.len() {
             return Err(Fault::Internal("a wrong number of arguments"));
         }
@@ -1270,7 +1335,7 @@ impl<'p> Machine<'p> {
                     String::from("a panic without a message left the page")
                 })));
             };
-            let landings = &self.program.functions[frame.function as usize].landings;
+            let landings = &self.program.function(frame.function).landings;
             if let Ok(found) = landings.binary_search_by_key(&frame.pc, |(back, _)| *back) {
                 frame.pc = landings[found].1;
                 self.flights.push(self.payload);
@@ -1481,11 +1546,12 @@ impl<'p> Machine<'p> {
         Ok(fresh)
     }
 
-    fn enter(&mut self, function: u32, top: usize, dst: u32) -> Result<(), Fault> {
+    #[inline(always)]
+    fn enter(&mut self, function: u32, frame: u32, top: usize, dst: u32) -> Result<(), Fault> {
         if self.frames.len() >= self.limits.depth {
             return Err(Fault::Depth(self.limits.depth));
         }
-        let frame = self.program.functions[function as usize].frame as usize;
+        let frame = frame as usize;
         if top + frame > self.heap.start {
             return Err(Fault::Stack(self.limits.stack));
         }
@@ -1808,6 +1874,44 @@ impl<'p> Machine<'p> {
                 let value = found.copied().unwrap_or(0);
                 self.write(target, 8, value)
             }
+            Host::Process => self.write(target, 4, u64::from(std::process::id())),
+            Host::Terminal => self.write(target, 4, 0),
+            Host::Exit => Err(Fault::Exit(word(self, 0)? as u32 as i32)),
+            Host::ErrorPlace => {
+                if self.errno == 0 {
+                    self.errno = self.allocate(4, 4)?;
+                    self.write(Self::place(self.errno), 4, 0)?;
+                }
+                self.write(target, 8, self.errno)
+            }
+            Host::Length => {
+                let address = word(self, 0)?;
+                let tail = self.memory.get(Self::place(address)..);
+                let length = tail
+                    .and_then(|tail| tail.iter().position(|byte| *byte == 0))
+                    .ok_or(Fault::Access(address))?;
+                self.steps += length as u64 >> Self::BULK;
+                self.write(target, 8, length as u64)
+            }
+            Host::ErrorText => {
+                let code = word(self, 0)? as u32 as i32;
+                let (buffer, length) = (word(self, 1)?, word(self, 2)? as usize);
+                let full = io::Error::from_raw_os_error(code).to_string();
+                let suffix = format!(" (os error {code})");
+                let text = full
+                    .strip_suffix(suffix.as_str())
+                    .unwrap_or(&full)
+                    .as_bytes();
+                let Some(room) = length.checked_sub(1) else {
+                    return self.write(target, 4, Host::RANGE);
+                };
+                let kept = text.len().min(room);
+                let place = self.bytes_mut(Self::place(buffer), kept + 1)?;
+                place[..kept].copy_from_slice(&text[..kept]);
+                place[kept] = 0;
+                let answer = if kept < text.len() { Host::RANGE } else { 0 };
+                self.write(target, 4, answer)
+            }
             Host::Clock => {
                 let address = word(self, 1)?;
                 let passed = SystemTime::now()
@@ -1977,8 +2081,9 @@ impl<'p> Machine<'p> {
 
     fn execute(&mut self) -> Result<(), Fault> {
         let program = self.program;
+        let (shared, own) = (&program.shared.0[..], &program.functions[..]);
         let mut frame = self.frames[self.frames.len() - 1];
-        let mut function = &program.functions[frame.function as usize];
+        let mut function = Program::pick(shared, own, frame.function);
         let mut base = frame.base;
         let mut pc = frame.pc as usize;
         loop {
@@ -2292,11 +2397,11 @@ impl<'p> Machine<'p> {
                     dst,
                     next,
                 } => {
-                    let target = &program.functions[callee as usize];
+                    let target = Program::pick(shared, own, callee);
                     let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
-                    self.enter(callee, top, dst)?;
+                    self.enter(callee, target.frame, top, dst)?;
                     for (source, (offset, size)) in function.lists[arguments as usize]
                         .iter()
                         .zip(&target.parameters)
@@ -2319,11 +2424,11 @@ impl<'p> Machine<'p> {
                 } => {
                     let address = self.word(Self::index(base, pointer))?;
                     let callee = Self::callee(program, address)?;
-                    let target = &program.functions[callee as usize];
+                    let target = Program::pick(shared, own, callee);
                     let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
-                    self.enter(callee, top, dst)?;
+                    self.enter(callee, target.frame, top, dst)?;
                     let passed = &function.lists[arguments as usize];
                     if !target.takes(passed.len()) {
                         return Err(Fault::Internal(
@@ -2353,7 +2458,7 @@ impl<'p> Machine<'p> {
                         .ok_or(Fault::Internal("no frame to leave"))?;
                     frame = self.frames[self.frames.len() - 1];
                     self.shift(from, Self::index(frame.base, finished.dst), size as usize)?;
-                    function = &program.functions[frame.function as usize];
+                    function = Program::pick(shared, own, frame.function);
                     base = frame.base;
                     pc = frame.pc as usize;
                 }
@@ -2442,9 +2547,10 @@ struct Stock {
     closed: bool,
     runtime: Vec<u32>,
     checked: u32,
+    sent: u32,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -2466,6 +2572,7 @@ impl Stock {
                 source: String::from(Self::SEED),
                 root: String::new(),
                 within: String::new(),
+                held: 0,
             },
             library,
             &mut seed,
@@ -2545,6 +2652,9 @@ impl Stock {
             self.runtime.clear();
         }
         self.checked = self.checked.min(functions as u32);
+        if self.sent as usize > functions {
+            self.sent = 0;
+        }
     }
 }
 
@@ -2586,9 +2696,13 @@ impl<'tcx> Lowering<'tcx> {
     const CALMED: &'static [&'static str] = &["panicking", "panic_count", "decrease"];
     const CAUGHT: &'static str = "__rust_panic_cleanup";
     const ALLOCATOR: &'static str = "__rust_alloc";
-    const REFUSED: [(&'static str, &'static str); 2] = [
+    const REFUSED: [(&'static str, &'static str); 3] = [
         ("std::env::args_os", "the arguments of the process"),
         ("std::env::vars_os", "the environment of the process"),
+        (
+            "std::thread::lifecycle::spawn_unchecked",
+            "the start of a thread",
+        ),
     ];
 
     fn program(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
@@ -2599,7 +2713,10 @@ impl<'tcx> Lowering<'tcx> {
             closed: true,
             ..Stock::default()
         };
-        Self::passes(tcx, &mut own)
+        Self::passes(tcx, &mut own).map(|program| Program {
+            stocked: 0,
+            ..program
+        })
     }
 
     fn allocator(tcx: TyCtxt<'tcx>, name: Symbol) -> Option<Instance<'tcx>> {
@@ -2735,12 +2852,19 @@ impl<'tcx> Lowering<'tcx> {
             self.findings.sort_by_key(|finding| finding.position);
             return Err(std::mem::take(&mut self.findings));
         }
-        let mut functions = self.stock.functions.clone();
+        let stocked = self.stock.functions.len();
+        let from = (self.stock.sent as usize).min(stocked);
+        let mut functions = self.stock.functions[from..].to_vec();
         functions.extend(std::mem::take(&mut self.functions).into_iter().flatten());
-        let unchecked = (self.stock.checked as usize).min(functions.len());
-        let wrong: Vec<Finding> = functions[unchecked..]
-            .iter()
-            .flat_map(|function| function.mismatched(&functions))
+        let kept = &self.stock.functions;
+        let find = |index: u32| match (index as usize).checked_sub(from) {
+            Some(own) => functions.get(own),
+            None => kept.get(index as usize),
+        };
+        let unchecked = (self.stock.checked as usize).min(from + functions.len());
+        let wrong: Vec<Finding> = (unchecked..from + functions.len())
+            .filter_map(|index| find(index as u32))
+            .flat_map(|function| function.mismatched(find))
             .map(|text| Finding {
                 position: None,
                 text,
@@ -2749,7 +2873,8 @@ impl<'tcx> Lowering<'tcx> {
         if !wrong.is_empty() {
             return Err(wrong);
         }
-        self.stock.checked = self.stock.functions.len() as u32;
+        self.stock.checked = stocked as u32;
+        self.stock.sent = stocked as u32;
         let mut image = self.stock.image.clone();
         image.resize(self.start, 0);
         image.extend(std::mem::take(&mut self.image));
@@ -2757,7 +2882,10 @@ impl<'tcx> Lowering<'tcx> {
         let mut reasons = self.stock.reasons.clone();
         reasons.extend(std::mem::take(&mut self.reasons));
         Ok(Program {
+            shared: Shared::default(),
             functions,
+            from: from as u32,
+            stocked: stocked as u32,
             entry,
             viewer,
             around,
@@ -3399,14 +3527,21 @@ impl<'tcx> Lowering<'tcx> {
         parameters.retain(|(_, size)| *size > 0);
         let slots: Vec<u32> = parameters.iter().map(|(offset, _)| *offset).collect();
         let item = tcx.item_name(instance.def_id());
+        let linked = tcx.codegen_fn_attrs(instance.def_id()).symbol_name;
         let sizes: Vec<u32> = parameters.iter().map(|(_, size)| *size).collect();
-        if let Some((_, _, host)) = Host::system(item.as_str()) {
+        let system = linked
+            .and_then(|linked| Host::system(linked.as_str()))
+            .or_else(|| Host::system(item.as_str()));
+        if let Some((_, _, host)) = system {
             return Function {
                 variadic: signature.c_variadic(),
                 ..self.symbol(name, &sizes, result, host, result)
             };
         }
-        if let Some((host, size)) = Host::math(item.as_str()) {
+        let math = linked
+            .and_then(|linked| Host::math(linked.as_str()))
+            .or_else(|| Host::math(item.as_str()));
+        if let Some((host, size)) = math {
             return self.symbol(name, &sizes, result, host, size);
         }
         if matches!(
@@ -6063,9 +6198,10 @@ struct Job {
     source: String,
     root: String,
     within: String,
+    held: u32,
 }
 
-wire!(struct Job { path, source, root, within });
+wire!(struct Job { path, source, root, within, held });
 
 struct Verdict {
     outcome: Outcome,
@@ -6149,8 +6285,14 @@ impl Frontend {
             turn += 1;
             let mut stock = match shelf.remove(&job.path) {
                 Some((_, stock)) => stock,
-                None => seed.clone(),
+                None => Stock {
+                    sent: 0,
+                    ..seed.clone()
+                },
             };
+            if stock.sent != job.held {
+                stock.sent = 0;
+            }
             let verdict = Self::prepare(&job, library, &mut stock);
             shelf.insert(job.path.clone(), (turn, stock));
             let oldest = shelf
@@ -6290,12 +6432,13 @@ struct Worker {
     child: Child,
     input: ChildStdin,
     output: ChildStdout,
+    serial: u64,
 }
 
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path, bare: bool) -> io::Result<Worker> {
+    fn start(library: &Path, bare: bool, serial: u64) -> io::Result<Worker> {
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
@@ -6314,6 +6457,7 @@ impl Worker {
                 child,
                 input,
                 output,
+                serial,
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -6368,6 +6512,63 @@ impl Worker {
 struct Pool {
     idle: Vec<Worker>,
     alive: usize,
+    started: u64,
+}
+
+#[derive(Default)]
+struct Holdings {
+    turn: u64,
+    pages: HashMap<String, Holding>,
+}
+
+struct Holding {
+    worker: u64,
+    used: u64,
+    functions: Arc<[Function]>,
+}
+
+impl Holdings {
+    const MOST: usize = Stock::PAGES * Workers::LIMIT;
+
+    fn keeper(&self, path: &str) -> Option<u64> {
+        self.pages.get(path).map(|holding| holding.worker)
+    }
+
+    fn of(&mut self, path: &str, worker: u64) -> Arc<[Function]> {
+        self.turn += 1;
+        let turn = self.turn;
+        match self
+            .pages
+            .get_mut(path)
+            .filter(|holding| holding.worker == worker)
+        {
+            Some(holding) => {
+                holding.used = turn;
+                Arc::clone(&holding.functions)
+            }
+            None => Arc::default(),
+        }
+    }
+
+    fn keep(&mut self, path: &str, worker: u64, functions: Arc<[Function]>) {
+        self.turn += 1;
+        let holding = Holding {
+            worker,
+            used: self.turn,
+            functions,
+        };
+        self.pages.insert(path.to_owned(), holding);
+        if self.pages.len() > Self::MOST {
+            let oldest = self
+                .pages
+                .iter()
+                .min_by_key(|(_, holding)| holding.used)
+                .map(|(path, _)| path.clone());
+            if let Some(path) = oldest {
+                self.pages.remove(&path);
+            }
+        }
+    }
 }
 
 struct Workers {
@@ -6376,6 +6577,7 @@ struct Workers {
     within: String,
     pool: Mutex<Pool>,
     freed: Condvar,
+    holdings: Mutex<Holdings>,
 }
 
 impl Workers {
@@ -6385,14 +6587,22 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
 
     fn warm(&self) {
-        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience) {
+        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None) {
             self.give(worker);
         }
     }
 
-    fn take(&self, deadline: Instant) -> io::Result<Option<Worker>> {
+    fn take(&self, deadline: Instant, keeper: Option<u64>) -> io::Result<Option<Worker>> {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
+            let known = pool
+                .idle
+                .iter()
+                .position(|worker| Some(worker.serial) == keeper);
+            if let Some(position) = known {
+                let last = pool.idle.len() - 1;
+                pool.idle.swap(position, last);
+            }
             while let Some(mut worker) = pool.idle.pop() {
                 if worker.alive() {
                     return Ok(Some(worker));
@@ -6402,8 +6612,10 @@ impl Workers {
             }
             if pool.alive < Self::LIMIT {
                 pool.alive += 1;
+                pool.started += 1;
+                let serial = pool.started;
                 drop(pool);
-                return Worker::start(&self.library, !self.within.is_empty())
+                return Worker::start(&self.library, !self.within.is_empty(), serial)
                     .map(Some)
                     .inspect_err(|_| self.lose());
             }
@@ -6431,10 +6643,15 @@ impl Workers {
         self.freed.notify_one();
     }
 
-    fn analyse(&self, job: &Job) -> (Outcome, Vec<Seen>) {
+    fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>) {
         let failed = |report: String| (Outcome::Rejected(Trouble::Compiler, report), Vec::new());
         let deadline = Instant::now() + self.patience;
-        let mut worker = match self.take(deadline) {
+        let keeper = self
+            .holdings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .keeper(&job.path);
+        let mut worker = match self.take(deadline, keeper) {
             Ok(Some(worker)) => worker,
             Ok(None) => {
                 return failed(format!(
@@ -6450,15 +6667,27 @@ impl Workers {
                 ));
             }
         };
-        match worker.analyse(job, deadline.saturating_duration_since(Instant::now())) {
+        let held = self
+            .holdings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .of(&job.path, worker.serial);
+        let job = Job {
+            held: held.len() as u32,
+            ..job
+        };
+        let serial = worker.serial;
+        match worker.analyse(&job, deadline.saturating_duration_since(Instant::now())) {
             Ok(verdict) if verdict.retire => {
                 worker.end();
                 self.lose();
-                (verdict.outcome, verdict.sources)
+                let outcome = self.received(&job.path, serial, held, verdict.outcome);
+                (outcome, verdict.sources)
             }
             Ok(verdict) => {
                 self.give(worker);
-                (verdict.outcome, verdict.sources)
+                let outcome = self.received(&job.path, serial, held, verdict.outcome);
+                (outcome, verdict.sources)
             }
             Err(error) => {
                 let end = worker.end();
@@ -6478,6 +6707,53 @@ impl Workers {
                 })
             }
         }
+    }
+    fn received(
+        &self,
+        path: &str,
+        worker: u64,
+        held: Arc<[Function]>,
+        outcome: Outcome,
+    ) -> Outcome {
+        let Outcome::Ready(mut program) = outcome else {
+            return outcome;
+        };
+        let (from, stocked) = (program.from as usize, program.stocked as usize);
+        let fitting = (from == 0 || from == held.len())
+            && (stocked >= from && stocked > 0 || stocked == 0 && from == 0)
+            && stocked.saturating_sub(from) <= program.functions.len();
+        if !fitting {
+            return Outcome::Rejected(
+                Trouble::Compiler,
+                format!(
+                    "rusterpret: internal interpreter error: the analysis process sent library functions after the first {from} of {stocked}, and the server holds {} of them. A new analysis process serves the next request.",
+                    held.len()
+                ),
+            );
+        }
+        let keep = |functions: Arc<[Function]>| {
+            self.holdings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .keep(path, worker, functions);
+        };
+        let shared = match (from, stocked) {
+            (0, 0) => Arc::default(),
+            (0, _) => {
+                let own = program.functions.split_off(stocked);
+                let kept: Arc<[Function]> = std::mem::replace(&mut program.functions, own).into();
+                keep(Arc::clone(&kept));
+                kept
+            }
+            _ if stocked > from => {
+                let added = &program.functions[..stocked - from];
+                keep(held.iter().chain(added).cloned().collect());
+                held
+            }
+            _ => held,
+        };
+        program.shared = Shared(shared);
+        Outcome::Ready(program)
     }
 }
 
@@ -6681,16 +6957,19 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources) = self.workers.analyse(&Job {
+        let (outcome, sources) = self.workers.analyse(Job {
             path: page.name.clone(),
             source: pending.source.clone(),
             root: page.root.display().to_string(),
             within: self.workers.within.clone(),
+            held: 0,
         });
         let state = match &outcome {
             Outcome::Ready(program) => format!(
-                "ready, {} library functions kept, {} translated",
-                program.kept, program.added
+                "ready, {} library functions kept, {} translated, {} sent",
+                program.kept,
+                program.added,
+                program.sent()
             ),
             Outcome::Rejected(trouble, _) => String::from(trouble.name()),
         };
@@ -7441,6 +7720,7 @@ impl Fuzz {
                         within: site.root.display().to_string(),
                         pool: Mutex::default(),
                         freed: Condvar::new(),
+                        holdings: Mutex::default(),
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -7559,6 +7839,51 @@ impl Fuzz {
 
     fn listed(site: &Site, file: &Path, allowed: &[&str]) -> bool {
         allowed.iter().any(|name| site.root.join(name) == file)
+    }
+
+    pub fn inputs(data: &[u8]) {
+        let query = String::from_utf8_lossy(data);
+        let request = Request::get(format!("/?{query}"));
+        let Ok(Some(text)) = request.value("x") else {
+            return;
+        };
+        assert_eq!(
+            Request::decode(&Request::encode(&text), true).as_deref(),
+            Some(text.as_str()),
+            "percent-encoding of {text:?} in a query"
+        );
+        Self::agrees::<i8>(&text, 1, true);
+        Self::agrees::<u8>(&text, 1, false);
+        Self::agrees::<i16>(&text, 2, true);
+        Self::agrees::<u16>(&text, 2, false);
+        Self::agrees::<i32>(&text, 4, true);
+        Self::agrees::<u32>(&text, 4, false);
+        Self::agrees::<i64>(&text, 8, true);
+        Self::agrees::<u64>(&text, 8, false);
+        let flag = Self::bytes(Shape::Flag.parse(&text));
+        let expected = text.parse::<bool>().ok().map(|value| vec![u8::from(value)]);
+        assert_eq!(flag, expected, "{text:?} as bool");
+        let given = Self::bytes(Shape::Text.parse(&text));
+        assert_eq!(given.as_deref(), Some(text.as_bytes()), "{text:?} as text");
+    }
+
+    fn bytes(input: Option<Input>) -> Option<Vec<u8>> {
+        input.map(|input| match input {
+            Input::Bytes(bytes) => bytes,
+            Input::Text(text) => text.into_bytes(),
+        })
+    }
+
+    fn agrees<T: std::str::FromStr + Into<i128>>(text: &str, size: u8, signed: bool) {
+        let parsed = Self::bytes(Shape::Integer { size, signed }.parse(text));
+        let expected = text
+            .parse::<T>()
+            .ok()
+            .map(|value| value.into().to_le_bytes()[..usize::from(size)].to_vec());
+        assert_eq!(
+            parsed, expected,
+            "{text:?} as an integer of {size} bytes, signed {signed}"
+        );
     }
 
     pub fn json(data: &[u8]) {
@@ -8778,11 +9103,12 @@ impl Control<'_> {
         let server = self.server;
         let root = server.site.folder().display().to_string();
         let started = Instant::now();
-        let (outcome, _) = server.workshop.workers.analyse(&Job {
+        let (outcome, _) = server.workshop.workers.analyse(Job {
             path: name.to_owned(),
             source: source.to_owned(),
             root,
             within: server.workshop.workers.within.clone(),
+            held: 0,
         });
         let request = Request::get(format!("/?{query}"));
         let response = match &outcome {
@@ -10346,6 +10672,7 @@ impl Cli {
                     within,
                     pool: Mutex::default(),
                     freed: Condvar::new(),
+                    holdings: Mutex::default(),
                 },
                 journal: Arc::clone(&journal),
             },

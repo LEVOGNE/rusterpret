@@ -29,4 +29,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "inputs"
+path = "fuzz_targets/inputs.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]

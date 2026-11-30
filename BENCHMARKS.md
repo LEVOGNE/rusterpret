@@ -41,6 +41,247 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.4
+
+Measured on 2026-11-30 between 12:50 and 13:39 on the Linux machine described under 0.0.3, with
+the same toolchain and after the same start of the machine as the measurements of 0.1.1 to
+0.1.3. 0.1.4 changes the way of a preparation (see [`CHANGELOG.md`](CHANGELOG.md)): the
+analysis process sends the kept library functions of a page to the server once, and afterwards
+only the ones it has added, and a page goes to the analysis process that keeps its functions
+whenever that one is free. The interpreter finds a function in two lists instead of one.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, running since the restart of 2026-11-28 at 17:40 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 1,291,024 bytes |
+| Compared with | `rusterpret` 0.1.3 as installed from crates.io, 1,254,872 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | quiet. `measure.py` starts a run when the load average of the last minute is not above 0.9. Other processes used 0.02 to 0.03 processors during the runs |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Everything in this section was measured with `measure.py` of the repository, with the phases
+`benchmarks`, `pause`, `starts`, `interface`, `endurance` and `pages`, on the code that is
+published, except the comparison of the first request under the first table, which says how it
+was measured. Every table gives the lowest and the highest value of three runs, in milliseconds
+unless a column says otherwise, except the table of the phase `pause`, with 15 starts per line,
+and the one with 24 pages, with one run per version. The prepared libraries were dropped from the page cache before
+every run of the benchmark and of `endurance`. The phases `written` and `long` were not run for
+0.1.4: the state of the page cache is in the section of 0.1.1, the memory over 100,000
+preparations in the section of 0.1.0.
+
+### Requests in 0.1.4
+
+| Measurement | Samples per run | 0.1.3 median | 0.1.3 p95 | 0.1.4 median | 0.1.4 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 6.597 to 6.706 | 7.174 to 7.535 | 6.583 to 6.926 | 7.812 to 10.042 |
+| First request of a fresh process (includes the first preparation) | 20 | 34.405 to 35.239 | 48.870 to 50.916 | 34.813 to 36.151 | 50.482 to 54.412 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.141 to 0.178 | 0.177 to 0.229 | 0.141 to 0.189 | 0.176 to 0.220 |
+| Request after an edit, 7-line program | 300 | 10.042 to 10.171 | 11.168 to 11.474 | 6.334 to 6.566 | 7.323 to 9.229 |
+| Request after an edit, 59-line program | 300 | 11.601 to 11.997 | 12.385 to 13.218 | 7.985 to 8.222 | 9.234 to 11.304 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 10.218 to 10.282 | 11.728 to 14.100 | 10.147 to 10.341 | 11.763 to 13.386 |
+| Request after an edit, 196-line program (`abstractions.rs`) | 300 | 40.894 to 41.277 | 46.869 to 47.417 | 36.134 to 36.404 | 42.132 to 42.520 |
+| Request after an edit of a module, page and module of 101 lines (`examples/vorgaenge`) | 300 | 28.875 to 29.298 | 30.379 to 31.236 | 25.089 to 25.211 | 26.641 to 26.966 |
+| Request `fib(27)`, interpreted | 30 | 34.136 to 34.728 | 35.615 to 44.645 | 34.212 to 34.974 | 35.418 to 43.102 |
+| `fib(27)` in native Rust, same file, inside the test process, after 300 ms of warming | 300 | 0.525 to 0.567 | 0.537 to 0.576 | 0.537 to 0.545 | 0.547 to 0.553 |
+| Request stopped by the step limit | 10 | 509.138 to 528.476 | 529.812 to 560.361 | 524.708 to 526.547 | 537.160 to 553.659 |
+
+What the numbers say:
+
+- **A request after an edit takes 3.4 to 5.2 ms less:** 6.33 to 6.57 ms against 10.04 to 10.17
+  ms for the 7-line program, 7.99 to 8.22 ms against 11.60 to 12.00 ms for 59 lines, 36.13 to
+  36.40 ms against 40.89 to 41.28 ms for 196 lines, and 25.09 to 25.21 ms against 28.88 to 29.30
+  ms for the page with a module. For the smallest page that is a third less. The section of
+  0.1.3 had measured about 0.004 ms for every kept library function that a preparation carries,
+  and 973 of them are 3.9 ms.
+- **The answer with a diagnostic takes as long as before,** 10.15 to 10.34 ms against 10.22 to
+  10.28 ms. It sends no program.
+- **The interpreter is as fast as in 0.1.3.** `fib(27)` takes 34.21 to 34.97 ms against 34.14 to
+  34.73 ms, the benchmark reports 182.5 to 186.8 million steps per second against 183.9 to
+  187.0 million, and a request that the step limit stops takes 524.7 to 526.5 ms against 509.1
+  to 528.5 ms. The ranges overlap.
+- **The first request of a fresh process** takes 34.81 to 36.15 ms against 34.41 to 35.24 ms
+  in this table. Its first preparation sends every kept function, as before. A direct
+  comparison afterwards started each program 100 times in turn, three times, with
+  `examples/calculator.rs` and the request sent as soon as the address was printed: the medians
+  were 34.19, 34.30 and 34.18 ms for 0.1.4 against 34.30, 34.24 and 34.16 ms for 0.1.3. There is
+  no difference.
+- **An unchanged request of the 7-line program** takes 0.141 to 0.189 ms against 0.141 to 0.178
+  ms.
+
+The first request, sent a while after the address was printed, measured by the phase `pause`: 15
+starts of the server with `examples/calculator.rs` per line.
+
+| Pause before the first request | 0.1.3 median | 0.1.3 lowest and highest | 0.1.4 median | 0.1.4 lowest and highest |
+| --- | ---: | ---: | ---: | ---: |
+| none | 34.8 | 33.3 to 833.3 | 35.5 | 34.0 to 52.1 |
+| 0.2 seconds | 26.5 | 25.4 to 28.2 | 26.7 | 25.7 to 40.5 |
+| 0.5 seconds | 26.9 | 26.0 to 41.8 | 26.8 | 26.1 to 27.7 |
+| 1.0 seconds | 27.3 | 26.2 to 43.2 | 26.8 | 26.1 to 28.7 |
+
+### Ordinary pages in 0.1.4
+
+The test programs of the project and the acceptance example, each as a prepared page with `x=39`
+and as the same function compiled natively into the test process, timed 2,000 times per run after
+300 ms of warming. The native times are in microseconds.
+
+| Program | Lines | Steps per request, 0.1.3 | Steps per request, 0.1.4 | 0.1.3 median | 0.1.4 median | 0.1.4 p95 | Native median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, the smallest page | 7 | 447 | 447 | 0.142 to 0.165 | 0.144 to 0.180 | 0.169 to 0.213 | 0.03 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.208 to 0.229 | 0.213 to 0.261 | 0.257 to 0.319 | 0.32 to 0.34 |
+| `examples/vorgaenge`, page and module | 101 | 9,957 | 9,957 | 0.304 to 0.316 | 0.301 to 0.318 | 0.337 to 0.530 | 0.49 to 0.51 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.375 to 0.383 | 0.372 to 0.421 | 0.450 to 0.627 | 1.25 to 1.32 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.361 to 0.369 | 0.368 to 0.411 | 0.454 to 0.601 | 1.56 to 1.66 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.449 to 0.511 | 0.451 to 0.523 | 0.514 to 0.564 | 1.78 to 1.87 |
+| `system.rs` | 101 | 39,692 to 39,962 | 39,725 to 40,045 | 0.475 to 0.496 | 0.477 to 0.509 | 0.528 to 0.583 | 1.26 to 1.34 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.813 to 0.822 | 0.798 to 0.849 | 0.905 to 0.982 | 4.53 to 4.69 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.020 to 1.028 | 1.024 to 1.049 | 1.149 to 1.191 | 5.09 to 5.48 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.234 to 3.286 | 3.215 to 3.284 | 4.266 to 4.325 | 24.51 to 26.19 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.580 to 8.692 | 8.476 to 8.990 | 9.849 to 10.158 | 79.23 to 87.20 |
+
+- **All eleven programs answer as fast as in 0.1.3.** Their ranges overlap, and every program
+  executes the same number of steps, except `system.rs`, which fills a `HashMap` whose hashes
+  start from random bytes, so its count differs from request to request in both versions.
+
+### The same call through four ways
+
+The phase `interface`, as in the section of 0.1.2: one server with `--api` and one with
+`rusterpret mcp` on a folder of two pages, `examples/calculator.rs` with 8 lines and
+`abstractions.rs` with 196 lines, asked through four ways by a client in Python. The phase
+measures the new program only. The numbers of 0.1.3 are those of its section, measured on the
+evening before, after the same start of the machine.
+
+An unchanged page:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.291 to 0.351 | 0.364 to 0.394 | 0.730 to 0.928 |
+| HTTP API: run | `/small` | 8 | 2000 | 0.377 to 0.378 | 0.393 to 0.395 | 0.531 to 0.576 |
+| MCP over HTTP: run | `/small` | 8 | 2000 | 0.401 to 0.403 | 0.417 to 0.421 | 0.558 to 0.648 |
+| MCP over standard input: run | `/small` | 8 | 2000 | 0.089 to 0.106 | 0.095 to 0.113 | 0.127 to 0.176 |
+| Browser: GET | `/large` | 196 | 2000 | 0.549 to 0.551 | 0.575 to 0.584 | 1.037 to 1.232 |
+| HTTP API: run | `/large` | 196 | 2000 | 0.577 to 0.578 | 0.602 to 0.611 | 1.133 to 1.177 |
+| MCP over HTTP: run | `/large` | 196 | 2000 | 0.608 to 0.609 | 0.633 to 0.637 | 1.092 to 1.215 |
+| MCP over standard input: run | `/large` | 196 | 2000 | 0.279 to 0.292 | 0.291 to 0.538 | 0.455 to 0.656 |
+
+The first request after a change:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: save and GET | `/small` | 8 | 200 | 7.002 to 7.055 | 7.586 to 8.468 | 10.313 to 21.189 |
+| HTTP API: write and run | `/small` | 8 | 200 | 7.336 to 7.388 | 7.780 to 8.055 | 10.731 to 11.196 |
+| MCP over HTTP: write and run | `/small` | 8 | 200 | 7.431 to 7.478 | 8.257 to 8.829 | 10.562 to 54.539 |
+| MCP over standard input: write and run | `/small` | 8 | 200 | 6.668 to 6.693 | 7.252 to 7.869 | 10.572 to 35.866 |
+| Browser: save and GET | `/large` | 196 | 200 | 37.091 to 37.168 | 43.678 to 46.200 | 54.388 to 59.272 |
+| HTTP API: write and run | `/large` | 196 | 200 | 37.211 to 37.574 | 45.026 to 50.365 | 51.474 to 54.849 |
+| MCP over HTTP: write and run | `/large` | 196 | 200 | 37.380 to 37.586 | 48.057 to 49.165 | 51.682 to 58.481 |
+| MCP over standard input: write and run | `/large` | 196 | 200 | 36.456 to 37.022 | 42.107 to 44.128 | 48.312 to 57.870 |
+
+What the numbers say:
+
+- **A change takes 3.0 to 5.4 ms less, through every way:** 7.00 to 7.06 ms against 10.33 to
+  10.71 ms for the small page as a browser asks, and 37.09 to 37.17 ms against 41.70 to 41.98
+  ms for the large one. The least is for the small page through MCP over standard input, 3.0 to
+  3.4 ms, the most for the large one through the same way, up to 5.4 ms.
+- **An unchanged call takes about as long as in 0.1.3:** 0.377 to 0.378 ms through the HTTP
+  API for the small page, as before. For the large page the medians lie 0.002 to 0.005 ms higher
+  through three of the four ways, for example 0.577 to 0.578 ms against 0.574 to 0.576 ms
+  through the HTTP API, measured on two different days.
+
+### The first start and the size in 0.1.4
+
+| Measurement | 0.1.3 | 0.1.4 |
+| --- | ---: | ---: |
+| First start with an empty cache folder until the address is printed, three starts each, in turn | 14.51 to 14.63 s | 14.16 to 14.66 s |
+| Prepared standard library in the cache folder | 104,683,038 bytes | 104,683,038 bytes |
+| Release binary | 1,254,856 bytes in the checkout, 1,254,872 bytes as installed | 1,291,024 bytes |
+| `cargo build --release` from a clean target directory | 5.84 s | 6.12 s |
+| File of the translated library functions in the cache folder | 787,733 bytes | 787,551 bytes |
+| Resident memory of the server before 2,000 further preparations | 36.0 to 38.0 MiB | 33.9 to 35.7 MiB |
+| Resident memory of the server after them | 36.0 to 38.0 MiB | 33.9 to 35.7 MiB |
+
+The first start takes as long as before. The binary is 3 percent larger, and the build of 0.1.3
+is the one measured for its own section. In the benchmark the server takes 2.1 to 2.4 MiB less,
+and over the 2,000 preparations it did not grow in either version.
+
+### Preparations with four clients and on a busy machine
+
+The ignored test `endurance`, as in the section of 0.1.0: it edits a program of 196 lines
+(`abstractions.rs`) again and again and asks for it, so every request is a preparation. It ran
+three times, with the library dropped from the page cache before each run. "Busy" means that one
+process per processor, 32 of them, ran an endless loop during the measurement. The numbers of
+0.1.3 are those of its section.
+
+| Measurement | Samples per run | Lowest | Median | p95 | Highest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First preparation of a fresh analysis process | 20 | 78.198 to 78.687 | 85.496 to 94.477 | 103.671 to 105.657 | 849.806 to 914.037 |
+| Preparation, one client, quiet machine | 300 | 32.580 to 34.827 | 36.206 to 36.237 | 42.266 to 43.177 | 50.059 to 50.944 |
+| Preparation, four clients on four pages, quiet machine | 1200 | 30.364 to 31.093 | 36.098 to 36.183 | 42.129 to 42.994 | 53.530 to 55.050 |
+| Preparation, one client, every processor busy | 300 | 54.379 to 67.119 | 102.102 to 104.030 | 113.748 to 114.840 | 124.003 to 132.979 |
+| Preparation, four clients on four pages, every processor busy | 1200 | 53.320 to 54.439 | 102.048 to 102.342 | 114.679 to 115.688 | 131.573 to 137.088 |
+
+What the numbers say:
+
+- **Preparations take 9 to 14 percent less than in 0.1.3:** 36.2 ms with one client against
+  40.8 to 41.5 ms, 36.1 to 36.2 ms with four clients against 41.8 to 42.0 ms, and 102 to 104 ms
+  on a busy machine against 114 to 116 ms.
+- **A fresh analysis process needs 85 to 94 ms for its first preparation of this program,**
+  against 87 to 97 ms.
+- **The slowest preparation on a busy machine took 137 ms, the slowest of all 0.91 seconds.**
+  That one is the first of a run, when the library is not in the page cache and is read from
+  the disk.
+
+### Memory over 25,005 preparations in 0.1.4
+
+The same three runs of `endurance` read the resident size of each process, and its anonymous
+memory from `/proc/<pid>/smaps_rollup`: 5,001 preparations of one page with one client, then
+20,004 preparations of four pages with four clients. In MiB:
+
+| Preparations | Clients | Server | Analysis processes | Each analysis process | All processes together | Anonymous memory of all processes |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 0 | 1 | 27.7 to 27.8 | 1 | 30.5 | 58.2 to 58.3 | 12.7 |
+| 1 | 1 | 31.6 to 31.7 | 1 | 98.7 to 98.8 | 130.4 to 130.5 | 37.4 to 37.5 |
+| 1,001 | 1 | 32.2 to 32.3 | 1 | 120.0 to 120.9 | 152.3 to 153.2 | 59.0 to 59.9 |
+| 3,001 | 1 | 32.6 | 1 | 120.1 to 121.0 | 152.7 to 153.6 | 59.3 to 60.2 |
+| 5,001 | 1 | 32.6 | 1 | 120.1 to 121.0 | 152.7 to 153.6 | 59.4 to 60.2 |
+| 4 | 4 | 42.8 to 42.9 | 4 | 98.4 to 99.0 | 437.7 to 438.7 | 139.1 to 139.9 |
+| 4,004 | 4 | 45.2 to 45.3 | 4 | 112.4 to 137.8 | 516.5 to 544.0 | 216.4 to 244.3 |
+| 12,004 | 4 | 45.2 to 45.9 | 4 | 112.6 to 135.6 | 535.6 to 554.0 | 235.5 to 253.8 |
+| 20,004 | 4 | 45.2 to 45.9 | 4 | 116.0 to 139.2 | 544.9 to 563.4 | 245.1 to 263.1 |
+
+What the numbers say:
+
+- **Before the first request the server and its analysis process take 58 MiB together,** as in
+  0.1.3.
+- **With one client the server takes 32.6 MiB after 5,001 preparations, against 36.0 MiB,** and
+  the analysis process 120 to 121 MiB against 121 to 124 MiB.
+- **With four clients the server takes 45 to 46 MiB, against 51 to 57 MiB in 0.1.3,** and all
+  processes together 517 to 574 MiB against 616 to 674 MiB. As in the section of 0.1.3, these
+  ranges cover every reading from 4,004 preparations on, also the ones after 8,004 and 16,004
+  that the table leaves out. The server no longer reads the kept functions of a page again at
+  every preparation.
+
+### Memory with 24 pages
+
+The phase `pages`, as in the section of 0.1.0: a folder of 24 pages made from nine of the test
+programs, every page asked once and then edited twice, with the anonymous memory of the
+analysis process and of the server after every page. One run per version, at 13:38.
+
+| After | 0.1.3, server | 0.1.4, server | 0.1.3, analysis process | 0.1.4, analysis process |
+| --- | ---: | ---: | ---: | ---: |
+| the first page | 7.1 MiB | 7.1 MiB | 26.8 MiB | 26.8 MiB |
+| 24 pages, first preparation of each | 76.2 MiB | 76.3 MiB | 125.7 MiB | 114.7 MiB |
+| the first edit of every page | 84.0 MiB | 82.6 MiB | 132.9 MiB | 133.7 MiB |
+| the second edit of every page | 85.5 MiB | 82.9 MiB | 133.6 MiB | 134.4 MiB |
+
+- **24 pages take as much memory in the server as before,** about 3 MiB for each. The first
+  preparation of every page still sends all kept functions, and the server keeps one copy of
+  them for every page, because the analysis process keeps the functions of every page apart.
+  The edits afterwards add less: 6.6 MiB over two edits of every page, against 9.3 MiB.
+- **Sharing one copy among the pages of an analysis process** would bring the 3 MiB per page
+  down. It is in the open work.
+
 ## 0.1.3
 
 Measured on 2026-11-29 between 20:04 and 20:59 on the Linux machine described under 0.0.3, with

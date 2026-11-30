@@ -249,6 +249,7 @@ class TestControl:
         Fuzzing("fuzz-request", "request", DEEP),
         Fuzzing("fuzz-json", "json", DEEP),
         Fuzzing("fuzz-message", "message", DEEP),
+        Fuzzing("fuzz-inputs", "inputs", DEEP),
         Area("package", ["cargo", "package", "--allow-dirty", "--target-dir", "target/verify"], DEEP),
     )
     DEFERRED = (
