@@ -482,6 +482,20 @@ Läufe 0.02 bis 0.05 Prozessoren. Die Zahlen stehen mit ihrer Methode in
   geschrieben hat, die Phasen `written`, `pages` und `long` von `measure.py`, eine Messung über
   mehrere Stunden, mehr als vier Clients gleichzeitig.
 
+### Veröffentlichung von 0.1.3
+
+Veröffentlicht am 2026-11-30: der Commit `19c4e2f` mit dem Tag `v0.1.3` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.3 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht. Die Version war am Abend des 2026-11-29 fertig, und ihr vollständiger Testlauf bestand damals. Das Release wartete bis zum nächsten Tag, weil der Entwickler dazwischen nicht arbeiten konnte, und der vollständige Testlauf wurde auf dem veröffentlichten Commit wiederholt.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.3 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 8.6 Sekunden, der Build 7.6 Sekunden. Der erste Start des installierten Befehls bereitete die Standardbibliothek in 19.7 Sekunden vor, während auf dem Rechner andere Arbeit lief. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/`: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,254,872 Bytes, etwas mehr als der Build im Checkout, weil die hineinkompilierten Pfade länger sind.
+- Die Schnittstelle des installierten Befehls: Als `rusterpret mcp` auf einer Kopie von `examples/site` gestartet, antwortete er dem offiziellen TypeScript-Client für MCP mit elf Tools, drei Prompts und den Dateien des Ordners, und `run` gab für `/double` mit `x=21` `42` zurück. Mit `--port` gestartet, nannte das Tool `about` die Adresse, und `curl` bekam dort `42`, während der Client verbunden war.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.2 enthielt, ersetzte es in 6.6 Sekunden durch 0.1.3. Der erste Start danach bereitete die Standardbibliothek erneut vor, in 14.8 Sekunden. Der Ordner von 0.1.2 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.3. 54 Sekunden insgesamt, 6.5 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys bestand `cargo test` mit 65 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert. Dieselbe Prüfung auf einem Mac ist derzeit nicht möglich: Für dieses Projekt gibt es keinen Mac.
+
 ### In 0.1.3 noch nicht unterstützt
 
 Alles, was für 0.1.2 aufgeführt ist, gilt weiterhin, außer der verlorenen Ausgabe ohne

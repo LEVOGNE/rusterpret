@@ -459,6 +459,20 @@ süreçler 0.02 ila 0.05 işlemci kullandı. Sayılar, yöntemleriyle birlikte
   ürünü, `2026-07-28` revizyonunun başkasının yazdığı bir istemcisi, `measure.py` betiğinin
   `written`, `pages` ve `long` aşamaları, birkaç saatlik bir ölçüm, aynı anda dörtten fazla istemci.
 
+### 0.1.3'ün yayını
+
+2026-11-30 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.3` etiketli `19c4e2f` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.3 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı. Sürüm 2026-11-29 akşamı hazırdı ve tam test çalıştırması o zaman geçti. Yayın ertesi güne kaldı, çünkü geliştirici arada çalışamadı; tam test çalıştırması yayımlanan commit üzerinde tekrarlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.3'ü crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 8.6 saniye, derleme 7.6 saniye sürdü. Kurulan komutun ilk başlatılışı, makinede başka işler çalışırken, standart kütüphaneyi 19.7 saniyede hazırladı. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,254,872 bayttır; checkout içindeki derlemeden biraz daha büyüktür, çünkü içine derlenen yollar daha uzundur.
+- Kurulan komutun arayüzü: `examples/site` klasörünün bir kopyası üzerinde `rusterpret mcp` olarak başlatıldığında, MCP'nin resmî TypeScript istemcisine on bir araç, üç prompt ve klasörün dosyalarıyla yanıt verdi; `run` aracı da `/double` için `x=21` ile `42` döndürdü. `--port` ile başlatıldığında `about` aracı adresi bildirdi ve istemci bağlıyken `curl` orada `42` aldı.
+- Bir güncelleme: `rusterpret` 0.1.2'yi içeren bir dizin için çalıştırılan aynı satır, onu 6.6 saniyede 0.1.3 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden, 14.8 saniyede hazırladı. 0.1.2'nin klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.3'ü kurdu. Toplam 54 saniye, derleme 6.5 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun yeni bir klonu `cargo test` ile 65 testi geçti.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi. Aynı denetim şu anda bir Mac'te yapılamıyor: bu proje için bir Mac yok.
+
 ### 0.1.3'te henüz desteklenmeyenler
 
 0.1.2 için listelenen her şey hâlâ geçerli; satır sonu olmadan yazdırılıp kaybolan çıktı ve vektör
