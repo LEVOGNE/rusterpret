@@ -207,6 +207,21 @@ was Formulare die Seiten kosten, die es schon gab.
   MCP-Server angeschlossenes Produkt mit einem Assistenten, die Phasen `written` und `long` von
   `measure.py`, eine Messung über mehrere Stunden, mehr als vier Clients gleichzeitig.
 
+### Veröffentlichung von 0.1.5
+
+Veröffentlicht am 2026-11-30: der Commit `6e1049b` mit dem Tag `v0.1.5` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.5 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.5 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 9.2 Sekunden, der Build 8.2 Sekunden. Der erste Start des installierten Befehls bereitete die Standardbibliothek in 15.4 Sekunden vor. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/`: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,321,192 Bytes, etwas mehr als der Build im Checkout, weil die hineinkompilierten Pfade länger sind.
+- Die Formulare des installierten Befehls: Auf einer Kopie von `examples/formular/` beantwortete er `/vorgang` mit dem Formular, das Formular mit `303 See Other` und `Location: /vorgang?erledigt=A-101`, die Bestätigung zweimal, `id=B-7` und ein Formular ohne die Nummer mit 400 und ein Formular von `http://example.com` mit 403. Ein in `vorgang.rs` geänderter Text erschien bei der nächsten Anfrage.
+- Die Schnittstelle des installierten Befehls: Als `rusterpret mcp` auf einer Kopie von `examples/site` gestartet, antwortete er dem offiziellen TypeScript-Client für MCP mit elf Tools, drei Prompts und den Dateien des Ordners, und `run` gab für `/double` mit `x=21` `42` zurück. Mit `--port` gestartet, nannte das Tool `about` die Adresse, und `curl` bekam dort `42`, während der Client verbunden war.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.4 enthielt, ersetzte es in 7.1 Sekunden durch 0.1.5. Der erste Start danach bereitete die Standardbibliothek erneut vor, in 14.8 Sekunden. Der Ordner von 0.1.4 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.5. 29 Sekunden insgesamt, 6.8 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys bestand `cargo test` mit 72 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert. Dieselbe Prüfung auf einem Mac ist derzeit nicht möglich: Für dieses Projekt gibt es keinen Mac.
+
 ### In 0.1.5 noch nicht unterstützt
 
 Alles, was für 0.1.4 aufgeführt ist, gilt weiterhin. Für Formulare:
