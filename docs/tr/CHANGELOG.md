@@ -10,6 +10,222 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.5 (2026-11-30)
+
+0.1.5, bir sayfanın bir HTML formuna yanıt vermesini sağlar. Bir geliştirici düğmesi olan bir `.rs`
+sayfası yazar, tarayıcı formu `POST` ile aynı adrese gönderir, sayfa kendi durum kodu ve bir
+`Location` ile yanıt verir, tarayıcı da onu izleyerek bir onay sayfasına gider. Sayfayı değiştirip
+yenilemek, diğer her sayfada olduğu gibi, çalışan sunucuda yeni kodu gösterir. Yalnızca `pub fn run`
+içeren sayfalar eskisi gibi yanıt verir. Programlar için arayüz de bir form gönderir: `run` ve
+`evaluate` işlemleri `form` alır, `describe` de bir sayfanın formunu bildirir. 0.1.5 Linux üzerinde
+geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te ya da
+Windows'ta çalıştırılmadı.
+
+### Bir sayfa bir forma yanıt verir
+
+Sayfaların yeni yazılış kuralları, bir geliştiricinin yazacağı sayfadan,
+`examples/formular/vorgang.rs` dosyasından türetildi. Bu sayfa `GET` ile istendiğinde "Erledigt"
+düğmesi olan bir kayıt gösterir, kaydın numarasını formdan alır,
+`Location: /vorgang?erledigt=A-101` ile `303 See Other` yanıtını verir ve o adreste bir onay sayfası
+gösterir. Bunun için üç şey gerekiyordu ve 0.1.5 tam olarak bunları ekler:
+
+- **`pub fn post`.** Bir sayfa `run` fonksiyonunun yanında, kendi adresine gelen bir `POST` isteğine
+  yanıt veren `pub fn post` bildirebilir. Bu fonksiyonun parametreleri, adresten okunan `run`
+  parametreleriyle aynı tiplerle ve aynı kurallarla, adlarıyla formdan okunur. Hangi fonksiyonun
+  çalıştığı sayfaya metodu söyler; böylece sayfa metodu, bunun için bir parametre olmadan bilir.
+  Özel (private) bir `fn post`, sayfanın sıradan bir fonksiyonu olarak kalır.
+- **Parametre olarak `Option<&str>`.** Sayfa aynı adreste, `erledigt` olmadan formu, onunla birlikte
+  de onay sayfasını gösterir. Bu tipteki bir parametre, değer eksik olduğunda 400 ile yanıtlanmak
+  yerine `None` olur.
+- **Bir sayfa yanıtı.** Bir fonksiyon, `status: u16`, `location: Option<String>` ve `body: String`
+  alanlarını herhangi bir sırada içeren ve adı serbest olan bir struct döndürebilir. Sunucu durum
+  kodunu, varsa bir `Location` başlığını ve gövdeyi HTML olarak gönderir. Bunlar standart
+  kütüphanenin tipleridir; böylece aynı dosya yine native olarak derlenir ve testler onu native Rust
+  ile karşılaştırır.
+
+Çeviri, bu tiplerin yerleşimini derleyiciden okur: struct'ın alanlarının nerede durduğunu ve `None`
+değerinin bir `Option<&str>` ile bir `Option<String>` içinde nasıl yazıldığını. Yerleşim hakkında
+hiçbir şey varsayılmaz. Başka alanları ya da başka tipleri olan bir struct ya da sunucunun bu şekilde
+okuyamadığı bir yerleşim, sayfa hazırlanırken, mesajında kuralla birlikte reddedilir.
+
+### Yalnızca kendi adresinden gelen bir form
+
+Bir form bir şeyleri değiştirir, bir sonraki sürümden itibaren de verileri. Bu yüzden sunucu bir
+formu yalnızca `Host` kendi adresini, yani `127.0.0.1:<port>` ya da `localhost:<port>` adresini
+belirttiğinde, tarayıcı bir `Origin` gönderiyorsa o da aynı adresi belirttiğinde ve
+`Sec-Fetch-Site` değeri `cross-site` ya da `same-site` olmadığında kabul eder. Aksi hâlde 403 ile
+yanıt verir. Bu yüzden aynı tarayıcıda açık olan başka bir web sitesi bir sayfaya form gönderemez;
+başka birinin DNS'i üzerinden bu makineye çözümlenen bir ad da gönderemez. Kural, programlar için
+arayüzün 0.1.2'den beri kullandığı kuraldır ve ikisi artık aynı kodu kullanır.
+
+### Bir formun sınırları
+
+Sunucu, bir gövdeyi okumadan önce zaten şu sınırları denetliyordu: programlar için arayüz için
+4 MiB, takılan bir bağlantı için 5 saniye, `Content-Length` değerine ulaşmadan biten bir gövde için
+400, `Transfer-Encoding` için 400. Bir form bunların ötesinde de sınırlanır, çünkü onu göndermek için
+kimsenin kim olduğunu kanıtlaması gerekmez:
+
+- **64 KiB.** Daha büyük bir `Content-Length`, gövdenin tek bir baytı okunmadan önce 413 ile
+  yanıtlanır.
+- **Yalnızca `application/x-www-form-urlencoded`.** `multipart/form-data` dâhil diğer tipler 415 ile
+  yanıtlanır. Gövdesi ve tipi olmayan bir `POST` boş bir formdur.
+- **Kod çözme** bir adresin sorgusundaki gibidir: `+` bir boşluk, `%XX` bir bayttır ve sonuç UTF-8
+  olmak zorundadır. İki kez verilen bir alan, geçerli UTF-8 olmayan bir alan ve eksik bir alan, 400
+  ve alanın adıyla yanıtlanır.
+- **Sayfanın yanıtı denetlenir.** Durum kodu, sunucunun adlandırmayı bildiği 17 durum kodundan biri
+  olmak zorundadır; bir `Location`, bu sunucuda tek bir `/` ile başlayan ve yalnızca görünür ASCII
+  karakterleri içeren bir yol olmak zorundadır; 300 ile 399 arasındaki bir durum kodu da bir
+  yönlendirme adresi gerektirir. Başka türlü yanıt veren bir sayfa, bir çalışma zamanı hatasındaki
+  gibi, nedeniyle birlikte 500 alır.
+
+### MCP ve HTTP API'si üzerinden bir form
+
+Bir insanın tarayıcıda yaptığını bir program arayüz üzerinden yapar. `run`, alanları adlarıyla
+içeren bir nesne olan `form` değerini alır. Bu değerle sayfa `POST` ile istenir, `pub fn post`
+yanıt verir ve sonuç, `run` işleminin her sonucu gibi, durum kodunu ve aralarında `Location` da
+bulunan başlıkları taşır. `evaluate`, diskte olmayan bir kaynak metni için `form` alır; `describe`
+ise `post` fonksiyonunun parametrelerini `form` altında bildirir. Bu, HTTP API'sinde, HTTP
+üzerinden MCP'de ve standart girdi üzerinden MCP'de aynıdır ve bir test üçünü karşılaştırır.
+
+- **Yanıt, sayfanın yanıtıdır.** Arayüz bir yönlendirmeyi izlemez. Bir program `Location`
+  başlığını okur ve o adresi `get` ile ister.
+- **Aynı sınırlar geçerlidir.** 64 KiB'tan büyük bir form 413 ile, `pub fn post` içermeyen bir
+  sayfaya ya da bir dosyaya gönderilen bir form 405 ile, eksik bir alan 400 ile yanıtlanır. Form
+  ikinci kez kökene göre denetlenmez: HTTP üzerinden arayüz isteği token'ıyla ve `Host` ile
+  `Origin` için kendi denetimiyle zaten denetlemiştir; standart girdi üzerinden ise istek, sunucuyu
+  başlatan programdan gelir.
+- **`arguments` ve `form` birbirini dışlar,** çünkü `post` yalnızca formu okur.
+
+### Var olan sayfalar
+
+`pub fn run` ve sorgu parametreleri olan bir sayfa eskisi gibi yanıt verir; bu tür sayfaları native
+Rust ile karşılaştıran testler de değişmeden çalışır. Üç yanıt bilerek değiştirildi:
+
+- **Bir sayfaya gelen bir `POST`**, eskiden başka hiçbir şeye bakılmadan önce 405 ile yanıtlanırdı.
+  Artık bir formdur. Başka bir host'tan gönderildiğinde 403 ile, form tipi olmadan gönderildiğinde
+  415 ile, `pub fn post` içermeyen bir sayfaya gönderildiğinde ise eskisi gibi 405 ve `Allow: GET`
+  ile yanıtlanır.
+- **`GET` ve `POST` dışında bir metot** 405 ve `Allow: GET, POST` ile yanıtlanır.
+- **Kapalıyken programlar için arayüze gelen bir `POST`** eskisi gibi 405 ile yanıtlanır ve gövdesi
+  okunmaz.
+
+### Testler
+
+72 test, 0.1.4'tekinden iki fazla:
+
+- `a_form_is_posted_redirected_and_confirmed_like_native_rust`, `examples/formular/` klasörünü sunar
+  ve `vorgang.rs` dosyasını test programının içine derler. `GET /vorgang` isteğinin, `POST`
+  isteğinin, yönlendirmenin götürdüğü onay sayfasının ve onun yenilenmesinin, bilinmeyen bir kaydın
+  ve dört yanlış numaranın durum kodunu, `Location` başlığını, tipini ve gövdesini aynı fonksiyonların
+  native olarak döndürdükleriyle karşılaştırır ve yenilemenin form göndermediğini log'da denetler.
+  Ayrıca `%2D` ile yazılmış bir numara, numarasız bir form ve iki kez verilmiş bir numara gönderir,
+  arayüzün `describe` ve `run` işlemlerini sorar, formu arayüzün `run` işlemiyle gönderip yanıtı
+  HTTP üzerinden gelenle karşılaştırır, sorgu alan eski bir sayfayı ister ve sunucu çalışırken
+  `vorgang.rs` dosyasını düzenler.
+- `form_values_and_bodies_have_defined_limits` aynısını, yanıt struct'ının alanları başka bir sırada
+  olan `tests/programs/form.rs` ile yapar: `+`, `%XX` ve UTF-8 kod çözümü, eksik bir `Option<&str>`,
+  bir formdan bir tamsayı ve bir `bool`, her türden yanlış alan için 400, sunucunun göndermediği bir
+  durum kodu, başka bir yere götüren bir `Location` ve yönlendirme adresi olmayan bir yönlendirme
+  için 500. Şunları gönderir: başka bir kökenden, `null` kökeninden, `Sec-Fetch-Site: cross-site`
+  ile, başka bir host'a ve `Host` olmadan formlar (her biri 403), diğer üç tipte formlar (415),
+  tipsiz bir form (415), 65,537 baytlık (413) ve tam 65,536 baytlık (201) formlar, erken biten bir
+  gövde (400), takılıp kalan bir gövde (408) ve parçalar hâlinde (chunked) gelen bir gövde (400),
+  `pub fn post` içermeyen bir sayfaya, özel bir `fn post` içeren bir sayfaya, bir dosyaya ve var
+  olmayan bir sayfaya birer form ve bir `PUT`.
+- `mcp_over_http_agrees_with_stdio_and_with_the_api`, üç yoldan on çağrı daha gönderir ve bunları
+  karşılaştırır: form içeren bir sayfanın `describe` sonucu, 303 ile yanıtlanan bir form, kodlanması
+  gereken karakterler içeren bir form, boş bir form, `pub fn post` içermeyen bir sayfaya, bir dosyaya
+  ve var olmayan bir sayfaya gönderilen formlar, `arguments` ile `form` bir arada, nesne olmayan bir
+  `form` ve arayüzün kendi adreslerinden birine gönderilen bir form.
+  `mcp_results_fit_the_schemas_the_tools_announce`, `describe`, `run` ve `evaluate` işlemlerinin
+  bir formla elde edilen sonuçlarını şemalarına ve fonksiyonların native olarak döndürdüklerine göre
+  denetler. MCP'nin resmî TypeScript istemcisiyle yapılan denetim, `pub fn post` içeren bir sayfa
+  yazar, ona bir form gönderir ve `Location` ile 303 bekler: her aktarım yolu üzerinden 33 denetim.
+- `http_edges_are_answered` artık yabancı bir `Host` taşıyan bir `POST` için 403, doğru `Host`
+  taşıyan biri için 405 bekler;
+  `api_is_closed_without_its_switch_its_token_and_its_own_origin`, bir sayfaya gönderilen, tipi
+  bildirilmemiş büyük bir `POST` için 415 bekler ve bu gövde hâlâ okunmaz;
+  `rust_outside_the_scope_is_reported` ise bir giriş noktasına ilişkin kuralın yeni metnini bekler.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, `measure.py` ile ve 0.1.1 ila 0.1.4'ün sayılarıyla makinenin aynı
+başlatılışından sonra ölçüldü. Her ölçüm üç kez çalıştı; yalnızca `pause` aşamasında satır başına 15
+başlatma, `pages` aşamasında da sürüm başına bir çalıştırma yapıldı. Benchmark, ilk başlatmalar ve
+`pause` ile `pages` aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.4'e karşı dönüşümlü
+olarak çalıştı. Arayüzün dört yolu ve `endurance` ölçümü için 0.1.4'ün sayıları, aynı gün yaklaşık
+dört saat önce ölçülen kendi bölümündekilerdir. Saat 17:00'de makinede başka bir oturumun bir denetimi yaklaşık
+bir dakika çalıştı; `measure.py` bunun bozduğu iki çalıştırmayı tekrarladı. Sayılar, yöntemleriyle
+birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır. Ölçülen sayfaların hiçbiri `pub fn post`
+içermez: sayılar, formların var olan sayfalara neye mal olduğunu gösterir.
+
+- **Sayfalar 0.1.4'teki kadar hızlı yanıt verir.** Düzenlemeden sonraki bir istek, 7 satırlık bir
+  sayfa için 6.33 ila 6.55 ms'ye karşılık 6.34 ila 6.54 ms, 196 satır için 36.49 ila 36.69 ms'ye
+  karşılık 36.35 ila 36.86 ms sürer; on bir test programı da eskisi kadar sürer.
+- **0.1.5 benchmark'ının bir çalıştırması, yalnızca hesap yapan her şeyde daha yavaştı:** iki
+  sürümün diğer bütün çalıştırmalarındaki saniyede 182.0 ila 184.3 milyon adıma karşılık saniyede
+  174.2 milyon adım. Ardından yapılan ve iki programın dönüşümlü olarak istendiği doğrudan bir
+  karşılaştırma, ikisi için de aynı `fib(27)` süresini verdi: 34.62 ve 34.40 ms'ye karşılık 34.51 ve
+  34.52 ms. Yorumlayıcı değişmedi.
+- **Arayüzün iki sayısı, dört saat önce ölçülen 0.1.4 sayılarına göre daha yüksek:** küçük sayfanın
+  değişmemiş bir çağrısı arayüzün üç yolundan 0.002 ila 0.017 ms, büyük sayfanın bir değişikliği de
+  bir tarayıcının istediği biçimde, HTTP API'si üzerinden ve HTTP üzerinden MCP ile 0.2 ila 0.5 ms.
+  İki sürümü dönüşümlü olarak ölçen benchmark, bir değişiklik için hiçbir fark göstermez.
+- **Bellek aynıdır:** sunucu dört istemciyle 45.1 ila 45.5 MiB yer kaplar; 24 sayfayla da eskisi
+  kadar bellek kullanılır. Dört istemciyle bütün süreçler birlikte 574 MiB'a karşılık 598 MiB'a ulaştı, çünkü aynı okumada daha fazla analiz
+  süreci en yüksek boyutuna yakındı; bu boyut iki sürümde de 140 MiB'tır.
+- **Program yüzde 2 daha büyük:** 1,291,024 yerine 1,321,072 bayt; 6.1 yerine 6.4 saniyede derlenir.
+  İlk başlatma standart kütüphaneyi 14.53 ila 14.75 s içinde hazırlar, eskisi gibi.
+
+### 0.1.5'in doğrulanması
+
+- `tests/acceptance.rs` içinde 72 test var, hepsi Linux'ta. Bunların 71'i gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- 0.1.4'e göre yeni ve genişletilmiş testler: yukarıda listelenen iki yeni ve beş genişletilmiş test.
+  İki yeni test, form sayfalarını test programının içine derler ve her yanıtı aynı fonksiyonların
+  native olarak döndürdükleriyle karşılaştırır.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada,
+  `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve fuzz paketinin
+  biçimlendirmesi ve lint'i, 72 test, resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu
+  üzerinden 33 denetim), yeni bir seed ile derin rastgele çalıştırma, dört hedefin her biri için üç
+  dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir
+  çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü betik `src/` içinde `unsafe`,
+  atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve çalıştırma
+  bunu söylüyor.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile yayımlanan kod üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı; bunların arasında `examples/formular/`
+  formunun `curl` ile ve HTTP API'si üzerinden gönderilmesi de vardı. Tek bir satır tekrarlanmadı: bir
+  sayfayı tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor; bu
+  yüzden form `curl` ile ve bir tarayıcının gönderdiğini gönderen testlerle gönderildi, ama bir
+  tarayıcıyla gönderilmedi.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, gerçek bir tarayıcı, MCP sunucusuna
+  bağlanan bir asistan ürünü, `measure.py` betiğinin `written` ve `long` aşamaları, birkaç saatlik
+  bir ölçüm, aynı anda dörtten fazla istemci.
+
+### 0.1.5'te henüz desteklenmeyenler
+
+0.1.4 için listelenen her şey hâlâ geçerli. Formlar için:
+
+- **Hiçbir şey saklanmaz.** Bir sayfa iki istek arasında hiçbir şey tutmaz; bu yüzden bir form
+  işlenir ve sonucu yanıttan sonra kaybolur. Bir isteğin ve sunucunun yeniden başlatılmasının
+  ötesinde yaşayan bir saklama alanı bir sonraki adımdır.
+- **Dosya yok, `multipart/form-data` yok,** çerez yok ve `Location` dışında başlık yok.
+- **`Option` yalnızca `&str` etrafında.** İsteğe bağlı bir tamsayı ya da `bool` henüz desteklenmiyor.
+
+### 0.1.5'teki hatalar ve öğrettikleri
+
+- **Yeni bir ad eski bir sayfayla çakıştı.** `post` desteğinin ilk biçimi, bir sayfanın en üst
+  düzeyinde bu adı taşıyan her fonksiyonu bir formun giriş noktası sayıyordu. 0.1.5'ten önceki,
+  `fn post` adında bir yardımcı fonksiyon içeren bir sayfa (bu sözcük İngilizcede "a blog post",
+  yani "bir blog yazısı" kadar sıradandır) bu durumda hazırlanırken reddedilirdi. Bu, değişiklik var
+  olan sayfaların eskisi gibi yanıt vermesi kuralıyla karşılaştırılarak bir kez daha okunurken ve
+  hiçbir şey bitmiş olarak commit edilmeden önce bulundu. Artık yalnızca `pub fn post` bir giriş
+  noktasıdır ve özel bir `fn post` içeren bir sayfa bir testte yer alır. Kural: sunucunun aramaya
+  başladığı bir ad, onu zaten kullanıyor olabilecek sayfalarla karşılaştırılarak denetlenir ve bir
+  testte böyle bir sayfa yer alır.
+
 ## 0.1.4 (2026-11-30)
 
 0.1.4, bir düzenlemeden sonraki ilk isteği hızlandırır ve bir sürecin sisteme sorduklarının daha

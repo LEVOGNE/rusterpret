@@ -11,6 +11,223 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.5 (2026-11-30)
+
+La 0.1.5 permite que una página responda a un formulario HTML. Un desarrollador escribe una página
+`.rs` con un botón, el navegador envía el formulario con `POST` a la misma dirección, la página
+responde con su propio estado y una cabecera `Location`, y el navegador la sigue hasta una
+confirmación. Cambiar la página y recargar muestra el código nuevo en el servidor en marcha, como en
+cualquier otra página. Las páginas que solo tienen `pub fn run` responden como antes. La interfaz
+para programas también envía un formulario: `run` y `evaluate` aceptan `form`, y `describe` informa
+del formulario de una página. La 0.1.5 se desarrolló y se probó en Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) y no se ha ejecutado en un Mac ni en Windows.
+
+### Una página responde a un formulario
+
+La interfaz se derivó de la página que escribiría un desarrollador, `examples/formular/vorgang.rs`.
+Esa página muestra un expediente con un botón "Erledigt" cuando se le pide con `GET`, toma del
+formulario el número del expediente, responde `303 See Other` con
+`Location: /vorgang?erledigt=A-101` y muestra una confirmación en esa dirección. Necesitaba tres
+cosas, y la 0.1.5 añade exactamente esas:
+
+- **`pub fn post`.** Junto a `run`, una página puede declarar `pub fn post`, que responde a un
+  `POST` a su dirección. Sus parámetros se leen del formulario por su nombre, con los mismos tipos y
+  las mismas reglas que los parámetros de `run`, que se leen de la dirección. La función que se
+  ejecuta le indica a la página el método, así que la página lo conoce sin necesitar un parámetro
+  para ello. Una `fn post` privada sigue siendo una función normal de la página.
+- **`Option<&str>` como parámetro.** La página muestra el formulario sin `erledigt` y la
+  confirmación con él, en la misma dirección. Un parámetro de este tipo es `None` cuando falta el
+  valor, en lugar de responderse con 400.
+- **Una respuesta de página.** Una función puede devolver un struct con los campos `status: u16`,
+  `location: Option<String>` y `body: String`, en cualquier orden y con cualquier nombre. El
+  servidor envía el estado, una cabecera `Location` cuando la hay, y el cuerpo como HTML. Son tipos
+  de la biblioteca estándar, así que el mismo archivo sigue compilando de forma nativa y las pruebas
+  lo comparan con Rust nativo.
+
+La traducción lee del compilador la disposición en memoria de estos tipos: dónde están los campos
+del struct y cómo se escribe `None` en un `Option<&str>` y en un `Option<String>`. No se supone nada
+sobre la disposición. Un struct con otros campos u otros tipos, o una disposición que el servidor no
+puede leer de este modo, se rechaza cuando se prepara la página, con la regla en el mensaje.
+
+### Un formulario solo desde su propia dirección
+
+Un formulario cambia cosas, y a partir de la próxima versión, datos. Por eso el servidor solo acepta
+un formulario cuando `Host` nombra su propia dirección, `127.0.0.1:<port>` o `localhost:<port>`,
+cuando una cabecera `Origin`, si el navegador la envía, nombra la misma, y cuando `Sec-Fetch-Site`
+no es `cross-site` ni `same-site`. Si no, responde 403. Así, otro sitio web abierto en el mismo
+navegador no puede enviar un formulario a una página, y tampoco puede hacerlo un nombre que el DNS de
+un tercero resuelve a la máquina. La regla es la que usa la interfaz para programas desde la 0.1.2, y
+ahora ambas usan el mismo código.
+
+### Límites de un formulario
+
+Antes de leer un cuerpo, el servidor comprobaba los límites que ya tenía: 4 MiB para la interfaz para
+programas, 5 segundos para una conexión que se queda parada, 400 para un cuerpo que termina antes de
+su `Content-Length`, 400 para `Transfer-Encoding`. Un formulario tiene límites más estrictos, porque
+nadie tiene que demostrar quién es para enviar uno:
+
+- **64 KiB.** Un `Content-Length` mayor se responde con 413 antes de leer un solo byte del cuerpo.
+- **Solo `application/x-www-form-urlencoded`.** Los demás tipos, también `multipart/form-data`, se
+  responden con 415. Un `POST` sin cuerpo y sin tipo es un formulario vacío.
+- **La decodificación** es la misma que en la consulta de una dirección: `+` es un espacio, `%XX` un
+  byte, y el resultado tiene que ser UTF-8. Un campo que aparece dos veces, un campo que no es UTF-8
+  válido y un campo que falta se responden con 400 y el nombre del campo.
+- **Se comprueba la respuesta de la página.** Su estado tiene que ser uno de los 17 que el servidor
+  sabe nombrar, una cabecera `Location` tiene que ser una ruta en este servidor que empiece con una
+  sola `/` y solo contenga caracteres ASCII visibles, y un estado de 300 a 399 necesita una. Una
+  página que responde de otro modo recibe 500 con el motivo, como ante un error en tiempo de
+  ejecución.
+
+### Un formulario a través de MCP y de la API HTTP
+
+Lo que una persona hace en el navegador, un programa lo hace a través de la interfaz. `run` acepta
+`form`, un objeto de campos por nombre. Con él la página se pide con `POST`, responde `pub fn post`, y
+el resultado lleva el estado y las cabeceras, entre ellas `Location`, como todo resultado de `run`.
+`evaluate` acepta `form` para un texto fuente que no está en el disco, y `describe` informa de los
+parámetros de `post` bajo `form`. Es igual en la API HTTP, en MCP sobre HTTP y en MCP sobre la
+entrada estándar, y una prueba compara las tres vías.
+
+- **La respuesta es la de la página.** La interfaz no sigue una redirección. Un programa lee
+  `Location` y la pide con `get`.
+- **Rigen los mismos límites.** Un formulario de más de 64 KiB se responde con 413, una página sin
+  `pub fn post` y un archivo con 405, un campo que falta con 400. El origen del formulario no se
+  comprueba una segunda vez: por HTTP, la interfaz ya ha comprobado la petición con su token y con
+  su propia comprobación de `Host` y `Origin`, y por la entrada estándar la petición procede del
+  programa que inició el servidor.
+- **`arguments` y `form` se excluyen mutuamente,** porque `post` solo lee el formulario.
+
+### Las páginas que ya existían
+
+Una página con `pub fn run` y parámetros en la consulta responde como antes, y las pruebas que
+comparan esas páginas con Rust nativo se ejecutan sin cambios. Tres respuestas cambiaron a propósito:
+
+- **Un `POST` a una página** se respondía con 405 antes de mirar nada más. Ahora es un formulario.
+  Enviado desde otro host se responde con 403, enviado sin el tipo de un formulario con 415, y
+  enviado a una página sin `pub fn post` con 405 y `Allow: GET`, como antes.
+- **Un método distinto de `GET` y `POST`** se responde con 405 y `Allow: GET, POST`.
+- **Un `POST` a la interfaz para programas mientras está desactivada** se responde con 405, como
+  antes, y su cuerpo no se lee.
+
+### Pruebas
+
+72 pruebas, dos más que la 0.1.4:
+
+- `a_form_is_posted_redirected_and_confirmed_like_native_rust` sirve `examples/formular/` y compila
+  `vorgang.rs` dentro del programa de pruebas. Compara el estado, la cabecera `Location`, el tipo y
+  el cuerpo de `GET /vorgang`, del `POST`, de la confirmación a la que lleva la redirección y de una
+  recarga de ella, de un expediente desconocido y de cuatro números erróneos con lo que devuelven las
+  mismas funciones de forma nativa, y comprueba en el log que la recarga no envió ningún formulario.
+  Además envía un número escrito con `%2D`, un formulario sin el número y un número dado dos veces,
+  llama a `describe` y a `run` de la interfaz, envía el formulario por `run` de la interfaz y compara
+  la respuesta con la que llega por HTTP, pide una página antigua con una consulta, y edita
+  `vorgang.rs` mientras el servidor está en marcha.
+- `form_values_and_bodies_have_defined_limits` hace lo mismo con `tests/programs/form.rs`, cuyo
+  struct de respuesta tiene sus campos en otro orden: la decodificación de `+`, de `%XX` y de UTF-8,
+  un `Option<&str>` que falta, un entero y un `bool` desde un formulario, 400 para cada clase de
+  campo erróneo, 500 para un estado que el servidor no envía, para una cabecera `Location` que lleva
+  a otro sitio y para una redirección sin ella. Envía formularios desde otro origen, desde el origen
+  `null`, con `Sec-Fetch-Site: cross-site`, a otro host y sin `Host` (403 cada uno), de otros tres
+  tipos (415), sin tipo (415), de 65,537 bytes (413), de exactamente 65,536 bytes (201), un cuerpo
+  que termina antes de tiempo (400), uno que se queda parado (408) y uno por fragmentos (400), un
+  formulario a una página sin `pub fn post`, a una página con una `fn post` privada, a un archivo y
+  a ninguna página, y un `PUT`.
+- `mcp_over_http_agrees_with_stdio_and_with_the_api` envía diez llamadas más por las tres vías y las
+  compara: `describe` de una página con un formulario, un formulario que se responde con 303, uno con
+  caracteres que hay que codificar, uno vacío, formularios a una página sin `pub fn post`, a un
+  archivo y a ninguna página, `arguments` junto con `form`, un `form` que no es un objeto, y un
+  formulario a una dirección de la propia interfaz. `mcp_results_fit_the_schemas_the_tools_announce`
+  comprueba los resultados de `describe`, `run` y `evaluate` con un formulario contra sus esquemas y
+  contra lo que devuelven las funciones de forma nativa. La comprobación con el cliente oficial de
+  MCP para TypeScript escribe una página con `pub fn post`, le envía un formulario y espera 303 con
+  la `Location`: 33 comprobaciones por cada transporte.
+- `http_edges_are_answered` espera ahora 403 para un `POST` con un `Host` ajeno y 405 para uno con
+  el `Host` correcto, `api_is_closed_without_its_switch_its_token_and_its_own_origin` 415 para un
+  `POST` grande sin tipo a una página, que sigue sin leerse, y `rust_outside_the_scope_is_reported`
+  el texto nuevo de la regla para un punto de entrada.
+
+### Medido
+
+Todas las cifras se midieron en la máquina de pruebas con Linux con `measure.py`, tras el mismo
+arranque de la máquina que las cifras de la 0.1.1 a la 0.1.4, con tres ejecuciones de cada medición,
+salvo la fase `pause`, con 15 arranques por línea, y la fase `pages`, con una ejecución por versión.
+El benchmark, los primeros arranques y las fases `pause` y `pages` se ejecutaron por turnos contra
+`rusterpret` 0.1.4 tal como se instala desde crates.io. Para las cuatro vías de la interfaz y para la
+medición `endurance`, las cifras de la 0.1.4 son las de su propia sección, medidas el mismo día unas
+cuatro horas antes. A las 17:00, una comprobación de otra sesión se ejecutó en la máquina durante cerca de
+un minuto; `measure.py` repitió las dos ejecuciones que perturbó. Las cifras están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método. Ninguna de las páginas medidas tiene `pub fn post`:
+las cifras muestran lo que los formularios cuestan a las páginas que ya existían.
+
+- **Las páginas responden tan rápido como en la 0.1.4.** Una petición tras una edición tarda de 6.34
+  a 6.54 ms frente a 6.33 a 6.55 ms para una página de 7 líneas y de 36.35 a 36.86 ms frente a 36.49
+  a 36.69 ms para 196 líneas, y los once programas de prueba tardan lo mismo que antes.
+- **Una ejecución del benchmark de la 0.1.5 fue más lenta en todo lo que solo calcula,** con 174.2
+  millones de pasos por segundo frente a 182.0 a 184.3 millones en todas las demás ejecuciones de
+  ambas versiones. Una comparación directa posterior, con ambos programas consultados por turnos, dio
+  el mismo `fib(27)` para los dos, 34.51 y 34.52 ms frente a 34.62 y 34.40 ms. El intérprete no
+  cambió.
+- **Dos cifras de la interfaz quedan más altas, frente a las de la 0.1.4 medidas cuatro horas
+  antes:** una llamada sin cambios a la página pequeña por las tres vías de la interfaz, de 0.002 a
+  0.017 ms, y un cambio de la página grande tal como la pide un navegador, por la API HTTP y por MCP
+  sobre HTTP, de 0.2 a 0.5 ms. El benchmark, que midió ambas versiones por turnos, no muestra
+  ninguna diferencia para un cambio.
+- **La memoria es la misma** para el servidor, de 45.1 a 45.5 MiB con cuatro clientes, y con 24
+  páginas. Todos los procesos juntos con cuatro clientes llegaron a 598 MiB frente a 574 MiB, porque
+  en una misma lectura había más procesos de análisis cerca de su tamaño máximo, 140 MiB en ambas
+  versiones.
+- **El programa es un 2 por ciento más grande:** 1,321,072 bytes en lugar de 1,291,024, compilado en
+  6.4 segundos en lugar de 6.1. El primer arranque prepara la biblioteca estándar en 14.53 a 14.75 s,
+  como antes.
+
+### Verificación de la 0.1.5
+
+- 72 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 71 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador.
+- Pruebas nuevas y ampliadas respecto a la 0.1.4: las dos nuevas y las cinco ampliadas enumeradas más
+  arriba. Las dos nuevas compilan las páginas de formulario dentro del programa de pruebas y comparan
+  cada respuesta con lo que devuelven las mismas funciones de forma nativa.
+- `uv run --no-project testctl.py full` pasó sobre el estado final, en una copia aislada, con
+  `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del programa y del paquete de fuzzing,
+  las 72 pruebas, la comprobación con el cliente oficial de TypeScript (33 comprobaciones por cada
+  transporte), la ejecución aleatoria en profundidad con una semilla nueva, tres minutos de fuzzing
+  para cada uno de los cuatro objetivos (sin encontrar nada dentro de ese presupuesto) y
+  `cargo package`. Tomado de una ejecución anterior: nada. Omitido: Miri y Loom, porque el script no
+  encontró ningún `unsafe`, ningún atómico y ningún `UnsafeCell` en `src/`. Incompleto: nada. No hay
+  ninguna planificación configurada, y la ejecución lo dice.
+- Las mediciones se ejecutaron con `measure.py` sobre el código que se publica, como se describe más
+  arriba.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final, con el crate empaquetado instalado fuera de la copia de trabajo, entre ellos el formulario de
+  `examples/formular/` con `curl` y por la API HTTP. Una línea no se repitió: abrir una página en un
+  navegador. El navegador de esa máquina no puede abrir direcciones locales, así que el formulario lo
+  enviaron `curl` y las pruebas, que envían lo que envía un navegador, pero no un navegador.
+- No se ejecutó: nada en macOS, nada en Windows, ningún navegador real, ningún producto de asistente
+  conectado al servidor MCP, las fases `written` y `long` de `measure.py`, una medición de varias
+  horas, ni más de cuatro clientes a la vez.
+
+### Todavía no admitido en la 0.1.5
+
+Todo lo que figura para la 0.1.4 sigue valiendo. Para los formularios:
+
+- **No se guarda nada.** Una página no conserva nada entre dos peticiones, así que un formulario se
+  procesa y su resultado desaparece tras la respuesta. El siguiente paso es un almacenamiento que
+  sobreviva a una petición y a un reinicio del servidor.
+- **Ni archivos ni `multipart/form-data`,** ni cookies ni más cabeceras que `Location`.
+- **`Option` solo alrededor de `&str`.** Un entero o un `bool` opcional todavía no se admite.
+
+### Errores cometidos en la 0.1.5 y lo que enseñaron
+
+- **Un nombre nuevo chocaba con una página antigua.** La primera versión de `post` tomaba toda
+  función con ese nombre en el nivel superior de una página como punto de entrada de un formulario.
+  Una página anterior a la 0.1.5 con una función auxiliar `fn post`, una palabra tan corriente como
+  en «el post de un blog», habría sido rechazada entonces al prepararse. Se encontró al leer el
+  cambio una vez más frente a la regla de que las páginas que ya existían responden como antes, y
+  antes de que nada se incluyera en un commit como terminado. Ahora solo `pub fn post` es un punto
+  de entrada, y una prueba conserva una página con una `fn post` privada. Regla: un nombre que el
+  servidor empieza a buscar se comprueba con las páginas que ya puedan usarlo, y una prueba conserva
+  una de ellas.
+
 ## 0.1.4 (2026-11-30)
 
 La 0.1.4 hace más rápida la primera petición tras una edición y responde más de lo que un proceso le

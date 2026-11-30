@@ -10,6 +10,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 class Site {
   static DOUBLE = "fn double(x: i32) -> i32 {\n    x * 2\n}\n\npub fn run(x: i32) -> i32 {\n    if x < 0 { 0 } else { double(x) }\n}\n";
   static INDEX = 'pub fn run() -> String {\n    String::from("<h1>start</h1>")\n}\n';
+  static FORM = 'pub struct Answer {\n    pub status: u16,\n    pub location: Option<String>,\n    pub body: String,\n}\n\npub fn run(done: Option<&str>) -> Answer {\n    Answer {\n        status: 200,\n        location: None,\n        body: format!("{done:?}"),\n    }\n}\n\npub fn post(id: &str) -> Answer {\n    Answer {\n        status: 303,\n        location: Some(format!("/form?done={id}")),\n        body: String::new(),\n    }\n}\n';
 
   constructor() {
     this.folder = mkdtempSync(join(tmpdir(), "rusterpret-reference-"));
@@ -115,6 +116,10 @@ class Check {
     const blob = await this.call("read", { file: "blob.bin" });
     this.expect("read them back in base64", [blob.structuredContent.encoding, blob.structuredContent.content], ["base64", "/wAQ"]);
     await this.call("remove", { file: "blob.bin" });
+    await this.call("write", { file: "form.rs", content: Site.FORM });
+    const posted = await this.call("run", { page: "/form", form: { id: "A-101" } });
+    this.expect("a form is answered by post with its status and its Location", [posted.structuredContent.status, posted.structuredContent.headers.Location], [303, "/form?done=A-101"]);
+    await this.call("remove", { file: "form.rs" });
     const outside = await this.call("evaluate", { source: 'pub fn run() -> String {\n    String::from(include_str!("/etc/hostname"))\n}\n' });
     this.expect("a file outside the folder is not read", outside.structuredContent.status, 500);
     const described = await this.call("describe", { page: "/double" });

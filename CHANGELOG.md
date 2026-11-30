@@ -10,6 +10,207 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.5 (2026-11-30)
+
+0.1.5 lets a page answer an HTML form. A developer writes a `.rs` page with a button, the browser
+sends the form with `POST` to the same address, the page answers with its own status and a
+`Location`, and the browser follows to a confirmation. Changing the page and reloading shows the new
+code in the running server, as for every other page. Pages that only have `pub fn run` answer as
+before. The interface for programs sends a form too: `run` and `evaluate` take `form`, and
+`describe` reports the form of a page. 0.1.5 was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) and has not been run on a
+Mac or on Windows.
+
+### A page answers a form
+
+The interface was derived from the page a developer would write, `examples/formular/vorgang.rs`.
+That page shows a case with a button "Erledigt" when it is asked with `GET`, takes the number of the
+case from the form, answers `303 See Other` with `Location: /vorgang?erledigt=A-101`, and shows a
+confirmation at that address. It needed three things, and 0.1.5 adds exactly these:
+
+- **`pub fn post`.** Next to `run`, a page may declare `pub fn post`, which answers a `POST` to its
+  address. Its parameters are read by name from the form, with the same types and the same rules as
+  the parameters of `run`, which are read from the address. Which function runs tells the page the
+  method, so the page reads it without a parameter for it. A private `fn post` stays an ordinary
+  function of the page.
+- **`Option<&str>` as a parameter.** The page shows the form without `erledigt` and the
+  confirmation with it, at the same address. A parameter of this type is `None` when the value is
+  missing instead of being answered with 400.
+- **A page answer.** A function may return a struct with the fields `status: u16`,
+  `location: Option<String>` and `body: String`, in any order and under any name. The server sends
+  the status, a `Location` when there is one, and the body as HTML. These are types of the standard
+  library, so the same file still compiles natively and the tests compare it with native Rust.
+
+The translation reads the layout of these types from the compiler: where the fields of the struct
+lie, and how `None` is written in an `Option<&str>` and an `Option<String>`. Nothing about the
+layout is assumed. A struct with other fields or other types, or a layout the server cannot read
+this way, is refused when the page is prepared, with the rule in the message.
+
+### A form only from its own address
+
+A form changes things, from the next version on, data. So the server takes a form only when `Host`
+names its own address, `127.0.0.1:<port>` or `localhost:<port>`, when an `Origin`, if the browser
+sends one, names the same, and when `Sec-Fetch-Site` is not `cross-site` or `same-site`. Otherwise it
+answers 403. Another website open in the same browser therefore cannot send a form to a page, and a
+name that resolves to the machine through someone else's DNS cannot either. The rule is the one the
+interface for programs has used since 0.1.2, and both use the same code now.
+
+### Limits of a form
+
+The server checked the limits it had before it read a body: 4 MiB for the interface for programs,
+5 seconds for a stalled connection, 400 for a body that ends before its `Content-Length`, 400 for
+`Transfer-Encoding`. A form is limited further, because nobody has to prove who they are to send one:
+
+- **64 KiB.** A larger `Content-Length` is answered with 413 before a byte of the body is read.
+- **`application/x-www-form-urlencoded` only.** Other types, also `multipart/form-data`, are
+  answered with 415. A `POST` without a body and without a type is an empty form.
+- **Decoding** follows the query of an address: `+` is a space, `%XX` a byte, and the result has to
+  be UTF-8. A field given twice, a field that is not valid UTF-8 and a missing field are answered
+  with 400 and the name of the field.
+- **The answer of the page is checked.** Its status has to be one of 17 that the server knows how to
+  name, a `Location` has to be a path on this server that starts with a single `/` and holds only
+  visible ASCII characters, and a status from 300 to 399 needs one. A page that answers otherwise
+  gets 500 with the reason, as for a runtime error.
+
+### A form through MCP and the HTTP API
+
+What a person does in the browser, a program does through the interface. `run` takes `form`, an
+object of fields by name. With it the page is asked with `POST`, `pub fn post` answers, and the
+result carries the status and the headers, among them `Location`, as every result of `run` does.
+`evaluate` takes `form` for a source text that is not on disk, and `describe` reports the
+parameters of `post` under `form`. It is the same in the HTTP API, in MCP over HTTP and in MCP over
+standard input, and a test compares the three.
+
+- **The answer is the one of the page.** The interface does not follow a redirect. A program reads
+  `Location` and asks for it with `get`.
+- **The same limits apply.** A form of more than 64 KiB is answered with 413, a page without
+  `pub fn post` and a file with 405, a missing field with 400. The form is not checked a second
+  time for its origin: over HTTP the interface has checked the request already, with its token
+  and its own check of `Host` and `Origin`, and over standard input the request comes from the
+  program that started the server.
+- **`arguments` and `form` exclude each other,** because `post` reads only the form.
+
+### Pages that were there
+
+A page with `pub fn run` and query parameters answers as before, and the tests that compare such
+pages with native Rust run unchanged. Three answers changed on purpose:
+
+- **A `POST` to a page** used to be answered with 405 before anything else was looked at. Now it is
+  a form. Sent from another host it is answered with 403, sent without the type of a form with 415,
+  and sent to a page without `pub fn post` with 405 and `Allow: GET`, as before.
+- **Another method than `GET` and `POST`** is answered with 405 and `Allow: GET, POST`.
+- **A `POST` to the interface for programs while it is off** is answered with 405, as before, and
+  its body is not read.
+
+### Tests
+
+72 tests, two more than 0.1.4:
+
+- `a_form_is_posted_redirected_and_confirmed_like_native_rust` serves `examples/formular/` and
+  compiles `vorgang.rs` into the test program. It compares the status, the `Location`, the type and
+  the body of `GET /vorgang`, of the `POST`, of the confirmation the redirect leads to and of a
+  reload of it, of an unknown case and of four wrong numbers with what the same functions return
+  natively, and checks in the log that the reload sent no form. It also sends a number written
+  with `%2D`, a form without the number, a number given twice, asks `describe` and `run` of the
+  interface, sends the form through `run` of the interface and compares the answer with the one
+  over HTTP, asks an old page with a query, and edits `vorgang.rs` while the server runs.
+- `form_values_and_bodies_have_defined_limits` does the same with `tests/programs/form.rs`, whose
+  answer struct has its fields in another order: decoding of `+`, of `%XX` and of UTF-8, a missing
+  `Option<&str>`, an integer and a `bool` from a form, 400 for every kind of wrong field, 500 for a
+  status the server does not send, for a `Location` that leads elsewhere and for a redirect
+  without one. It sends forms from another origin, from the origin `null`, with
+  `Sec-Fetch-Site: cross-site`, to another host and without `Host` (403 each), of three other
+  types (415), without a type (415), of 65,537 bytes
+  (413), of exactly 65,536 bytes (201), a body that ends early (400), one that stalls (408) and one
+  in chunks (400), a form to a page without `pub fn post`, to a page with a private `fn post`, to
+  a file and to no page, and a `PUT`.
+- `mcp_over_http_agrees_with_stdio_and_with_the_api` sends ten more calls through the three ways
+  and compares them: `describe` of a page with a form, a form that is answered with 303, one with
+  characters that have to be encoded, an empty one, forms to a page without `pub fn post`, to a
+  file and to no page, `arguments` together with `form`, a `form` that is no object, and a form to
+  an address of the interface itself. `mcp_results_fit_the_schemas_the_tools_announce` checks the
+  results of `describe`, `run` and `evaluate` with a form against their schemas and against what
+  the functions return natively. The check with the official TypeScript client for MCP writes a
+  page with `pub fn post`, sends it a form and expects 303 with the `Location`: 33 checks over each
+  transport.
+- `http_edges_are_answered` now expects 403 for a `POST` with a foreign `Host` and 405 for one with
+  the right `Host`, `api_is_closed_without_its_switch_its_token_and_its_own_origin` 415 for a large
+  unlabelled `POST` to a page, which is still not read, and `rust_outside_the_scope_is_reported` the
+  new text of the rule for an entry point.
+
+### Measured
+
+All numbers were measured on the Linux test machine with `measure.py`, three runs each, except
+the phase `pause` with 15 starts per line and the phase `pages` with one run per version, after the
+same start of the machine as the numbers of 0.1.1 to 0.1.4. The benchmark, the first starts and
+the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.4 as installed from crates.io.
+For the four ways of the interface and for the measurement `endurance` the numbers of 0.1.4 are
+those of its own section, measured the same day about four hours earlier. A check of another session ran
+on the machine for about a minute at 17:00; `measure.py` repeated the two runs it disturbed. The
+numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method. None of the measured pages has
+`pub fn post`: the numbers show what forms cost the pages that were there.
+
+- **Pages answer as fast as in 0.1.4.** A request after an edit takes 6.34 to 6.54 ms against 6.33
+  to 6.55 ms for a 7-line page and 36.35 to 36.86 ms against 36.49 to 36.69 ms for 196 lines, and
+  the eleven test programs take as long as before.
+- **One run of the benchmark of 0.1.5 was slower in everything that only computes,** 174.2 million
+  steps per second against 182.0 to 184.3 million in every other run of both versions. A direct
+  comparison afterwards, both programs asked in turn, gave the same `fib(27)` for both, 34.51 and
+  34.52 ms against 34.62 and 34.40 ms. The interpreter did not change.
+- **Two numbers of the interface lie higher, against those of 0.1.4 measured four hours earlier:**
+  an unchanged call of the small page through the three ways of the interface, by 0.002 to 0.017
+  ms, and a change of the large page as a browser asks, through the HTTP API and through MCP over
+  HTTP, by 0.2 to 0.5 ms. The benchmark, which measured both versions in turn, shows no
+  difference for a change.
+- **Memory is the same** for the server, 45.1 to 45.5 MiB with four clients, and with 24 pages.
+  All processes together with four clients reached 598 MiB against 574 MiB, because more analysis
+  processes were near their highest size, 140 MiB in both versions, at the same reading.
+- **The program is 2 percent larger:** 1,321,072 bytes instead of 1,291,024, built in 6.4 seconds
+  instead of 6.1. The first start prepares the standard library in 14.53 to 14.75 s, as before.
+
+### Verification of 0.1.5
+
+- 72 tests in `tests/acceptance.rs`, all on Linux. 71 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- New and extended tests against 0.1.4: the two new ones and the five extended ones listed above.
+  The two new ones compile the form pages into the test program and compare every answer with
+  what the same functions return natively.
+- `uv run --no-project testctl.py full` passed on the final state, on an isolated copy, with
+  `RUSTERPRET_REFERENCE` set. Executed: format and lint of the program and of the fuzz package,
+  the 72 tests, the check with the official TypeScript client (33 checks over each transport),
+  the deep random run with a new seed, three minutes of fuzzing for each of the four targets
+  (nothing found in that budget) and `cargo package`. Taken over from an earlier run: nothing.
+  Skipped: Miri and Loom, because the script found no `unsafe`, no atomics and no `UnsafeCell` in
+  `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
+- The measurements ran with `measure.py` on the code that is published, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code, with
+  the packaged crate installed outside the checkout, among them the form of `examples/formular/`
+  with `curl` and through the HTTP API. One line was not repeated: opening a page in a browser.
+  The browser of that machine may not open local addresses, so the form was sent by `curl` and by
+  the tests, which send what a browser sends, but not by a browser.
+- Not run: anything on macOS, anything on Windows, a real browser, an assistant product connected
+  to the MCP server, the phases `written` and `long` of `measure.py`, a measurement of several
+  hours, more than four clients at once.
+
+### Not supported yet in 0.1.5
+
+Everything listed for 0.1.4 still applies. For forms:
+
+- **Nothing is stored.** A page keeps nothing between two requests, so a form is processed and
+  its result is gone after the answer. Storage that outlives a request and a restart of the server
+  is the next step.
+- **No files and no `multipart/form-data`,** no cookies and no other headers than `Location`.
+- **`Option` only around `&str`.** An optional integer or `bool` is not supported yet.
+
+### Mistakes and what they taught in 0.1.5
+
+- **A new name collided with an old page.** The first form of `post` took every function of that
+  name at the top of a page as the entry point of a form. A page from before 0.1.5 with a helper
+  `fn post`, a word as ordinary as "a blog post", would then have been refused when it was
+  prepared. It was found while the change was read once more against the rule that pages that were
+  there answer as before, and before anything was committed as finished. Only `pub fn post` is an
+  entry point now, and a test keeps a page with a private `fn post`. Rule: a name the server starts
+  to look for is checked against the pages that may already use it, and a test holds one.
+
 ## 0.1.4 (2026-11-30)
 
 0.1.4 makes the first request after an edit faster and answers more of what a process asks the

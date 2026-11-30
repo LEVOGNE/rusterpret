@@ -51,10 +51,10 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.4
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.5
 ```
 
-Rusterpret 0.1.4 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
+Rusterpret 0.1.5 está probado en Linux sobre x86_64. La 0.0.1 se probó en macOS con Apple Silicon, y
 ninguna versión posterior se ha ejecutado en un Mac. Windows todavía no se admite.
 
 ## Tu primera página
@@ -71,7 +71,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.4 serving hello.rs
+rusterpret 0.1.5 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -125,7 +125,8 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 `/run` es un segundo nombre para `/`, así que `/run?x=7` también funciona.
 
 Los parámetros se encuentran por su nombre. `run` puede recibir varios, de cualquier tipo entero de
-hasta 64 bits, de tipo `bool` y de tipo `&str`:
+hasta 64 bits, de tipo `bool`, de tipo `&str` y de tipo `Option<&str>`, que es `None` cuando falta el
+valor:
 
 ```rust
 pub fn run(name: &str, times: u8, loud: bool) -> String {
@@ -224,6 +225,114 @@ guarda y recarga.
   página puede cargar estilos, scripts e imágenes del mismo servidor y nada más. Todas las demás
   respuestas reciben `default-src 'none'`.
 
+## Formularios
+
+Una página puede responder a un formulario. Junto a `run` declara `pub fn post`, a la que el servidor
+llama para un `POST` a la dirección de la página. Sus parámetros se leen del formulario por su nombre,
+igual que los de `run` se leen de la dirección. Una función que quiere elegir su estado y una cabecera
+`Location` devuelve un struct con los campos `status: u16`, `location: Option<String>` y
+`body: String`. El nombre del struct lo eliges tú. Un parámetro del tipo `Option<&str>` es `None`
+cuando falta el valor.
+
+`examples/formular/vorgang.rs` muestra un expediente con un botón "Erledigt". El botón envía el
+número del expediente a la misma dirección, la página responde `303 See Other` y el navegador sigue
+la redirección hasta una confirmación:
+
+```rust
+pub struct Antwort {
+    pub status: u16,
+    pub location: Option<String>,
+    pub body: String,
+}
+
+pub fn post(id: &str) -> Antwort {
+    if id != VORGANG.id {
+        return Antwort::seite(
+            400,
+            "<h1>Ungültige Vorgangs-ID</h1>\n<p>Das Formular nennt keinen bekannten Vorgang. Erwartet wird zum Beispiel A-101.</p>\n",
+        );
+    }
+    Antwort {
+        status: 303,
+        location: Some(format!("/vorgang?erledigt={id}")),
+        body: String::new(),
+    }
+}
+```
+
+`run(erledigt: Option<&str>)` muestra el expediente con su formulario cuando falta `erledigt`, y la
+confirmación para `/vorgang?erledigt=A-101`. `Antwort::seite` envuelve un texto en un documento HTML
+con el estado indicado.
+
+```console
+$ rusterpret serve ./examples/formular
+```
+
+Abre http://127.0.0.1:8787/vorgang en tu navegador y pulsa "Erledigt". El navegador muestra la
+confirmación en `/vorgang?erledigt=A-101`. Al recargarla se vuelve a pedir esa dirección y el
+formulario no se envía una segunda vez. Cambia un texto en `vorgang.rs`, guarda y recarga: el
+servidor, que sigue en marcha, muestra el texto nuevo.
+
+Lo mismo con `curl`, que muestra el estado y la cabecera `Location`:
+
+```console
+$ curl -i -d id=A-101 http://127.0.0.1:8787/vorgang
+HTTP/1.1 303 See Other
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 0
+Location: /vorgang?erledigt=A-101
+X-Rusterpret-Steps: 960
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+$ curl -i -X POST http://127.0.0.1:8787/vorgang
+HTTP/1.1 400 Bad Request
+...
+Form field id is missing: `post` takes `id: &str`.
+```
+
+La confirmación dice que el formulario se procesó. No se guarda nada: por ahora una página no
+conserva nada entre dos peticiones, así que en la siguiente visita el expediente vuelve a estar
+abierto. Guardar datos es el siguiente paso.
+
+Un programa envía el mismo formulario a través de la interfaz, con `run` y los campos en `form`.
+Iniciado con `--api` y el token `my-secret`, el servidor responde:
+
+```console
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+```
+
+La herramienta `run` del servidor MCP acepta el mismo `form`. La interfaz no sigue la `Location`: el
+programa la lee y la pide con `get`.
+
+Qué hace el servidor con un formulario:
+
+- Solo acepta un formulario desde su propia dirección. `Host` tiene que ser `127.0.0.1:<port>` o
+  `localhost:<port>`, una cabecera `Origin`, si el navegador la envía, tiene que nombrar esa
+  dirección, y se rechaza `Sec-Fetch-Site: cross-site` o `same-site`. Si no, la respuesta es 403, así
+  que otro sitio web abierto en el mismo navegador no puede enviar un formulario a una página.
+- Lee `application/x-www-form-urlencoded`, con `+` como espacio y `%XX` como un byte de UTF-8. Las
+  demás codificaciones, como `multipart/form-data`, se responden con 415.
+- Lee 64 KiB como máximo. Un `Content-Length` mayor se responde con 413 antes de leer el cuerpo. Un
+  cuerpo que termina antes de su `Content-Length` se responde con 400, uno que deja de llegar durante
+  5 segundos con 408, y `Transfer-Encoding` con 400.
+- Un campo que falta se responde con 400 y su nombre, salvo que el parámetro sea un `Option<&str>`,
+  que entonces es `None`. Un campo repetido o que no es UTF-8 válido en codificación porcentual se
+  responde con 400 y su nombre, también para un `Option<&str>`.
+- Una página sin `pub fn post`, y un archivo de la carpeta, responden a un formulario con 405 y
+  `Allow: GET`. Una `fn post` privada es una función normal de la página, no un punto de entrada.
+- El estado de una respuesta de página es uno de 200, 201, 202, 301, 302, 303, 307, 308, 400, 403,
+  404, 409, 410, 422, 429, 500 y 503. Una cabecera `Location` es una ruta en este servidor: empieza
+  con una sola `/` y solo contiene caracteres ASCII visibles. Un estado de 300 a 399 necesita una. Una
+  página que responde de otro modo recibe 500 con el motivo.
+- El cuerpo de una respuesta de página se envía como HTML.
+
 ## La idea
 
 Algunos lenguajes se ganaron su lugar en la web por ser inmediatos. Pones un archivo en un servidor,
@@ -236,7 +345,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.4. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.5. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -251,15 +360,16 @@ trait convertido a su segundo supertrait. Hace que una petición empiece y termi
 ejecuta llamadas normales a la biblioteca que la 0.1.2 rechazaba, como `collect` en un `Result` y
 una búsqueda en un texto largo. La 0.1.4 envía al servidor las funciones de biblioteca traducidas de
 una página una sola vez en lugar de con cada preparación, compara 22,400 llamadas con Rust nativo y
-atiende `std::process::exit`, el número de proceso y los textos de los errores del sistema. Sigue
-siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que todavía no puede
-ejecutar está más abajo.
+atiende `std::process::exit`, el número de proceso y los textos de los errores del sistema. La 0.1.5
+permite que una página responda a un formulario con su propio estado y una redirección. Sigue siendo
+una herramienta de desarrollo para una sola máquina, y la lista de lo que todavía no puede ejecutar
+está más abajo.
 
-## Qué puede ejecutar la 0.1.4
+## Qué puede ejecutar la 0.1.5
 
-Rusterpret 0.1.4 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
+Rusterpret 0.1.5 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
 
-| Área | Admitido en la 0.1.4 |
+| Área | Admitido en la 0.1.5 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -269,8 +379,8 @@ Rusterpret 0.1.4 interpreta Rust normal. Una página es un archivo `.rs` con los
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` y `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
-| Punto de entrada | `pub fn run`, con parámetros de tipos enteros, `bool` o `&str`, que devuelve un entero, `String` o `&'static str` |
-| Resultados | un entero como texto plano, texto como HTML |
+| Punto de entrada | `pub fn run`, con parámetros de tipos enteros, `bool`, `&str` u `Option<&str>`, que devuelve un entero, `String`, `&'static str` o una respuesta de página, un struct con `status`, `location` y `body`. `pub fn post` para un formulario, con las mismas reglas |
+| Resultados | un entero como texto plano, texto como HTML, una respuesta de página con su propio estado y `Location` |
 
 Los resultados, el texto y los mensajes de pánico se comparan en las pruebas con los mismos archivos
 compilados de forma nativa. Cada fila de esta tabla está cubierta por una prueba así, en las formas
@@ -299,9 +409,10 @@ fast-math.
 2. El front end del compilador de Rust se ejecuta en un proceso de análisis aparte que Rusterpret
    inicia y mantiene: análisis sintáctico, comprobación de tipos, comprobación de préstamos. Rusterpret
    enlaza el compilador como biblioteca (`rustc_driver`). No se genera código objeto.
-3. Empezando por `run`, el proceso de análisis le pide al compilador el MIR de cada función que la
-   página puede alcanzar, con sus argumentos genéricos ya sustituidos. Eso incluye las funciones de la
-   biblioteca estándar, que Rusterpret preparó con su MIR en su primer arranque.
+3. Empezando por `run`, y por `post` en una página que acepta un formulario, el proceso de análisis
+   le pide al compilador el MIR de cada función que la página puede alcanzar, con sus argumentos
+   genéricos ya sustituidos. Eso incluye las funciones de la biblioteca estándar, que Rusterpret
+   preparó con su MIR en su primer arranque.
 4. El MIR se traduce a instrucciones que pertenecen a Rusterpret. Trabajan sobre bytes: los tamaños,
    los desplazamientos de los campos y la disposición de los enums son los del propio compilador. El
    proceso de análisis conserva las funciones traducidas de la biblioteca estándar para la siguiente
@@ -310,7 +421,8 @@ fast-math.
    página solo se envían las que se han añadido.
 5. El intérprete propio de Rusterpret las ejecuta dentro del servidor, en un bloque de memoria por
    petición con constantes, una pila y un heap.
-6. El resultado se envía como respuesta HTTP: un entero como texto plano, el texto como HTML.
+6. El resultado se envía como respuesta HTTP: un entero como texto plano, el texto como HTML, una
+   respuesta de página con su estado, su `Location` y su cuerpo como HTML.
 
 Para el código del usuario, el servidor nunca ejecuta `cargo run`, nunca inicia un programa nativo
 generado y nunca usa Miri. La biblioteca estándar se interpreta igual que el código del usuario. Lo que
@@ -349,11 +461,17 @@ Cinco cabeceras de respuesta lo hacen visible:
 | --- | --- | --- |
 | Número | 200 | el número como texto plano, por ejemplo `16` |
 | Texto | 200 | el texto como HTML |
+| Respuesta de página | su estado | su cuerpo como HTML, con `Location` si la tiene |
 | Otro archivo de una carpeta | 200 | el archivo, con el tipo de su extensión |
 | Carpeta sin `/` final | 301 | `Location` con la `/` |
 | `x` repetido o que no es un `i32`, o ausente aunque `run` lo recibe | 400 | qué falla en `x` |
 | Ninguna página ni archivo para la dirección, un fuente `.rs`, un archivo o una carpeta cuyo nombre empieza por un punto | 404 | qué archivos se buscaron |
-| Un método distinto de `GET` | 405 | `Allow: GET` |
+| Un método distinto de `GET` y `POST` | 405 | `Allow: GET, POST` |
+| Un formulario para una página sin `pub fn post`, o para un archivo | 405 | `Allow: GET` |
+| Un formulario desde otro host u otro origen | 403 | aviso breve |
+| Un formulario que no es `application/x-www-form-urlencoded` | 415 | aviso breve |
+| Un formulario de más de 64 KiB | 413 | aviso breve |
+| Un campo del formulario que falta, está repetido o no es de su tipo | 400 | qué falla en el campo |
 | Cabecera de la petición empezada pero incompleta tras 5 segundos | 408 | aviso breve |
 | Cabecera de la petición de más de 8 KiB | 431 | aviso breve |
 | El archivo no compila | 500 | el diagnóstico del compilador, sin cambios |
@@ -412,10 +530,10 @@ el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mism
 | --- | --- | --- |
 | `about` | versión, toolchain, qué se sirve, dónde encuentra un navegador el sitio, los límites de una petición, cuántas páginas se mantienen preparadas | no |
 | `pages` | cada archivo de la carpeta con la dirección que responde por él, si la hay | no |
-| `describe` | prepara una página como lo haría una petición: los parámetros de `run` con sus tipos de Rust, qué devuelve, los archivos a partir de los que se construyó, o el diagnóstico del compilador | no |
-| `run` | ejecuta una página con valores con nombre, exactamente igual que una petición `GET` con esos parámetros | no |
+| `describe` | prepara una página como lo haría una petición: los parámetros de `run` con sus tipos de Rust, qué devuelve, los parámetros de `post` para una página que acepta un formulario, los archivos a partir de los que se construyó, o el diagnóstico del compilador | no |
+| `run` | ejecuta una página con valores con nombre, exactamente igual que una petición `GET` con esos parámetros, o con `form` envía esos campos como formulario con `POST`, al que responde `pub fn post` de la página | no |
 | `get` | responde a cualquier dirección como se le responde a un navegador, tanto páginas como archivos | no |
-| `evaluate` | analiza y ejecuta un texto fuente con `pub fn run` sin escribir ningún archivo | no |
+| `evaluate` | analiza y ejecuta un texto fuente con `pub fn run` sin escribir ningún archivo, o con `form` su `pub fn post` | no |
 | `read` | el contenido de un archivo, incluidos los fuentes de Rust | no |
 | `write` | crea o reemplaza un archivo, a partir de texto o de base64, y las carpetas que llevan hasta él | sí |
 | `move` | mueve o renombra un archivo o una carpeta. No se reemplaza nada: la ruta nueva debe estar libre | sí |
@@ -509,7 +627,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.4 serving /home/you/site
+rusterpret 0.1.5 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -613,7 +731,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.4: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
+| Plataforma probada | 0.0.2 a 0.1.5: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 con Apple Silicon (`aarch64-apple-darwin`) |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -636,14 +754,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código final
-de la 0.1.4, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
+de la 0.1.5, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
 que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó
 ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 6.1 s desde un directorio target limpio, binario de 1,291,024 bytes |
+| `cargo build --release` | 6.4 s desde un directorio target limpio, binario de 1,321,072 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -657,14 +775,19 @@ ese puerto:
 | `rusterpret serve ./examples/site` y después `curl` sobre `/`, `/about`, `/double?x=21` y `/index.rs` | la página de inicio con `21 doubled is 42.`, la página estática como HTML, `42`, y el estado 404 para el fuente |
 | `let x = 21;` cambiado por `let x = 50;` en `index.rs` | `50 doubled is 100.` en la siguiente petición |
 | `rusterpret serve ./examples/vorgaenge` y después `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 y A-103, y solo A-101 tras cambiar el estado de A-103 en `records.rs` |
+| `rusterpret serve ./examples/formular` y después `curl -i http://127.0.0.1:8787/vorgang` | 200 y el formulario con el botón "Erledigt" |
+| `curl -i -d id=A-101 http://127.0.0.1:8787/vorgang` y después `curl -i` sobre la `Location` dos veces | `303 See Other` con `Location: /vorgang?erledigt=A-101`, después la confirmación dos veces, y el log muestra un solo `POST` |
+| `curl -i -d id=B-7`, `curl -i -X POST` y `curl -i -H 'Origin: http://example.com' -d id=A-101` sobre la misma dirección | 400 con el mensaje de la página, 400 con `Form field id is missing`, y 403 |
+| un texto cambiado en `vorgang.rs` mientras el servidor está en marcha | la siguiente petición muestra el texto nuevo |
+| `rusterpret serve ./examples/formular --api` con `RUSTERPRET_TOKEN=my-secret` y después la línea de `curl` de la sección «Formularios» que envía el formulario a través de la API HTTP | la respuesta que se muestra allí, con el estado 303 y la `Location` |
 | una página que lee un archivo, una que lee el entorno y una que inicia un hilo | el estado 501 con el nombre de la función que se alcanzó, y para el hilo `the start of a thread` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
 | la primera de esas líneas de `curl` sin el token, y con el token y `Origin: http://example.com` | el estado 401, y el estado 403 |
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
-| `cargo test` | 70 pruebas superadas |
-| `uv run --no-project measure.py <results> <program of 0.1.3> <port> benchmarks pause starts interface endurance pages`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
+| `cargo test` | 72 pruebas superadas |
+| `uv run --no-project measure.py <results> <program of 0.1.4> <port> benchmarks pause starts interface endurance pages`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y la medición `endurance` tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -702,10 +825,11 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.4
+## Límites conocidos de la 0.1.5
 
-- Un único punto de entrada por página. Una página solo responde con el valor que devuelve `run`: sin
-  códigos de estado, cabeceras ni cookies propios, y sin formularios, porque solo se acepta `GET`.
+- Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
+  estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
+  `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.
 - Un pánico no tiene backtrace. El texto del hook de pánico por defecto va al log del servidor, sin su
   nota sobre backtraces.
 - Los archivos, el entorno, los hilos, otros crates y las funciones externas todavía no se admiten.
@@ -732,8 +856,8 @@ están en inglés.
   línea está en el log.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript y con ningún asistente.
-- La interfaz no puede iniciar ni detener un servidor, y no le pasa a una página ningún cuerpo de
-  petición: las páginas solo aceptan `GET`, por la interfaz igual que en el navegador.
+- La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
+  formulario, con `run` y `evaluate`, como hace un navegador.
 - `Instant` se responde a partir de la hora del sistema. Retrocede cuando se atrasa el reloj de la
   máquina.
 - La primera petición tras una edición tarda de 6 a 36 ms en la máquina de pruebas con Linux, según

@@ -48,10 +48,10 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.4
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.5
 ```
 
-Rusterpret 0.1.4, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te
+Rusterpret 0.1.5, x86_64 üzerinde Linux'ta test edilmiştir. 0.0.1, Apple Silicon üzerinde macOS'te
 test edilmişti; o zamandan beri hiçbir sürüm bir Mac'te çalıştırılmadı. Windows henüz
 desteklenmiyor.
 
@@ -69,7 +69,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.4 serving hello.rs
+rusterpret 0.1.5 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -122,8 +122,9 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run`, `/` için ikinci bir addır. Bu yüzden `/run?x=7` de çalışır.
 
-Parametreler adlarıyla bulunur. `run`, 64 bite kadar herhangi bir tamsayı tipinde, `bool` tipinde ve
-`&str` tipinde birden çok parametre alabilir:
+Parametreler adlarıyla bulunur. `run`, 64 bite kadar herhangi bir tamsayı tipinde, `bool` tipinde,
+`&str` tipinde ve değer eksik olduğunda `None` olan `Option<&str>` tipinde birden çok parametre
+alabilir:
 
 ```rust
 pub fn run(name: &str, times: u8, loud: bool) -> String {
@@ -222,6 +223,115 @@ satırını değiştir, kaydet ve sayfayı yenile.
   sayfa stilleri, betikleri ve görselleri aynı sunucudan yükleyebilir, başka hiçbir yerden yükleyemez.
   Diğer tüm yanıtlar `default-src 'none'` alır.
 
+## Formlar
+
+Bir sayfa bir forma yanıt verebilir. Bunun için `run` fonksiyonunun yanında `pub fn post` bildirir;
+sunucu bu fonksiyonu sayfanın adresine gelen bir `POST` için çağırır. Parametreleri, `run`
+fonksiyonununkilerin adresten okunması gibi, adlarıyla formdan okunur. Durum kodunu ve bir
+`Location` başlığını kendisi seçmek isteyen bir fonksiyon, `status: u16`,
+`location: Option<String>` ve `body: String` alanlarını içeren bir struct döndürür. Struct'ın adını
+sen seçersin. `Option<&str>` tipindeki bir parametre, değer eksik olduğunda `None` olur.
+
+`examples/formular/vorgang.rs`, "Erledigt" düğmesi olan bir kayıt gösterir. Düğme kaydın numarasını
+aynı adrese gönderir, sayfa `303 See Other` ile yanıt verir ve tarayıcı yönlendirmeyi izleyerek bir
+onay sayfasına gider:
+
+```rust
+pub struct Antwort {
+    pub status: u16,
+    pub location: Option<String>,
+    pub body: String,
+}
+
+pub fn post(id: &str) -> Antwort {
+    if id != VORGANG.id {
+        return Antwort::seite(
+            400,
+            "<h1>Ungültige Vorgangs-ID</h1>\n<p>Das Formular nennt keinen bekannten Vorgang. Erwartet wird zum Beispiel A-101.</p>\n",
+        );
+    }
+    Antwort {
+        status: 303,
+        location: Some(format!("/vorgang?erledigt={id}")),
+        body: String::new(),
+    }
+}
+```
+
+`run(erledigt: Option<&str>)`, `erledigt` eksik olduğunda kaydı formuyla birlikte,
+`/vorgang?erledigt=A-101` için ise onay sayfasını gösterir. `Antwort::seite` bir metni, verilen
+durum koduyla bir HTML belgesine sarar.
+
+```console
+$ rusterpret serve ./examples/formular
+```
+
+Tarayıcında http://127.0.0.1:8787/vorgang adresini aç ve "Erledigt" düğmesine bas. Tarayıcı onay
+sayfasını `/vorgang?erledigt=A-101` adresinde gösterir. Sayfayı yenilemek bu adresi yeniden ister ve
+formu ikinci kez göndermez. `vorgang.rs` içinde bir metni değiştir, kaydet ve sayfayı yenile: hâlâ
+çalışmakta olan sunucu yeni metni gösterir.
+
+Aynısı `curl` ile; bu, durum kodunu ve `Location` başlığını gösterir:
+
+```console
+$ curl -i -d id=A-101 http://127.0.0.1:8787/vorgang
+HTTP/1.1 303 See Other
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 0
+Location: /vorgang?erledigt=A-101
+X-Rusterpret-Steps: 960
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+$ curl -i -X POST http://127.0.0.1:8787/vorgang
+HTTP/1.1 400 Bad Request
+...
+Form field id is missing: `post` takes `id: &str`.
+```
+
+Onay sayfası formun işlendiğini söyler. Hiçbir şey saklanmaz: bir sayfa iki istek arasında henüz
+hiçbir şey tutmaz, bu yüzden kayıt bir sonraki ziyarette yine açıktır. Veri saklamak bir sonraki
+adımdır.
+
+Bir program aynı formu arayüz üzerinden, `run` ile ve alanları `form` içinde vererek gönderir.
+`--api` ve `my-secret` token'ıyla başlatılan sunucu şöyle yanıt verir:
+
+```console
+$ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+```
+
+MCP sunucusunun `run` aracı da aynı `form` değerini alır. Arayüz `Location` başlığındaki adrese
+kendisi gitmez: program bu adresi okur ve `get` ile ister.
+
+Sunucunun bir formla yaptıkları:
+
+- Bir formu yalnızca kendi adresinden kabul eder. `Host`, `127.0.0.1:<port>` ya da
+  `localhost:<port>` olmak zorundadır; tarayıcı bir `Origin` gönderiyorsa o da bu adresi belirtmek
+  zorundadır; `Sec-Fetch-Site: cross-site` ya da `same-site` reddedilir. Aksi hâlde yanıt 403 olur;
+  böylece aynı tarayıcıda açık olan başka bir web sitesi bir sayfaya form gönderemez.
+- `application/x-www-form-urlencoded` okur; `+` bir boşluk, `%XX` de UTF-8'in bir baytı olarak
+  okunur. `multipart/form-data` gibi diğer kodlamalar 415 ile yanıtlanır.
+- En fazla 64 KiB okur. Daha büyük bir `Content-Length`, gövde okunmadan önce 413 ile yanıtlanır.
+  `Content-Length` değerine ulaşmadan biten bir gövde 400 ile, 5 saniye boyunca gelmeyi kesen bir
+  gövde 408 ile, `Transfer-Encoding` ise 400 ile yanıtlanır.
+- Eksik bir alan, parametre bir `Option<&str>` değilse, 400 ve alanın adıyla yanıtlanır; aksi hâlde
+  parametre `None` olur. İki kez verilen ya da geçerli bir yüzde kodlamalı UTF-8 olmayan bir alan,
+  bir `Option<&str>` için de 400 ve alanın adıyla yanıtlanır.
+- `pub fn post` içermeyen bir sayfa ve klasördeki bir dosya, bir forma 405 ve `Allow: GET` ile yanıt
+  verir. Özel (private) bir `fn post`, sayfanın sıradan bir fonksiyonudur, giriş noktası değildir.
+- Bir sayfa yanıtının durum kodu şunlardan biridir: 200, 201, 202, 301, 302, 303, 307, 308, 400,
+  403, 404, 409, 410, 422, 429, 500 ve 503. Bir `Location`, bu sunucudaki bir yoldur: tek bir `/`
+  ile başlar ve yalnızca görünür ASCII karakterleri içerir. 300 ile 399 arasındaki bir durum kodu
+  için bir yönlendirme adresi zorunludur. Başka türlü yanıt veren bir sayfa, nedeniyle birlikte 500
+  alır.
+- Bir sayfa yanıtının gövdesi HTML olarak gönderilir.
+
 ## Fikir
 
 Bazı diller web'deki yerini, sonucu anında göstererek kazandı. Bir dosyayı sunucuya koyarsın, onu
@@ -234,7 +344,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.4 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.5 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -249,15 +359,16 @@ nesnesindeydi. Bir isteğin bir süreç gibi başlayıp bitmesini sağlar ve 0.1
 kütüphane çağrılarını çalıştırır; örneğin bir `Result` içine `collect` ve uzun bir metinde arama.
 0.1.4, bir sayfanın çevrilmiş kütüphane fonksiyonlarını sunucuya her hazırlamada değil yalnızca
 bir kez gönderir, 22,400 çağrıyı native Rust ile karşılaştırır ve `std::process::exit` çağrısına,
-süreç numarasına ve sistem hatalarının metinlerine yanıt verir. Hâlâ tek bir makine için bir
+süreç numarasına ve sistem hatalarının metinlerine yanıt verir. 0.1.5, bir sayfanın bir forma
+kendi durum koduyla ve bir yönlendirmeyle yanıt vermesini sağlar. Hâlâ tek bir makine için bir
 geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.4 neleri çalıştırabilir
+## 0.1.5 neleri çalıştırabilir
 
-Rusterpret 0.1.4 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.5 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.4'te desteklenenler |
+| Alan | 0.1.5'te desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -267,8 +378,8 @@ dosyasıdır.
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), `Instant` ve `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın kendi `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
-| Giriş noktası | tamsayı tiplerinde, `bool` veya `&str` tipinde parametreler alan ve bir tamsayı, `String` veya `&'static str` döndüren `pub fn run` |
-| Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak |
+| Giriş noktası | tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
+| Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
 Sonuçlar, metin ve panic mesajları, testlerde native olarak derlenmiş aynı dosyalarla karşılaştırılır.
 Bu tablonun her satırı, test programlarının kullandığı biçimleriyle, böyle bir testle kapsanır. Bu,
@@ -297,9 +408,10 @@ intrinsic'leri.
 2. Rust derleyicisinin ön ucu, Rusterpret'ın başlatıp açık tuttuğu ayrı bir analiz sürecinde çalışır:
    ayrıştırma, tip denetimi, borrow denetimi. Rusterpret derleyiciyi bir kütüphane olarak bağlar
    (`rustc_driver`). Nesne kodu üretilmez.
-3. Analiz süreci, `run` fonksiyonundan başlayarak sayfanın ulaşabildiği her fonksiyonun MIR'ini,
-   generic argümanları yerine konmuş hâliyle derleyiciden ister. Buna, Rusterpret'ın ilk
-   başlatılışında MIR'leriyle birlikte hazırladığı standart kütüphanenin fonksiyonları da dâhildir.
+3. Analiz süreci, `run` fonksiyonundan ve form alan bir sayfada `post` fonksiyonundan başlayarak
+   sayfanın ulaşabildiği her fonksiyonun MIR'ini, generic argümanları yerine konmuş hâliyle
+   derleyiciden ister. Buna, Rusterpret'ın ilk başlatılışında MIR'leriyle birlikte hazırladığı
+   standart kütüphanenin fonksiyonları da dâhildir.
 4. MIR, Rusterpret'a ait talimatlara çevrilir. Bunlar baytlar üzerinde çalışır: boyutlar, alan
    ofsetleri ve enum'ların yerleşimi derleyicinin kendisinden gelir. Analiz süreci, standart
    kütüphanenin çevrilmiş fonksiyonlarını aynı sayfanın bir sonraki hazırlaması için saklar,
@@ -307,7 +419,8 @@ intrinsic'leri.
    taşınır: bir sayfanın ilk hazırlamasından sonra yalnızca yeni eklenenler gönderilir.
 5. Rusterpret'ın kendi yorumlayıcısı bunları sunucunun içinde, istek başına sabitler, bir yığın ve bir
    heap içeren tek bir bellek bloğunda yürütür.
-6. Sonuç HTTP yanıtı olarak gönderilir: bir tamsayı düz metin olarak, metin HTML olarak.
+6. Sonuç HTTP yanıtı olarak gönderilir: bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa
+   yanıtı da durum koduyla, `Location` başlığıyla ve HTML olarak gövdesiyle.
 
 Sunucu, kullanıcı kodu için asla `cargo run` çalıştırmaz, asla üretilmiş bir native program başlatmaz
 ve asla Miri kullanmaz. Standart kütüphane de kullanıcı kodu gibi yorumlanır. Yorumlayıcının kendisinin
@@ -346,11 +459,17 @@ Beş yanıt başlığı bunu görünür kılar:
 | --- | --- | --- |
 | Sayı | 200 | düz metin olarak sayı, örneğin `16` |
 | Metin | 200 | HTML olarak metin |
+| Sayfa yanıtı | kendi durum kodu | HTML olarak gövdesi, varsa `Location` ile |
 | Bir klasörün diğer dosyası | 200 | dosya, uzantısının tipiyle |
 | Sonunda `/` olmayan klasör | 301 | `/` eklenmiş hâliyle `Location` |
 | `x` tekrarlanmış, bir `i32` değil ya da `run` onu aldığı hâlde eksik | 400 | `x` ile ilgili sorunun ne olduğu |
 | Adres için sayfa veya dosya yok, bir `.rs` kaynağı, adı nokta ile başlayan bir dosya ya da klasör | 404 | hangi dosyaların arandığı |
-| `GET` dışında bir metot | 405 | `Allow: GET` |
+| `GET` ve `POST` dışında bir metot | 405 | `Allow: GET, POST` |
+| `pub fn post` içermeyen bir sayfa ya da bir dosya için bir form | 405 | `Allow: GET` |
+| Başka bir host'tan ya da kökenden gelen bir form | 403 | kısa bir bildirim |
+| `application/x-www-form-urlencoded` olmayan bir form | 415 | kısa bir bildirim |
+| 64 KiB'tan büyük bir form | 413 | kısa bir bildirim |
+| Eksik, tekrarlanmış ya da tipine uymayan bir form alanı | 400 | alanla ilgili sorunun ne olduğu |
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
 | Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, değiştirilmeden |
@@ -407,10 +526,10 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 | --- | --- | --- |
 | `about` | sürüm, toolchain, neyin sunulduğu, bir tarayıcının siteye hangi adresten ulaştığı, bir isteğin sınırları, kaç sayfanın hazırlanmış olarak tutulduğu | hayır |
 | `pages` | klasörün her dosyası ve varsa onun için yanıt veren adres | hayır |
-| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
-| `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi | hayır |
+| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
+| `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi; ya da `form` ile bu alanları `POST` kullanarak bir form olarak gönderir ve buna sayfanın `pub fn post` fonksiyonu yanıt verir | hayır |
 | `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | hayır |
-| `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır | hayır |
+| `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır; `form` ile ise metnin `pub fn post` fonksiyonunu çalıştırır | hayır |
 | `read` | bir dosyanın içeriği, Rust kaynakları dâhil | hayır |
 | `write` | bir dosyayı metinden ya da base64'ten oluşturur veya yenisiyle değiştirir, ona giden yoldaki klasörleri de oluşturur | evet |
 | `move` | bir dosyayı ya da klasörü taşır veya yeniden adlandırır. Hiçbir şeyin üzerine yazmaz: yeni yol boş olmak zorundadır | evet |
@@ -502,7 +621,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.4 serving /home/you/site
+rusterpret 0.1.5 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -605,7 +724,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.4: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
+| Test edilen platform | 0.0.2 ila 0.1.5: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.0.1: Apple Silicon üzerinde macOS 27 (`aarch64-apple-darwin`) |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -625,14 +744,14 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.4'ün son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.5'in son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen
 her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 6.1 s, 1,291,024 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 6.4 s, 1,321,072 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
@@ -646,14 +765,19 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | `rusterpret serve ./examples/site`, ardından `/`, `/about`, `/double?x=21` ve `/index.rs` üzerinde `curl` | `21 doubled is 42.` içeren başlangıç sayfası, HTML olarak statik sayfa, `42` ve kaynak için 404 durum kodu |
 | `index.rs` içinde `let x = 21;` satırı `let x = 50;` yapıldı | sonraki istekte `50 doubled is 100.` |
 | `rusterpret serve ./examples/vorgaenge`, ardından `curl 'http://127.0.0.1:8787/vorgaenge?status=offen'` | A-101 ve A-103, `records.rs` içinde A-103'ün durumu değiştirildikten sonra yalnızca A-101 |
+| `rusterpret serve ./examples/formular`, ardından `curl -i http://127.0.0.1:8787/vorgang` | 200 ve "Erledigt" düğmesini içeren form |
+| `curl -i -d id=A-101 http://127.0.0.1:8787/vorgang`, ardından `Location` üzerinde iki kez `curl -i` | `Location: /vorgang?erledigt=A-101` ile `303 See Other`, ardından iki kez onay sayfası; log tek bir `POST` gösterir |
+| aynı adres üzerinde `curl -i -d id=B-7`, `curl -i -X POST` ve `curl -i -H 'Origin: http://example.com' -d id=A-101` | sayfanın mesajıyla 400, `Form field id is missing` ile 400 ve 403 |
+| sunucu çalışırken `vorgang.rs` içinde değiştirilen bir metin | sonraki istek yeni metni gösterir |
+| `RUSTERPRET_TOKEN=my-secret` ile `rusterpret serve ./examples/formular --api`, ardından "Formlar" bölümündeki, formu HTTP API'si üzerinden gönderen `curl` satırı | 303 durum kodu ve `Location` başlığıyla birlikte orada gösterilen yanıt |
 | bir dosya okuyan bir sayfa, ortamı okuyan bir sayfa ve bir thread başlatan bir sayfa | ulaşılan fonksiyonun adıyla birlikte 501 durum kodu, thread için ise `the start of a thread` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
 | bu `curl` satırlarının ilki, bir kez token olmadan, bir kez de token ve `Origin: http://example.com` ile | 401 durum kodu ve 403 durum kodu |
 | `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
-| `cargo test` | 70 test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.3> <port> benchmarks pause starts interface endurance pages`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, `endurance` ölçümünü üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `cargo test` | 72 test geçti |
+| `uv run --no-project measure.py <results> <program of 0.1.4> <port> benchmarks pause starts interface endurance pages`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, `endurance` ölçümünü üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -691,11 +815,11 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.4 sürümünün bilinen sınırları
+## 0.1.5 sürümünün bilinen sınırları
 
-- Sayfa başına tek bir giriş noktası. Bir sayfa yalnızca `run` fonksiyonunun döndürdüğü değerle yanıt
-  verir: kendi durum kodları, başlıkları veya çerezleri yok, form da yok, çünkü yalnızca `GET` kabul
-  edilir.
+- Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
+  bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
+  en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.
 - Bir panic'in backtrace'i yok. Varsayılan panic hook'unun metni, backtrace'lerle ilgili notu olmadan
   sunucunun log'una gider.
 - Dosyalar, ortam, thread'ler, başka crate'ler ve yabancı fonksiyonlar henüz desteklenmiyor.
@@ -721,8 +845,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   çıktının tamponunda hâlâ duran çıktı kaybolur. Son satır sonuna kadar olan her şey log'dadır.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
   Sunucu, MCP'nin resmî TypeScript istemcisiyle denetlendi; hiçbir asistanla denetlenmedi.
-- Arayüz bir sunucuyu başlatamaz ve durduramaz, bir sayfaya istek gövdesi de veremez: sayfalar,
-  tarayıcıda olduğu gibi arayüz üzerinden de yalnızca `GET` kabul eder.
+- Arayüz bir sunucuyu başlatamaz ve durduramaz. Bir sayfaya gövdeyi yalnızca form olarak, `run` ve
+  `evaluate` ile gönderir; tıpkı bir tarayıcının yaptığı gibi.
 - `Instant`, sistem saatinden yanıtlanır. Makinenin saati geri alındığında o da geri gider.
 - Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 36 ms sürer. Sunucunun
   başladığı anda gelen bir istek yaklaşık 35 ms, 0.2 saniye sonra gelen bir istek ise 27 ms

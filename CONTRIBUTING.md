@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-70 tests, about 30 seconds. 69 of them start the real server as a separate process on a free port and
+72 tests, about 35 seconds. 71 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -83,6 +83,7 @@ $ cargo test
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
+| `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -594,6 +595,20 @@ and a fixed case as well.
   start of the allocation, since `free` is not told the size. A key holds one value, and its
   destructor is never run, as at the end of the main thread of a native program. Every such
   call is a row of `Host::SYSTEM`, and a test compares it with a native program.
+- Since 0.1.5 a page answers a form with `pub fn post`, and a function may return a struct with
+  the fields `status: u16`, `location: Option<String>` and `body: String`. The method is the choice
+  of the function, not a parameter: a page that reads it from a parameter would have to know a
+  name the server reserves, and every page would take a `POST` it was not written for. A struct
+  of the page instead of a type of Rusterpret keeps a page a file of ordinary Rust that compiles
+  and is tested natively. The server reads the layout of the struct and of `Option` from the
+  compiler and refuses what it cannot read that way.
+- A form is taken only from the server's own address, by the same check the interface for
+  programs uses: `Host`, `Origin` and `Sec-Fetch-Site`. Its body is limited to 64 KiB and to
+  `application/x-www-form-urlencoded`, and both limits are checked before the body is read.
+- What a browser can send to a page, the interface for programs can send too: `run` and `evaluate`
+  take `form`. Such a form is not checked a second time for its origin, because the interface has
+  checked the request already, and keeps every other limit. The interface does not follow a redirect: a tool returns what one
+  request returned.
 - Since 0.1.4 a page that ends the process with `std::process::exit` is answered with 500 and
   `the program ended the process with exit code N`. A page answers with what `run` returns, and
   a page that ends the process returns nothing. Before that the library flushes the output, and
@@ -854,6 +869,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **Storage that outlives a request.** 0.1.5 processes a form, and nothing of it is kept. The next
+  version keeps data across requests and across a restart of the server. Its acceptance: two cases
+  edited at the same time, whose changes are still there after a restart.
+- **`Option` around other types than `&str`,** and `multipart/form-data` with files, once a page
+  needs them.
 - **The proof for the series 0.2.x, data and memory.** A catalogue like the one for arithmetic:
   nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
   across several calls and the order of destructors, each compared with native Rust. And the
@@ -962,7 +982,7 @@ over unchanged and answers after a save and a reload. The scope is the Rust refe
 2024, the pinned compiler and the standard library of the platform.
 
 Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorgaenge/`,
-`tests/suite/`):
+`examples/formular/`, `tests/suite/`):
 
 - integer types including `isize`, `u128` and `i128`, floats, `char`, every operator, casts, overflow
   checks with the native messages

@@ -212,6 +212,16 @@ impl<K: Wire + Eq + Hash, V: Wire> Wire for HashMap<K, V> {
     }
 }
 
+impl<T: Wire> Wire for Box<T> {
+    fn put(&self, packet: &mut Packet) {
+        self.as_ref().put(packet);
+    }
+
+    fn take(reader: &mut Reader<'_>) -> Option<Box<T>> {
+        T::take(reader).map(Box::new)
+    }
+}
+
 impl<A: Wire, B: Wire> Wire for (A, B) {
     fn put(&self, packet: &mut Packet) {
         self.0.put(packet);
@@ -798,9 +808,10 @@ enum Shape {
     Integer { size: u8, signed: bool },
     Flag,
     Text,
+    MaybeText { at: u8, width: u8, none: u64 },
 }
 
-wire!(enum Shape { 0 => Integer { size, signed }, 1 => Flag, 2 => Text });
+wire!(enum Shape { 0 => Integer { size, signed }, 1 => Flag, 2 => Text, 3 => MaybeText { at, width, none } });
 
 impl Shape {
     fn bounds(size: u8, signed: bool) -> (i128, i128) {
@@ -829,7 +840,20 @@ impl Shape {
                 "false" => Some(Input::Bytes(vec![0])),
                 _ => None,
             },
-            Shape::Text => Some(Input::Text(text.to_owned())),
+            Shape::Text | Shape::MaybeText { .. } => Some(Input::Text(text.to_owned())),
+        }
+    }
+
+    fn missing(self) -> Option<Input> {
+        match self {
+            Shape::MaybeText { at, width, none } => {
+                let mut bytes = vec![0u8; 16];
+                let at = usize::from(at);
+                let width = usize::from(width).min(8);
+                bytes[at..at + width].copy_from_slice(&none.to_le_bytes()[..width]);
+                Some(Input::Bytes(bytes))
+            }
+            _ => None,
         }
     }
 
@@ -840,7 +864,7 @@ impl Shape {
                 format!("must be an integer in the {shown} range ({low} to {high})")
             }
             Shape::Flag => String::from("must be `true` or `false`"),
-            Shape::Text => String::from("must be text"),
+            Shape::Text | Shape::MaybeText { .. } => String::from("must be text"),
         }
     }
 
@@ -848,7 +872,7 @@ impl Shape {
         match self {
             Shape::Integer { .. } => "7",
             Shape::Flag => "true",
-            Shape::Text => "text",
+            Shape::Text | Shape::MaybeText { .. } => "text",
         }
     }
 }
@@ -863,11 +887,41 @@ wire!(struct Parameter { name, shown, shape });
 
 #[derive(Clone, Copy)]
 enum Output {
-    Integer { size: u8, signed: bool },
-    Text { owned: bool },
+    Integer {
+        size: u8,
+        signed: bool,
+    },
+    Text {
+        owned: bool,
+    },
+    Page {
+        status: u32,
+        location: u32,
+        at: u8,
+        width: u8,
+        none: u64,
+        body: u32,
+    },
 }
 
-wire!(enum Output { 0 => Integer { size, signed }, 1 => Text { owned } });
+wire!(enum Output { 0 => Integer { size, signed }, 1 => Text { owned }, 2 => Page { status, location, at, width, none, body } });
+
+struct Entry {
+    name: String,
+    function: u32,
+    location: u64,
+    parameters: Vec<Parameter>,
+    output: Output,
+}
+
+wire!(struct Entry { name, function, location, parameters, output });
+
+struct Found {
+    name: &'static str,
+    owner: LocalDefId,
+    parameters: Vec<Parameter>,
+    output: Output,
+}
 
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
@@ -885,19 +939,17 @@ struct Program {
     functions: Vec<Function>,
     from: u32,
     stocked: u32,
-    entry: u32,
+    run: Entry,
+    post: Option<Entry>,
     viewer: u32,
     around: Vec<u32>,
-    location: u64,
-    parameters: Vec<Parameter>,
-    output: Output,
     image: Vec<u8>,
     reasons: Vec<String>,
     kept: u32,
     added: u32,
 }
 
-wire!(struct Program { shared, functions, from, stocked, entry, viewer, around, location, parameters, output, image, reasons, kept, added });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -1046,6 +1098,11 @@ enum Input {
 enum Answer {
     Number(String),
     Text(String),
+    Page {
+        status: u16,
+        location: Option<String>,
+        body: String,
+    },
 }
 
 struct Run {
@@ -1079,6 +1136,7 @@ impl Heap {
 
 struct Machine<'p> {
     program: &'p Program,
+    entry: &'p Entry,
     limits: Limits,
     memory: Vec<u8>,
     frames: Vec<Frame>,
@@ -1138,6 +1196,7 @@ impl<'p> Machine<'p> {
 
     fn run(
         program: &'p Program,
+        entry: &'p Entry,
         limits: Limits,
         inputs: &[Input],
         arenas: &Arenas,
@@ -1148,6 +1207,7 @@ impl<'p> Machine<'p> {
         memory[..program.image.len()].copy_from_slice(&program.image);
         let mut machine = Machine {
             program,
+            entry,
             limits,
             memory,
             frames: Vec::new(),
@@ -1244,7 +1304,7 @@ impl<'p> Machine<'p> {
             .map(named)
             .find(|function| function.local)
             .or_else(|| self.frames.last().map(named))
-            .unwrap_or_else(|| program.function(program.entry))
+            .unwrap_or_else(|| program.function(self.entry.function))
             .name
             .clone()
     }
@@ -1262,11 +1322,12 @@ impl<'p> Machine<'p> {
                 }
             });
         }
-        if self.program.location != 0 {
-            arguments.push(self.program.location.to_le_bytes().to_vec());
+        let entry = self.entry;
+        if entry.location != 0 {
+            arguments.push(entry.location.to_le_bytes().to_vec());
         }
-        let result = self.call(self.program.entry, &arguments)?;
-        match self.program.output {
+        let result = self.call(entry.function, &arguments)?;
+        match entry.output {
             Output::Integer { size, signed } => {
                 let mut raw = [0u8; 16];
                 raw[..result.len()].copy_from_slice(&result);
@@ -1278,23 +1339,55 @@ impl<'p> Machine<'p> {
                     value.to_string()
                 }))
             }
-            Output::Text { owned } => {
-                let view = if owned {
-                    let address = self.allocate(result.len(), 16)?;
-                    self.bytes_mut(Self::place(address), result.len())?
-                        .copy_from_slice(&result);
-                    self.call(self.program.viewer, &[address.to_le_bytes().to_vec()])?
-                } else {
-                    result
+            Output::Text { owned: true } => {
+                let address = self.kept(&result)?;
+                self.shown(address).map(Answer::Text)
+            }
+            Output::Text { owned: false } => self.viewed(&result).map(Answer::Text),
+            Output::Page {
+                status,
+                location,
+                at,
+                width,
+                none,
+                body,
+            } => {
+                let address = self.kept(&result)?;
+                let code = self.read(Self::place(address) + status as usize, 2, false)? as u16;
+                let tag = Self::place(address) + location as usize + usize::from(at);
+                let absent = self.read(tag, width, false)? == none;
+                let location = match absent {
+                    true => None,
+                    false => Some(self.shown(address + u64::from(location))?),
                 };
-                let (pointer, length) = view
-                    .split_first_chunk::<8>()
-                    .and_then(|(pointer, rest)| Some((pointer, rest.first_chunk::<8>()?)))
-                    .ok_or(Fault::Internal("the entry point returned no text"))?;
-                self.text(u64::from_le_bytes(*pointer), u64::from_le_bytes(*length))
-                    .map(Answer::Text)
+                let body = self.shown(address + u64::from(body))?;
+                Ok(Answer::Page {
+                    status: code,
+                    location,
+                    body,
+                })
             }
         }
+    }
+
+    fn kept(&mut self, result: &[u8]) -> Result<u64, Fault> {
+        let address = self.allocate(result.len().max(1), 16)?;
+        self.bytes_mut(Self::place(address), result.len())?
+            .copy_from_slice(result);
+        Ok(address)
+    }
+
+    fn shown(&mut self, string: u64) -> Result<String, Fault> {
+        let view = self.call(self.program.viewer, &[string.to_le_bytes().to_vec()])?;
+        self.viewed(&view)
+    }
+
+    fn viewed(&self, view: &[u8]) -> Result<String, Fault> {
+        let (pointer, length) = view
+            .split_first_chunk::<8>()
+            .and_then(|(pointer, rest)| Some((pointer, rest.first_chunk::<8>()?)))
+            .ok_or(Fault::Internal("the entry point returned no text"))?;
+        self.text(u64::from_le_bytes(*pointer), u64::from_le_bytes(*length))
     }
 
     fn call(&mut self, function: u32, arguments: &[Vec<u8>]) -> Result<Vec<u8>, Fault> {
@@ -2689,7 +2782,9 @@ struct Lowering<'tcx> {
 }
 
 impl<'tcx> Lowering<'tcx> {
-    const ENTRY: &'static str = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
+    const ENTRY: &'static str = "with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    const RUN: &'static str = "run";
+    const POST: &'static str = "post";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
     const MAIN: &'static [&'static str] = &["thread", "main_thread", "set"];
     const CLOSER: &'static [&'static str] = &["rt", "cleanup"];
@@ -2814,18 +2909,14 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn pass(&mut self) -> Result<Program, Vec<Finding>> {
-        let tcx = self.tcx;
-        let entry = self.entry();
+        let run = self.entry(Self::RUN, true);
+        let post = self.entry(Self::POST, false);
         let viewer = self.viewer();
-        let (Some((owner, parameters, output)), Some(viewer)) = (entry, viewer) else {
+        let (Ok(Some(run)), Ok(post), Some(viewer)) = (run, post, viewer) else {
             return Err(std::mem::take(&mut self.findings));
         };
-        let started = Instance::mono(tcx, owner.to_def_id());
-        let location = match started.def.requires_caller_location(tcx) {
-            true => self.located(tcx.def_span(owner)),
-            false => 0,
-        };
-        let entry = self.function(started);
+        let run = self.started(run);
+        let post = post.map(|post| self.started(post));
         let viewer = self.function(viewer);
         let known =
             (self.stock.runtime.len() == Program::AROUND).then(|| self.stock.runtime.clone());
@@ -2886,12 +2977,10 @@ impl<'tcx> Lowering<'tcx> {
             functions,
             from: from as u32,
             stocked: stocked as u32,
-            entry,
+            run,
+            post,
             viewer,
             around,
-            location,
-            parameters,
-            output,
             image,
             reasons,
             kept: 0,
@@ -3055,19 +3144,23 @@ impl<'tcx> Lowering<'tcx> {
         self.ground + index as u32
     }
 
-    fn entry(&mut self) -> Option<(LocalDefId, Vec<Parameter>, Output)> {
+    fn entry(&mut self, name: &'static str, required: bool) -> Result<Option<Found>, ()> {
         let tcx = self.tcx;
         let found = tcx.hir_body_owners().find(|owner| {
             tcx.def_kind(*owner) == DefKind::Fn
-                && tcx.item_name(owner.to_def_id()).as_str() == "run"
+                && tcx.item_name(owner.to_def_id()).as_str() == name
                 && tcx.local_parent(*owner) == CRATE_DEF_ID
+                && (required || tcx.visibility(*owner).is_public())
         });
         let Some(owner) = found else {
+            if !required {
+                return Ok(None);
+            }
             self.findings.push(Finding {
                 position: None,
-                text: format!("the entry point {} is missing", Self::ENTRY),
+                text: format!("the entry point `pub fn {name}` {} is missing", Self::ENTRY),
             });
-            return None;
+            return Err(());
         };
         let body = tcx.optimized_mir(owner.to_def_id());
         let names = tcx.fn_arg_idents(owner.to_def_id());
@@ -3089,14 +3182,124 @@ impl<'tcx> Lowering<'tcx> {
             (Some(parameters), Some(output))
                 if tcx.visibility(owner).is_public() && plain && names.len() == body.arg_count =>
             {
-                Some((owner, parameters, output))
+                Ok(Some(Found {
+                    name,
+                    owner,
+                    parameters,
+                    output,
+                }))
             }
             _ => {
-                let text = format!("the entry point must be {}", Self::ENTRY);
+                let text = format!("the entry point must be `pub fn {name}` {}", Self::ENTRY);
                 self.report(tcx.def_span(owner), text);
-                None
+                Err(())
             }
         }
+    }
+
+    fn started(
+        &mut self,
+        Found {
+            name,
+            owner,
+            parameters,
+            output,
+        }: Found,
+    ) -> Entry {
+        let tcx = self.tcx;
+        let instance = Instance::mono(tcx, owner.to_def_id());
+        let location = match instance.def.requires_caller_location(tcx) {
+            true => self.located(tcx.def_span(owner)),
+            false => 0,
+        };
+        Entry {
+            name: String::from(name),
+            function: self.function(instance),
+            location,
+            parameters,
+            output,
+        }
+    }
+
+    fn absent(&self, ty: Ty<'tcx>) -> Option<(u8, u8, u64)> {
+        let tcx = self.tcx;
+        let cx = LayoutCx::new(tcx, self.env);
+        let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+        let Variants::Multiple {
+            tag,
+            tag_encoding:
+                TagEncoding::Niche {
+                    untagged_variant,
+                    niche_variants,
+                    niche_start,
+                },
+            tag_field,
+            ..
+        } = &layout.variants
+        else {
+            return None;
+        };
+        let (none, some) = (VariantIdx::from_u32(0), VariantIdx::from_u32(1));
+        let single = niche_variants.start == none && niche_variants.last == none;
+        let payload = layout.for_variant(&cx, some).fields.offset(0).bytes();
+        let at = layout.fields.offset(tag_field.as_usize()).bytes();
+        let width = tag.size(&tcx).bytes();
+        let fits = at + width <= layout.size.bytes() && width <= 8;
+        (*untagged_variant == some && single && payload == 0 && fits).then_some((
+            at as u8,
+            width as u8,
+            *niche_start as u64,
+        ))
+    }
+
+    fn optional(&self, ty: Ty<'tcx>) -> Option<Ty<'tcx>> {
+        match ty.kind() {
+            ty::Adt(definition, arguments)
+                if Some(definition.did()) == self.tcx.lang_items().option_type() =>
+            {
+                Some(arguments.type_at(0))
+            }
+            _ => None,
+        }
+    }
+
+    fn owned(&self, ty: Ty<'tcx>) -> bool {
+        matches!(ty.kind(), ty::Adt(definition, _) if Some(definition.did()) == self.tcx.lang_items().string())
+    }
+
+    fn response(&self, ty: Ty<'tcx>) -> Option<Output> {
+        let tcx = self.tcx;
+        let ty::Adt(definition, _) = ty.kind() else {
+            return None;
+        };
+        let cx = LayoutCx::new(tcx, self.env);
+        let layout = tcx.layout_of(self.env.as_query_input(ty)).ok()?;
+        let fields = &definition.non_enum_variant().fields;
+        if fields.len() != 3 {
+            return None;
+        }
+        let (mut status, mut location, mut body) = (None, None, None);
+        for (index, field) in fields.iter().enumerate() {
+            let part = layout.field(&cx, index).ty;
+            let offset = layout.fields.offset(index).bytes() as u32;
+            match field.name.as_str() {
+                "status" if part == tcx.types.u16 => status = Some(offset),
+                "location" if self.optional(part).is_some_and(|inner| self.owned(inner)) => {
+                    location = self.absent(part).map(|absent| (offset, absent));
+                }
+                "body" if self.owned(part) => body = Some(offset),
+                _ => return None,
+            }
+        }
+        let (status, (location, (at, width, none)), body) = (status?, location?, body?);
+        Some(Output::Page {
+            status,
+            location,
+            at,
+            width,
+            none,
+            body,
+        })
     }
 
     fn size(&self, ty: Ty<'tcx>) -> u64 {
@@ -3113,6 +3316,14 @@ impl<'tcx> Lowering<'tcx> {
             }),
             ty::Bool => Some(Shape::Flag),
             ty::Ref(_, inner, _) if inner.is_str() => Some(Shape::Text),
+            ty::Adt(..)
+                if self.optional(ty).is_some_and(
+                    |inner| matches!(inner.kind(), ty::Ref(_, text, _) if text.is_str()),
+                ) =>
+            {
+                let (at, width, none) = self.absent(ty).filter(|_| self.size(ty) == 16)?;
+                Some(Shape::MaybeText { at, width, none })
+            }
             _ => None,
         }
     }
@@ -3128,6 +3339,7 @@ impl<'tcx> Lowering<'tcx> {
             ty::Adt(definition, _) if Some(definition.did()) == text => {
                 Some(Output::Text { owned: true })
             }
+            ty::Adt(definition, _) if definition.is_struct() => self.response(ty),
             _ => None,
         }
     }
@@ -6187,7 +6399,7 @@ impl Trouble {
 }
 
 enum Outcome {
-    Ready(Program),
+    Ready(Box<Program>),
     Rejected(Trouble, String),
 }
 
@@ -6270,8 +6482,9 @@ impl Frontend {
         "Version ",
         env!("CARGO_PKG_VERSION"),
         " interprets one source file per page. The entry point is `pub fn run`, whose parameters \
-        (integers, `bool`, `&str`) are taken from the address by name. A page returns an integer \
-        (sent as plain text) or text (sent as HTML)."
+        (integers, `bool`, `&str`, `Option<&str>`) are taken from the address by name. A page returns \
+        an integer (sent as plain text), text (sent as HTML) or a struct with the fields `status`, \
+        `location` and `body`. `pub fn post` answers a form sent with POST."
     );
 
     fn work(library: &str) -> ExitCode {
@@ -6362,7 +6575,7 @@ impl Frontend {
                 if !report.is_empty() {
                     eprint!("{report}");
                 }
-                Outcome::Ready(program)
+                Outcome::Ready(Box::new(program))
             }
             (Ok(Ok(())), Some(Err(findings))) => {
                 Outcome::Rejected(Trouble::Unsupported, Self::unsupported(path, &findings))
@@ -7277,11 +7490,49 @@ enum Status {
     Forbidden,
     PayloadTooLarge,
     UnsupportedMediaType,
+    Page(u8),
 }
 
 impl Status {
+    const PAGE: [&'static str; 17] = [
+        "200 OK",
+        "201 Created",
+        "202 Accepted",
+        "301 Moved Permanently",
+        "302 Found",
+        "303 See Other",
+        "307 Temporary Redirect",
+        "308 Permanent Redirect",
+        "400 Bad Request",
+        "403 Forbidden",
+        "404 Not Found",
+        "409 Conflict",
+        "410 Gone",
+        "422 Unprocessable Content",
+        "429 Too Many Requests",
+        "500 Internal Server Error",
+        "503 Service Unavailable",
+    ];
+
+    fn page(code: u16) -> Option<Status> {
+        let code = code.to_string();
+        Self::PAGE
+            .iter()
+            .position(|line| line.split(' ').next() == Some(code.as_str()))
+            .map(|index| Status::Page(index as u8))
+    }
+
+    fn pages() -> String {
+        let codes: Vec<&str> = Self::PAGE
+            .iter()
+            .filter_map(|line| line.split(' ').next())
+            .collect();
+        codes.join(", ")
+    }
+
     fn line(self) -> &'static str {
         match self {
+            Status::Page(index) => Self::PAGE[usize::from(index)],
             Status::Ok => "200 OK",
             Status::MovedPermanently => "301 Moved Permanently",
             Status::BadRequest => "400 Bad Request",
@@ -7452,6 +7703,8 @@ struct Request {
 impl Request {
     const HEAD_LIMIT: usize = 8 * 1024;
     const BODY_LIMIT: usize = 4 * 1024 * 1024;
+    const FORM_LIMIT: usize = 64 * 1024;
+    const FORM: &'static str = "application/x-www-form-urlencoded";
 
     fn get(target: impl Into<String>) -> Request {
         Request {
@@ -7460,6 +7713,22 @@ impl Request {
             headers: Vec::new(),
             body: Vec::new(),
         }
+    }
+
+    fn post(target: impl Into<String>, form: String) -> Request {
+        Request {
+            method: String::from("POST"),
+            target: target.into(),
+            headers: vec![(String::from("content-type"), String::from(Self::FORM))],
+            body: form.into_bytes(),
+        }
+    }
+
+    fn large(limit: usize) -> Response {
+        Response::text(
+            Status::PayloadTooLarge,
+            format!("The request body is too large: this server takes at most {limit} bytes here."),
+        )
     }
 
     fn more(stream: &mut TcpStream, bytes: &mut Vec<u8>) -> Result<(), Option<Response>> {
@@ -7508,7 +7777,12 @@ impl Request {
         Ok((request, head.split_off(end)))
     }
 
-    fn fill(&mut self, stream: &mut TcpStream, mut body: Vec<u8>) -> Result<(), Option<Response>> {
+    fn fill(
+        &mut self,
+        stream: &mut TcpStream,
+        mut body: Vec<u8>,
+        limit: usize,
+    ) -> Result<(), Option<Response>> {
         let refused = |status, text: &str| Some(Response::text(status, text));
         let length = match self.header("content-length") {
             Ok(Some(length)) => length
@@ -7517,11 +7791,8 @@ impl Request {
             Ok(None) if self.header("transfer-encoding") == Ok(None) => 0,
             _ => return Err(refused(Status::BadRequest, "Malformed HTTP request.")),
         };
-        if length > Self::BODY_LIMIT {
-            return Err(refused(
-                Status::PayloadTooLarge,
-                "The request body is too large.",
-            ));
+        if length > limit {
+            return Err(Some(Self::large(limit)));
         }
         let waited = matches!(self.header("expect"), Ok(Some(expected)) if expected.eq_ignore_ascii_case("100-continue"));
         if waited && body.len() < length {
@@ -7607,17 +7878,30 @@ impl Request {
             .collect()
     }
 
-    fn value(&self, name: &str) -> Result<Option<String>, String> {
-        let mut values = self.route().1.split('&').filter_map(|pair| {
+    fn field(source: &str, name: &str, noun: &str) -> Result<Option<String>, String> {
+        let mut values = source.split('&').filter_map(|pair| {
             let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
             (Self::decode(key, true).as_deref() == Some(name)).then(|| Self::decode(value, true))
         });
         match (values.next(), values.next()) {
             (None, _) => Ok(None),
-            (Some(_), Some(_)) => Err(format!("Parameter {name} was given more than once.")),
+            (Some(_), Some(_)) => Err(format!("{noun} {name} was given more than once.")),
             (Some(value), None) => value
                 .map(Some)
-                .ok_or_else(|| format!("Parameter {name} is not valid percent-encoded UTF-8.")),
+                .ok_or_else(|| format!("{noun} {name} is not valid percent-encoded UTF-8.")),
+        }
+    }
+
+    fn form(&self) -> bool {
+        let length = self.header("content-length").ok().flatten();
+        let media = self.header("content-type");
+        match media {
+            Ok(None) => matches!(length, None | Some("0")),
+            Ok(Some(media)) => media
+                .split(';')
+                .next()
+                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case(Self::FORM)),
+            Err(()) => false,
         }
     }
 
@@ -7844,7 +8128,7 @@ impl Fuzz {
     pub fn inputs(data: &[u8]) {
         let query = String::from_utf8_lossy(data);
         let request = Request::get(format!("/?{query}"));
-        let Ok(Some(text)) = request.value("x") else {
+        let Ok(Some(text)) = Request::field(request.route().1, "x", "Parameter") else {
             return;
         };
         assert_eq!(
@@ -7924,7 +8208,8 @@ impl Fuzz {
             !summary.chars().any(char::is_control),
             "the log line of {data:?} holds a control character"
         );
-        let _ = request.value("x");
+        let _ = Request::field(request.route().1, "x", "Parameter");
+        let _ = Request::field(&String::from_utf8_lossy(data), "x", "Form field");
         let (path, query) = request.route();
         let site = Self::site();
         let page = site.page(path, query);
@@ -8537,6 +8822,18 @@ impl<'a> Arguments<'a> {
         }
     }
 
+    fn form(&self, query: &str) -> Result<Option<String>, Refusal> {
+        if self.find("form").is_none() {
+            return Ok(None);
+        }
+        if !query.is_empty() {
+            return Err(Refusal::Invalid(String::from(
+                "give either `arguments` or `form`: a form is answered by `post`, which reads only the form",
+            )));
+        }
+        self.query("form").map(Some)
+    }
+
     fn query(&self, name: &str) -> Result<String, Refusal> {
         let Some(value) = self.find(name) else {
             return Ok(String::new());
@@ -8624,16 +8921,16 @@ impl Control<'_> {
         Operation {
             name: "describe",
             title: "Describe a page",
-            summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the files it was built from, or the compiler's diagnostic when it does not compile.",
+            summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, or the compiler's diagnostic when it does not compile.",
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text"]},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
             changes: false,
         },
         Operation {
             name: "run",
             title: "Run a page",
-            summary: "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. Returns the status, the body, the headers and the text the page printed.",
-            input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page without a query, for example /double."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name. Strings, numbers and booleans.","additionalProperties":{"type":["string","number","boolean"]}}},"required":["page"],"additionalProperties":false}"#,
+            summary: "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. With `form` it sends these fields as a form with POST instead, and `pub fn post` of the page answers. Returns the status, the body, the headers, among them `Location`, and the text the page printed.",
+            input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page without a query, for example /double."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name. Strings, numbers and booleans.","additionalProperties":{"type":["string","number","boolean"]}},"form":{"type":"object","description":"Fields of a form by name. When given, the page is asked with POST and its `pub fn post` answers.","additionalProperties":{"type":["string","number","boolean"]}}},"required":["page"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
         },
@@ -8648,8 +8945,8 @@ impl Control<'_> {
         Operation {
             name: "evaluate",
             title: "Run Rust source that is not on disk",
-            summary: "Analyses and runs a source text with `pub fn run` without writing a file. The modules it declares and the files it includes are read from the served folder. Returns what `run` returns.",
-            input: r#"{"type":"object","properties":{"source":{"type":"string","description":"Rust source with `pub fn run`."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name.","additionalProperties":{"type":["string","number","boolean"]}},"name":{"type":"string","description":"File name used in diagnostics, ending in .rs. Default: evaluate.rs."}},"required":["source"],"additionalProperties":false}"#,
+            summary: "Analyses and runs a source text with `pub fn run` without writing a file. The modules it declares and the files it includes are read from the served folder. Returns what `run` returns, or with `form` what `pub fn post` returns.",
+            input: r#"{"type":"object","properties":{"source":{"type":"string","description":"Rust source with `pub fn run`."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name.","additionalProperties":{"type":["string","number","boolean"]}},"form":{"type":"object","description":"Fields of a form by name. When given, the page is asked with POST and its `pub fn post` answers.","additionalProperties":{"type":["string","number","boolean"]}},"name":{"type":"string","description":"File name used in diagnostics, ending in .rs. Default: evaluate.rs."}},"required":["source"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
         },
@@ -8728,6 +9025,10 @@ impl Control<'_> {
                     )));
                 }
                 let query = arguments.query("arguments")?;
+                if let Some(form) = arguments.form(&query)? {
+                    Self::route(page, "page")?;
+                    return Self::shown(self.server.submitted(&Request::post(page, form)));
+                }
                 let address = if query.is_empty() {
                     page.to_owned()
                 } else {
@@ -8736,11 +9037,18 @@ impl Control<'_> {
                 self.get(&address)
             }
             "get" => self.get(arguments.required("address")?),
-            "evaluate" => self.evaluate(
-                arguments.required("source")?,
-                &arguments.query("arguments")?,
-                arguments.text("name")?.unwrap_or("evaluate.rs"),
-            ),
+            "evaluate" => {
+                let query = arguments.query("arguments")?;
+                let request = match arguments.form(&query)? {
+                    Some(form) => Request::post("/", form),
+                    None => Request::get(format!("/?{query}")),
+                };
+                self.evaluate(
+                    arguments.required("source")?,
+                    &request,
+                    arguments.text("name")?.unwrap_or("evaluate.rs"),
+                )
+            }
             "read" => self.read(arguments.required("file")?),
             "write" => self.write(
                 arguments.required("file")?,
@@ -8988,24 +9296,20 @@ impl Control<'_> {
         members.push((String::from("sources"), Json::List(sources)));
         match &prepared.outcome {
             Outcome::Ready(program) => {
-                let parameters = program
-                    .parameters
-                    .iter()
-                    .map(|parameter| {
+                let (parameters, returns, media) = Self::described(&program.run);
+                if let Some(post) = &program.post {
+                    let (parameters, returns, _) = Self::described(post);
+                    members.push((
+                        String::from("form"),
                         Json::object([
-                            ("name", Json::text(parameter.name.clone())),
-                            ("type", Json::text(parameter.shown.clone())),
-                            ("example", Json::text(parameter.shape.example())),
-                        ])
-                    })
-                    .collect();
-                let (returns, media) = match program.output {
-                    Output::Integer { .. } => ("integer", MediaType::TEXT),
-                    Output::Text { .. } => ("text", MediaType::HTML),
-                };
+                            ("parameters", parameters),
+                            ("returns", Json::text(returns)),
+                        ]),
+                    ));
+                }
                 members.extend([
                     (String::from("state"), Json::text("ready")),
-                    (String::from("parameters"), Json::List(parameters)),
+                    (String::from("parameters"), parameters),
                     (String::from("returns"), Json::text(returns)),
                     (String::from("content_type"), Json::text(media)),
                     (
@@ -9023,6 +9327,26 @@ impl Control<'_> {
             ]),
         }
         Ok(Json::Object(members))
+    }
+
+    fn described(entry: &Entry) -> (Json, &'static str, &'static str) {
+        let parameters = entry
+            .parameters
+            .iter()
+            .map(|parameter| {
+                Json::object([
+                    ("name", Json::text(parameter.name.clone())),
+                    ("type", Json::text(parameter.shown.clone())),
+                    ("example", Json::text(parameter.shape.example())),
+                ])
+            })
+            .collect();
+        let (returns, media) = match entry.output {
+            Output::Integer { .. } => ("integer", MediaType::TEXT),
+            Output::Text { .. } => ("text", MediaType::HTML),
+            Output::Page { .. } => ("response", MediaType::HTML),
+        };
+        (Json::List(parameters), returns, media)
     }
 
     fn told(bytes: Vec<u8>, cut: bool) -> (&'static str, String) {
@@ -9089,7 +9413,7 @@ impl Control<'_> {
         Self::shown(self.server.reply(&Request::get(address)))
     }
 
-    fn evaluate(&self, source: &str, query: &str, name: &str) -> Result<Json, Refusal> {
+    fn evaluate(&self, source: &str, request: &Request, name: &str) -> Result<Json, Refusal> {
         let plain = name.ends_with(".rs")
             && !name.starts_with('.')
             && !name
@@ -9110,9 +9434,9 @@ impl Control<'_> {
             within: server.workshop.workers.within.clone(),
             held: 0,
         });
-        let request = Request::get(format!("/?{query}"));
         let response = match &outcome {
-            Outcome::Ready(program) => server.execute(program, &request),
+            _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
+            Outcome::Ready(program) => server.execute(program, request),
             Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
         };
         server.journal.print(&response.printed);
@@ -9283,7 +9607,7 @@ impl Access {
         let own = given.is_none();
         let access = Access {
             token: given.unwrap_or_else(Self::random),
-            hosts: [format!("127.0.0.1:{port}"), format!("localhost:{port}")],
+            hosts: Self::hosts(port),
         };
         (access, own)
     }
@@ -9303,6 +9627,26 @@ impl Access {
         })
     }
 
+    fn addressed(hosts: &[String], request: &Request) -> bool {
+        let local = matches!(request.header("host"), Ok(Some(host)) if hosts.iter().any(|known| known == host));
+        let origin = match request.header("origin") {
+            Ok(None) => true,
+            Ok(Some(origin)) => hosts
+                .iter()
+                .any(|known| origin.strip_prefix("http://") == Some(known.as_str())),
+            Err(()) => false,
+        };
+        let fetched = !matches!(
+            request.header("sec-fetch-site"),
+            Ok(Some("cross-site" | "same-site")) | Err(())
+        );
+        local && origin && fetched
+    }
+
+    fn hosts(port: u16) -> [String; 2] {
+        [format!("127.0.0.1:{port}"), format!("localhost:{port}")]
+    }
+
     fn same(left: &str, right: &str) -> bool {
         left.len() == right.len()
             && left
@@ -9318,16 +9662,7 @@ impl Access {
                 Json::object([("kind", Json::text(kind)), ("message", Json::text(message))]);
             Some(Response::json(status, &Json::object([("error", error)])))
         };
-        let local = matches!(request.header("host"), Ok(Some(host)) if self.hosts.iter().any(|known| known == host));
-        let origin = match request.header("origin") {
-            Ok(None) => true,
-            Ok(Some(origin)) => self
-                .hosts
-                .iter()
-                .any(|known| origin.strip_prefix("http://") == Some(known.as_str())),
-            Err(()) => false,
-        };
-        if !(local && origin) {
+        if !Self::addressed(&self.hosts, request) {
             return refused(
                 Status::Forbidden,
                 "denied",
@@ -9554,7 +9889,7 @@ impl Mcp<'_> {
     const SOURCE: &'static str = "text/x-rust";
     const STABLE: u64 = 3_600_000;
     const BATCH: usize = 16;
-    const INSTRUCTIONS: &'static str = "Rusterpret serves a folder of Rust files as web pages without a build step. Every .rs file with `pub fn run` is a page. `pages` lists them, `describe` shows the parameters of a page and whether it compiles, `run` calls it, `read` and `write` edit its source, and the next `run` executes the new code. `move` renames a file, `remove` deletes one. `evaluate` runs a source text without writing a file, `get` answers any address as a browser gets it, `log` shows what pages printed, `about` says where a browser reaches the site. A result carries the HTTP status a browser would get: 500 with the compiler's diagnostic or a panic message, 501 when the program reaches something the interpreter cannot run yet.";
+    const INSTRUCTIONS: &'static str = "Rusterpret serves a folder of Rust files as web pages without a build step. Every .rs file with `pub fn run` is a page. `pages` lists them, `describe` shows the parameters of a page and whether it compiles, `run` calls it, or sends it a form when `form` is given, which `pub fn post` of the page answers, `read` and `write` edit its source, and the next `run` executes the new code. `move` renames a file, `remove` deletes one. `evaluate` runs a source text without writing a file, `get` answers any address as a browser gets it, `log` shows what pages printed, `about` says where a browser reaches the site. A result carries the HTTP status a browser would get: 500 with the compiler's diagnostic or a panic message, 501 when the program reaches something the interpreter cannot run yet.";
 
     fn serve(server: &Server) -> ExitCode {
         server.workshop.workers.warm();
@@ -10225,8 +10560,8 @@ impl Server {
             return;
         }
         let read = Request::read(&mut stream).and_then(|(mut request, rest)| {
-            if self.awaited(&request) {
-                request.fill(&mut stream, rest)?;
+            if let Some(limit) = self.awaited(&request) {
+                request.fill(&mut stream, rest, limit)?;
             }
             Ok(request)
         });
@@ -10262,15 +10597,55 @@ impl Server {
         }
     }
 
-    fn awaited(&self, request: &Request) -> bool {
-        request.method == "POST"
-            && self.access.as_ref().is_some_and(|(access, _)| {
-                request.route().0.starts_with(Access::PREFIX) && access.refusal(request).is_none()
-            })
+    fn awaited(&self, request: &Request) -> Option<usize> {
+        if request.method != "POST" {
+            return None;
+        }
+        let path = request.route().0;
+        if path.starts_with(Access::PREFIX) {
+            let (access, _) = self.access.as_ref()?;
+            return access
+                .refusal(request)
+                .is_none()
+                .then_some(Request::BODY_LIMIT);
+        }
+        self.form(request).is_none().then_some(Request::FORM_LIMIT)
+    }
+
+    fn form(&self, request: &Request) -> Option<Response> {
+        let hosts = self.address.map(|address| Access::hosts(address.port()));
+        if !hosts.is_some_and(|hosts| Access::addressed(&hosts, request)) {
+            return Some(Response::text(
+                Status::Forbidden,
+                "A page takes a form only from its own address: a request to 127.0.0.1 or localhost on the port of this server, sent from no other origin.",
+            ));
+        }
+        (!request.form()).then(|| {
+            Response::text(
+                Status::UnsupportedMediaType,
+                format!(
+                    "A form is sent as {}. Other encodings, such as multipart/form-data, are not supported yet.",
+                    Request::FORM
+                ),
+            )
+        })
     }
 
     fn reply(&self, request: &Request) -> Response {
         let response = self.respond(request);
+        self.noted(request, response)
+    }
+
+    fn submitted(&self, request: &Request) -> Response {
+        let (path, query) = request.route();
+        let response = match request.body.len() > Request::FORM_LIMIT {
+            true => Request::large(Request::FORM_LIMIT),
+            false => self.served(request, path, query, true),
+        };
+        self.noted(request, response)
+    }
+
+    fn noted(&self, request: &Request, response: Response) -> Response {
         self.journal.print(&response.printed);
         self.journal
             .note(format!("{} -> {}", request.summary(), response.summary()));
@@ -10284,11 +10659,33 @@ impl Server {
                 .refusal(request)
                 .unwrap_or_else(|| self.interface(request, rest, query));
         }
-        if request.method != "GET" {
-            return Response::text(Status::MethodNotAllowed, "Only GET is supported.")
-                .header("Allow", "GET");
+        let posted = match request.method.as_str() {
+            "GET" => false,
+            "POST" if !path.starts_with(Access::PREFIX) => true,
+            _ => {
+                return Response::text(
+                    Status::MethodNotAllowed,
+                    "Only GET and POST are supported.",
+                )
+                .header("Allow", "GET, POST");
+            }
+        };
+        if let Some(refusal) = posted.then(|| self.form(request)).flatten() {
+            return refusal;
         }
-        match self.site.page(path, query).answer(path) {
+        self.served(request, path, query, posted)
+    }
+
+    fn served(&self, request: &Request, path: &str, query: &str, posted: bool) -> Response {
+        let page = self.site.page(path, query);
+        if posted && matches!(page, Page::File(_) | Page::Moved(_)) {
+            return Response::text(
+                Status::MethodNotAllowed,
+                "Only a Rust page with `pub fn post` takes a form.",
+            )
+            .header("Allow", "GET");
+        }
+        match page.answer(path) {
             Ok(response) => response,
             Err(script) => self.script(request, &script),
         }
@@ -10378,21 +10775,47 @@ impl Server {
     }
 
     fn execute(&self, program: &Program, request: &Request) -> Response {
+        let (entry, source, noun) = match (request.method.as_str(), &program.post) {
+            ("POST", Some(post)) => match std::str::from_utf8(&request.body) {
+                Ok(body) => (post, body, "Form field"),
+                Err(_) => {
+                    return Response::text(Status::BadRequest, "The form is not valid UTF-8.");
+                }
+            },
+            ("POST", None) => {
+                return Response::text(
+                    Status::MethodNotAllowed,
+                    "This page takes no form: it has no `pub fn post`.",
+                )
+                .header("Allow", "GET");
+            }
+            _ => (&program.run, request.route().1, "Parameter"),
+        };
         let mut inputs = Vec::new();
-        for parameter in &program.parameters {
+        for parameter in &entry.parameters {
             let name = &parameter.name;
-            let given = match request.value(name) {
+            let given = match Request::field(source, name, noun) {
                 Ok(given) => given,
                 Err(message) => return Response::text(Status::BadRequest, message),
             };
             let Some(text) = given else {
+                if let Some(input) = parameter.shape.missing() {
+                    inputs.push(input);
+                    continue;
+                }
+                let example = match entry.name.as_str() {
+                    Lowering::RUN => format!(
+                        " Example: {}?{name}={}",
+                        request.route().0,
+                        parameter.shape.example()
+                    ),
+                    _ => String::new(),
+                };
                 return Response::text(
                     Status::BadRequest,
                     format!(
-                        "Parameter {name} is missing: `run` takes `{name}: {}`. Example: {}?{name}={}",
-                        parameter.shown,
-                        request.route().0,
-                        parameter.shape.example()
+                        "{noun} {name} is missing: `{}` takes `{name}: {}`.{example}",
+                        entry.name, parameter.shown
                     ),
                 );
             };
@@ -10402,18 +10825,24 @@ impl Server {
                     return Response::text(
                         Status::BadRequest,
                         format!(
-                            "Parameter {name} {}.",
+                            "{noun} {name} {}.",
                             parameter.shape.expectation(&parameter.shown)
                         ),
                     );
                 }
             }
         }
-        match Machine::run(program, self.limits, &inputs, &self.arenas) {
+        match Machine::run(program, entry, self.limits, &inputs, &self.arenas) {
             Ok(run) => {
                 let response = match run.answer {
                     Answer::Text(text) => Response::file(MediaType::HTML, text.into_bytes()),
                     Answer::Number(number) => Response::text(Status::Ok, number),
+                    Answer::Page {
+                        status,
+                        location,
+                        body,
+                    } => Self::page(entry, status, location, body)
+                        .unwrap_or_else(|report| Trouble::Runtime.response(report)),
                 };
                 response
                     .header("X-Rusterpret-Steps", run.steps.to_string())
@@ -10424,6 +10853,46 @@ impl Server {
                 .response(failure.to_string())
                 .printing(&failure.printed),
         }
+    }
+}
+
+impl Server {
+    const LOCATION: usize = 2048;
+
+    fn page(
+        entry: &Entry,
+        status: u16,
+        location: Option<String>,
+        body: String,
+    ) -> Result<Response, String> {
+        let name = &entry.name;
+        let Some(line) = Status::page(status) else {
+            return Err(format!(
+                "rusterpret: `{name}` answered with the status {status}, which this version does not send. It sends {}.",
+                Status::pages()
+            ));
+        };
+        let response = Response::file(MediaType::HTML, body.into_bytes()).status(line);
+        match location {
+            Some(location) if Self::local(&location) => Ok(response.header("Location", location)),
+            Some(location) => Err(format!(
+                "rusterpret: `{name}` answered with the location {location:?}, which is not a path on this server. A location starts with a single `/` and holds no spaces or control characters."
+            )),
+            None if (300..400).contains(&status) => Err(format!(
+                "rusterpret: `{name}` answered with the status {status} and no location."
+            )),
+            None => Ok(response),
+        }
+    }
+
+    fn local(location: &str) -> bool {
+        location.starts_with('/')
+            && !location.starts_with("//")
+            && !location.starts_with("/\\")
+            && location.len() <= Self::LOCATION
+            && location
+                .chars()
+                .all(|character| character.is_ascii_graphic())
     }
 }
 

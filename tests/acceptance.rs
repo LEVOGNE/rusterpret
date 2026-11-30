@@ -103,6 +103,12 @@ mod arithmetic;
 #[path = "programs/calls.rs"]
 mod calls;
 
+#[path = "../examples/formular/vorgang.rs"]
+mod vorgang;
+
+#[path = "programs/form.rs"]
+mod form;
+
 #[allow(clippy::all)]
 #[path = "programs/unwinding.rs"]
 mod unwinding;
@@ -310,6 +316,9 @@ impl Live {
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
     const CALLS: &'static str = include_str!("programs/calls.rs");
+    const VORGANG: &'static str = include_str!("../examples/formular/vorgang.rs");
+    const FORM: &'static str = include_str!("programs/form.rs");
+    const FORM_TYPE: &'static str = "application/x-www-form-urlencoded";
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
     const TOKEN: &'static str = "acceptance-token";
@@ -439,6 +448,37 @@ impl Live {
 
     fn site(&self, path: &str) -> PathBuf {
         self.directory.join("site").join(path)
+    }
+
+    fn submit(&self, path: &str, body: &str) -> Reply {
+        self.post(
+            path,
+            &[("Host", &self.address), ("Content-Type", Self::FORM_TYPE)],
+            body.as_bytes(),
+        )
+    }
+
+    fn answers(reply: &Reply, (status, location, body): (u16, Option<String>, String), case: &str) {
+        assert_eq!(reply.status, status, "{case}: {}", reply.body);
+        assert_eq!(
+            reply.header("location"),
+            location.as_deref().unwrap_or(""),
+            "{case}"
+        );
+        assert_eq!(reply.header("content-type"), Self::HTML, "{case}");
+        assert_eq!(reply.body, body, "{case}");
+    }
+
+    fn cut(&self, raw: &[u8]) -> Reply {
+        let mut stream = TcpStream::connect(&self.address).expect("connection to rusterpret");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(60)))
+            .expect("read timeout");
+        let _ = stream.write_all(raw);
+        let _ = stream.shutdown(Shutdown::Write);
+        let mut bytes = Vec::new();
+        let _ = stream.read_to_end(&mut bytes);
+        Reply::parse(&bytes)
     }
 
     fn launch(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
@@ -1052,7 +1092,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
-    let entry = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
+    let entry = "`pub fn run` with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
     let cases = [
         (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
@@ -2395,6 +2435,337 @@ fn compiler_suite_for_arithmetic_answers_like_native_rust() {
 }
 
 #[test]
+fn a_form_is_posted_redirected_and_confirmed_like_native_rust() {
+    let live = Live::interface(
+        "vorgang",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("vorgang.rs", Live::VORGANG),
+            ("about.html", "<p>about</p>\n"),
+        ],
+    );
+    let native = |answer: vorgang::Antwort| (answer.status, answer.location, answer.body);
+    let shown = live.get("/vorgang");
+    Live::answers(&shown, native(vorgang::run(None)), "GET /vorgang");
+    assert!(
+        shown
+            .body
+            .contains("<form method=\"post\" action=\"/vorgang\">")
+    );
+    let posted = live.submit("/vorgang", "id=A-101");
+    Live::answers(&posted, native(vorgang::post("A-101")), "POST id=A-101");
+    assert_eq!(posted.status, 303);
+    let location = posted.header("location").to_owned();
+    assert!(location.starts_with("/vorgang?"), "{location}");
+    let confirmed = live.get(&location);
+    let erledigt = location.rsplit('=').next().expect("value");
+    Live::answers(
+        &confirmed,
+        native(vorgang::run(Some(erledigt))),
+        "GET after the redirect",
+    );
+    assert!(confirmed.body.contains("Formular verarbeitet"));
+    assert!(
+        confirmed
+            .body
+            .contains("Gespeichert wird in dieser Version nichts")
+    );
+    let reloaded = live.get(&location);
+    Live::answers(&reloaded, native(vorgang::run(Some(erledigt))), "reload");
+    let line = format!("GET {location} -> 200 OK");
+    live.logged(&line);
+    live.logged(&line);
+    Live::answers(
+        &live.submit("/vorgang", "id=A%2D101"),
+        native(vorgang::post("A-101")),
+        "percent-encoded id",
+    );
+    for id in ["B-7", "A-1010", "", "A 101"] {
+        let body = format!("id={}", id.replace(' ', "+"));
+        Live::answers(
+            &live.submit("/vorgang", &body),
+            native(vorgang::post(id)),
+            id,
+        );
+    }
+    Live::answers(
+        &live.get("/vorgang?erledigt=B-7"),
+        native(vorgang::run(Some("B-7"))),
+        "unknown in the address",
+    );
+    let missing = live.submit("/vorgang", "");
+    assert_eq!(
+        (missing.status, missing.body.as_str()),
+        (400, "Form field id is missing: `post` takes `id: &str`.")
+    );
+    let twice = live.submit("/vorgang", "id=A-101&id=A-102");
+    assert_eq!(
+        (twice.status, twice.body.as_str()),
+        (400, "Form field id was given more than once.")
+    );
+    let described = live.api("describe", "{\"page\":\"/vorgang\"}");
+    let parsed = Parsed::parse(&described.body);
+    assert_eq!(
+        parsed.get("returns").text(),
+        "response",
+        "{}",
+        described.body
+    );
+    let form = parsed.get("form");
+    assert_eq!(form.get("returns").text(), "response", "{}", described.body);
+    assert_eq!(
+        form.get("parameters").items()[0].get("name").text(),
+        "id",
+        "{}",
+        described.body
+    );
+    let through = live.api(
+        "run",
+        "{\"page\":\"/vorgang\",\"arguments\":{\"erledigt\":\"A-101\"}}",
+    );
+    let through = Parsed::parse(&through.body);
+    assert_eq!(through.get("status"), &Parsed::Number(String::from("200")));
+    assert_eq!(through.get("body").text(), vorgang::run(Some("A-101")).body);
+    for (id, status) in [("A-101", "303"), ("B-7", "400")] {
+        let over_http = live.submit("/vorgang", &format!("id={id}"));
+        let sent = live.api(
+            "run",
+            &format!("{{\"page\":\"/vorgang\",\"form\":{{\"id\":\"{id}\"}}}}"),
+        );
+        let sent = Parsed::parse(&sent.body);
+        assert_eq!(
+            sent.get("status"),
+            &Parsed::Number(String::from(status)),
+            "{id}"
+        );
+        assert_eq!(over_http.status.to_string(), status, "{id}");
+        assert_eq!(sent.get("body").text(), over_http.body, "{id}");
+        assert_eq!(
+            sent.get("headers").names().contains(&"Location"),
+            !over_http.header("location").is_empty(),
+            "{id}"
+        );
+        if status == "303" {
+            assert_eq!(
+                sent.get("headers").get("Location").text(),
+                over_http.header("location")
+            );
+        }
+    }
+    let huge = format!(
+        "{{\"page\":\"/vorgang\",\"form\":{{\"id\":\"{}\"}}}}",
+        "x".repeat(65534)
+    );
+    let refused = Parsed::parse(&live.api("run", &huge).body);
+    assert_eq!(refused.get("status"), &Parsed::Number(String::from("413")));
+    assert!(refused.get("body").text().contains("65536 bytes"));
+    assert_eq!(live.get("/?x=21").body, doubled::run(21).to_string());
+    let page = live.site("vorgang.rs");
+    let edited = Live::VORGANG.replace("Formular verarbeitet", "Formular angekommen");
+    fs::write(&page, edited).expect("edit");
+    let changed = live.get(&location);
+    assert_eq!(changed.status, 200, "{}", changed.body);
+    assert!(
+        changed.body.contains("Formular angekommen"),
+        "{}",
+        changed.body
+    );
+    assert_eq!(changed.header("x-rusterpret-version"), "2");
+    assert_eq!(live.submit("/vorgang", "id=A-101").status, 303);
+}
+
+#[test]
+fn form_values_and_bodies_have_defined_limits() {
+    let live = Live::interface(
+        "form",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("form.rs", Live::FORM),
+            ("about.html", "<p>about</p>\n"),
+            (
+                "helper.rs",
+                "fn post(x: i32) -> i32 {\n    x + 1\n}\n\npub fn run(x: i32) -> i32 {\n    post(x)\n}\n",
+            ),
+        ],
+    );
+    assert_eq!(live.get("/helper?x=4").body, "5");
+    let helper = live.submit("/helper", "x=4");
+    assert_eq!(
+        (helper.status, helper.header("allow")),
+        (405, "GET"),
+        "a private `fn post` is a helper, not the entry point of a form: {}",
+        helper.body
+    );
+    let native = |answer: form::Answer| (answer.status, answer.location, answer.body);
+    Live::answers(
+        &live.get("/form"),
+        native(form::run(None)),
+        "GET without name",
+    );
+    Live::answers(
+        &live.get("/form?name=a+b%26c"),
+        native(form::run(Some("a b&c"))),
+        "GET with name",
+    );
+    let decoded = live.submit(
+        "/form",
+        "text=gr%C3%BC%C3%9F+dich%26%2B%3D&more=a%20b+c&count=3&sure=true",
+    );
+    Live::answers(
+        &decoded,
+        native(form::post("grüß dich&+=", Some("a b c"), 3, true)),
+        "decoded",
+    );
+    Live::answers(
+        &live.submit("/form", "sure=false&count=0&text="),
+        native(form::post("", None, 0, false)),
+        "422 without more",
+    );
+    for (count, expected) in [
+        (
+            7,
+            "answered with the status 299, which this version does not send",
+        ),
+        (
+            8,
+            "answered with the location \"//elsewhere.example/\", which is not a path on this server",
+        ),
+        (9, "answered with the status 303 and no location"),
+    ] {
+        let wrong = live.submit("/form", &format!("text=x&count={count}&sure=true"));
+        assert_eq!(
+            (wrong.status, wrong.header("x-rusterpret-error")),
+            (500, "runtime"),
+            "{}",
+            wrong.body
+        );
+        assert!(wrong.body.contains(expected), "{count}: {}", wrong.body);
+    }
+    for (body, expected) in [
+        (
+            "text=x&count=300&sure=true",
+            "Form field count must be an integer in the u8 range (0 to 255).",
+        ),
+        (
+            "text=x&count=1&sure=yes",
+            "Form field sure must be `true` or `false`.",
+        ),
+        (
+            "text=%FF&count=1&sure=true",
+            "Form field text is not valid percent-encoded UTF-8.",
+        ),
+        (
+            "text=%4&count=1&sure=true",
+            "Form field text is not valid percent-encoded UTF-8.",
+        ),
+        (
+            "count=1&sure=true",
+            "Form field text is missing: `post` takes `text: &str`.",
+        ),
+    ] {
+        let refused = live.submit("/form", body);
+        assert_eq!(
+            (refused.status, refused.body.as_str()),
+            (400, expected),
+            "{body}"
+        );
+    }
+    let host = live.address.clone();
+    let foreign = [
+        vec![
+            ("Host", host.as_str()),
+            ("Origin", "http://elsewhere.example"),
+        ],
+        vec![("Host", host.as_str()), ("Origin", "null")],
+        vec![("Host", host.as_str()), ("Sec-Fetch-Site", "cross-site")],
+        vec![("Host", "elsewhere.example")],
+        vec![],
+    ];
+    for headers in foreign {
+        let mut headers = headers;
+        headers.push(("Content-Type", Live::FORM_TYPE));
+        let refused = live.post("/form", &headers, b"text=x&count=1&sure=true");
+        assert_eq!(refused.status, 403, "{headers:?}: {}", refused.body);
+    }
+    let origin = format!("http://{host}");
+    let own = live.post(
+        "/form",
+        &[
+            ("Host", host.as_str()),
+            ("Origin", origin.as_str()),
+            ("Sec-Fetch-Site", "same-origin"),
+            (
+                "Content-Type",
+                "application/x-www-form-urlencoded; charset=UTF-8",
+            ),
+        ],
+        b"text=x&count=1&sure=true",
+    );
+    assert_eq!(own.status, 201, "{}", own.body);
+    for media in [
+        "application/json",
+        "multipart/form-data; boundary=x",
+        "text/plain",
+    ] {
+        let refused = live.post(
+            "/form",
+            &[("Host", host.as_str()), ("Content-Type", media)],
+            b"text=x&count=1&sure=true",
+        );
+        assert_eq!(refused.status, 415, "{media}: {}", refused.body);
+    }
+    let unlabelled = live.post("/form", &[("Host", host.as_str())], b"text=x");
+    assert_eq!(unlabelled.status, 415, "{}", unlabelled.body);
+    let large = format!(
+        "POST /form HTTP/1.1\r\nHost: {host}\r\nContent-Type: {}\r\nContent-Length: 65537\r\n\r\n",
+        Live::FORM_TYPE
+    );
+    let refused = live.send(large.as_bytes());
+    assert_eq!(refused.status, 413, "{}", refused.body);
+    assert!(refused.body.contains("65536 bytes"), "{}", refused.body);
+    let largest = format!("text={}&count=1&sure=true", "x".repeat(65536 - 23));
+    assert_eq!(largest.len(), 65536);
+    assert_eq!(live.submit("/form", &largest).status, 201);
+    let short = format!(
+        "POST /form HTTP/1.1\r\nHost: {host}\r\nContent-Type: {}\r\nContent-Length: 100\r\n\r\ntext=x",
+        Live::FORM_TYPE
+    );
+    let incomplete = live.cut(short.as_bytes());
+    assert_eq!(
+        (incomplete.status, incomplete.body.as_str()),
+        (400, "Incomplete HTTP request.")
+    );
+    let started = Instant::now();
+    let stalled = live.send(short.as_bytes());
+    assert_eq!(stalled.status, 408, "{}", stalled.body);
+    assert!(started.elapsed() < Duration::from_secs(30));
+    let chunked = format!(
+        "POST /form HTTP/1.1\r\nHost: {host}\r\nContent-Type: {}\r\nTransfer-Encoding: chunked\r\n\r\n6\r\ntext=x\r\n0\r\n\r\n",
+        Live::FORM_TYPE
+    );
+    assert_eq!(live.send(chunked.as_bytes()).status, 400);
+    let without = live.submit("/", "x=3");
+    assert_eq!(
+        (without.status, without.header("allow")),
+        (405, "GET"),
+        "{}",
+        without.body
+    );
+    assert_eq!(
+        without.body,
+        "This page takes no form: it has no `pub fn post`."
+    );
+    let file = live.submit("/about.html", "x=3");
+    assert_eq!((file.status, file.header("allow")), (405, "GET"));
+    let put = live.send(
+        format!("PUT /form HTTP/1.1\r\nHost: {host}\r\nContent-Length: 0\r\n\r\n").as_bytes(),
+    );
+    assert_eq!((put.status, put.header("allow")), (405, "GET, POST"));
+    assert_eq!(live.submit("/nothing", "x=3").status, 404);
+    assert_eq!(live.get("/?x=21").body, doubled::run(21).to_string());
+}
+
+#[test]
 fn parameters_are_taken_from_the_address_by_name() {
     let live = Live::start(
         "parameters",
@@ -2557,7 +2928,16 @@ fn http_edges_are_answered() {
     ] {
         assert_eq!(live.get(target).status, 404, "{target}");
     }
-    let post = live.send(b"POST /run?x=7 HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");
+    let foreign =
+        live.send(b"POST /run?x=7 HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");
+    assert_eq!(foreign.status, 403, "{}", foreign.body);
+    let post = live.send(
+        format!(
+            "POST /run?x=7 HTTP/1.1\r\nHost: {}\r\nContent-Length: 0\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
     assert_eq!((post.status, post.header("allow")), (405, "GET"));
     for raw in [
         &b"\r\n\r\n"[..],
@@ -4422,7 +4802,11 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
         )
         .as_bytes(),
     );
-    assert_eq!((page.status, page.header("allow")), (405, "GET"));
+    assert_eq!(
+        page.status, 415,
+        "a page takes a form only when it is labelled as one, and the body is not read: {}",
+        page.body
+    );
     let heavy = vec![b'x'; 5 * 1024 * 1024];
     for (key, status) in [(token.as_str(), 413), ("Bearer wrong", 401)] {
         let head = format!(
@@ -4952,6 +5336,7 @@ fn mcp_results_fit_the_schemas_the_tools_announce() {
                 "pub fn run(x: i32) -> i32 {\n    x + \"one\"\n}\n",
             ),
             ("blog/index.rs", Live::DOUBLED),
+            ("vorgang.rs", Live::VORGANG),
         ],
     );
     fs::write(pipe.site.join("blob.bin"), [0xFFu8, 0x00, 0x10]).expect("binary file");
@@ -5027,6 +5412,18 @@ fn mcp_results_fit_the_schemas_the_tools_announce() {
         ("remove", String::from(r#"{"file":"made"}"#)),
         ("log", String::from("{}")),
         ("log", String::from(r#"{"after":0,"limit":3}"#)),
+        ("describe", String::from(r#"{"page":"/vorgang"}"#)),
+        (
+            "run",
+            String::from(r#"{"page":"/vorgang","form":{"id":"A-101"}}"#),
+        ),
+        (
+            "evaluate",
+            format!(
+                r#"{{"source":{},"form":{{"text":"a b","count":3,"sure":true}}}}"#,
+                Wire::quoted(Live::FORM)
+            ),
+        ),
     ];
     let mut called: Vec<&str> = Vec::new();
     let mut results = Vec::new();
@@ -5100,6 +5497,34 @@ fn mcp_results_fit_the_schemas_the_tools_announce() {
     assert_eq!(results[18].get("removed"), &Parsed::Flag(true));
     assert!(!pipe.site.join("made").exists());
     assert_eq!(results[20].get("lines").items().len(), 3);
+    assert_eq!(results[21].get("returns").text(), "response");
+    assert_eq!(results[21].get("form").get("returns").text(), "response");
+    let posted = vorgang::post("A-101");
+    assert_eq!(
+        (
+            results[22].get("status"),
+            results[22].get("headers").get("Location").text(),
+            results[22].get("body").text()
+        ),
+        (
+            &Parsed::Number(posted.status.to_string()),
+            posted.location.as_deref().unwrap_or(""),
+            posted.body.as_str()
+        )
+    );
+    let evaluated = form::post("a b", None, 3, true);
+    assert_eq!(
+        (
+            results[23].get("status"),
+            results[23].get("headers").get("Location").text(),
+            results[23].get("body").text()
+        ),
+        (
+            &Parsed::Number(evaluated.status.to_string()),
+            evaluated.location.as_deref().unwrap_or(""),
+            evaluated.body.as_str()
+        )
+    );
 
     let refused = Parsed::parse(&pipe.ask(&Wire::call(
         90,
@@ -5914,6 +6339,7 @@ fn mcp_over_http_agrees_with_stdio_and_with_the_api() {
         ("index.rs", Live::DOUBLED),
         ("text.rs", Live::COLLECTIONS),
         ("about.html", "<p>about</p>\n"),
+        ("vorgang.rs", Live::VORGANG),
     ];
     let live = Live::interface("mcp-http", &files);
     let mut pipe = Pipe::open("mcp-http-pipe", &files);
@@ -5939,6 +6365,19 @@ fn mcp_over_http_agrees_with_stdio_and_with_the_api() {
         ("remove", "{\"file\":\"made.rs\"}"),
         ("read", "{\"file\":\"made.rs\"}"),
         ("run", "{\"page\":7}"),
+        ("describe", "{\"page\":\"/vorgang\"}"),
+        ("run", "{\"page\":\"/vorgang\",\"form\":{\"id\":\"A-101\"}}"),
+        ("run", "{\"page\":\"/vorgang\",\"form\":{\"id\":\"B 7&=\"}}"),
+        ("run", "{\"page\":\"/vorgang\",\"form\":{}}"),
+        ("run", "{\"page\":\"/\",\"form\":{\"x\":3}}"),
+        ("run", "{\"page\":\"/about\",\"form\":{\"x\":3}}"),
+        ("run", "{\"page\":\"/missing\",\"form\":{}}"),
+        (
+            "run",
+            "{\"page\":\"/vorgang\",\"arguments\":{\"erledigt\":\"A-101\"},\"form\":{\"id\":\"A-101\"}}",
+        ),
+        ("run", "{\"page\":\"/vorgang\",\"form\":\"id=A-101\"}"),
+        ("run", "{\"page\":\"/.rusterpret/api/about\",\"form\":{}}"),
     ] {
         id += 1;
         let modern = live.mcp(
