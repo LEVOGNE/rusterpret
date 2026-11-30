@@ -281,6 +281,21 @@ own: the native time of storing, and `math.rs` and the start side by side. The n
   hours, more than four clients at once, a store on a disk without moving parts or on a network
   file system.
 
+### Publication of 0.1.6
+
+Published on 2026-11-30: the commit `e4a8895` with the tag `v0.1.6` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.6 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.6 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 8.2 seconds, the build 7.2 seconds. The first start of the installed command prepared the standard library in 14.7 seconds. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/` from a fresh clone: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 1,343,264 bytes, 4,272 more than the build in the checkout. The packaged crate, built from a folder of the checkout, has the size of the checkout build, so the difference comes from building in cargo's folder of downloaded crates; for 0.1.5 it was 120 bytes. It was not looked into further.
+- Storing with the installed command: on a copy of `examples/ablage/` it answered the form for A-101 with `303 See Other` and `Location: /vorgaenge?erledigt=A-101`, wrote `A-101` into `.daten/erledigt.txt`, and showed A-101 as done after it was stopped with SIGINT and started again. With `.daten` read-only, the form for A-102 was answered with 500 and `Permission denied (os error 13)`, and the list and the file stayed as they were. Started with `--api`, the same form was answered with 501 and the reason, and nothing was written.
+- The interface of the installed command: started as `rusterpret mcp` on a copy of `examples/site`, it answered the official TypeScript client for MCP with eleven tools, three prompts and the files of the folder, and `run` returned `42` for `/double` with `x=21`. Started with `--port`, the tool `about` named the address, and `curl` got `42` there while the client was connected.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.5, replaced it with 0.1.6 in 7.4 seconds. The first start after it prepared the standard library again, in 14.6 seconds, and served `hello.rs` with `42`. The folder of 0.1.5 stayed in the cache folder next to the new one, with 101 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.6. 28 seconds in total, 7.1 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `e4a8895` with the tag `v0.1.6`, passed `cargo test` with 78 tests.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine. The same check on a Mac was not run: a Mac runner is in prospect for 0.1.7.
+
 ### Not supported yet in 0.1.6
 
 Everything listed for 0.1.5 still applies, except that a page can keep data now. For files:

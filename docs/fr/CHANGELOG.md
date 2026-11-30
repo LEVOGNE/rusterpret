@@ -308,6 +308,21 @@ natif du stockage, ainsi que `math.rs` et le démarrage côte à côte. Les chif
   mesure de plusieurs heures, plus de quatre clients à la fois, un stockage sur un disque sans
   pièces mobiles ou sur un système de fichiers en réseau.
 
+### Publication de la 0.1.6
+
+Publié le 2026-11-30 : le commit `e4a8895` avec l'étiquette `v0.1.6` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.6 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.6 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 8.2 secondes, la compilation 7.2 secondes. Le premier démarrage de la commande installée a préparé la bibliothèque standard en 14.7 secondes. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` depuis un clone neuf : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 1,343,264 octets, 4,272 de plus que le build dans le checkout. Le crate empaqueté, compilé depuis un dossier du checkout, a la taille du build du checkout, la différence vient donc de la compilation dans le dossier où cargo conserve les crates téléchargés ; pour la 0.1.5, elle était de 120 octets. Cela n'a pas été examiné plus avant.
+- Le stockage avec la commande installée : sur une copie de `examples/ablage/`, elle a répondu au formulaire pour A-101 par `303 See Other` et `Location: /vorgaenge?erledigt=A-101`, a écrit `A-101` dans `.daten/erledigt.txt`, et a montré A-101 comme réglée après avoir été arrêtée avec SIGINT puis relancée. Avec `.daten` en lecture seule, le formulaire pour A-102 a reçu la réponse 500 avec `Permission denied (os error 13)`, et la liste et le fichier sont restés tels qu'ils étaient. Une fois lancée avec `--api`, elle a répondu au même formulaire par un 501 avec la raison, et rien n'a été écrit.
+- L'interface de la commande installée : lancée sous la forme `rusterpret mcp` sur une copie de `examples/site`, elle a répondu au client TypeScript officiel pour MCP avec onze outils, trois prompts et les fichiers du dossier, et `run` a renvoyé `42` pour `/double` avec `x=21`. Une fois la commande lancée avec `--port`, l'outil `about` a nommé l'adresse, et `curl` y a obtenu `42` pendant que le client était connecté.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.5, l'a remplacé par la 0.1.6 en 7.4 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard, en 14.6 secondes, et la commande a servi `hello.rs` avec `42`. Le dossier de la 0.1.5 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.6. 28 secondes au total, 7.1 secondes pour la compilation. L'installeur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt, sur `e4a8895` avec l'étiquette `v0.1.6`, a passé `cargo test` avec 78 tests.
+
+À part le stock où cargo conserve lui-même les crates qu'il télécharge, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification. La même vérification sur un Mac n'a pas été exécutée : un runner Mac est en vue pour la 0.1.7.
+
 ### Pas encore pris en charge dans la 0.1.6
 
 Tout ce qui est listé pour la 0.1.5 reste valable, sauf qu'une page peut maintenant garder des

@@ -304,6 +304,21 @@ el arranque uno junto a otro. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.
   horas, más de cuatro clientes a la vez, ni un almacén en un disco sin partes móviles o en un sistema
   de archivos en red.
 
+### Publicación de la 0.1.6
+
+Publicado el 2026-11-30: el commit `e4a8895` con la etiqueta `v0.1.6` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.6 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.6 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 8.2 segundos y la compilación 7.2 segundos. El primer arranque del comando instalado preparó la biblioteca estándar en 14.7 segundos. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/vorgaenge/` desde un clon nuevo: A-101 y A-103 para `/vorgaenge?status=offen`. El comando instalado tiene 1,343,264 bytes, 4,272 más que la compilación en el checkout. El crate empaquetado, compilado desde una carpeta del checkout, tiene el tamaño de la compilación en el checkout, así que la diferencia viene de compilar en la carpeta de cargo para los crates descargados; en la 0.1.5 era de 120 bytes. Esto no se investigó más.
+- Guardar con el comando instalado: sobre una copia de `examples/ablage/`, respondió al formulario para A-101 con `303 See Other` y `Location: /vorgaenge?erledigt=A-101`, escribió `A-101` en `.daten/erledigt.txt` y mostró A-101 como terminado después de detenerlo con SIGINT e iniciarlo de nuevo. Con `.daten` en solo lectura, el formulario para A-102 se respondió con 500 y `Permission denied (os error 13)`, y la lista y el archivo se quedaron como estaban. Iniciado con `--api`, el mismo formulario se respondió con 501 y el motivo, y no se escribió nada.
+- La interfaz del comando instalado: iniciado como `rusterpret mcp` sobre una copia de `examples/site`, respondió al cliente oficial de MCP para TypeScript con once herramientas, tres prompts y los archivos de la carpeta, y `run` devolvió `42` para `/double` con `x=21`. Iniciado con `--port`, la herramienta `about` nombró la dirección, y `curl` recibió `42` allí mientras el cliente estaba conectado.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.5, lo reemplazó por la 0.1.6 en 7.4 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar, en 14.6 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.5 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con el código fuente de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.1.6. 28 segundos en total, 7.1 segundos de compilación. El instalador de rustup avisó de nuevo de que el directorio personal no era el del usuario, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio, en `e4a8895` con la etiqueta `v0.1.6`, pasó `cargo test` con 78 pruebas.
+
+Aparte del almacén propio de cargo para los crates descargados, en la máquina no se cambió nada fuera de los directorios de esta comprobación. La misma comprobación en un Mac no se ejecutó: para la 0.1.7 está previsto un runner en un Mac.
+
 ### Todavía no admitido en la 0.1.6
 
 Todo lo que figura para la 0.1.5 sigue valiendo, salvo que ahora una página puede conservar datos.

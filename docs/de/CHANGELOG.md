@@ -308,6 +308,21 @@ nebeneinander. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMAR
   `measure.py`, eine Messung über mehrere Stunden, mehr als vier Clients gleichzeitig, ein Speichern
   auf einer Platte ohne bewegliche Teile oder auf einem Netzwerkdateisystem.
 
+### Veröffentlichung von 0.1.6
+
+Veröffentlicht am 2026-11-30: der Commit `e4a8895` mit dem Tag `v0.1.6` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.6 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.6 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 8.2 Sekunden, der Build 7.2 Sekunden. Der erste Start des installierten Befehls bereitete die Standardbibliothek in 14.7 Sekunden vor. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,343,264 Bytes, 4,272 mehr als der Build im Checkout. Das paketierte Crate, gebaut aus einem Ordner des Checkouts, hat die Größe des Builds im Checkout, also kommt der Unterschied vom Bauen in cargos Ordner heruntergeladener Crates; bei 0.1.5 waren es 120 Bytes. Dem wurde nicht weiter nachgegangen.
+- Speichern mit dem installierten Befehl: Auf einer Kopie von `examples/ablage/` beantwortete er das Formular für A-101 mit `303 See Other` und `Location: /vorgaenge?erledigt=A-101`, schrieb `A-101` in `.daten/erledigt.txt` und zeigte A-101 als erledigt, nachdem er mit SIGINT gestoppt und erneut gestartet worden war. Als `.daten` schreibgeschützt war, wurde das Formular für A-102 mit 500 und `Permission denied (os error 13)` beantwortet, und die Liste und die Datei blieben, wie sie waren. Mit `--api` gestartet, wurde dasselbe Formular mit 501 und dem Grund beantwortet, und nichts wurde geschrieben.
+- Die Schnittstelle des installierten Befehls: Als `rusterpret mcp` auf einer Kopie von `examples/site` gestartet, antwortete er dem offiziellen TypeScript-Client für MCP mit elf Tools, drei Prompts und den Dateien des Ordners, und `run` gab für `/double` mit `x=21` `42` zurück. Mit `--port` gestartet, nannte das Tool `about` die Adresse, und `curl` bekam dort `42`, während der Client verbunden war.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.5 enthielt, ersetzte es in 7.4 Sekunden durch 0.1.6. Der erste Start danach bereitete die Standardbibliothek erneut vor, in 14.6 Sekunden, und lieferte für `hello.rs` `42`. Der Ordner von 0.1.5 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.6. 28 Sekunden insgesamt, 7.1 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `e4a8895` mit dem Tag `v0.1.6`, bestand `cargo test` mit 78 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert. Dieselbe Prüfung auf einem Mac wurde nicht ausgeführt: Ein Mac-Runner ist für 0.1.7 in Aussicht.
+
 ### In 0.1.6 noch nicht unterstützt
 
 Alles, was für 0.1.5 aufgeführt ist, gilt weiterhin, außer dass eine Seite jetzt Daten behalten kann.
