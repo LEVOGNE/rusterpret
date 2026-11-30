@@ -244,7 +244,7 @@ class TestControl:
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
             DEEP,
-            timeout=1800,
+            timeout=2700,
         ),
         Fuzzing("fuzz-request", "request", DEEP),
         Fuzzing("fuzz-json", "json", DEEP),

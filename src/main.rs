@@ -31,6 +31,7 @@ use rustc_errors::annotate_snippet_emitter_writer::AnnotateSnippetEmitter;
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CRATE_DEF_ID, DefId, LocalDefId};
 use rustc_interface::interface::{Compiler, Config};
+use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
 use rustc_middle::mir;
 use rustc_middle::mir::interpret::{AllocId, Allocation, GlobalAlloc, Scalar};
 use rustc_middle::ty::layout::{LayoutCx, TyAndLayout};
@@ -379,6 +380,15 @@ enum Host {
     Caught,
     Variable,
     Kernel,
+    Deferred,
+    Obtain,
+    ObtainZeroed,
+    ObtainAligned,
+    Regrow,
+    Dismiss,
+    KeyCreate,
+    KeySet,
+    KeyGet,
 }
 
 impl Host {
@@ -421,7 +431,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 15] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 24] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -436,8 +446,22 @@ impl Host {
         ("syscall", &[8], 8, Host::Kernel),
         ("miri_backtrace_size", &[8], 8, Host::Nothing),
         ("miri_get_backtrace", &[8, 8], 0, Host::Nothing),
-        ("__cxa_thread_atexit_impl", &[8, 8, 8], 4, Host::Nothing),
+        ("__cxa_thread_atexit_impl", &[8, 8, 8], 4, Host::Deferred),
+        ("malloc", &[8], 8, Host::Obtain),
+        ("calloc", &[8, 8], 8, Host::ObtainZeroed),
+        ("posix_memalign", &[8, 8, 8], 4, Host::ObtainAligned),
+        ("realloc", &[8, 8], 8, Host::Regrow),
+        ("free", &[8], 0, Host::Dismiss),
+        ("pthread_key_create", &[8, 8], 4, Host::KeyCreate),
+        ("pthread_setspecific", &[4, 8], 4, Host::KeySet),
+        ("pthread_getspecific", &[4], 8, Host::KeyGet),
+        ("sched_yield", &[], 4, Host::Nothing),
     ];
+    const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
+    const INVALID: u64 = 22;
+    const AGAIN: u64 = 11;
+    const KEYS: usize = 1024;
+    const MODULE: &'static str = "__dso_handle";
 
     fn system(name: &str) -> Option<(&'static [u32], u32, Host)> {
         Self::SYSTEM
@@ -494,6 +518,15 @@ wire!(enum Host {
     23 => Caught,
     24 => Variable,
     25 => Kernel,
+    26 => Deferred,
+    27 => Obtain,
+    28 => ObtainZeroed,
+    29 => ObtainAligned,
+    30 => Regrow,
+    31 => Dismiss,
+    32 => KeyCreate,
+    33 => KeySet,
+    34 => KeyGet,
 });
 
 #[derive(Clone, Copy)]
@@ -693,9 +726,50 @@ struct Function {
     lists: Vec<Vec<u32>>,
     tables: Vec<Table>,
     landings: Vec<(u32, u32)>,
+    variadic: bool,
+    align: u32,
 }
 
-wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings });
+wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings, variadic, align });
+
+impl Function {
+    const ALIGN: u32 = 16;
+    const WIDEST: u32 = 4096;
+
+    #[inline(always)]
+    fn above(&self, end: usize) -> usize {
+        let align = self.align as usize;
+        (end + align - 1) & !(align - 1)
+    }
+
+    fn takes(&self, passed: usize) -> bool {
+        let taken = self.parameters.len();
+        passed == taken
+            || (self.variadic && passed > taken)
+            || matches!(self.code.first(), Some(Op::Trap { .. }))
+    }
+
+    fn mismatched<'f>(&'f self, all: &'f [Function]) -> impl Iterator<Item = String> + 'f {
+        self.code.iter().filter_map(move |op| match op {
+            Op::Call {
+                function,
+                arguments,
+                ..
+            } => {
+                let target = all.get(*function as usize)?;
+                let passed = self.lists.get(*arguments as usize)?.len();
+                let taken = target.parameters.len();
+                (!target.takes(passed)).then(|| {
+                    format!(
+                        "internal interpreter error: `{}` calls `{}` with {passed} arguments, and it takes {taken}",
+                        self.name, target.name
+                    )
+                })
+            }
+            _ => None,
+        })
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Shape {
@@ -774,6 +848,8 @@ struct Program {
     functions: Vec<Function>,
     entry: u32,
     viewer: u32,
+    around: Vec<u32>,
+    location: u64,
     parameters: Vec<Parameter>,
     output: Output,
     image: Vec<u8>,
@@ -782,7 +858,17 @@ struct Program {
     added: u32,
 }
 
-wire!(struct Program { functions, entry, viewer, parameters, output, image, reasons, kept, added });
+wire!(struct Program { functions, entry, viewer, around, location, parameters, output, image, reasons, kept, added });
+
+impl Program {
+    const IDENTITY: usize = 0;
+    const MAIN: usize = 1;
+    const CLOSER: usize = 2;
+    const CALMED: usize = 3;
+    const CAUGHT: usize = 4;
+    const DROPPED: usize = 5;
+    const AROUND: usize = 6;
+}
 
 #[derive(Clone, Copy)]
 struct Limits {
@@ -790,6 +876,7 @@ struct Limits {
     depth: usize,
     memory: usize,
     stack: usize,
+    fill: u8,
 }
 
 impl Limits {
@@ -798,7 +885,21 @@ impl Limits {
         depth: 1_000,
         memory: 64 * 1024 * 1024,
         stack: 4 * 1024 * 1024,
+        fill: 0,
     };
+    const SETTING: &'static str = "RUSTERPRET_MARK";
+    const MARK: u8 = 0xA5;
+
+    fn chosen() -> Limits {
+        let fill = match std::env::var_os(Self::SETTING) {
+            Some(_) => Self::MARK,
+            None => Self::DEFAULT.fill,
+        };
+        Limits {
+            fill,
+            ..Self::DEFAULT
+        }
+    }
 }
 
 enum Fault {
@@ -922,6 +1023,8 @@ struct Machine<'p> {
     payload: u64,
     flights: Vec<u64>,
     panic: Option<(String, String)>,
+    deferred: Vec<(u64, u64)>,
+    keys: Vec<u64>,
 }
 
 #[derive(Default)]
@@ -931,17 +1034,17 @@ impl Arenas {
     const KEPT: usize = 16;
     const SLACK: usize = 1024 * 1024;
 
-    fn take(&self, size: usize) -> Vec<u8> {
+    fn take(&self, size: usize, fill: u8) -> Vec<u8> {
         let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner).pop();
         match kept {
             Some((mut memory, dirty)) => {
                 let dirty = dirty.min(memory.len());
-                memory[..dirty].fill(0);
-                memory.resize(size, 0);
+                memory[..dirty].fill(fill);
+                memory.resize(size, fill);
                 memory
             }
             None => {
-                let mut memory = vec![0u8; size + Self::SLACK];
+                let mut memory = vec![fill; size + Self::SLACK];
                 memory.truncate(size);
                 memory
             }
@@ -963,6 +1066,7 @@ impl<'p> Machine<'p> {
     const BASE: u64 = 4096;
     const FUNCTIONS: u64 = 1 << 48;
     const GROWTH: usize = 64 * 1024;
+    const HEADER: usize = 16;
     const BULK: u32 = 6;
 
     fn run(
@@ -973,7 +1077,7 @@ impl<'p> Machine<'p> {
     ) -> Result<Run, Failure> {
         let stack = (program.image.len() + 15) & !15;
         let start = stack + limits.stack;
-        let mut memory = arenas.take(start);
+        let mut memory = arenas.take(start, limits.fill);
         memory[..program.image.len()].copy_from_slice(&program.image);
         let mut machine = Machine {
             program,
@@ -991,16 +1095,27 @@ impl<'p> Machine<'p> {
             payload: 0,
             flights: Vec::new(),
             panic: None,
+            deferred: Vec::new(),
+            keys: Vec::new(),
         };
-        let outcome = machine.answer(inputs);
+        let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let blamed = machine.panic.take().map(|(function, _)| function);
-        let culprit = match &outcome {
+        let mut culprit = match &outcome {
             Ok(_) => None,
             Err(Fault::Panic(_) | Fault::Abort) => {
                 Some(blamed.unwrap_or_else(|| machine.culprit()))
             }
             Err(_) => Some(machine.culprit()),
         };
+        if matches!(outcome, Err(Fault::Panic(_))) {
+            let _ = machine.released();
+        }
+        if matches!(outcome, Ok(_) | Err(Fault::Panic(_)))
+            && let (Err(fault), true) = (machine.part(), outcome.is_ok())
+        {
+            culprit = Some(machine.culprit());
+            outcome = Err(fault);
+        }
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
             (Ok(answer), _) => Ok(Run {
@@ -1014,6 +1129,45 @@ impl<'p> Machine<'p> {
                 printed: machine.printed,
             }),
         }
+    }
+
+    fn open(&mut self) -> Result<(), Fault> {
+        let around = &self.program.around;
+        let identity = self.call(around[Program::IDENTITY], &[])?;
+        self.call(around[Program::MAIN], &[identity]).map(|_| ())
+    }
+
+    fn released(&mut self) -> Result<(), Fault> {
+        let around = &self.program.around;
+        let payload = self.payload.to_le_bytes().to_vec();
+        let boxed = self.call(around[Program::CAUGHT], &[payload])?;
+        self.call(around[Program::CALMED], &[])?;
+        let kept = self.allocate(boxed.len(), Heap::QUANTUM)?;
+        self.bytes_mut(Self::place(kept), boxed.len())?
+            .copy_from_slice(&boxed);
+        self.call(around[Program::DROPPED], &[kept.to_le_bytes().to_vec()])
+            .map(|_| ())
+    }
+
+    fn part(&mut self) -> Result<(), Fault> {
+        self.call(self.program.around[Program::CLOSER], &[])?;
+        while let Some((destructor, subject)) = self.deferred.pop() {
+            let function = Self::callee(self.program, destructor)?;
+            self.call(function, &[subject.to_le_bytes().to_vec()])?;
+        }
+        Ok(())
+    }
+
+    #[inline(always)]
+    fn callee(program: &Program, address: u64) -> Result<u32, Fault> {
+        let callee = address.wrapping_sub(Self::FUNCTIONS) / 16;
+        if address < Self::FUNCTIONS
+            || address % 16 != 0
+            || callee >= program.functions.len() as u64
+        {
+            return Err(Fault::Access(address));
+        }
+        Ok(callee as u32)
     }
 
     fn culprit(&self) -> String {
@@ -1042,6 +1196,9 @@ impl<'p> Machine<'p> {
                     [address.to_le_bytes(), (text.len() as u64).to_le_bytes()].concat()
                 }
             });
+        }
+        if self.program.location != 0 {
+            arguments.push(self.program.location.to_le_bytes().to_vec());
         }
         let result = self.call(self.program.entry, &arguments)?;
         match self.program.output {
@@ -1076,8 +1233,8 @@ impl<'p> Machine<'p> {
     }
 
     fn call(&mut self, function: u32, arguments: &[Vec<u8>]) -> Result<Vec<u8>, Fault> {
-        let top = (self.program.image.len() + 15) & !15;
         let target = &self.program.functions[function as usize];
+        let top = target.above(self.program.image.len());
         self.frames.clear();
         self.enter(function, top, 0)?;
         if arguments.len() != target.parameters.len() {
@@ -1267,7 +1424,7 @@ impl<'p> Machine<'p> {
         }
         if end > self.memory.len() {
             let grown = (end + Self::GROWTH - 1) & !(Self::GROWTH - 1);
-            self.memory.resize(grown, 0);
+            self.memory.resize(grown, self.limits.fill);
         }
         self.heap.top = end;
         Ok(start as u64 + Self::BASE)
@@ -1278,6 +1435,39 @@ impl<'p> Machine<'p> {
         if align <= Heap::QUANTUM {
             self.heap.free[class].push(Self::place(address));
         }
+    }
+
+    fn obtain(&mut self, size: usize, align: usize) -> Result<u64, Fault> {
+        let pad = align.max(Self::HEADER);
+        let whole = size
+            .checked_add(pad)
+            .ok_or(Fault::Memory(self.limits.memory))?;
+        let block = self.allocate(whole, pad)? + pad as u64;
+        let header = Self::place(block) - Self::HEADER;
+        self.write(header, 8, size as u64)?;
+        self.write(header + 8, 8, pad as u64)?;
+        Ok(block)
+    }
+
+    fn obtained(&self, block: u64) -> Result<(usize, usize), Fault> {
+        let header = Self::place(block).wrapping_sub(Self::HEADER);
+        Ok((
+            self.word(header)? as usize,
+            self.word(header.wrapping_add(8))? as usize,
+        ))
+    }
+
+    fn dismiss(&mut self, block: u64) -> Result<(), Fault> {
+        if block == 0 {
+            return Ok(());
+        }
+        let (size, pad) = self.obtained(block)?;
+        self.release(
+            block.wrapping_sub(pad as u64),
+            size.saturating_add(pad),
+            pad,
+        );
+        Ok(())
     }
 
     fn resize(&mut self, address: u64, old: usize, align: usize, new: usize) -> Result<u64, Fault> {
@@ -1546,6 +1736,78 @@ impl<'p> Machine<'p> {
                 }
                 self.write(target, 8, length as u64)
             }
+            Host::Deferred => {
+                if 16 * self.deferred.len() >= self.limits.memory {
+                    return Err(Fault::Memory(self.limits.memory));
+                }
+                self.deferred.push((word(self, 0)?, word(self, 1)?));
+                self.write(target, 4, 0)
+            }
+            Host::Obtain => {
+                let block = self.obtain(word(self, 0)? as usize, Self::HEADER)?;
+                self.write(target, 8, block)
+            }
+            Host::ObtainZeroed => {
+                let whole = (word(self, 0)? as usize).checked_mul(word(self, 1)? as usize);
+                let block = match whole {
+                    Some(whole) => {
+                        let block = self.obtain(whole, Self::HEADER)?;
+                        self.bytes_mut(Self::place(block), whole)?.fill(0);
+                        block
+                    }
+                    None => 0,
+                };
+                self.write(target, 8, block)
+            }
+            Host::ObtainAligned => {
+                let (out, align) = (word(self, 0)?, word(self, 1)? as usize);
+                if !align.is_power_of_two() || align % 8 != 0 {
+                    return self.write(target, 4, Host::INVALID);
+                }
+                let block = self.obtain(word(self, 2)? as usize, align)?;
+                self.write(Self::place(out), 8, block)?;
+                self.write(target, 4, 0)
+            }
+            Host::Regrow => {
+                let (old, size) = (word(self, 0)?, word(self, 1)? as usize);
+                let block = self.obtain(size, Self::HEADER)?;
+                if old != 0 {
+                    let (kept, _) = self.obtained(old)?;
+                    self.shift(Self::place(old), Self::place(block), kept.min(size))?;
+                    self.dismiss(old)?;
+                }
+                self.write(target, 8, block)
+            }
+            Host::Dismiss => self.dismiss(word(self, 0)?),
+            Host::KeyCreate => {
+                if self.keys.len() >= Host::KEYS {
+                    return self.write(target, 4, Host::AGAIN);
+                }
+                self.keys.push(0);
+                let key = self.keys.len() as u64;
+                self.write(Self::place(word(self, 0)?), 4, key)?;
+                self.write(target, 4, 0)
+            }
+            Host::KeySet => {
+                let (key, value) = (word(self, 0)? as u32 as usize, word(self, 1)?);
+                let found = key
+                    .checked_sub(1)
+                    .and_then(|index| self.keys.get_mut(index));
+                let answer = match found {
+                    Some(kept) => {
+                        *kept = value;
+                        0
+                    }
+                    None => Host::INVALID,
+                };
+                self.write(target, 4, answer)
+            }
+            Host::KeyGet => {
+                let key = word(self, 0)? as u32 as usize;
+                let found = key.checked_sub(1).and_then(|index| self.keys.get(index));
+                let value = found.copied().unwrap_or(0);
+                self.write(target, 8, value)
+            }
             Host::Clock => {
                 let address = word(self, 1)?;
                 let passed = SystemTime::now()
@@ -1609,12 +1871,15 @@ impl<'p> Machine<'p> {
             },
             Host::Variable => {
                 let start = Self::place(word(self, 0)?);
-                let wanted = b"RUST_BACKTRACE\0";
-                if self.bytes(start, wanted.len())? == wanted {
+                let asked = |wanted: &[u8]| {
+                    self.bytes(start, wanted.len())
+                        .is_ok_and(|found| found == wanted)
+                };
+                if Host::UNSET.iter().any(|wanted| asked(wanted)) {
                     self.write(target, 8, 0)
                 } else {
                     Err(Fault::Unsupported(String::from(
-                        "a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE`",
+                        "a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`",
                     )))
                 }
             }
@@ -2027,11 +2292,11 @@ impl<'p> Machine<'p> {
                     dst,
                     next,
                 } => {
-                    let top = (base + function.frame as usize + 15) & !15;
+                    let target = &program.functions[callee as usize];
+                    let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
                     self.enter(callee, top, dst)?;
-                    let target = &program.functions[callee as usize];
                     for (source, (offset, size)) in function.lists[arguments as usize]
                         .iter()
                         .zip(&target.parameters)
@@ -2053,23 +2318,19 @@ impl<'p> Machine<'p> {
                     next,
                 } => {
                     let address = self.word(Self::index(base, pointer))?;
-                    let callee = address.wrapping_sub(Self::FUNCTIONS) / 16;
-                    if address < Self::FUNCTIONS
-                        || address % 16 != 0
-                        || callee >= program.functions.len() as u64
-                    {
-                        return Err(Fault::Access(address));
-                    }
-                    let callee = callee as u32;
-                    let top = (base + function.frame as usize + 15) & !15;
+                    let callee = Self::callee(program, address)?;
+                    let target = &program.functions[callee as usize];
+                    let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
                     self.enter(callee, top, dst)?;
-                    let target = &program.functions[callee as usize];
-                    for (source, (offset, size)) in function.lists[arguments as usize]
-                        .iter()
-                        .zip(&target.parameters)
-                    {
+                    let passed = &function.lists[arguments as usize];
+                    if !target.takes(passed.len()) {
+                        return Err(Fault::Internal(
+                            "a call through a pointer with the wrong number of arguments",
+                        ));
+                    }
+                    for (source, (offset, size)) in passed.iter().zip(&target.parameters) {
                         self.shift(
                             Self::index(base, *source),
                             top + *offset as usize,
@@ -2179,9 +2440,11 @@ struct Stock {
     statics: HashMap<String, u64>,
     reasons: Vec<String>,
     closed: bool,
+    runtime: Vec<u32>,
+    checked: u32,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -2274,6 +2537,14 @@ impl Stock {
             .retain(|_, slot| ((*slot ^ Machine::ABSOLUTE) as usize) < image);
         self.statics
             .retain(|_, address| ((*address - Machine::BASE) as usize) < image);
+        if self
+            .runtime
+            .iter()
+            .any(|index| *index as usize >= functions)
+        {
+            self.runtime.clear();
+        }
+        self.checked = self.checked.min(functions as u32);
     }
 }
 
@@ -2309,8 +2580,43 @@ struct Lowering<'tcx> {
 
 impl<'tcx> Lowering<'tcx> {
     const ENTRY: &'static str = "`pub fn run` with parameters of integer types, `bool` or `&str`, returning an integer, `String` or `&'static str`";
+    const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
+    const MAIN: &'static [&'static str] = &["thread", "main_thread", "set"];
+    const CLOSER: &'static [&'static str] = &["rt", "cleanup"];
+    const CALMED: &'static [&'static str] = &["panicking", "panic_count", "decrease"];
+    const CAUGHT: &'static str = "__rust_panic_cleanup";
+    const ALLOCATOR: &'static str = "__rust_alloc";
+    const REFUSED: [(&'static str, &'static str); 2] = [
+        ("std::env::args_os", "the arguments of the process"),
+        ("std::env::vars_os", "the environment of the process"),
+    ];
 
     fn program(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
+        if Self::allocator(tcx, Symbol::intern(Self::ALLOCATOR)).is_none() {
+            return Self::passes(tcx, stock);
+        }
+        let mut own = Stock {
+            closed: true,
+            ..Stock::default()
+        };
+        Self::passes(tcx, &mut own)
+    }
+
+    fn allocator(tcx: TyCtxt<'tcx>, name: Symbol) -> Option<Instance<'tcx>> {
+        tcx.hir_body_owners()
+            .find(|owner| {
+                let internal = CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL;
+                tcx.def_kind(*owner) == DefKind::Fn
+                    && tcx.item_name(owner.to_def_id()) == name
+                    && tcx
+                        .codegen_fn_attrs(owner.to_def_id())
+                        .flags
+                        .contains(internal)
+            })
+            .map(|owner| Instance::mono(tcx, owner.to_def_id()))
+    }
+
+    fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
         if stock.image.len() > Stock::LIMIT {
             *stock = Stock::default();
         }
@@ -2397,8 +2703,18 @@ impl<'tcx> Lowering<'tcx> {
         let (Some((owner, parameters, output)), Some(viewer)) = (entry, viewer) else {
             return Err(std::mem::take(&mut self.findings));
         };
-        let entry = self.function(Instance::mono(tcx, owner.to_def_id()));
+        let started = Instance::mono(tcx, owner.to_def_id());
+        let location = match started.def.requires_caller_location(tcx) {
+            true => self.located(tcx.def_span(owner)),
+            false => 0,
+        };
+        let entry = self.function(started);
         let viewer = self.function(viewer);
+        let known =
+            (self.stock.runtime.len() == Program::AROUND).then(|| self.stock.runtime.clone());
+        let Some(around) = known.or_else(|| self.around()) else {
+            return Err(std::mem::take(&mut self.findings));
+        };
         while let Some((instance, index)) = self.queue.pop_front() {
             if self.missed {
                 break;
@@ -2421,6 +2737,19 @@ impl<'tcx> Lowering<'tcx> {
         }
         let mut functions = self.stock.functions.clone();
         functions.extend(std::mem::take(&mut self.functions).into_iter().flatten());
+        let unchecked = (self.stock.checked as usize).min(functions.len());
+        let wrong: Vec<Finding> = functions[unchecked..]
+            .iter()
+            .flat_map(|function| function.mismatched(&functions))
+            .map(|text| Finding {
+                position: None,
+                text,
+            })
+            .collect();
+        if !wrong.is_empty() {
+            return Err(wrong);
+        }
+        self.stock.checked = self.stock.functions.len() as u32;
         let mut image = self.stock.image.clone();
         image.resize(self.start, 0);
         image.extend(std::mem::take(&mut self.image));
@@ -2431,6 +2760,8 @@ impl<'tcx> Lowering<'tcx> {
             functions,
             entry,
             viewer,
+            around,
+            location,
             parameters,
             output,
             image,
@@ -2528,6 +2859,8 @@ impl<'tcx> Lowering<'tcx> {
                     lists: Vec::new(),
                     tables: Vec::new(),
                     landings: Vec::new(),
+                    variadic: false,
+                    align: Function::ALIGN,
                 });
                 self.stock.indices.insert(key, index);
                 self.queue.push_back((instance, index));
@@ -2683,15 +3016,50 @@ impl<'tcx> Lowering<'tcx> {
         found.map(|definition| Instance::mono(tcx, definition))
     }
 
-    fn linked(&self, instance: Instance<'tcx>) -> Option<Instance<'tcx>> {
-        let tcx = self.tcx;
-        let definition = instance.def_id();
-        let name = tcx
-            .is_foreign_item(definition)
-            .then(|| tcx.item_name(definition))?;
-        if !name.as_str().starts_with("__rust_") || Host::system(name.as_str()).is_some() {
-            return None;
+    fn located(&mut self, span: Span) -> u64 {
+        match self.tcx.span_as_caller_location(span) {
+            mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
+                let (provenance, offset) = pointer.prov_and_relative_offset();
+                self.allocation(provenance.alloc_id())
+                    .wrapping_add(offset.bytes())
+            }
+            _ => 0,
         }
+    }
+
+    fn around(&mut self) -> Option<Vec<u32>> {
+        let tcx = self.tcx;
+        let paths = [Self::IDENTITY, Self::MAIN, Self::CLOSER, Self::CALMED];
+        let found = paths.map(|path| self.runtime(path));
+        let caught = self.defined(Symbol::intern(Self::CAUGHT));
+        if caught.is_none() {
+            self.findings.push(Finding {
+                position: None,
+                text: format!("the standard library has no `{}`", Self::CAUGHT),
+            });
+        }
+        let ([Some(identity), Some(main), Some(closer), Some(calmed)], Some(caught)) =
+            (found, caught)
+        else {
+            return None;
+        };
+        let signature = caught.ty(tcx, self.env).fn_sig(tcx);
+        let payload = tcx
+            .normalize_erasing_late_bound_regions(self.env, signature)
+            .output();
+        let dropped = Instance::resolve_drop_glue(tcx, payload);
+        let indices: Vec<u32> = [identity, main, closer, calmed, caught, dropped]
+            .into_iter()
+            .map(|instance| self.function(instance))
+            .collect();
+        if self.mode == Mode::Fill && indices.iter().all(|index| *index < self.base) {
+            self.stock.runtime = indices.clone();
+        }
+        Some(indices)
+    }
+
+    fn defined(&self, name: Symbol) -> Option<Instance<'tcx>> {
+        let tcx = self.tcx;
         tcx.crates(())
             .iter()
             .flat_map(|krate| tcx.module_children(krate.as_def_id()))
@@ -2703,6 +3071,61 @@ impl<'tcx> Lowering<'tcx> {
                 }
                 _ => None,
             })
+    }
+
+    fn runtime(&mut self, path: &[&str]) -> Option<Instance<'tcx>> {
+        let tcx = self.tcx;
+        let library = tcx
+            .crates(())
+            .iter()
+            .find(|krate| tcx.crate_name(**krate).as_str() == "std")
+            .map(|krate| krate.as_def_id());
+        let found = library.and_then(|library| {
+            path.iter()
+                .enumerate()
+                .try_fold(library, |module, (depth, name)| {
+                    let kind = if depth + 1 == path.len() {
+                        DefKind::Fn
+                    } else {
+                        DefKind::Mod
+                    };
+                    tcx.module_children(module)
+                        .iter()
+                        .find_map(|child| match child.res {
+                            rustc_hir::def::Res::Def(found, definition)
+                                if found == kind && child.ident.name.as_str() == *name =>
+                            {
+                                Some(definition)
+                            }
+                            _ => None,
+                        })
+                })
+        });
+        if found.is_none() {
+            self.findings.push(Finding {
+                position: None,
+                text: format!("the standard library has no `{}`", path.join("::")),
+            });
+        }
+        found.map(|definition| Instance::mono(tcx, definition))
+    }
+
+    fn linked(&self, instance: Instance<'tcx>) -> Option<Instance<'tcx>> {
+        let tcx = self.tcx;
+        let definition = instance.def_id();
+        let name = tcx
+            .is_foreign_item(definition)
+            .then(|| tcx.item_name(definition))?;
+        if !name.as_str().starts_with("__rust_") {
+            return None;
+        }
+        if let Some(own) = Self::allocator(tcx, name) {
+            return Some(own);
+        }
+        if Host::system(name.as_str()).is_some() {
+            return None;
+        }
+        self.defined(name)
     }
 
     fn function(&mut self, instance: Instance<'tcx>) -> u32 {
@@ -2827,16 +3250,17 @@ impl<'tcx> Lowering<'tcx> {
     fn place(&mut self, definition: DefId) -> u64 {
         if self.tcx.is_foreign_item(definition) {
             let name = self.tcx.item_name(definition).to_string();
+            let start = self.reserve(8, 8);
+            let address = Machine::BASE + start as u64;
             let value = match Host::system(&name) {
                 Some((parameters, result, host)) => {
                     let function = self.symbol(name, parameters, result, host, result);
                     Machine::FUNCTIONS + 16 * u64::from(self.shelve(function))
                 }
+                None if name == Host::MODULE => address,
                 None => 0,
             };
-            let start = self.reserve(8, 8);
             self.span(start, 8).copy_from_slice(&value.to_le_bytes());
-            let address = Machine::BASE + start as u64;
             self.statics.insert(definition, address);
             return address;
         }
@@ -2879,6 +3303,8 @@ impl<'tcx> Lowering<'tcx> {
             lists: vec![slots],
             tables: Vec::new(),
             landings: Vec::new(),
+            variadic: false,
+            align: Function::ALIGN,
         }
     }
 
@@ -2915,9 +3341,14 @@ impl<'tcx> Lowering<'tcx> {
         let tcx = self.tcx;
         let definition = instance.def_id();
         let name = tcx.def_path_str(definition);
+        let refused = Self::REFUSED.iter().find(|(path, _)| *path == name);
         match instance.def {
             ty::InstanceKind::Item(_) if tcx.is_foreign_item(definition) => {
                 self.foreign(instance, name)
+            }
+            ty::InstanceKind::Item(_) if refused.is_some() => {
+                let reason = refused.map_or_else(String::new, |(_, reason)| String::from(*reason));
+                self.stub(name, reason)
             }
             ty::InstanceKind::Intrinsic(_)
             | ty::InstanceKind::LlvmIntrinsic(_)
@@ -2925,7 +3356,10 @@ impl<'tcx> Lowering<'tcx> {
                 let reason = format!("an indirect use of `{name}`");
                 self.stub(name, reason)
             }
-            ty::InstanceKind::Item(_) if !tcx.is_mir_available(definition) => {
+            ty::InstanceKind::Item(_)
+                if !tcx.is_mir_available(definition)
+                    && !matches!(tcx.def_kind(definition), DefKind::Ctor(..)) =>
+            {
                 let reason = format!("`{name}`, for which the compiler has no MIR");
                 self.stub(name, reason)
             }
@@ -2945,6 +3379,8 @@ impl<'tcx> Lowering<'tcx> {
             lists: Vec::new(),
             tables: Vec::new(),
             landings: Vec::new(),
+            variadic: false,
+            align: Function::ALIGN,
         }
     }
 
@@ -2960,18 +3396,24 @@ impl<'tcx> Lowering<'tcx> {
             parameters.push((top, size));
             top += (size + 15) & !15;
         }
+        parameters.retain(|(_, size)| *size > 0);
         let slots: Vec<u32> = parameters.iter().map(|(offset, _)| *offset).collect();
         let item = tcx.item_name(instance.def_id());
         let sizes: Vec<u32> = parameters.iter().map(|(_, size)| *size).collect();
         if let Some((_, _, host)) = Host::system(item.as_str()) {
-            return self.symbol(name, &sizes, result, host, result);
+            return Function {
+                variadic: signature.c_variadic(),
+                ..self.symbol(name, &sizes, result, host, result)
+            };
         }
         if let Some((host, size)) = Host::math(item.as_str()) {
             return self.symbol(name, &sizes, result, host, size);
         }
         if matches!(
             item.as_str(),
-            "__rust_no_alloc_shim_is_unstable_v2" | "miri_promise_symbolic_alignment"
+            "__rust_no_alloc_shim_is_unstable_v2"
+                | "miri_promise_symbolic_alignment"
+                | "miri_spin_loop"
         ) {
             return self.symbol(name, &sizes, result, Host::Nothing, 0);
         }
@@ -2996,6 +3438,8 @@ impl<'tcx> Lowering<'tcx> {
             lists,
             tables: Vec::new(),
             landings: Vec::new(),
+            variadic: false,
+            align: Function::ALIGN,
         }
     }
 
@@ -3028,6 +3472,10 @@ impl<'tcx> Lowering<'tcx> {
             .panic_impl()
             .filter(|handler| !tcx.is_foreign_item(*handler))?;
         let handler = self.function(Instance::mono(tcx, handler));
+        let described = tcx
+            .normalize_erasing_late_bound_regions(self.env, describe.ty(tcx, self.env).fn_sig(tcx))
+            .output();
+        let dropped = self.function(Instance::resolve_drop_glue(tcx, described));
         let (describe, view) = (self.function(describe), self.function(view));
         let (text, reference, shown) = (top, top + 32, top + 48);
         let code = vec![
@@ -3054,10 +3502,16 @@ impl<'tcx> Lowering<'tcx> {
                 dst: 0,
             },
             Op::Call {
+                function: dropped,
+                arguments: 1,
+                dst: shown,
+                next: 5,
+            },
+            Op::Call {
                 function: handler,
                 arguments: 0,
                 dst: 0,
-                next: 5,
+                next: 6,
             },
             Op::Return,
         ];
@@ -3076,6 +3530,7 @@ struct Scope<'a, 'tcx> {
     floor: u32,
     top: u32,
     high: u32,
+    widest: u32,
     code: Vec<Op>,
     labels: Vec<u32>,
     lists: Vec<Vec<u32>>,
@@ -3101,6 +3556,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             floor: 0,
             top: 0,
             high: 0,
+            widest: 0,
             code: Vec::new(),
             labels: vec![Self::UNBOUND; body.basic_blocks.len()],
             lists: Vec::new(),
@@ -3110,16 +3566,27 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             fatal: None,
         };
         let mut sizes = Vec::new();
+        let mut widest = None;
         for declaration in body.local_decls.iter() {
             let ty = scope.mono(declaration.ty);
             let (size, align) = scope
                 .layout(ty, declaration.source_info.span)
                 .map_or((0, 1), |layout| (layout.size.bytes(), layout.align.bytes()));
+            if align > u64::from(Function::WIDEST) {
+                widest = Some(declaration.source_info.span);
+            }
             let offset = scope.temp(size, align);
             scope.locals.push(offset);
             sizes.push(size as u32);
         }
         scope.code.clear();
+        if let Some(span) = widest {
+            let reason = format!(
+                "a value on the stack that is aligned to more than {} bytes",
+                Function::WIDEST
+            );
+            let _: Option<()> = scope.unsupported(span, reason);
+        }
         if instance.def.requires_caller_location(tcx) {
             scope.location = Some(scope.temp(8, 8));
         }
@@ -3151,6 +3618,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 None => parameters.push((offset, size)),
             }
         }
+        parameters.retain(|(_, size)| *size > 0);
         if let Some(location) = scope.location {
             parameters.push((location, 8));
         }
@@ -3208,6 +3676,8 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             lists: self.lists,
             tables: self.tables,
             landings,
+            variadic: false,
+            align: self.widest.max(Function::ALIGN),
         }
     }
 
@@ -3318,7 +3788,8 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 
     fn temp(&mut self, size: u64, align: u64) -> u32 {
-        let align = align.clamp(1, 16) as u32;
+        let align = align.clamp(1, u64::from(Function::WIDEST)) as u32;
+        self.widest = self.widest.max(align);
         let offset = (self.top + align - 1) & !(align - 1);
         self.top = offset + size as u32;
         self.high = self.high.max(self.top + 8);
@@ -3621,6 +4092,21 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     ) -> Option<(u32, TyAndLayout<'tcx>)> {
         let (spot, layout) = self.operand(operand, span)?;
         Some((self.slot(spot, layout.size.bytes()), layout))
+    }
+
+    fn passed(
+        &mut self,
+        operand: &mir::Operand<'tcx>,
+        span: Span,
+    ) -> Option<(u32, TyAndLayout<'tcx>)> {
+        let (spot, layout) = self.operand(operand, span)?;
+        if layout.is_sized() {
+            return Some((self.slot(spot, layout.size.bytes()), layout));
+        }
+        let pointer = self.layout(Ty::new_mut_ptr(self.owner.tcx, layout.ty), span)?;
+        let dst = self.temp(pointer.size.bytes(), 8);
+        self.refer(dst, spot, true, span)?;
+        Some((dst, pointer))
     }
 
     fn put(&mut self, dst: u32, operand: &mir::Operand<'tcx>, span: Span) -> Option<()> {
@@ -4212,6 +4698,9 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         span: Span,
     ) -> Option<()> {
         let tcx = self.owner.tcx;
+        if let (ty::Pat(source, _), ty::Pat(target, _)) = (source.kind(), target.kind()) {
+            return self.unsize(dst, src, *source, *target, span);
+        }
         match (source.builtin_deref(true), target.builtin_deref(true)) {
             (Some(from), Some(to)) if !source.is_adt() || source.is_box() => {
                 let (from, to) = tcx.struct_lockstep_tails_for_codegen(from, to, self.owner.env);
@@ -4225,7 +4714,23 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                         let slot = self.owner.scalar(&length.to_le_bytes());
                         self.copy(dst + 8, slot, 8);
                     }
-                    (ty::Dynamic(..), ty::Dynamic(..)) => self.copy(dst + 8, src + 8, 8),
+                    (ty::Dynamic(before, _), ty::Dynamic(after, _)) => {
+                        let (old, new) = (before.principal_def_id(), after.principal_def_id());
+                        let slot = if old == new || new.is_none() {
+                            None
+                        } else {
+                            tcx.supertrait_vtable_slot((from, to))
+                        };
+                        match slot {
+                            Some(slot) => self.emit(Op::Load {
+                                dst: dst + 8,
+                                pointer: src + 8,
+                                offset: 8 * slot as i32,
+                                size: 8,
+                            }),
+                            None => self.copy(dst + 8, src + 8, 8),
+                        }
+                    }
                     (_, ty::Dynamic(predicates, _)) => {
                         let principal = predicates.principal().map(|principal| {
                             tcx.normalize_erasing_late_bound_regions(self.owner.env, principal)
@@ -4293,15 +4798,8 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 
     fn position(&mut self, span: Span) -> u32 {
-        match self.owner.tcx.span_as_caller_location(span) {
-            mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
-                let (provenance, offset) = pointer.prov_and_relative_offset();
-                let base = self.owner.allocation(provenance.alloc_id());
-                self.owner
-                    .scalar(&base.wrapping_add(offset.bytes()).to_le_bytes())
-            }
-            _ => self.owner.scalar(&0u64.to_le_bytes()),
-        }
+        let address = self.owner.located(span);
+        self.owner.scalar(&address.to_le_bytes())
     }
 
     fn terminator(&mut self, terminator: &mir::Terminator<'tcx>) -> Option<()> {
@@ -4413,8 +4911,15 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 args,
                 destination,
                 target,
+                fn_span,
                 ..
-            } => return self.call(func, args, *destination, *target, info),
+            } => {
+                let info = mir::SourceInfo {
+                    span: *fn_span,
+                    ..info
+                };
+                return self.call(func, args, *destination, *target, info);
+            }
             mir::TerminatorKind::Assert {
                 cond,
                 expected,
@@ -4489,7 +4994,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         };
         let mut values = Vec::new();
         for argument in arguments {
-            values.push(self.value(&argument.node, span)?);
+            values.push(self.passed(&argument.node, span)?);
         }
         match *callee.kind() {
             ty::FnDef(definition, generics) => {
@@ -4514,7 +5019,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             }
             ty::FnPtr(..) => {
                 let (pointer, _) = self.value(function, span)?;
-                let slots = values.iter().map(|(slot, _)| *slot).collect();
+                let slots = self.flatten(&values, false);
                 let arguments = self.list(slots);
                 self.emit(Op::CallPointer {
                     pointer,
@@ -4545,12 +5050,21 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         Some(())
     }
 
-    fn flatten(values: &[(u32, TyAndLayout<'tcx>)], untupled: bool) -> Vec<u32> {
-        let mut slots: Vec<u32> = values.iter().map(|(slot, _)| *slot).collect();
-        if let (true, Some((tuple, layout))) = (untupled, values.last()) {
-            slots.pop();
+    fn flatten(&self, values: &[(u32, TyAndLayout<'tcx>)], untupled: bool) -> Vec<u32> {
+        let (whole, spread) = match values.split_last() {
+            Some((last, rest)) if untupled => (rest, Some(last)),
+            _ => (values, None),
+        };
+        let mut slots: Vec<u32> = whole
+            .iter()
+            .filter(|(_, layout)| layout.size.bytes() > 0)
+            .map(|(slot, _)| *slot)
+            .collect();
+        if let Some((tuple, layout)) = spread {
             for field in 0..layout.fields.count() {
-                slots.push(tuple + layout.fields.offset(field).bytes() as u32);
+                if layout.field(&self.cx(), field).size.bytes() > 0 {
+                    slots.push(tuple + layout.fields.offset(field).bytes() as u32);
+                }
             }
         }
         slots
@@ -4565,7 +5079,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         next: u32,
         info: mir::SourceInfo,
     ) {
-        let mut slots = Self::flatten(&values, untupled);
+        let mut slots = self.flatten(&values, untupled);
         if instance.def.requires_caller_location(self.owner.tcx) {
             slots.push(self.caller(info));
         }
@@ -4628,7 +5142,11 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     offset: 8 * index as i32,
                     size: 8,
                 });
-                let arguments = self.list(Self::flatten(&values, untupled));
+                let mut slots = self.flatten(&values, untupled);
+                if instance.def.requires_caller_location(tcx) {
+                    slots.push(self.caller(info));
+                }
+                let arguments = self.list(slots);
                 self.emit(Op::CallPointer {
                     pointer,
                     arguments,
@@ -4646,6 +5164,261 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             ),
         }
         Some(())
+    }
+
+    fn lanes(&mut self, layout: TyAndLayout<'tcx>, span: Span) -> Option<(u32, TyAndLayout<'tcx>)> {
+        if !layout.ty.is_simd() {
+            return self.unsupported(span, format!("a vector operation on `{}`", layout.ty));
+        }
+        let (count, element) = layout.ty.simd_size_and_type(self.owner.tcx);
+        let element = self.layout(element, span)?;
+        if element.size.bytes() > 8 || count > 64 {
+            return self.unsupported(span, format!("a vector of the type `{}`", layout.ty));
+        }
+        Some((count as u32, element))
+    }
+
+    fn widened(&mut self, dst: u32, src: u32, width: u64) {
+        if width == 8 {
+            self.copy(dst, src, 8);
+        } else {
+            self.emit(Op::Cast {
+                dst,
+                src,
+                from: width as u8,
+                source: Kind::Unsigned,
+                to: 8,
+                target: Kind::Unsigned,
+            });
+        }
+    }
+
+    fn vector(&mut self, name: &str, call: &Outgoing<'tcx>) -> Option<Handled> {
+        let (values, dst, layout, span) = (&call.values, call.dst, call.layout, call.info.span);
+        let slot = |index: usize| {
+            values
+                .get(index)
+                .map_or(Machine::ABSOLUTE, |(slot, _)| *slot)
+        };
+        let given = values.first().map(|(_, layout)| *layout);
+        let each = match name {
+            "simd_add" => Some(Binary::Add),
+            "simd_sub" => Some(Binary::Sub),
+            "simd_mul" => Some(Binary::Mul),
+            "simd_div" => Some(Binary::Div),
+            "simd_rem" => Some(Binary::Rem),
+            "simd_and" => Some(Binary::And),
+            "simd_or" => Some(Binary::Or),
+            "simd_xor" => Some(Binary::Xor),
+            "simd_shl" => Some(Binary::Shl),
+            "simd_shr" => Some(Binary::Shr),
+            _ => None,
+        };
+        let order = match name {
+            "simd_eq" => Some(Binary::Eq),
+            "simd_ne" => Some(Binary::Ne),
+            "simd_lt" => Some(Binary::Lt),
+            "simd_le" => Some(Binary::Le),
+            "simd_gt" => Some(Binary::Gt),
+            "simd_ge" => Some(Binary::Ge),
+            _ => None,
+        };
+        if let Some(op) = each {
+            let (count, element) = self.lanes(layout, span)?;
+            let (width, kind) = (element.size.bytes(), Self::kind(element.ty));
+            for lane in 0..count {
+                let at = lane * width as u32;
+                self.arithmetic(op, kind, width, dst + at, slot(0) + at, slot(1) + at);
+            }
+            return Some(Handled::Inline);
+        }
+        if let Some(op) = order {
+            let (count, element) = self.lanes(given?, span)?;
+            let (_, mask) = self.lanes(layout, span)?;
+            let (width, kind) = (element.size.bytes(), Self::kind(element.ty));
+            let wide = mask.size.bytes();
+            let (holds, zero) = (self.temp(8, 8), self.owner.scalar(&0u64.to_le_bytes()));
+            let result = self.temp(u64::from(count) * wide, 16);
+            for lane in 0..count {
+                let at = lane * width as u32;
+                self.copy(holds, zero, 8);
+                self.arithmetic(op, kind, width, holds, slot(0) + at, slot(1) + at);
+                self.arithmetic(Binary::Sub, Kind::Unsigned, 8, holds, zero, holds);
+                self.copy(result + lane * wide as u32, holds, wide);
+            }
+            self.copy(dst, result, u64::from(count) * wide);
+            return Some(Handled::Inline);
+        }
+        match name {
+            "simd_splat" => {
+                let (count, element) = self.lanes(layout, span)?;
+                if element.size.bytes() > 0 {
+                    self.emit(Op::Fill {
+                        dst,
+                        src: slot(0),
+                        size: element.size.bytes() as u32,
+                        count,
+                    });
+                }
+            }
+            "simd_bitmask" => {
+                let (count, element) = self.lanes(given?, span)?;
+                let width = element.size.bytes();
+                if layout.size.bytes() > 8 {
+                    return self
+                        .unsupported(span, String::from("a bit mask of more than 64 lanes"));
+                }
+                let (total, bit) = (self.temp(8, 8), self.temp(8, 8));
+                let zero = self.owner.scalar(&0u64.to_le_bytes());
+                let top = self.owner.scalar(&(8 * width - 1).to_le_bytes());
+                self.copy(total, zero, 8);
+                for lane in 0..count {
+                    self.widened(bit, slot(0) + lane * width as u32, width);
+                    let by = self.owner.scalar(&u64::from(lane).to_le_bytes());
+                    self.arithmetic(Binary::Shr, Kind::Unsigned, 8, bit, bit, top);
+                    self.arithmetic(Binary::Shl, Kind::Unsigned, 8, bit, bit, by);
+                    self.arithmetic(Binary::Or, Kind::Unsigned, 8, total, total, bit);
+                }
+                self.copy(dst, total, layout.size.bytes());
+            }
+            "simd_shuffle" => {
+                let (count, element) = self.lanes(given?, span)?;
+                let (picked, _) = self.lanes(layout, span)?;
+                let width = element.size.bytes();
+                let whole = u64::from(count) * width;
+                let both = self.temp(2 * whole, 16);
+                self.copy(both, slot(0), whole);
+                self.copy(both + whole as u32, slot(1), whole);
+                let base = self.address(Spot::Slot(both));
+                let result = self.temp(u64::from(picked) * width, 16);
+                let (index, place) = (self.temp(8, 8), self.temp(8, 8));
+                for lane in 0..picked {
+                    self.widened(index, slot(2) + 4 * lane, 4);
+                    self.emit(Op::Offset {
+                        dst: place,
+                        pointer: base,
+                        index,
+                        stride: width as u32,
+                    });
+                    self.emit(Op::Load {
+                        dst: result + lane * width as u32,
+                        pointer: place,
+                        offset: 0,
+                        size: width as u32,
+                    });
+                }
+                self.copy(dst, result, u64::from(picked) * width);
+            }
+            "simd_select" => {
+                let (count, element) = self.lanes(layout, span)?;
+                let width = element.size.bytes();
+                let ones = self.owner.scalar(&u64::MAX.to_le_bytes()[..width as usize]);
+                let (taken, other) = (self.temp(8, 8), self.temp(8, 8));
+                for lane in 0..count {
+                    let at = lane * width as u32;
+                    let (mask, yes, no) = (slot(0) + at, slot(1) + at, slot(2) + at);
+                    self.arithmetic(Binary::And, Kind::Unsigned, width, taken, yes, mask);
+                    self.arithmetic(Binary::Xor, Kind::Unsigned, width, other, mask, ones);
+                    self.arithmetic(Binary::And, Kind::Unsigned, width, other, other, no);
+                    self.arithmetic(Binary::Or, Kind::Unsigned, width, dst + at, taken, other);
+                }
+            }
+            "simd_reduce_any" | "simd_reduce_all" | "simd_reduce_or" | "simd_reduce_and"
+            | "simd_reduce_xor" => {
+                let (count, element) = self.lanes(given?, span)?;
+                let width = element.size.bytes();
+                let op = match name {
+                    "simd_reduce_any" | "simd_reduce_or" => Binary::Or,
+                    "simd_reduce_xor" => Binary::Xor,
+                    _ => Binary::And,
+                };
+                let total = self.temp(8, 8);
+                self.copy(total, slot(0), width);
+                for lane in 1..count {
+                    let at = slot(0) + lane * width as u32;
+                    self.arithmetic(op, Kind::Unsigned, width, total, total, at);
+                }
+                if matches!(name, "simd_reduce_any" | "simd_reduce_all") {
+                    let zero = self.owner.scalar(&0u64.to_le_bytes());
+                    self.arithmetic(Binary::Ne, Kind::Unsigned, width, dst, total, zero);
+                } else {
+                    self.copy(dst, total, width);
+                }
+            }
+            "simd_cast" | "simd_as" => {
+                let (count, from) = self.lanes(given?, span)?;
+                let (_, to) = self.lanes(layout, span)?;
+                let result = self.temp(u64::from(count) * to.size.bytes(), 16);
+                for lane in 0..count {
+                    self.convert(
+                        result + lane * to.size.bytes() as u32,
+                        slot(0) + lane * from.size.bytes() as u32,
+                        from,
+                        to,
+                    );
+                }
+                self.copy(dst, result, u64::from(count) * to.size.bytes());
+            }
+            "simd_extract" | "simd_extract_dyn" => {
+                let base = self.address(Spot::Slot(slot(0)));
+                let (index, place) = (self.temp(8, 8), self.temp(8, 8));
+                self.widened(index, slot(1), 4);
+                self.emit(Op::Offset {
+                    dst: place,
+                    pointer: base,
+                    index,
+                    stride: layout.size.bytes() as u32,
+                });
+                self.emit(Op::Load {
+                    dst,
+                    pointer: place,
+                    offset: 0,
+                    size: layout.size.bytes() as u32,
+                });
+            }
+            "simd_insert" | "simd_insert_dyn" => {
+                let (_, element) = self.lanes(layout, span)?;
+                let whole = self.temp(layout.size.bytes(), 16);
+                self.copy(whole, slot(0), layout.size.bytes());
+                let base = self.address(Spot::Slot(whole));
+                let (index, place) = (self.temp(8, 8), self.temp(8, 8));
+                self.widened(index, slot(1), 4);
+                self.emit(Op::Offset {
+                    dst: place,
+                    pointer: base,
+                    index,
+                    stride: element.size.bytes() as u32,
+                });
+                self.emit(Op::Store {
+                    pointer: place,
+                    offset: 0,
+                    src: slot(2),
+                    size: element.size.bytes() as u32,
+                });
+                self.copy(dst, whole, layout.size.bytes());
+            }
+            "simd_saturating_add" | "simd_saturating_sub" => {
+                let (count, element) = self.lanes(layout, span)?;
+                let width = element.size.bytes();
+                for lane in 0..count {
+                    let at = lane * width as u32;
+                    self.emit(Op::Saturate {
+                        op: if name == "simd_saturating_add" {
+                            Binary::Add
+                        } else {
+                            Binary::Sub
+                        },
+                        size: width as u8,
+                        signed: Self::kind(element.ty) == Kind::Signed,
+                        dst: dst + at,
+                        left: slot(0) + at,
+                        right: slot(1) + at,
+                    });
+                }
+            }
+            _ => return Some(Handled::Missing),
+        }
+        Some(Handled::Inline)
     }
 
     fn intrinsic(
@@ -4685,6 +5458,9 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 dst,
             });
         };
+        if name.starts_with("simd_") {
+            return self.vector(name, call);
+        }
         if let Some((function, size)) = Host::math(name) {
             let size = match width(0) {
                 0 => u64::from(size),
@@ -4881,6 +5657,54 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     size: size as u32,
                 });
                 self.arithmetic(op, Kind::Unsigned, size, new, old, slot(1));
+                self.emit(Op::Store {
+                    pointer: slot(0),
+                    offset: 0,
+                    src: new,
+                    size: size as u32,
+                });
+                self.copy(dst, old, size);
+            }
+            "atomic_nand" | "atomic_max" | "atomic_min" | "atomic_umax" | "atomic_umin" => {
+                let (old, new) = (self.temp(size, 16), self.temp(size, 16));
+                self.emit(Op::Load {
+                    dst: old,
+                    pointer: slot(0),
+                    offset: 0,
+                    size: size as u32,
+                });
+                let order = match name {
+                    "atomic_max" => Some((Binary::Gt, Kind::Signed)),
+                    "atomic_min" => Some((Binary::Lt, Kind::Signed)),
+                    "atomic_umax" => Some((Binary::Gt, Kind::Unsigned)),
+                    "atomic_umin" => Some((Binary::Lt, Kind::Unsigned)),
+                    _ => None,
+                };
+                match order {
+                    Some((order, kind)) => {
+                        let stays = self.temp(1, 1);
+                        self.arithmetic(order, kind, size, stays, old, slot(1));
+                        let (kept, taken, done) = (self.label(), self.label(), self.label());
+                        self.emit(Op::Branch {
+                            src: stays,
+                            size: 1,
+                            value: 0,
+                            then: taken,
+                            otherwise: kept,
+                        });
+                        self.bind(kept);
+                        self.copy(new, old, size);
+                        self.emit(Op::Jump { target: done });
+                        self.bind(taken);
+                        self.copy(new, slot(1), size);
+                        self.bind(done);
+                    }
+                    None => {
+                        let ones = self.owner.scalar(&u128::MAX.to_le_bytes()[..size as usize]);
+                        self.arithmetic(Binary::And, Kind::Unsigned, size, new, old, slot(1));
+                        self.arithmetic(Binary::Xor, Kind::Unsigned, size, new, new, ones);
+                    }
+                }
                 self.emit(Op::Store {
                     pointer: slot(0),
                     offset: 0,
@@ -9525,7 +10349,7 @@ impl Cli {
                 },
                 journal: Arc::clone(&journal),
             },
-            limits: Limits::DEFAULT,
+            limits: Limits::chosen(),
             arenas: Arenas::default(),
             journal,
             access,

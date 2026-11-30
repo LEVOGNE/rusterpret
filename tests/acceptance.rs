@@ -103,6 +103,15 @@ mod arithmetic;
 #[path = "programs/unwinding.rs"]
 mod unwinding;
 
+#[path = "programs/pointers.rs"]
+mod pointers;
+
+#[path = "programs/callers.rs"]
+mod callers;
+
+#[path = "programs/text.rs"]
+mod text;
+
 #[path = "../examples/vorgaenge/vorgaenge.rs"]
 mod vorgaenge;
 
@@ -286,12 +295,19 @@ impl Live {
     const EXOTIC: &'static str = include_str!("programs/exotic.rs");
     const UNWINDING: &'static str = include_str!("programs/unwinding.rs");
     const HOOK: &'static str = include_str!("programs/hook.rs");
+    const POINTERS: &'static str = include_str!("programs/pointers.rs");
+    const CALLERS: &'static str = include_str!("programs/callers.rs");
+    const TEXT: &'static str = include_str!("programs/text.rs");
+    const PRINTING: &'static str = include_str!("programs/printing.rs");
+    const PROCESS: &'static str = include_str!("programs/process.rs");
+    const ALLOCATOR: &'static str = include_str!("programs/allocator.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
     const TOKEN: &'static str = "acceptance-token";
+    const MARK: &'static str = "RUSTERPRET_MARK";
 
     fn start(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
@@ -424,6 +440,19 @@ impl Live {
         Self::attach(command, directory, file)
     }
 
+    fn plain(name: &str, source: &str) -> Live {
+        let directory = Self::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, source).expect("source file");
+        let mut command = Self::server();
+        command
+            .arg("serve")
+            .arg(&file)
+            .args(["--port", "0"])
+            .env_remove(Self::MARK);
+        Self::launch(command, directory, file)
+    }
+
     fn loose(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
@@ -465,6 +494,11 @@ impl Live {
             command.env("RUSTERPRET_CACHE", Self::CACHE);
         }
         command.env("RUSTERPRET_PROBE", "visible");
+        let decided = command.get_envs().any(|(name, _)| name == Self::MARK)
+            || std::env::args().any(|argument| argument == "--ignored");
+        if !decided {
+            command.env(Self::MARK, "1");
+        }
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -1082,6 +1116,30 @@ fn rust_outside_the_scope_is_reported() {
             reached.body
         );
     }
+    for (source, named) in [
+        (
+            "pub fn run(x: usize) -> usize {\n    std::env::args().count() + x\n}\n",
+            "the program reached the arguments of the process, which is not supported yet",
+        ),
+        (
+            "pub fn run(x: usize) -> usize {\n    std::env::vars().count() + x\n}\n",
+            "the program reached the environment of the process, which is not supported yet",
+        ),
+    ] {
+        live.write(source);
+        let reached = live.run(7);
+        assert_eq!(
+            (reached.status, reached.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reached.body
+        );
+        assert!(reached.body.ends_with(named), "{}", reached.body);
+    }
+    live.write(
+        "use std::backtrace::{Backtrace, BacktraceStatus};\n\npub fn run(x: i32) -> i32 {\n    match Backtrace::capture().status() {\n        BacktraceStatus::Disabled => x,\n        _ => -x,\n    }\n}\n",
+    );
+    assert_eq!(live.run(7).body, "7");
     live.write(Live::DOUBLED);
     assert_eq!(live.run(7).body, "14");
 }
@@ -1685,6 +1743,420 @@ impl Suite {
             (status, kind) => ("other", format!("{status} {kind} {}", reply.body)),
         }
     }
+}
+
+struct Process;
+
+impl Process {
+    const MAIN: &'static str = "\nfn main() -> std::process::ExitCode {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    std::process::ExitCode::from(run(x) as u8)\n}\n";
+    const PANICKED: i32 = 101;
+    const NOTE: &'static str =
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+
+    fn built(name: &str, source: &str, main: &str, work: &std::path::Path) -> PathBuf {
+        Live::put(&work.join(name), format!("{source}{main}").as_bytes());
+        let binary = work.join(name.trim_end_matches(".rs"));
+        let mut compiler = Command::new("rustc");
+        for (variable, _) in std::env::vars_os() {
+            let named = variable.to_string_lossy();
+            if named.starts_with("CARGO_") && named != "CARGO_HOME" {
+                compiler.env_remove(&variable);
+            }
+        }
+        let built = compiler
+            .args(Suite::FLAGS)
+            .arg(name)
+            .arg("-o")
+            .arg(&binary)
+            .current_dir(work)
+            .output()
+            .expect("rustc must run");
+        assert!(
+            built.status.success(),
+            "{}",
+            String::from_utf8_lossy(&built.stderr)
+        );
+        binary
+    }
+
+    fn ran(binary: &std::path::Path, work: &std::path::Path, x: i32) -> (Option<i32>, String) {
+        let merged = work.join("output");
+        let file = fs::File::create(&merged).expect("file for the output");
+        let status = Command::new(binary)
+            .arg(x.to_string())
+            .stdout(file.try_clone().expect("a second handle of the file"))
+            .stderr(file)
+            .status()
+            .expect("the native program must run");
+        (
+            status.code(),
+            fs::read_to_string(&merged).expect("output of the native program"),
+        )
+    }
+
+    fn agrees(name: &str, source: &str, cases: std::ops::RangeInclusive<i32>) -> Vec<i32> {
+        let file = format!("{name}.rs");
+        let live = Live::interface(name, &[("index.rs", Live::DOUBLED), (&file, source)]);
+        let work = live.directory.join("native");
+        let binary = Self::built(&file, source, Self::MAIN, &work);
+        let mut silent = Vec::new();
+        for x in cases {
+            let (code, native) = Self::ran(&binary, &work, x);
+            let reply = live.api(
+                "run",
+                &format!("{{\"page\":\"/{name}\",\"arguments\":{{\"x\":{x}}}}}"),
+            );
+            let answer = Parsed::parse(&reply.body);
+            let status = answer.get("status");
+            match code {
+                Some(Self::PANICKED) => {
+                    assert_eq!(status, &Parsed::Number(String::from("500")), "x={x}");
+                    assert_eq!(
+                        answer.get("headers").get("X-Rusterpret-Error").text(),
+                        "runtime",
+                        "x={x}"
+                    );
+                }
+                Some(code) => {
+                    assert_eq!(
+                        status,
+                        &Parsed::Number(String::from("200")),
+                        "x={x}: {}",
+                        reply.body
+                    );
+                    assert_eq!(answer.get("body").text(), code.to_string(), "x={x}");
+                }
+                None => panic!("x={x}: the native program was stopped by a signal"),
+            }
+            assert_eq!(
+                Self::told(answer.get("printed").text()),
+                Self::told(&native),
+                "x={x}"
+            );
+            if native.is_empty() {
+                silent.push(x);
+            }
+        }
+        silent
+    }
+
+    fn told(text: &str) -> String {
+        let mut parts = text.split("thread 'main' (");
+        let mut steady = parts.next().unwrap_or("").to_owned();
+        for part in parts {
+            let rest = part.trim_start_matches(|digit: char| digit.is_ascii_digit());
+            match rest.strip_prefix(") panicked at ") {
+                Some(report) => steady.push_str(&format!("thread 'main' panicked at {report}")),
+                None => steady.push_str(&format!("thread 'main' ({part}")),
+            }
+        }
+        steady.replace(Self::NOTE, "")
+    }
+}
+
+struct Review;
+
+impl Review {
+    const FOLDER: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/review");
+    const PARTS: [&'static str; 3] = ["pages", "found", "found2"];
+    const INPUTS: [i32; 19] = [
+        -7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39,
+    ];
+    const MAIN: &'static str = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let answer = run(x).to_string();\n    let _ = std::fs::write(std::env::args().nth(2).unwrap_or_default(), answer);\n}\n";
+    const PATIENCE: Duration = Duration::from_secs(60);
+    const SPARSE: usize = 17;
+    const DIFFERENT: [(&'static str, usize); 30] = [
+        ("pages/d02-environment.rs", 5),
+        ("pages/d03-io-errors.rs", 3),
+        ("pages/d04-async-closure.rs", 19),
+        ("pages/d05-runtime-services.rs", 9),
+        ("pages/d06-environment-more.rs", 11),
+        ("pages/d07-process-identity.rs", 2),
+        ("pages/e02-output-more.rs", 3),
+        ("pages/l05-char-tables.rs", 3),
+        ("pages/l08-maps-and-sets.rs", 3),
+        ("pages/l17-allocator-accounting.rs", 19),
+        ("pages/l19-allocator-runtime.rs", 19),
+        ("pages/m08-names.rs", 9),
+        ("pages/m25-hash-order.rs", 1),
+        ("pages/m26-panic-allocations.rs", 19),
+        ("pages/m27-panic-loop.rs", 11),
+        ("pages/r-big-string.rs", 19),
+        ("pages/r-run-tracked.rs", 1),
+        ("pages/w13-game-boards.rs", 1),
+        ("pages/w24-bytecode-machine.rs", 3),
+        ("pages/w34-large-text.rs", 5),
+        ("found/04-std-source-path-in-panic.rs", 19),
+        ("found/05-crate-name-in-type-names.rs", 19),
+        ("found/10-printed-cut-at-one-mebibyte.rs", 19),
+        ("found2/01-std-source-path-two-forms.rs", 16),
+        ("found2/02-hash-table-layout.rs", 19),
+        ("found2/04-caught-panics-exhaust-the-heap.rs", 2),
+        ("found2/05-arguments-and-variables-are-empty.rs", 19),
+        ("found2/06-backtrace-status.rs", 1),
+        ("found2/07-type-id-text.rs", 1),
+        ("found2/08-panic-allocation-count.rs", 19),
+    ];
+
+    fn files() -> Vec<(String, PathBuf)> {
+        let mut files = Vec::new();
+        for part in Self::PARTS {
+            let folder = PathBuf::from(Self::FOLDER).join(part);
+            let mut found: Vec<PathBuf> = fs::read_dir(&folder)
+                .expect("the pages of the review")
+                .map(|entry| entry.expect("entry").path())
+                .collect();
+            found.sort();
+            for path in found {
+                let name = path.file_name().expect("name").to_string_lossy();
+                files.push((format!("{part}/{name}"), path));
+            }
+        }
+        files
+    }
+
+    fn decoded(text: &str) -> Vec<u8> {
+        let digit = |letter: u8| match letter {
+            b'A'..=b'Z' => u32::from(letter - b'A'),
+            b'a'..=b'z' => u32::from(letter - b'a') + 26,
+            b'0'..=b'9' => u32::from(letter - b'0') + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        let mut bytes = Vec::new();
+        for group in text.trim_end_matches('=').as_bytes().chunks(4) {
+            let bits = group
+                .iter()
+                .fold(0u32, |bits, letter| bits << 6 | digit(*letter))
+                << (6 * (4 - group.len()));
+            bytes.extend_from_slice(&bits.to_be_bytes()[1..group.len()]);
+        }
+        bytes
+    }
+
+    fn native(
+        binary: &std::path::Path,
+        work: &std::path::Path,
+        x: i32,
+    ) -> (Option<i32>, String, String) {
+        let (merged, answer) = (work.join("output"), work.join("answer"));
+        let _ = fs::remove_file(&answer);
+        let file = fs::File::create(&merged).expect("file for the output");
+        let mut child = Command::new(binary)
+            .arg(x.to_string())
+            .arg(&answer)
+            .current_dir(work)
+            .stdin(Stdio::null())
+            .stdout(file.try_clone().expect("a second handle of the file"))
+            .stderr(file)
+            .spawn()
+            .expect("the native program must run");
+        let started = Instant::now();
+        let code = loop {
+            match child.try_wait().expect("the state of the native program") {
+                Some(status) => break status.code(),
+                None if started.elapsed() > Self::PATIENCE => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break None;
+                }
+                None => thread::sleep(Duration::from_millis(1)),
+            }
+        };
+        let read = |path: &std::path::Path| {
+            String::from_utf8_lossy(&fs::read(path).unwrap_or_default()).into_owned()
+        };
+        (code, read(&merged), read(&answer))
+    }
+
+    fn agrees(
+        live: &Live,
+        binary: &std::path::Path,
+        work: &std::path::Path,
+        page: &str,
+        x: i32,
+    ) -> bool {
+        let (code, printed, body) = Self::native(binary, work, x);
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/{page}\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let answer = Parsed::parse(&reply.body);
+        if answer.find("status").is_none() {
+            return false;
+        }
+        let status = answer.get("status");
+        let shown = Process::told(answer.get("printed").text()) == Process::told(&printed);
+        match code {
+            Some(0) => {
+                let text = answer.get("body").text();
+                let returned = match answer.get("encoding").text() {
+                    "base64" => String::from_utf8_lossy(&Self::decoded(text)).into_owned(),
+                    _ => text.to_owned(),
+                };
+                status == &Parsed::Number(String::from("200")) && returned == body && shown
+            }
+            Some(Process::PANICKED) => {
+                let kind = answer.get("headers").find("X-Rusterpret-Error");
+                status == &Parsed::Number(String::from("500"))
+                    && kind == Some(&Parsed::Text(String::from("runtime")))
+                    && shown
+            }
+            _ => false,
+        }
+    }
+}
+
+#[test]
+fn pages_of_the_review_answer_like_native_rust_where_they_did() {
+    let step = if Random::rounds() >= 20_000 {
+        1
+    } else {
+        Review::SPARSE
+    };
+    let chosen: Vec<(String, PathBuf)> = Review::files()
+        .into_iter()
+        .filter(|(_, path)| path.extension().is_some_and(|kind| kind == "rs"))
+        .step_by(step)
+        .collect();
+    let data: Vec<(String, String)> = Review::files()
+        .into_iter()
+        .filter(|(_, path)| path.extension().is_none_or(|kind| kind != "rs"))
+        .map(|(_, path)| {
+            let name = path
+                .file_name()
+                .expect("name")
+                .to_string_lossy()
+                .into_owned();
+            (
+                name,
+                fs::read_to_string(&path).expect("a data file of the review"),
+            )
+        })
+        .collect();
+    let sources: Vec<(String, String)> = chosen
+        .iter()
+        .map(|(_, path)| {
+            let name = path
+                .file_name()
+                .expect("name")
+                .to_string_lossy()
+                .into_owned();
+            (
+                name,
+                fs::read_to_string(path).expect("a page of the review"),
+            )
+        })
+        .collect();
+    let mut site: Vec<(&str, &str)> = vec![("index.rs", Live::DOUBLED)];
+    site.extend(
+        sources
+            .iter()
+            .chain(&data)
+            .map(|(name, text)| (name.as_str(), text.as_str())),
+    );
+    let live = Live::interface("review", &site);
+    let work = live.directory.join("native");
+    for (name, text) in &data {
+        Live::put(&work.join(name), text.as_bytes());
+    }
+    let mut wrong = Vec::new();
+    for ((listed, _), (name, source)) in chosen.iter().zip(&sources) {
+        let binary = Process::built(name, source, Review::MAIN, &work);
+        let page = name.trim_end_matches(".rs");
+        let different: Vec<i32> = Review::INPUTS
+            .into_iter()
+            .filter(|x| !Review::agrees(&live, &binary, &work, page, *x))
+            .collect();
+        let expected = Review::DIFFERENT
+            .iter()
+            .find(|(known, _)| known == listed)
+            .map_or(0, |(_, count)| *count);
+        if different.len() != expected {
+            wrong.push(format!(
+                "{listed}: {} inputs differ ({different:?}), expected {expected}",
+                different.len()
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let known = Review::files();
+    for (listed, _) in Review::DIFFERENT {
+        assert!(
+            known.iter().any(|(name, _)| name == listed),
+            "{listed} is expected to differ and is not there"
+        );
+    }
+}
+
+#[test]
+fn a_page_prints_what_the_native_program_prints_until_its_end() {
+    let silent = Process::agrees("printing", Live::PRINTING, 0..=20);
+    assert_eq!(silent, [0], "only the first case prints nothing");
+}
+
+#[test]
+fn a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system() {
+    let silent = Process::agrees("process", Live::PROCESS, 0..=6);
+    assert_eq!(silent, [0], "only the first case prints nothing");
+}
+
+#[test]
+fn caller_locations_and_constructors_as_functions_answer_like_native_rust() {
+    let live = Live::start("callers", Live::CALLERS);
+    live.agrees_on_text_samples(callers::run);
+}
+
+#[test]
+fn searches_in_text_and_vectors_of_the_processor_answer_like_native_rust() {
+    let live = Live::start("text", Live::TEXT);
+    live.agrees_on_text_samples(text::run);
+}
+
+#[test]
+fn a_global_allocator_of_the_page_is_called_like_in_the_native_program() {
+    let silent = Process::agrees("allocator", Live::ALLOCATOR, 0..=7);
+    assert_eq!(silent, [0], "only the first case prints nothing");
+}
+
+#[test]
+fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
+    let source = "use std::alloc::{self, Layout};\n\npub fn run() -> u64 {\n    let layout = Layout::new::<u64>();\n    unsafe {\n        let fresh = alloc::alloc(layout).cast::<u64>();\n        let found = fresh.read();\n        alloc::dealloc(fresh.cast(), layout);\n        found\n    }\n}\n";
+    let marked = Live::start("marked", source);
+    assert_eq!(
+        marked.get("/").body,
+        u64::from_le_bytes([0xA5; 8]).to_string()
+    );
+    let plain = Live::plain("unmarked", source);
+    assert_eq!(plain.get("/").body, "0");
+}
+
+#[test]
+fn a_value_aligned_beyond_a_page_on_the_stack_is_reported() {
+    let live = Live::start(
+        "aligned",
+        "#[repr(align(8192))]\nstruct Wide(u8);\n\npub fn run(x: u8) -> usize {\n    let wide = Wide(x);\n    std::ptr::from_ref(&wide) as usize % 8192 + usize::from(wide.0)\n}\n",
+    );
+    let reply = live.get("/?x=3");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("a value on the stack that is aligned to more than 4096 bytes"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn closures_as_function_pointers_and_thread_locals_answer_like_native_rust() {
+    let live = Live::start("pointers", Live::POINTERS);
+    live.agrees_on_text_samples(pointers::run);
 }
 
 #[test]
@@ -2728,10 +3200,10 @@ impl Wire {
     }
 
     fn steady(text: &str) -> String {
-        let mut parts = text.split("thread '<unnamed>' (");
+        let mut parts = text.split("thread 'main' (");
         let mut steady = parts.next().unwrap_or("").to_owned();
         for part in parts {
-            steady.push_str("thread '<unnamed>' (");
+            steady.push_str("thread 'main' (");
             steady.push_str(part.trim_start_matches(|digit: char| digit.is_ascii_digit()));
         }
         steady
@@ -5562,6 +6034,14 @@ fn documents_and_installer_stay_in_step() {
             !left,
             "{path}: a placeholder for a number was left in the text"
         );
+        let between: Vec<&str> = text.split('@').collect();
+        let marked = between.iter().skip(1).rev().skip(1).any(|word| {
+            !word.is_empty()
+                && word
+                    .chars()
+                    .all(|letter| letter.is_ascii_uppercase() || letter == '_')
+        });
+        assert!(!marked, "{path}: a placeholder was left in the text");
     }
     let version = env!("CARGO_PKG_VERSION");
     let pinned = Document::read("rust-toolchain.toml").0;

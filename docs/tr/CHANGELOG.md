@@ -10,6 +10,526 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.3 (2026-11-30)
+
+0.1.3 yorumlayıcıyı düzeltir. Hatalarından birkaçı hiçbir mesaj vermeden yanlış sonuç döndürüyordu.
+En kötü ikisi: fonksiyon işaretçisi olarak kullanılan bir closure argümanlarını bir konum kaymış
+olarak alıyordu, ikinci supertrait'ine dönüştürülen bir trait nesnesi de yanlış metodu çağırıyordu.
+İkisi de 0.0.3'ten beri her sürümde var; bu, 0.0.3, 0.1.0, 0.1.1 ve 0.1.2 çalıştırılarak denetlendi.
+İlki tesadüfen, açık işler listesindeki daha küçük bir kusur düzeltilirken bulundu ve yorumlayıcının
+fonksiyonları nasıl çağırdığının ve bir isteğin nasıl bittiğinin incelenmesine yol açtı. Bu inceleme
+başka şeyler de buldu: yanlış satırı gösteren panic mesajları, `collect::<Result<Vec<_>, _>>()` ve
+`text.contains("fox")` gibi 501 ile yanıtlanan sıradan kütüphane çağrıları, sayfanın hiç çağrılmayan
+bir global ayırıcısı ve yığında hizalanmamış değerler. Programlar için arayüz değişmedi. 0.1.3 Linux
+üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04). Bir Mac'te ya da
+Windows'ta çalıştırılmadı.
+
+### Fonksiyon işaretçisi olarak kullanılan bir closure yanlış sonuç döndürüyordu
+
+```rust
+pub fn run(x: i32) -> i32 {
+    let first: fn(i32, i32) -> i32 = |a, b| a * 10 + b;
+    let second: fn(i32) -> i32 = |a| a + 1;
+    first(x, 3) * 1000 + second(x)
+}
+```
+
+Native Rust `x=5` için `53006`, `x=7` için `73008` yanıtını verir. Rusterpret 0.1.2 ikisi için de
+200 durum koduyla `30004` yanıtını veriyordu.
+
+- **Nedeni.** Yorumlayıcı bir çağrının argümanlarını çağrılan fonksiyona konumlarına göre veriyordu.
+  Hiçbir şey yakalamayan bir closure sıfır boyutlu bir değerdir ve derleyicinin onun için ürettiği
+  fonksiyon bu değeri ilk parametresi olarak alır. Fonksiyon işaretçisi üzerinden yapılan bir çağrı
+  ise onu geçirmez. Böylece ilk argüman boş değerin yerine düşüyor, diğer her argüman bir konum erken
+  geliyor ve son parametre hiç yazılmıyordu. Fonksiyon orada, daha önceki bir çağrının yığında
+  bıraktığını ya da taze bir yığında sıfırı okuyordu.
+- **Düzeltme.** Sıfır boyutlu bir değer bir çağrıda yer kaplamaz: ne çağıranın tarafında ne de
+  çağrılan fonksiyonun tarafında, tıpkı Rust'ın kendi çağrı kuralında (calling convention) olduğu
+  gibi. Bu her çağrı için geçerlidir: doğrudan çağrı, bir işaretçi üzerinden çağrı, bir trait nesnesi
+  üzerinden çağrı ve derleyicinin bir closure'ın argümanlarını tuple olarak geçirdiği çağrı.
+- **Kimler etkilendi.** Bir closure'ı fonksiyon işaretçisine dönüştüren her program: closure olarak
+  yazılmış `fn` değerlerinden oluşan bir tablo, kendisine bir closure verilen `fn(...)` tipinde bir
+  callback parametresi ve `thread_local!`, çünkü standart kütüphane her thread-local değerin erişim
+  fonksiyonunu tam da böyle bir işaretçi olarak tutar. Hata da böyle bulundu: iki thread-local değeri
+  olan bir sayfa `invalid memory access at address 0x1` ile bitiyordu ve o `1`, ilkinin değeriydi;
+  ikincisi onu bir işaretçi olarak okumuştu.
+- **Neden hiçbir test görmemişti.** Fonksiyon işaretçilerinin testleri fonksiyon öğelerini, yani
+  `fn name` biçimini kullanıyordu, hiçbir zaman bir closure'ı değil. README, dil tablosu için her
+  satırın native Rust ile karşılaştıran bir testle kapsandığını söylüyordu. Bu her satır için
+  doğruydu, bir satırın sahip olduğu her biçim için değil.
+
+### İkinci supertrait'ine dönüştürülen bir trait nesnesi yanlış metodu çağırıyordu
+
+```rust
+trait Named {
+    fn name(&self) -> String;
+}
+
+trait Measured {
+    fn size(&self) -> i32;
+}
+
+trait Figure: Named + Measured {}
+
+struct Disc(i32);
+
+impl Named for Disc {
+    fn name(&self) -> String {
+        String::from("disc")
+    }
+}
+
+impl Measured for Disc {
+    fn size(&self) -> i32 {
+        self.0
+    }
+}
+
+impl Figure for Disc {}
+
+pub fn run(x: i32) -> i32 {
+    let figure: &dyn Figure = &Disc(x);
+    let measured: &dyn Measured = figure;
+    measured.size()
+}
+```
+
+Native Rust `x` yanıtını verir. Rusterpret 0.1.2 ise 5, 7 ve 21 için 200 durum koduyla `4` yanıtını
+veriyordu.
+
+- **Nedeni.** Bir trait nesnesi, metotlarının tablosuna bir işaretçi taşır. `Figure` tablosu ilk
+  supertrait'inin tablosu gibi başlar, bu yüzden `Named` tipine dönüşüm işaretçiyi koruyabilir. Diğer
+  her supertrait için `Figure` tablosu, o supertrait'in kendi tablosuna bir işaretçi tutar ve
+  dönüşümün onu yüklemesi gerekir. Yorumlayıcı her durumda eski işaretçiyi koruyordu; bu yüzden
+  `size`, `Figure` tablosunda `name` metodunun durduğu yerde aranıyordu.
+- **Düzeltme.** Dönüşüm, supertrait'in işaretçisinin tablonun hangi yerinde durduğunu derleyiciye
+  sorar ve onu oradan yükler; derleyicinin kendi kod üretimi de böyle yapar. Hata, başarısız olan bir
+  sayfayla değil, ilk hatadan sonra o kodun okunmasıyla bulundu.
+- **Kimler etkilendi.** Bir trait nesnesini `&dyn`, `Box<dyn>` ya da başka bir işaretçiyle, ilki
+  dışındaki bir supertrait'e dönüştüren her program. Bu dönüşüm 1.86'dan beri stable Rust'ın
+  parçasıdır.
+
+### `Box<dyn FnOnce>` çağrılabiliyor
+
+`FnOnce` türünden kutulanmış bir closure, bir şey yakalasa da yakalamasa da, 500 durum kodu ve
+`invalid memory access` ile bitiyordu. Onu çağırmak, boyutu bilinmeyen bir değeri kutunun dışına taşır
+ve yorumlayıcı bu değeri bir boyutu varmış gibi geçiriyordu. Böyle bir değer artık derlenmiş Rust'ta
+ne ise o olarak geçirilir: değere bir işaretçi ve onunla birlikte metot tablosu.
+
+### `Rc<dyn Trait>`, `Arc<dyn Trait>` ve `Rc<[T]>`
+
+Bir değeri tutan bir `Rc` ya da `Arc`'ı, bir trait nesnesi ya da bir slice tutan hâle çevirmek 501
+ile yanıtlanıyordu. Sabitlenmiş toolchain'de bunların içindeki işaretçi bir pattern type'tır, yani
+asla null olmayan bir işaretçidir ve dönüşüm onun içine bakmıyordu. Artık bakıyor. `Box<dyn Trait>`
+ve referanslar etkilenmemişti.
+
+### Panic mesajları yanlış satırı gösteriyordu
+
+```rust
+            value
+                .or(None)
+                .unwrap()
+```
+
+Metot olarak yazılmış bir çağrıda yorumlayıcı, çağrının konumu olarak bütün ifadenin başladığı yeri
+alıyordu; derleyici ise metot adının konumunu alır. Tek satırda bu, sütunu kaydırır. Birkaç satıra
+yayılan bir zincirde ise başka bir satırı gösterir: bu üç satır bir dosyanın 27 ila 29 numaralı
+satırları ve `value` da `None` ise native Rust `29:18` bildirir, Rusterpret 0.1.2 ise `27:13`
+bildiriyordu. Bir metot çağrısının ardından gelen her `unwrap`, `expect`, `borrow_mut` ve
+`Location::caller()` etkileniyordu. Yorumlayıcı artık derleyicinin kod üretiminin aldığı konumu
+alıyor.
+
+Çağıranın konumuyla ilgili iki hata daha:
+
+- **Bir trait nesnesi üzerinden çağrılan bir `#[track_caller]` metodu** 500 durum kodu ve
+  `invalid memory access` ile bitiyordu. Bir `&dyn Index<usize, Output = u32>` değerini sınırlarının
+  dışında indekslemek yeterliydi, çünkü `Index::index` bu özniteliği taşır. Çağıran, metot tablosu
+  üzerinden yapılan bir çağrıda konumunu geçirmiyordu.
+- **`run` fonksiyonunun kendisindeki `#[track_caller]`** `internal interpreter error` ile
+  yanıtlanıyordu. Programda hiçbir şey `run` fonksiyonunu çağırmaz; bu yüzden o artık, bir işaretçi
+  üzerinden çağrılan bir fonksiyon gibi, kendi tanımının konumunu alır.
+
+### Fonksiyon olarak kütüphanenin yapıcıları
+
+`Some`, `Ok`, `Err`, `Wrapping`, `Reverse` ve kütüphane tiplerinin diğer yapıcıları, `.map(Some)`
+örneğindeki gibi bir fonksiyon değeri olarak kullanıldığında 501 ve "for which the compiler has no
+MIR" metniyle yanıtlanıyordu. Kütüphane bunu sıradan kodda kendisi de yapar; bu yüzden şunlar da 501
+ile yanıtlanıyordu: `collect::<Result<Vec<_>, _>>()`, `collect::<Option<Vec<_>>>()`,
+`.cycle().skip(n)` ve `.chain(..).nth(n)`; son ikisi yalnızca yeterince uzağa atladıklarında.
+Derleyici bir yapıcının gövdesini, derleme zamanındaki değerlendirme için kullandığı biçimde saklar
+ve yorumlayıcı onu artık oradan alıyor. Sayfanın kendi tiplerinin yapıcıları zaten çalışıyordu.
+
+### Metinde arama vektör talimatlarına ulaşıyordu
+
+`text.contains("fox")`, desen 2 ila 32 bayt ve metin desenden en az 15 bayt daha uzun olduğunda 501
+ve `simd_splat` adıyla, `is_ascii()` ise 64 bayttan itibaren 501 ve `simd_or` ile yanıtlanıyordu.
+x86_64 üzerinde kütüphane böyle metinleri vektör talimatlarıyla arar; Rusterpret'ın onu hazırladığı
+biçimde de öyle. Yorumlayıcı artık kütüphanenin kullandığı vektör işlemlerini, şeritleri (lane) birer
+birer işleyerek yürütüyor: aritmetik işlemler ve bit düzeyindeki işlemler, karşılaştırmalar,
+`simd_splat`, `simd_bitmask`, `simd_shuffle`, `simd_select`, `simd_cast`, and, or ve xor ile
+indirgemeler, doyumlu toplama ve çıkarma, tek bir şeridi okuma ve yazma. Bunlarla `find`, `rfind`,
+`matches`, `split` ve bir metin deseniyle `replace` uzun metinlerde çalışır; test programının
+çağırdığı, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon da öyle. Bunların ötesindeki vektör
+işlemleri, örneğin kayan noktalı sayılar üzerindekiler, hâlâ 501 ile yanıtlanır.
+
+### Sayfanın global ayırıcısı hiç çağrılmıyordu
+
+`#[global_allocator]` içeren bir sayfa yorumlayıcının ayırıcısıyla çalışıyordu ve sayan bir ayırıcı
+hiçbir şey saymıyordu: native Rust tek bir `Box::new` için `1` yanıtını verir, Rusterpret 0.1.2 ise
+`0` yanıtını veriyordu. Yorumlayıcı artık her bellek ayırmada sayfanın ayırıcısını çağırıyor ve o
+ayırıcı işi `std::alloc::System` ayırıcısına devredebilir. Böyle bir sayfa, saklanan kütüphane
+fonksiyonları olmadan hazırlanır, çünkü bunlar yorumlayıcının ayırıcısı için çevrilmişti; bu yüzden
+hazırlanması daha uzun sürer.
+
+### Yığında 16 bayttan fazlasına hizalanan değerler
+
+`#[repr(align(128))]` taşıyan bir tipin yerel bir değeri, 128'in katı olmayan bir adreste duruyordu:
+native Rust kalan için `0` yanıtını verir, Rusterpret 0.1.2 ise `32` ya da `96` yanıtını veriyordu.
+Heap'te ve bir `static` içinde adres doğruydu. Böyle bir değeri olan bir fonksiyon artık yığındaki
+bölümünü uygun bir adreste alır; bu, 4096 bayta kadar geçerlidir. Bunun üzerinde sayfa 501 ile
+yanıtlanır.
+
+### Yıkıcısı olan thread-local değerler
+
+Tipinin bir yıkıcısı olan bir `thread_local!`, örneğin bir `RefCell<Vec<T>>` ya da bir
+`RefCell<String>`, fonksiyon işaretçisiyle ilgili hata sayfayı daha önce bitirmediğinde 501 ve
+`pthread_key_create` adıyla yanıtlanıyordu. Standart kütüphane böyle bir değerin yıkıcısını
+`__cxa_thread_atexit_impl` üzerinden C kütüphanesine, bu fonksiyonun bulunmadığı yerde ise thread
+kütüphanesinin bir anahtarıyla kaydeder; 501'in adını verdiği de buydu. Yorumlayıcı artık ilk
+çağrıyı kendisi üstleniyor: kaydedilen yıkıcıları saklar ve istek bittiğinde, son kaydedilen ilk
+olmak üzere çalıştırır; bu, C kütüphanesinin ana thread'in sonunda izlediği sıradır. Yıkıcısı
+olmayan thread-local değerler daha önce de çalışıyordu.
+
+### Bir istek bir süreç gibi başlar ve biter
+
+Her istek, onun için başlatılan bir program gibi, kendine ait bir bellekte çalışır. Standart
+kütüphanenin runtime'ının `main` çevresinde yaptıkları `run` çevresinde eksikti:
+
+- **`run` öncesinde** kütüphane hangi thread'in ana thread olduğunu not eder; bu, `std::rt::init`
+  fonksiyonunun ilk deyimidir. Yorumlayıcı artık o deyimin iki fonksiyonunu, `thread::current_id` ve
+  `thread::main_thread::set` fonksiyonlarını çağırıyor. Bir panic mesajı, native bir programdaki gibi
+  `thread 'main'` ile başlar; daha önce `thread '<unnamed>'` diyordu.
+- **`run` sonrasında** kütüphane `std::rt::cleanup` fonksiyonunu çalıştırır; o da standart çıktının
+  tamponunda kalanı yazar. Yorumlayıcı onu artık `run` döndüğünde ve bir panic `run` fonksiyonundan
+  çıktığında çağırıyor; native bir programın onu çağırdığı iki durum bunlardır. Ardından thread-local
+  değerlerin yıkıcılarını çalıştırır. **Bir sayfanın sonunda satır sonu olmadan yazdırdığı şey artık
+  kaybolmuyor**; bunu 0.1.2'nin incelemesi bulmuştu.
+- **`run` fonksiyonundan çıkan bir panic'in değeri drop edilir,** yıkıcısıyla birlikte, temizlikten
+  önce; runtime da `main` fonksiyonundan çıkan bir panic'e böyle yapar. Daha önce hiç drop
+  edilmiyordu.
+- **Bir abort'tan sonra değil,** native bir programdaki gibi; yorumlayıcı bir sayfayı bir sınırda ya
+  da çalıştıramadığı bir şeyde kendisi durdurduğunda da değil. O sırada tamponda duran şey yazılmaz.
+- **`std::thread::current()` çalışıyor** ve native bir programdaki gibi thread'i `ThreadId` 1 ile
+  `main` olarak adlandırıyor. Daha önce 501 ile yanıtlanıyordu. Kütüphane bir thread'in tutamacını
+  sistemin ayırıcısıyla ayırır ve temizliğini thread kütüphanesinin bir anahtarıyla kaydeder; ikisi
+  de C kütüphanesine yapılan çağrılardır. Yorumlayıcı artık `malloc`, `calloc`, `realloc`, `free` ve
+  `posix_memalign` çağrılarını kendisi üstleniyor: kendi heap'inde, bir bloğun boyutunu bloğun önünde
+  saklayarak; `pthread_key_create`, `pthread_setspecific` ve `pthread_getspecific` çağrılarını da.
+  Böylece `std::alloc::System` bir sayfada da kullanılabilir. Bir anahtarın yıkıcısı hiç
+  çalıştırılmaz: native bir program da onu ana thread'inin sonunda çalıştırmaz; test programı bunu
+  gösterir.
+- **Bedeli.** Her istek sayfanın çevresinde kütüphanenin 439 adımını yürütür: 75'i sayfadan önce,
+  364'ü sayfadan sonra. Benchmark'ın en küçük sayfası olan `doubled.rs` dosyasının eskiden 8 adımı
+  vardı, şimdi 447 adımı var. Bunun zaman olarak neye mal olduğu "Ölçülenler" başlığının altındadır.
+  Bir sayfanın çevresinde çalışan fonksiyonlar kütüphaneye özeldir (private) ve yollarıyla bulunur.
+  Bir analiz süreci onları bir kez arar ve çevrilmiş kütüphane fonksiyonlarıyla birlikte saklar.
+
+### Daha küçük düzeltmeler
+
+- **Yakalanan bir panic artık bellek tutmuyor.** Sayfadan çıkan bir panic'e verilecek yanıt için
+  yorumlayıcı her panic'in mesajını kendine ait bir metne yazar ve mesajın yaklaşık iki katı
+  uzunlukta yer tutan bu metni hiç serbest bırakmıyordu. 10,000 baytlık bir mesajla yakalanan 20
+  panic'ten sonra 402,040 bayt hâlâ ayrılmış duruyordu ve bunlardan 5,000 tane yakalayan bir sayfa
+  heap sınırında bitiyordu; native Rust'ta ise aynı sayfa sonucunu döndürür. Metin artık yorumlayıcı
+  onu okur okumaz serbest bırakılıyor.
+- **`std::env::args()` ve `std::env::vars()` 501 ile yanıtlanır.** Daha önce, sayfa argümansız ve
+  ortamsız bir süreçmiş gibi hiçbir şey döndürmüyorlardı; oysa native bir programın en azından kendi
+  adı vardır. Tek bir değişkeni `std::env::var` ile sormak daha önce de 501 ile yanıtlanıyordu; artık
+  üçü de aynı şekilde davranıyor.
+- **`Backtrace::capture()`, durumu `Disabled` olan bir backtrace döndürür,** ne `RUST_LIB_BACKTRACE`
+  ne de `RUST_BACKTRACE` ayarlanmışken native bir programın yaptığı gibi. Daha önce 501 ile
+  yanıtlanıyordu, çünkü kütüphane bu değişkenlerin ilkini sorar, yorumlayıcı ise yalnızca ikincisi
+  için yanıt veriyordu. Artık ikisi için de ayarlanmadıklarını söylüyor.
+- **Atomic tiplerin `fetch_max`, `fetch_min` ve `fetch_nand` metotları,** `std::hint::spin_loop()` ve
+  `std::thread::yield_now()` çalışıyor. Daha önce 501 ile yanıtlanıyorlardı.
+
+### Bu tür hatalara karşı iki denetim
+
+İlk hata gizli kaldı, çünkü hiçbir şey bir çağrının iki tarafını karşılaştırmıyordu ve hiç yazılmayan
+parametre çoğu zaman sıfır okuyordu. Artık buna karşı iki şey duruyor:
+
+- **Argüman sayısı denetlenir.** Bir sayfa hazırlanırken içindeki her doğrudan çağrı, çağırdığı
+  fonksiyonla karşılaştırılır; bir işaretçi üzerinden yapılan bir çağrı ise gerçekleştiği anda
+  karşılaştırılır. Bir fark, çalışmaya devam etmek yerine hazırlamayı ya da isteği
+  `internal interpreter error` ile bitirir. Argümanları geçirmenin eski yolu deneme için geri
+  konduğunda, yukarıdaki sayfa `30004` yerine
+  `a call through a pointer with the wrong number of arguments` yanıtını verdi. Değişken sayıda
+  argüman alan yabancı fonksiyonlar istisnadır; kütüphane bunlardan birini çağırır.
+- **Testler işaretlenmiş bellekle çalışır.** `RUSTERPRET_MARK` ortam değişkeni ayarlandığında,
+  yığının ve heap'in programın yazmadığı her baytı sıfır yerine `0xA5` tutar; böylece yazılmadan
+  okunan bir değer tesadüfen makul görünmez. Testler onu başlattıkları her sunucu için ayarlar. O
+  olmadan bellek eskisi gibi sıfırdır ve bir test ikisini de denetler.
+
+### Testler
+
+65 test, 0.1.2'dekinden dokuz fazla:
+
+- `closures_as_function_pointers_and_thread_locals_answer_like_native_rust`,
+  `tests/programs/pointers.rs` dosyasını `x` için 128 sabit ve 100 seed'li rastgele değerle
+  çalıştırır ve her yanıtı native olarak derlenmiş aynı dosyayla karşılaştırır: fonksiyon işaretçisi
+  olarak closure'lar, argümansız, farklı boyutlarda bir, iki ve üç argümanla, bir tuple ile, her
+  konumda sıfır boyutlu argümanlarla; bir struct'ın, bir dizinin, bir static'in içindeki ve bir
+  fonksiyonun sonucu olan fonksiyon işaretçileri; closure beklenen yere verilen bir fonksiyon
+  işaretçisi ve bir fonksiyon öğesi; `Box<dyn Fn>`, yakalanan değerlerle ve onlarsız
+  `Box<dyn FnOnce>`, bir `Box<dyn FnMut>` üzerinden çağrılan kutulanmış closure'lardan oluşan bir
+  liste, `&dyn Fn`, `Rc<dyn Fn>`, `Arc<dyn Fn>`, `Rc<dyn Trait>`, `Rc<[T]>`; referans olarak ve box
+  olarak ilk ve ikinci supertrait'ine dönüştürülen bir trait nesnesi; yığında, heap'te ve argüman
+  olarak 64 ve 4096 bayta hizalanan değerler; ve ikisi yıkıcılı dört thread-local değer.
+- `caller_locations_and_constructors_as_functions_answer_like_native_rust`, aynısını
+  `tests/programs/callers.rs` ile yapar: tek satırdaki ve birkaç satıra yayılan bir zincirdeki metot
+  çağrılarının ardında, bir fonksiyon işaretçisinin ardında ve `#[track_caller]` taşıyan ve taşımayan
+  trait nesnelerinin ardında `Location::caller()` değerinin satırı ve sütunu; `&dyn Index` üzerinden
+  sınır dışı bir indeks; `run` üzerinde `#[track_caller]`; fonksiyon olarak `Some`, `Ok`, `Wrapping`,
+  `Reverse` ve `ControlFlow::Break` yapıcıları; `Result` ve `Option` içine `collect`;
+  `cycle().skip(n)`, `chain(..).nth(n)`; ayrıca `fetch_max`, `fetch_min` ve `fetch_nand`.
+- `searches_in_text_and_vectors_of_the_processor_answer_like_native_rust`, aynısını
+  `tests/programs/text.rs` ile yapar: 113 baytlık bir metinde ve o metnin üç katında `contains`,
+  `find`, `rfind`, `matches` ve `split` ile on desen; 64 baytın iki yanındaki altı metin ve slice
+  üzerinde `is_ascii`; 16 baytlık vektörler üzerinde `std::arch::x86_64` içinden 22 fonksiyon.
+- `a_page_prints_what_the_native_program_prints_until_its_end`, `tests/programs/printing.rs`
+  dosyasını `run` fonksiyonunu çağıran bir `main` ile native bir programa derler, onu 21 durumun her
+  biri için standart çıktısı ve standart hatası tek bir dosyaya gidecek şekilde başlatır ve çıkış
+  kodunu ve o dosyayı sayfanın durum koduyla, yanıtıyla ve çıktısıyla karşılaştırır. Durumların
+  arasında: satır sonu olmadan, bir satırdan sonra, tampondan uzun, standart hatayla karışık, hiç
+  geri verilmeyen bir kilitle, bir `BufWriter` üzerinden, sayfanın boşalttığı (flush), yakalanan bir
+  panic'in çevresinde, bir yıkıcıdan, sayfadan çıkan mesajlı ve mesajsız bir panic'ten önce,
+  thread-local değerlerin yıkıcılarından her iki kayıt sırasında ve bir panic'ten sonra gelen çıktı;
+  üç satıra yayılan bir zincirin sonunda bir `unwrap`; kütüphanenin generic bir fonksiyonunun içinde
+  bir panic; değerinin yıkıcısı olan bir panic. Karşılaştırma, doğası gereği farklı olan iki şeyi
+  dışarıda bırakır: bir panic mesajında thread adının ardından parantez içinde gelen numara ve
+  yorumlayıcının yazdırmadığı `note: run with RUST_BACKTRACE=1` satırı.
+- `a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system`,
+  `tests/programs/process.rs` dosyasını aynı şekilde, 7 durumda native programla karşılaştırır:
+  geçerli thread'in adı ve `ThreadId` değeri; thread kütüphanesinin, yıkıcısı çalışmaması gereken iki
+  anahtarı; `std::alloc::System` üzerinden altı boyut ve hizalamada ayrılan, sıfırlanan, büyütülen,
+  küçültülen ve geri verilen bloklar; thread'in tutamacı oluşturulduktan sonra bir panic.
+- `a_global_allocator_of_the_page_is_called_like_in_the_native_program`,
+  `tests/programs/allocator.rs` dosyasını 8 durumda native programla karşılaştırır: bir `Box`, büyüyen
+  bir `Vec`, sıfırlanmış bir tampon, metinler, bir metin listesi ve bir `Rc` oluşturulup drop
+  edilirken sayfanın ayırıcısından kaç kez ve kaç bayt için bellek ayırmasının, sıfırlanmış bellek
+  ayırmasının, yeniden boyutlandırmasının ve serbest bırakmasının istendiği; ayrıca yakalanan 20
+  panic'ten sonra kaç bloğun kaldığı.
+- Desteklenmeyenlerin testi olan `rust_outside_the_scope_is_reported`,
+  artık `std::env::args()` ve `std::env::vars()` için de 501, `Backtrace::capture()` için de
+  `Disabled` durumunu bekliyor.
+- `memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise`, `RUSTERPRET_MARK` varken ve
+  yokken, yeni ayrılmış belleği okur.
+- `a_value_aligned_beyond_a_page_on_the_stack_is_reported`, 8192 bayta hizalanan yerel bir değer için
+  501 bekler.
+- `pages_of_the_review_answer_like_native_rust_where_they_did`, aşağıda anlatılan incelemenin
+  `tests/review/` içindeki 170 dosyasını çalıştırır. Her birini native bir programa derler, onu ve
+  sayfayı 19 girdiyle çalıştırır ve ikisinin nasıl bittiğini, ne döndürdüğünü ve ne yazdırdığını
+  karşılaştırır. 140 dosyada her girdinin uyuşması gerekir. Diğer 30 dosya için test, kaç girdinin
+  farklı olduğunu tutar ve bu sayı herhangi bir yönde değiştiğinde başarısız olur. Olağan çalıştırma
+  her on yedinci dosyayı alır, derin çalıştırma ise hepsini; bu da 17 dakika sürer.
+
+### Çağrıların ve bir isteğin sonunun bağımsız bir incelemesi
+
+İlk düzeltmelerden sonra, yorumlayıcıyı yazmamış olan bir inceleyici, 0.1.2'den önceki gibi, derlenmiş
+programa saldırdı; bu kez arayüze değil, dile. İnceleyicinin elinde, bir sayfayı native bir programa
+derleyen, onu çalıştıran, aynı sayfayı yorumlayıcıdan geçiren ve ikisinin nasıl bittiğini, ne
+döndürdüğünü ve ne yazdırdığını karşılaştıran bir araç vardı. Bir fonksiyonu çağırmanın her yolu,
+argümanların ve sonuçların biçimleri, değerlendirmenin ve yıkıcıların sırası, thread-local değerler ve
+bir isteğin sonu üzerine yazılmış 94 sayfada inceleyici on bir fark buldu:
+
+| Bulunan | Türü | 0.1.3'te |
+| --- | --- | --- |
+| `Location::caller()` içinde ve panic mesajlarında bir metot çağrısının konumu | yanlış sonuç | düzeltildi |
+| sayfanın global ayırıcısı hiç çağrılmıyor | yanlış sonuç | düzeltildi |
+| yığında 16 bayttan fazlasına hizalanan değerler | yanlış sonuç | düzeltildi |
+| bir trait nesnesi üzerinden bir `#[track_caller]` metodu | geçerli Rust için 500 durum kodu | düzeltildi |
+| `run` üzerinde `#[track_caller]` | geçerli Rust için 500 durum kodu | düzeltildi |
+| sayfadan çıkan bir panic'in değeri drop edilmiyor | eksik çıktı | düzeltildi |
+| bir panic mesajındaki kütüphane yolu | farklı metin | kalıyor, aşağıya bkz. |
+| fonksiyon olarak kütüphanenin yapıcıları | 501 | düzeltildi |
+| kütüphanenin içindeki vektör işlemleri | 501 | kütüphanenin metinde kullandıkları için düzeltildi |
+| bir sayfanın crate'i `type_name` ve `module_path!` içinde `rusterpret_source` adını taşıyor | farklı metin | kalıyor, aşağıya bkz. |
+| arayüzün bir yanıtında bir sayfanın çıktısı 1 MiB'tan sonra bitiyor | tasarım gereği | kalıyor, tam uzunluğu `printed_bytes` verir |
+
+Geliştiricinin incelemeden önce bulduğu iki hata, yani fonksiyon işaretçisi olarak closure ve ikinci
+supertrait'e dönüşüm, inceleyiciye çevrelerini sıkı test etmesi talimatıyla birlikte bildirilmişti.
+Orada başka bir şey bulunmadı. İncelemenin ulaştığı ve yorumlayıcının hâlâ 501 ile reddettiği şeyler,
+desteklenmeyenler listesindedir.
+
+İkinci bir turda inceleyici çağrıları bıraktı ve bir sayfanın içereceği şeyleri yazdı: 100 ila 250
+satırlık 34 program; aralarında bir kayıt tablosu, bir şablon motoru, JSON için bir okuyucu ve bir
+yazıcı, Markdown'dan bir dönüştürücü, bir takvim, yuvarlamalı para hesabı, Unicode ile metin
+yerleşimi, bir arama indeksi ve küçük bir düzenli ifade vardı ve her biri 12 girdiyle çalıştı. Bu
+karşılaştırmaların 403'ü native Rust ile uyuştu, 5'i adım sınırında bitti. Ardından uzun girdilerle
+kütüphanenin metotları geldi: 1,000 bayta kadar metinlerde arama, `0x40000` değerine kadar her
+karakterin sınıflandırılması, 1,500 elemana kadar `sort` ailesi, bir modele karşı koleksiyonlar,
+her biri 12 konumda yaklaşık 70 iterator, tamsayıların ve yaklaşık 4,000 kayan noktalı sayının
+biçimlendirilmesi ve ayrıştırılması. İlk turun sayfalarından 78'i, uyuşan 1,705 karşılaştırmayla
+yeniden çalıştı. Bu turun buldukları:
+
+| Bulunan | Türü | 0.1.3'te |
+| --- | --- | --- |
+| yakalanan bir panic, mesajının belleğini tutuyor | çok sayıda panic'ten sonra 500 durum kodu | düzeltildi |
+| `std::env::args()` ve `std::env::vars()` hiçbir şey döndürmüyor | yanlış sonuç | 501 olarak düzeltildi |
+| `Backtrace::capture()` | 501 | düzeltildi |
+| sabit bir hasher kullanan bir `HashMap` başka bir sırayla dolaşılıyor | Rust'ın sıra belirlemediği yerde farklı sonuç | kalıyor, aşağıya bkz. |
+| `Backtrace::force_capture()` durumu `Unsupported` | farklı sonuç | kalıyor, aşağıya bkz. |
+| sayfanın global ayırıcısı bir panic için daha fazla bellek ayırma görüyor | farklı sonuç | kalıyor, aşağıya bkz. |
+| bir kütüphane tipinin `TypeId` değerinin metni | farklı metin | kalıyor, aşağıya bkz. |
+| bir panic mesajındaki kütüphane yolunun native bir programda iki biçimi var | farklı metin | kalıyor, aşağıya bkz. |
+
+İki turun sayfaları ve her fark için en küçük program depoda, `tests/review/` içindedir ve bundan
+böyle bir test onları çalıştırır. İnceleyicinin aracı ve bir çalıştırmanın sonucu
+`research/2026-11-29-review/` içindedir. Yayımlanan kod üzerinde, 170 dosyanın her biri için 19
+girdiyle bir kez daha çalıştırıldığında 3,230 karşılaştırmanın 2,931'i uyuşur. O klasördeki
+`results.md`, uyuşmayan 299 karşılaştırmayı her birinin nedeniyle listeler: 69'u 501 ile yanıtlanır,
+85'i farklı kalanı gösterir (kütüphanenin yolu, crate'in adı, bir `HashMap` tablosu, zorla alınan bir
+backtrace, bir `TypeId` değerinin metni), 76'sı bir panic'in ya da bir `HashMap` değerinin bellek
+ayırmalarını sayar, 41'i arayüzün tek bir yanıtta geri verdiğinden fazlasını döndürür ya da yazdırır,
+27'si adım sınırında biter ve biri karşılaştırılamaz.
+
+### Ölçülenler
+
+Tüm sayılar Linux test makinesinde, makine sakinken, `measure.py` ile, dönüşümlü olarak crates.io'dan
+kurulduğu hâliyle `rusterpret` 0.1.2'ye karşı, her birine karşı üç çalıştırmayla ve 0.1.1 ile
+0.1.2'nin sayılarıyla makinenin aynı başlatılışından sonra ölçüldü. Çalıştırmalar sırasında diğer
+süreçler 0.02 ila 0.05 işlemci kullandı. Sayılar, yöntemleriyle birlikte
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Yorumlayıcı 0.1.2'deki kadar hızlıdır.** `fib(27)`, 33.36 ila 33.44 ms'ye karşılık 33.19 ila
+  33.83 ms sürer.
+- **Değişmemiş bir istek 0.006 ila 0.021 ms daha uzun sürer;** tarayıcının yolundan, HTTP API'sinden
+  ve MCP'den aynı şekilde: API üzerinden küçük bir sayfa için 0.370 ila 0.371 ms'ye karşılık 0.377
+  ila 0.378 ms. Bu, her sayfanın çevresindeki 439 adımın bedelidir.
+- **Düzenlemeden sonraki bir istek 0.1 ila 1.1 ms daha uzun sürer:** 7 satırlık bir sayfa için 9.68
+  ila 9.89 ms'ye karşılık 9.98 ila 10.07 ms, 196 satırlık bir program için 40.40 ila 40.80 ms'ye
+  karşılık 41.15 ila 41.21 ms. Bir neden arandı ve bulundu: hazırlanmış bir sayfa, saklanan her
+  kütüphane fonksiyonunu analiz sürecinden sunucuya taşır ve 0.1.2 baştan 924 fonksiyon saklarken
+  0.1.3 baştan 973 fonksiyon saklar. Doğrudan bir karşılaştırma, iki sürümde de saklanan her fonksiyon
+  için yaklaşık 0.004 ms verdi; bu, fazladan 49 fonksiyon için 0.2 ms eder. Bu, küçük sayfaları
+  açıklar. Büyük sayfalarda farkın bir kısmını açıklar; geri kalanı saptanmadı. Bu sürümde
+  düzeltilmedi. Açık işlerin ilk maddesidir.
+- **Yeni başlatılmış bir sunucunun ilk isteği, aynı nedenle, 33.5 ila 34.3 ms'ye karşılık 34.6 ila
+  34.9 ms sürer.**
+- **Adım sınırının durdurduğu bir istek 512 ila 516 ms'ye karşılık 520 ila 525 ms sürer.** Nedeni
+  saptanmadı.
+- **Bellek biraz daha yüksek.** Dört istemciyle sunucu 45 ila 56 MiB'a karşılık 51 ila 57 MiB, bütün
+  süreçler birlikte ise 574 ila 653 MiB'a karşılık 616 ila 674 MiB yer kaplar.
+- **Program yüzde 3 daha büyük:** 1,213,016 yerine 1,254,856 bayt; 5.6 yerine 5.8 saniyede derlenir.
+  İlk başlatma standart kütüphaneyi 13.70 ila 14.55 s içinde hazırlar, eskisi gibi.
+- **İlk bir seri,** yalnızca benchmark ile, öğleden sonra daha önceki bir durum üzerinde çalışmıştı.
+  İki bedeli de gösterdi ve ondan sonra analiz süreci, bir sayfanın çevresindeki fonksiyonları her
+  hazırlamada değil bir kez arayacak şekilde değiştirildi. Bu, ikinci bedeli ortadan kaldırmadı.
+
+### 0.1.3'ün doğrulanması
+
+- `tests/acceptance.rs` içinde 65 test var, hepsi Linux'ta. Bunların 64'ü gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar ve bir belgede bırakılmış bir yer tutucuyu reddeder.
+- 0.1.2'ye göre yeni testler: yukarıda listelenen dokuz test. Bunların dördü, testin `rustc` ile
+  derlediği native bir programla, üçü ise test programının içine derlenmiş aynı dosyayla karşılaştırır.
+- `uv run --no-project testctl.py full` son durum üzerinde, yalıtılmış bir kopyada,
+  `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve fuzz paketinin
+  biçimlendirmesi ve lint'i, 65 test, resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu
+  üzerinden 32 denetim), yeni bir seed ile derin rastgele çalıştırma (aritmetik kataloğunun her
+  durumu, derleyicinin 70 dosyasının her biri, incelemenin 170 dosyasının her biri 19 girdisiyle,
+  diğer karşılaştırmalar ile rastgele istekler için de 20,000'er tur, bu bütçede hiçbir şey
+  bulunmadı), üç hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve
+  `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü
+  betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş
+  bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Yukarıda anlatılan inceleme: kodu yazmamış bir inceleyicinin, derlenmiş programla ve native Rust
+  ile karşılaştıran bir araçla yaptığı iki tur. Program, inceleyicinin en son çalıştırdığı
+  derlemeden beri değişmedi.
+- Ölçümler `measure.py` ile yayımlanan kod üzerinde çalıştı: benchmark dönüşümlü olarak üç kez kurulu
+  0.1.2'ye, üç kez 0.1.3'e karşı, satır başına 15 başlatmayla bir beklemeden sonraki ilk istek, sürüm
+  başına üç kez ilk başlatma, `interface` aşamasının üç çalıştırması ve `endurance` ölçümünün üç
+  çalıştırması. Belgelerin 0.1.3 için verdiği her sayı bu çalıştırmalardan gelir; bunun dışında
+  kalanlar, belgelerin ilk serinin ve saklanan kütüphane fonksiyonlarının doğrudan
+  karşılaştırmasının sayıları olarak andığı sayılardır.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı. Tek bir satır tekrarlanmadı: bir sayfayı
+  tarayıcıda açmak. O makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+- Çalıştırılmayanlar: macOS'te hiçbir şey, Windows'ta hiçbir şey, MCP sunucusuna bağlanan bir asistan
+  ürünü, `2026-07-28` revizyonunun başkasının yazdığı bir istemcisi, `measure.py` betiğinin
+  `written`, `pages` ve `long` aşamaları, birkaç saatlik bir ölçüm, aynı anda dörtten fazla istemci.
+
+### 0.1.3'te henüz desteklenmeyenler
+
+0.1.2 için listelenen her şey hâlâ geçerli; satır sonu olmadan yazdırılıp kaybolan çıktı ve vektör
+işlemlerinden yukarıda adı geçenler dışında. Bu sürüm hazırlanırken bulunan ve bu sürümde
+düzeltilmeyenler:
+
+- **`std::process::exit` 501 ile yanıtlanır.** Çıktı, native bir programdaki gibi, önce boşaltılır
+  (flush); ama bir sayfa süreci sonlandırdığında isteğin ne yanıt vermesi gerektiği kararlaştırılmadı.
+- **Yorumlayıcı bir sayfayı durdurduğunda standart çıktının tamponunda duran şey yazılmaz.**
+- **Bir panic mesajında `RUST_BACKTRACE` ile ilgili satır yoktur,** thread adının ardından parantez
+  içinde gelen numara da sunucunun süreç numarasıdır.
+- **Bir sayfanın crate'i `rusterpret_source` adını taşır.** `std::any::type_name` ve `module_path!`
+  bu adı gösterir; native bir derleme ise dosyanın adını gösterir.
+- **`Backtrace::force_capture()`, durumu `Unsupported` olan bir backtrace döndürür;** native bir
+  program ise orada bir backtrace yakalar.
+- **Sabit bir hasher kullanan bir `HashMap`, native bir programdakinden başka bir sırayla dolaşılır**
+  ve farklı miktarda bellek kaplar. Kütüphane, Miri için sahip olduğu biçimde hazırlanır ve bu
+  biçimde bir `HashMap` tablosu vektör talimatları olmadan yerleştirilir. Rust sırayı belirlemez;
+  varsayılan hasher ile sıra zaten çalıştırmadan çalıştırmaya değişir.
+- **Sayfanın global ayırıcısı bir panic için daha fazla bellek ayırma görür,** native bir programın
+  üç ayırma yaptığı yerde altı: yorumlayıcı mesajı kendi yanıtı için bir metne yazar.
+- **Bir kütüphane tipinin `TypeId` değerinin metnindeki sayı,** `{:?}` ile gösterildiği hâliyle,
+  native bir programdakinden farklıdır, çünkü kütüphane dağıtılandan başka bir biçimde hazırlanır.
+- **Kütüphanenin içindeki bir panic her zaman toolchain klasöründeki dosyayı gösterir.** Native bir
+  program bunu, programla birlikte derlenen kütüphane kodu için yapar; bunlar generic ve inline
+  fonksiyonlardır. Kütüphaneyle birlikte derlenmiş kod için ise
+  `/rustc/5f4effd579500175af844241eb179e756190f1e7/library/…` yolunu verir. Fazla büyük bir indeksle
+  `Vec::swap_remove` ikinci türden bir durumdur. Kütüphaneyi yeniden yazılmış yollarla hazırlamak
+  denendi ve geri alındı, çünkü bu, farkı tersine çevirir: o zaman generic fonksiyonlar farklı olur.
+- **İncelemenin ulaştığı ve 501 ile yanıtlananlar:** sistemde bekleyen `Condvar` ve `Barrier`,
+  `std::thread::available_parallelism()`, `std::process::id()`, standart girdiyi okumak,
+  `is_terminal()`, bir sistem hatasının metni (`from_raw_os_error` ile oluşturulmuş bir `io::Error`
+  değerini göstermek ve `io::Error::last_os_error()`), `async` closure'lar ve yukarıda adı geçenler
+  dışındaki vektör işlemleri.
+- **İncelemenin ikinci turunun ulaştığı ve 501 ile yanıtlananlar:** sıfırdan uzun bir süre için
+  `std::thread::sleep`, `env::current_dir()`, `env::temp_dir()`, `env::set_var`,
+  `env::current_exe()`, `thread::park_timeout`, `Path::exists()`, `to_socket_addrs` içinde bir
+  host adı ve `Command`.
+- **Yığındaki bir değer en fazla 4096 bayta hizalanabilir.**
+
+### 0.1.3'teki hatalar ve öğrettikleri
+
+- **Bir satır, akla gelen biçimiyle test edildi.** Fonksiyon işaretçileri fonksiyon öğeleriyle,
+  kutulanmış closure'lar `Fn` ile, paylaşılan işaretçiler trait nesneleri olmadan, thread-local
+  değerler yıkıcı olmadan, bir supertrait'e dönüşümler tek bir supertrait ile test edilmişti. Bunların
+  her birinin, dilin farklı ele aldığı ikinci bir biçimi vardır ve her ikinci biçim bozuktu. İkisi
+  yanlış sonuç döndürüyordu. Kural: bir özellik, dilin onun için sahip olduğu her biçimde test edilir;
+  biçimler ezberden değil, dilin referansından alınır, 0.1.0'da aritmetik için yapıldığı gibi. Sıradaki
+  katalog çağrılardır.
+- **Dürüst bir 501 yine de sıradan kodun ortasında bir delik olabilir.** `text.contains("fox")` ve
+  `collect::<Result<Vec<_>, _>>()` doğru biçimde, eksik olanın adıyla reddediliyordu ve hiçbir sürümde
+  bir test bunları istememişti, çünkü test programları kısa metinler kullanıyor ve hiçbir zaman bir
+  `Result` içine toplamıyordu. Kural: test programlarını yalnızca geliştirici yazmaz. Bir sayfanın
+  içereceği türden Rust yazması söylenen bir inceleyici, geliştiricinin yapmadığı çağrıları bulur.
+- **İnceleyicinin programı, inceleyici çalışırken değiştirildi.** Geliştirici ikinci tur sırasında,
+  tek kelime etmeden, daha yeni bir derlemeyi iki kez onun üzerine kopyaladı ve dört bulgu
+  inceleyicinin işinin ortasında yeniden üretilemez oldu. İnceleyici dosyanın saatini fark etti ve
+  her şeyi yeniden çalıştırdı. Kural: incelenen program ya iki tur arasında değiştirilir ya da
+  inceleyiciye saati bildiren bir mesajla.
+- **Tipin görünüşüne bakılarak yazılmış bir çeviri.** Bir trait nesnesinin dönüşümü tablonun
+  işaretçisini koruyordu, çünkü iki tip de trait nesnesidir. Derleyicinin aynı dönüşüm için kendi
+  kodu kısadır ve bunun ne zaman doğru olduğunu söyler. Kural: yorumlayıcının, derleyicinin kod
+  üretiminin yaptığını yaptığı yerde önce o kod, sabitlenmiş commit'te okunur.
+- **Temiz bir yığında doğru görünen yanlış bir yanıt.** Hiç yazılmayan parametre, daha önce hiçbir
+  şey yığını kullanmadığı sürece sıfır okuyordu ve sıfır çoğu zaman doğru değerdi. Hata ancak daha
+  önceki bir çağrı orada başka bir şey bıraktığında ortaya çıkıyordu. Kural: testler, sıfırlanmış
+  değil işaretlenmiş bellekle çalışır; böylece kimsenin yazmadığını okumak makul bir değer veremez.
+- **İddia kanıttan büyüktü.** README, tablosunun her satırının native Rust ile bir karşılaştırmayla
+  kapsandığını söylüyordu. Tek bir biçimi test edilmiş bir satır kapsanmış değildir. Cümle artık
+  neyin karşılaştırıldığını söylüyor.
+
 ## 0.1.2 (2026-11-29)
 
 0.1.2, Rusterpret'a programlar için bir arayüz kazandırır: bir MCP sunucusu ve bir HTTP API'si. Bir

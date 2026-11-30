@@ -11,6 +11,541 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.3 (2026-11-30)
+
+La 0.1.3 corrige el intérprete. Varios de sus errores devolvían resultados erróneos sin ningún
+mensaje. Los dos peores: un closure que se usaba como puntero a función recibía sus argumentos
+desplazados un lugar, y un objeto trait que se convertía a su segundo supertrait llamaba al método
+equivocado. Ambos están en todas las versiones desde la 0.0.3, lo que se comprobó ejecutando la
+0.0.3, la 0.1.0, la 0.1.1 y la 0.1.2. El primero se encontró por casualidad, mientras se corregía un
+fallo menor de la lista del trabajo pendiente, y llevó a una revisión de cómo llama el intérprete a
+las funciones y de cómo termina una petición. Esa revisión encontró más: mensajes de pánico que
+nombraban la línea equivocada, llamadas normales a la biblioteca como
+`collect::<Result<Vec<_>, _>>()` y `text.contains("fox")` que se respondían con 501, un asignador
+global de la página al que nunca se llamaba, y valores en la pila que no estaban alineados. La
+interfaz para programas no ha cambiado. La 0.1.3 se desarrolló y se probó en Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) y no se ha ejecutado en un Mac ni en Windows.
+
+### Un closure usado como puntero a función devolvía un resultado erróneo
+
+```rust
+pub fn run(x: i32) -> i32 {
+    let first: fn(i32, i32) -> i32 = |a, b| a * 10 + b;
+    let second: fn(i32) -> i32 = |a| a + 1;
+    first(x, 3) * 1000 + second(x)
+}
+```
+
+Rust nativo responde `53006` para `x=5` y `73008` para `x=7`. Rusterpret 0.1.2 respondía `30004` en
+ambos casos, con el estado 200.
+
+- **La causa.** El intérprete entregaba los argumentos de una llamada a la función llamada por
+  posición. Un closure que no captura nada es un valor de tamaño cero, y la función que el compilador
+  crea para él recibe ese valor como primer parámetro. Una llamada a través de un puntero a función
+  no lo pasa. Así que el primer argumento iba a parar al lugar del valor vacío, cada uno de los demás
+  un lugar demasiado pronto, y el último parámetro no se escribía nunca. La función leía ahí lo que
+  una llamada anterior había dejado en la pila, o cero en una pila nueva.
+- **La corrección.** Un valor de tamaño cero no ocupa ningún lugar en una llamada, ni del lado de
+  quien llama ni del lado de la función llamada, como en la convención de llamada del propio Rust.
+  Eso vale para todas las llamadas: directas, a través de un puntero, a través de un objeto trait, y
+  con los argumentos de un closure que el compilador pasa como una tupla.
+- **A quién afectaba.** A todo programa que convierte un closure en un puntero a función: una tabla
+  de valores `fn` escritos como closures, un parámetro de callback de tipo `fn(...)` al que se le da
+  un closure, y `thread_local!`, porque la biblioteca estándar guarda la función de acceso de cada
+  valor local del hilo exactamente como un puntero así. Así se encontró: una página con dos valores
+  locales del hilo terminaba con `invalid memory access at address 0x1`, y el `1` era el valor del
+  primero, leído como puntero por el segundo.
+- **Por qué ninguna prueba lo había visto.** Las pruebas de los punteros a función usaban ítems de
+  función, `fn name`, y nunca un closure. El README decía de su tabla del lenguaje que cada fila está
+  cubierta por una prueba que compara con Rust nativo. Eso era cierto de cada fila y no de cada forma
+  que tiene una fila.
+
+### Un objeto trait convertido a su segundo supertrait llamaba al método equivocado
+
+```rust
+trait Named {
+    fn name(&self) -> String;
+}
+
+trait Measured {
+    fn size(&self) -> i32;
+}
+
+trait Figure: Named + Measured {}
+
+struct Disc(i32);
+
+impl Named for Disc {
+    fn name(&self) -> String {
+        String::from("disc")
+    }
+}
+
+impl Measured for Disc {
+    fn size(&self) -> i32 {
+        self.0
+    }
+}
+
+impl Figure for Disc {}
+
+pub fn run(x: i32) -> i32 {
+    let figure: &dyn Figure = &Disc(x);
+    let measured: &dyn Measured = figure;
+    measured.size()
+}
+```
+
+Rust nativo responde `x`. Rusterpret 0.1.2 respondía `4` para 5, 7 y 21, con el estado 200.
+
+- **La causa.** Un objeto trait lleva un puntero a la tabla de sus métodos. La tabla de `Figure`
+  empieza como la tabla de su primer supertrait, así que una conversión a `Named` puede conservar el
+  puntero. Para cualquier otro supertrait, la tabla de `Figure` contiene un puntero a una tabla
+  propia, y la conversión tiene que cargarlo. El intérprete conservaba el puntero antiguo en todos
+  los casos, así que `size` se buscaba en el lugar donde la tabla de `Figure` tiene `name`.
+- **La corrección.** La conversión le pregunta al compilador en qué lugar de la tabla está el puntero
+  del supertrait y lo carga de ahí, como hace la generación de código del propio compilador. Se
+  encontró leyendo ese código después del primer error, no por una página que fallara.
+- **A quién afectaba.** A todo programa que convierte un objeto trait a un supertrait distinto del
+  primero, con `&dyn`, `Box<dyn>` u otro puntero. La conversión forma parte de Rust estable desde la
+  versión 1.86.
+
+### `Box<dyn FnOnce>` se puede llamar
+
+Un closure de la clase `FnOnce` dentro de un box terminaba con el estado 500 e
+`invalid memory access`, tanto con un closure que captura algo como con uno que no. Llamarlo saca del
+box un valor de tamaño desconocido, y el intérprete pasaba ese valor como si tuviera un tamaño. Ahora
+un valor así se pasa como lo que es en Rust compilado: un puntero a él junto con su tabla de métodos.
+
+### `Rc<dyn Trait>`, `Arc<dyn Trait>` y `Rc<[T]>`
+
+Convertir un `Rc` o un `Arc` de un valor en uno de un objeto trait o de un slice se respondía
+con 501. En la toolchain fijada, el puntero que llevan dentro es un pattern type, un puntero que
+nunca es nulo, y la conversión no miraba a través de él. Ahora lo hace. `Box<dyn Trait>` y las
+referencias no estaban afectados.
+
+### Los mensajes de pánico nombraban la línea equivocada
+
+```rust
+            value
+                .or(None)
+                .unwrap()
+```
+
+En una llamada escrita como método, el intérprete tomaba como lugar de la llamada el lugar donde
+empieza la expresión entera, y el compilador toma el lugar del nombre del método. En una sola línea
+eso desplaza la columna. En una cadena de varias líneas nombra otra línea: con estas tres líneas como
+líneas 27 a 29 de un archivo y `value` con el valor `None`, Rust nativo indica `29:18` y Rusterpret
+0.1.2 indicaba `27:13`. Estaban afectados todos los `unwrap`, `expect`, `borrow_mut` y
+`Location::caller()` que van detrás de una llamada a un método. Ahora el intérprete toma el lugar que
+toma la generación de código del compilador.
+
+Dos errores más con el lugar de quien llama:
+
+- **Un método con `#[track_caller]` llamado a través de un objeto trait** terminaba con el estado 500
+  e `invalid memory access`. Bastaba con indexar un `&dyn Index<usize, Output = u32>` fuera de sus
+  límites, porque `Index::index` lleva ese atributo. Quien llamaba no pasaba su lugar en una llamada
+  a través de una tabla de métodos.
+- **`#[track_caller]` en el propio `run`** se respondía con `internal interpreter error`. Nada en el
+  programa llama a `run`, así que ahora recibe el lugar de su propia definición, como lo recibe una
+  función a la que se llama a través de un puntero.
+
+### Los constructores de la biblioteca como funciones
+
+`Some`, `Ok`, `Err`, `Wrapping`, `Reverse` y los demás constructores de tipos de la biblioteca, usados
+como valor de función como en `.map(Some)`, se respondían con 501 y
+«for which the compiler has no MIR». La biblioteca lo hace ella misma en código normal, así que
+también se respondían con 501 `collect::<Result<Vec<_>, _>>()`, `collect::<Option<Vec<_>>>()`,
+`.cycle().skip(n)` y `.chain(..).nth(n)`, los dos últimos solo cuando saltan lo bastante lejos. El
+compilador guarda el cuerpo de un constructor en la forma que usa para la evaluación en tiempo de
+compilación, y ahora el intérprete lo toma de ahí. Los constructores de los tipos propios de la
+página ya funcionaban.
+
+### La búsqueda en texto llegaba a instrucciones vectoriales
+
+`text.contains("fox")` se respondía con 501 y el nombre `simd_splat` cuando el patrón tenía de 2 a
+32 bytes y el texto al menos 15 bytes más que el patrón, e `is_ascii()` con 501 y `simd_or` a partir
+de 64 bytes. En x86_64, la biblioteca busca en textos así con instrucciones vectoriales, también en
+la forma en que la prepara Rusterpret. Ahora el intérprete lleva a cabo las operaciones vectoriales
+que usa la biblioteca, un carril tras otro: las operaciones aritméticas y bit a bit, las
+comparaciones, `simd_splat`, `simd_bitmask`, `simd_shuffle`, `simd_select`, `simd_cast`, las
+reducciones con and, or y xor, la suma y la resta saturadas, y la lectura y la escritura de un
+carril. Con ellas, `find`, `rfind`, `matches`, `split` y `replace` con un patrón de texto funcionan
+en textos largos, y también 22 funciones de `std::arch::x86_64` para SSE2 a las que llama el
+programa de prueba. Las operaciones vectoriales que van más allá de estas, por ejemplo sobre números
+en coma flotante, se siguen respondiendo con 501.
+
+### Nunca se llamaba a un asignador global de la página
+
+Una página con `#[global_allocator]` se ejecutaba con el asignador del intérprete, y un asignador que
+cuenta no contaba nada: Rust nativo responde `1` para un `Box::new`, Rusterpret 0.1.2 respondía `0`.
+Ahora el intérprete llama al asignador de la página en cada reserva de memoria, y ese asignador puede
+pasarle el trabajo a `std::alloc::System`. Una página así se prepara sin las funciones de biblioteca
+conservadas, porque esas se tradujeron para el asignador del intérprete, así que su preparación tarda
+más.
+
+### Valores alineados a más de 16 bytes en la pila
+
+Un valor local de un tipo con `#[repr(align(128))]` quedaba en una dirección que no era múltiplo de
+128: Rust nativo responde `0` para el resto, Rusterpret 0.1.2 respondía `32` o `96`. En el heap y en
+un `static` la dirección era correcta. Ahora una función con un valor así recibe su parte de la pila
+en una dirección que encaja, hasta 4096 bytes. Por encima de eso, la página se responde con 501.
+
+### Valores locales del hilo con destructor
+
+Un `thread_local!` cuyo tipo tiene destructor, por ejemplo un `RefCell<Vec<T>>` o un
+`RefCell<String>`, se respondía con 501 y el nombre `pthread_key_create`, cuando el error del puntero
+a función no terminaba antes la página. La biblioteca estándar registra el destructor de un valor así
+en la biblioteca de C, a través de `__cxa_thread_atexit_impl`, y donde falta esa función, con una
+clave de la biblioteca de hilos, que es lo que nombraba el 501. Ahora el intérprete atiende él mismo
+la primera llamada: guarda los destructores registrados y los ejecuta cuando termina la petición, el
+último registrado primero, que es el orden de la biblioteca de C al final del hilo principal. Los
+valores locales del hilo sin destructor ya funcionaban antes.
+
+### Una petición empieza y termina como un proceso
+
+Cada petición se ejecuta en una memoria propia, como un programa que se inicia para ella. Alrededor
+de `run` faltaba lo que el runtime de la biblioteca estándar hace alrededor de `main`:
+
+- **Antes de `run`** la biblioteca anota qué hilo es el hilo principal, la primera sentencia de
+  `std::rt::init`. Ahora el intérprete llama a las dos funciones de esa sentencia,
+  `thread::current_id` y `thread::main_thread::set`. Un mensaje de pánico empieza con
+  `thread 'main'` como en un programa nativo, donde antes decía `thread '<unnamed>'`.
+- **Después de `run`** la biblioteca ejecuta `std::rt::cleanup`, que escribe lo que queda en el búfer
+  de la salida estándar. Ahora el intérprete la llama cuando `run` ha retornado y cuando un pánico ha
+  salido de `run`, los dos casos en los que lo hace un programa nativo. Después ejecuta los
+  destructores de los valores locales del hilo. **Lo que una página imprime sin un salto de línea al
+  final ya no se pierde**, cosa que había encontrado la revisión de la 0.1.2.
+- **El valor de un pánico que sale de `run` se destruye**, con su destructor, antes de la limpieza,
+  como hace el runtime con un pánico que sale de `main`. Antes no se destruía nunca.
+- **No después de un aborto**, como en un programa nativo, ni cuando el propio intérprete detiene una
+  página, en un límite o ante algo que no puede ejecutar. Lo que había entonces en el búfer no se
+  escribe.
+- **`std::thread::current()` funciona** y nombra el hilo `main` con el `ThreadId` 1, como en un
+  programa nativo. Se respondía con 501. La biblioteca reserva el handle de un hilo con el asignador
+  del sistema y registra su limpieza con una clave de la biblioteca de hilos, y ambas cosas son
+  llamadas a la biblioteca de C. Ahora el intérprete atiende él mismo `malloc`, `calloc`, `realloc`,
+  `free` y `posix_memalign`, en su propio heap, con el tamaño de cada bloque guardado delante de él,
+  y `pthread_key_create`, `pthread_setspecific` y `pthread_getspecific`. Así, `std::alloc::System`
+  también se puede usar en una página. El destructor de una clave no se ejecuta nunca: un programa
+  nativo tampoco lo ejecuta al final de su hilo principal, como muestra el programa de prueba.
+- **El precio.** Cada petición ejecuta 439 pasos de la biblioteca alrededor de la página, 75 antes de
+  ella y 364 después. `doubled.rs`, la página más pequeña del benchmark, tiene 447 pasos donde tenía
+  8 pasos. Lo que eso cuesta en tiempo está en «Medido». Las funciones que se ejecutan alrededor de
+  una página son privadas de la biblioteca y se encuentran por su ruta. Un proceso de análisis las
+  busca una vez y las guarda con las funciones de biblioteca traducidas.
+
+### Correcciones menores
+
+- **Un pánico capturado ya no retiene memoria.** Para la respuesta a un pánico que sale de la página,
+  el intérprete escribe el mensaje de cada pánico en un texto propio, y nunca liberaba ese texto,
+  que ocupa unas dos veces la longitud del mensaje. Tras 20 pánicos capturados con un mensaje de
+  10,000 bytes seguían reservados 402,040 bytes, y una página que capturaba 5,000 de ellos terminaba
+  en el límite del heap, donde Rust nativo retorna. Ahora el texto se libera en cuanto el intérprete
+  lo ha leído.
+- **`std::env::args()` y `std::env::vars()` se responden con 501.** No devolvían nada, como si la
+  página fuera un proceso sin argumentos y sin entorno, donde un programa nativo tiene al menos su
+  propio nombre. Preguntar por una sola variable con `std::env::var` ya se respondía antes con 501,
+  y ahora las tres se comportan igual.
+- **`Backtrace::capture()` devuelve un backtrace con el estado `Disabled`**, como hace un programa
+  nativo cuando no están definidas ni `RUST_LIB_BACKTRACE` ni `RUST_BACKTRACE`. Se respondía con 501,
+  porque la biblioteca pregunta por la primera de estas variables, y el intérprete solo respondía
+  por la segunda. Ahora dice de ambas que no están definidas.
+- **`fetch_max`, `fetch_min` y `fetch_nand` de los tipos atómicos**, `std::hint::spin_loop()` y
+  `std::thread::yield_now()` funcionan. Se respondían con 501.
+
+### Dos comprobaciones contra esta clase de error
+
+El primer error se mantuvo oculto porque nada comparaba los dos lados de una llamada, y porque el
+parámetro que nunca se escribía leía a menudo cero. Ahora hay dos cosas contra eso:
+
+- **Se comprueba el número de argumentos.** Cuando se prepara una página, cada llamada directa que
+  hay en ella se compara con la función a la que llama, y una llamada a través de un puntero se
+  compara cuando ocurre. Una diferencia termina la preparación o la petición con
+  `internal interpreter error` en lugar de seguir adelante. Con la forma antigua de pasar los
+  argumentos puesta de nuevo a modo de ensayo, la página de más arriba respondió
+  `a call through a pointer with the wrong number of arguments` en lugar de `30004`. Las funciones
+  externas con un número variable de argumentos, de las que la biblioteca llama a una, son la
+  excepción.
+- **Las pruebas se ejecutan con memoria marcada.** Cuando la variable de entorno `RUSTERPRET_MARK`
+  está definida, cada byte de la pila y del heap que el programa no ha escrito contiene `0xA5` en
+  lugar de cero, así que un valor que se lee sin haberse escrito no resulta verosímil por casualidad.
+  Las pruebas la definen para cada servidor que inician. Sin ella la memoria es cero, como antes, y
+  una prueba comprueba ambas cosas.
+
+### Pruebas
+
+65 pruebas, nueve más que la 0.1.2:
+
+- `closures_as_function_pointers_and_thread_locals_answer_like_native_rust` ejecuta
+  `tests/programs/pointers.rs` para 128 valores fijos y 100 valores aleatorios con semilla de `x` y
+  compara cada respuesta con el mismo archivo compilado de forma nativa: closures como punteros a
+  función con ningún, uno, dos y tres argumentos de distintos tamaños, con una tupla, con argumentos
+  de tamaño cero en todas las posiciones, punteros a función en un struct, en un array, en un static
+  y como resultado de una función, un puntero a función y un ítem de función pasados donde se espera
+  un closure, `Box<dyn Fn>`, `Box<dyn FnOnce>` con y sin valores capturados, una lista de closures en
+  boxes llamados a través de un `Box<dyn FnMut>`, `&dyn Fn`, `Rc<dyn Fn>`, `Arc<dyn Fn>`,
+  `Rc<dyn Trait>`, `Rc<[T]>`, un objeto trait convertido a su primer y a su segundo supertrait como
+  referencia y como box, valores alineados a 64 y a 4096 bytes en la pila, en el heap y como
+  argumentos, y cuatro valores locales del hilo, dos de ellos con destructor.
+- `caller_locations_and_constructors_as_functions_answer_like_native_rust` hace lo mismo con
+  `tests/programs/callers.rs`: la línea y la columna de `Location::caller()` detrás de llamadas a
+  métodos en una sola línea y en una cadena de varias líneas, detrás de un puntero a función y detrás
+  de objetos trait con y sin `#[track_caller]`, un índice fuera de los límites a través de
+  `&dyn Index`, `#[track_caller]` en `run`, los constructores `Some`, `Ok`, `Wrapping`, `Reverse` y
+  `ControlFlow::Break` como funciones, `collect` en `Result` y en `Option`, `cycle().skip(n)`,
+  `chain(..).nth(n)`, y `fetch_max`, `fetch_min` y `fetch_nand`.
+- `searches_in_text_and_vectors_of_the_processor_answer_like_native_rust` hace lo mismo con
+  `tests/programs/text.rs`: diez patrones en un texto de 113 bytes y en tres veces ese texto con
+  `contains`, `find`, `rfind`, `matches` y `split`, `is_ascii` sobre seis textos y slices a ambos
+  lados de los 64 bytes, y 22 funciones de `std::arch::x86_64` sobre vectores de 16 bytes.
+- `a_page_prints_what_the_native_program_prints_until_its_end` compila
+  `tests/programs/printing.rs` como un programa nativo con un `main` que llama a `run`, lo inicia
+  para cada uno de 21 casos con su salida estándar y su salida de error estándar en un mismo archivo,
+  y compara el código de salida y ese archivo con el estado, la respuesta y la salida de la página.
+  Entre los casos: salida sin salto de línea, después de una línea, más larga que el búfer, mezclada
+  con la salida de error estándar, con un bloqueo que nunca se devuelve, a través de un `BufWriter`,
+  vaciada por la página, alrededor de un pánico capturado, desde un destructor, antes de un pánico
+  que sale de la página con y sin mensaje, desde los destructores de valores locales del hilo en
+  ambos órdenes de registro y después de un pánico, un `unwrap` al final de una cadena de tres
+  líneas, un pánico dentro de una función genérica de la biblioteca, y un pánico cuyo valor tiene
+  destructor. La comparación deja fuera dos cosas que difieren por naturaleza: el número entre
+  paréntesis que sigue al nombre del hilo en un mensaje de pánico, y la línea
+  `note: run with RUST_BACKTRACE=1`, que el intérprete no imprime.
+- `a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system` compara
+  `tests/programs/process.rs` con el programa nativo del mismo modo, en 7 casos: el nombre y el
+  `ThreadId` del hilo actual, dos claves de la biblioteca de hilos con un destructor que no debe
+  ejecutarse, bloques de seis tamaños y alineaciones de `std::alloc::System`, reservados, puestos a
+  cero, ampliados, reducidos y devueltos, y un pánico después de que se creara el handle del hilo.
+- `a_global_allocator_of_the_page_is_called_like_in_the_native_program` compara
+  `tests/programs/allocator.rs` con el programa nativo en 8 casos: cuántas veces se le pide al
+  asignador de la página reservar, reservar memoria puesta a cero, cambiar un tamaño y liberar, y
+  para cuántos bytes, mientras se crean y se destruyen un `Box`, un `Vec` que crece, un búfer puesto
+  a cero, textos, una lista de textos y un `Rc`, y cuántos bloques quedan tras 20 pánicos capturados.
+- La prueba de lo que no se admite, `rust_outside_the_scope_is_reported`,
+  espera ahora también 501 para `std::env::args()` y para `std::env::vars()`, y el estado `Disabled`
+  de `Backtrace::capture()`.
+- `memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise` lee memoria recién reservada, con
+  y sin `RUSTERPRET_MARK`.
+- `a_value_aligned_beyond_a_page_on_the_stack_is_reported` espera 501 para un valor local alineado a
+  8192 bytes.
+- `pages_of_the_review_answer_like_native_rust_where_they_did` ejecuta los 170 archivos de la
+  revisión descrita más abajo, que están en `tests/review/`. Compila cada uno como un programa
+  nativo, lo ejecuta a él y a la página con 19 entradas, y compara cómo terminan ambos, qué devuelven
+  y qué imprimen. Para 140 archivos tienen que coincidir todas las entradas. Para los otros 30, la
+  prueba guarda cuántas entradas difieren, y falla cuando ese número cambia en cualquiera de los dos
+  sentidos. La ejecución habitual toma uno de cada diecisiete archivos, y la ejecución en profundidad
+  todos, lo que tarda 17 minutos.
+
+### Una revisión independiente de las llamadas y del final de una petición
+
+Tras las primeras correcciones, un revisor que no había escrito el intérprete atacó el programa
+compilado, como antes de la 0.1.2, esta vez no por la interfaz sino por el lenguaje. El revisor tenía
+una herramienta que compila una página como un programa nativo, lo ejecuta, ejecuta la misma página a
+través del intérprete y compara cómo terminan ambos, qué devuelven y qué imprimen. En 94 páginas
+sobre todas las formas de llamar a una función, sobre las formas de los argumentos y de los
+resultados, sobre el orden de la evaluación y de los destructores, sobre los valores locales del hilo
+y sobre el final de una petición, el revisor encontró once diferencias:
+
+| Encontrado | Tipo | En la 0.1.3 |
+| --- | --- | --- |
+| el lugar de una llamada a un método en `Location::caller()` y en los mensajes de pánico | resultado erróneo | corregido |
+| nunca se llama a un asignador global de la página | resultado erróneo | corregido |
+| valores alineados a más de 16 bytes en la pila | resultado erróneo | corregido |
+| un método con `#[track_caller]` a través de un objeto trait | estado 500 para Rust válido | corregido |
+| `#[track_caller]` en `run` | estado 500 para Rust válido | corregido |
+| el valor de un pánico que sale de la página no se destruye | salida que falta | corregido |
+| la ruta de la biblioteca en un mensaje de pánico | otro texto | se queda, consulta más abajo |
+| los constructores de la biblioteca como funciones | 501 | corregido |
+| operaciones vectoriales dentro de la biblioteca | 501 | corregido para lo que la biblioteca usa con texto |
+| el crate de una página se llama `rusterpret_source` en `type_name` y `module_path!` | otro texto | se queda, consulta más abajo |
+| la salida de una página en una respuesta de la interfaz termina tras 1 MiB | por diseño | se queda, `printed_bytes` da la longitud completa |
+
+Los dos errores que el desarrollador había encontrado antes de la revisión, el closure como puntero a
+función y la conversión al segundo supertrait, se le contaron al revisor, con el encargo de probar a
+fondo lo que los rodea. Ahí no se encontró nada más. Lo que la revisión alcanzó y el intérprete sigue
+rechazando con 501 está en la lista de lo que no se admite.
+
+En una segunda pasada, el revisor dejó las llamadas y escribió lo que contendría una página: 34
+programas de 100 a 250 líneas, entre ellos una tabla de registros, un motor de plantillas, un lector
+y un escritor de JSON, un conversor de Markdown, un calendario, dinero con redondeo, composición de
+texto con Unicode, un índice de búsqueda y una pequeña expresión regular, cada uno con 12 entradas.
+De estas comparaciones, 403 coincidieron con Rust nativo y 5 terminaron en el límite de pasos.
+Después siguieron los métodos de la biblioteca, con entradas largas: la búsqueda en textos de hasta
+1,000 bytes, la clasificación de cada carácter hasta `0x40000`, la familia de `sort` para hasta 1,500
+elementos, las colecciones frente a un modelo, unos 70 iteradores en 12 posiciones cada uno, el
+formateo y el análisis de enteros y de unos 4,000 números en coma flotante. De las páginas de la
+primera pasada se ejecutaron de nuevo 78, con 1,705 comparaciones que coincidieron. Esta pasada
+encontró:
+
+| Encontrado | Tipo | En la 0.1.3 |
+| --- | --- | --- |
+| un pánico capturado retiene la memoria de su mensaje | estado 500 tras muchos pánicos | corregido |
+| `std::env::args()` y `std::env::vars()` no devuelven nada | resultado erróneo | corregido a 501 |
+| `Backtrace::capture()` | 501 | corregido |
+| un `HashMap` con un hasher fijo se recorre en otro orden | otro resultado donde Rust no especifica ninguno | se queda, consulta más abajo |
+| `Backtrace::force_capture()` tiene el estado `Unsupported` | otro resultado | se queda, consulta más abajo |
+| un asignador global de la página ve más reservas de memoria para un pánico | otro resultado | se queda, consulta más abajo |
+| el texto de un `TypeId` de un tipo de la biblioteca | otro texto | se queda, consulta más abajo |
+| la ruta de la biblioteca en un mensaje de pánico tiene dos formas en un programa nativo | otro texto | se queda, consulta más abajo |
+
+Las páginas de ambas pasadas y el programa más pequeño para cada diferencia están en el repositorio,
+en `tests/review/`, y a partir de ahora las ejecuta una prueba. La herramienta del revisor y el
+resultado de una ejecución están en `research/2026-11-29-review/`. Ejecutadas una vez más sobre el
+código que se publica, con 19 entradas para cada uno de los 170 archivos, coinciden 2,931 de 3,230
+comparaciones. `results.md`, en esa carpeta, enumera las 299 que no coinciden, con el motivo de cada
+una: 69 se responden con 501, 85 muestran lo que sigue siendo distinto (la ruta de la biblioteca, el
+nombre del crate, la tabla de un `HashMap`, un backtrace forzado, el texto de un `TypeId`), 76
+cuentan las reservas de memoria de un pánico o de un `HashMap`, 41 devuelven o imprimen más de lo que
+la interfaz entrega en una respuesta, 27 terminan en el límite de pasos, y una no se puede comparar.
+
+### Medido
+
+Todas las cifras se midieron en la máquina de pruebas con Linux mientras estaba en reposo, con
+`measure.py`, por turnos contra `rusterpret` 0.1.2 tal como se instala desde crates.io, tres
+ejecuciones por versión, tras el mismo arranque de la máquina que las cifras de la 0.1.1 y la 0.1.2.
+Los demás procesos usaron de 0.02 a 0.05 procesadores durante las ejecuciones. Las cifras están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **El intérprete es tan rápido como en la 0.1.2.** `fib(27)` tarda de 33.19 a 33.83 ms frente a
+  33.36 a 33.44 ms.
+- **Una petición sin cambios tarda de 0.006 a 0.021 ms más,** tanto por la vía del navegador como por
+  la API HTTP y por MCP: de 0.377 a 0.378 ms frente a 0.370 a 0.371 ms para una página pequeña por la
+  API. Ese es el precio de los 439 pasos alrededor de cada página.
+- **Una petición tras una edición tarda de 0.1 a 1.1 ms más:** de 9.98 a 10.07 ms frente a 9.68 a
+  9.89 ms para una página de 7 líneas, y de 41.15 a 41.21 ms frente a 40.40 a 40.80 ms para un
+  programa de 196 líneas. Se buscó y se encontró una causa: una página preparada lleva cada función
+  de biblioteca conservada del proceso de análisis al servidor, y la 0.1.3 conserva 973 desde el
+  principio donde la 0.1.2 conservaba 924. Una comparación directa dio unos 0.004 ms por cada función
+  conservada, en ambas versiones, lo que supone 0.2 ms para las 49 de más. Eso explica las páginas
+  pequeñas. Para las más grandes explica una parte, y el resto no se aisló. No se corrige en esta
+  versión. Es el primer punto del trabajo pendiente.
+- **La primera petición de un servidor recién iniciado tarda de 34.6 a 34.9 ms frente a 33.5 a
+  34.3 ms,** por el mismo motivo.
+- **Una petición que el límite de pasos detiene tarda de 520 a 525 ms frente a 512 a 516 ms.** La
+  causa no se aisló.
+- **La memoria es un poco mayor.** Con cuatro clientes, el servidor ocupa de 51 a 57 MiB frente a 45
+  a 56 MiB, y todos los procesos juntos de 616 a 674 MiB frente a 574 a 653 MiB.
+- **El programa es un 3 por ciento más grande:** 1,254,856 bytes en lugar de 1,213,016, compilado en
+  5.8 segundos en lugar de 5.6. El primer arranque prepara la biblioteca estándar en 13.70 a 14.55 s,
+  como antes.
+- **Una primera serie** solo del benchmark se había ejecutado por la tarde, sobre un estado anterior.
+  Mostró ambos costes, y después de ella el proceso de análisis se cambió para que busque las
+  funciones de alrededor de una página una sola vez en lugar de en cada preparación. Eso no eliminó
+  el segundo coste.
+
+### Verificación de la 0.1.3
+
+- 65 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 64 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador y rechaza un marcador de posición que se haya quedado en un documento.
+- Pruebas nuevas respecto a la 0.1.2: las nueve enumeradas más arriba. Cuatro de ellas comparan con
+  un programa nativo que la prueba compila con `rustc`, y tres con el mismo archivo compilado dentro
+  del programa de pruebas.
+- `uv run --no-project testctl.py full` pasó sobre el estado final, en una copia aislada, con
+  `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del programa y del paquete de fuzzing,
+  las 65 pruebas, la comprobación con el cliente oficial de TypeScript (32 comprobaciones por cada
+  transporte), la ejecución aleatoria en profundidad con una semilla nueva (cada caso del catálogo de
+  aritmética, cada uno de los 70 archivos del compilador, cada uno de los 170 archivos de la revisión
+  con sus 19 entradas, y 20,000 rondas tanto para las demás comparaciones como para las peticiones
+  aleatorias, sin encontrar nada dentro de ese presupuesto), tres minutos de fuzzing para cada uno de
+  los tres objetivos (sin encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una
+  ejecución anterior: nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`,
+  ningún atómico y ningún `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación
+  configurada, y la ejecución lo dice.
+- La revisión descrita más arriba: dos pasadas de un revisor que no había escrito el código, con el
+  programa compilado y una herramienta que compara con Rust nativo. El programa no ha cambiado desde
+  la compilación que el revisor ejecutó por última vez.
+- Las mediciones se ejecutaron con `measure.py` sobre el código que se publica: el benchmark tres
+  veces contra la 0.1.2 instalada y tres veces contra la 0.1.3, por turnos, la primera petición tras
+  una pausa con 15 arranques por línea, el primer arranque tres veces por versión, tres ejecuciones
+  de la fase `interface` y tres ejecuciones de la medición `endurance`. Todas las cifras que los
+  documentos citan para la 0.1.3 proceden de estas ejecuciones, salvo las cifras que presentan como
+  las de la primera serie y las de la comparación directa de funciones de biblioteca conservadas.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final, con el crate empaquetado instalado fuera de la copia de trabajo. Una línea no se repitió:
+  abrir una página en un navegador. El navegador de esa máquina no puede abrir direcciones locales.
+- No se ejecutó: nada en macOS, nada en Windows, ningún producto de asistente conectado al servidor
+  MCP, ningún cliente de la revisión `2026-07-28` escrito por otra persona, las fases `written`,
+  `pages` y `long` de `measure.py`, una medición de varias horas, ni más de cuatro clientes a la vez.
+
+### Todavía no admitido en la 0.1.3
+
+Todo lo que figura para la 0.1.2 sigue valiendo, salvo la salida perdida sin salto de línea y, de las
+operaciones vectoriales, las nombradas más arriba. Encontrado mientras se hacía esta versión, y no
+corregido en ella:
+
+- **`std::process::exit` se responde con 501.** La salida se vacía antes, como en un programa nativo,
+  pero no está decidido qué debe responder la petición cuando una página termina el proceso.
+- **Lo que había en el búfer de la salida estándar cuando el intérprete detuvo una página no se
+  escribe.**
+- **Un mensaje de pánico no tiene ninguna línea sobre `RUST_BACKTRACE`,** y el número entre
+  paréntesis que sigue al nombre del hilo es el número de proceso del servidor.
+- **El crate de una página se llama `rusterpret_source`.** `std::any::type_name` y `module_path!`
+  muestran ese nombre, donde una compilación nativa muestra el nombre del archivo.
+- **`Backtrace::force_capture()` devuelve un backtrace con el estado `Unsupported`**, donde un
+  programa nativo captura uno.
+- **Un `HashMap` con un hasher fijo se recorre en otro orden que en un programa nativo,** y ocupa
+  otra cantidad de memoria. La biblioteca se prepara en la forma que tiene para Miri, y en esa forma
+  la tabla de un `HashMap` se dispone sin instrucciones vectoriales. Rust no especifica el orden, y
+  con el hasher por defecto difiere de una ejecución a otra de todos modos.
+- **Un asignador global de la página ve más reservas de memoria para un pánico,** seis donde un
+  programa nativo hace tres: el intérprete escribe el mensaje en un texto para su propia respuesta.
+- **El número que aparece en el texto de un `TypeId`** de un tipo de la biblioteca, tal como lo
+  muestra `{:?}`, es otro que en un programa nativo, porque la biblioteca se prepara en otra forma
+  que la que se distribuye.
+- **Un pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain.** Un
+  programa nativo hace eso con el código de la biblioteca que se compila junto con el programa, que
+  son las funciones genéricas y las inline, y nombra
+  `/rustc/5f4effd579500175af844241eb179e756190f1e7/library/…` para el código que se compiló con la
+  biblioteca. `Vec::swap_remove` con un índice demasiado grande es un caso de la segunda clase.
+  Preparar la biblioteca con las rutas reescritas se probó y se retiró, porque le da la vuelta a la
+  diferencia: entonces difieren las funciones genéricas.
+- **Alcanzado por la revisión y respondido con 501:** `Condvar` y `Barrier`, que esperan en el
+  sistema, `std::thread::available_parallelism()`, `std::process::id()`, la lectura de la entrada
+  estándar, `is_terminal()`, el texto de un error del sistema (al mostrar un `io::Error` creado con
+  `from_raw_os_error`, e `io::Error::last_os_error()`), los closures `async`, y las operaciones
+  vectoriales distintas de las nombradas más arriba.
+- **Alcanzado por la segunda pasada de la revisión y respondido con 501:** `std::thread::sleep` con
+  una duración distinta de cero, `env::current_dir()`, `env::temp_dir()`, `env::set_var`,
+  `env::current_exe()`, `thread::park_timeout`, `Path::exists()`, el nombre de un host en
+  `to_socket_addrs`, y `Command`.
+- **Un valor en la pila se puede alinear a 4096 bytes como máximo.**
+
+### Errores cometidos en la 0.1.3 y lo que enseñaron
+
+- **Una fila se probó en la forma que vino a la cabeza.** Los punteros a función se probaron con
+  ítems de función, los closures en boxes con `Fn`, los punteros compartidos sin objetos trait, los
+  valores locales del hilo sin destructor, las conversiones a un supertrait con un solo supertrait.
+  Cada una de estas cosas tiene una segunda forma que el lenguaje trata de otra manera, y cada
+  segunda forma estaba rota. Dos de ellas devolvían resultados erróneos. Regla: una característica se
+  prueba en todas las formas que el lenguaje tiene para ella, tomadas de la referencia y no de
+  memoria, como se hizo con la aritmética en la 0.1.0. Las llamadas son el siguiente catálogo.
+- **Un 501 honesto puede ser aun así un agujero en medio de código normal.** `text.contains("fox")`
+  y `collect::<Result<Vec<_>, _>>()` se rechazaban correctamente, con el nombre de lo que faltaba, y
+  en ninguna versión los había pedido una prueba, porque los programas de prueba usaban textos cortos
+  y nunca recogían en un `Result`. Regla: los programas de prueba no los escribe solo el
+  desarrollador. Un revisor al que se le encarga escribir el Rust que contendría una página encuentra
+  las llamadas que el desarrollador no hace.
+- **El programa del revisor se reemplazó mientras el revisor trabajaba.** El desarrollador copió
+  encima una compilación más nueva dos veces durante la segunda pasada sin decir nada, y cuatro
+  hallazgos dejaron de reproducirse en mitad del trabajo del revisor. El revisor se fijó en la hora
+  del archivo y lo ejecutó todo de nuevo. Regla: el programa que se revisa se reemplaza entre dos
+  pasadas, o con un mensaje al revisor que nombra la hora.
+- **Una traducción escrita a partir del aspecto del tipo.** La conversión de un objeto trait
+  conservaba el puntero a la tabla porque ambos tipos son objetos trait. El código del propio
+  compilador para la misma conversión es corto y dice cuándo eso es correcto. Regla: donde el
+  intérprete hace lo que hace la generación de código del compilador, primero se lee ese código, en
+  el commit fijado.
+- **Una respuesta errónea que parecía correcta en una pila limpia.** El parámetro que nunca se
+  escribía leía cero mientras nada hubiera usado antes la pila, y cero era a menudo el valor
+  correcto. El error solo se mostraba cuando una llamada anterior había dejado allí otra cosa. Regla:
+  las pruebas se ejecutan con memoria marcada en lugar de puesta a cero, para que leer lo que nadie
+  escribió no pueda dar un valor verosímil.
+- **La afirmación era mayor que la demostración.** El README decía que cada fila de su tabla está
+  cubierta por una comparación con Rust nativo. Una fila con una sola forma probada no está cubierta.
+  Ahora la frase dice qué se compara.
+
 ## 0.1.2 (2026-11-29)
 
 La 0.1.2 da a Rusterpret una interfaz para programas: un servidor MCP y una API HTTP. Lo que una

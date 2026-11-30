@@ -31,8 +31,8 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-46 tests, about 27 seconds. 45 of them start the real server as a separate process on a free port and
-talk to it over real HTTP. One checks the documentation and the installer. The servers of the tests
+65 tests, about 30 seconds. 64 of them start the real server as a separate process on a free port and
+talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
 
@@ -44,6 +44,21 @@ How the results are checked: the example and the programs in `tests/programs/` a
 into the test program (as `#[path]` modules) and interpreted by Rusterpret from the same text. Both must
 give the same result. Where native Rust panics with an overflow, Rusterpret must answer with an overflow
 error. Expected values are never calculated by hand.
+
+Three programs, `printing.rs`, `process.rs` and `allocator.rs`, are about what a process does
+as a whole: what it prints until it ends, which thread it is, which allocator it has. A module
+inside the test program cannot show that, so `Process` in `tests/acceptance.rs` compiles such a
+file with `rustc` to a program of its own, with a `main` that calls `run`, starts it for every
+case with its output in one file, and compares the exit code and that file with the status,
+the answer and the output of the page.
+
+The files in `tests/review/` are compared in the same way, with a `main` that writes what `run`
+returns into a file. `Review::DIFFERENT` in `tests/acceptance.rs` lists the files in which
+some of the 19 inputs do not agree, with the number of inputs: what the interpreter does not
+support, its limits, and the differences the changelog of 0.1.3 lists as staying. The test
+fails when a number changes, also when it gets smaller, so a correction has to be entered
+there. A new page goes into `tests/review/pages/`, the smallest program for a difference that
+was found into a folder next to it.
 
 Before you open a pull request:
 
@@ -59,14 +74,15 @@ $ cargo test
 | --- | --- |
 | `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
-| `tests/programs/*.rs` | test programs, compiled natively and interpreted |
+| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, three as programs of their own |
+| `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader and for whole messages to the interface, with their seed corpora, a package of its own, in the repository but not in the published crate |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
-| `research/` | records of experiments, in the repository but not in the published crate |
+| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -117,7 +133,11 @@ $ cargo test
   only in `BENCHMARKS.md`. Two versions are compared only when both were measured after the same start
   of the machine. Native code is timed after it has run for a while, because the processor lowers
   its clock when it is idle. A measurement that justifies an optimisation uses ordinary pages, not
-  only the smallest one.
+  only the smallest one. Two versions are also compared only with their prepared libraries in
+  the same state of the page cache: every version has a folder of its own, and a preparation
+  takes 0.6 to 0.9 ms longer with a library that was dropped from the page cache than with one
+  that was read from start to end. For 0.1.3 a comparison by hand with the two folders in
+  different states showed no difference where the benchmark, which drops both, showed 0.3 ms.
 
 ## Languages
 
@@ -155,7 +175,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 56 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 65 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | three targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
@@ -168,7 +188,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
 | Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages, the file of translated functions in the cache folder written, read, damaged and changed by one byte) and the measurement `endurance` | 7 days |
-| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, and the compiler's own 70 files for arithmetic) | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the compiler's own 70 files for arithmetic, and the 170 files of the review of 0.1.3) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs` and a test the clock) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds) and `fuzz-request` (coverage-guided) | 7 days |
@@ -271,7 +291,7 @@ measured with `measure.py` itself.
 | --- | --- |
 | HTTP parser, delivery of folders or the head of an answer (`Request`, `Site`, `Response`) | `quick`, then `nightly` for `random-deep` and `fuzz-request` |
 | JSON reader, the operations, access to the interface or MCP (`Json`, `Control`, `Access`, `Mcp`) | `quick` with `RUSTERPRET_REFERENCE` set, then `nightly` for `fuzz-json` and `fuzz-message` |
-| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the arithmetic catalogue and every file of the compiler's suite |
+| Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the arithmetic catalogue, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
@@ -341,6 +361,17 @@ in a thread of its own and ends when it closes, which the system does when the t
 gone. The analysis processes end with the server, because their input closes in the same way. The
 processes that keep the machine busy in the measurement `endurance` look for their parent in each
 round and end without it.
+
+### Memory nobody wrote
+
+A request gets memory that is zero where the program has not written. A value that is read
+without having been written is then often right by accident: in 0.1.2 a parameter that the
+caller never filled read zero on a fresh stack, and the wrong answer showed only after an
+earlier call had left something else there. So `Live` starts every server with
+`RUSTERPRET_MARK` set, and the server then fills the stack and the heap with `0xA5` instead of
+zero. The benchmark and the measurement `endurance` run without it, because they are started
+with `--ignored`, and `Live::plain` starts a server without it for the one test that compares
+both. Without the variable nothing changes.
 
 ### Fuzzing
 
@@ -497,6 +528,70 @@ and a fixed case as well.
 - The library's checks for unsafe preconditions are off. Undefined behaviour is not diagnosed.
 - Every request starts with fresh memory. A `static` has its initial value at the start of every
   request, so nothing a page stores survives the request. A native server would keep it.
+- A request is treated as a process of its own, and `run` as its `main`. Before `run` the
+  interpreter calls what `std::rt::init` calls to note the main thread, `thread::current_id` and
+  `thread::main_thread::set`. After `run` has returned, and after a panic has left it, the
+  interpreter calls `std::rt::cleanup`, which flushes standard output, and then runs the
+  destructors of the thread-local values, the last registered first, as the C library does at the
+  end of the main thread. A panic that leaves `run` is handled as the runtime handles one that
+  leaves `main`: `__rust_panic_cleanup` turns the payload back into its box,
+  `panic_count::decrease` is called, and the box is dropped, all before the cleanup. After an
+  abort, and when the interpreter stops a page itself, nothing of that runs. These functions
+  are private to the standard library. `Lowering::runtime` finds them by their path, and a page
+  is not prepared when one is missing, so a new toolchain that moves them is noticed by every
+  test. `Program::around` holds their six indices.
+- A value of size zero takes no place in a call, neither in the list of the caller nor among the
+  parameters of the called function. The interpreter had passed arguments by position and
+  counted such values, and a closure used as a function pointer got every argument shifted by
+  one place (see the changelog of 0.1.3). A value without a size, the receiver of
+  `Box<dyn FnOnce>`, is passed as a pointer with its metadata. Whoever adds a way to call a
+  function builds the list of arguments with `Scope::flatten`.
+- The number of arguments of a call is compared with the number of parameters of the called
+  function: for a direct call when the page is prepared (`Function::mismatched`), for a call
+  through a pointer when it happens. A difference is an `internal interpreter error` and never
+  runs. The exceptions are in `Function::takes`: a foreign function with a variable number of
+  arguments, and a function that only reports that it is not supported.
+- A conversion of pointers (`Scope::unsize`) follows the code generation of the compiler,
+  `unsized_info` and `unsize_ptr` in `rustc_codegen_ssa/src/base.rs`: it looks through pattern
+  types, and for a conversion between trait objects it asks `supertrait_vtable_slot` whether the
+  pointer to the table has to be loaded from the old table.
+- The six functions that run around a page are looked up once per analysis process and kept
+  in the stock of translated library functions (`Stock::runtime`), because the lookup reads the
+  lists of several modules of the library.
+- The place of a call, for `#[track_caller]`, is the `fn_span` of the call, as in
+  `codegen_call_terminator` of the compiler, and a call through a table of methods passes it
+  too when the method asks for it. `run` gets the place of its own definition.
+- The body of a constructor of another crate is taken from `mir_for_ctfe`, which is where
+  `instance_mir` of the compiler looks for it. `is_mir_available` says no for them.
+- Vector operations (`simd_*`) are carried out lane by lane, as ordinary instructions written
+  out when the function is translated (`Scope::vector`). There is no vector type in the
+  machine. A lane has 8 bytes at most and a vector 64 lanes. What is not in `Scope::vector` is
+  answered with 501. They are there because the library uses them for searches in text on
+  x86-64, not as a feature of their own.
+- A page with `#[global_allocator]` is prepared with an empty stock of its own, and
+  `__rust_alloc` and its siblings lead to the functions the compiler generated in the page
+  (`Lowering::allocator`). The kept library functions call the allocator of the interpreter
+  and cannot be used for such a page.
+- A function whose locals are aligned to more than 16 bytes gets its frame at an address
+  aligned for them (`Function::align`, up to 4096 bytes, which is where the memory of a
+  request begins). The address of a value is something a program can see.
+- The standard library is prepared without `--remap-path-prefix`. A panic inside the library
+  then names the file in the folder of the toolchain, which a developer can open. A native
+  program names `/rustc/<commit>/` for the library code that was compiled with the library and
+  the folder of the toolchain for what is compiled with the program, and which of the two a
+  generic function is depends on the profile of the build. Rewriting the paths was tried for
+  0.1.3 and taken back: it only turns the difference around.
+- `__cxa_thread_atexit_impl` is a call to the C library that the interpreter takes itself, like
+  `write` and `clock_gettime`: it keeps the destructor and its argument for the end of the
+  request. `__dso_handle`, the address the library passes along, is the address of its own slot.
+- The allocator of the C library (`malloc`, `calloc`, `realloc`, `free`, `posix_memalign`) and
+  the keys of the thread library (`pthread_key_create`, `pthread_setspecific`,
+  `pthread_getspecific`) are taken by the interpreter too, because the standard library reaches
+  them from `std::thread::current()` and from `std::alloc::System`. A block of the C allocator
+  lies on the heap of the request, behind 16 bytes that hold its size and the distance to the
+  start of the allocation, since `free` is not told the size. A key holds one value, and its
+  destructor is never run, as at the end of the main thread of a native program. Every such
+  call is a row of `Host::SYSTEM`, and a test compares it with a native program.
 - Since 2026-11-28 the owner's roadmap sets the direction (see [Roadmap to 1.0.0](#roadmap-to-100)).
   Version numbers stay patch numbers.
 - Since 2026-11-29 a new minor number needs the owner's explicit approval. The developer had given
@@ -741,6 +836,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **Every prepared page carries all kept library functions.** The analysis process clones them,
+  sends them, and the server reads them again, at every preparation. The measurement of 0.1.3
+  gave about 0.004 ms for each kept function: 973 of them are 3 to 4 ms of the 10 ms that an
+  edit of the smallest page takes, and an analysis process that has once prepared a large
+  program keeps a few hundred more for every later preparation. Send the kept functions once,
+  and afterwards only what was added. The server then needs them in a place every prepared
+  page of that analysis process shares, and the interpreter finds a function in two places
+  instead of one: measure what that costs in a call before deciding the form.
 - **The proof for the series 0.2.x, data and memory.** A catalogue like the one for arithmetic:
   nested fields read and written, partial moves, reborrows, alignment, zero-sized types, cleanup
   across several calls and the order of destructors, each compared with native Rust. And the
@@ -767,6 +870,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   are kept now. What remains is the compiler's own analysis and the translation of every function
   that carries a type of the page. Next: measure the two parts for the 196-line program, and keep
   the functions of the page that an edit did not touch.
+- **A request that the step limit stops took 1 to 3 percent longer in the measurement of 0.1.3,**
+  520 to 525 ms against 512 to 516 ms, while `fib(27)` took as long as before. Not isolated.
 - **The first preparation of an analysis process is 1.6 to 3.8 ms slower than in 0.1.0** when the
   request comes 0.2 seconds or more after the start, because the compiler is no longer warmed by
   the translation at the start. An analysis process could prepare its small page while it waits
@@ -796,10 +901,36 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   again. Telling it needs a watch on the folder, which the program does not have.
 - **Long lists of the interface are cut.** `pages` and the resources of MCP list at most 5,000
   files and say when there are more. There is no cursor to ask for the rest.
-- **What a page prints without a line feed at its end is lost.** The standard output of the
-  interpreted program is buffered by lines, and nothing flushes it when `run` returns. Native
-  Rust flushes it when the process ends. The interpreter has to run that cleanup of the library
-  after `run`, and a test program has to compare it with native Rust.
+- **A catalogue of calls.** 0.1.3 corrected errors in how the interpreter calls functions,
+  two of which returned wrong results, and all of them were found by accident and by a review,
+  not by a test that was there. What the arithmetic got in 0.1.0 the calls need too: every kind
+  of call the reference names, with every shape of argument and of result, generated and
+  compared with native Rust. The 170 files of `tests/review/` are the start of it. A reviewer
+  wrote them by hand for what came to mind. What is missing is the part that is generated from
+  the reference, as the catalogue of arithmetic is.
+- **The deep run of the pages of the review takes 17 minutes**, because the tests run the
+  program without optimisation and 27 of the comparisons end at the limit of 100,000,000 steps.
+  Decide whether the deep run should use a release build of the program.
+- **A `println!` costs about 2,100 steps.** 60,000 lines end a request at the limit of steps.
+  Look at where the steps go: the formatting, the line buffer, the lock.
+- **`std::process::exit` is answered with 501.** The library flushes the output and then calls
+  `exit` of the C library. Decide what a request answers when its page ends the process, and
+  take that call.
+- **What the review of 0.1.3 reached and is still answered with 501:** `Condvar` and `Barrier`
+  (the system call `futex`, whose further arguments the interpreter does not get, because a
+  function with a variable number of arguments is passed its fixed ones only),
+  `available_parallelism`, `std::process::id`, standard input, `is_terminal`, the texts of
+  errors of the system (`strerror_r`, `__errno_location`), and the vector operations that are
+  not in `Scope::vector`.
+- **The crate of a page is called `rusterpret_source`.** `type_name` and `module_path!` show
+  it. Naming the crate after the file would show what a native build shows, but a file called
+  `std.rs` or one whose name is no identifier needs a rule first.
+- **The differences a comparison has to leave out.** The number of the thread in a panic
+  message is the process number of the server, and the note about `RUST_BACKTRACE` is not
+  printed. `Process::told` in the tests removes both before it compares.
+- **Output in the buffer is lost when the interpreter stops a page.** After a limit or an
+  unsupported call the cleanup of the library does not run, because the program is in a state
+  the library did not leave by itself. Decide whether the buffer can be written out safely.
 - **An analysis has a limit of time and none of memory.** Source that makes the compiler build
   huge types or expand macros without end is stopped after the limit of the analysis, and until
   then the analysis process may take as much memory as the system gives it. Through the interface
@@ -860,6 +991,16 @@ Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorg
 - panics: `catch_unwind`, `resume_unwind`, `panic_any`, payloads of three kinds, destructors during
   unwinding in the native order, `std::thread::panicking()`, a panic inside a destructor, a hook of
   the page (`tests/programs/unwinding.rs`, `tests/programs/hook.rs`)
+- function pointers made from closures, with arguments of size zero in every position,
+  `Box<dyn FnOnce>` and `Box<dyn FnMut>`, `Rc` and `Arc` of trait objects and of slices, a trait
+  object converted to its first and to its second supertrait, and `thread_local!` with constant
+  and with computed initial values, with and without destructors (`tests/programs/pointers.rs`)
+- the output of a page up to the end of its process: `print!` without a line feed, the buffer of
+  standard output, a panic that leaves the page, and the destructors of thread-local values,
+  compared with the same file built as a native program (`tests/programs/printing.rs`)
+- `std::thread::current()` with its name and number, `std::alloc::System` with blocks of six
+  sizes and alignments, and the keys of the thread library, compared in the same way
+  (`tests/programs/process.rs`)
 
 Open, in the order planned:
 

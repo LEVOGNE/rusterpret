@@ -34,10 +34,10 @@ $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/main/install.s
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.2
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.3
 ```
 
-اختُبر Rusterpret 0.1.2 على Linux على معمارية x86_64. واختُبر 0.0.1 على macOS على أجهزة Apple Silicon، ولم يُشغَّل أي إصدار بعده على جهاز Mac. أما Windows فغير مدعوم بعد.
+اختُبر Rusterpret 0.1.3 على Linux على معمارية x86_64. واختُبر 0.0.1 على macOS على أجهزة Apple Silicon، ولم يُشغَّل أي إصدار بعده على جهاز Mac. أما Windows فغير مدعوم بعد.
 
 ## صفحتك الأولى
 
@@ -53,7 +53,7 @@ pub fn run() -> i32 {
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.2 serving hello.rs
+rusterpret 0.1.3 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -196,26 +196,26 @@ $ curl 'http://127.0.0.1:8787/double?x=21'
 
 يحاول Rusterpret أن يمنح Rust هذا الإيقاع وأن يحتفظ بأفضل ما في العالمين. تواصل كتابة Rust عادية. كل طلب ينفّذ شيفرة مرّت بالمحلّل النحوي الحقيقي ومدقّق الأنواع الحقيقي ومدقّق الاستعارة الحقيقي. والمسافة بين الفكرة والنتيجة المرئية تتقلص إلى حفظ وإعادة تحميل. ولا يحتاج الزائر إلى شيء سوى متصفّح.
 
-هذا هو الإصدار 0.1.2. كان 0.0.1 أول مسار كامل من ملف ‎`.rs`‎ حقيقي إلى ردّ في المتصفّح، لجزء من اللغة صغير جدا عن قصد. و0.0.2 جعل ذلك المسار صحيحا وموثوقا. و0.0.3 شغّل لأول مرة شيفرة Rust عادية: أنواع بياناتك الخاصة، والوحدات، والمكتبة القياسية. أما 0.1.0 فكان أول إصدار له مَعلم مُثبَت: قورن حسابه بلغة Rust المصرَّفة أصليا على 25,456 حالة حدّية لم يختلف فيها شيء، وعلى ملفات اختبار المصرّف نفسه الخاصة بالحساب وعددها 70، ينتهي 66 منها كما تنتهي البرامج الأصلية ويُبلَّغ عن أربعة بأنها غير مدعومة. ومنذ 0.1.0 تفكّ حالة panic المكدّس كما في Rust المصرَّفة أصليا: ‎`catch_unwind`‎ تلتقطها، ودوال الهدم تعمل. و0.1.1 حصّن ذلك الإصدار. و0.1.2 يشغّل شيفرة Rust نفسها ويضيف واجهة للبرامج: خادم MCP و HTTP API. وهو ما زال أداة تطوير لجهاز واحد، وقائمة ما لا يستطيع تشغيله بعد موجودة في الأسفل.
+هذا هو الإصدار 0.1.3. كان 0.0.1 أول مسار كامل من ملف ‎`.rs`‎ حقيقي إلى ردّ في المتصفّح، لجزء من اللغة صغير جدا عن قصد. و0.0.2 جعل ذلك المسار صحيحا وموثوقا. و0.0.3 شغّل لأول مرة شيفرة Rust عادية: أنواع بياناتك الخاصة، والوحدات، والمكتبة القياسية. أما 0.1.0 فكان أول إصدار له مَعلم مُثبَت: قورن حسابه بلغة Rust المصرَّفة أصليا على 25,456 حالة حدّية لم يختلف فيها شيء، وعلى ملفات اختبار المصرّف نفسه الخاصة بالحساب وعددها 70، ينتهي 66 منها كما تنتهي البرامج الأصلية ويُبلَّغ عن أربعة بأنها غير مدعومة. ومنذ 0.1.0 تفكّ حالة panic المكدّس كما في Rust المصرَّفة أصليا: ‎`catch_unwind`‎ تلتقطها، ودوال الهدم تعمل. و0.1.1 حصّن ذلك الإصدار. و0.1.2 أضاف واجهة للبرامج: خادم MCP و HTTP API. و0.1.3 يصحّح المفسّر في استدعائه للدوال، ومن ذلك أخطاء كانت تعيد نتائج خاطئة، أسوأها مع closure تُستخدم مؤشرَ دالة ومع كائن trait يُحوَّل إلى الـ supertrait الثاني له. وهو يجعل الطلب يبدأ وينتهي كما تبدأ العملية وتنتهي، ويشغّل استدعاءات عادية للمكتبة كان 0.1.2 يرفضها، مثل ‎`collect`‎ إلى ‎`Result`‎ والبحث في نص طويل. وهو ما زال أداة تطوير لجهاز واحد، وقائمة ما لا يستطيع تشغيله بعد موجودة في الأسفل.
 
-## ما يستطيع الإصدار 0.1.2 تشغيله
+## ما يستطيع الإصدار 0.1.3 تشغيله
 
-يفسّر Rusterpret 0.1.2 شيفرة Rust عادية. الصفحة ملف ‎`.rs`‎ واحد مع الوحدات التي يصرّح بها.
+يفسّر Rusterpret 0.1.3 شيفرة Rust عادية. الصفحة ملف ‎`.rs`‎ واحد مع الوحدات التي يصرّح بها.
 
-| المجال | المدعوم في 0.1.2 |
+| المجال | المدعوم في 0.1.3 |
 | --- | --- |
-| الأنواع | كل الأنواع الصحيحة، ‎`f32`‎، ‎`f64`‎، ‎`bool`‎، ‎`char`‎، tuples، المصفوفات، الشرائح slices، ‎`&str`‎، المراجع، المؤشرات الخام، مؤشرات الدوال |
+| الأنواع | كل الأنواع الصحيحة، ‎`f32`‎، ‎`f64`‎، ‎`bool`‎، ‎`char`‎، tuples، المصفوفات، الشرائح slices، ‎`&str`‎، المراجع، المؤشرات الخام، مؤشرات الدوال المصنوعة من دوال ومن closures |
 | أنواعك الخاصة | structs، و enums تحمل بيانات، و unions، وكتل ‎`impl`‎، و traits بدوال افتراضية، والأنواع والثوابت المرتبطة، و generics، وكائنات trait (‎`dyn`‎)، والتحميل الزائد للعوامل، و‎`Drop`‎ |
 | التعابير | كل العوامل، التحويل بـ ‎`as`‎، ‎`match`‎ مع النطاقات و guards والربط، ‎`if let`‎، ‎`let else`‎، closures بأصنافها الثلاثة، ‎`?`‎ |
 | التحكّم في سير التنفيذ | ‎`if`‎، ‎`loop`‎، ‎`while`‎، ‎`for`‎ على أي iterator، ‎`break`‎ و‎`continue`‎ مع التسميات (labels)، و‎`return`‎ المبكر، و‎`async fn`‎ و‎`.await`‎ مع منفِّذ (executor) مكتوب داخل الصفحة |
-| حالات panic | ‎`panic!`‎، ‎`catch_unwind`‎، ‎`resume_unwind`‎، ‎`panic_any`‎، ‎`set_hook`‎ و‎`take_hook`‎، دوال الهدم أثناء فكّ المكدّس، ‎`std::thread::panicking()`‎ |
-| المكتبة القياسية | ‎`String`‎، ‎`Vec`‎، ‎`VecDeque`‎، ‎`Option`‎، ‎`Result`‎، ‎`Box`‎، ‎`Rc`‎، ‎`Arc`‎، ‎`Cell`‎، ‎`RefCell`‎، ‎`BTreeMap`‎، ‎`HashMap`‎، ‎`HashSet`‎، iterators ومحوّلاتها، الترتيب، البحث، تحليل الأعداد، الدوال الرياضية للنوعين ‎`f64`‎ و‎`f32`‎، ‎`format!`‎ بكل خياراته، ‎`println!`‎ (إلى سجل الخادم)، ‎`Instant`‎ و‎`SystemTime`‎، statics، atomics، ‎`Mutex`‎ و‎`OnceLock`‎ على خيط واحد |
-| شيفرة unsafe | المؤشرات الخام، ‎`transmute`‎، unions، ‎`Box::into_raw`‎. السلوك غير المعرَّف لا يُكتشف |
+| حالات panic | ‎`panic!`‎، ‎`catch_unwind`‎، ‎`resume_unwind`‎، ‎`panic_any`‎، ‎`set_hook`‎ و‎`take_hook`‎، دوال الهدم أثناء فكّ المكدّس، ‎`std::thread::panicking()`‎، ‎`#[track_caller]`‎ و‎`Location::caller()`‎ |
+| المكتبة القياسية | ‎`String`‎، ‎`Vec`‎، ‎`VecDeque`‎، ‎`Option`‎، ‎`Result`‎، ‎`Box`‎، ‎`Rc`‎، ‎`Arc`‎، وكلاهما لكائنات trait والشرائح أيضا، ‎`Cell`‎، ‎`RefCell`‎، ‎`BTreeMap`‎، ‎`HashMap`‎، ‎`HashSet`‎، iterators ومحوّلاتها، ‎`collect`‎ إلى ‎`Result`‎ و‎`Option`‎، الترتيب، البحث، وفي النصوص الطويلة أيضا، تحليل الأعداد، الدوال الرياضية للنوعين ‎`f64`‎ و‎`f32`‎، ‎`format!`‎ بكل خياراته، ‎`print!`‎ و‎`println!`‎ (إلى سجل الخادم)، ‎`Instant`‎ و‎`SystemTime`‎، statics، ‎`thread_local!`‎ بدوال هدم ومن دونها، ‎`std::thread::current()`‎، ‎`std::alloc::System`‎، ‎`#[global_allocator]`‎ خاص بالصفحة، atomics، ‎`Mutex`‎ و‎`OnceLock`‎ على خيط واحد |
+| شيفرة unsafe | المؤشرات الخام، ‎`transmute`‎، unions، ‎`Box::into_raw`‎، 22 دالة من ‎`std::arch::x86_64`‎ لـ SSE2. السلوك غير المعرَّف لا يُكتشف |
 | عدة ملفات | ‎`mod name;`‎ بجوار الصفحة، مجلدات وحدات متداخلة (‎`outer.rs`‎ مع ‎`outer/inner.rs`‎، أو ‎`tree/mod.rs`‎)، ‎`include_str!`‎ |
 | نقطة الدخول | ‎`pub fn run`‎، بمعاملات من الأنواع الصحيحة أو ‎`bool`‎ أو ‎`&str`‎، وتعيد عددا صحيحا أو ‎`String`‎ أو ‎`&'static str`‎ |
 | النتائج | العدد الصحيح على هيئة نص عادي، والنص على هيئة HTML |
 
-تُقارَن النتائج والنصوص ورسائل panic في الاختبارات مع الملفات نفسها مصرَّفةً أصليا. وكل صف في هذا الجدول يغطّيه اختبار من هذا النوع.
+تُقارَن النتائج والنصوص ورسائل panic في الاختبارات مع الملفات نفسها مصرَّفةً أصليا. وكل صف في هذا الجدول يغطّيه اختبار من هذا النوع، بالصيغ التي تستخدمها برامج الاختبار. وليست هذه كل الصيغ التي تعرفها اللغة: قبل 0.1.3 كانت مؤشرات الدوال تُختبر بدوال ولا تُختبر أبدا بـ closures، وكانت closure تُستخدم مؤشرَ دالة تعيد نتائج خاطئة، وكذلك كائن trait يُحوَّل إلى الـ supertrait الثاني له (انظر [سجل التغييرات](CHANGELOG.md)).
 
 ما يصل إليه البرنامج ولا يستطيع Rusterpret تشغيله **يُبلَّغ عنه صراحة** بدل أن يُنفَّذ تنفيذا خاطئا. الردّ هو HTTP 501 ويسمّيه:
 
@@ -224,7 +224,7 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::linux_like::open64`, which is not supported yet
 ```
 
-غير مدعوم بعد: الملفات، المجلدات، البيئة، العمليات والمقابس (sockets)، الخيوط، closures من نوع ‎`async`‎، crates غير المكتبة القياسية، الدوال الأجنبية، لغة التجميع المضمَّنة (inline assembly)، SIMD، ‎`f16`‎ و‎`f128`‎ و intrinsics الخاصة بـ fast-math.
+غير مدعوم بعد: الملفات، المجلدات، البيئة، العمليات والمقابس (sockets)، الخيوط، closures من نوع ‎`async`‎، crates غير المكتبة القياسية، الدوال الأجنبية، لغة التجميع المضمَّنة (inline assembly)، العمليات المتّجهية غير التي تستخدمها المكتبة للنصوص، ‎`f16`‎ و‎`f128`‎ و intrinsics الخاصة بـ fast-math.
 
 ## كيف يعمل
 
@@ -235,7 +235,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 5. ينفّذها مفسّر Rusterpret الخاص داخل الخادم، في كتلة ذاكرة واحدة لكل طلب فيها الثوابت ومكدّس وكومة.
 6. تُرسَل النتيجة بوصفها استجابة HTTP: العدد الصحيح على هيئة نص عادي، والنص على هيئة HTML.
 
-من أجل شيفرة المستخدم لا يشغّل الخادم ‎`cargo run`‎ أبدا، ولا يشغّل برنامجا أصليا مولَّدا، ولا يستخدم Miri. والمكتبة القياسية تُفسَّر مثل شيفرة المستخدم. أما ما يوفّره المفسّر بنفسه (حجز الذاكرة، رسالة panic وفكّ المكدّس بعده، intrinsics، الدوال الرياضية، البايتات العشوائية، الخرج القياسي، الساعة) فمذكور في سجل التغييرات.
+من أجل شيفرة المستخدم لا يشغّل الخادم ‎`cargo run`‎ أبدا، ولا يشغّل برنامجا أصليا مولَّدا، ولا يستخدم Miri. والمكتبة القياسية تُفسَّر مثل شيفرة المستخدم. أما ما يوفّره المفسّر بنفسه (حجز الذاكرة، ولمخصِّص مكتبة C أيضا، رسالة panic وفكّ المكدّس بعده، intrinsics، الدوال الرياضية، البايتات العشوائية، الخرج القياسي، الساعة، وما تفعله بيئة تشغيل المكتبة قبل ‎`main`‎ وبعدها) فمذكور في سجل التغييرات.
 
 ### إعادة التحميل الحيّة
 
@@ -380,7 +380,7 @@ $ rusterpret mcp ./site --port 8787
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.2 serving /home/you/site
+rusterpret 0.1.3 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -391,10 +391,10 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":924,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"4","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -460,7 +460,7 @@ rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit 
 | مساحة القرص | 1.0 GB من أجل toolchain على macOS، و1.5 GB على Linux، و100 MB للمكتبة القياسية المحضَّرة |
 | مجلد الذاكرة المخبئية | ‎`~/.cache/rusterpret`‎ على Linux، و‎`~/Library/Caches/rusterpret`‎ على macOS، أو المجلد المسمّى في ‎`RUSTERPRET_CACHE`‎ |
 | الرابط (linker) | رابط النظام: على macOS من Command Line Tools الخاصة بـ Xcode (‎`xcode-select --install`‎)، وعلى Linux مصرّف C باسم ‎`cc`‎ (على Debian وUbuntu من ‎`build-essential`‎) |
-| المنصة المختبَرة | 0.0.2 إلى 0.1.2: Ubuntu 26.04 على x86_64 (‎`x86_64-unknown-linux-gnu`‎). 0.0.1: macOS 27 على Apple Silicon (‎`aarch64-apple-darwin`‎) |
+| المنصة المختبَرة | 0.0.2 إلى 0.1.3: Ubuntu 26.04 على x86_64 (‎`x86_64-unknown-linux-gnu`‎). 0.0.1: macOS 27 على Apple Silicon (‎`aarch64-apple-darwin`‎) |
 
 يجد البرنامج المبني مكتبات المصرّف التابعة لهذه النسخة من toolchain عبر rpath يضبطه ‎`build.rs`‎، ولذلك يجب أن تبقى هذه النسخة مثبَّتة. أما toolchain المعتادة لديك للغة Rust فلا تتغيّر. ولا يمكن بناء Rusterpret بنسخة stable من toolchain، إذ يتوقف البناء مع ‎`error[E0463]: can't find crate for rustc_driver`‎.
 
@@ -477,12 +477,12 @@ $ cargo run --release -- serve ./examples/calculator.rs
 
 ## ما الذي نُفِّذ فعلا
 
-كل أمر في هذا الجدول نُفِّذ على جهاز الاختبار العامل بنظام Linux على الشيفرة النهائية للإصدار 0.1.2، قبل نشره. يُبقي ذلك الجهاز المنفذ 8787 حرا لأعمال أخرى، ولذلك شُغّل هناك كل ‎`serve`‎ وكل ‎`mcp`‎ له منفذ بمنفذ آخر، ووجّه كل ‎`curl`‎ طلبه إلى ذلك المنفذ:
+كل أمر في هذا الجدول نُفِّذ على جهاز الاختبار العامل بنظام Linux على الشيفرة النهائية للإصدار 0.1.3، قبل نشره. يُبقي ذلك الجهاز المنفذ 8787 حرا لأعمال أخرى، ولذلك شُغّل هناك كل ‎`serve`‎ وكل ‎`mcp`‎ له منفذ بمنفذ آخر، ووجّه كل ‎`curl`‎ طلبه إلى ذلك المنفذ:
 
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 5.6 s من مجلد target نظيف، وملف تنفيذي بحجم 1,213,016 بايت |
+| ‎`cargo build --release`‎ | 5.8 s من مجلد target نظيف، وملف تنفيذي بحجم 1,254,856 بايت |
 | ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
 | ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
@@ -502,8 +502,8 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`rusterpret mcp <copy of examples/site>`‎، يسأله عميل TypeScript الرسمي لـ MCP | إحدى عشرة أداة، وثلاثة موجِّهات، وملفات المجلد بوصفها موارد، و‎`42`‎ من الأداة ‎`run`‎ للعنوان ‎`/double`‎ مع ‎`x=21`‎ |
 | ‎`rusterpret mcp <copy of examples/site> --port 8787`‎ ثم ‎`curl 'http://127.0.0.1:8787/double?x=21'`‎ والعميل متصل | ‎`42`‎، والأداة ‎`about`‎ تذكر ذلك العنوان |
 | فتح العنوان في متصفّح، ثم تعديل الملف، ثم إعادة التحميل | لم يُكرَّر منذ 0.0.1، لأن متصفّح جهاز الاختبار غير مسموح له بفتح العناوين المحلية. آخر تشغيل كان مع 0.0.1 على جهاز Mac |
-| ‎`cargo test`‎ | نجح 56 اختبارا |
-| ‎`uv run --no-project measure.py <results> <program of 0.1.1> <port> benchmarks pause starts interface endurance`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات والقياس ‎`endurance`‎ ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
+| ‎`cargo test`‎ | نجح 65 اختبارا |
+| ‎`uv run --no-project measure.py <results> <program of 0.1.2> <port> benchmarks pause starts interface endurance`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات والقياس ‎`endurance`‎ ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint وحزمة الـ fuzzing والاختبارات والفحص بالعميل المرجعي والتشغيل العشوائي العميق وثلاث دقائق من الـ fuzzing لكل من الأهداف الثلاثة والتحزيم |
 
 لا يمكن تشغيل سكربت التثبيت ذي السطر الواحد ولا التثبيت من crates.io إلا بعد أن يصير أحد الإصدارات عاما. هذا الفحص هو الخطوة الأخيرة في كل إصدار، وتُسجَّل نتيجته في سجل التغييرات. أما الطريق لجهاز من دون Rust فيُشغَّل بمجلّد منزل فارغ، حتى لا يتغير شيء على جهاز الاختبار.
@@ -528,11 +528,12 @@ $ cargo test
 
 هذا الملف README وسجل التغييرات وقياسات الأداء تُصان بست لغات: الإنجليزية والألمانية والإسبانية والفرنسية والتركية والعربية. أما رسائل البرنامج نفسه وتشخيصات المصرّف فبالإنجليزية.
 
-## القيود المعروفة في 0.1.2
+## القيود المعروفة في 0.1.3
 
 - نقطة دخول واحدة لكل صفحة. لا تردّ الصفحة إلا بالقيمة التي تعيدها ‎`run`‎: لا رموز حالة ولا ترويسات ولا cookies خاصة بها، ولا نماذج (forms)، لأن ‎`GET`‎ وحدها مقبولة.
-- حالة panic ليس لها backtrace. ونص الخطّاف الافتراضي (hook) لـ panic يذهب إلى سجل الخادم، دون ملاحظتيه عن backtrace.
-- الملفات والبيئة والخيوط و crates الأخرى والدوال الأجنبية غير مدعومة بعد.
+- حالة panic ليس لها backtrace. ونص الخطّاف الافتراضي (hook) لـ panic يذهب إلى سجل الخادم، دون ملاحظته عن backtrace.
+- الملفات والبيئة والخيوط و crates الأخرى والدوال الأجنبية غير مدعومة بعد. و‎`std::process::exit`‎ و‎`Condvar`‎ والدخل القياسي ونصوص أخطاء النظام غير مدعومة أيضا. ويسرد سجل تغييرات 0.1.3 ما وجدته مراجعته غير مدعوم سوى ذلك.
+- في مواضع قليلة تُظهر الصفحة شيئا غير ما يُظهره الملف نفسه مبنيا برنامجا أصليا: ‎`std::any::type_name`‎ و‎`module_path!`‎ يسمّيان crate الصفحة ‎`rusterpret_source`‎، وحالة panic داخل المكتبة تسمّي دائما الملف في مجلد toolchain، و‎`HashMap`‎ مع hasher ثابت يُجتاز بترتيب آخر، و‎`Backtrace::force_capture()`‎ لا تلتقط شيئا. والقائمة في سجل تغييرات 0.1.3.
 - كل ‎`static`‎ يبدأ بقيمته الابتدائية في كل طلب. ولا شيء مما تخزّنه الصفحة يبقى بعد انتهاء الطلب.
 - السلوك غير المعرَّف في شيفرة ‎`unsafe`‎ لا يُكتشف.
 - كل ملف ‎`.rs`‎ في مجلد هو صفحة، وملف الوحدة كذلك. وإذا طُلبت الوحدة مباشرة ردّت بأن نقطة دخولها مفقودة.
@@ -540,14 +541,14 @@ $ cargo test
 - التحليل الذي يُوقَف عند مهلته لا يُفسَّر. والردّ لا يقول ماذا كان المصرّف يفعل.
 - لا يُحتفظ إلا بأحدث محتوى لكل صفحة. والعودة إلى محتوى سابق تعني تحضيره من جديد.
 - خيط واحد لكل اتصال، دون keep-alive. هذا خادم تطوير لجهاز واحد.
-- ما تطبعه الصفحة دون محرف تغذية سطر في آخره يضيع، إلا إذا أفرغت الصفحة خرجها القياسي (flush). أما Rust المصرَّفة أصليا فتكتبه عند انتهاء البرنامج.
+- حين يوقف المفسّر نفسه صفحة، عند أحد الحدود أو عند شيء لا يستطيع تشغيله، يضيع الخرج الذي كان ما زال في المخزن المؤقت للخرج القياسي. وكل ما طُبع حتى آخر محرف تغذية سطر موجود في السجل.
 - لا يرسل خادم MCP إشعارات. يعلم العميل بتغيّر ملف حين يسأل من جديد. وقد فُحص بعميل TypeScript الرسمي لـ MCP، ولم يُفحص بأي مساعد ذكي.
 - لا تستطيع الواجهة أن تشغّل خادما ولا أن توقفه، ولا تعطي الصفحة جسم طلب: الصفحات تقبل ‎`GET`‎ فقط، عبر الواجهة كما في المتصفّح.
 - يُجاب عن ‎`Instant`‎ من وقت النظام. وهو يرجع إلى الوراء حين تُرجَع ساعة الجهاز إلى الوراء.
-- أول طلب بعد تعديل يستغرق 9 إلى 41 ms على جهاز الاختبار العامل بنظام Linux، بحسب الصفحة. والطلب الذي يصل لحظة بدء الخادم يستغرق نحو 34 ms، والذي يصل بعد ذلك بـ 0.2 ثانية يستغرق 25 ms. الأرقام في [‎`BENCHMARKS.md`‎](BENCHMARKS.md).
+- أول طلب بعد تعديل يستغرق 10 إلى 41 ms على جهاز الاختبار العامل بنظام Linux، بحسب الصفحة. والطلب الذي يصل لحظة بدء الخادم يستغرق نحو 35 ms، والذي يصل بعد ذلك بـ 0.2 ثانية يستغرق 26 ms. الأرقام في [‎`BENCHMARKS.md`‎](BENCHMARKS.md).
 - يحتاج التثبيت إلى مدير toolchain الخاص بلغة Rust، وإلى ما بين 1.0 و1.5 GB لنسخة toolchain المحدّدة، وإلى 15 ثانية عند أول تشغيل.
 - كل إصدار يحضّر مكتبة قياسية خاصة به. وبعد التحديث يبقى مجلد الإصدار الأقدم في مجلد الذاكرة المخبئية إلى أن تحذفه.
-- يحتفظ الخادم بنحو 3 MiB من الذاكرة لكل صفحة محضَّرة. وكل عملية من عمليات التحليل التابعة له، وهي أربع على الأكثر، تأخذ 30 MiB قبل تحضيرها الأول و98 إلى 153 MiB بعده.
+- يحتفظ الخادم بنحو 3 MiB من الذاكرة لكل صفحة محضَّرة. وكل عملية من عمليات التحليل التابعة له، وهي أربع على الأكثر، تأخذ 30 MiB قبل تحضيرها الأول و98 إلى 156 MiB بعده.
 
 ## الرخصة
 
