@@ -72,6 +72,27 @@ class Reference(Area):
         return f", TypeScript SDK {configuration['sdk']}"
 
 
+class Foreign(Area):
+    TARGET = "aarch64-apple-darwin"
+    APART = (
+        ("searches_in_text_and_vectors_of_the_processor_answer_like_native_rust", "compares vector code of x86_64 with native x86_64"),
+    )
+
+    def __init__(self, name, profiles):
+        skipped = [part for test, _ in self.APART for part in ("--skip", test)]
+        super().__init__(name, ["cargo", "test", "--test", "acceptance", "--", *skipped], profiles, timeout=1200)
+
+    def configuration(self):
+        return {"profile": "dev", "target": self.TARGET}
+
+    def environment(self, configuration):
+        return {"RUSTERPRET_TARGET": configuration["target"]}
+
+    def account(self, entry, configuration, log, passed):
+        apart = "; ".join(f"{test} left out: {reason}" for test, reason in self.APART)
+        return f", the standard library of {configuration['target']} interpreted on this host; {apart}"
+
+
 class Seeded(Area):
     varying = True
     ROUNDS = 20000
@@ -135,7 +156,7 @@ class Outcome:
         self.detail = detail
 
     def line(self):
-        return f"{self.group:<11}{self.area:<13}{self.detail}"
+        return f"{self.group:<11}{self.area:<16}{self.detail}"
 
 
 class Deferred:
@@ -240,6 +261,7 @@ class TestControl:
         ),
         Area("acceptance", ["cargo", "test"], ALWAYS),
         Reference("mcp-client", ALWAYS),
+        Foreign("foreign-target", DEEP),
         Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],

@@ -1,5 +1,12 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::os::unix::fs::OpenOptionsExt;
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+const KEPT: i32 = 0o100000;
+
+#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+const KEPT: i32 = 0;
 
 fn told<T: std::fmt::Debug>(result: io::Result<T>) -> String {
     match result {
@@ -187,7 +194,12 @@ fn case(x: i32) -> io::Result<String> {
             let mut back = Vec::new();
             File::open(at("bytes.bin"))?.read_to_end(&mut back)?;
             let empty = fs::read(at("bytes.bin")).map(|bytes| bytes.is_empty())?;
-            format!("{written} {back:?} {empty}")
+            let kept = OpenOptions::new()
+                .read(true)
+                .custom_flags(KEPT)
+                .open(at("bytes.bin"))
+                .map(|_| ());
+            format!("{written} {back:?} {empty} {}", told(kept))
         }
         18 => {
             let not_text = fs::write(at("latin.txt"), [0xff, 0xfe, 0x41]);

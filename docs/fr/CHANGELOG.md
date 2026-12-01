@@ -11,6 +11,303 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.7 (2026-12-01)
+
+La 0.1.7 prépare la seconde plateforme et mesure la première. La bibliothèque standard de macOS sur
+Apple Silicon peut désormais être interprétée sous Linux : une option fait préparer au serveur la
+bibliothèque de `aarch64-apple-darwin` et analyser chaque page pour cette cible, et les exécutions
+approfondies des tests exécutent les tests de cette façon. Ce que cette bibliothèque demande au
+système reçoit une réponse : ses appels pour les fichiers, ses nombres aléatoires, son mutex et le
+sémaphore qui met un thread en attente, et les réductions NEON qu'utilise `is_ascii`. `Instant` suit
+une horloge qui lui est propre et qui ne recule jamais. `measure.py` mesure une installation neuve
+étape par étape, de rustup à la première requête après une modification, et garde chaque réponse.
+Sous Linux, tout cela a tourné pour cette version. Sur un Mac, le propriétaire a exécuté à la main
+les tests d'une version candidate, et tous ont réussi sauf trois, nommés sous « Vérification de
+la 0.1.7 ». Le reste de la vérification sur un Mac est ouvert, avec les étapes de `CONTRIBUTING.md`,
+et son résultat entrera dans une version ultérieure. Les opérations de l'interface pour les
+programmes sont inchangées. La 0.1.7 a été développée et testée sous Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### La bibliothèque standard de macOS, interprétée sous Linux
+
+Avec `RUSTERPRET_TARGET=aarch64-apple-darwin`, le serveur prépare la bibliothèque standard pour
+cette cible, dans un dossier qui lui est propre à l'intérieur du dossier de cache, dont le nom se
+termine par `-for-aarch64-apple-darwin`, et les processus d'analyse analysent chaque page pour elle.
+Le MIR que l'interpréteur exécute alors est le MIR de macOS : d'autres fonctions de la bibliothèque
+C, d'autres constantes, d'autres dispositions en mémoire, et les chemins NEON de `core`. Il
+s'exécute sous Linux : ce que le système répond vient donc de Linux, traduit là où les deux
+numérotent les choses différemment. Ce n'est pas une vérification de macOS. Cela trouve ce
+qu'atteint la bibliothèque de macOS avant qu'un Mac soit à disposition, et chaque appel trouvé
+reçoit désormais une réponse. L'option sert aux tests. Sans elle, rien ne change.
+
+Les appels que la bibliothèque de macOS a faits, et ce que l'interpréteur fait pour eux :
+
+- `CCRandomGenerateBytes` et `getentropy` : des octets aléatoires, de la même source que `getrandom`
+  sous Linux, pour les clés de `HashMap`.
+- `pthread_mutex_lock`, `pthread_mutex_trylock` et `pthread_mutex_unlock`, avec `init`, `destroy`
+  et les attributs, qui ne font rien : le `Mutex` de la bibliothèque sous macOS. Une requête
+  s'exécute sur un seul thread, l'interpréteur note donc quels mutex sont tenus. `trylock` sur un
+  mutex tenu répond `EBUSY`, et un second `lock` sur un mutex tenu, qui attendrait indéfiniment, met
+  fin à la requête avec un 501.
+- `dispatch_semaphore_create`, `dispatch_semaphore_wait`, `dispatch_semaphore_signal`,
+  `dispatch_time` et `dispatch_release` : la façon dont la bibliothèque met un thread en attente sous
+  macOS. Le compteur est gardé dans la mémoire de la requête. Une attente sans limite de temps avec
+  un compteur à zéro, à laquelle aucun autre thread ne pourrait mettre fin, met fin à la requête avec
+  un 501, et une attente avec une limite répond que le temps est écoulé.
+- `__error` et `strerror_r` : l'emplacement de `errno` et le texte d'une erreur, comme
+  `__errno_location` et `__xpg_strerror_r` sous Linux. Le texte est demandé à l'hôte avec le numéro
+  de l'hôte.
+- `_tlv_atexit` : les destructeurs des valeurs locales au thread, comme `__cxa_thread_atexit_impl`
+  sous Linux.
+- `pthread_threadid_np` : le numéro du thread, soit le numéro de processus, comme sous Linux.
+- `simd_reduce_max` et `simd_reduce_min` sur des voies d'entiers sont traduites en code, parce que
+  `vmaxvq_u8` de NEON dans `is_ascii` les utilise.
+
+### Les fichiers sous macOS
+
+Les quinze appels pour les fichiers auxquels la 0.1.6 répond sont ceux de Linux. Sous macOS, la
+bibliothèque standard ouvre un fichier avec `open`, demande ses données avec `fstat`, `stat` et
+`lstat` et `struct stat` au lieu de `statx`, se positionne avec `lseek`, raccourcit avec
+`ftruncate`, et rend `sync_all` et `sync_data` durables avec `fcntl` et `F_FULLFSYNC` (51). Ce sont
+désormais des entrées de la table de l'hôte, à côté des appels de Linux, et `struct stat` est écrite
+champ par champ selon la disposition de macOS, avec la date de création. Le brouillon de ces appels
+avait été écrit dans le worktree de la branche de la plateforme et jamais compilé. Il a été compilé
+et vérifié pour cette version.
+
+Les deux systèmes numérotent les choses différemment, et l'interpréteur traduit à la frontière :
+
+- Les drapeaux de `open` et les commandes de `fcntl` sont lus avec les numéros de la cible et
+  traduits en ceux de l'hôte : `O_CREAT` vaut `0x200` sous macOS et `0o100` sous Linux,
+  `F_DUPFD_CLOEXEC` 67 et 1030. Un drapeau sans équivalent sur l'hôte met fin à la requête avec un
+  501 et nomme les drapeaux.
+- Une erreur de l'hôte est communiquée à la page avec le numéro que la cible lui donne :
+  `EWOULDBLOCK` vaut 35 sous macOS et 11 sous Linux, `ENOTEMPTY` 66 et 39. Treize numéros sont
+  traduits, ceux des erreurs des appels pour les fichiers que les deux systèmes numérotent
+  différemment, tirés de libc 0.2.191, qu'utilise la bibliothèque standard de la toolchain
+  épinglée. `strerror_r` retraduit le numéro avant de demander le texte à l'hôte.
+- La cible est lue une fois par processus, pas à chaque requête.
+
+Sur un Mac, l'hôte et la cible sont les mêmes, et rien n'est traduit : les drapeaux de `open` vont
+au système tels que la page les a donnés, comme sous Linux pour Linux, si bien qu'un drapeau hors de
+la table, comme `O_LARGEFILE`, est transmis comme dans la 0.1.6. Interprétés pour macOS sous
+Linux, les 22 cas de `files.rs` répondent comme le programme natif sous Linux, une fois les numéros
+d'erreur de sa sortie remplacés par ceux de macOS. Avec `F_FULLFSYNC` retiré de la table, le même
+test s'arrête à l'entrée 10 avec un 501 : l'appel est donc atteint.
+
+### La clé de la bibliothèque de threads
+
+`pthread_key_t` a quatre octets sous Linux et huit sous macOS, et `pthread_key_create` en écrivait
+quatre. Une clé dont la variable n'était pas à zéro avant l'appel gardait les quatre octets
+supérieurs de ce qui s'y trouvait, une valeur fausse sans erreur. Les notes de la branche de la
+plateforme l'avaient consigné, et c'est corrigé pour cette version : la clé est écrite dans la
+largeur de la cible. `process.rs` fait commencer ses clés à la plus grande valeur et dit si elles
+sont petites, comme elles le sont nativement, et avec l'ancienne largeur, la bibliothèque de macOS
+interprétée sous Linux répond `false` là où le Rust natif répond `true`. Sous Linux, rien ne change.
+
+### `Instant` avec une horloge qui lui est propre
+
+`clock_gettime` répondait à chaque horloge avec l'heure système, si bien qu'un `Instant` suivait
+l'horloge murale et pouvait reculer quand l'horloge était réglée. Seule l'horloge `CLOCK_REALTIME`,
+numéro 0 sous Linux et sous macOS, lit désormais l'heure système. Chaque autre horloge compte depuis
+le début de la requête en partant d'un jour, de sorte qu'un `Instant` peut être reculé d'un jour au
+plus, comme nativement sur une machine qui tourne depuis un jour.
+
+### Une installation neuve, mesurée
+
+La feuille de route demande des chiffres à comparer : l'installation depuis un environnement neuf,
+et, séparément les unes des autres, la première requête après le démarrage du serveur, la première
+requête après une modification et les requêtes répétées de la page préparée, la mise en place
+unique étant indiquée à part. La phase `install` de `measure.py` fait cela. L'agent
+« Rusterpret Debugger » a passé en revue sa première version avant qu'aucun chiffre n'en soit tiré
+et a trouvé cinq choses qui auraient rendu ses chiffres impossibles à recalculer :
+
+- Elle compilait le programme et lançait l'ancienne version avant de commencer, ce qui réchauffait
+  les caches et demandait un second programme. Elle transmettait aussi au serveur l'environnement de
+  la session, dans lequel `RUSTERPRET_TARGET` ou `RUSTERPRET_GATE` auraient pu être définies. La
+  phase ne compile maintenant plus rien, et chaque étape ainsi que le serveur reçoivent
+  l'environnement nettoyé.
+- Elle ne regardait pas les réponses : la première requête et les requêtes inchangées jetaient le
+  corps, et la « modification » était un commentaire, si bien que l'ancien et le nouveau corps
+  valaient tous deux `16`. Chaque réponse est désormais vérifiée pour son statut, sa version, la
+  façon dont elle a été préparée et son corps, chaque modification est une nouvelle valeur, et
+  chaque réponse est une ligne d'un fichier brut.
+- Le premier démarrage incluait la préparation de la bibliothèque standard, et le temps d'un
+  rechargement commençait avant que le fichier soit écrit. Les deux sont désormais séparés.
+- La médiane était la plus haute des deux valeurs centrales, la méthode du p95 n'était pas nommée,
+  et la toolchain était fixée dans le script et absente du rapport. La médiane est maintenant
+  `statistics.median`, et le rapport nomme la méthode du p95, `rustc -vV`, le commit et la source
+  des exemples.
+- Sur un système sans `/proc`, comme macOS, le script se serait arrêté au premier autre processus :
+  un attribut et une méthode portaient le même nom. C'est corrigé, et un essai a exécuté sous Linux
+  le chemin que prend macOS.
+
+### Tests
+
+80 tests, deux de plus que la 0.1.6 :
+
+- `reductions_over_vector_lanes_answer_like_native_rust` exécute `tests/programs/lanes.rs`, qui
+  réduit des vecteurs de six types entiers avec `vmaxvq` et `vminvq` sur `aarch64` et avec des
+  itérateurs ailleurs, et interroge `is_ascii`. Interprété pour `aarch64-apple-darwin` sous Linux, il
+  concorde avec l'exécution native sur x86_64 pour chaque échantillon.
+- `instant_follows_a_clock_of_its_own_like_native_rust` vérifie, par comparaison avec le Rust natif,
+  qu'un `Instant` n'est pas l'heure système, qu'il ne recule pas sur de nombreuses lectures, et qu'on
+  peut le reculer d'une minute. Avec l'ancienne horloge, la première réponse diffère.
+- Modifié : `files_answer_like_native_rust` remplace les numéros d'erreur de la sortie native par
+  ceux de macOS quand l'option nomme une cible d'Apple. `files.rs` ouvre aussi, dans son cas 17, un
+  fichier avec `O_LARGEFILE` sous Linux sur x86_64. `process.rs` fait commencer les clés de la
+  bibliothèque de threads à la plus grande valeur et dit si elles sont petites.
+- `testctl.py` a un nouveau domaine, `foreign-target`, dans `nightly` et `full` : tous les tests avec
+  `RUSTERPRET_TARGET=aarch64-apple-darwin`. Un test est laissé de côté avec sa raison, parce qu'il
+  compare du code vectoriel de x86_64 avec l'exécution native sur x86_64. Le test qui nomme l'appel
+  pour le listage d'un dossier y a aussi tourné une fois que `open` a reçu une réponse, et il n'est
+  plus laissé de côté.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py`, trois exécutions
+chacun, sauf la phase `pause` avec 15 démarrages par ligne et la phase `pages` avec une exécution
+par version, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.6. Le
+benchmark, les premiers démarrages et les phases `pause` et `pages` ont été exécutés en alternance
+avec `rusterpret` 0.1.6 tel qu'installé depuis crates.io. Pour les quatre voies de l'interface et
+pour la mesure `endurance`, les chiffres de la 0.1.6 sont ceux de sa propre section, mesurés la
+veille. Les autres processus ont utilisé 0.02 à 0.04 processeur pendant chaque exécution qui les
+compte. Une comparaison a été mesurée après coup avec un programme qui lui est propre : la requête
+sur une version réutilisée, côte à côte. Les chiffres sont dans [`BENCHMARKS.md`](BENCHMARKS.md)
+avec leur méthode.
+
+- **Une installation neuve sous Linux** demande 41 à 44 secondes de mise en place unique : rustup
+  en 0.7 s, la toolchain de 1.5 GB en 19 à 22 s, `cargo install` en 6.6 à 6.7 s, et la bibliothèque
+  standard en 14.2 à 14.5 s au premier démarrage. La première requête qui suit prend 106 à 111 ms.
+- **Le travail avec la commande installée :** après un démarrage du serveur avec la bibliothèque
+  préparée, la première requête prend 29.3 à 29.7 ms pour `examples/calculator.rs` et 46.9 à
+  47.2 ms pour la page et le module de `examples/vorgaenge`. Une requête inchangée prend 0.27 à
+  0.29 ms et 0.37 à 0.50 ms, la première requête après une modification 6.0 à 6.2 ms et 22.0 à
+  22.7 ms, comptés depuis la fin de l'enregistrement, avec un client en Python.
+- **Les pages répondent aussi vite que dans la 0.1.6.** Une requête après une modification,
+  `fib(27)`, la limite de pas, le démarrage, le stockage et les quatre voies de l'interface prennent
+  autant de temps que dans la 0.1.6, les préparations de `endurance` autant ou un peu moins, et la
+  mémoire est la même. Une ligne était plus haute dans chaque exécution du benchmark, une requête sur
+  une version réutilisée d'une page de 7 lignes, 0.161 à 0.204 ms contre 0.142 à 0.160 ms. Côte à
+  côte, en quatre tours de 5,000 requêtes, la 0.1.7 a été plus lente dans deux tours et plus rapide
+  dans deux.
+- **Trois programmes de test ont été plus rapides dans chaque exécution,** avec les mêmes pas :
+  `math.rs` de 2.2 à 5.5 pour cent, `integers.rs` de 0.4 à 2.0 pour cent et `abstractions.rs` de
+  0.2 à 12.1 pour cent. La 0.1.7 n'a rien changé de ce qu'ils exécutent.
+- **Le programme est 1.6 pour cent plus gros :** 1,359,824 octets au lieu de 1,338,992, compilé en
+  6.58 secondes au lieu de 6.46. Le premier démarrage avec un dossier de cache vide prend 14.57 à
+  14.74 s jusqu'à l'affichage de l'adresse, comme avant.
+
+### Vérification de la 0.1.7
+
+- 80 tests dans `tests/acceptance.rs`, tous sous Linux. 79 d'entre eux lancent le vrai programme et
+  lui parlent en HTTP ou par son entrée standard, un maintient en phase les six langues et
+  l'installeur.
+- Nouveaux tests et tests modifiés par rapport à la 0.1.6 : les deux nouveaux tests et les
+  modifications listées plus haut. Tous comparent avec le Rust natif : `lanes.rs` et `instant.rs`
+  avec les mêmes fonctions appelées nativement, `files.rs` et `process.rs` avec des programmes
+  natifs qui leur sont propres.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `4086c12`, dont le
+  code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
+  programme et du paquet de fuzzing, les 80 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (79 réussis, un laissé de côté avec sa raison), la
+  vérification avec le client TypeScript officiel pour MCP (33 vérifications sur chaque
+  transport), l'exécution aléatoire approfondie avec la nouvelle graine 1796141905 et 20,000 tours,
+  trois minutes de fuzzing pour chacune des quatre cibles (rien trouvé dans ce budget) et
+  `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri et Loom, parce que le
+  script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`. Incomplet : rien. Aucune
+  planification n'est en place, et l'exécution le dit.
+- Une vérification indépendante par l'agent « Rusterpret Debugger » en vrai HTTP, avec une
+  compilation qui lui est propre sur `0db80f3`, dont le code est le code publié : une installation
+  neuve à partir de `CARGO_HOME` et `RUSTUP_HOME` vides, la première page du README, une
+  modification du module de `examples/vorgaenge` avec une erreur de type et sa correction, des
+  versions réutilisées et un redémarrage, le stockage de `examples/ablage` avec deux formulaires
+  retenus au verrou, un formulaire répété, un redémarrage, un dossier en lecture seule et `--api`,
+  le même stockage avec la bibliothèque standard de macOS interprétée sous Linux, `WouldBlock` avec
+  le numéro 35 pour macOS et 11 pour Linux, et 20 lignes des fichiers bruts de la phase `install`, à
+  partir desquelles il a recalculé la médiane et le p95 d'une ligne de tableau. Les sept critères
+  ont tous réussi.
+- Les mesures ont été exécutées avec `measure.py` sur le code qui est publié, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final, avec la crate empaquetée installée hors de la copie de travail, et a donné le résultat que
+  nomme le tableau. Le premier démarrage de la commande installée y a pris 17.8 s, pendant que
+  `testctl.py full` tournait à côté. Une ligne n'a pas été répétée : l'ouverture d'une page dans un
+  navigateur, parce que le navigateur de cette machine n'a pas le droit d'ouvrir des adresses
+  locales.
+- Sur un Mac, le propriétaire a exécuté `cargo test` de la version candidate `9396fd0`, dont le code
+  est le code publié, sur un Mac Studio avec Apple Silicon : 82 tests, 77 réussis, 3 échoués,
+  2 ignorés. `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` lit
+  `/proc/locks`, que macOS n'a pas. `documents_and_installer_stay_in_step` a échoué parce que ce
+  commit se trouvait au milieu d'une série de traductions, comme il échoue aussi sous Linux. Et
+  `pages_lists_what_answers_and_follows_no_link_to_a_folder` a reçu 400 au lieu de 404 pour `/UP`,
+  parce que le système de fichiers du Mac ne distingue pas les majuscules des minuscules (voir « Pas
+  encore pris en charge »). Les corrections viennent dans la 0.1.8.
+- Non exécuté : le reste de la vérification sur un Mac, quoi que ce soit sous Windows, un vrai
+  navigateur, un produit d'assistant connecté au serveur MCP, les phases `written` et `long` de
+  `measure.py`, une mesure de plusieurs heures, plus de quatre clients à la fois, un stockage sur un
+  disque sans pièces mobiles ou sur un système de fichiers en réseau.
+
+### Pas encore pris en charge dans la 0.1.7
+
+Tout ce qui est listé pour la 0.1.6 reste valable, sauf « Linux seulement » : les appels de macOS
+pour les fichiers reçoivent désormais une réponse, et ils sont vérifiés comme le dit cette section.
+Pour la seconde plateforme :
+
+- **Vérifié sur un Mac seulement par ses tests.** Les appels de macOS sont vérifiés avec sa
+  bibliothèque standard interprétée sous Linux, et le propriétaire a exécuté sur un Mac les tests
+  d'une version candidate, dont trois ont échoué. La vitesse d'un Mac et le fonctionnement de
+  l'installeur sur un Mac restent ouverts jusqu'à ce que le propriétaire rende compte du reste de la
+  vérification.
+- **Une adresse sur un système de fichiers qui ignore la casse.** Sur un Mac, dont le système de
+  fichiers ne distingue pas par défaut les majuscules des minuscules, l'adresse `/UP` trouve la page
+  `UP.RS`, que la liste des pages nomme sans adresse, et de la même façon `/INDEX` trouverait
+  `index.rs`. Comme avant, la source d'une page n'est jamais livrée.
+- **Treize numéros d'erreur sont traduits** entre Linux et macOS, ceux des appels pour les fichiers
+  que les deux systèmes numérotent différemment. Un autre numéro passe tel quel, ce qui ne compte que
+  quand la bibliothèque de macOS est interprétée sous Linux.
+- **Un test a besoin de Linux :** le test de deux stockages en même temps lit `/proc/locks` pour
+  voir que les deux requêtes attendent le verrou. macOS n'a pas de `/proc`.
+
+### Erreurs de la 0.1.7 et leurs enseignements
+
+- **Un brouillon jamais compilé.** Les appels de macOS pour les fichiers ont été écrits le
+  2026-11-30 dans le worktree de la branche de la plateforme et y sont restés, ni commités ni
+  compilés, quand cette session s'est terminée. Ils ont été trouvés parce que les notes de cette
+  session ont été lues avant le début de tout travail, la règle de la 0.1.0. Compilé pour la
+  première fois, le brouillon a compilé, et la première exécution des fichiers de macOS sous Linux a
+  aussitôt trouvé son premier défaut : le numéro d'erreur était traduit pour la page, mais son texte
+  était demandé à Linux avec le numéro de macOS, si bien que `ENOTEMPTY` se lisait « Object is
+  remote ». Règle : un numéro qui passe d'un système à l'autre est traduit dans les deux sens, et la
+  comparaison montre le numéro et le texte.
+- **Une mesure qui ne regardait pas ses réponses.** La première version de la phase `install`
+  chronométrait des requêtes, jetait les corps et modifiait un commentaire : un corps faux aurait
+  donc été chronométré comme s'il était juste. La revue par l'agent « Rusterpret Debugger » l'a
+  trouvé avant qu'aucun chiffre ne soit tiré de la phase. Règle : une mesure vérifie chaque réponse
+  qu'elle chronomètre, la garde comme ligne brute, et une modification qu'elle chronomètre change une
+  valeur.
+- **Un chemin pour un autre système qui n'avait jamais tourné.** Le repli de `measure.py` pour les
+  systèmes sans `/proc` se serait arrêté au premier autre processus, parce qu'un attribut et une
+  méthode portaient le même nom. Il avait été écrit pour le Mac et jamais exécuté. Règle : un chemin
+  écrit pour une autre plateforme est exécuté une fois sur celle-ci, en simulation, avant d'être
+  décrit comme fonctionnel.
+- **La même erreur à nouveau, le même jour.** Les options qui réduisent un essai de la phase
+  `install` définissent un attribut `starts`, et `starts` est aussi une phase. L'essai n'a exécuté
+  que `install`, si bien que la mesure de la publication a été la première exécution à demander la
+  phase `starts`, et elle s'y est arrêtée avec une `TypeError` après `benchmarks` et `pause`, qu'elle
+  avait gardées. Les nombres que fixent ces options portent maintenant d'autres noms, les phases
+  restantes ont été exécutées à nouveau à partir du début de `starts`, et `measure.py` vérifie avant
+  de commencer que chaque phase qu'on lui demande est une méthode. Règle : une erreur qui vient
+  d'être corrigée à un endroit est recherchée dans tout le fichier, et une vérification qui la
+  trouve s'exécute avant le long travail.
+- **Une traduction qui changeait Linux.** La première version de la table des drapeaux traduisait
+  chaque `open`, aussi sous Linux pour Linux, si bien qu'un drapeau hors de la table que la 0.1.6
+  transmettait aurait mis fin à la requête avec un 501. Cela a été trouvé en relisant la
+  modification avant la mesure, et le cas 17 de `files.rs` ouvre maintenant un fichier avec un tel
+  drapeau. Règle : une traduction entre deux systèmes ne fait rien quand ils sont le même système.
+- **Une largeur tirée d'une seule plateforme.** La clé de la bibliothèque de threads était écrite
+  avec la largeur de Linux. Les tests passaient avec la bibliothèque de macOS parce que leurs clés
+  commençaient à zéro. Règle : une valeur que l'interpréteur écrit pour le système a la largeur de
+  la cible, et un test remplit d'abord la mémoire où elle est écrite avec autre chose que zéro.
+
 ## 0.1.6 (2026-11-30)
 
 La 0.1.6 permet à une page de garder ce qu'on lui envoie. Une page lit et écrit des fichiers avec

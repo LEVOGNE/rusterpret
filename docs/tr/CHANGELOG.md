@@ -10,6 +10,281 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.7 (2026-12-01)
+
+0.1.7, ikinci platformu hazırlar ve ilkini ölçer. Apple Silicon üzerindeki macOS'in standart
+kütüphanesi artık Linux'ta yorumlanabilir: bir ayar, sunucunun `aarch64-apple-darwin` kütüphanesini
+hazırlamasını ve her sayfayı o hedef için analiz etmesini sağlar; derin test çalıştırmaları da
+testleri bu şekilde çalıştırır. Bu kütüphanenin sistemden istedikleri yanıtlanır: dosyalar için
+yaptığı çağrılar, rastgele sayıları, mutex'i ve bir thread'i bekleten (park) semafor, ayrıca
+`is_ascii` fonksiyonunun kullandığı NEON indirgemeleri. `Instant`, hiç geri gitmeyen, kendine ait bir
+saati izler. `measure.py`, sıfırdan bir kurulumu rustup'tan bir değişiklikten sonraki ilk isteğe
+kadar adım adım ölçer ve her yanıtı saklar. Linux'ta bunların hepsi bu sürüm için çalıştı. Proje
+sahibi bir Mac'te bir aday sürümün testlerini elle çalıştırdı; "0.1.7'nin doğrulanması" başlığı
+altında adları verilen üçü dışında hepsi geçti. Bir Mac'teki denetimin geri kalanı, `CONTRIBUTING.md`
+içindeki adımlarla, açıktır ve sonucu sonraki bir sürüme girer. Programlar için arayüzün işlemleri
+değişmedi. 0.1.7 Linux üzerinde geliştirildi ve test edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Linux'ta yorumlanan macOS standart kütüphanesi
+
+`RUSTERPRET_TARGET=aarch64-apple-darwin` ile sunucu standart kütüphaneyi o hedef için, önbellek
+klasöründe adı `-for-aarch64-apple-darwin` ile biten kendine ait bir klasörde hazırlar; analiz
+süreçleri de her sayfayı o hedef için analiz eder. Yorumlayıcının o zaman çalıştırdığı MIR, macOS'in
+MIR'idir: C kütüphanesinin başka fonksiyonları, başka sabitler, başka yerleşimler ve `core` içindeki
+NEON yolları. Linux'ta çalışır; bu yüzden sistemin verdiği yanıt Linux'tan gelir, iki sistemin bir
+şeyi farklı numaralandırdığı yerlerde çevrilerek. Bu, macOS'in bir denetimi değildir. Elde bir Mac
+yokken macOS kütüphanesinin nelere ulaştığını bulur ve bulduğu her çağrı artık yanıtlanır. Bu ayar
+testler içindir. O olmadan hiçbir şey değişmez.
+
+macOS kütüphanesinin yaptığı çağrılar ve yorumlayıcının onlar için yaptıkları:
+
+- `CCRandomGenerateBytes` ve `getentropy`: `HashMap` anahtarları için, Linux'taki `getrandom` ile
+  aynı kaynaktan rastgele baytlar.
+- `pthread_mutex_lock`, `pthread_mutex_trylock` ve `pthread_mutex_unlock`, hiçbir şey yapmayan
+  `init`, `destroy` ve özniteliklerle birlikte: kütüphanenin macOS'teki `Mutex` yapısı. Bir istek tek
+  bir thread üzerinde çalışır; bu yüzden yorumlayıcı hangi mutex'lerin tutulduğunu kaydeder. Tutulan
+  bir mutex üzerinde `trylock`, `EBUSY` ile yanıt verir; tutulan bir mutex üzerinde sonsuza kadar
+  bekleyecek olan ikinci bir `lock` ise isteği 501 ile sonlandırır.
+- `dispatch_semaphore_create`, `dispatch_semaphore_wait`, `dispatch_semaphore_signal`,
+  `dispatch_time` ve `dispatch_release`: kütüphanenin macOS'te bir thread'i nasıl beklettiği (park).
+  Sayaç isteğin belleğinde tutulur. Sayaç sıfırken zaman sınırı olmadan yapılan ve başka hiçbir
+  thread'in bitiremeyeceği bir bekleme isteği 501 ile sonlandırır; sınırı olan bir bekleme ise sürenin
+  dolduğu yanıtını verir.
+- `__error` ve `strerror_r`: `errno` değişkeninin yeri ve bir hatanın metni; Linux'taki
+  `__errno_location` ve `__xpg_strerror_r` gibi. Metin host'a, host'un numarasıyla sorulur.
+- `_tlv_atexit`: thread-local değerlerin yıkıcıları; Linux'taki `__cxa_thread_atexit_impl` gibi.
+- `pthread_threadid_np`: thread'in numarası; Linux'ta olduğu gibi süreç numarası.
+- Tamsayı şeritleri üzerindeki `simd_reduce_max` ve `simd_reduce_min` koda çevrilir, çünkü
+  `is_ascii` içindeki NEON fonksiyonu `vmaxvq_u8` onları kullanır.
+
+### macOS'te dosyalar
+
+0.1.6'nın yanıtladığı, dosyalar için on beş çağrı Linux'unkilerdir. macOS'te standart kütüphane bir
+dosyayı `open` ile açar, verilerini `statx` yerine `fstat`, `stat`, `lstat` ve `struct stat` ile
+sorar, `lseek` ile konum değiştirir, `ftruncate` ile keser, `sync_all` ve `sync_data` çağrılarını da
+`fcntl` ve `F_FULLFSYNC` (51) ile kalıcı kılar. Bunlar artık host tablosunun, Linux çağrılarının
+yanında duran girdileridir; `struct stat` da macOS'in düzenlediği gibi, doğum zamanıyla birlikte alan
+alan yazılır. Bu çağrıların taslağı platform dalının worktree'sinde yazılmış ve hiç derlenmemişti.
+Bu sürüm için derlendi ve denetlendi.
+
+İki sistem bazı şeyleri farklı numaralandırır ve yorumlayıcı sınırda çevirir:
+
+- `open` bayrakları ve `fcntl` komutları hedefin numaralarıyla okunur ve host'unkilere çevrilir:
+  `O_CREAT` macOS'te `0x200`, Linux'ta `0o100` değerindedir; `F_DUPFD_CLOEXEC` ise 67 ve 1030. Host'ta
+  karşılığı olmayan bir bayrak isteği 501 ile sonlandırır ve bayrakları adlandırır.
+- Host'un bir hatası sayfaya, hedefin ona verdiği numarayla bildirilir: `EWOULDBLOCK` macOS'te 35,
+  Linux'ta 11; `ENOTEMPTY` 66 ve 39. On üç numara çevrilir: dosyalar için yapılan çağrıların, iki
+  sistemin farklı numaralandırdığı hatalarına ait olanlar; bunlar, sabitlenmiş toolchain'in standart
+  kütüphanesinin kullandığı libc 0.2.191'den alındı. `strerror_r`, host'a metni sormadan önce
+  numarayı geri çevirir.
+- Hedef her istekte değil, süreç başına bir kez okunur.
+
+Bir Mac'te host ve hedef aynıdır ve hiçbir şey çevrilmez: `open` bayrakları, Linux için Linux'ta
+olduğu gibi, sisteme sayfanın verdiği hâliyle gider; bu yüzden tablonun dışındaki bir bayrak, örneğin
+`O_LARGEFILE`, 0.1.6'da olduğu gibi iletilir. Linux'ta macOS için yorumlandığında
+`files.rs` dosyasının 22 durumu, çıktısındaki hata numaraları macOS'inkilerle değiştirildikten sonra,
+Linux'taki native program gibi yanıt verir. `F_FULLFSYNC` tablodan çıkarıldığında aynı test 10
+girdisinde 501 ile sona erer; demek ki çağrıya ulaşılıyor.
+
+### Thread kütüphanesinin anahtarı
+
+`pthread_key_t` Linux'ta dört, macOS'te sekiz bayttır ve `pthread_key_create` dört bayt yazıyordu.
+Değişkeni çağrıdan önce sıfır olmayan bir anahtar, orada bulunan değerin üst dört baytını koruyordu;
+bu, hata vermeyen yanlış bir değerdi. Platform dalının notları bunu kaydetmişti ve bu sürüm için
+düzeltildi: anahtar hedefin genişliğinde yazılır. `process.rs` anahtarlarını en büyük değerden
+başlatır ve küçük olup olmadıklarını söyler; native olarak küçüktürler. Eski genişlikle, Linux'ta
+yorumlanan macOS kütüphanesi native Rust'ın `true` yanıtını verdiği yerde `false` yanıtını verir.
+Linux'ta hiçbir şey değişmez.
+
+### Kendine ait bir saatle `Instant`
+
+`clock_gettime` her saati sistem saatiyle yanıtlıyordu; bu yüzden bir `Instant` duvar saatini izliyor
+ve saat ayarlandığında geri gidebiliyordu. Artık yalnızca Linux'ta ve macOS'te 0 numaralı
+`CLOCK_REALTIME` sistem saatini okur. Diğer her saat isteğin başlangıcından itibaren, bir günden
+başlayarak sayar; böylece bir `Instant`, bir gündür çalışan bir makinede native olarak olduğu gibi, en
+fazla bir gün geriye kaydırılabilir.
+
+### Sıfırdan bir kurulumun ölçülmesi
+
+Yol haritası karşılaştırılabilir sayılar ister: temiz bir ortamdan kurulum ve birbirinden ayrı olarak
+sunucu başlatıldıktan sonraki ilk istek, bir düzenlemeden sonraki ilk istek ve hazırlanmış sayfanın
+tekrarlanan istekleri; tek seferlik kurulum ayrıca bildirilir. `measure.py` betiğinin `install`
+aşaması bunu yapar. "Rusterpret Debugger" ajanı, aşamanın ilk sürümünü ondan herhangi bir sayı
+alınmadan önce inceledi ve sayılarının yeniden hesaplanmasını imkânsız kılacak beş şey buldu:
+
+- Başlamadan önce programı derliyor ve eski sürümü başlatıyordu; bu önbellekleri ısıtıyordu ve ikinci
+  bir program gerektiriyordu. Ayrıca sunucuya, içinde `RUSTERPRET_TARGET` ya da `RUSTERPRET_GATE`
+  ayarlanmış olabilecek oturumun ortamını veriyordu. Aşama artık hiçbir şey derlemez; her adım ve
+  sunucu temizlenmiş ortamı alır.
+- Yanıtlara bakmıyordu: ilk istekler ve değişmemiş istekler gövdeyi atıyordu, "değişiklik" de bir
+  yorumdu; bu yüzden eski ve yeni gövdenin ikisi de `16` idi. Artık her yanıtın durum kodu, sürümü,
+  nasıl hazırlandığı ve gövdesi denetlenir, her değişiklik yeni bir değerdir ve her yanıt ham bir
+  dosyanın bir satırıdır.
+- İlk başlatma standart kütüphanenin hazırlanmasını içeriyordu ve bir yenilemenin süresi dosya
+  yazılmadan önce başlıyordu. İkisi artık birbirinden ayrıdır.
+- Medyan, ortadaki iki değerden büyük olanıydı, p95 yöntemi adlandırılmıyordu, toolchain de betikte
+  sabitti ve raporda yoktu. Medyan artık `statistics.median`; rapor p95'in yöntemini, `rustc -vV`
+  çıktısını, commit'i ve örneklerin kaynağını adlandırır.
+- `/proc` olmayan bir sistemde, örneğin macOS'te, betik ilk başka süreçte sona ererdi: bir öznitelik
+  ile bir metot aynı adı taşıyordu. Bu düzeltildi ve bir deneme çalıştırması, macOS'in izlediği yolu
+  Linux'ta çalıştırdı.
+
+### Testler
+
+80 test, 0.1.6'dakinden iki fazla:
+
+- `reductions_over_vector_lanes_answer_like_native_rust`, `tests/programs/lanes.rs` dosyasını
+  çalıştırır; bu program altı tamsayı tipinden vektörleri `aarch64` üzerinde `vmaxvq` ve `vminvq` ile,
+  başka yerlerde iterator'larla indirger ve `is_ascii` çağırır. Linux'ta `aarch64-apple-darwin` için
+  yorumlandığında her örnekte x86_64 üzerindeki native çalıştırmayla uyuşur.
+- `instant_follows_a_clock_of_its_own_like_native_rust`, native Rust ile karşılaştırarak bir
+  `Instant` değerinin sistem saati olmadığını, birçok okumada geri gitmediğini ve bir dakika geriye
+  kaydırılabildiğini denetler. Eski saatle ilk yanıt farklıdır.
+- Değişti: `files_answer_like_native_rust`, ayar Apple'a ait bir hedefi belirttiğinde native
+  çıktının hata numaralarını macOS'inkilerle değiştirir. `files.rs` ayrıca 17 numaralı durumunda,
+  x86_64 üzerindeki Linux'ta bir dosyayı `O_LARGEFILE` ile açar. `process.rs`, thread kütüphanesinin
+  anahtarlarını en büyük değerden başlatır ve küçük olup olmadıklarını söyler.
+- `testctl.py` içinde `nightly` ve `full` profillerinde yeni bir alan var, `foreign-target`:
+  `RUSTERPRET_TARGET=aarch64-apple-darwin` ile bütün testler. Bir test gerekçesiyle dışarıda
+  bırakılır, çünkü x86_64 vektör kodunu x86_64 üzerindeki native çalıştırmayla karşılaştırır. Bir
+  klasörü listeleme çağrısını adlandıran test de `open` yanıtlanır yanıtlanmaz orada çalıştı ve artık
+  dışarıda bırakılmıyor.
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde, `measure.py` ile ve 0.1.1 ila 0.1.6'nın sayılarıyla makinenin aynı
+başlatılışından sonra ölçüldü. Her ölçüm üç kez çalıştı; yalnızca `pause` aşamasında satır başına 15
+başlatma, `pages` aşamasında da sürüm başına bir çalıştırma yapıldı. Benchmark, ilk başlatmalar ve
+`pause` ile `pages` aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.6'ya karşı dönüşümlü
+olarak çalıştı. Arayüzün dört yolu ve `endurance` ölçümü için 0.1.6'nın sayıları, bir gün önce
+ölçülen kendi bölümündekilerdir. Diğer süreçleri sayan her çalıştırma sırasında bu süreçler 0.02 ila
+0.04 işlemci kullandı. Bir karşılaştırma sonradan kendine ait bir programla ölçüldü: yeniden
+kullanılan bir sürümdeki istek, yan yana. Sayılar, yöntemleriyle birlikte
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Linux'ta sıfırdan bir kurulum,** tek seferlik kurulum olarak 41 ila 44 saniye sürer: rustup
+  0.7 s, 1.5 GB boyutundaki toolchain 19 ila 22 s, `cargo install` 6.6 ila 6.7 s, ilk başlatmada
+  standart kütüphane de 14.2 ila 14.5 s. Ondan sonraki ilk istek 106 ila 111 ms sürer.
+- **Kurulu komutla çalışmak:** sunucu hazırlanmış kütüphaneyle başlatıldıktan sonra ilk istek
+  `examples/calculator.rs` için 29.3 ila 29.7 ms, `examples/vorgaenge` sayfası ve modülü için 46.9 ila
+  47.2 ms sürer. Değişmemiş bir istek 0.27 ila 0.29 ms ve 0.37 ila 0.50 ms, bir değişiklikten sonraki
+  ilk istek ise kaydetmenin bitişinden itibaren sayıldığında 6.0 ila 6.2 ms ve 22.0 ila 22.7 ms sürer;
+  istemci Python ile yazılmıştır.
+- **Sayfalar 0.1.6'daki kadar hızlı yanıt verir.** Düzenlemeden sonraki bir istek, `fib(27)`, adım
+  sınırı, başlatma, saklama ve arayüzün dört yolu 0.1.6'daki kadar sürer; `endurance` hazırlamaları
+  eskisi kadar ya da biraz daha kısa sürer, bellek de aynıdır. Benchmark'ın her çalıştırmasında bir
+  satır daha yüksekti: 7 satırlık bir sayfanın yeniden kullanılan bir sürümünde istek, 0.142 ila 0.160
+  ms'ye karşılık 0.161 ila 0.204 ms. Yan yana, 5,000 isteklik dört turda 0.1.7 iki turda daha yavaş,
+  ikisinde daha hızlıydı.
+- **Üç test programı her çalıştırmada daha hızlıydı,** aynı adımlarla: `math.rs` yüzde 2.2 ila 5.5,
+  `integers.rs` yüzde 0.4 ila 2.0 ve `abstractions.rs` yüzde 0.2 ila 12.1. 0.1.7, onların yürüttüğü
+  hiçbir şeyi değiştirmedi.
+- **Program yüzde 1.6 daha büyük:** 1,338,992 yerine 1,359,824 bayt; 6.46 yerine 6.58 saniyede
+  derlenir. Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar 14.57 ila 14.74 s
+  sürer, eskisi gibi.
+
+### 0.1.7'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 80 test var, hepsi Linux'ta. Bunların 79'u gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- 0.1.6'ya göre yeni ve değiştirilmiş testler: yukarıda listelenen iki yeni test ve değişiklikler.
+  Hepsi native Rust ile karşılaştırır: `lanes.rs` ve `instant.rs` native olarak çağrılan aynı
+  fonksiyonlarla, `files.rs` ve `process.rs` kendilerine ait native programlarla.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `4086c12` commit'inin yalıtılmış
+  bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve
+  fuzz paketinin biçimlendirmesi ve lint'i, 80 test, Linux'ta yorumlanan macOS standart
+  kütüphanesiyle aynı testler (79 geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP için
+  resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden 33 denetim), yeni seed
+  1796141905 ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing
+  (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan devralınanlar:
+  yok. Atlananlar: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell`
+  bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve çalıştırma bunu söylüyor.
+- "Rusterpret Debugger" ajanının, kodu yayımlanan kod olan `0db80f3` üzerinde kendi derlemesiyle
+  gerçek HTTP üzerinden yaptığı bağımsız bir denetim: boş `CARGO_HOME` ve `RUSTUP_HOME` ile sıfırdan
+  bir kurulum, README'deki ilk sayfa, `examples/vorgaenge` modülünde tip hatası içeren bir düzenleme
+  ve hatanın düzeltilmesi, yeniden kullanılan sürümler ve bir yeniden başlatma, `examples/ablage`
+  saklaması (kilitte tutulan iki form, tekrarlanan bir form, bir yeniden başlatma, salt okunur bir
+  klasör ve `--api`), Linux'ta yorumlanan macOS standart kütüphanesiyle aynı saklama, `WouldBlock`
+  için macOS'te 35, Linux'ta 11 numarası, ve `install` aşamasının ham dosyalarından 20 satır; ajan
+  bunlardan bir tablo satırının medyanını ve p95 değerini yeniden hesapladı. Yedi ölçütün hepsi
+  geçti.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile yayımlanan kod üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı ve tablonun belirttiği sonucu verdi. Kurulan
+  komutun ilk başlatılışı orada, yanında `testctl.py full` çalışırken 17.8 s sürdü. Tek bir satır
+  tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o makinenin tarayıcısının yerel adresleri
+  açmasına izin verilmiyor.
+- Proje sahibi bir Mac'te `cargo test` komutunu, kodu yayımlanan kod olan `9396fd0` aday sürümü
+  üzerinde, Apple Silicon'lu bir Mac Studio'da çalıştırdı: 82 test; 77'si geçti, 3'ü başarısız oldu,
+  2'si yok sayıldı.
+  `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, macOS'te bulunmayan
+  `/proc/locks` dosyasını okur. `documents_and_installer_stay_in_step`, o commit bir çeviri turunun
+  ortasında olduğu için başarısız oldu, tıpkı Linux'ta olduğu gibi.
+  `pages_lists_what_answers_and_follows_no_link_to_a_folder` ise `/UP` için 404 yerine 400 aldı,
+  çünkü Mac'in dosya sistemi büyük harfi küçük harften ayırt etmez (bkz. "Henüz desteklenmeyenler").
+  Düzeltmeler 0.1.8 ile gelir.
+- Çalıştırılmayanlar: bir Mac'teki denetimin geri kalanı, Windows'ta hiçbir şey, gerçek bir tarayıcı,
+  MCP sunucusuna bağlanan bir asistan ürünü, `measure.py` betiğinin `written` ve `long` aşamaları,
+  birkaç saatlik bir ölçüm, aynı anda dörtten fazla istemci, hareketli parçası olmayan bir diskte ya
+  da bir ağ dosya sisteminde saklama.
+
+### 0.1.7'de henüz desteklenmeyenler
+
+0.1.6 için listelenen her şey, "Yalnızca Linux" dışında hâlâ geçerli: macOS'in dosyalar için
+çağrıları artık yanıtlanıyor ve bu bölümün anlattığı gibi denetleniyor. İkinci platform için:
+
+- **Bir Mac'te yalnızca testleriyle denetlendi.** macOS çağrıları, Linux'ta yorumlanan standart
+  kütüphanesiyle denetlenir; proje sahibi de bir aday sürümün testlerini bir Mac'te çalıştırdı ve
+  bunların üçü başarısız oldu. Bir Mac'in ne kadar hızlı olduğu ve kurulum betiğinin orada çalışıp
+  çalışmadığı, proje sahibi denetimin geri kalanını bildirene kadar açıktır.
+- **Büyük/küçük harfi ayırt etmeyen bir dosya sisteminde bir adres.** Dosya sistemi varsayılan
+  olarak büyük harfi küçük harften ayırt etmeyen bir Mac'te `/UP` adresi, sayfaların listesinin
+  adres vermeden andığı `UP.RS` sayfasını bulur; aynı şekilde `/INDEX` de `index.rs` dosyasını
+  bulurdu. Bir sayfanın kaynağı yine de asla teslim edilmez.
+- **On üç hata numarası çevrilir:** Linux ile macOS arasında, dosyalar için yapılan çağrıların, iki
+  sistemin farklı numaralandırdığı numaraları. Başka bir numara olduğu gibi geçer; bu yalnızca macOS
+  kütüphanesi Linux'ta yorumlandığında önem taşır.
+- **Bir test Linux gerektirir:** aynı anda yapılan iki saklamanın testi, iki isteğin de kilidi
+  beklediğini görmek için `/proc/locks` okur. macOS'te `/proc` yoktur.
+
+### 0.1.7'deki hatalar ve öğrettikleri
+
+- **Hiç derlenmemiş bir taslak.** macOS'in dosyalar için çağrıları 2026-11-30 tarihinde platform
+  dalının worktree'sinde yazılmış ve o oturum sona erdiğinde commit edilmeden ve derlenmeden orada
+  bırakılmıştı. Herhangi bir işe başlanmadan önce o oturumun notları okunduğu için bulundular; bu,
+  0.1.0'ın kuralıdır. İlk kez derlendiğinde taslak derleme hatası vermedi ve macOS'in dosya
+  çağrılarının Linux'taki ilk çalıştırılması ilk hatasını hemen buldu: hata numarası sayfa için
+  çevriliyordu, ama metni Linux'a macOS'in numarasıyla soruluyordu; bu yüzden `ENOTEMPTY` "Object is
+  remote" diye okunuyordu. Kural: bir sistemden diğerine geçen bir numara iki yönde de çevrilir ve
+  karşılaştırma numarayı ve metni gösterir.
+- **Yanıtlarına bakmayan bir ölçüm.** `install` aşamasının ilk sürümü istekleri ölçüyor, gövdeleri
+  atıyor ve bir yorumu değiştiriyordu; bu yüzden yanlış bir gövde doğruymuş gibi ölçülürdü. Bunu,
+  aşamadan herhangi bir sayı alınmadan önce "Rusterpret Debugger" ajanının incelemesi buldu. Kural:
+  bir ölçüm ölçtüğü her yanıtı denetler, onu ham bir satır olarak saklar ve ölçtüğü bir değişiklik
+  bir değeri değiştirir.
+- **Başka bir sistem için yazılmış, hiç çalışmamış bir yol.** `measure.py` betiğinin `/proc` olmayan
+  sistemler için yedek yolu, ilk başka süreçte sona ererdi, çünkü bir öznitelik ile bir metot aynı adı
+  taşıyordu. Mac için yazılmış ve hiç çalıştırılmamıştı. Kural: başka bir platform için yazılmış bir
+  yol, çalıştığı söylenmeden önce bir kez bu platformda, taklit edilerek çalıştırılır.
+- **Aynı gün, yine aynı hata.** `install` aşamasının bir denemesini küçülten seçenekler `starts` adlı
+  bir öznitelik ayarlıyordu ve `starts` aynı zamanda bir aşamadır. Deneme yalnızca `install`
+  aşamasını çalıştırdı; bu yüzden `starts` aşamasını isteyen ilk çalıştırma, sürüm için yapılan
+  ölçüm oldu ve bu ölçüm, sonuçlarını sakladığı `benchmarks` ile `pause` aşamalarından sonra orada
+  bir `TypeError` ile sona erdi. Bu sayımların artık başka adları var, kalan aşamalar `starts` aşamasının başından itibaren
+  yeniden çalıştı ve `measure.py` başlamadan önce kendisinden istenen her aşamanın bir metot olduğunu
+  denetler. Kural: bir yerde az önce düzeltilmiş bir hata bütün dosyada aranır ve onu bulan bir
+  denetim uzun işten önce çalışır.
+- **Linux'u değiştiren bir çeviri.** Bayrak tablosunun ilk sürümü her `open` çağrısını, Linux için
+  Linux'ta da çeviriyordu; bu yüzden tablonun dışında olup 0.1.6'nın ilettiği bir bayrak isteği 501
+  ile sonlandırırdı. Değişiklik ölçümden önce yeniden okunurken bulundu ve `files.rs` dosyasının 17
+  numaralı durumu artık böyle bir bayrakla bir dosya açar. Kural: iki sistem arasındaki bir çeviri,
+  ikisi aynı sistem olduğunda hiçbir şey yapmaz.
+- **Tek bir platformdan okunan bir genişlik.** Thread kütüphanesinin anahtarı Linux'un genişliğiyle
+  yazılıyordu. Testler macOS kütüphanesiyle geçti, çünkü anahtarları sıfır değerinden başlıyordu.
+  Kural: yorumlayıcının sistem için yazdığı bir değer hedefin genişliğine sahiptir ve bir test, bu
+  değerin yazıldığı belleği sıfırdan farklı bir şeyle başlatır.
+
 ## 0.1.6 (2026-11-30)
 
 0.1.6, bir sayfanın kendisine gönderileni tutmasını sağlar. Bir sayfa, sunucunun sunduğu klasörün

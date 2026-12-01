@@ -47,11 +47,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.6
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.7
 ```
 
-Rusterpret 0.1.6 is tested on Linux on x86_64. 0.0.1 was tested on macOS on Apple Silicon, and no
-version since has been run on a Mac. Windows is not supported yet.
+Rusterpret 0.1.7 is tested on Linux on x86_64. Its tests also run with the standard library of macOS
+on Apple Silicon, interpreted on Linux. On a Mac the owner ran the tests of a candidate of 0.1.7 by
+hand: three of them failed, and the changelog names them and why. Nothing else of 0.1.7 is checked
+on a Mac yet. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 
@@ -67,7 +69,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.6 serving hello.rs
+rusterpret 0.1.7 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -437,7 +439,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.6. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.7. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust
@@ -453,22 +455,24 @@ long text. 0.1.4 sends the translated library functions of a page to the server 
 with every preparation, compares 22,400 calls with native Rust, and answers `std::process::exit`,
 the process number and the texts of errors of the system. 0.1.5 lets a page answer a form with its
 own status and a redirect. 0.1.6 lets a page keep data in files below its folder, so that what a
-form sends is still there after a restart of the server. It is still a development tool for one
+form sends is still there after a restart of the server. 0.1.7 prepares a second platform: it
+answers what the standard library of macOS asks of the system, among other things its calls for
+files, and it measures a fresh installation step by step. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.6 can run
+## What 0.1.7 can run
 
-Rusterpret 0.1.6 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.7 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.6 |
+| Area | Supported in 0.1.7 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
 | Expressions | every operator, `as` casts, `match` with ranges, guards and bindings, `if let`, `let else`, closures of all three kinds, `?` |
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
-| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` and `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
-| Files | below the served folder: reading, writing, appending, seeking, creating and removing files and folders, renaming, metadata, `sync_all`, `File::lock`, with the errors of the system, see [Storing data](#storing-data) |
+| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
+| Files | below the served folder: reading, writing, appending, seeking, creating and removing files and folders, renaming, metadata, `sync_all`, `File::lock`, with the errors of the system, see [Storing data](#storing-data). On macOS checked only with its standard library interpreted on Linux |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Entry point | `pub fn run`, with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
@@ -717,7 +721,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.6 serving /home/you/site
+rusterpret 0.1.7 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -825,7 +829,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.6: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
+| Tested platform | 0.0.2 to 0.1.7: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.0.1: macOS 27 on Apple Silicon (`aarch64-apple-darwin`) |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -845,14 +849,14 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.1.6,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.7,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` and
 every `mcp` with a port ran there with another port, and every `curl` asked that port:
 
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 6.5 s from a clean target directory, binary of 1,338,992 bytes |
+| `cargo build --release` | 6.6 s from a clean target directory, binary of 1,359,824 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
@@ -881,8 +885,9 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret mcp <copy of examples/site>`, asked by the official TypeScript client for MCP | eleven tools, three prompts, the files of the folder as resources, and `42` from the tool `run` for `/double` with `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, then `curl 'http://127.0.0.1:8787/double?x=21'` while the client is connected | `42`, and the tool `about` names that address |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
-| `cargo test` | 78 tests passed |
-| `uv run --no-project measure.py <results> <program of 0.1.5> <port> benchmarks pause starts interface endurance pages`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and the measurement `endurance` three times | the measurements in `BENCHMARKS.md` |
+| `cargo test` | 80 tests passed |
+| `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except one that compares vector code of x86_64 and is left out on purpose |
+| `uv run --no-project measure.py <results> <program of 0.1.6> <port> benchmarks pause starts interface endurance pages install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times, the measurement `endurance` three times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.
@@ -919,7 +924,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.6
+## Known limits of 0.1.7
 
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`
@@ -929,7 +934,7 @@ English.
 - A page reaches only the files below the served folder, and while the interface for programs is
   on, only those the interface reaches. Listing a folder, `fs::copy`, `fs::canonicalize`, the
   current directory, setting permissions and creating links are not supported yet, and file access
-  is answered only on Linux.
+  on macOS has been checked only with the standard library of macOS interpreted on Linux.
 - A page waits for a lock as long as another request or another program holds it. Waiting counts
   no steps, so no limit ends it, and a page that takes the same lock twice keeps its thread of the
   server, as a native program would hang.
@@ -958,8 +963,7 @@ English.
   It was checked with the official TypeScript client for MCP and with no assistant.
 - The interface cannot start or stop a server. It gives a page a body only as a form, with `run`
   and `evaluate`, as a browser does.
-- `Instant` is answered from the system time. It goes back when the clock of the machine is set back.
-- The first request after an edit takes 6 to 36 ms on the Linux test machine, depending on the
+- The first request after an edit takes 6 to 37 ms on the Linux test machine, depending on the
   page. A request that arrives at the moment the server has started takes about 35 ms, and one
   that arrives 0.2 seconds later 27 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds

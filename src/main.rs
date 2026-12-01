@@ -418,6 +418,18 @@ enum Host {
     RemoveFile,
     Rename,
     Control,
+    Entropy,
+    MutexLock,
+    MutexTry,
+    MutexUnlock,
+    Thread,
+    Semaphore,
+    Wait,
+    Signal,
+    Moment,
+    StatPath,
+    StatLink,
+    StatFile,
 }
 
 impl Host {
@@ -460,12 +472,31 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 44] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 72] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
         ("__rust_realloc", &[8, 8, 8, 8], 8, Host::Resize),
         ("getrandom", &[8, 8, 4], 8, Host::Random),
+        ("CCRandomGenerateBytes", &[8, 8], 4, Host::Entropy),
+        ("getentropy", &[8, 8], 4, Host::Entropy),
+        ("pthread_mutexattr_init", &[8], 4, Host::Nothing),
+        ("pthread_mutexattr_settype", &[8, 4], 4, Host::Nothing),
+        ("pthread_mutexattr_destroy", &[8], 4, Host::Nothing),
+        ("pthread_mutex_init", &[8, 8], 4, Host::Nothing),
+        ("pthread_mutex_lock", &[8], 4, Host::MutexLock),
+        ("pthread_mutex_trylock", &[8], 4, Host::MutexTry),
+        ("pthread_mutex_unlock", &[8], 4, Host::MutexUnlock),
+        ("pthread_mutex_destroy", &[8], 4, Host::Nothing),
+        ("__error", &[], 8, Host::ErrorPlace),
+        ("strerror_r", &[4, 8, 8], 4, Host::ErrorText),
+        ("_tlv_atexit", &[8, 8], 0, Host::Deferred),
+        ("pthread_threadid_np", &[8, 8], 4, Host::Thread),
+        ("dispatch_semaphore_create", &[8], 8, Host::Semaphore),
+        ("dispatch_semaphore_wait", &[8, 8], 8, Host::Wait),
+        ("dispatch_semaphore_signal", &[8], 8, Host::Signal),
+        ("dispatch_time", &[8, 8], 8, Host::Moment),
+        ("dispatch_release", &[8], 0, Host::Nothing),
         ("write", &[4, 8, 8], 8, Host::Write),
         ("clock_gettime", &[4, 8], 4, Host::Clock),
         ("abort", &[], 0, Host::Abort),
@@ -505,10 +536,23 @@ impl Host {
         ("unlink", &[8], 4, Host::RemoveFile),
         ("rename", &[8, 8], 4, Host::Rename),
         ("fcntl", &[4, 4, 4], 4, Host::Control),
+        ("open", &[8, 4, 4], 4, Host::Open),
+        ("lseek", &[4, 8, 4], 8, Host::Seek),
+        ("ftruncate", &[4, 8], 4, Host::Truncate),
+        ("stat", &[8, 8], 4, Host::StatPath),
+        ("lstat", &[8, 8], 4, Host::StatLink),
+        ("fstat", &[4, 8], 4, Host::StatFile),
+        ("stat$INODE64", &[8, 8], 4, Host::StatPath),
+        ("lstat$INODE64", &[8, 8], 4, Host::StatLink),
+        ("fstat$INODE64", &[4, 8], 4, Host::StatFile),
     ];
     const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
     const INVALID: u64 = 22;
     const AGAIN: u64 = 11;
+    const BUSY: u64 = 16;
+    const FOREVER: u64 = u64::MAX;
+    const REALTIME: u64 = 0;
+    const UPTIME: Duration = Duration::from_secs(86_400);
     const RANGE: u64 = 34;
     const KEYS: usize = 1024;
     const MODULE: &'static str = "__dso_handle";
@@ -596,6 +640,18 @@ wire!(enum Host {
     51 => RemoveFile,
     52 => Rename,
     53 => Control,
+    54 => Entropy,
+    55 => MutexLock,
+    56 => MutexTry,
+    57 => MutexUnlock,
+    58 => Thread,
+    59 => Semaphore,
+    60 => Wait,
+    61 => Signal,
+    62 => Moment,
+    63 => StatPath,
+    64 => StatLink,
+    65 => StatFile,
 });
 
 #[derive(Clone, Copy)]
@@ -1190,6 +1246,7 @@ enum Mishap {
     Outside(String),
     Hidden(String),
     Special(String),
+    Flags(i32),
 }
 
 impl From<i32> for Mishap {
@@ -1198,7 +1255,169 @@ impl From<i32> for Mishap {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+struct Platform {
+    apple: bool,
+    create: i32,
+    exclusive: i32,
+    truncate: i32,
+    append: i32,
+    nonblock: i32,
+    directory: i32,
+    nofollow: i32,
+    noctty: i32,
+    cloexec: i32,
+    sync: i32,
+    dsync: i32,
+    temporary: i32,
+    duplicate: i32,
+    full_sync: i32,
+}
+
+impl Platform {
+    const LINUX: Platform = Platform {
+        apple: false,
+        create: 0o100,
+        exclusive: 0o200,
+        truncate: 0o1000,
+        append: 0o2000,
+        nonblock: 0o4000,
+        directory: 0o200000,
+        nofollow: 0o400000,
+        noctty: 0o400,
+        cloexec: 0o2000000,
+        sync: 0o4010000,
+        dsync: 0o10000,
+        temporary: 0o20000000,
+        duplicate: 1030,
+        full_sync: 0,
+    };
+    const LINUX_ARM: Platform = Platform {
+        directory: 0o40000,
+        nofollow: 0o100000,
+        ..Self::LINUX
+    };
+    const APPLE: Platform = Platform {
+        apple: true,
+        create: 0x200,
+        exclusive: 0x800,
+        truncate: 0x400,
+        append: 0x8,
+        nonblock: 0x4,
+        directory: 0x100000,
+        nofollow: 0x100,
+        noctty: 0x20000,
+        cloexec: 0x1000000,
+        sync: 0x80,
+        dsync: 0x400000,
+        temporary: 0,
+        duplicate: 67,
+        full_sync: 51,
+    };
+    const HOST: Platform = if cfg!(target_vendor = "apple") {
+        Self::APPLE
+    } else if cfg!(target_arch = "aarch64") {
+        Self::LINUX_ARM
+    } else {
+        Self::LINUX
+    };
+    const ERRORS: [(i32, i32); 13] = [
+        (11, 35),
+        (35, 11),
+        (36, 63),
+        (37, 77),
+        (38, 78),
+        (39, 66),
+        (40, 62),
+        (75, 84),
+        (84, 92),
+        (95, 45),
+        (110, 60),
+        (116, 70),
+        (122, 69),
+    ];
+
+    fn current() -> Platform {
+        static CURRENT: std::sync::OnceLock<Platform> = std::sync::OnceLock::new();
+        *CURRENT.get_or_init(|| Self::of(&Library::target()))
+    }
+
+    fn of(target: &str) -> Platform {
+        if target.contains("-apple-") {
+            Self::APPLE
+        } else if target.starts_with("aarch64") {
+            Self::LINUX_ARM
+        } else {
+            Self::LINUX
+        }
+    }
+
+    fn bits(&self) -> [i32; 11] {
+        [
+            self.create,
+            self.exclusive,
+            self.truncate,
+            self.append,
+            self.nonblock,
+            self.directory,
+            self.nofollow,
+            self.noctty,
+            self.cloexec,
+            self.sync,
+            self.dsync,
+        ]
+    }
+
+    fn opened(&self, flags: i32) -> Option<i32> {
+        let host = Self::HOST;
+        if *self == host {
+            return Some(flags);
+        }
+        let mut pairs: Vec<(i32, i32)> = self.bits().into_iter().zip(host.bits()).collect();
+        pairs.push((self.temporary, host.temporary));
+        let mut left = flags;
+        let mut found = 0;
+        for (own, other) in pairs.into_iter().filter(|(own, _)| *own != 0) {
+            if flags & own == own {
+                if other == 0 {
+                    return None;
+                }
+                left &= !own;
+                found |= other;
+            }
+        }
+        (left == 0).then_some(found)
+    }
+
+    fn errno(&self, code: i32) -> i32 {
+        self.translated(code, self.apple)
+    }
+
+    fn key_width(&self) -> u8 {
+        match self.apple {
+            true => 8,
+            false => 4,
+        }
+    }
+
+    fn host_errno(&self, code: i32) -> i32 {
+        self.translated(code, Self::HOST.apple)
+    }
+
+    fn translated(&self, code: i32, to_apple: bool) -> i32 {
+        if self.apple == Self::HOST.apple {
+            return code;
+        }
+        let pair = |(linux, apple): &(i32, i32)| match to_apple {
+            true => (*linux == code).then_some(*apple),
+            false => (*apple == code).then_some(*linux),
+        };
+        Self::ERRORS.iter().find_map(pair).unwrap_or(code)
+    }
+}
+
 struct Files {
+    platform: Platform,
     folder: PathBuf,
     walled: Option<Option<PathBuf>>,
     open: Vec<Option<fs::File>>,
@@ -1224,26 +1443,29 @@ impl Files {
     const FAULT: i32 = 14;
     const INVALID: i32 = 22;
     const MANY: i32 = 24;
-    const LONG: i32 = 36;
+    const LONG: i32 = if cfg!(target_vendor = "apple") {
+        63
+    } else {
+        36
+    };
     const LONGEST: usize = 4096;
     const HERE: i32 = -100;
     const EMPTY: i32 = 0x1000;
     const LINK: i32 = 0x100;
     const ACCESS: i32 = 3;
-    const CREATE: i32 = 0o100;
-    const TEMPORARY: i32 = 0o20000000;
     const MODE: u32 = 0o666;
+    const PERMISSIONS: u32 = 0o7777;
     const SHARED: i32 = 1;
     const EXCLUSIVE: i32 = 2;
     const NOW: i32 = 4;
     const UNLOCK: i32 = 8;
     const FLAGS: i32 = 1;
     const SET_FLAGS: i32 = 2;
-    const DUPLICATE: i32 = 1030;
     const CLOSE_ON_EXEC: u64 = 1;
 
     fn new(folder: &Path, walled: Option<Option<PathBuf>>) -> Files {
         Files {
+            platform: Platform::current(),
             folder: folder.to_path_buf(),
             walled,
             open: Vec::new(),
@@ -1369,14 +1591,18 @@ impl Files {
             return Err(Mishap::Special(shown));
         }
         let access = flags & Self::ACCESS;
-        let mode = match flags & (Self::CREATE | Self::TEMPORARY) {
+        let host = self
+            .platform
+            .opened(flags & !Self::ACCESS)
+            .ok_or(Mishap::Flags(flags))?;
+        let mode = match flags & (self.platform.create | self.platform.temporary) {
             0 => Self::MODE,
-            _ => mode,
+            _ => mode & Self::PERMISSIONS,
         };
         let file = fs::OpenOptions::new()
             .read(access != 1)
             .write(access != 0)
-            .custom_flags(flags & !Self::ACCESS)
+            .custom_flags(host)
             .mode(mode)
             .open(path)
             .map_err(Self::failed)?;
@@ -1457,7 +1683,21 @@ impl Files {
 
     fn make_folder(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
         use std::os::unix::fs::DirBuilderExt;
+        let mode = mode & Self::PERMISSIONS;
         Self::done(fs::DirBuilder::new().mode(mode).create(self.resolve(path)?))
+    }
+
+    fn inspect(&self, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
+        let path = self.resolve(path)?;
+        match follow {
+            true => fs::metadata(path),
+            false => fs::symlink_metadata(path),
+        }
+        .map_err(Self::failed)
+    }
+
+    fn inspect_open(&self, stream: i32) -> Result<fs::Metadata, Mishap> {
+        self.file(stream)?.metadata().map_err(Self::failed)
     }
 
     fn remove_folder(&self, path: &[u8]) -> Result<u64, Mishap> {
@@ -1474,6 +1714,7 @@ impl Files {
 
     fn control(&mut self, stream: i32, command: i32, argument: i32) -> Option<Result<u64, Mishap>> {
         let standard = (0..Self::FIRST).contains(&stream);
+        let (duplicate, full_sync) = (self.platform.duplicate, self.platform.full_sync);
         match command {
             Self::FLAGS if standard => Some(Ok(0)),
             Self::SET_FLAGS if standard => Some(Ok(0)),
@@ -1483,7 +1724,8 @@ impl Files {
                     .map_err(Mishap::Code),
             ),
             Self::SET_FLAGS => Some(self.file(stream).map(|_| 0).map_err(Mishap::Code)),
-            Self::DUPLICATE => Some(self.duplicate(stream, argument)),
+            _ if command == duplicate => Some(self.duplicate(stream, argument)),
+            _ if command == full_sync && full_sync != 0 => Some(self.sync(stream)),
             _ => None,
         }
     }
@@ -1510,6 +1752,8 @@ struct Machine<'p> {
     panic: Option<(String, String)>,
     deferred: Vec<(u64, u64)>,
     keys: Vec<u64>,
+    locks: Vec<u64>,
+    clock: Instant,
     errno: u64,
     files: Files,
 }
@@ -1588,6 +1832,8 @@ impl<'p> Machine<'p> {
             panic: None,
             deferred: Vec::new(),
             keys: Vec::new(),
+            locks: Vec::new(),
+            clock: Instant::now(),
             errno: 0,
             files: Files::new(folder, walled),
         };
@@ -2201,6 +2447,21 @@ impl<'p> Machine<'p> {
         }
     }
 
+    fn noise(&mut self, address: u64, length: usize) -> Result<(), Fault> {
+        if length > self.limits.memory {
+            return Err(Fault::Memory(self.limits.memory));
+        }
+        let noise: Vec<u8> = (0..length.div_ceil(8))
+            .flat_map(|_| RandomState::new().build_hasher().finish().to_le_bytes())
+            .take(length)
+            .collect();
+        if length > 0 {
+            self.bytes_mut(Self::place(address), length)?
+                .copy_from_slice(&noise);
+        }
+        Ok(())
+    }
+
     #[inline(never)]
     fn error_place(&mut self) -> Result<u64, Fault> {
         if self.errno == 0 {
@@ -2218,8 +2479,12 @@ impl<'p> Machine<'p> {
             Err(Mishap::Special(path)) => Err(Fault::Unsupported(format!(
                 "the file {path:?}, which is neither a regular file nor a folder"
             ))),
+            Err(Mishap::Flags(flags)) => Err(Fault::Unsupported(format!(
+                "`open` with the flags {flags:#x}"
+            ))),
             Err(Mishap::Code(code)) => {
                 let place = self.error_place()?;
+                let code = self.files.platform.errno(code);
                 self.write(Self::place(place), 4, u64::from(code as u32))?;
                 self.write(target, size, u64::MAX)
             }
@@ -2246,12 +2511,8 @@ impl<'p> Machine<'p> {
         Ok(tail[..length].to_vec())
     }
 
-    fn described(&mut self, at: usize, data: &fs::Metadata) -> Result<(), Fault> {
-        use std::os::unix::fs::MetadataExt;
-        let major = |device: u64| ((device >> 32) & 0xffff_f000) | ((device >> 8) & 0xfff);
-        let minor = |device: u64| ((device >> 12) & 0xffff_ff00) | (device & 0xff);
-        let born = data
-            .created()
+    fn born(data: &fs::Metadata) -> Option<(i64, u32)> {
+        data.created()
             .ok()
             .map(|time| match time.duration_since(UNIX_EPOCH) {
                 Ok(after) => (after.as_secs() as i64, after.subsec_nanos()),
@@ -2262,7 +2523,49 @@ impl<'p> Machine<'p> {
                         nanos => (-(before.as_secs() as i64) - 1, 1_000_000_000 - nanos),
                     }
                 }
-            });
+            })
+    }
+
+    fn described_apple(&mut self, at: usize, data: &fs::Metadata) -> Result<(), Fault> {
+        use std::os::unix::fs::MetadataExt;
+        let (born, born_nanos) = Self::born(data).unwrap_or((0, 0));
+        let fields = [
+            (0, 4, data.dev()),
+            (4, 2, u64::from(data.mode())),
+            (6, 2, data.nlink()),
+            (8, 8, data.ino()),
+            (16, 4, u64::from(data.uid())),
+            (20, 4, u64::from(data.gid())),
+            (24, 4, data.rdev()),
+            (28, 4, 0),
+            (32, 8, data.atime() as u64),
+            (40, 8, data.atime_nsec() as u64),
+            (48, 8, data.mtime() as u64),
+            (56, 8, data.mtime_nsec() as u64),
+            (64, 8, data.ctime() as u64),
+            (72, 8, data.ctime_nsec() as u64),
+            (80, 8, born as u64),
+            (88, 8, u64::from(born_nanos)),
+            (96, 8, data.size()),
+            (104, 8, data.blocks()),
+            (112, 4, data.blksize()),
+            (116, 4, 0),
+            (120, 4, 0),
+            (124, 4, 0),
+            (128, 8, 0),
+            (136, 8, 0),
+        ];
+        for (offset, size, value) in fields {
+            self.write(at + offset, size, value)?;
+        }
+        Ok(())
+    }
+
+    fn described(&mut self, at: usize, data: &fs::Metadata) -> Result<(), Fault> {
+        use std::os::unix::fs::MetadataExt;
+        let major = |device: u64| ((device >> 32) & 0xffff_f000) | ((device >> 8) & 0xfff);
+        let minor = |device: u64| ((device >> 12) & 0xffff_ff00) | (device & 0xff);
+        let born = Self::born(data);
         let mask = 0x7ff | if born.is_some() { 0x800 } else { 0 };
         let mut fields = vec![
             (0, 4, mask),
@@ -2324,19 +2627,34 @@ impl<'p> Machine<'p> {
                 Ok(())
             }
             Host::Random => {
-                let (address, length) = (word(self, 0)?, word(self, 1)? as usize);
-                if length > self.limits.memory {
-                    return Err(Fault::Memory(self.limits.memory));
-                }
-                let noise: Vec<u8> = (0..length.div_ceil(8))
-                    .flat_map(|_| RandomState::new().build_hasher().finish().to_le_bytes())
-                    .take(length)
-                    .collect();
-                if length > 0 {
-                    self.bytes_mut(Self::place(address), length)?
-                        .copy_from_slice(&noise);
-                }
+                let length = word(self, 1)? as usize;
+                self.noise(word(self, 0)?, length)?;
                 self.write(target, 8, length as u64)
+            }
+            Host::MutexLock => match self.locks.contains(&word(self, 0)?) {
+                true => Err(Fault::Unsupported(String::from(
+                    "a second lock of a mutex the program holds, which waits forever in a single thread",
+                ))),
+                false => {
+                    self.locks.push(word(self, 0)?);
+                    self.write(target, 4, 0)
+                }
+            },
+            Host::MutexTry => match self.locks.contains(&word(self, 0)?) {
+                true => self.write(target, 4, Host::BUSY),
+                false => {
+                    self.locks.push(word(self, 0)?);
+                    self.write(target, 4, 0)
+                }
+            },
+            Host::MutexUnlock => {
+                let mutex = word(self, 0)?;
+                self.locks.retain(|held| *held != mutex);
+                self.write(target, 4, 0)
+            }
+            Host::Entropy => {
+                self.noise(word(self, 0)?, word(self, 1)? as usize)?;
+                self.write(target, 4, 0)
             }
             Host::Write => {
                 let (stream, address) = (word(self, 0)? as u32, word(self, 1)?);
@@ -2363,7 +2681,10 @@ impl<'p> Machine<'p> {
                     return Err(Fault::Memory(self.limits.memory));
                 }
                 self.deferred.push((word(self, 0)?, word(self, 1)?));
-                self.write(target, 4, 0)
+                match size {
+                    0 => Ok(()),
+                    _ => self.write(target, 4, 0),
+                }
             }
             Host::Obtain => {
                 let block = self.obtain(word(self, 0)? as usize, Self::HEADER)?;
@@ -2403,11 +2724,13 @@ impl<'p> Machine<'p> {
             Host::Dismiss => self.dismiss(word(self, 0)?),
             Host::KeyCreate => {
                 if self.keys.len() >= Host::KEYS {
-                    return self.write(target, 4, Host::AGAIN);
+                    let again = self.files.platform.errno(Host::AGAIN as i32);
+                    return self.write(target, 4, again as u64);
                 }
                 self.keys.push(0);
                 let key = self.keys.len() as u64;
-                self.write(Self::place(word(self, 0)?), 4, key)?;
+                let width = self.files.platform.key_width();
+                self.write(Self::place(word(self, 0)?), width, key)?;
                 self.write(target, 4, 0)
             }
             Host::KeySet => {
@@ -2431,6 +2754,43 @@ impl<'p> Machine<'p> {
                 self.write(target, 8, value)
             }
             Host::Process => self.write(target, 4, u64::from(std::process::id())),
+            Host::Semaphore => {
+                let semaphore = self.allocate(8, 8)?;
+                self.write(Self::place(semaphore), 8, word(self, 0)?)?;
+                self.write(target, 8, semaphore)
+            }
+            Host::Wait => {
+                let (semaphore, timeout) = (word(self, 0)?, word(self, 1)?);
+                let count = self.word(Self::place(semaphore))?;
+                match (count, timeout) {
+                    (0, Host::FOREVER) => Err(Fault::Unsupported(String::from(
+                        "a wait until the thread is unparked, which never comes in a single thread",
+                    ))),
+                    (0, _) => self.write(target, 8, 1),
+                    _ => {
+                        self.write(Self::place(semaphore), 8, count - 1)?;
+                        self.write(target, 8, 0)
+                    }
+                }
+            }
+            Host::Signal => {
+                let semaphore = word(self, 0)?;
+                let count = self.word(Self::place(semaphore))?;
+                self.write(Self::place(semaphore), 8, count.saturating_add(1))?;
+                self.write(target, 8, 0)
+            }
+            Host::Moment => {
+                let delta = word(self, 1)? as i64;
+                self.write(target, 8, delta.max(1) as u64)
+            }
+            Host::Thread => {
+                self.write(
+                    Self::place(word(self, 1)?),
+                    8,
+                    u64::from(std::process::id()),
+                )?;
+                self.write(target, 4, 0)
+            }
             Host::Terminal => self.write(target, 4, 0),
             Host::Exit => Err(Fault::Exit(word(self, 0)? as u32 as i32)),
             Host::ErrorPlace => {
@@ -2502,6 +2862,28 @@ impl<'p> Machine<'p> {
                     Err(mishap) => self.told(target, 4, Err(mishap)),
                 }
             }
+            Host::StatPath | Host::StatLink | Host::StatFile => {
+                let buffer = word(self, 1)?;
+                let data = match function {
+                    Host::StatFile => self.files.inspect_open(word(self, 0)? as u32 as i32),
+                    _ => {
+                        let address = word(self, 0)?;
+                        if address == 0 || buffer == 0 {
+                            return self.told(target, 4, Err(Mishap::Code(Files::FAULT)));
+                        }
+                        let path = self.path(address)?;
+                        self.files.inspect(&path, function == Host::StatPath)
+                    }
+                };
+                match (data, buffer) {
+                    (Ok(_), 0) => self.told(target, 4, Err(Mishap::Code(Files::FAULT))),
+                    (Ok(data), _) => {
+                        self.described_apple(Self::place(buffer), &data)?;
+                        self.write(target, 4, 0)
+                    }
+                    (Err(mishap), _) => self.told(target, 4, Err(mishap)),
+                }
+            }
             Host::MakeFolder => {
                 let path = self.path(word(self, 0)?)?;
                 let answer = self.files.make_folder(&path, word(self, 1)? as u32);
@@ -2544,7 +2926,7 @@ impl<'p> Machine<'p> {
                 self.write(target, 8, length as u64)
             }
             Host::ErrorText => {
-                let code = word(self, 0)? as u32 as i32;
+                let code = self.files.platform.host_errno(word(self, 0)? as u32 as i32);
                 let (buffer, length) = (word(self, 1)?, word(self, 2)? as usize);
                 let full = io::Error::from_raw_os_error(code).to_string();
                 let suffix = format!(" (os error {code})");
@@ -2564,9 +2946,12 @@ impl<'p> Machine<'p> {
             }
             Host::Clock => {
                 let address = word(self, 1)?;
-                let passed = SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap_or_default();
+                let passed = match word(self, 0)? as u32 as u64 {
+                    Host::REALTIME => SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap_or_default(),
+                    _ => Host::UPTIME + self.clock.elapsed(),
+                };
                 let at = Self::place(address);
                 self.write(at, 8, passed.as_secs())?;
                 self.write(at + 8, 8, u64::from(passed.subsec_nanos()))?;
@@ -6253,6 +6638,33 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     self.copy(dst, total, width);
                 }
             }
+            "simd_reduce_max" | "simd_reduce_min" => {
+                let (count, element) = self.lanes(given?, span)?;
+                let (width, kind) = (element.size.bytes(), Self::kind(element.ty));
+                if kind == Kind::Float || width > 8 {
+                    return None;
+                }
+                let op = match name {
+                    "simd_reduce_max" => Binary::Gt,
+                    _ => Binary::Lt,
+                };
+                let zero = self.owner.scalar(&0u64.to_le_bytes());
+                let ones = self.owner.scalar(&u64::MAX.to_le_bytes()[..width as usize]);
+                let (total, holds) = (self.temp(8, 8), self.temp(8, 8));
+                let (taken, other) = (self.temp(8, 8), self.temp(8, 8));
+                self.copy(total, slot(0), width);
+                for lane in 1..count {
+                    let at = slot(0) + lane * width as u32;
+                    self.copy(holds, zero, 8);
+                    self.arithmetic(op, kind, width, holds, at, total);
+                    self.arithmetic(Binary::Sub, Kind::Unsigned, 8, holds, zero, holds);
+                    self.arithmetic(Binary::And, Kind::Unsigned, width, taken, at, holds);
+                    self.arithmetic(Binary::Xor, Kind::Unsigned, width, other, holds, ones);
+                    self.arithmetic(Binary::And, Kind::Unsigned, width, other, other, total);
+                    self.arithmetic(Binary::Or, Kind::Unsigned, width, total, taken, other);
+                }
+                self.copy(dst, total, width);
+            }
             "simd_cast" | "simd_as" => {
                 let (count, from) = self.lanes(given?, span)?;
                 let (_, to) = self.lanes(layout, span)?;
@@ -7100,6 +7512,7 @@ impl Frontend {
             lowered: None,
             stock: std::mem::take(stock),
         };
+        let target = Library::target();
         let arguments = [
             "rusterpret",
             "--crate-name=rusterpret_source",
@@ -7109,6 +7522,8 @@ impl Frontend {
             "-Cdebug-assertions=on",
             "-Zmir-opt-level=1",
             "-Zinline-mir=no",
+            "--target",
+            &target,
             "--sysroot",
             library,
             "--",
@@ -7219,6 +7634,9 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
+            if let Some(target) = std::env::var_os("RUSTERPRET_TARGET") {
+                command.env("RUSTERPRET_TARGET", target);
+            }
         }
         let mut child = command
             .arg(Self::FLAG)
@@ -11501,6 +11919,14 @@ impl Library {
             .unwrap_or_default()
     }
     const RECIPE: &'static str = "2";
+
+    fn target() -> String {
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(Self::HOST))
+    }
+
     const SOURCES: &'static str = "lib/rustlib/src/rust/library";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
@@ -11525,8 +11951,13 @@ impl Library {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
         let home = Self::home().ok_or("no cache folder: set HOME or RUSTERPRET_CACHE")?;
+        let target = Self::target();
+        let other = match target == Self::HOST {
+            true => String::new(),
+            false => format!("-for-{target}"),
+        };
         let folder = home.join(format!(
-            "{}-{}-{name}",
+            "{}-{}-{name}{other}",
             env!("CARGO_PKG_VERSION"),
             Self::RECIPE
         ));
@@ -11574,7 +12005,7 @@ impl Library {
                 "--offline",
                 "-Zbuild-std=std,panic_unwind,test",
             ])
-            .args(["--target", Self::HOST, "--target-dir"])
+            .args(["--target", &Self::target(), "--target-dir"])
             .arg(&target)
             .args([
                 "--config",
@@ -11601,7 +12032,7 @@ impl Library {
                 String::from_utf8_lossy(&output.stderr)
             )));
         }
-        let files = library.join("lib/rustlib").join(Self::HOST).join("lib");
+        let files = library.join("lib/rustlib").join(Self::target()).join("lib");
         fs::create_dir_all(&files)?;
         Self::collect(&target, &files)?;
         fs::write(ready, Self::FLAGS)?;

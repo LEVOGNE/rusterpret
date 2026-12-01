@@ -1,13 +1,19 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::ffi::c_void;
 
+#[cfg(target_vendor = "apple")]
+type Key = std::ffi::c_ulong;
+
+#[cfg(not(target_vendor = "apple"))]
+type Key = std::ffi::c_uint;
+
 unsafe extern "C" {
     fn pthread_key_create(
-        key: *mut u32,
+        key: *mut Key,
         destructor: Option<unsafe extern "C" fn(*mut c_void)>,
     ) -> i32;
-    fn pthread_setspecific(key: u32, value: *const c_void) -> i32;
-    fn pthread_getspecific(key: u32) -> *mut c_void;
+    fn pthread_setspecific(key: Key, value: *const c_void) -> i32;
+    fn pthread_getspecific(key: Key) -> *mut c_void;
 }
 
 struct Probe;
@@ -23,7 +29,7 @@ impl Probe {
     }
 
     fn keys() -> String {
-        let (mut first, mut second) = (0u32, 0u32);
+        let (mut first, mut second): (Key, Key) = (Key::MAX, Key::MAX);
         unsafe {
             let made = pthread_key_create(&mut first, Some(Self::last));
             let again = pthread_key_create(&mut second, None);
@@ -32,8 +38,9 @@ impl Probe {
             let other = pthread_setspecific(second, 9 as *const c_void);
             let after = pthread_getspecific(first) as usize + pthread_getspecific(second) as usize;
             format!(
-                "{made} {again} {} {before} {set} {other} {after}",
-                second - first
+                "{made} {again} {} {before} {set} {other} {after} {}",
+                second - first,
+                first < 1 << 16 && second < 1 << 16
             )
         }
     }

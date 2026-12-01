@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-78 tests, about 30 seconds. 77 of them start the real server as a separate process on a free port and
+80 tests, about 30 seconds. 79 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -179,9 +179,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked for 0.0.1 only. Nothing else is checked |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked on a Mac for 0.0.1 only. Since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. The owner checks macOS by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand). Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 78 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 80 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
@@ -195,11 +195,11 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
 | Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages, the file of translated functions in the cache folder written, read, damaged and changed by one byte) and the measurement `endurance` | 7 days |
 | Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the catalogue of 22,400 calls, the compiler's own 70 files for arithmetic, and the 170 files of the review of 0.1.3) | 7 days |
-| Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs` and a test the clock) | 7 days |
+| Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs`, `instant.rs` and a test the clock) and `foreign-target` (the same programs with the standard library of macOS, which reaches the calls of macOS) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
-| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (22 cases of `files.rs` compared with native Rust twice, paths through `..`, absolute paths, links and links to missing files, a named pipe, hidden files while the interface is on, two requests at the same lock, a restart, a failed write) | 7 days |
+| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (22 cases of `files.rs` compared with native Rust twice, paths through `..`, absolute paths, links and links to missing files, a named pipe, hidden files while the interface is on, two requests at the same lock, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
 | Interface for programs (`Access`, `Site::place`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; files and variables a page asks for at compile time; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
@@ -218,6 +218,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-lint` | `cargo clippy -- -D warnings` in `fuzz/` with `--cfg fuzzing`, which is the only run that sees the type `Fuzz` | quick, nightly, full | deterministic |
 | `acceptance` | `cargo test` | quick, nightly, full | deterministic (fixed seed) |
 | `mcp-client` | `node check.mjs <program> <cache folder>` with `tests/reference/check.mjs`, in the folder `RUSTERPRET_REFERENCE` names. Skipped with that reason when the variable is not set or the folder does not hold `@modelcontextprotocol/sdk` | quick, nightly, full | deterministic |
+| `foreign-target` | `cargo test --test acceptance` with `RUSTERPRET_TARGET=aarch64-apple-darwin`: the server prepares the standard library of macOS on Apple Silicon and analyses every page for that target, so the code paths of macOS run in the interpreter on Linux. One test is left out with its reason, because it compares vector code of x86_64 | nightly, full | deterministic |
 | `random-deep` | `cargo test --test acceptance -- like_native_rust random_requests` with `RUSTERPRET_SEED=<new>` and `RUSTERPRET_ROUNDS=20000` | nightly, full | varying, cumulative |
 | `fuzz-request` | the fuzz target `request` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/request` | nightly, full | varying, cumulative |
 | `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
@@ -286,9 +287,10 @@ kept.
 | `pages` | a folder of 24 pages, asked once and edited twice, with the anonymous memory of the analysis process and of the server after every page, for both programs | 1 minute |
 | `long` | 100,000 preparations with four clients on four pages for the new program and 20,000 for the older one, with the memory of the process tree after every 4,000 | 22 minutes |
 | `interface` | three runs, each with one page of 8 lines and one of 196 lines, asked for 2,000 times and changed 200 times through four ways: as a browser does, through the HTTP API, through MCP over HTTP and through MCP over standard input | 3 minutes |
+| `install` | a fresh installation, three times. Every step is timed on its own: the official installer of rustup into an empty home (with `--rustup present` the rustup of the machine is used and not timed), the toolchain that `rust-toolchain.toml` names into an empty `RUSTUP_HOME`, `cargo install` of the checkout into an empty `CARGO_HOME` and an empty target folder (with `--published <version>` that version from crates.io, and the examples and the toolchain file from its tag), the first start with an empty cache folder, of which the preparation of the standard library is the time from the line that announces it to the line that announces the server, and the first request after it. Then, for `examples/calculator.rs` and for the page and module of `examples/vorgaenge`: 15 starts with the prepared library, each followed by one request, 2,000 unchanged requests, and 200 changes, each a new value, timed from before the save and from after it. The environment of every step and of the server is cleaned of `RUSTUP_`, `CARGO_`, `RUSTERPRET_` and `RUST` variables. Every answer is checked for its status, its version, how it was prepared and its body, and kept as a line of `install-<run>-raw.tsv`. A wrong answer ends the phase with an error. This phase alone builds nothing and needs no older program | 5 minutes |
 | `report` | reads the results folder and prints, for every row, the lowest and the highest value of the runs. The tables of `BENCHMARKS.md` are these lines |
 
-`--runs`, `--pages`, `--blocks` and `--older-blocks` set smaller numbers for a trial. The numbers of
+`--runs`, `--pages`, `--blocks`, `--older-blocks`, `--starts`, `--calls` and `--changes` set smaller numbers for a trial. The numbers of
 0.1.0 were measured before `measure.py` existed, with the scripts it was put together from: the
 phases are the same, the code that starts and reads them is new. Since 0.1.1 the numbers are
 measured with `measure.py` itself.
@@ -340,6 +342,97 @@ No schedule is active, neither CI nor a local timer. `nightly` and `full` only r
 them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
 was started with `--scheduled` counts for it, and a schedule is active after the first such run, not
 when it is written down. The tests change no project files.
+
+### Checking a Mac by hand
+
+The owner checks macOS by hand, on the Mac Studio with Apple Silicon, with these steps. No agent
+uses a Mac. Until the owner reports a result, the documents say that macOS is not checked, and a step
+counts only with its output. The steps assume the Command Line Tools of Xcode (`xcode-select -p`
+prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to `~/.cargo` or
+`~/.rustup`, except the third step, which installs the pinned toolchain there as
+`rustup toolchain install` always does.
+
+1. **A fresh installation, measured.** `measure.py` sets up rustup, the toolchain and the
+   published version in an empty home inside the results folder, starts it, and checks and times
+   every answer (the phase `install` above). The second argument is not used by this phase.
+
+   ```console
+   $ git clone https://github.com/LEVOGNE/rusterpret ~/rusterpret-check
+   $ cd ~/rusterpret-check
+   $ git checkout v0.1.7
+   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.7
+   ```
+
+   Expected: three runs without an error, and `~/rusterpret-results/install.txt` with three rows
+   in each table. Each run downloads rustup and the toolchain again and removes them afterwards.
+   On the Linux machine a run took about one and a half minutes. Before the first run the script
+   waits up to 5 minutes, and before every further run up to 1 minute, for a load average below 0.9,
+   without printing anything, and then measures anyway. It does not hang: `uptime` shows the load.
+
+2. **The installer as a user runs it**, in an empty home, and the first page of the README:
+
+   ```console
+   $ mkdir -p /tmp/rusterpret-home
+   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.7/install.sh -o /tmp/install.sh
+   $ env -i HOME=/tmp/rusterpret-home PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh /tmp/install.sh
+   $ cd /tmp/rusterpret-home
+   $ echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
+   $ env HOME=/tmp/rusterpret-home .cargo/bin/rusterpret serve hello.rs
+   ```
+
+   Expected: the installer ends with `Rusterpret 0.1.7 is installed.`, the server prints the
+   preparation of the standard library once, then `rusterpret 0.1.7 serving hello.rs` and
+   `http://127.0.0.1:8787/`. The browser shows `42`. After `6 * 7` is changed to `6 * 8` and the file
+   is saved, a reload shows `48`, without a restart.
+
+3. **The tests**, from the checkout of the first step:
+
+   ```console
+   $ cd ~/rusterpret-check
+   $ rustup toolchain install
+   $ cargo test 2>&1 | tee ~/rusterpret-results/tests.txt
+   ```
+
+   Expected: every test passes except
+   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, which reads `/proc/locks`
+   to see that two requests wait for the lock of the store, and macOS has no `/proc`. Every other
+   failure is a finding.
+
+4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
+
+   ```console
+   $ cp -R ~/rusterpret-check/examples/ablage /tmp/ablage
+   $ env HOME=/tmp/rusterpret-home /tmp/rusterpret-home/.cargo/bin/rusterpret serve /tmp/ablage
+   $ curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge
+   $ curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge
+   $ cat /tmp/ablage/.daten/erledigt.txt
+   $ curl http://127.0.0.1:8787/vorgaenge
+   $ chmod 555 /tmp/ablage/.daten
+   $ curl -i -d id=A-102 http://127.0.0.1:8787/vorgaenge
+   $ chmod 755 /tmp/ablage/.daten
+   ```
+
+   The second line runs in its own terminal. Before `curl http://127.0.0.1:8787/vorgaenge`, stop
+   the server with Ctrl-C and start it again with the same line. Expected: both `POST`s answer
+   `303` with `Location: /vorgaenge?erledigt=A-101`, the file holds the line `A-101` once, and after
+   the new start the list still shows A-101 as done. With the folder at `555` the third `POST`
+   answers `500` with `Permission denied (os error 13)` in the body, and the file is unchanged.
+
+5. **The benchmark against 0.1.6**, on a quiet Mac, after the server of the fourth step has been
+   stopped, because it holds the port 8787:
+
+   ```console
+   $ cargo install rusterpret@0.1.6 --root ~/rusterpret-0.1.6
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.6/bin/rusterpret 8787 benchmarks starts pause
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.6/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
+   ```
+
+   Expected: no error. macOS cannot drop a file from the page cache without special rights, so the
+   log says that the libraries stay in the page cache, and the comparison is made without that.
+
+To report: the folder `~/rusterpret-results` as it is, and the output of `sw_vers`, `uname -m` and
+`sysctl -n machdep.cpu.brand_string`. What passed goes into the changelog of the next version with
+the Mac named, what failed becomes a finding with its output.
 
 ### Protection against a stale program
 
@@ -889,7 +982,11 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
 ### State of the series
 
 Against the series of 2026-11-30: 0.1.6 passed its acceptance over the real HTTP server, in the
-tests and in an independent check by the debugger (see the changelog of 0.1.6). 0.1.7 is next. The
+tests and in an independent check by the debugger (see the changelog of 0.1.6). 0.1.7 measured the
+fresh installation on Linux and the three requests the series asks for, and prepared the Mac. The
+acceptance of 0.1.7 to 0.1.x is not complete until the owner's check on the Mac Studio passes:
+`cargo test` of a candidate ran there with three failures, which 0.1.8 corrects (see the open
+work). The
 table below records the series of 2026-11-28 and how 0.1.0 came about.
 
 | Series | State | Evidence |
@@ -933,18 +1030,35 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **0.1.7: the second platform.** The installation from a fresh environment on Linux x86_64 and on
-  the owner's Mac Studio, the same example on both, and the first request after the start, the
-  first after an edit and repeated requests measured apart, with the setup of the toolchain
-  reported separately (see the series of 2026-11-30).
+- **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
+  prepared the Mac: the calls of macOS for files, the reductions of NEON, and the standard library
+  of macOS interpreted on Linux in every deep run. The owner checks the Mac by hand with the steps
+  under [Checking a Mac by hand](#checking-a-mac-by-hand). The results go into the next version,
+  and what fails there comes first.
+- **macOS, findings of the owner's check on 2026-12-01.** The owner ran `cargo test` of the
+  candidate `9396fd0` on a Mac Studio with Apple Silicon: 82 tests, 77 passed, 3 failed, 2 ignored.
+  `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` reads `/proc/locks`, which
+  macOS does not have; it needs another way to see that two requests wait for the lock, for example
+  a second lock or a counter in the test program. `documents_and_installer_stay_in_step` failed
+  because that commit lay in the middle of a round of translations; on Linux it fails there too.
+  `pages_lists_what_answers_and_follows_no_link_to_a_folder` got 400 instead of 404 for `/UP`: the
+  file system of the Mac does not tell upper from lower case, so `Site::entry` looks for `UP.rs`,
+  finds `UP.RS` and prepares it, where the list of `pages` says that file has no address. An
+  address has to find a file only in the exact spelling the list gives, and links inside the folder
+  have to keep working; decide whether comparing the canonical name is enough or a `read_dir` is
+  needed. `measure.py` waits for a quiet machine without printing anything, which looks like a
+  hang on a Mac, whose load average is often above 0.9: it should print a line before every wait
+  with the threshold, the load and the longest wait, take the threshold as an option and report how
+  long it waited. And when a server it starts ends before it prints its address, for example
+  because the port is taken, it says nothing about why: it should print the last lines of the
+  server's output and check first that the port is free. The owner repeats the check afterwards.
 - **The rest of the file calls.** Not answered yet: listing a folder (`opendir`, `readdir64`,
   `closedir`), `fs::copy` (`copy_file_range` and `fchmod`), `fs::canonicalize` (`realpath`), the
   current directory (`getcwd`), setting permissions (`chmod`, `fchmod`), creating and reading links
   (`symlink`, `link`, `readlink`). `fs::symlink_metadata` of a link inside the folder that leads out
-  of it is refused, where native Rust describes the link. On macOS the library calls `open`,
-  `fstat`, `stat` and `lstat` with `struct stat`, `lseek`, `ftruncate`, and `fcntl` with
-  `F_FULLFSYNC` for `sync_all`; the host functions are named by their meaning, so these are entries
-  of the table and a layout of `struct stat`.
+  of it is refused, where native Rust describes the link. The calls of macOS for files are in the
+  host table since 0.1.7 and checked with the standard library of macOS interpreted on Linux, not
+  on a Mac.
 - **A lock has no time limit.** A request that waits in `flock` counts no steps. A page that locks
   the same file twice, or a lock that another program of the machine holds, keeps a thread of the
   server for good, as the native program would hang. A limit needs a wait that can be given up after
@@ -1049,10 +1163,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `describe`, `run`, `evaluate` and `get` for a page end there with the answer of a failed start.
   What comes after the analysis is reached by the tests only.
 - **macOS.** Nothing has run on a Mac since 0.0.1. The installer and the README still describe macOS
-  as 0.0.1 found it. A Mac runner is in prospect, and 0.1.7 checks macOS: the tests, the benchmark,
-  the installer and the files of pages.
+  as 0.0.1 found it. The owner checks it by hand (see the first item). The test
+  `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` reads `/proc/locks`, which
+  macOS does not have, so on a Mac it cannot show that two requests wait for the lock.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
-- `Instant` is answered from the system time. Give the interpreter a clock that never goes back.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.
 - Every `.rs` file of a folder is a page, a module file too. Decide whether module files should be
@@ -1087,7 +1201,11 @@ Proven by tests that compare with native Rust (`tests/programs/`, `examples/vorg
   `FnMut` and `FnOnce`, `where` clauses, `const fn`, `VecDeque`, text functions
   (`tests/programs/details.rs`)
 - `Instant` and `SystemTime` (`tests/programs/clock.rs`, and the seconds a page reads compared with
-  the clock of the test)
+  the clock of the test). Since 0.1.7 an `Instant` follows a clock of its own that never goes back
+  and can be moved back by a minute, as natively (`tests/programs/instant.rs`)
+- reductions over NEON lanes, `vmaxvq` and `vminvq` for six integer types, and `is_ascii`, whose
+  NEON path uses them, with the standard library of macOS on Apple Silicon interpreted on Linux
+  and compared with the native run on x86_64 (`tests/programs/lanes.rs`)
 - `f16` and `f128` are not supported: 17 operations on them answer 501 or the number native Rust
   calculates (`tests/programs/exotic.rs`)
 - `HashMap`, `HashSet`, statics, atomics, `Mutex`, `OnceLock`, `Arc`, unions, raw pointers,

@@ -3,8 +3,10 @@ import glob
 import http.client
 import json
 import os
+import platform
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import threading
@@ -22,7 +24,26 @@ class Others(threading.Thread):
         self.halt = threading.Event()
         self.seen = self.scan()
 
+    @staticmethod
+    def clock_seconds(text):
+        days, _, clock = text.rpartition("-")
+        total = 0.0
+        for part in clock.split(":"):
+            total = total * 60 + float(part)
+        return total + int(days or 0) * 86400
+
+    def listed(self):
+        found = {}
+        output = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,time="], capture_output=True, text=True).stdout
+        for line in output.splitlines():
+            parts = line.split()
+            if len(parts) == 3 and int(parts[1]) != self.session:
+                found[parts[0]] = round(self.clock_seconds(parts[2]) * os.sysconf("SC_CLK_TCK"))
+        return found
+
     def scan(self):
+        if not Path("/proc/self/stat").exists():
+            return self.listed()
         found = {}
         for entry in os.scandir("/proc"):
             if entry.name.isdigit():
@@ -52,8 +73,10 @@ class Others(threading.Thread):
 
 
 class Server:
-    def __init__(self, binary, target, port, cache):
-        environment = dict(os.environ, RUSTERPRET_CACHE=str(cache))
+    PREPARING = "preparing the standard library"
+
+    def __init__(self, binary, target, port, cache, environment=None):
+        environment = dict(os.environ if environment is None else environment, RUSTERPRET_CACHE=str(cache))
         command = [str(binary), "serve", str(target), "--port", str(port)]
         began = time.monotonic()
         self.process = subprocess.Popen(
@@ -61,14 +84,20 @@ class Server:
         )
         self.port = port
         self.version = ""
+        self.preparing = None
+        self.announced = None
         while True:
             line = self.process.stdout.readline()
             if not line:
                 self.close()
                 raise RuntimeError(f"{binary} ended before it printed its address")
+            moment = time.monotonic() - began
             words = line.split()
+            if self.PREPARING in line:
+                self.preparing = moment
             if len(words) > 2 and words[0] == "rusterpret" and words[2] == "serving":
                 self.version = words[1]
+                self.announced = moment
             if "http://" in line:
                 break
         self.taken = time.monotonic() - began
@@ -215,11 +244,112 @@ class Interface:
         )
 
 
+class Answer:
+    def __init__(self, status, version, prepared, body, taken):
+        self.status = status
+        self.version = version
+        self.prepared = prepared
+        self.body = body
+        self.taken = taken
+
+    def line(self, run, page, step, index, saved=None, written=None):
+        cells = [str(run), page, step, str(index), f"{self.taken:.3f}"]
+        cells += ["" if value is None else f"{value:.3f}" for value in (saved, written)]
+        cells += [str(self.status), self.version, self.prepared, json.dumps(self.body, ensure_ascii=False)]
+        return "\t".join(cells) + "\n"
+
+
+class Probe:
+    def __init__(self, port):
+        self.port = port
+
+    def ask(self, path):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
+        began = time.perf_counter()
+        try:
+            connection.request("GET", path)
+            reply = connection.getresponse()
+            body = reply.read()
+            taken = (time.perf_counter() - began) * 1000.0
+        finally:
+            connection.close()
+        version = reply.getheader("X-Rusterpret-Version") or ""
+        prepared = reply.getheader("X-Rusterpret-Prepared") or ""
+        return Answer(reply.status, version, prepared, body.decode("utf-8", "replace"), taken)
+
+
+class Example:
+    def __init__(self, name, address, files, edited):
+        self.name = name
+        self.address = address
+        self.files = files
+        self.edited = edited
+
+    def lines(self):
+        return sum(text.count("\n") for text in self.files.values())
+
+    def state(self, number):
+        raise NotImplementedError
+
+    def fits(self, body, number):
+        raise NotImplementedError
+
+    def check(self, answer, number, version, prepared):
+        expected = (200, str(version), prepared)
+        found = (answer.status, answer.version, answer.prepared)
+        if found != expected or not self.fits(answer.body, number):
+            raise RuntimeError(
+                f"{self.address}: expected status, version and preparation {expected} and the body of state {number}, "
+                f"got {found} and {answer.body[:400]!r}"
+            )
+
+
+class Calculator(Example):
+    LINE = "    let x = 8;\n"
+
+    def __init__(self, text):
+        if self.LINE not in text:
+            raise RuntimeError("examples/calculator.rs no longer sets x to 8")
+        super().__init__("calculator", "/calculator", {"calculator.rs": text}, "calculator.rs")
+
+    def state(self, number):
+        return self.files["calculator.rs"].replace(self.LINE, f"    let x = {8 + number};\n")
+
+    def fits(self, body, number):
+        return body == str(2 * (8 + number))
+
+
+class Cases(Example):
+    OPEN = '            id: "A-103",\n            title: "Termin bestätigen",\n            status: Status::Open,\n'
+
+    def __init__(self, page, records):
+        if self.OPEN not in records:
+            raise RuntimeError("examples/vorgaenge/records.rs no longer has A-103 open")
+        super().__init__("vorgaenge", "/vorgaenge?status=offen", {"vorgaenge.rs": page, "records.rs": records}, "records.rs")
+        self.bodies = {}
+
+    def state(self, number):
+        text = self.files["records.rs"]
+        if number % 2:
+            text = text.replace(self.OPEN, self.OPEN.replace("Status::Open", "Status::Done"))
+        return f"{text}\n// edit {number}\n" if number else text
+
+    def fits(self, body, number):
+        shown = "A-101" in body and "A-102" not in body and ("A-103" in body) == (number % 2 == 0)
+        return shown and self.bodies.setdefault(number % 2, body) == body
+
+
 class Memory:
     def __init__(self, process):
         self.resident = 0.0
+        self.anonymous = float("nan")
+        rollup = Path(f"/proc/{process}/smaps_rollup")
+        if not rollup.exists():
+            output = subprocess.run(["ps", "-o", "rss=", "-p", str(process)], capture_output=True, text=True).stdout
+            self.resident = int(output.split()[0]) / 1024.0 if output.split() else 0.0
+            return
         self.anonymous = 0.0
-        for line in Path(f"/proc/{process}/smaps_rollup").read_text().splitlines():
+        for line in rollup.read_text().splitlines():
             parts = line.split()
             if parts[0] == "Rss:":
                 self.resident = int(parts[1]) / 1024.0
@@ -319,7 +449,7 @@ class Report:
         for title, first, second in self.PAIRS:
             self.pair(title, first, second)
         self.endurance()
-        names = ["pause.txt", "pages-older.txt", "pages.txt", "long-older.txt", "long.txt"]
+        names = ["pause.txt", "pages-older.txt", "pages.txt", "long-older.txt", "long.txt", "install.txt"]
         names += sorted(path.name for path in self.results.glob("interface-*.txt"))
         for name in names:
             if (self.results / name).exists():
@@ -333,7 +463,10 @@ class Measurement:
     NEWER = ROOT / "target/release/rusterpret"
     EXAMPLE = ROOT / "examples/calculator.rs"
     PROGRAMS = ("numbers", "shapes", "collections", "abstractions", "system", "waiting", "details", "math", "integers")
-    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "report")
+    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "install", "report")
+    COMPONENTS = ("rustc-dev", "llvm-tools", "rust-src")
+    SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
+    RUSTUP = "https://sh.rustup.rs"
     QUIET = 0.25
     SHARED = 1.5
     CLIENTS = 4
@@ -351,6 +484,11 @@ class Measurement:
         self.pages_count = arguments.pages
         self.blocks = arguments.blocks
         self.older_blocks = arguments.older_blocks
+        self.published = arguments.published
+        self.rustup = arguments.rustup
+        self.start_count = arguments.starts
+        self.call_count = arguments.calls
+        self.change_count = arguments.changes
         self.results.mkdir(parents=True, exist_ok=True)
         self.log = (self.results / "log.txt").open("a")
         self.calm = True
@@ -366,9 +504,17 @@ class Measurement:
         parser.add_argument("--pages", type=int, default=24)
         parser.add_argument("--blocks", type=int, default=25)
         parser.add_argument("--older-blocks", type=int, default=5)
+        parser.add_argument("--published", default="")
+        parser.add_argument("--rustup", choices=("fresh", "present"), default="fresh")
+        parser.add_argument("--starts", type=int, default=cls.STARTS)
+        parser.add_argument("--calls", type=int, default=cls.CALLS)
+        parser.add_argument("--changes", type=int, default=cls.CHANGES)
         arguments = parser.parse_args()
         measurement = cls(arguments)
-        if arguments.phases != ["report"]:
+        lost = [phase for phase in arguments.phases if not callable(getattr(measurement, phase, None))]
+        if lost:
+            raise RuntimeError(f"these phases are hidden by an attribute of the same name: {', '.join(lost)}")
+        if set(arguments.phases) - {"install", "report"}:
             measurement.build()
         for phase in arguments.phases:
             getattr(measurement, phase)()
@@ -402,6 +548,9 @@ class Measurement:
 
     def drop(self):
         os.sync()
+        if not hasattr(os, "posix_fadvise"):
+            self.note("this system has no posix_fadvise: the library files stay in the page cache")
+            return
         files = self.library()
         for file in files:
             handle = os.open(file, os.O_RDONLY)
@@ -645,6 +794,230 @@ class Measurement:
         text = "an unchanged page\n" + "\n".join(unchanged) + "\n\nthe first request after a change\n" + "\n".join(changed) + "\n"
         (self.results / f"{name}.txt").write_text(text)
         self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
+
+    @staticmethod
+    def described():
+        if platform.system() == "Darwin":
+            asked = lambda name: subprocess.run(["sysctl", "-n", name], capture_output=True, text=True).stdout.strip()
+            chip, memory = asked("machdep.cpu.brand_string"), int(asked("hw.memsize") or 0)
+            system = f"macOS {platform.mac_ver()[0]}"
+        else:
+            lines = Path("/proc/cpuinfo").read_text().splitlines()
+            chip = next((line.split(":", 1)[1].strip() for line in lines if line.startswith("model name")), "")
+            memory = int(Path("/proc/meminfo").read_text().split()[1]) * 1024
+            system = f"{platform.system()} {platform.release()}"
+        return f"{chip}, {os.cpu_count()} logical processors, {memory / 2**30:.0f} GiB, {system}, {platform.machine()}"
+
+    @staticmethod
+    def size(folder):
+        return sum(file.stat().st_size for file in Path(folder).rglob("*") if file.is_file() and not file.is_symlink())
+
+    def timed(self, label, command, environment, folder):
+        began = time.monotonic()
+        done = subprocess.run(command, env=environment, cwd=folder, capture_output=True, text=True)
+        taken = time.monotonic() - began
+        if done.returncode != 0:
+            raise RuntimeError(f"{label} failed with exit {done.returncode}:\n{done.stderr[-3000:]}")
+        self.note(f"{label} took {taken:.1f} s")
+        return taken
+
+    @staticmethod
+    def spread(samples):
+        ordered = sorted(samples)
+        return statistics.median(ordered), ordered[round((len(ordered) - 1) * 0.95)]
+
+    def git(self, *arguments):
+        return subprocess.run(["git", *arguments], cwd=self.ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    def measured_text(self, path):
+        if self.published:
+            return self.git("show", f"v{self.published}:{path}") + "\n"
+        return (self.ROOT / path).read_text()
+
+    def origin(self):
+        if self.published:
+            return f"rusterpret {self.published} from crates.io, examples and toolchain file from tag v{self.published} (commit {self.git('rev-list', '-n', '1', f'v{self.published}')})"
+        changed = ", with uncommitted changes" if self.git("status", "--porcelain") else ""
+        return f"the checkout at commit {self.git('rev-parse', 'HEAD')}{changed}, built with cargo install --path"
+
+    def channel(self):
+        found = re.search(r'channel\s*=\s*"([^"]+)"', self.measured_text("rust-toolchain.toml"))
+        if not found:
+            raise RuntimeError("rust-toolchain.toml names no channel")
+        return found.group(1)
+
+    def examples(self):
+        calculator = Calculator(self.measured_text("examples/calculator.rs"))
+        cases = Cases(self.measured_text("examples/vorgaenge/vorgaenge.rs"), self.measured_text("examples/vorgaenge/records.rs"))
+        return calculator, cases
+
+    def isolated(self, home):
+        foreign = ("RUSTUP_", "CARGO_", "RUSTERPRET_", "RUSTC", "RUSTDOC", "RUSTFLAGS", "RUST_")
+        environment = {name: value for name, value in os.environ.items() if not name.startswith(foreign)}
+        environment.update(HOME=str(home), RUSTUP_HOME=str(home / "rustup"), CARGO_HOME=str(home / "cargo"))
+        if self.rustup == "fresh":
+            environment["PATH"] = f"{home / 'cargo/bin'}:{self.SYSTEM_PATH}"
+        else:
+            present = shutil.which("rustup")
+            if not present:
+                raise RuntimeError("--rustup present, and no rustup is on the PATH")
+            environment["PATH"] = f"{Path(present).parent}:{self.SYSTEM_PATH}"
+        return environment
+
+    def asked(self, command, environment, folder):
+        return subprocess.run(command, env=environment, cwd=folder, capture_output=True, text=True, check=True).stdout.strip()
+
+    def rustup_setup(self, run, environment, home):
+        if self.rustup == "present":
+            return None
+        command = ["sh", "-c", f"curl --proto '=https' --tlsv1.2 -sSf {self.RUSTUP} | sh -s -- -y --default-toolchain none --no-modify-path"]
+        return self.timed(f"install-{run}: rustup from {self.RUSTUP}", command, environment, home)
+
+    def installed(self, run):
+        home = self.results / f"install-{run}"
+        if home.exists():
+            shutil.rmtree(home)
+        home.mkdir()
+        environment = self.isolated(home)
+        channel = self.channel()
+        self.settle()
+        self.note(f"start install-{run}, rustup {self.rustup}, {self.origin()}")
+        setup = self.rustup_setup(run, environment, home)
+        rustup = shutil.which("rustup", path=environment["PATH"])
+        components = [part for component in self.COMPONENTS for part in ("--component", component)]
+        toolchain = self.timed(
+            f"install-{run}: rustup toolchain install",
+            [rustup, "toolchain", "install", channel, "--profile", "minimal", *components, "--no-self-update"],
+            environment,
+            home,
+        )
+        building = dict(environment, CARGO_TARGET_DIR=str(home / "target"))
+        source = [f"rusterpret@{self.published}"] if self.published else ["--path", str(self.ROOT)]
+        build = self.timed(f"install-{run}: cargo install", [rustup, "run", channel, "cargo", "install", *source], building, home)
+        binary = home / "cargo/bin/rusterpret"
+        versions = {
+            "rustup": self.asked([rustup, "--version"], environment, home).splitlines()[0],
+            "rustc": self.asked([rustup, "run", channel, "rustc", "-vV"], environment, home),
+            "cargo": self.asked([rustup, "run", channel, "cargo", "-V"], environment, home),
+        }
+        if (home / "target").exists():
+            shutil.rmtree(home / "target")
+        examples = self.examples()
+        folder = self.site({name: text for example in examples for name, text in example.files.items()})
+        cache = home / "cache"
+        probe = Probe(self.port)
+        with (self.results / f"install-{run}-raw.tsv").open("w") as raw:
+            raw.write("run\tpage\tstep\tindex\tms\tsave until answer ms\tsave ms\tstatus\tversion\tprepared\tbody\n")
+            with Server(binary, folder, self.port, cache, environment) as server:
+                first_start = server.taken
+                library = server.announced - server.preparing if server.preparing is not None else None
+                version = server.version
+                calculator = examples[0]
+                answer = probe.ask(calculator.address)
+                raw.write(answer.line(run, calculator.name, "first request after the first start", 0))
+                calculator.check(answer, 0, 1, "fresh")
+                first = answer.taken
+            restarts, after_start = [], {}
+            for example in examples:
+                after_start[example.name] = []
+                for index in range(self.start_count):
+                    with Server(binary, folder, self.port, cache, environment) as server:
+                        restarts.append(server.taken)
+                        answer = probe.ask(example.address)
+                        raw.write(answer.line(run, example.name, "first request after a restart", index))
+                        example.check(answer, 0, 1, "fresh")
+                        after_start[example.name].append(answer.taken)
+            unchanged, saved, after_save, writes = {}, {}, {}, {}
+            with Server(binary, folder, self.port, cache, environment) as server:
+                for example in examples:
+                    answer = probe.ask(example.address)
+                    raw.write(answer.line(run, example.name, "prepared", 0))
+                    example.check(answer, 0, 1, "fresh")
+                    unchanged[example.name] = []
+                    for index in range(self.call_count):
+                        answer = probe.ask(example.address)
+                        raw.write(answer.line(run, example.name, "unchanged", index))
+                        example.check(answer, 0, 1, "reused")
+                        unchanged[example.name].append(answer.taken)
+                    saved[example.name], after_save[example.name], writes[example.name] = [], [], []
+                    for number in range(1, self.change_count + 1):
+                        text = example.state(number)
+                        began = time.perf_counter()
+                        (folder / example.edited).write_text(text)
+                        written = (time.perf_counter() - began) * 1000.0
+                        answer = probe.ask(example.address)
+                        total = (time.perf_counter() - began) * 1000.0
+                        raw.write(answer.line(run, example.name, "after a change", number, total, written))
+                        example.check(answer, number, 1 + number, "fresh")
+                        saved[example.name].append(total)
+                        after_save[example.name].append(answer.taken)
+                        writes[example.name].append(written)
+                    (folder / example.edited).write_text(example.files[example.edited])
+                server_memory = Memory(server.process.pid).resident
+                analysis_memory = sum(Memory(process).resident for process in server.analysers())
+        sizes = (self.size(home / "rustup"), binary.stat().st_size, self.size(cache))
+        shutil.rmtree(folder)
+        shutil.rmtree(home)
+        self.note(f"end install-{run}")
+        setup_cell = "present, not timed" if setup is None else f"{setup:.1f}"
+        library_cell = "-" if library is None else f"{library:.2f}"
+        once = (
+            f"| {run} | {version} | {setup_cell} | {toolchain:.1f} | {sizes[0]} | {build:.1f} | {sizes[1]} | {first_start:.2f} "
+            f"| {library_cell} | {sizes[2]} | {first:.2f} |"
+        )
+        rows = []
+        for example in examples:
+            starts = self.spread(after_start[example.name])
+            kept = self.spread(unchanged[example.name])
+            whole = self.spread(saved[example.name])
+            alone = self.spread(after_save[example.name])
+            save = self.spread(writes[example.name])
+            rows.append(
+                f"| {run} | {example.address} | {example.lines()} | {self.start_count} | {starts[0]:.2f} | {starts[1]:.2f} "
+                f"| {self.call_count} | {kept[0]:.3f} | {kept[1]:.3f} | {self.change_count} | {whole[0]:.3f} | {whole[1]:.3f} "
+                f"| {save[0]:.3f} | {save[1]:.3f} | {alone[0]:.3f} | {alone[1]:.3f} |"
+            )
+        restart = self.spread(restarts)
+        memory = f"| {run} | {len(restarts)} | {restart[0]:.3f} | {restart[1]:.3f} | {server_memory:.1f} | {analysis_memory:.1f} |"
+        return versions, once, rows, memory
+
+    def install(self):
+        name = self.results / "install.txt"
+        once = [
+            "| run | version | rustup setup s | toolchain install s | toolchain bytes | cargo install s | binary bytes | first start s | of it the standard library s | cache bytes | first request after the first start ms |",
+            "| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        requests = [
+            "| run | page | lines | restarts | first request after a restart median ms | p95 ms | unchanged requests | median ms | p95 ms | changes | save until answer median ms | p95 ms | the save median ms | p95 ms | GET after the save median ms | p95 ms |",
+            "| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        memory = [
+            "| run | restarts | start of the server median s | p95 s | server resident MiB | analysis processes resident MiB |",
+            "| ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        head = []
+        for run in self.runs:
+            versions, first, rows, held = self.installed(run)
+            once.append(first)
+            requests.extend(rows)
+            memory.append(held)
+            if not head:
+                head = [
+                    f"machine: {self.described()}",
+                    f"measured: {self.origin()}",
+                    f"rustup: {versions['rustup']}, " + ("set up in every run by the official installer from " + self.RUSTUP if self.rustup == "fresh" else "present on the machine, not timed"),
+                    "toolchain: " + "; ".join(versions["rustc"].splitlines()),
+                    f"cargo: {versions['cargo']}",
+                    f"pages: {', '.join(f'{example.address} ({example.lines()} lines in {len(example.files)} files)' for example in self.examples())}",
+                    f"per run and page: {self.start_count} starts with a cached library, each followed by one request; {self.call_count} unchanged requests; {self.change_count} changes, each a new value",
+                    "the first start of a run has an empty cache folder and prepares the standard library; the time of that is from the line that announces it to the line that announces the server",
+                    "every request opens a new connection and is timed until the last byte of the answer; save until answer starts before the file is written, GET after the save after it is written",
+                    "median: statistics.median; p95: the sorted sample at index round(0.95 x (n - 1)), as the benchmark computes it",
+                    f"every answer is checked and kept in install-<run>-raw.tsv",
+                ]
+            text = head + ["", "one-time setup and the first start", *once, "", "requests", *requests, "", "starts and memory", *memory]
+            name.write_text("\n".join(text) + "\n")
+        self.note("install done")
 
     def report(self):
         Report(self.results).run()

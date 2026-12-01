@@ -122,6 +122,12 @@ mod callers;
 #[path = "programs/text.rs"]
 mod text;
 
+#[path = "programs/lanes.rs"]
+mod lanes;
+
+#[path = "programs/instant.rs"]
+mod instant;
+
 #[path = "../examples/vorgaenge/vorgaenge.rs"]
 mod vorgaenge;
 
@@ -312,6 +318,8 @@ impl Live {
     const POINTERS: &'static str = include_str!("programs/pointers.rs");
     const CALLERS: &'static str = include_str!("programs/callers.rs");
     const TEXT: &'static str = include_str!("programs/text.rs");
+    const LANES: &'static str = include_str!("programs/lanes.rs");
+    const INSTANT: &'static str = include_str!("programs/instant.rs");
     const PRINTING: &'static str = include_str!("programs/printing.rs");
     const PROCESS: &'static str = include_str!("programs/process.rs");
     const ALLOCATOR: &'static str = include_str!("programs/allocator.rs");
@@ -1421,10 +1429,26 @@ fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
         path.file_name()
             .is_some_and(|name| name.to_string_lossy().starts_with(start))
     };
-    let shared = fs::read_dir(Live::CACHE)
+    let other = std::env::var("RUSTERPRET_TARGET")
+        .ok()
+        .map(|target| format!("-for-{target}"));
+    let suited = |path: &PathBuf| {
+        let name = path.to_string_lossy();
+        match &other {
+            Some(other) if name.ends_with(other.as_str()) => true,
+            _ => !name.contains("-for-"),
+        }
+    };
+    let found: Vec<PathBuf> = fs::read_dir(Live::CACHE)
         .expect("cache folder")
         .map(|entry| entry.expect("entry").path())
-        .find(|path| named(path, version))
+        .filter(|path| named(path, version) && suited(path))
+        .collect();
+    let shared = found
+        .iter()
+        .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
+        .or(found.first())
+        .cloned()
         .expect("the prepared library of this version");
     let cache = Live::directory("seed-cache");
     let folder = cache.join(shared.file_name().expect("name"));
@@ -2378,6 +2402,20 @@ fn searches_in_text_and_vectors_of_the_processor_answer_like_native_rust() {
 }
 
 #[test]
+fn reductions_over_vector_lanes_answer_like_native_rust() {
+    let live = Live::start("lanes", Live::LANES);
+    live.agrees_on_text_samples(lanes::run);
+}
+
+#[test]
+fn instant_follows_a_clock_of_its_own_like_native_rust() {
+    let live = Live::start("instant", Live::INSTANT);
+    for x in [0, 1, 7, 199, -1] {
+        live.agrees_on_text(instant::run, x);
+    }
+}
+
+#[test]
 fn a_global_allocator_of_the_page_is_called_like_in_the_native_program() {
     let silent = Process::agrees("allocator", Live::ALLOCATOR, 0..=7);
     assert_eq!(silent, [0], "only the first case prints nothing");
@@ -2601,6 +2639,50 @@ fn a_form_is_posted_redirected_and_confirmed_like_native_rust() {
     assert_eq!(live.submit("/vorgang", "id=A-101").status, 303);
 }
 
+struct Foreign;
+
+impl Foreign {
+    const APPLE: [(i32, i32); 13] = [
+        (11, 35),
+        (35, 11),
+        (36, 63),
+        (37, 77),
+        (38, 78),
+        (39, 66),
+        (40, 62),
+        (75, 84),
+        (84, 92),
+        (95, 45),
+        (110, 60),
+        (116, 70),
+        (122, 69),
+    ];
+
+    fn apple() -> bool {
+        std::env::var("RUSTERPRET_TARGET").is_ok_and(|target| target.contains("-apple-"))
+    }
+
+    fn expected(native: &str) -> String {
+        if !Self::apple() {
+            return native.to_owned();
+        }
+        let mut text = native.to_owned();
+        let mut marks = Vec::new();
+        for (index, (linux, apple)) in Self::APPLE.iter().enumerate() {
+            for (before, after) in [("Some(", ")"), ("(os error ", ")"), ("code: ", ",")] {
+                let from = format!("{before}{linux}{after}");
+                let mark = format!("\u{1}{index}\u{1}{before}{after}");
+                text = text.replace(&from, &mark);
+                marks.push((mark, format!("{before}{apple}{after}")));
+            }
+        }
+        for (mark, to) in marks {
+            text = text.replace(&mark, &to);
+        }
+        text
+    }
+}
+
 struct Waiters;
 
 impl Waiters {
@@ -2655,7 +2737,7 @@ fn files_answer_like_native_rust() {
             assert_eq!(reply.status, 200, "x={x}: {}", reply.body);
             assert_eq!(
                 reply.body,
-                String::from_utf8_lossy(&native.stdout),
+                Foreign::expected(&String::from_utf8_lossy(&native.stdout)),
                 "round {round}, x={x}"
             );
         }
