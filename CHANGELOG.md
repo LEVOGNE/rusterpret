@@ -215,7 +215,7 @@ method.
   was not repeated: opening a page in a browser, because the browser of that machine may not open
   local addresses.
 - On a Mac the owner ran `cargo test` of the candidate `9396fd0`, whose code is the published code,
-  on a Mac Studio with Apple Silicon: 82 tests, 77 passed, 3 failed, 2 ignored.
+  on a MacBook with Apple M5: 82 tests, 77 passed, 3 failed, 2 ignored.
   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` reads `/proc/locks`, which
   macOS does not have. `documents_and_installer_stay_in_step` failed because that commit lay in the
   middle of a round of translations, as it does on Linux. And
@@ -226,6 +226,20 @@ method.
   product connected to the MCP server, the phases `written` and `long` of `measure.py`, a
   measurement of several hours, more than four clients at once, a store on a disk without moving
   parts or on a network file system.
+
+### Publication of 0.1.7
+
+Published on 2026-12-01: the commit `5131bab` with the tag `v0.1.7` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.7 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.7 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 9.2 seconds, the build 7.4 seconds. The first start of the installed command took 15.3 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/` from a fresh clone: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 1,359,928 bytes, 104 more than the build in the checkout. That was not looked into.
+- Storing with the installed command: on a copy of `examples/ablage/` it answered the form for A-101 with `303 See Other` and `Location: /vorgaenge?erledigt=A-101`, wrote `A-101` into `.daten/erledigt.txt`, and showed A-101 as done after it was stopped with SIGINT and started again. With `.daten` read-only, the form for A-102 was answered with 500 and `Permission denied (os error 13)`, and the list and the file stayed as they were. Started with `--api`, the same form was answered with 501.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.6, replaced it with 0.1.7 in 7.9 seconds. The first start after it prepared the standard library again and printed its address after 15.4 seconds, and it served `hello.rs` with `42`. The folder of 0.1.6 stayed in the cache folder next to the new one, with 101 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.7. 29.2 seconds in total, 7.6 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `5131bab` with the tag `v0.1.7`, passed `cargo test` with 80 tests.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine. The interface for programs did not change in 0.1.7 and was not tried with the installed command. On the Mac the owner runs the installer as the next step of the check by hand.
 
 ### Not supported yet in 0.1.7
 

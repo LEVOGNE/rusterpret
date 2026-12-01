@@ -226,7 +226,7 @@ stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md).
   während `testctl.py full` daneben lief. Eine Zeile wurde nicht wiederholt: das Öffnen einer Seite
   im Browser, weil der Browser dieser Maschine keine lokalen Adressen öffnen darf.
 - Auf einem Mac hat der Inhaber `cargo test` des Kandidaten `9396fd0` ausgeführt, dessen Code der
-  veröffentlichte Code ist, auf einem Mac Studio mit Apple Silicon: 82 Tests, 77 bestanden, 3
+  veröffentlichte Code ist, auf einem MacBook mit Apple M5: 82 Tests, 77 bestanden, 3
   fehlgeschlagen, 2 ignoriert.
   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` liest `/proc/locks`, das
   macOS nicht hat. `documents_and_installer_stay_in_step` schlug wie unter Linux fehl, weil dieser
@@ -238,6 +238,20 @@ stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md).
   an den MCP-Server angeschlossenes Produkt mit einem Assistenten, die Phasen `written` und `long`
   von `measure.py`, eine Messung über mehrere Stunden, mehr als vier Clients gleichzeitig, ein
   Speichern auf einer Platte ohne bewegliche Teile oder auf einem Netzwerkdateisystem.
+
+### Veröffentlichung von 0.1.7
+
+Veröffentlicht am 2026-12-01: der Commit `5131bab` mit dem Tag `v0.1.7` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.7 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.7 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 9.2 Sekunden, der Build 7.4 Sekunden. Der erste Start des installierten Befehls dauerte 15.3 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,359,928 Bytes, 104 mehr als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Speichern mit dem installierten Befehl: Auf einer Kopie von `examples/ablage/` beantwortete er das Formular für A-101 mit `303 See Other` und `Location: /vorgaenge?erledigt=A-101`, schrieb `A-101` in `.daten/erledigt.txt` und zeigte A-101 als erledigt, nachdem er mit SIGINT gestoppt und erneut gestartet worden war. Als `.daten` schreibgeschützt war, wurde das Formular für A-102 mit 500 und `Permission denied (os error 13)` beantwortet, und die Liste und die Datei blieben, wie sie waren. Mit `--api` gestartet, wurde dasselbe Formular mit 501 beantwortet.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.6 enthielt, ersetzte es in 7.9 Sekunden durch 0.1.7. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 15.4 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.6 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.7. 29.2 Sekunden insgesamt, 7.6 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `5131bab` mit dem Tag `v0.1.7`, bestand `cargo test` mit 80 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert. Die Schnittstelle für Programme hat sich in 0.1.7 nicht geändert und wurde mit dem installierten Befehl nicht ausprobiert. Auf dem Mac führt der Inhaber den Installer als nächsten Schritt der Prüfung von Hand aus.
 
 ### In 0.1.7 noch nicht unterstützt
 

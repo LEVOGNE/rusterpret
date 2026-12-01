@@ -225,7 +225,7 @@ método.
   `testctl.py full` se ejecutaba a su lado. Una línea no se repitió: abrir una página en un
   navegador, porque el navegador de esa máquina no puede abrir direcciones locales.
 - En un Mac, el propietario ejecutó `cargo test` del candidato `9396fd0`, cuyo código es el código
-  publicado, en un Mac Studio con Apple Silicon: 82 pruebas, 77 pasaron, 3 fallaron, 2 ignoradas.
+  publicado, en un MacBook con Apple M5: 82 pruebas, 77 pasaron, 3 fallaron, 2 ignoradas.
   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` lee `/proc/locks`, que macOS
   no tiene. `documents_and_installer_stay_in_step` falló porque ese commit estaba en mitad de una
   ronda de traducciones, como ocurre también en Linux. Y
@@ -236,6 +236,20 @@ método.
   ningún producto de asistente conectado al servidor MCP, las fases `written` y `long` de
   `measure.py`, una medición de varias horas, más de cuatro clientes a la vez, ni un almacén en un
   disco sin partes móviles o en un sistema de archivos en red.
+
+### Publicación de la 0.1.7
+
+Publicado el 2026-12-01: el commit `5131bab` con la etiqueta `v0.1.7` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.7 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.7 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 9.2 segundos y la compilación 7.4 segundos. El primer arranque del comando instalado tardó 15.3 segundos hasta que se imprimió la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/vorgaenge/` desde un clon nuevo: A-101 y A-103 para `/vorgaenge?status=offen`. El comando instalado tiene 1,359,928 bytes, 104 más que la compilación en el checkout. Esto no se investigó.
+- Guardar con el comando instalado: sobre una copia de `examples/ablage/`, respondió al formulario para A-101 con `303 See Other` y `Location: /vorgaenge?erledigt=A-101`, escribió `A-101` en `.daten/erledigt.txt` y mostró A-101 como terminado después de detenerlo con SIGINT e iniciarlo de nuevo. Con `.daten` en solo lectura, el formulario para A-102 se respondió con 500 y `Permission denied (os error 13)`, y la lista y el archivo se quedaron como estaban. Iniciado con `--api`, el mismo formulario se respondió con 501.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.6, lo reemplazó por la 0.1.7 en 7.9 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección a los 15.4 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.6 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con el código fuente de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.1.7. 29.2 segundos en total, 7.6 segundos de compilación. El instalador de rustup avisó de nuevo de que el directorio personal no era el del usuario, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio, en `5131bab` con la etiqueta `v0.1.7`, pasó `cargo test` con 80 pruebas.
+
+Aparte del almacén propio de cargo para los crates descargados, en la máquina no se cambió nada fuera de los directorios de esta comprobación. La interfaz para programas no cambió en la 0.1.7 y no se probó con el comando instalado. En el Mac, el propietario ejecuta a mano el instalador como siguiente paso de la comprobación.
 
 ### Todavía no admitido en la 0.1.7
 

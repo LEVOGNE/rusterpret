@@ -234,7 +234,7 @@ avec leur méthode.
   navigateur, parce que le navigateur de cette machine n'a pas le droit d'ouvrir des adresses
   locales.
 - Sur un Mac, le propriétaire a exécuté `cargo test` de la version candidate `9396fd0`, dont le code
-  est le code publié, sur un Mac Studio avec Apple Silicon : 82 tests, 77 réussis, 3 échoués,
+  est le code publié, sur un MacBook avec Apple M5 : 82 tests, 77 réussis, 3 échoués,
   2 ignorés. `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` lit
   `/proc/locks`, que macOS n'a pas. `documents_and_installer_stay_in_step` a échoué parce que ce
   commit se trouvait au milieu d'une série de traductions, comme il échoue aussi sous Linux. Et
@@ -245,6 +245,20 @@ avec leur méthode.
   navigateur, un produit d'assistant connecté au serveur MCP, les phases `written` et `long` de
   `measure.py`, une mesure de plusieurs heures, plus de quatre clients à la fois, un stockage sur un
   disque sans pièces mobiles ou sur un système de fichiers en réseau.
+
+### Publication de la 0.1.7
+
+Publié le 2026-12-01 : le commit `5131bab` avec l'étiquette `v0.1.7` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.7 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.7 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 9.2 secondes, la compilation 7.4 secondes. Le premier démarrage de la commande installée a pris 15.3 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` depuis un clone neuf : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 1,359,928 octets, 104 de plus que le build dans le checkout. Cela n'a pas été examiné.
+- Le stockage avec la commande installée : sur une copie de `examples/ablage/`, elle a répondu au formulaire pour A-101 par `303 See Other` et `Location: /vorgaenge?erledigt=A-101`, a écrit `A-101` dans `.daten/erledigt.txt`, et a montré A-101 comme réglée après avoir été arrêtée avec SIGINT puis relancée. Avec `.daten` en lecture seule, le formulaire pour A-102 a reçu la réponse 500 avec `Permission denied (os error 13)`, et la liste et le fichier sont restés tels qu'ils étaient. Une fois lancée avec `--api`, elle a répondu au même formulaire par un 501.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.6, l'a remplacé par la 0.1.7 en 7.9 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard et a affiché son adresse au bout de 15.4 secondes, et la commande a servi `hello.rs` avec `42`. Le dossier de la 0.1.6 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.7. 29.2 secondes au total, 7.6 secondes pour la compilation. L'installeur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt, sur `5131bab` avec l'étiquette `v0.1.7`, a passé `cargo test` avec 80 tests.
+
+À part le stock où cargo conserve lui-même les crates qu'il télécharge, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification. L'interface pour les programmes n'a pas changé dans la 0.1.7 et n'a pas été essayée avec la commande installée. Sur le Mac, le propriétaire exécute à la main l'installeur comme étape suivante de la vérification.
 
 ### Pas encore pris en charge dans la 0.1.7
 
