@@ -10,6 +10,268 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.8 (2026-12-01)
+
+0.1.8, 0.1.7'nin bir Mac'teki denetiminin bulduklarına yönelik değişiklikler getirir. Bir adres
+artık bir dosyayı yalnızca klasörünün tuttuğu yazılışla bulur; böylece büyük harfi küçük harften
+ayırt etmeyen Mac dosya sisteminde `/UP` artık `UP.RS` sayfasına ulaşmamalı, sayfaların listesi ile
+yanıtlar da orada, Linux'ta olduğu gibi, birbiriyle uyuşmalıdır. Bir dosya kilidini tutulmuş bulan
+bir istek bunu sunucunun log'unda söyler; böylece aynı anda yapılan iki saklamanın testi beklemeyi
+log'da görür ve Linux'un `/proc/locks` dosyasına artık ihtiyaç duymaz. İkisi de Linux'ta denetlendi;
+bir Mac'te henüz denetlenmedi. `measure.py` neyi beklediğini ve ne kadar
+beklediğini söyler, yükün eşiğini bir seçenek olarak alır, bir sunucuyu başlatmadan önce portu
+denetler ve bir sunucunun neden sona erdiğini gösterir. Bu bölüm ayrıca "Rusterpret Debugger"
+ajanının 0.1.7'yi Apple M5 Max'li bir MacBook'ta denetlerken bulduklarını kaydeder. Programlar için
+arayüzün işlemleri değişmedi. 0.1.8 Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Tam yazılışıyla bir adres
+
+Mac'te sayfaların listesinin testi `/UP` için 404 yerine 400 aldı. Sunucu `UP.rs` dosyasını aradı,
+Mac'in dosya sistemi `UP.RS` dosyasını buldu ve sunucu onu hazırladı; oysa sayfaların listesi o
+dosyayı adres vermeden anar, çünkü `.RS` bir sayfanın uzantısı değildir. Aynı şekilde `/INDEX`
+adresi `index.rs` dosyasını, `/sub/PAGE` adresi `sub/page.rs` sayfasını, aksanlı bir harfi iki
+biçiminden diğeriyle taşıyan bir adres de o harfi ilk biçimiyle taşıyan dosyayı bulurdu. Bir
+sayfanın kaynağı hiçbir zaman teslim edilmedi.
+
+Artık bir adresin her parçası, klasörün onu tuttuğu gibi yazılmış olmak zorundadır:
+
+- Sunucu, bulduğu dosyanın kanonik yolunu adresle karşılaştırır. İkisinin aynı olduğu yerde başka
+  hiçbir şey okunmaz. macOS'te bu yeterlidir: `realpath`, bağlantı olmayan her parçayı dosya
+  sisteminin tuttuğu adla değiştirir ve bu adı `getattrlist` ile sorar (Apple'ın C kütüphanesi
+  kaynağında, `stdlib/FreeBSD/realpath.c` dosyasında, bunun "matters on case-insensitive
+  filesystems" olduğunu belirten yorumla birlikte).
+- Linux'ta `realpath` isteğin yazılışını korur; bu yüzden büyük harfi küçük harften ayırt etmeyen
+  bir klasör farkı göstermezdi. Sunucu, adresin her parçası için, büyük ve küçük harfleri birbiriyle
+  değiştirilmiş adın var olup olmadığını sorar. Linux'un sıradan bir dosya sisteminde bu ad yoktur
+  ve başka hiçbir şey okunmaz.
+- Kanonik yolun, yolda bir bağlantı bulunduğu ya da yazılış başka olduğu için farklı olduğu yerde ve
+  değiştirilmiş adın var olduğu ya da adda hiç harf bulunmadığı yerde sunucu yoldaki klasörleri
+  okur; adresi de yalnızca her parçası bu klasörlerin girdilerinden biriyse, bayt bayt, kabul eder.
+- `/blog` adresinden `/blog/` adresine yönlendirme de klasörün tam yazılışını gerektirir.
+
+Sayfaların listesi adreslerini aynı fonksiyon üzerinden alır; bu yüzden liste ile yanıtlar
+birbirinden farklı olamaz. Bunun maliyeti Linux'ta 0.1.7 ve 0.1.8 yan yana, adres başına dönüşümlü
+olarak 2,000 istekle, iki kez ölçüldü (`research/2026-12-01-spelling` ve `BENCHMARKS.md`): bir sayfa
+ya da bir dosya için en fazla 10 µs fazla, bir bağlantı üzerinden bir dosya için 13 ila 14 µs fazla
+ve 1,000 dosyalık bir klasöre giden bir bağlantı üzerinden ulaşılan bir sayfa için 0.32 ila 0.33 ms
+fazla; o klasör yolda okunur. Her istekte bir klasörü okumak medyanda 14 girdi için 10 µs, 1,000
+girdi için 240 µs tutardı (oradaki `folders.rs`); bu yüzden klasör yalnızca kanonik yolun yazılışı
+gösteremediği yerde okunur.
+
+Linux'ta bu fark gösterilemez: test 0.1.7 ile de geçer. Linux makinesinde büyük harfi küçük harften
+ayırt etmeyen bir klasör oluşturulamadı; makine, runner'ına ayrıcalıksız ad alanlarını (namespace)
+ve FUSE'u vermez. Bunu yalnızca bir Mac'teki bir denetim gösterebilir; "0.1.8'in doğrulanması"
+bölümü de bu denetimin ne kadar ilerlediğini söyler.
+
+### Bir dosya kilidini bekleyen bir istek
+
+Bir sayfa bir dosyayı `File::lock` ile kilitler. Kilidi başka bir istek ya da başka bir program
+tuttuğunda sunucu artık bir kez beklemeden dener, log'una (isteğin adresiyle)
+`/vorgaenge waits for a file lock` yazar ve sonra eskisi gibi bekler. Sayfa hiçbir fark görmez:
+beklemeyen deneme başarısız olduğunda hiçbir şeyi değiştirmez ve sayfa, kilidi tuttuğunda devam
+eder. Log, bir isteğin neden yanıt vermediğini gösterir; bu daha önce görünmezdi, çünkü bir kilidin
+zaman sınırı yoktur.
+
+Aynı anda yapılan iki saklamanın testi, iki isteğin de testin tuttuğu kilidi beklediğini görmek için
+eskiden `/proc/locks` dosyasını okuyordu. macOS'te `/proc` yoktur; bu yüzden test orada başarısız
+oldu. Test artık her sistemde log'un böyle iki satırını bekler, sonra hiçbir yanıtın gelmediğini ve
+hiçbir şeyin saklanmadığını denetler ve var olduğu yerde ek olarak `/proc/locks` dosyasını okur.
+Böyle bir satır yazmayan 0.1.7'ye karşı çalıştırıldığında test 60 saniye sonra "the server never
+logged `/vorgaenge waits for a file lock`" mesajıyla başarısız olur.
+
+### `measure.py` neyi beklediğini söyler
+
+Mac'te `install` aşaması hiçbir şey yazdırmadan ilk çalıştırmasından önce 5 dakika, sonraki her
+çalıştırmadan önce de bir dakika bekledi, çünkü kullanılmakta olan bir Mac'in yük ortalaması çoğu
+zaman 0.9'un üzerindedir; adresinden önce sona eren bir sunucu da hiçbir neden bildirmedi. Artık:
+
+- Sakin bir makine için yapılan her beklemeden önce bir satır amacı, eşiği, yükü ve en uzun
+  beklemeyi adlandırır; beklemeden sonra da bir satır ne kadar beklendiğini ve eşiğe ulaşılıp
+  ulaşılmadığını söyler. `--load` eşiği ayarlar; varsayılan değer 0.9'dur.
+- Her bekleme, sonuç klasöründeki `waits.tsv` dosyasının bir satırıdır; `report` aşaması da
+  beklemelerin bir tablosunu ve eşiğe ulaşmayan her beklemeyi gösterir.
+- Port, ilk aşamadan önce ve her sunucu başlamadan önce yeniden denetlenir. Kullanımda olan bir
+  port, ölçümü onu adlandıran bir mesajla sonlandırır.
+- Adresini yazdırmadan önce sona eren bir sunucu, çıkış koduyla ve standart çıktısının ve standart
+  hatasının son 20 satırıyla bildirilir.
+
+### Bir Mac'te 0.1.7
+
+"Rusterpret Debugger" ajanı 0.1.7'yi 2026-12-01 tarihinde, Apple M5 Max'li, 18 mantıksal işlemcili,
+64 GiB bellekli ve macOS 27.0.1 yüklü bir MacBook'ta, şebeke elektriğinde ve paylaşılan yük altında
+denetledi: aday sürüm denetlenirken 17:09 ile 17:57 arasında dakikada bir yapılan 49 okumada son
+dakikanın yük ortalaması 2.83 ile 7.29 arasındaydı ve hiçbir zaman `measure.py` betiğinin 0.9'luk
+eşiğinin altında değildi. Proje sahibi, 0.1.7'nin bir aday sürümünün `cargo test` komutunu proje
+sahibine ait Apple Silicon'lu bir Mac'te çalıştırdı; sonucu 0.1.7'nin değişiklik günlüğünde
+belirtilmiştir.
+
+- **README'deki kurucu**, GitHub'daki `v0.1.7` etiketinden, yalnızca `HOME`, `PATH` ve `SHELL`
+  bulunan boş bir ev klasöründe: rustup'ı, toolchain'i ve `rusterpret` 0.1.7'yi 142.36 saniyede
+  kurdu ve `Rusterpret 0.1.7 is installed.` ile sona erdi. İlk başlatma, adrese kadar 8.55 saniye
+  sürdü. `hello.rs`, `42` yanıtını verdi; `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra da
+  aynı süreçten, yeniden başlatma olmadan `48` yanıtını verdi.
+- **`v0.1.7` etiketinin testleri:** 80'i çalıştırıldı, 78'i geçti, 2'si başarısız oldu, 2'si yok
+  sayıldı. Bu iki başarısızlık, bu sürümün ele aldıklarıdır: `/proc/locks` ve `/UP`. Belgelerin
+  testi geçti.
+- **Saklama örneği**, kodu 0.1.7'nin kodu olan `9396fd0` aday sürümü üzerinde: A-101 için art arda
+  gönderilen iki formun ikisi de `303` ve `Location: /vorgaenge?erledigt=A-101` ile yanıtlandı,
+  dosya `A-101` değerini bir kez içeriyordu, SIGINT ile durdurulup yeniden başlatıldıktan sonra
+  A-101 tamamlanmıştı ve klasör salt okunurken A-102 için gönderilen form 500 ve
+  `Permission denied (os error 13)` ile yanıtlandı; dosya ve liste ise olduğu gibi kaldı. Aynı
+  kilitteki iki istek orada denenmedi.
+- **Sıfırdan üç kurulum ölçüldü,** aynı aday sürüm üzerinde `install` aşamasıyla: 13,299 yanıt,
+  hepsi denetlendi ve hepsi 200. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+- **0.1.6, bir Mac'te çoğu sayfayı çalıştırmaz.** Benchmark'ın 0.1.6'ya karşı yapılan dokuz
+  denemesinin hepsinde bu sürümün sunucusu `system.rs` test programını 501 ile yanıtladı, çünkü
+  0.1.6, macOS standart kütüphanesinin `RandomState` kullanan her `HashMap` yapısının anahtarları
+  için çağırdığı `CCRandomGenerateBytes` çağrısını yanıtlamaz. 0.1.7 onu yanıtlar ve benchmark'ı
+  sonuna kadar çalıştı. Bu yüzden 0.1.7'nin 0.1.6'ya karşı benchmark'ı Mac'te karşılaştırılamadı.
+  Oradaki bir sonraki karşılaştırma, sakin bir Mac'te 0.1.7'ye karşı 0.1.8'dir.
+
+### Testler
+
+80 test, 0.1.7'deki gibi. Bunların ikisi daha fazlasını denetler:
+
+- `pages_lists_what_answers_and_follows_no_link_to_a_folder` testinde üç dosya daha var: `Hello.rs`,
+  aksanı kendi başına bir karakter olan `cafe\u{301}.txt` ve `2024/plain.txt`. Test ayrıca, bir dosyayı ya
+  da klasörü klasörün tuttuğundan başka biçimde yazdıkları için 404 ile yanıtlanması gereken 17
+  adres daha ister; bunların arasında `/up`, `/hello`, `/readme`, `/SUB/page`, `/sub/PAGE`, `/SUB`,
+  bir bağlantı üzerinden `/a/SELF/x.txt` ve aksanı tek bir karakterde taşıyan `/caf%C3%A9.txt`
+  vardır. `/Hello`, `/cafe%CC%81.txt`, `/2024/plain.txt` ve bir bağlantı üzerinden `/a/self/x.txt`
+  yanıt vermek zorundadır. Linux'ta test 0.1.7 ile de geçer, çünkü oradaki dosya sistemi büyük harfi
+  küçük harften ayırt eder.
+- `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, kilidi bırakmadan önce
+  log'da iki `/vorgaenge waits for a file lock` satırını bekler ve `/proc/locks` dosyasını yalnızca
+  var olduğu yerde okur.
+- `measure.py` betiğinin yeni bölümleri Linux'ta bir denemede bir kez çalıştı: başka bir programın
+  tuttuğu bir port, var olmayan bir dosya için başlatılan bir sunucu ve eşiği 100 ve 0.01 olan
+  beklemeler. "Rusterpret Debugger" ajanı bunları kendi başına yeniden çalıştırdı (bkz. "0.1.8'in
+  doğrulanması").
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde, `measure.py` ile, 2026-12-01 tarihinde 23:01 ile 23:58 arasında ve
+0.1.1 ila 0.1.7'nin sayılarıyla makinenin aynı başlatılışından sonra ölçüldü. Her ölçüm üç kez
+çalıştı; yalnızca `pause` aşamasında satır başına 15 başlatma, `pages` aşamasında da sürüm başına bir
+çalıştırma yapıldı. Benchmark, ilk başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan
+kurulduğu hâliyle `rusterpret` 0.1.7'ye karşı dönüşümlü olarak çalıştı. Arayüzün dört yolu ve
+`endurance` ölçümü için 0.1.7'nin sayıları, sekiz saat önce ölçülen kendi bölümündekilerdir. Diğer
+süreçleri sayan her çalıştırma sırasında bu süreçler 0.03 ila 0.06 işlemci kullandı. Yazılış
+denetiminin maliyeti sonradan kendine ait bir programla, 0.1.7 ve 0.1.8 yan yana ölçüldü. Sayılar,
+yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Linux'ta sıfırdan bir kurulum,** tek seferlik kurulum olarak 39 ila 43 saniye sürer, 0.1.7 için
+  41 ila 44 saniyeye karşılık; bu süre ağa bağlıdır. Ondan sonra sunucunun bir başlatılmasından
+  sonraki ilk istek `examples/calculator.rs` için 29.3 ila 30.1 ms, `examples/vorgaenge` sayfası ve
+  modülü için 47.1 ila 47.5 ms sürer. Değişmemiş bir istek 0.28 ila 0.29 ms ve 0.39 ila 0.51 ms, bir
+  değişiklikten sonraki ilk istek ise kaydetmenin bitişinden itibaren sayıldığında 5.9 ila 6.3 ms ve
+  22.2 ila 22.6 ms sürer; istemci Python ile yazılmıştır.
+- **Sayfalar 0.1.7'deki kadar hızlı yanıt verir.** Benchmark'ın istekleri, başlatma, `fib(27)`, adım
+  sınırı ve bir kaydın saklanması 0.1.7'deki kadar sürer; yalnızca aşağıda adı geçen bir satır bunun
+  dışındadır. Sekiz saat arayla ölçülen `endurance` hazırlamaları eskisi kadar ya da yüzde 1.7'ye
+  kadar daha uzun sürer, bellek de aynıdır. `math.rs` ve `integers.rs` her çalıştırmada, aynı
+  adımlarla, yüzde 1.5 ila 4.5 daha hızlıydı.
+- **Yazılış denetimi bir sayfa ya da bir dosya için en fazla 0.010 ms tutar,** bir bağlantı üzerinden
+  bir dosya için 0.013 ila 0.014 ms, 1,000 dosyalık bir klasöre giden bir bağlantı üzerinden bir sayfa
+  için de 0.32 ila 0.33 ms. Saklama örneğinin listesi benchmark'ın her çalıştırmasında 0.02 ila 0.03
+  ms daha yüksekti; yan yana ölçüldüğünde ise 0.1.7'deki kadar sürdü.
+- **Standart girdi üzerinden MCP,** değişmemiş küçük bir sayfa için 0.102 ila 0.107 ms sürdü; sekiz
+  saat önce ölçülen 0.1.7 bölümünde bu değer 0.085 ila 0.089 ms idi. Yan yana ölçüldüğünde iki sürüm
+  aynı sürede çalıştı.
+- **Program yüzde 0.5 daha büyük:** 1,359,824 yerine 1,366,728 bayt. Boş bir önbellek klasörüyle ilk
+  başlatma, adres yazdırılana kadar 14.60 ila 14.80 s sürer; bu, her çiftte 0.1.7'den 0.0 ila 0.4 s
+  daha fazladır.
+
+### 0.1.8'in doğrulanması
+
+- `tests/acceptance.rs` içinde 80 test var, hepsi Linux'ta. Bunların 79'u gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- Değiştirilen iki test 0.1.7'ye karşı da çalıştı: saklamanın testi orada 60 saniye sonra başarısız
+  olur, çünkü 0.1.7 bir istek bir kilidi beklediğinde hiçbir satır yazmaz; sayfaların listesinin testi
+  ise orada geçer, çünkü Linux makinesinin dosya sistemi büyük harfi küçük harften ayırt eder.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `39cb19e` commit'inin yalıtılmış
+  bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve
+  fuzz paketinin biçimlendirmesi ve lint'i, 80 test, Linux'ta yorumlanan macOS standart
+  kütüphanesiyle aynı testler (79 geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP için
+  resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden 33 denetim), yeni seed
+  1796166105 ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing
+  (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan devralınanlar:
+  yok. Atlananlar: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell`
+  bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama yok ve çalıştırma bunu söylüyor.
+- "Rusterpret Debugger" ajanının Linux makinesinde gerçek HTTP üzerinden, kodu yayımlanan kod olan
+  `39cb19e` commit'inin kendi derlemesiyle ve her sunucu için boş bir önbellek klasörüyle yaptığı
+  bağımsız bir denetim: README'deki ilk sayfa, aynı süreçten `42` ve `48`; ajan kilidi kendisi
+  tutarken saklama için gönderilen, log'a iki `/vorgaenge waits for a file lock` satırı yazan, kilit
+  bırakılmadan önce tek bir bayt göndermeyen, sonra `303` ile yanıt verip iki kaydı da birer kez
+  saklayan iki form ve hiçbir şey eklemeyen üçüncü bir form; bir dosyanın, bir klasörün ya da bir
+  bağlantının başka bir yazılışıyla sekiz adres, hepsi 404, doğru yazılışlar ve bağlantılar yanıt
+  verdi, `pages` işleminin her adresi de yanıt verdi; ve `measure.py` betiğinin üç yeni bölümü: dolu
+  bir port, adresinden önce sona eren bir sunucu ve raporuyla birlikte bir yük eşiği. Altı noktanın
+  hepsi geçti. Bir bulgu: dolu bir port ancak beş dakika 28 saniye sonra, sakin bir makine
+  için yapılan beklemeden, toolchain'den ve derlemeden sonra bildirildi, çünkü port yalnızca her
+  sunucudan önce denetleniyordu. `measure.py` artık onu ilk aşamadan önce denetler ve hemen durur;
+  bunun için programın hiçbir kodu değişmedi. `39cb19e` commit'inin sıfırdan bir kurulumunun boş bir
+  önbellek klasörüyle ilk başlatılışı orada adrese kadar 14.90 s sürdü; bunun 14.89 s'si standart
+  kütüphanenin hazırlanmasıydı.
+- Bir Mac'te henüz denetlenmedi: `cargo test` ve `measure.py` betiğinin yeni bölümleri, `c524216`
+  aday sürümü üzerinde (bu, portun daha erken denetimi eklenmiş `6d79c1b` sürümüdür), proje sahibi
+  Mac'i serbest bıraktığında "Rusterpret Debugger" ajanı tarafından orada çalıştırılacak. Linux'ta
+  sayfaların listesinin testi 0.1.7 ile de geçer; bu yüzden bir Mac'te `/UP` adresinin artık 404 ile
+  yanıt verip vermediğini henüz hiçbir çalıştırma göstermiyor.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile yayımlanan kod üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde, paketlenmiş crate
+  çalışma kopyasının dışına kurulmuş olarak çalıştırıldı ve tablonun belirttiği sonucu verdi. Kurulan
+  komutun ilk başlatılışı orada, yanında `testctl.py full` çalışırken 15.9 s sürdü. Tek bir satır
+  tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o makinenin tarayıcısının yerel adresleri
+  açmasına izin verilmiyor.
+- Çalıştırılmayanlar: Windows'ta hiçbir şey, gerçek bir tarayıcı, MCP sunucusuna bağlanan bir asistan
+  ürünü, `measure.py` betiğinin `written` ve `long` aşamaları, birkaç saatlik bir ölçüm, aynı anda
+  dörtten fazla istemci, Linux'ta büyük harfi küçük harften ayırt etmeyen bir klasör ve sakin bir
+  Mac'te benchmark.
+
+### 0.1.8'de henüz desteklenmeyenler
+
+0.1.7 için listelenen her şey hâlâ geçerli; yerini aşağıdaki ilk maddenin aldığı "Bir Mac'te
+yalnızca testleriyle denetlendi", "Büyük/küçük harfi ayırt etmeyen bir dosya sisteminde bir adres"
+ve "Bir test Linux gerektirir" bunun dışındadır. İkinci platform için:
+
+- **0.1.8 bir Mac'te henüz denetlenmedi.** 0.1.7 orada elle denetlendi. Bir Mac'te `/UP` adresinin
+  artık 404 ile yanıt verip vermediği, iki saklamanın testinin orada geçip geçmediği ve 0.1.8'in
+  sakin bir Mac'te 0.1.7'ye kıyasla ne kadar hızlı olduğu, bir Mac'teki bir çalıştırma bunu
+  gösterene kadar bilinmiyor.
+- **Hiçbir denetimin ulaşmadığı yerde bir adresin yazılışı.** Linux'ta büyük harfi küçük harften
+  ayırt etmeyen bir klasör, klasörleri okuyan yolu izler. Bu yol Linux'ta yalnızca harf içermeyen
+  adlar ve bağlantılar için çalıştı, çünkü orada böyle bir klasör oluşturulamadı. `getattrlist`
+  çağrısının klasörün tuttuğu adı vermediği bir Mac dosya sistemi ve aksanlı harflerin biçimini yok
+  sayan ama büyük/küçük harfi yok saymayan bir dosya sistemi denenmedi.
+- **Bir bağlantı üzerinden geçen bir adres, yolundaki klasörleri okur.** Bu, 1,000 dosyalık bir
+  klasöre giden bir bağlantı için Linux makinesinde istek başına 0.32 ila 0.33 ms daha uzun sürdü.
+
+### 0.1.8'deki hatalar ve öğrettikleri
+
+- **Yalnızca kendi dosya sisteminde geçerli olan bir test.** Sayfaların listesinin testi `/UP`
+  adresini istiyordu ve Linux'ta her sürümde geçiyordu, çünkü oradaki dosya sistemleri büyük harfi
+  küçük harften ayırt eder. Sunucu, bunu söylemeden buna güveniyordu ve bir Mac'teki ilk çalıştırma
+  bunu gösterdi. Kural: sunucu bir adı bir dosyaya çevirdiği yerde, bulduğu adı kendisinden istenen
+  adla karşılaştırır ve test, başka bir dosya sisteminin kabul edeceği yazılışları ister.
+- **Kendi çıktısı olmadan adlandırılan bir makine.** 0.1.7'nin değişiklik günlüğü, proje sahibinin
+  çalıştırmasındaki Mac'i Apple M5'li bir MacBook olarak adlandırdı; oysa o Mac'in hiçbir çıktısı
+  bunu söylemiyordu ve daha önceki bir mesaj bir Mac Studio'dan söz etmişti. Hangi Mac olduğu
+  bilinmiyor; bu yüzden artık proje sahibine ait Apple Silicon'lu bir Mac olarak anılıyor. Kural:
+  bir makine, kendisinin yazdırdığına göre adlandırılır, örneğin `sysctl -n hw.model` çıktısına
+  göre, bunun dışında da yalnızca bilindiği kadarıyla.
+- **Satırsız bir bekleme.** `measure.py`, sakin bir makine için hiçbir şey yazdırmadan beş dakikaya
+  kadar bekliyordu ve kullanılmakta olan bir Mac'te bu bir takılma gibi görünüyordu. Kural: birkaç
+  saniyeden uzun sürebilecek bir bekleme, neyi beklediğini ve en fazla ne kadar bekleyeceğini,
+  sonrasında da ne kadar sürdüğünü söyler.
+- **Çok geç gelen bir denetim.** `measure.py` betiğinin ilk düzeltmesi portu her sunucudan önce
+  denetliyordu; `install` aşaması ise ilk sunucusunu toolchain'den ve derlemeden sonra başlatır, bu
+  yüzden dolu bir port ancak beş dakikadan fazla süre sonra ortaya çıktı. Bunu bağımsız denetim
+  buldu. Kural: uzun işten önce denetlenebilen şey, daha sonra yeniden denetlense bile, ondan önce
+  denetlenir.
+
 ## 0.1.7 (2026-12-01)
 
 0.1.7, ikinci platformu hazırlar ve ilkini ölçer. Apple Silicon üzerindeki macOS'in standart
@@ -216,8 +478,8 @@ kullanılan bir sürümdeki istek, yan yana. Sayılar, yöntemleriyle birlikte
   tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o makinenin tarayıcısının yerel adresleri
   açmasına izin verilmiyor.
 - Proje sahibi bir Mac'te `cargo test` komutunu, kodu yayımlanan kod olan `9396fd0` aday sürümü
-  üzerinde, Apple M5'li bir MacBook'ta çalıştırdı: 82 test; 77'si geçti, 3'ü başarısız oldu,
-  2'si yok sayıldı.
+  üzerinde, proje sahibine ait Apple Silicon'lu bir Mac'te çalıştırdı: 82 test; 77'si geçti, 3'ü
+  başarısız oldu, 2'si yok sayıldı.
   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, macOS'te bulunmayan
   `/proc/locks` dosyasını okur. `documents_and_installer_stay_in_step`, o commit bir çeviri turunun
   ortasında olduğu için başarısız oldu, tıpkı Linux'ta olduğu gibi.

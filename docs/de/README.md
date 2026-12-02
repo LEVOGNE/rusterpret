@@ -51,14 +51,16 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.7
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.8
 ```
 
-Rusterpret 0.1.7 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
-Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem Mac hat der
-Inhaber die Tests eines Kandidaten von 0.1.7 von Hand ausgeführt: Drei davon schlugen fehl, und das
-Changelog nennt sie mit ihren Gründen. Sonst ist von 0.1.7 auf einem Mac noch nichts geprüft. 0.0.1
-wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+Rusterpret 0.1.8 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
+Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
+README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
+die Tests ausgeführt: Zwei davon schlugen fehl. 0.1.8 ändert für beide den Server und den Test, und
+das ist unter Linux geprüft, auf einem Mac noch nicht. 0.0.1 wurde unter macOS auf Apple Silicon
+getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -74,7 +76,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.7 serving hello.rs
+rusterpret 0.1.8 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -222,6 +224,9 @@ und lade neu.
 - `.rs`-Dateien werden nie als Dateien ausgeliefert, auch nicht als `/index.rs`. Dateien und Ordner,
   deren Name mit einem Punkt beginnt, werden nicht ausgeliefert, und ebenso nichts, worauf ein
   symbolischer Link außerhalb des Ordners zeigt.
+- Eine Adresse findet eine Datei nur in der Schreibweise ihres Namens im Ordner: `/About` findet
+  `about.rs` nicht. Das ist für ein Dateisystem gebaut, das Groß- und Kleinschreibung nicht
+  unterscheidet, wie das eines Mac, und unter Linux geprüft, auf einem Mac noch nicht.
 - Der Content-Type folgt der Endung: HTML, CSS, JavaScript, JSON, Web-Manifest, SVG, PNG, JPEG, GIF,
   WebP, AVIF, ICO, WebAssembly, WOFF, PDF, MP4, WebM, MP3, sonst `application/octet-stream`. Dateien
   werden gestreamt, nicht in den Speicher geladen.
@@ -456,7 +461,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.7. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.8. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -477,15 +482,17 @@ einer Weiterleitung beantworten. 0.1.6 lässt eine Seite Daten in Dateien unterh
 behalten, sodass das, was ein Formular schickt, nach einem Neustart des Servers noch da ist. 0.1.7
 bereitet eine zweite Plattform vor: Es beantwortet, was die Standardbibliothek von macOS vom System
 verlangt, unter anderem ihre Aufrufe für Dateien, und es misst eine frische Installation Schritt für
-Schritt. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen,
-was es noch nicht ausführen kann, steht weiter unten.
+Schritt. 0.1.8 ändert die Stellen, die eine Prüfung auf einem Mac gefunden hat: Eine Adresse findet
+eine Datei nur in der Schreibweise, die in ihrem Ordner steht. Es ist weiterhin ein
+Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
+kann, steht weiter unten.
 
-## Was 0.1.7 ausführen kann
+## Was 0.1.8 ausführen kann
 
-Rusterpret 0.1.7 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.8 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.1.7 unterstützt |
+| Bereich | In 0.1.8 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -493,7 +500,7 @@ sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
-| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Anlegen und Entfernen von Dateien und Ordnern, Umbenennen, Metadaten, `sync_all`, `File::lock`, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS nur mit dessen Standardbibliothek geprüft, unter Linux interpretiert |
+| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Anlegen und Entfernen von Dateien und Ordnern, Umbenennen, Metadaten, `sync_all`, `File::lock`, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS auf einem Mac mit dem Beispiel zum Speichern geprüft, sonst mit dessen Standardbibliothek, unter Linux interpretiert |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
 | Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
@@ -751,7 +758,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.7 serving /home/you/site
+rusterpret 0.1.8 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -859,7 +866,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.7: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.0.1: macOS 27 auf Apple Silicon (`aarch64-apple-darwin`) |
+| Getestete Plattform | 0.0.2 bis 0.1.8: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -880,7 +887,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.7
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.8
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen Port,
 und jedes `curl` fragte diesen Port ab:
@@ -888,13 +895,13 @@ und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 6.6 s bei leerem Target-Verzeichnis, Binärdatei von 1,359,824 Bytes |
+| `cargo build --release` | 6.6 bis 6.9 s bei leerem Target-Verzeichnis, Binärdatei von 1,366,728 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14 bis 15 s in 100 MB vor und läuft dann als Server |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 14 bis 16 s in 100 MB vor und läuft dann als Server |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -919,7 +926,7 @@ und jedes `curl` fragte diesen Port ab:
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
 | `cargo test` | 80 Tests bestanden |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, was jeden Test mit der Standardbibliothek von macOS auf Apple Silicon ausführt, unter Linux interpretiert | jeder Test bestanden, außer einem, der Vektorcode von x86_64 vergleicht und absichtlich ausgelassen wird |
-| `uv run --no-project measure.py <results> <program of 0.1.6> <port> benchmarks pause starts interface endurance pages install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal, die Messung `endurance` dreimal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.7> <port> benchmarks pause starts interface endurance pages install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal, die Messung `endurance` dreimal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, die Prüfung mit dem Referenzclient, vertiefter Zufallslauf, drei Minuten Fuzzing für jedes der vier Ziele und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -956,7 +963,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.7
+## Bekannte Grenzen von 0.1.8
 
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
@@ -967,11 +974,12 @@ Compilers sind englisch.
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Das
   Auflisten eines Ordners, `fs::copy`, `fs::canonicalize`, das aktuelle
   Verzeichnis, das Setzen von Rechten und das Anlegen von Links werden noch nicht unterstützt, und
-  Dateizugriffe unter macOS wurden nur mit der Standardbibliothek von macOS geprüft, unter Linux
-  interpretiert.
+  Dateizugriffe unter macOS wurden auf einem Mac nur mit dem Beispiel zum Speichern geprüft, sonst
+  mit der Standardbibliothek von macOS, unter Linux interpretiert.
 - Eine Seite wartet auf eine Sperre, solange eine andere Anfrage oder ein anderes Programm sie hält.
   Warten zählt keine Schritte, kein Limit beendet es also, und eine Seite, die dieselbe Sperre
-  zweimal nimmt, behält ihren Thread des Servers, so wie ein natives Programm hängen bliebe.
+  zweimal nimmt, behält ihren Thread des Servers, so wie ein natives Programm hängen bliebe. Das
+  Log des Servers sagt, wenn eine Anfrage auf eine Sperre wartet.
 - Die Umgebung, Threads, andere Crates und fremde Funktionen werden noch nicht unterstützt.
   `Condvar` und die Standardeingabe werden ebenfalls nicht unterstützt. Das Changelog von 0.1.3
   führt auf, was dessen Review sonst noch als nicht unterstützt gefunden hat, und das von 0.1.4,

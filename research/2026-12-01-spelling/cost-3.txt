@@ -1,0 +1,18 @@
+rounds 2000, each a new connection, the two programs in turn, load before 1.23
+| address | program | median ms | p95 ms |
+| --- | --- | ---: | ---: |
+| / | 0.1.7 | 0.2508 | 0.2819 |
+| / | candidate | 0.2531 | 0.2860 |
+| /style.css | 0.1.7 | 0.2301 | 0.2506 |
+| /style.css | candidate | 0.2323 | 0.2542 |
+| /linked.css | 0.1.7 | 0.2314 | 0.2533 |
+| /linked.css | candidate | 0.2458 | 0.2674 |
+| /deep/er/still/page | 0.1.7 | 0.2833 | 0.3063 |
+| /deep/er/still/page | candidate | 0.2928 | 0.3154 |
+| /big/page | 0.1.7 | 0.2661 | 0.2920 |
+| /big/page | candidate | 0.2718 | 0.2928 |
+| /via/page | 0.1.7 | 0.2733 | 0.2980 |
+| /via/page | candidate | 0.5950 | 0.6246 |
+| /vorgaenge | 0.1.7 | 0.3883 | 0.4181 |
+| /vorgaenge | candidate | 0.3889 | 0.4199 |
+load after 1.27

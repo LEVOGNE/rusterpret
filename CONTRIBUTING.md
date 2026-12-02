@@ -88,7 +88,7 @@ $ cargo test
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
-| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run |
+| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -179,7 +179,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin` was checked on a Mac for 0.0.1 only. Since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. The owner checks macOS by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand). Nothing else is checked |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
 | Tests | `tests/acceptance.rs`, 80 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
@@ -199,8 +199,8 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
-| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (22 cases of `files.rs` compared with native Rust twice, paths through `..`, absolute paths, links and links to missing files, a named pipe, hidden files while the interface is on, two requests at the same lock, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
-| Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
+| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (22 cases of `files.rs` compared with native Rust twice, paths through `..`, absolute paths, links and links to missing files, a named pipe, hidden files while the interface is on, two requests at the same lock, seen in the log of the server on every system and in `/proc/locks` where it exists, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
+| Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, an address only in the spelling of its file, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
 | Interface for programs (`Access`, `Site::place`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; files and variables a page asks for at compile time; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
 
@@ -270,10 +270,16 @@ $ uv run --no-project measure.py <results> <folder of the older version>/bin/rus
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
-The results folder is outside the checkout. Every phase waits for a load average below 0.9, writes
+The results folder is outside the checkout. Before every run a phase waits for a load average
+below 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did
+not reach it, and then measures anyway. It prints a line before the wait, with the threshold, the
+load and the longest wait, and one after it, with how long it waited and whether the threshold was
+reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. Every phase writes
 what it did to `log.txt` there and keeps its raw output next to it. A run during which other
 processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
-kept.
+kept. Before its first phase and before every server it starts, `measure.py` checks that the port
+is free, and a server that ends before it prints its address is reported with its exit code and
+the last lines of its standard output and standard error.
 
 | Phase | What it does | Time on the Linux machine |
 | --- | --- | --- |
@@ -336,7 +342,7 @@ within the budget. It does not mean the code is correct.
 | Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
 | cargo-fuzz | not needed | the fuzz target is built with cargo and the coverage flags of the compiler, see [Fuzzing](#fuzzing) |
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
-| Other platforms | not checked | one Linux machine is available. Since 2026-11-28 there is no Mac for this project. macOS and Windows are open |
+| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Windows is open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
@@ -345,9 +351,10 @@ when it is written down. The tests change no project files.
 
 ### Checking a Mac by hand
 
-The owner checks macOS by hand, on the Mac Studio with Apple Silicon, with these steps. No agent
-uses a Mac. Until the owner reports a result, the documents say that macOS is not checked, and a step
-counts only with its output. The steps assume the Command Line Tools of Xcode (`xcode-select -p`
+macOS is checked by hand with these steps: by the owner on a Mac of the owner with Apple Silicon,
+and since 2026-12-01 by the agent "Rusterpret Debugger", which works on a MacBook of the owner with
+Apple M5 Max in a clone of its own. Nothing is developed on a Mac. Until a check reports a result,
+the documents say that macOS is not checked, and a step counts only with its output. The steps assume the Command Line Tools of Xcode (`xcode-select -p`
 prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to `~/.cargo` or
 `~/.rustup`, except the third step, which installs the pinned toolchain there as
 `rustup toolchain install` always does.
@@ -359,29 +366,32 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    ```console
    $ git clone https://github.com/LEVOGNE/rusterpret ~/rusterpret-check
    $ cd ~/rusterpret-check
-   $ git checkout v0.1.7
-   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.7
+   $ git checkout v0.1.8
+   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.8
    ```
 
    Expected: three runs without an error, and `~/rusterpret-results/install.txt` with three rows
    in each table. Each run downloads rustup and the toolchain again and removes them afterwards.
-   On the Linux machine a run took about one and a half minutes. Before the first run the script
-   waits up to 5 minutes, and before every further run up to 1 minute, for a load average below 0.9,
-   without printing anything, and then measures anyway. It does not hang: `uptime` shows the load.
+   On the Linux machine a run took about one and a half minutes, on the MacBook with Apple M5 Max
+   2 minutes and 6 to 22 seconds. Before every run the script prints a line with the threshold of the load
+   average (0.9, or the value of `--load`), the load and the longest wait, 5 minutes before the
+   first run and 1 minute after a wait that did not reach the threshold, and then a line with how
+   long it waited and whether the threshold was reached. Then it measures anyway. A Mac in use is
+   often above 0.9. The waits are in `waits.tsv`, and the report shows them.
 
 2. **The installer as a user runs it**, in an empty home, and the first page of the README:
 
    ```console
    $ mkdir -p /tmp/rusterpret-home
-   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.7/install.sh -o /tmp/install.sh
+   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.8/install.sh -o /tmp/install.sh
    $ env -i HOME=/tmp/rusterpret-home PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh /tmp/install.sh
    $ cd /tmp/rusterpret-home
    $ echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
    $ env HOME=/tmp/rusterpret-home .cargo/bin/rusterpret serve hello.rs
    ```
 
-   Expected: the installer ends with `Rusterpret 0.1.7 is installed.`, the server prints the
-   preparation of the standard library once, then `rusterpret 0.1.7 serving hello.rs` and
+   Expected: the installer ends with `Rusterpret 0.1.8 is installed.`, the server prints the
+   preparation of the standard library once, then `rusterpret 0.1.8 serving hello.rs` and
    `http://127.0.0.1:8787/`. The browser shows `42`. After `6 * 7` is changed to `6 * 8` and the file
    is saved, a reload shows `48`, without a restart.
 
@@ -393,10 +403,9 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    $ cargo test 2>&1 | tee ~/rusterpret-results/tests.txt
    ```
 
-   Expected: every test passes except
-   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write`, which reads `/proc/locks`
-   to see that two requests wait for the lock of the store, and macOS has no `/proc`. Every other
-   failure is a finding.
+   Expected: every test passes. Every failure is a finding. Up to 0.1.7 two tests failed on a
+   Mac: one read `/proc/locks`, which macOS does not have, and one found that `/UP` was answered by
+   the page `UP.RS`, because the file system of the Mac does not tell upper from lower case.
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
@@ -418,17 +427,20 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    the new start the list still shows A-101 as done. With the folder at `555` the third `POST`
    answers `500` with `Permission denied (os error 13)` in the body, and the file is unchanged.
 
-5. **The benchmark against 0.1.6**, on a quiet Mac, after the server of the fourth step has been
+5. **The benchmark against 0.1.7**, on a quiet Mac, after the server of the fourth step has been
    stopped, because it holds the port 8787:
 
    ```console
-   $ cargo install rusterpret@0.1.6 --root ~/rusterpret-0.1.6
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.6/bin/rusterpret 8787 benchmarks starts pause
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.6/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
+   $ cargo install rusterpret@0.1.7 --root ~/rusterpret-0.1.7
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.7/bin/rusterpret 8787 benchmarks starts pause
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.7/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
    ```
 
    Expected: no error. macOS cannot drop a file from the page cache without special rights, so the
    log says that the libraries stay in the page cache, and the comparison is made without that.
+   0.1.6 cannot be the older program on a Mac: it answers every page that creates a `HashMap` with
+   `RandomState` with 501, because it does not answer `CCRandomGenerateBytes`, and the benchmark
+   has such a page.
 
 To report: the folder `~/rusterpret-results` as it is, and the output of `sw_vers`, `uname -m` and
 `sysctl -n machdep.cpu.brand_string`. What passed goes into the changelog of the next version with
@@ -756,8 +768,10 @@ and a fixed case as well.
   takes work over reads the notes of the other one before it writes anything. For 0.1.0 one thread
   kept drafts in six languages in a temporary folder, and the other one wrote them again.
 - The repository and the working folder are identical. Since 2026-11-28 the Linux machine holds the
-  only working copy: nothing of the project is on the Mac any more, and all work happens on the
-  Linux machine. The repository on GitHub is the second copy, so every finished state is pushed.
+  only working copy, and all work happens on the Linux machine. The repository on GitHub is the
+  second copy, so every finished state is pushed. Since 2026-12-01 the agent "Rusterpret Debugger"
+  checks candidates on a MacBook of the owner in a clone of its own, from a branch
+  `candidate-<version>` on GitHub. Nothing is developed there.
 
 ## Release procedure
 
@@ -983,10 +997,15 @@ The rules stay in the [test plan](#test-plan). Beyond what it holds today the ro
 
 Against the series of 2026-11-30: 0.1.6 passed its acceptance over the real HTTP server, in the
 tests and in an independent check by the debugger (see the changelog of 0.1.6). 0.1.7 measured the
-fresh installation on Linux and the three requests the series asks for, and prepared the Mac. The
-acceptance of 0.1.7 to 0.1.x is not complete until the owner's check on the Mac Studio passes:
-`cargo test` of a candidate ran there with three failures, which 0.1.8 corrects (see the open
-work). The
+fresh installation on Linux and the three requests the series asks for, and prepared the Mac. On
+a MacBook of the owner with Apple M5 Max the agent "Rusterpret Debugger" installed 0.1.7 with the
+installer of the README, served the first page and its change, measured three fresh installations
+with the same example application as on Linux, and ran the tests: two failed there. 0.1.8 changes
+the server and the test for both, checked on Linux and not yet on a Mac (see the changelog of
+0.1.8). The owner ran the tests of a candidate of 0.1.7 on a
+Mac of the owner with Apple Silicon. The acceptance of 0.1.7 to 0.1.x is not complete: the speed of
+the same pages on a quiet Mac, against the previous version, is not measured yet, and whether a
+check on the MacBook stands for the Mac Studio the series names is for the owner to decide. The
 table below records the series of 2026-11-28 and how 0.1.0 came about.
 
 | Series | State | Evidence |
@@ -1031,27 +1050,26 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 ## Open work
 
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
-  prepared the Mac: the calls of macOS for files, the reductions of NEON, and the standard library
-  of macOS interpreted on Linux in every deep run. The owner checks the Mac by hand with the steps
-  under [Checking a Mac by hand](#checking-a-mac-by-hand). The results go into the next version,
-  and what fails there comes first.
-- **macOS, findings of the owner's check on 2026-12-01.** The owner ran `cargo test` of the
-  candidate `9396fd0` on a Mac Studio with Apple Silicon: 82 tests, 77 passed, 3 failed, 2 ignored.
-  `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` reads `/proc/locks`, which
-  macOS does not have; it needs another way to see that two requests wait for the lock, for example
-  a second lock or a counter in the test program. `documents_and_installer_stay_in_step` failed
-  because that commit lay in the middle of a round of translations; on Linux it fails there too.
-  `pages_lists_what_answers_and_follows_no_link_to_a_folder` got 400 instead of 404 for `/UP`: the
-  file system of the Mac does not tell upper from lower case, so `Site::entry` looks for `UP.rs`,
-  finds `UP.RS` and prepares it, where the list of `pages` says that file has no address. An
-  address has to find a file only in the exact spelling the list gives, and links inside the folder
-  have to keep working; decide whether comparing the canonical name is enough or a `read_dir` is
-  needed. `measure.py` waits for a quiet machine without printing anything, which looks like a
-  hang on a Mac, whose load average is often above 0.9: it should print a line before every wait
-  with the threshold, the load and the longest wait, take the threshold as an option and report how
-  long it waited. And when a server it starts ends before it prints its address, for example
-  because the port is taken, it says nothing about why: it should print the last lines of the
-  server's output and check first that the port is free. The owner repeats the check afterwards.
+  prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
+  the installer, the first page, the storage example, three fresh installations measured, and the
+  tests, two of which failed. 0.1.8 changes the server and the test for both, checked on Linux.
+  Open: `cargo test` of 0.1.8 on a Mac, which shows whether the two corrections hold there, the
+  benchmark against the previous version on a quiet Mac, which the owner frees for it, and the
+  owner's repetition of the check with the steps under
+  [Checking a Mac by hand](#checking-a-mac-by-hand). What fails there comes first.
+- **The spelling of an address where no check reached it.** Since 0.1.8 an address finds a file
+  only in the spelling its folder holds. On Linux a folder that does not tell upper from lower case
+  (casefold with `chattr +F`, vfat, exFAT, NTFS) takes the way that reads the folders, because
+  the other spelling of a name leads to a file there. No such folder could be mounted on the Linux
+  machine: unprivileged user namespaces are refused, and FUSE fails because the processes of the
+  runner cannot gain rights (`NoNewPrivs`). So that way is run on Linux only for names without a
+  letter and for links. On macOS the check relies on `realpath` giving the name the folder holds,
+  which Apple's source does with `getattrlist` where the file system answers it. A file system of
+  the Mac that does not, and a file system that ignores the form of accented letters but not
+  case, were not tried.
+- **An address through a link reads the folders on its way.** Through a link to a folder of 1,000
+  files a request took 0.32 to 0.33 ms longer in the measurement of 0.1.8 (`research/2026-12-01-spelling`).
+  Reading only the folders whose spelling the canonical path cannot show would save most of it.
 - **The rest of the file calls.** Not answered yet: listing a folder (`opendir`, `readdir64`,
   `closedir`), `fs::copy` (`copy_file_range` and `fchmod`), `fs::canonicalize` (`realpath`), the
   current directory (`getcwd`), setting permissions (`chmod`, `fchmod`), creating and reading links
@@ -1162,10 +1180,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **The fuzz target `message` runs no page.** A fuzz program cannot start an analysis process, so
   `describe`, `run`, `evaluate` and `get` for a page end there with the answer of a failed start.
   What comes after the analysis is reached by the tests only.
-- **macOS.** Nothing has run on a Mac since 0.0.1. The installer and the README still describe macOS
-  as 0.0.1 found it. The owner checks it by hand (see the first item). The test
-  `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` reads `/proc/locks`, which
-  macOS does not have, so on a Mac it cannot show that two requests wait for the lock.
+- **macOS has no automatic run.** It is checked by hand (see the first item). The deep runs
+  interpret the standard library of macOS on Linux: that runs the code of the library for macOS,
+  but neither the server nor the interpreter on macOS.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
 - Set up a schedule for `nightly` and `full`, or CI.
 - Decide whether the program's own messages should follow the six languages of the documents.

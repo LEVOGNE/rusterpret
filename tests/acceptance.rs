@@ -5,7 +5,7 @@ use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::panic;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
@@ -2686,8 +2686,10 @@ impl Foreign {
 struct Waiters;
 
 impl Waiters {
+    const LOCKS: &'static str = "/proc/locks";
+
     fn count(process: u32, inode: u64) -> usize {
-        let locks = fs::read_to_string("/proc/locks").expect("the list of file locks");
+        let locks = fs::read_to_string(Self::LOCKS).expect("the list of file locks");
         let process = process.to_string();
         let file = format!(":{inode}");
         locks
@@ -2880,7 +2882,12 @@ fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
                 sender.send((id, reply, saved)).expect("result of a client");
             });
         }
-        Waiters::reached(first.child.id(), inode, 2);
+        for _ in 0..2 {
+            first.logged("/vorgaenge waits for a file lock");
+        }
+        if Path::new(Waiters::LOCKS).exists() {
+            Waiters::reached(first.child.id(), inode, 2);
+        }
         assert!(
             receiver.try_recv().is_err(),
             "a POST was answered while the store was locked"
@@ -6659,6 +6666,9 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
             ("twin", "twin\n"),
             ("twin.html", "<p>twin</p>\n"),
             ("code.rs.html", "<p>code</p>\n"),
+            ("Hello.rs", "pub fn run() -> i32 {\n    7\n}\n"),
+            ("cafe\u{301}.txt", "decomposed\n"),
+            ("2024/plain.txt", "digits\n"),
         ],
     );
     for (target, link) in [
@@ -6701,13 +6711,16 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
     assert_eq!(
         pages,
         [
+            entry("2024/plain.txt", Some("/2024/plain.txt"), "file"),
             entry("@at.rs", Some("/%40at"), "program"),
+            entry("Hello.rs", Some("/Hello"), "program"),
             entry("README", Some("/README"), "file"),
             entry("README.rs", None, "program"),
             entry("UP.RS", None, "file"),
             entry("a/x.txt", Some("/a/x.txt"), "file"),
             entry("b/y.txt", Some("/b/y.txt"), "file"),
             entry("c/z.txt", Some("/c/z.txt"), "file"),
+            entry("cafe\u{301}.txt", Some("/cafe%CC%81.txt"), "file"),
             entry("code.rs.html", Some("/code.rs.html"), "file"),
             entry("index.rs", Some("/"), "program"),
             entry("linked.txt", Some("/linked.txt"), "file"),
@@ -6739,9 +6752,34 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
     }
     assert_eq!(live.get("/twin.html").body, "<p>twin</p>\n");
     assert_eq!(live.get("/twin").body, "twin\n");
-    for address in ["/UP.RS", "/UP"] {
+    for address in [
+        "/UP.RS",
+        "/UP",
+        "/up",
+        "/hello",
+        "/HELLO",
+        "/readme",
+        "/Readme",
+        "/SUB/page",
+        "/sub/PAGE",
+        "/Sub/",
+        "/SUB",
+        "/sub/PAGE.html",
+        "/A/x.txt",
+        "/a/X.TXT",
+        "/LINKED.txt",
+        "/a/SELF/x.txt",
+        "/caf%C3%A9.txt",
+        "/CAFE%CC%81.txt",
+        "/2024/PLAIN.txt",
+    ] {
         assert_eq!(live.get(address).status, 404, "{address}");
     }
+    assert_eq!(live.get("/Hello").body, "7");
+    assert_eq!(live.get("/cafe%CC%81.txt").body, "decomposed\n");
+    assert_eq!(live.get("/2024/plain.txt").body, "digits\n");
+    assert_eq!(live.get("/a/self/x.txt").body, "x\n");
+    assert_eq!(live.get("/sub").status, 301);
     assert_eq!(live.get("/README").body, "read me\n");
     assert_eq!(live.get("/%40at").body, "5");
     let at = Parsed::parse(&live.api("run", "{\"page\":\"/%40at\"}").body);

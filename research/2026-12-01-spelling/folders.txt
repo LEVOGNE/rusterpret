@@ -1,0 +1,12 @@
+14	canonicalize	median 15.86 µs	p95 18.20 µs
+14	read_dir to the end	median 10.25 µs	p95 10.46 µs
+14	read_dir, first entry	median 10.14 µs	p95 10.26 µs
+100	canonicalize	median 15.66 µs	p95 15.95 µs
+100	read_dir to the end	median 33.19 µs	p95 34.73 µs
+100	read_dir, first entry	median 32.92 µs	p95 34.22 µs
+1000	canonicalize	median 15.73 µs	p95 15.96 µs
+1000	read_dir to the end	median 240.92 µs	p95 248.72 µs
+1000	read_dir, first entry	median 241.40 µs	p95 247.60 µs
+5000	canonicalize	median 16.01 µs	p95 16.17 µs
+5000	read_dir to the end	median 254.06 µs	p95 260.74 µs
+5000	read_dir, first entry	median 236.54 µs	p95 242.32 µs

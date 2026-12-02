@@ -10,6 +10,276 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.8 (2026-12-01)
+
+0.1.8 ändert die Stellen, die die Prüfung von 0.1.7 auf einem Mac gefunden hat. Eine Adresse findet
+eine Datei jetzt nur in der Schreibweise, die in ihrem Ordner steht, sodass auf dem Dateisystem
+eines Mac, das Groß- und Kleinschreibung nicht unterscheidet, `/UP` die Seite `UP.RS` nicht mehr
+erreichen sollte und die Liste der Seiten und die Antworten dort übereinstimmen sollten wie unter
+Linux. Eine Anfrage, die auf eine gehaltene Dateisperre trifft, sagt das im Log des Servers, sodass
+der Test, der zweimal gleichzeitig speichert, das Warten im Log sieht und `/proc/locks` von Linux
+nicht mehr braucht. Beides ist unter Linux geprüft, auf einem Mac noch nicht.
+`measure.py` sagt, worauf es wartet und wie lange es gewartet hat, nimmt die Schwelle der Last als
+Option, prüft den Port, bevor es einen Server startet, und zeigt, warum ein Server geendet hat.
+Dieser Abschnitt hält außerdem fest, was der Agent „Rusterpret Debugger“ bei der Prüfung von 0.1.7
+auf einem MacBook mit Apple M5 Max gefunden hat. Die Operationen der Schnittstelle für Programme
+sind unverändert. 0.1.8 wurde unter Linux entwickelt und getestet (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04).
+
+### Eine Adresse in ihrer genauen Schreibweise
+
+Auf dem Mac bekam der Test der Liste der Seiten 400 statt 404 für `/UP`. Der Server suchte `UP.rs`,
+das Dateisystem des Mac fand `UP.RS`, und der Server bereitete die Datei vor, obwohl die Liste der
+Seiten diese Datei ohne Adresse nennt, weil `.RS` nicht die Endung einer Seite ist. Ebenso hätte
+`/INDEX` `index.rs` gefunden, `/sub/PAGE` die Seite `sub/page.rs` und eine Adresse mit einem
+Buchstaben mit Akzent in der anderen seiner zwei Formen die Datei mit der ersten. Der Quelltext
+einer Seite wurde nie ausgeliefert.
+
+Jetzt muss jeder Teil einer Adresse so geschrieben sein, wie er im Ordner steht:
+
+- Der Server vergleicht den kanonischen Pfad der gefundenen Datei mit der Adresse. Wo beide gleich
+  sind, wird nichts weiter gelesen. Unter macOS genügt das: `realpath` ersetzt jeden Teil, der kein
+  Link ist, durch den Namen, den das Dateisystem führt, und erfragt ihn mit `getattrlist` (in Apples
+  Quelltext der C-Bibliothek, `stdlib/FreeBSD/realpath.c`, mit dem Kommentar, dass das auf
+  Dateisystemen ohne Unterscheidung von Groß- und Kleinschreibung zählt: „matters on case-insensitive
+  filesystems“).
+- Unter Linux behält `realpath` die Schreibweise der Anfrage, ein Ordner, der Groß- und
+  Kleinschreibung nicht unterscheidet, würde den Unterschied also nicht zeigen. Für jeden Teil der
+  Adresse fragt der Server, ob es den Namen mit vertauschten Groß- und Kleinbuchstaben gibt. Auf
+  einem gewöhnlichen Dateisystem von Linux gibt es ihn nicht, und nichts weiter wird gelesen.
+- Wo der kanonische Pfad abweicht, weil ein Link auf dem Weg liegt oder die Schreibweise eine andere
+  ist, und wo es den vertauschten Namen gibt oder der Name keinen Buchstaben hat, liest der Server
+  die Ordner auf dem Weg und nimmt die Adresse nur an, wenn jeder Teil Byte für Byte einer ihrer
+  Einträge ist.
+- Die Weiterleitung von `/blog` nach `/blog/` braucht ebenfalls die genaue Schreibweise des Ordners.
+
+Die Liste der Seiten bezieht ihre Adressen über dieselbe Funktion, sie und die Antworten können also
+nicht voneinander abweichen. Was das kostet, wurde unter Linux mit 0.1.7 und 0.1.8 nebeneinander
+gemessen, 2,000 Anfragen pro Adresse, abwechselnd, zweimal (`research/2026-12-01-spelling` und
+`BENCHMARKS.md`): höchstens 10 µs mehr für eine Seite oder eine Datei, 13 bis 14 µs mehr für eine
+Datei über einen Link und 0.32 bis 0.33 ms mehr für eine Seite, die über einen Link auf einen Ordner
+mit 1,000 Dateien erreicht wird, der auf dem Weg gelesen wird. Einen Ordner bei jeder Anfrage zu
+lesen, hätte im Median 10 µs bei 14 Einträgen und 240 µs bei 1,000 gekostet (`folders.rs` dort),
+deshalb wird er nur dort gelesen, wo der kanonische Pfad die Schreibweise nicht zeigen kann.
+
+Unter Linux lässt sich der Unterschied nicht zeigen: Der Test besteht auch mit 0.1.7. Ein Ordner,
+der Groß- und Kleinschreibung nicht unterscheidet, ließ sich auf der Linux-Maschine nicht anlegen,
+die ihrem Runner unprivilegierte Namespaces und FUSE verweigert. Nur eine Prüfung auf einem Mac kann
+ihn zeigen, und „Überprüfung von 0.1.8“ sagt, wie weit diese Prüfung gekommen ist.
+
+### Eine Anfrage, die auf eine Dateisperre wartet
+
+Eine Seite sperrt eine Datei mit `File::lock`. Hält eine andere Anfrage oder ein anderes Programm
+die Sperre, versucht es der Server jetzt einmal, ohne zu warten, schreibt
+`/vorgaenge waits for a file lock` (mit der Adresse der Anfrage) in sein Log und wartet dann wie
+zuvor. Die Seite sieht keinen Unterschied: Der Versuch, der nicht wartet, ändert nichts, wenn er
+scheitert, und die Seite macht weiter, sobald sie die Sperre hält. Das Log zeigt, warum eine Anfrage
+nicht antwortet, was vorher unsichtbar war, weil eine Sperre keine Frist hat.
+
+Der Test, der zweimal gleichzeitig speichert, las bisher `/proc/locks`, um zu sehen, dass beide
+Anfragen auf die Sperre warten, die der Test hält. macOS hat kein `/proc`, der Test schlug dort also
+fehl. Er wartet jetzt auf jedem System auf zwei solche Zeilen des Logs, prüft dann, dass keine
+Antwort angekommen und nichts gespeichert ist, und liest `/proc/locks` zusätzlich dort, wo es
+existiert. Gegen 0.1.7 ausgeführt, das keine solche Zeile schreibt, schlägt der Test nach 60
+Sekunden fehl, mit „the server never logged `/vorgaenge waits for a file lock`“.
+
+### `measure.py` sagt, worauf es wartet
+
+Auf dem Mac wartete die Phase `install` vor ihrem ersten Lauf 5 Minuten und vor jedem weiteren eine
+Minute, ohne etwas auszugeben, weil der Load Average eines Mac in Benutzung oft über 0.9 liegt, und
+ein Server, der vor seiner Adresse endete, nannte keinen Grund. Jetzt:
+
+- Vor jedem Warten auf eine ruhige Maschine nennt eine Zeile den Zweck, die Schwelle, die Last und
+  die längste Wartezeit, und danach sagt eine Zeile, wie lange gewartet wurde und ob die Schwelle
+  erreicht wurde. `--load` setzt die Schwelle, standardmäßig 0.9.
+- Jedes Warten ist eine Zeile von `waits.tsv` im Ergebnisordner, und die Phase `report` zeigt eine
+  Tabelle der Wartevorgänge und jeden, bei dem die Schwelle nicht erreicht wurde.
+- Der Port wird vor der ersten Phase geprüft und erneut vor dem Start jedes Servers. Ein belegter
+  Port beendet die Messung mit einer Meldung, die ihn nennt.
+- Ein Server, der endet, bevor er seine Adresse ausgibt, wird mit seinem Exit-Code und den letzten
+  20 Zeilen seiner Standardausgabe und seiner Standardfehlerausgabe gemeldet.
+
+### 0.1.7 auf einem Mac
+
+Der Agent „Rusterpret Debugger“ prüfte 0.1.7 am 2026-12-01 auf einem MacBook mit Apple M5 Max, 18
+logischen Prozessoren, 64 GiB Arbeitsspeicher und macOS 27.0.1, am Stromnetz, unter geteilter Last:
+In 49 Ablesungen, eine pro Minute von 17:09 bis 17:57, während der Kandidat geprüft wurde, lag der
+Load Average der letzten Minute zwischen 2.83 und 7.29, nie unter der Schwelle von 0.9 von
+`measure.py`. Der Inhaber führte `cargo test` eines Kandidaten von 0.1.7 auf einem Mac des Inhabers
+mit Apple Silicon aus, mit dem Ergebnis, das das Changelog von 0.1.7 nennt.
+
+- **Der Installer aus der README**, vom Tag `v0.1.7` auf GitHub, in einem leeren Home-Verzeichnis
+  nur mit `HOME`, `PATH` und `SHELL`: Er installierte rustup, die Toolchain und `rusterpret` 0.1.7
+  in 142.36 Sekunden und endete mit `Rusterpret 0.1.7 is installed.` Der erste Start dauerte 8.55
+  Sekunden bis zur Adresse. `hello.rs` antwortete `42` und, nachdem `6 * 7` in `6 * 8` geändert
+  worden war, `48`, aus demselben Prozess, ohne Neustart.
+- **Die Tests des Tags `v0.1.7`:** 80 ausgeführt, 78 bestanden, 2 fehlgeschlagen, 2 ignoriert. Die
+  beiden Fehlschläge sind die, die diese Version angeht: `/proc/locks` und `/UP`. Der Test der
+  Dokumente bestand.
+- **Das Beispiel zum Speichern** auf dem Kandidaten `9396fd0`, dessen Code der von 0.1.7 ist: Zwei
+  Formulare für A-101 nacheinander wurden beide mit `303` und `Location: /vorgaenge?erledigt=A-101`
+  beantwortet, die Datei enthielt `A-101` einmal, A-101 war nach einem Stopp mit SIGINT und einem
+  neuen Start erledigt, und bei schreibgeschütztem Ordner wurde das Formular für A-102 mit 500 und
+  `Permission denied (os error 13)` beantwortet, während die Datei und die Liste blieben, wie sie
+  waren. Zwei Anfragen an derselben Sperre wurden dort nicht ausprobiert.
+- **Drei frische Installationen gemessen** mit der Phase `install` auf demselben Kandidaten: 13,299
+  Antworten, alle geprüft und alle 200. Die Zahlen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+- **0.1.6 führt auf einem Mac die meisten Seiten nicht aus.** In allen neun Versuchen des Benchmarks
+  gegen 0.1.6 beantwortete dessen Server das Testprogramm `system.rs` mit 501, weil 0.1.6
+  `CCRandomGenerateBytes` nicht beantwortet, das die Standardbibliothek von macOS für die Schlüssel
+  jeder `HashMap` mit `RandomState` aufruft. 0.1.7 beantwortet es, und sein Benchmark lief durch.
+  Der Benchmark von 0.1.7 gegen 0.1.6 ließ sich auf dem Mac also nicht vergleichen. Der nächste
+  Vergleich dort ist 0.1.8 gegen 0.1.7, auf einem ruhigen Mac.
+
+### Tests
+
+80 Tests, wie in 0.1.7. Zwei davon prüfen mehr:
+
+- `pages_lists_what_answers_and_follows_no_link_to_a_folder` hat drei Dateien mehr, `Hello.rs`,
+  `cafe\u{301}.txt` mit dem Akzent als eigenem Zeichen und `2024/plain.txt`, und fragt 17 weitere
+  Adressen an, die mit 404 antworten müssen, weil sie eine Datei oder einen Ordner anders schreiben,
+  als es im Ordner steht, darunter `/up`, `/hello`, `/readme`, `/SUB/page`, `/sub/PAGE`, `/SUB`,
+  `/a/SELF/x.txt` über einen Link und `/caf%C3%A9.txt` mit dem Akzent in einem Zeichen. `/Hello`,
+  `/cafe%CC%81.txt`, `/2024/plain.txt` und `/a/self/x.txt` über einen Link müssen antworten. Unter
+  Linux besteht der Test auch mit 0.1.7, weil das Dateisystem dort Groß- und Kleinschreibung
+  unterscheidet.
+- `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` wartet auf zwei Zeilen
+  `/vorgaenge waits for a file lock` im Log, bevor er die Sperre freigibt, und liest `/proc/locks`
+  nur dort, wo es existiert.
+- Die neuen Teile von `measure.py` liefen einmal in einem Probelauf unter Linux: ein Port, den ein
+  anderes Programm hält, ein Server, der für eine Datei gestartet wird, die es nicht gibt, und
+  Wartezeiten mit einer Schwelle von 100 und von 0.01. Der Agent „Rusterpret Debugger“ führte sie
+  unabhängig noch einmal aus (siehe „Überprüfung von 0.1.8“).
+
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` gemessen, je drei Läufe, außer der
+Phase `pause` mit 15 Starts pro Zeile und der Phase `pages` mit einem Lauf pro Version, am
+2026-12-01 zwischen 23:01 und 23:58, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis
+0.1.7. Der Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.7, wie von crates.io installiert. Für die vier Wege der Schnittstelle und für die
+Messung `endurance` sind die Zahlen von 0.1.7 die aus seinem eigenen Abschnitt, acht Stunden zuvor
+gemessen. Andere Prozesse verbrauchten während jedes Laufs, der sie zählt, 0.03 bis 0.06
+Prozessoren. Die Kosten der Prüfung der Schreibweise wurden danach mit einem eigenen Programm
+gemessen, 0.1.7 und 0.1.8 nebeneinander. Die Zahlen stehen mit ihrer Methode in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Eine frische Installation unter Linux** braucht 39 bis 43 Sekunden einmalige Einrichtung,
+  gegenüber 41 bis 44 bei 0.1.7, was vom Netz abhängt. Danach dauert die erste Anfrage nach einem
+  Start des Servers 29.3 bis 30.1 ms bei `examples/calculator.rs` und 47.1 bis 47.5 ms bei Seite und
+  Modul von `examples/vorgaenge`, eine unveränderte Anfrage 0.28 bis 0.29 ms und 0.39 bis 0.51 ms
+  und die erste Anfrage nach einer Änderung 5.9 bis 6.3 ms und 22.2 bis 22.6 ms, gezählt ab dem Ende
+  des Speicherns, mit einem Client in Python.
+- **Seiten antworten so schnell wie in 0.1.7.** Die Anfragen des Benchmarks, der Start, `fib(27)`,
+  das Schrittlimit und das Speichern eines Vorgangs dauern so lange wie in 0.1.7, außer einer Zeile,
+  die unten genannt ist. Die Vorbereitungen von `endurance`, im Abstand von acht Stunden gemessen,
+  dauern so lange oder bis zu 1.7 Prozent länger, und der Speicher ist derselbe. `math.rs` und
+  `integers.rs` waren in jedem Lauf 1.5 bis 4.5 Prozent schneller, bei denselben Schritten.
+- **Die Prüfung der Schreibweise kostet höchstens 0.010 ms** für eine Seite oder eine Datei, 0.013
+  bis 0.014 ms für eine Datei über einen Link und 0.32 bis 0.33 ms für eine Seite über einen Link auf
+  einen Ordner mit 1,000 Dateien. Die Liste des Beispiels zum Speichern lag in jedem Lauf des
+  Benchmarks 0.02 bis 0.03 ms höher; nebeneinander dauerte sie so lange wie in 0.1.7.
+- **MCP über die Standardeingabe** brauchte 0.102 bis 0.107 ms für eine unveränderte kleine Seite,
+  gegenüber 0.085 bis 0.089 ms im Abschnitt von 0.1.7, acht Stunden zuvor gemessen. Nebeneinander
+  brauchten die beiden Versionen dieselbe Zeit.
+- **Das Programm ist 0.5 Prozent größer:** 1,366,728 Bytes statt 1,359,824. Der erste Start mit
+  leerem Cache-Ordner dauert 14.60 bis 14.80 s, bis die Adresse ausgegeben wird, in jedem Paar 0.0
+  bis 0.4 s länger als bei 0.1.7.
+
+### Überprüfung von 0.1.8
+
+- 80 Tests in `tests/acceptance.rs`, alle unter Linux. Davon starten 79 das echte Programm und
+  sprechen mit ihm über HTTP oder über seine Standardeingabe, einer hält die sechs Sprachen und den
+  Installer synchron.
+- Die zwei geänderten Tests liefen auch gegen 0.1.7: Der Test der Ablage schlägt dort nach 60
+  Sekunden fehl, weil 0.1.7 keine Zeile schreibt, wenn eine Anfrage auf eine Sperre wartet, und der
+  Test der Liste der Seiten besteht dort, weil das Dateisystem der Linux-Maschine Groß- und
+  Kleinschreibung unterscheidet.
+- `uv run --no-project testctl.py full` lief auf einer isolierten Kopie von Commit `39cb19e` durch,
+  dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
+  Formatierung und Lint des Programms und des Fuzz-Pakets, die 80 Tests, dieselben Tests mit der
+  Standardbibliothek von macOS, unter Linux interpretiert (79 bestanden, einer mit seinem Grund
+  ausgelassen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
+  Transport), der vertiefte Zufallslauf mit dem neuen Seed 1796166105 und 20,000 Runden, drei
+  Minuten Fuzzing für jedes der vier Ziele (in diesem Budget nichts gefunden) und `cargo package`.
+  Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript in `src/`
+  kein `unsafe`, keine Atomics und kein `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein
+  Zeitplan ist nicht eingerichtet, und der Lauf sagt das.
+- Eine unabhängige Prüfung durch den Agenten „Rusterpret Debugger“ über echtes HTTP auf der
+  Linux-Maschine, mit einem eigenen Build von `39cb19e`, dessen Code der veröffentlichte Code ist,
+  und einem leeren Cache-Ordner für jeden Server: die erste Seite des README, `42` und `48` aus
+  demselben Prozess; zwei Formulare für die Ablage, gesendet, während der Agent die Sperre selbst
+  hielt, die zwei Zeilen `/vorgaenge waits for a file lock` ins Log brachten, vor der Freigabe der
+  Sperre kein Byte als Antwort bekamen, dann mit `303` beantwortet wurden und beide Vorgänge einmal
+  speicherten, und ein drittes Formular, das nichts hinzufügte; acht Adressen in einer anderen
+  Schreibweise einer Datei, eines Ordners oder eines Links, alle 404, während die richtigen
+  Schreibweisen und die Links antworteten und jede Adresse von `pages` antwortete; und die drei neuen
+  Teile von `measure.py`: ein belegter Port, ein Server, der vor seiner Adresse endet, und eine
+  Schwelle der Last mit ihrem Bericht. Alle sechs Punkte bestanden. Ein Fund: Ein belegter Port wurde erst nach
+  fünf Minuten und 28 Sekunden gemeldet, nach dem Warten auf eine ruhige Maschine, der Toolchain und
+  dem Build, weil der Port nur vor jedem Server geprüft wurde. `measure.py` prüft ihn jetzt vor der
+  ersten Phase und bricht sofort ab; dafür wurde kein Code des Programms geändert. Der erste Start
+  einer frischen Installation von `39cb19e` mit leerem Cache-Ordner dauerte dort 14.90 s bis zur
+  Adresse, davon 14.89 s für die Vorbereitung der Standardbibliothek.
+- Auf einem Mac noch nicht geprüft: `cargo test` und die neuen Teile von `measure.py` des
+  Kandidaten `c524216`, der `6d79c1b` mit der früheren Prüfung des Ports ist, soll der Agent
+  „Rusterpret Debugger“ dort ausführen, sobald der Inhaber den Mac freigibt. Unter Linux besteht der
+  Test der Liste der Seiten auch mit 0.1.7, deshalb zeigt noch kein Lauf, ob `/UP` auf einem Mac
+  jetzt mit 404 antwortet.
+- Die Messungen liefen mit `measure.py` auf dem Code, der veröffentlicht wird, wie oben beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen
+  Code ausgeführt, mit dem paketierten Crate, das außerhalb des Checkouts installiert war, und
+  lieferte das Ergebnis, das die Tabelle nennt. Der erste Start des installierten Befehls dauerte
+  dort 15.9 s, während `testctl.py full` daneben lief. Eine Zeile wurde nicht wiederholt: das Öffnen
+  einer Seite im Browser, weil der Browser dieser Maschine keine lokalen Adressen öffnen darf.
+- Nicht ausgeführt: alles unter Windows, ein echter Browser, ein an den MCP-Server angeschlossenes
+  Produkt mit einem Assistenten, die Phasen `written` und `long` von `measure.py`, eine Messung über
+  mehrere Stunden, mehr als vier Clients gleichzeitig, ein Ordner unter Linux, der Groß- und
+  Kleinschreibung nicht unterscheidet, und der Benchmark auf einem ruhigen Mac.
+
+### In 0.1.8 noch nicht unterstützt
+
+Alles, was für 0.1.7 aufgeführt ist, gilt weiterhin, außer „Auf einem Mac nur durch die eigenen
+Tests geprüft“, „Eine Adresse auf einem Dateisystem, das Groß- und Kleinschreibung ignoriert“ und
+„Ein Test braucht Linux“, die der erste Punkt unten ersetzt. Für die zweite Plattform:
+
+- **0.1.8 ist auf einem Mac noch nicht geprüft.** 0.1.7 wurde dort von Hand geprüft. Ob `/UP` auf
+  einem Mac jetzt mit 404 antwortet, ob der Test, der zweimal gleichzeitig speichert, dort besteht,
+  und wie schnell 0.1.8 auf einem ruhigen Mac gegenüber 0.1.7 ist, ist erst bekannt, wenn ein Lauf
+  auf einem Mac es zeigt.
+- **Die Schreibweise einer Adresse, wo keine Prüfung sie erreicht hat.** Unter Linux nimmt ein
+  Ordner, der Groß- und Kleinschreibung nicht unterscheidet, den Weg, der die Ordner liest. Dieser
+  Weg lief unter Linux nur für Namen ohne Buchstaben und für Links, weil sich dort kein solcher
+  Ordner anlegen ließ. Ein Dateisystem des Mac, auf dem `getattrlist` nicht den Namen liefert, der
+  im Ordner steht, und ein Dateisystem, das die Form von Buchstaben mit Akzent ignoriert, aber nicht
+  die Groß- und Kleinschreibung, wurden nicht ausprobiert.
+- **Eine Adresse über einen Link liest die Ordner auf ihrem Weg.** Bei einem Link auf einen Ordner
+  mit 1,000 Dateien dauerte das auf der Linux-Maschine 0.32 bis 0.33 ms mehr pro Anfrage.
+
+### Fehler in 0.1.8 und was sie gelehrt haben
+
+- **Ein Test, der nur auf seinem eigenen Dateisystem hielt.** Der Test der Liste der Seiten fragte
+  `/UP` an und bestand unter Linux in jeder Version, weil die Dateisysteme dort Groß- und
+  Kleinschreibung unterscheiden. Der Server verließ sich darauf, ohne es zu sagen, und der erste
+  Lauf auf einem Mac zeigte es. Regel: Wo der Server aus einem Namen eine Datei macht, vergleicht er
+  den gefundenen Namen mit dem angefragten, und der Test fragt die Schreibweisen an, die ein anderes
+  Dateisystem annehmen würde.
+- **Eine Maschine, benannt ohne ihre eigene Ausgabe.** Das Changelog von 0.1.7 nannte den Mac, auf
+  dem der Lauf des Inhabers stattfand, ein MacBook mit Apple M5, obwohl keine Ausgabe dieses Mac das
+  sagte, und eine Nachricht davor hatte einen Mac Studio genannt. Welcher Mac es war, ist nicht
+  bekannt, deshalb heißt er jetzt ein Mac des Inhabers mit Apple Silicon. Regel: Eine Maschine wird
+  nach dem benannt, was sie selbst ausgegeben hat, etwa mit `sysctl -n hw.model`, und sonst nur so
+  weit, wie es bekannt ist.
+- **Ein Warten ohne Zeile.** `measure.py` wartete bis zu fünf Minuten auf eine ruhige Maschine, ohne
+  etwas auszugeben, und auf einem Mac in Benutzung sah das wie ein Hänger aus. Regel: Ein Warten,
+  das länger als ein paar Sekunden dauern kann, sagt, worauf es wartet und wie lange höchstens, und
+  danach, wie lange es gedauert hat.
+- **Eine Prüfung, die zu spät kam.** Die erste Korrektur von `measure.py` prüfte den Port vor jedem
+  Server, und die Phase `install` startet ihren ersten Server nach der Toolchain und dem Build,
+  sodass sich ein belegter Port erst nach mehr als fünf Minuten zeigte. Die unabhängige Prüfung fand
+  das. Regel: Was sich vor der langen Arbeit prüfen lässt, wird vor ihr geprüft, auch wenn es später
+  noch einmal geprüft wird.
+
 ## 0.1.7 (2026-12-01)
 
 0.1.7 bereitet die zweite Plattform vor und misst die erste. Die Standardbibliothek von macOS auf Apple
@@ -226,8 +496,8 @@ stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md).
   während `testctl.py full` daneben lief. Eine Zeile wurde nicht wiederholt: das Öffnen einer Seite
   im Browser, weil der Browser dieser Maschine keine lokalen Adressen öffnen darf.
 - Auf einem Mac hat der Inhaber `cargo test` des Kandidaten `9396fd0` ausgeführt, dessen Code der
-  veröffentlichte Code ist, auf einem MacBook mit Apple M5: 82 Tests, 77 bestanden, 3
-  fehlgeschlagen, 2 ignoriert.
+  veröffentlichte Code ist, auf einem Mac des Inhabers mit Apple Silicon: 82 Tests, 77 bestanden,
+  3 fehlgeschlagen, 2 ignoriert.
   `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` liest `/proc/locks`, das
   macOS nicht hat. `documents_and_installer_stay_in_step` schlug wie unter Linux fehl, weil dieser
   Commit mitten in einer Übersetzungsrunde lag. Und

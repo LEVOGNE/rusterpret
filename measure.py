@@ -1,4 +1,5 @@
 import argparse
+import collections
 import glob
 import http.client
 import json
@@ -6,6 +7,7 @@ import os
 import platform
 import re
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
@@ -72,6 +74,70 @@ class Others(threading.Thread):
         return self.seconds
 
 
+class Port:
+    @staticmethod
+    def free(port):
+        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as error:
+            raise RuntimeError(
+                f"port {port} on 127.0.0.1 is taken ({error.strerror}): another program listens there, "
+                f"for example a server of an earlier step. Stop it or give measure.py another port"
+            ) from None
+        finally:
+            probe.close()
+
+
+class Tail(threading.Thread):
+    KEPT = 20
+
+    def __init__(self, stream):
+        super().__init__(daemon=True)
+        self.stream = stream
+        self.lines = collections.deque(maxlen=self.KEPT)
+
+    def keep(self, line):
+        self.lines.append(line.rstrip("\n"))
+        return line
+
+    def run(self):
+        for line in self.stream:
+            self.keep(line)
+
+    def shown(self):
+        return "\n".join(f"    {line}" for line in self.lines) or "    (nothing)"
+
+
+class Launched:
+    def __init__(self, binary, command, environment, port):
+        Port.free(port)
+        self.binary = binary
+        self.process = subprocess.Popen(
+            command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        )
+        self.said = Tail(self.process.stdout)
+        self.errors = Tail(self.process.stderr)
+        self.errors.start()
+
+    def line(self):
+        line = self.process.stdout.readline()
+        if not line:
+            self.process.kill()
+            code = self.process.wait()
+            self.errors.join(5)
+            raise RuntimeError(
+                f"{self.binary} ended with exit {code} before it printed its address\n"
+                f"  last lines of its standard output:\n{self.said.shown()}\n"
+                f"  last lines of its standard error:\n{self.errors.shown()}"
+            )
+        return self.said.keep(line)
+
+    def drain(self):
+        threading.Thread(target=self.said.run, daemon=True).start()
+
+
 class Server:
     PREPARING = "preparing the standard library"
 
@@ -79,18 +145,14 @@ class Server:
         environment = dict(os.environ if environment is None else environment, RUSTERPRET_CACHE=str(cache))
         command = [str(binary), "serve", str(target), "--port", str(port)]
         began = time.monotonic()
-        self.process = subprocess.Popen(
-            command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
-        )
+        self.launched = Launched(binary, command, environment, port)
+        self.process = self.launched.process
         self.port = port
         self.version = ""
         self.preparing = None
         self.announced = None
         while True:
-            line = self.process.stdout.readline()
-            if not line:
-                self.close()
-                raise RuntimeError(f"{binary} ended before it printed its address")
+            line = self.launched.line()
             moment = time.monotonic() - began
             words = line.split()
             if self.PREPARING in line:
@@ -101,17 +163,13 @@ class Server:
             if "http://" in line:
                 break
         self.taken = time.monotonic() - began
-        threading.Thread(target=self.drain, daemon=True).start()
+        self.launched.drain()
 
     def __enter__(self):
         return self
 
     def __exit__(self, *_):
         self.close()
-
-    def drain(self):
-        for _ in self.process.stdout:
-            pass
 
     def get(self, path):
         return urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=120)
@@ -146,18 +204,11 @@ class Interface:
         self.folder = folder
         self.port = port
         self.count = 0
-        self.served = subprocess.Popen(
-            [str(binary), "serve", str(folder), "--port", str(port), "--api"],
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-        )
-        while "http://" not in (line := self.served.stdout.readline()):
-            if not line:
-                self.close()
-                raise RuntimeError(f"{binary} ended before it printed its address")
-        threading.Thread(target=self.drain, daemon=True).start()
+        launched = Launched(binary, [str(binary), "serve", str(folder), "--port", str(port), "--api"], environment, port)
+        self.served = launched.process
+        while "http://" not in launched.line():
+            pass
+        launched.drain()
         self.piped = subprocess.Popen(
             [str(binary), "mcp", str(folder)],
             env=environment,
@@ -172,10 +223,6 @@ class Interface:
 
     def __exit__(self, *_):
         self.close()
-
-    def drain(self):
-        for _ in self.served.stdout:
-            pass
 
     def close(self):
         for process in (self.served, getattr(self, "piped", None)):
@@ -445,7 +492,22 @@ class Report:
     def span(values):
         return Series.span(values, 1)
 
+    def waits(self):
+        path = self.results / "waits.tsv"
+        if not path.exists():
+            return
+        rows = [line.split("\t") for line in path.read_text().splitlines()[1:] if line]
+        missed = [row for row in rows if row[6] == "no"]
+        waited = [float(row[4]) for row in rows]
+        print(f"\nwaits for a quiet machine ({len(rows)} waits, threshold {', '.join(sorted({row[2] for row in rows}))})")
+        print("| waits | threshold reached | not reached | waited in all s | longest wait s |")
+        print("| ---: | ---: | ---: | ---: | ---: |")
+        print(f"| {len(rows)} | {len(rows) - len(missed)} | {len(missed)} | {sum(waited):.0f} | {max(waited):.0f} |")
+        for row in missed:
+            print(f"not reached: {row[1]} at {row[0]}, waited {row[4]} s, load {row[5]}")
+
     def run(self):
+        self.waits()
         for title, first, second in self.PAIRS:
             self.pair(title, first, second)
         self.endurance()
@@ -475,6 +537,9 @@ class Measurement:
     CALLS = 2000
     CHANGES = 200
     PAUSES = (0.0, 0.2, 0.5, 1.0)
+    LOAD = 0.9
+    PATIENCE = 300
+    LATER = 60
 
     def __init__(self, arguments):
         self.results = Path(arguments.results).resolve()
@@ -489,8 +554,10 @@ class Measurement:
         self.start_count = arguments.starts
         self.call_count = arguments.calls
         self.change_count = arguments.changes
+        self.threshold = arguments.load
         self.results.mkdir(parents=True, exist_ok=True)
         self.log = (self.results / "log.txt").open("a")
+        self.waits = self.results / "waits.tsv"
         self.calm = True
 
     @classmethod
@@ -509,15 +576,22 @@ class Measurement:
         parser.add_argument("--starts", type=int, default=cls.STARTS)
         parser.add_argument("--calls", type=int, default=cls.CALLS)
         parser.add_argument("--changes", type=int, default=cls.CHANGES)
+        parser.add_argument("--load", type=float, default=cls.LOAD)
         arguments = parser.parse_args()
         measurement = cls(arguments)
         lost = [phase for phase in arguments.phases if not callable(getattr(measurement, phase, None))]
         if lost:
             raise RuntimeError(f"these phases are hidden by an attribute of the same name: {', '.join(lost)}")
-        if set(arguments.phases) - {"install", "report"}:
-            measurement.build()
-        for phase in arguments.phases:
-            getattr(measurement, phase)()
+        try:
+            if set(arguments.phases) - {"report"}:
+                Port.free(arguments.port)
+            if set(arguments.phases) - {"install", "report"}:
+                measurement.build()
+            for phase in arguments.phases:
+                getattr(measurement, phase)()
+        except RuntimeError as error:
+            measurement.note(f"stopped: {error}")
+            return 1
         return 0
 
     def note(self, text):
@@ -535,12 +609,23 @@ class Measurement:
             with Server(binary, self.EXAMPLE, self.port, self.CACHE) as server:
                 self.note(f"{binary} is version {server.version}, started in {server.taken:.2f} s")
 
-    def settle(self, below=0.9):
-        started = time.time()
-        patience = 300 if self.calm else 60
-        while os.getloadavg()[0] > below and time.time() - started < patience:
-            time.sleep(5)
-        self.calm = os.getloadavg()[0] <= below
+    def settle(self, purpose):
+        patience = self.PATIENCE if self.calm else self.LATER
+        load = os.getloadavg()[0]
+        self.note(f"{purpose}: waiting up to {patience} s for a load average below {self.threshold:.2f}, now {load:.2f}")
+        started = time.monotonic()
+        while load > self.threshold and time.monotonic() - started < patience:
+            time.sleep(min(5.0, patience - (time.monotonic() - started)))
+            load = os.getloadavg()[0]
+        waited = time.monotonic() - started
+        self.calm = load <= self.threshold
+        reached = "reached" if self.calm else "not reached, measuring anyway"
+        self.note(f"{purpose}: waited {waited:.0f} s, load {load:.2f}, threshold {self.threshold:.2f} {reached}")
+        fresh = not self.waits.exists()
+        with self.waits.open("a") as waits:
+            if fresh:
+                waits.write("time\tpurpose\tthreshold\tlongest wait s\twaited s\tload\treached\n")
+            waits.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{purpose}\t{self.threshold:.2f}\t{patience}\t{waited:.0f}\t{load:.2f}\t{'yes' if self.calm else 'no'}\n")
         return self.calm
 
     def library(self):
@@ -583,7 +668,7 @@ class Measurement:
         command = ["cargo", "test", "--release", "--test", "acceptance", test, "--", "--ignored", "--nocapture"]
         best = None
         for attempt in (1, 2, 3):
-            limit = self.QUIET if self.settle() else self.SHARED
+            limit = self.QUIET if self.settle(f"{name} attempt {attempt}") else self.SHARED
             before()
             self.note(f"start {name} attempt {attempt}")
             began = time.monotonic()
@@ -634,7 +719,7 @@ class Measurement:
         fresh = self.results / "fresh-cache"
         for run in self.runs:
             for label, binary in (("older", self.older), ("newer", self.NEWER)):
-                self.settle()
+                self.settle(f"first start {label} run {run}")
                 if fresh.exists():
                     shutil.rmtree(fresh)
                 with Server(binary, self.EXAMPLE, self.port, fresh) as server:
@@ -645,7 +730,7 @@ class Measurement:
         if fresh.exists():
             shutil.rmtree(fresh)
         clean = self.results / "clean-target"
-        self.settle()
+        self.settle("clean release build")
         began = time.monotonic()
         command = ["cargo", "build", "--release", "--target-dir", str(clean)]
         built = subprocess.run(command, cwd=self.ROOT, capture_output=True, text=True)
@@ -761,7 +846,7 @@ class Measurement:
         folder = self.site({f"{page}.rs": source.read_text() for page, source, _ in pages})
         head = "| way | page | lines | calls | median ms | p95 ms | highest ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |"
         unchanged, changed = [head], [head]
-        self.settle()
+        self.settle(name)
         self.note(f"start {name}")
         began = time.monotonic()
         others = Others(os.getsid(0))
@@ -880,7 +965,7 @@ class Measurement:
         home.mkdir()
         environment = self.isolated(home)
         channel = self.channel()
-        self.settle()
+        self.settle(f"install-{run}")
         self.note(f"start install-{run}, rustup {self.rustup}, {self.origin()}")
         setup = self.rustup_setup(run, environment, home)
         rustup = shutil.which("rustup", path=environment["PATH"])

@@ -1,0 +1,7 @@
+10 rounds of 200 calls per program and page, the programs in turn, load before 2.90, after 2.90
+| page | program | calls | median ms | p95 ms |
+| --- | --- | ---: | ---: | ---: |
+| /small | 0.1.7 | 2000 | 0.1002 | 0.1073 |
+| /small | 0.1.8 | 2000 | 0.1024 | 0.1089 |
+| /large | 0.1.7 | 2000 | 0.2952 | 0.3029 |
+| /large | 0.1.8 | 2000 | 0.2961 | 0.3040 |

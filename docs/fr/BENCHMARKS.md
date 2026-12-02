@@ -47,6 +47,444 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.8
+
+Mesuré le 2026-12-01 entre 23:01 et 23:58 sur la machine Linux décrite sous 0.0.3, avec la même
+toolchain et après le même démarrage de la machine que les mesures de la 0.1.1 à la 0.1.7. Ce qui a
+changé sur le chemin d'une requête : le serveur compare une adresse avec le chemin canonique du
+fichier qu'il a trouvé et, hors de macOS, demande le nom de chaque partie avec les majuscules et les
+minuscules échangées ; une requête par un lien ou dans une autre graphie lit les dossiers sur son
+chemin. Et les fichiers d'une requête connaissent l'adresse et le journal du serveur, pour dire
+quand une requête attend un verrou. L'interpréteur, la préparation et les processus d'analyse n'ont
+pas changé.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-11-28 à 17:40 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les réglages par défaut de cargo, binaire de 1,366,728 octets |
+| Comparé avec | `rusterpret` 0.1.7 tel qu'installé depuis crates.io, 1,359,928 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | au repos. Avant chaque exécution, `measure.py` a attendu une charge moyenne de la dernière minute inférieure à 0.9, et a affiché l'attente : 22 attentes, qui ont toutes atteint le seuil, la plus longue après 105 s. Les autres processus ont utilisé 0.03 à 0.06 processeur pendant chaque exécution qui les compte, aucune exécution n'a donc été répétée. La phase `install` ne les compte pas ; ses exécutions ont commencé à une charge moyenne de 0.87 à 0.89. Un autre projet de la machine a suspendu son propre travail pendant ce créneau |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Tout ce que contient cette section a été mesuré avec `measure.py` du dépôt, avec les phases
+`benchmarks`, `pause`, `starts`, `interface`, `endurance`, `pages` et `install`, sur le commit
+`39cb19e`, dont le code est le code publié, sauf la comparaison sous « La graphie d'une adresse,
+côte à côte », qui dit comment elle a été mesurée. Chaque tableau donne la valeur la plus basse et
+la plus haute de trois exécutions, en millisecondes sauf si une colonne indique autre chose, à
+l'exception du tableau de la mise en place unique, avec une valeur par exécution, du tableau de la
+phase `pause`, avec 15 démarrages par ligne, de celui avec 24 pages, avec une exécution par
+version, et des comparaisons côte à côte. Les bibliothèques préparées ont été retirées du cache de
+pages avant chaque exécution du benchmark et de `endurance`. Les phases `written` et `long` n'ont
+pas été exécutées pour la 0.1.8.
+
+### Une installation neuve sous Linux dans la 0.1.8
+
+La phase `install`, trois exécutions, comme décrit sous 0.1.7, depuis la copie de travail à
+`39cb19e`. Chaque réponse a été vérifiée pour son statut, sa version, la façon dont elle a été
+préparée et son corps, et chaque réponse est une ligne d'un fichier brut.
+
+| Étape | Exécution 1 | Exécution 2 | Exécution 3 |
+| --- | ---: | ---: | ---: |
+| rustup, téléchargé et configuré | 0.6 s | 0.6 s | 0.6 s |
+| La toolchain, téléchargée et installée | 21.5 s | 17.7 s | 20.2 s |
+| Taille de la toolchain | 1,527,084,112 octets | 1,527,084,112 octets | 1,527,084,112 octets |
+| `cargo install` | 6.8 s | 6.6 s | 6.8 s |
+| Taille de la commande installée | 1,371,008 octets | 1,370,992 octets | 1,371,064 octets |
+| Premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 14.36 s | 14.46 s | 14.29 s |
+| Dont la préparation de la bibliothèque standard | 14.35 s | 14.45 s | 14.29 s |
+| Taille du dossier de cache ensuite | 105,749,054 octets | 105,748,803 octets | 105,749,222 octets |
+| Première requête après le premier démarrage, `/calculator` | 122.66 ms | 109.12 ms | 111.34 ms |
+
+| Mesure | Échantillons par exécution | Médiane `/calculator` | p95 `/calculator` | Médiane `/vorgaenge` | p95 `/vorgaenge` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Première requête après un démarrage du serveur | 15 | 29.30 à 30.12 | 31.44 à 41.79 | 47.05 à 47.54 | 50.78 à 54.33 |
+| Requête inchangée de la page préparée | 2000 | 0.282 à 0.291 | 0.350 à 0.383 | 0.387 à 0.505 | 0.466 à 0.541 |
+| Première requête après une modification, depuis la fin de l'enregistrement | 200 | 5.903 à 6.338 | 7.136 à 10.132 | 22.206 à 22.633 | 23.379 à 30.779 |
+| L'enregistrement lui-même | 200 | 0.075 à 0.176 | 0.138 à 488.434 | 0.081 à 0.165 | 0.183 à 201.361 |
+| D'avant l'enregistrement jusqu'à la réponse | 200 | 6.012 à 6.560 | 7.554 à 499.004 | 22.312 à 22.839 | 23.594 à 224.896 |
+
+| Mesure | Échantillons par exécution | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| Démarrage du serveur avec la bibliothèque préparée, jusqu'à l'affichage de l'adresse | 30 | 5 ms | 8 à 9 ms |
+| Mémoire résidente du serveur après l'exécution | 1 | 92.1 à 92.2 MiB | |
+| Mémoire résidente de ses processus d'analyse après l'exécution | 1 | 156.4 à 161.7 MiB | |
+
+Ce que disent les chiffres :
+
+- **La mise en place unique prend 39 à 43 secondes sur cette machine,** contre 41 à 44 secondes
+  pour la 0.1.7 : 0.6 s pour rustup, 18 à 22 s pour la toolchain de 1.5 GB, ce qui dépend du
+  réseau, 6.6 à 6.8 s pour la compilation, et 14.3 à 14.5 s pour la bibliothèque standard au
+  premier démarrage.
+- **La première requête après le premier démarrage prend 109 à 123 ms,** contre 106 à 111 ms pour
+  la 0.1.7. Après un démarrage ultérieur du serveur, elle prend 29.3 à 30.1 ms pour la petite page
+  et 47.1 à 47.5 ms pour la page avec un module, contre 29.3 à 29.7 ms et 46.9 à 47.2 ms.
+- **Une requête inchangée prend 0.28 à 0.29 ms** pour la petite page et 0.39 à 0.51 ms pour la page
+  avec un module, avec le client en Python, comme dans la 0.1.7.
+- **La première requête après une modification prend 5.9 à 6.3 ms** pour la petite page et 22.2 à
+  22.6 ms pour la page avec un module, comptés depuis la fin de l'enregistrement, avec un p95 d'au
+  plus 10.1 ms et 30.8 ms, comme dans la 0.1.7. L'enregistrement lui-même a pris 0.08 à 0.18 ms de
+  médiane. 131 des 1,200 enregistrements ont pris plus de 10 ms, le plus long 1,131 ms, sur le
+  disque dur de cette machine, comme dans la 0.1.7.
+
+### Requêtes dans la 0.1.8
+
+| Mesure | Échantillons par exécution | Médiane 0.1.7 | p95 0.1.7 | Médiane 0.1.8 | p95 0.1.8 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Du démarrage du processus à l'ouverture du port | 20 | 6.706 à 6.938 | 7.486 à 10.865 | 6.733 à 6.852 | 8.451 à 11.044 |
+| Première requête d'un processus neuf (première préparation comprise) | 20 | 34.917 à 35.418 | 48.471 à 51.261 | 34.633 à 35.809 | 50.753 à 55.708 |
+| Requête sur une version réutilisée, programme de 7 lignes, `x=7` | 5000 | 0.144 à 0.209 | 0.189 à 0.247 | 0.149 à 0.199 | 0.191 à 0.241 |
+| Requête après une modification, programme de 7 lignes | 300 | 6.353 à 6.434 | 7.455 à 8.378 | 6.381 à 6.568 | 7.809 à 8.655 |
+| Requête après une modification, programme de 59 lignes | 300 | 8.028 à 8.234 | 8.968 à 11.307 | 8.004 à 8.263 | 8.951 à 10.003 |
+| Requête après une modification, erreur de type (la réponse est le diagnostic) | 300 | 10.066 à 10.480 | 11.876 à 14.833 | 10.124 à 10.283 | 11.685 à 16.026 |
+| Requête après une modification, programme de 196 lignes (`abstractions.rs`) | 300 | 36.286 à 36.561 | 42.338 à 44.365 | 36.212 à 36.876 | 44.562 à 45.465 |
+| Requête après une modification d'un module, page et module de 101 lignes (`examples/vorgaenge`) | 300 | 24.836 à 25.427 | 26.618 à 32.474 | 25.135 à 25.191 | 26.426 à 34.182 |
+| Requête `fib(27)`, interprétée | 30 | 33.840 à 34.278 | 35.483 à 37.331 | 33.279 à 34.172 | 34.670 à 42.667 |
+| `fib(27)` en Rust natif, même fichier, dans le processus de test, après 300 ms de chauffe | 300 | 0.555 à 0.606 | 0.567 à 0.614 | 0.576 à 0.634 | 0.590 à 0.662 |
+| Requête arrêtée par la limite de pas | 10 | 511.731 à 525.237 | 524.219 à 537.549 | 511.148 à 514.921 | 526.856 à 536.564 |
+
+Ce que disent les chiffres :
+
+- **Chaque requête de ce tableau prend autant de temps que dans la 0.1.7.** Les plages des
+  médianes se recouvrent pour chaque ligne, par exemple 6.38 à 6.57 ms contre 6.35 à 6.43 ms après
+  une modification du programme de 7 lignes, 36.21 à 36.88 ms contre 36.29 à 36.56 ms pour
+  196 lignes, et 0.149 à 0.199 ms contre 0.144 à 0.209 ms sur une version réutilisée. Le benchmark
+  a indiqué 187.1 à 190.8 millions de pas par seconde pour la 0.1.8 et 186.4 à 191.9 millions pour
+  la 0.1.7.
+
+| Mesure | Échantillons par exécution | Médiane 0.1.7 | p95 0.1.7 | Médiane 0.1.8 | p95 0.1.8 | Plus haute 0.1.8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Formulaire qui stocke une affaire : verrou, nouveau fichier, `sync_all`, `rename`, `sync_all` du dossier | 300 | 56.482 à 66.943 | 67.926 à 68.369 | 56.027 à 66.803 | 68.303 à 78.378 | 100.439 à 235.154 |
+| Formulaire pour une affaire déjà stockée : verrou et lecture | 300 | 0.489 à 0.512 | 0.596 à 0.858 | 0.500 à 0.539 | 0.848 à 0.941 | 1.199 à 1.228 |
+| Liste lue depuis le stockage | 300 | 0.384 à 0.404 | 0.442 à 0.473 | 0.407 à 0.436 | 0.452 à 0.623 | 0.490 à 0.766 |
+
+- **Une ligne du stockage se situait plus haut dans chaque exécution :** la liste lue depuis le
+  stockage, 0.407 à 0.436 ms contre 0.384 à 0.404 ms. Côte à côte, la même page a répondu dans le
+  même temps dans les deux versions (voir « La graphie d'une adresse, côte à côte »). Le stockage
+  d'une affaire et le formulaire pour une affaire déjà stockée se recouvrent.
+
+La première requête, envoyée un moment après l'affichage de l'adresse, mesurée par la phase
+`pause` : 15 démarrages du serveur avec `examples/calculator.rs` par ligne.
+
+| Pause avant la première requête | Médiane 0.1.7 | Plus basse et plus haute 0.1.7 | Médiane 0.1.8 | Plus basse et plus haute 0.1.8 |
+| --- | ---: | ---: | ---: | ---: |
+| aucune | 36.4 | 33.4 à 1037.6 | 34.3 | 33.3 à 50.8 |
+| 0.2 seconde | 27.1 | 26.0 à 36.7 | 27.0 | 25.2 à 42.8 |
+| 0.5 seconde | 27.1 | 25.3 à 28.4 | 27.3 | 26.0 à 42.2 |
+| 1.0 seconde | 26.9 | 25.3 à 42.2 | 26.6 | 25.4 à 43.9 |
+
+### Pages ordinaires dans la 0.1.8
+
+Les programmes de test du projet et l'exemple de recette, chacun comme page préparée avec `x=39` et
+comme la même fonction compilée nativement dans le processus de test, chronométrés 2,000 fois par
+exécution après 300 ms de chauffe. Les temps natifs sont en microsecondes.
+
+| Programme | Lignes | Pas par requête, 0.1.7 | Pas par requête, 0.1.8 | Médiane 0.1.7 | Médiane 0.1.8 | p95 0.1.8 | Médiane native, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la plus petite page | 7 | 447 | 447 | 0.141 à 0.163 | 0.142 à 0.180 | 0.164 à 0.215 | 0.03 à 0.04 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.225 à 0.231 | 0.221 à 0.229 | 0.248 à 0.335 | 0.34 à 0.35 |
+| `examples/vorgaenge`, page et module | 101 | 9,957 | 9,957 | 0.322 à 0.332 | 0.310 à 0.357 | 0.359 à 0.554 | 0.49 à 0.52 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.375 à 0.387 | 0.366 à 0.387 | 0.446 à 0.628 | 1.29 à 1.38 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.370 à 0.381 | 0.371 à 0.373 | 0.421 à 0.617 | 1.67 à 1.73 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.466 à 0.469 | 0.463 à 0.469 | 0.505 à 0.532 | 1.82 à 1.95 |
+| `system.rs` | 101 | 39,743 à 39,915 | 39,775 à 39,848 | 0.499 à 0.505 | 0.490 à 0.530 | 0.531 à 0.565 | 1.27 à 1.31 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.849 à 0.857 | 0.823 à 0.864 | 0.904 à 0.996 | 4.36 à 4.69 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.069 à 1.114 | 1.047 à 1.086 | 1.075 à 1.235 | 5.32 à 5.64 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.405 à 3.455 | 3.309 à 3.335 | 3.695 à 4.621 | 24.90 à 26.75 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.996 à 9.123 | 8.711 à 8.862 | 9.784 à 9.989 | 79.37 à 82.53 |
+
+- **Neuf des onze programmes répondent aussi vite que dans la 0.1.7.** Leurs plages se recouvrent,
+  et chacun d'eux exécute le même nombre de pas qu'avant, sauf `system.rs`, dont la `HashMap` part
+  d'octets aléatoires dans les deux versions.
+- **Deux programmes sont plus rapides dans chaque exécution,** en comparant les bornes des plages :
+  `math.rs` de 2.1 à 4.2 pour cent et `integers.rs` de 1.5 à 4.5 pour cent, avec les mêmes pas. La
+  0.1.8 n'a changé aucune des instructions qu'ils exécutent ; les travaux ouverts consignent que
+  deux compilations d'un même interpréteur diffèrent de quelques pour cent.
+
+### La graphie d'une adresse, côte à côte
+
+Ce que coûte le contrôle de la graphie a été mesuré avec un programme qui lui est propre,
+`research/2026-12-01-spelling/cost.py` : la 0.1.7 et la 0.1.8 ont servi le même dossier côte à
+côte, sur deux ports, et un client en Python a demandé chaque adresse du tableau 2,000 fois par
+programme, à tour de rôle, chaque fois sur une nouvelle connexion, après 50 requêtes de chauffe. Le
+dossier contient une page, un fichier, un lien vers le fichier, une page à trois dossiers de
+profondeur, une page dans un dossier de 1,000 fichiers, un lien vers ce dossier et la liste de
+l'exemple de stockage. Deux exécutions, à 23:58, juste après la mesure, à une charge moyenne de
+1.63 et 1.23 avant elles. Une première exécution à 18:25 n'avait pas la liste de l'exemple de
+stockage et n'est pas comptée. La sortie brute des trois, une ligne par requête, est gardée avec les
+résultats de la mesure.
+
+| Adresse | Ce qu'elle atteint | Médiane 0.1.7, deux exécutions | Médiane 0.1.8, deux exécutions | p95 0.1.7 | p95 0.1.8 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `/` | une page, `index.rs` | 0.230 et 0.251 | 0.226 et 0.253 | 0.282 et 0.290 | 0.279 et 0.286 |
+| `/style.css` | un fichier | 0.205 et 0.230 | 0.205 et 0.232 | 0.251 | 0.250 et 0.254 |
+| `/linked.css` | un lien vers ce fichier | 0.208 et 0.231 | 0.221 et 0.246 | 0.246 et 0.253 | 0.267 et 0.273 |
+| `/deep/er/still/page` | une page à trois dossiers de profondeur | 0.262 et 0.283 | 0.268 et 0.293 | 0.303 et 0.306 | 0.315 |
+| `/big/page` | une page dans un dossier de 1,000 fichiers | 0.249 et 0.266 | 0.250 et 0.272 | 0.289 et 0.292 | 0.293 et 0.297 |
+| `/via/page` | la même page par un lien vers ce dossier | 0.256 et 0.273 | 0.583 et 0.595 | 0.298 | 0.625 et 0.637 |
+| `/vorgaenge` | la liste de l'exemple de stockage | 0.375 et 0.388 | 0.370 et 0.389 | 0.418 et 0.423 | 0.420 et 0.428 |
+
+- **Une page ou un fichier coûte au plus 0.010 ms de plus,** et dans certaines exécutions moins :
+  les médianes se situent entre 0.005 ms au-dessous et 0.010 ms au-dessus de celles de la 0.1.7, le
+  plus pour la page à trois dossiers de profondeur, pour laquelle le nom de chaque dossier est
+  demandé dans l'autre graphie.
+- **Un fichier par un lien prend 0.013 à 0.014 ms de plus,** parce que le chemin canonique diffère
+  de l'adresse et que le serveur lit le dossier du lien.
+- **Une page par un lien vers un dossier de 1,000 fichiers prend 0.32 à 0.33 ms de plus,** parce
+  que ce dossier est lu en chemin. Une page du même dossier adressée sans le lien coûte autant
+  qu'avant.
+- **La liste de l'exemple de stockage prend autant de temps que dans la 0.1.7,** 0.370 et 0.389 ms
+  contre 0.375 et 0.388 ms. La différence dans le benchmark vient des exécutions, pas de la version.
+
+### Le même appel par quatre voies dans la 0.1.8
+
+La phase `interface`, comme dans la section de la 0.1.2 : un serveur avec `--api` et un autre avec
+`rusterpret mcp` sur un dossier de deux pages, `examples/calculator.rs` avec 8 lignes et
+`abstractions.rs` avec 196 lignes, interrogés par quatre voies par un client en Python. La phase ne
+mesure que le nouveau programme. Les chiffres de la 0.1.7 sont ceux de sa section, mesurés le même
+jour à 15:41.
+
+Une page inchangée :
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : GET | `/small` | 8 | 2000 | 0.280 à 0.348 | 0.351 à 0.379 | 0.758 à 0.850 |
+| API HTTP : run | `/small` | 8 | 2000 | 0.379 à 0.380 | 0.395 à 0.396 | 0.588 à 0.688 |
+| MCP sur HTTP : run | `/small` | 8 | 2000 | 0.402 à 0.403 | 0.418 à 0.420 | 0.569 à 0.577 |
+| MCP sur l'entrée standard : run | `/small` | 8 | 2000 | 0.102 à 0.107 | 0.108 à 0.174 | 0.138 à 0.260 |
+| Navigateur : GET | `/large` | 196 | 2000 | 0.551 à 0.555 | 0.584 à 0.598 | 1.144 à 1.231 |
+| API HTTP : run | `/large` | 196 | 2000 | 0.585 à 0.587 | 0.610 à 0.617 | 1.151 à 1.287 |
+| MCP sur HTTP : run | `/large` | 196 | 2000 | 0.614 à 0.618 | 0.640 à 0.656 | 1.154 à 1.350 |
+| MCP sur l'entrée standard : run | `/large` | 196 | 2000 | 0.288 à 0.298 | 0.306 à 0.541 | 0.339 à 0.662 |
+
+La première requête après une modification :
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : enregistrer et GET | `/small` | 8 | 200 | 6.980 à 7.017 | 7.611 à 7.941 | 10.614 à 49.060 |
+| API HTTP : write et run | `/small` | 8 | 200 | 7.362 à 7.401 | 7.832 à 8.299 | 11.370 à 33.875 |
+| MCP sur HTTP : write et run | `/small` | 8 | 200 | 7.399 à 7.432 | 7.849 à 8.111 | 11.156 à 37.705 |
+| MCP sur l'entrée standard : write et run | `/small` | 8 | 200 | 6.606 à 6.760 | 8.352 à 8.938 | 10.282 à 30.944 |
+| Navigateur : enregistrer et GET | `/large` | 196 | 200 | 36.896 à 37.355 | 42.847 à 44.418 | 52.761 à 59.341 |
+| API HTTP : write et run | `/large` | 196 | 200 | 37.197 à 37.488 | 45.631 à 47.079 | 51.200 à 52.049 |
+| MCP sur HTTP : write et run | `/large` | 196 | 200 | 37.316 à 37.412 | 48.004 à 50.639 | 54.648 à 56.465 |
+| MCP sur l'entrée standard : write et run | `/large` | 196 | 200 | 36.554 à 36.796 | 42.362 à 43.520 | 53.773 à 54.971 |
+
+- **Par un navigateur, l'API HTTP et MCP sur HTTP, chaque appel prend autant de temps que dans la
+  0.1.7.** Les médianes se recouvrent ou s'écartent d'au plus 0.006 ms, par exemple 0.280 à
+  0.348 ms contre 0.278 à 0.346 ms pour la petite page telle qu'un navigateur la demande, et 36.90 à
+  37.36 ms contre 37.03 à 37.21 ms pour la première requête après une modification de la grande.
+- **MCP sur l'entrée standard se situait plus haut pour une page inchangée dans chaque exécution,**
+  0.102 à 0.107 ms contre 0.085 à 0.089 ms pour la petite page et 0.288 à 0.298 ms contre 0.265 à
+  0.286 ms pour la grande. La première requête après une modification se recouvre. Côte à côte, la
+  0.1.7 et la 0.1.8 ont pris le même temps : `research/2026-12-01-spelling/stdio.py` a lancé les
+  deux avec `rusterpret mcp` sur les deux mêmes pages et a appelé `run` 2,000 fois par programme et
+  par page, en dix tours de 200 en alternance, deux fois, à 00:40, pendant qu'un autre projet de la
+  machine compilait son code, à une charge moyenne de 2.6 à 2.9.
+
+| Exécution | Page | Médiane 0.1.7 | Médiane 0.1.8 | p95 0.1.7 | p95 0.1.8 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | `/small` | 0.092 | 0.091 | 0.166 | 0.169 |
+| 1 | `/large` | 0.293 | 0.286 | 0.493 | 0.482 |
+| 2 | `/small` | 0.100 | 0.102 | 0.107 | 0.109 |
+| 2 | `/large` | 0.295 | 0.296 | 0.303 | 0.304 |
+
+Les médianes des deux programmes s'écartent d'au plus 0.007 ms, dans les deux sens. La différence
+dans la phase vient des heures entre les deux mesures, pas de la version.
+
+### Le premier démarrage et la taille dans la 0.1.8
+
+| Mesure | 0.1.7 | 0.1.8 |
+| --- | ---: | ---: |
+| Premier démarrage avec un dossier de cache vide jusqu'à l'affichage de l'adresse, trois démarrages chacun, en alternance | 14.37 à 14.60 s | 14.60 à 14.80 s |
+| Bibliothèque standard préparée dans le dossier de cache | 104,683,038 octets | 104,683,038 octets |
+| Binaire release | 1,359,824 octets dans la copie de travail, 1,359,928 octets tel qu'installé | 1,366,728 octets |
+| `cargo build --release` depuis un répertoire cible vide | 6.58 s | 13.08 s dans la phase `starts`, 6.87 et 6.62 s lors de deux compilations ensuite |
+| Fichier des fonctions de bibliothèque traduites dans le dossier de cache | 787,551 octets | 787,551 octets |
+| Mémoire résidente du serveur avant 2,000 préparations supplémentaires | 33.8 à 35.7 MiB | 33.8 à 35.6 MiB |
+| Mémoire résidente du serveur après celles-ci | 33.8 à 35.7 MiB | 33.8 à 35.6 MiB |
+
+Le premier démarrage prend 0.0 à 0.4 s de plus dans chaque paire, et la bibliothèque préparée est la
+même. Le binaire est 0.5 pour cent plus gros, 6,904 octets de plus que la compilation de la 0.1.7
+dans sa copie de travail. La compilation dans la phase `starts` a pris 13.08 s ; compilé encore deux
+fois à 23:58 depuis un répertoire cible vide, le programme a pris 6.87 et 6.62 s, comme pour la
+0.1.7. Pourquoi la première compilation a pris plus longtemps n'a pas été examiné. Au fil des 2,000
+préparations du benchmark, le serveur n'a grossi dans aucune des deux versions. Le temps de
+compilation de la 0.1.7 est celui mesuré pour sa propre section.
+
+### Préparations avec quatre clients et sur une machine chargée dans la 0.1.8
+
+Le test ignoré `endurance`, comme dans la section de la 0.1.0, trois exécutions, avec la
+bibliothèque retirée du cache de pages avant chaque exécution. « Occupé » signifie qu'un processus
+par processeur, 32 en tout, exécutait une boucle sans fin pendant la mesure. Les chiffres de la
+0.1.7 sont ceux de sa section, mesurés le même jour entre 15:44 et 16:11.
+
+| Mesure | Échantillons par exécution | Plus basse | Médiane | p95 | Plus haute |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Première préparation d'un processus d'analyse neuf | 20 | 77.668 à 81.435 | 89.670 à 97.306 | 104.053 à 105.512 | 862.546 à 1042.920 |
+| Préparation, un client, machine au repos | 300 | 33.882 à 34.646 | 36.384 à 36.460 | 43.052 à 45.210 | 50.354 à 56.867 |
+| Préparation, quatre clients sur quatre pages, machine au repos | 1200 | 30.668 à 31.205 | 36.174 à 36.430 | 42.858 à 45.111 | 53.272 à 54.665 |
+| Préparation, un client, tous les processeurs occupés | 300 | 61.111 à 74.844 | 103.816 à 103.891 | 113.859 à 116.029 | 123.369 à 137.866 |
+| Préparation, quatre clients sur quatre pages, tous les processeurs occupés | 1200 | 49.704 à 55.574 | 102.715 à 102.915 | 114.684 à 115.151 | 130.272 à 136.015 |
+
+- **Les préparations prennent autant de temps que dans la 0.1.7, ou jusqu'à 1.7 pour cent de
+  plus :** 36.4 à 36.5 ms avec un client sur une machine au repos contre 36.2 à 36.3 ms, 36.2 à
+  36.4 ms avec quatre clients contre 36.0 à 36.3 ms, et 103.8 à 103.9 ms avec un client sur une
+  machine chargée contre 102.1 à 103.2 ms. Elles ont été mesurées à huit heures d'intervalle, pas
+  en alternance, et la préparation n'a pas changé.
+- **Un processus d'analyse neuf a besoin de 90 à 97 ms pour sa première préparation de ce
+  programme,** contre 94 à 98 ms.
+
+### Mémoire au fil de 25,005 préparations dans la 0.1.8
+
+Les trois mêmes exécutions de `endurance` ont relevé la taille résidente de chaque processus, et sa
+mémoire anonyme dans `/proc/<pid>/smaps_rollup` : 5,001 préparations d'une page avec un client, puis
+20,004 préparations de quatre pages avec quatre clients. En MiB :
+
+| Préparations | Clients | Serveur | Processus d'analyse | Chaque processus d'analyse | Tous les processus ensemble | Mémoire anonyme de tous les processus |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 0 | 1 | 27.7 à 27.8 | 1 | 30.4 | 58.2 | 12.7 |
+| 1 | 1 | 31.7 à 31.8 | 1 | 98.6 à 98.8 | 130.3 à 130.5 | 37.4 à 37.6 |
+| 1,001 | 1 | 32.3 à 32.4 | 1 | 119.9 à 120.6 | 152.3 à 152.9 | 59.0 à 59.7 |
+| 3,001 | 1 | 32.6 à 32.7 | 1 | 115.8 à 121.1 | 148.5 à 153.7 | 55.2 à 60.5 |
+| 5,001 | 1 | 32.6 à 32.7 | 1 | 119.7 à 121.2 | 152.3 à 153.8 | 59.1 à 60.5 |
+| 4 | 4 | 41.0 à 42.9 | 4 | 98.3 à 98.9 | 435.5 à 437.9 | 137.5 à 139.3 |
+| 4,004 | 4 | 44.9 à 45.4 | 4 | 116.8 à 139.1 | 540.0 à 579.3 | 240.5 à 280.3 |
+| 12,004 | 4 | 45.1 à 45.4 | 4 | 119.9 à 139.1 | 548.7 à 580.7 | 249.2 à 281.6 |
+| 20,004 | 4 | 45.1 à 46.0 | 4 | 120.0 à 139.4 | 555.8 à 572.9 | 256.1 à 273.6 |
+
+- **La mémoire est la même que dans la 0.1.7.** Les plages de tous les processus ensemble se
+  recouvrent sur chaque ligne sauf les deux premières, qui se situent 0.1 à 0.4 MiB plus bas. À
+  partir de 4,004 préparations, chacun des quatre processus d'analyse se situe entre 116.8 et
+  139.4 MiB, variant d'une exécution à l'autre, comme dans la 0.1.7.
+
+### Mémoire avec 24 pages dans la 0.1.8
+
+La phase `pages`, comme dans la section de la 0.1.4, une exécution par version, à 23:51, juste après
+la mesure `endurance`.
+
+| Après | 0.1.7, serveur | 0.1.8, serveur | 0.1.7, processus d'analyse | 0.1.8, processus d'analyse |
+| --- | ---: | ---: | ---: | ---: |
+| la première page | 7.1 MiB | 7.1 MiB | 26.4 MiB | 26.2 MiB |
+| 24 pages, première préparation de chacune | 76.0 MiB | 76.0 MiB | 124.1 MiB | 116.9 MiB |
+| la première modification de chaque page | 82.4 MiB | 82.4 MiB | 131.1 MiB | 134.4 MiB |
+| la seconde modification de chaque page | 82.7 MiB | 82.7 MiB | 131.7 MiB | 135.2 MiB |
+
+- **Le serveur occupe exactement autant de mémoire que dans la 0.1.7.** Le processus d'analyse, qui
+  n'a pas changé, se situe 7.2 MiB plus bas et 3.5 MiB plus haut ; dans la section de la 0.1.7, le
+  même programme avait 124.8, 132.1 et 133.1 MiB.
+
+### La 0.1.7 sur un Mac
+
+Mesuré par l'agent « Rusterpret Debugger » le 2026-12-01 entre 17:07 et 17:57 avec `measure.py`,
+sur la version candidate `9396fd0`, dont le code est celui de la 0.1.7 : d'abord la phase `install`
+depuis le checkout, puis les phases `benchmarks`, `starts` et `pause` contre `rusterpret` 0.1.6
+compilé depuis l'étiquette `v0.1.6`. Le Mac était en cours d'utilisation : ces chiffres ne sont donc
+pas une comparaison avec la machine Linux, et le benchmark n'a pas de comparaison avec la 0.1.6
+(voir plus bas).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | MacBook avec Apple M5 Max, 18 processeurs logiques, 64 GiB de mémoire, sur secteur |
+| Système | macOS 27.0.1 (26A434), `aarch64-apple-darwin`, APFS qui ne distingue pas les majuscules des minuscules |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5, rustup 1.29.3 |
+| Compilation | profil `release` avec les réglages par défaut de cargo, binaire de 1,238,528 octets, compilé en 5.17 s depuis un dossier cible vide |
+| Charge | partagée. Sur 49 relevés, un par minute de 17:09 à 17:57, la charge moyenne de la dernière minute était de 2.83 à 7.29. Avant chaque exécution, `measure.py` a attendu une charge inférieure à 0.9, 5 minutes d'abord et 1 minute après une attente qui ne l'a pas atteinte, et a mesuré quand même. Pendant les trois exécutions du benchmark qui ont été gardées, les autres processus ont utilisé 1.12, 1.32 et 3.08 processeurs en moyenne |
+| Cache de pages | macOS ne peut pas en retirer un fichier sans droits particuliers, les bibliothèques préparées y sont donc restées |
+
+La phase `install`, trois exécutions, comme décrit pour Linux sous 0.1.7, avec les deux mêmes pages.
+Chacune des 13,299 réponses a été vérifiée et avait le statut 200.
+
+| Étape | Exécution 1 | Exécution 2 | Exécution 3 |
+| --- | ---: | ---: | ---: |
+| rustup, téléchargé et configuré | 5.1 s | 4.4 s | 5.2 s |
+| La toolchain, téléchargée et installée | 114.9 s | 110.5 s | 96.6 s |
+| Taille de la toolchain | 1,120,459,555 octets | 1,120,459,555 octets | 1,120,459,555 octets |
+| `cargo install` | 9.0 s | 6.9 s | 9.4 s |
+| Taille de la commande installée | 1,238,528 octets | 1,238,528 octets | 1,238,528 octets |
+| Premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 7.69 s | 7.72 s | 8.31 s |
+| Dont la préparation de la bibliothèque standard | 7.46 s | 7.48 s | 8.04 s |
+| Taille du dossier de cache ensuite | 99,568,908 octets | 99,568,796 octets | 99,569,070 octets |
+| Première requête après le premier démarrage, `/calculator` | 146.93 ms | 147.42 ms | 152.29 ms |
+
+| Mesure | Échantillons par exécution | Médiane `/calculator` | p95 `/calculator` | Médiane `/vorgaenge` | p95 `/vorgaenge` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Première requête après un démarrage du serveur | 15 | 25.24 à 27.38 | 26.24 à 28.29 | 32.34 à 35.97 | 33.09 à 39.56 |
+| Requête inchangée de la page préparée | 2000 | 0.137 à 0.147 | 0.198 à 0.201 | 0.189 à 0.195 | 0.233 à 0.256 |
+| Première requête après une modification, depuis la fin de l'enregistrement | 200 | 2.393 à 3.321 | 2.614 à 4.176 | 10.631 à 12.167 | 11.371 à 13.023 |
+| L'enregistrement lui-même | 200 | 0.068 à 0.135 | 0.090 à 0.216 | 0.158 à 0.188 | 0.177 à 0.228 |
+| D'avant l'enregistrement jusqu'à la réponse | 200 | 2.470 à 3.471 | 2.687 à 4.332 | 10.799 à 12.375 | 11.536 à 13.242 |
+
+| Mesure | Échantillons par exécution | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| Démarrage du serveur avec la bibliothèque préparée, jusqu'à l'affichage de l'adresse | 30 | 17 à 19 ms | 18 à 20 ms |
+| Mémoire résidente du serveur après l'exécution | 1 | 34.0 MiB | |
+| Mémoire résidente de ses processus d'analyse après l'exécution | 1 | 93.6 à 95.7 MiB | |
+
+Le benchmark de la 0.1.7, trois exécutions. Chacune des neuf exécutions contre la 0.1.6 s'est
+terminée à `system.rs`, parce que la 0.1.6 y répond par un 501 sous macOS (voir le journal des
+modifications de la 0.1.8) : il n'y a donc pas de colonne de la 0.1.6. La première ligne inclut le
+temps qu'il a fallu à une enveloppe de l'agent pour choisir un port libre dans la plage que son
+runner peut utiliser, avec `lsof`, et n'est pas le démarrage de Rusterpret seul.
+
+| Mesure | Échantillons par exécution | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| Du démarrage du processus à l'ouverture du port, avec le choix du port | 20 | 44.539 à 45.406 | 47.392 à 49.110 |
+| Première requête d'un processus neuf (première préparation comprise) | 20 | 25.356 à 25.684 | 25.861 à 26.979 |
+| Requête sur une version réutilisée, programme de 7 lignes, `x=7` | 5000 | 0.089 | 0.105 à 0.108 |
+| Requête après une modification, programme de 7 lignes | 300 | 2.280 à 2.310 | 2.585 à 2.686 |
+| Requête après une modification, programme de 59 lignes | 300 | 3.031 à 3.137 | 3.299 à 3.596 |
+| Requête après une modification, erreur de type (la réponse est le diagnostic) | 300 | 3.329 à 3.437 | 3.624 à 3.971 |
+| Requête après une modification, programme de 196 lignes (`abstractions.rs`) | 300 | 14.608 à 15.046 | 15.608 à 16.316 |
+| Requête après une modification d'un module, page et module de 101 lignes (`examples/vorgaenge`) | 300 | 9.982 à 10.461 | 10.704 à 14.481 |
+| Requête `fib(27)`, interprétée | 30 | 17.402 à 17.477 | 17.946 à 18.070 |
+| `fib(27)` en Rust natif, même fichier, dans le processus de test, après 300 ms de chauffe | 300 | 0.262 | 0.272 à 0.283 |
+| Requête arrêtée par la limite de pas | 10 | 271.083 à 274.630 | 272.984 à 279.399 |
+| Formulaire qui stocke une affaire : verrou, nouveau fichier, `sync_all`, `rename`, `sync_all` du dossier | 300 | 8.804 à 8.964 | 9.757 à 9.909 |
+| Formulaire pour une affaire déjà stockée : verrou et lecture | 300 | 0.329 à 0.373 | 0.801 à 0.888 |
+| Liste lue depuis le stockage | 300 | 0.204 à 0.243 | 0.269 à 0.280 |
+
+| Programme | Lignes | Pas par requête | Médiane | p95 | Médiane native, µs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la plus petite page | 7 | 485 | 0.089 à 0.091 | 0.101 à 0.103 | 0.00 |
+| `waiting.rs` | 49 | 5,018 | 0.107 à 0.113 | 0.120 à 0.123 | 0.12 |
+| `examples/vorgaenge`, page et module | 101 | 9,995 | 0.155 à 0.164 | 0.169 à 0.185 | 0.25 à 0.29 |
+| `abstractions.rs` | 196 | 25,710 | 0.194 à 0.196 | 0.205 à 0.211 | 0.54 à 0.58 |
+| `shapes.rs` | 169 | 26,563 | 0.182 à 0.186 | 0.192 à 0.199 | 0.75 à 0.79 |
+| `numbers.rs` | 72 | 35,731 | 0.217 à 0.221 | 0.228 à 0.243 | 0.75 à 0.79 |
+| `system.rs` | 101 | 40,003 à 40,163 | 0.282 à 0.290 | 0.304 à 0.307 | 0.54 à 0.58 |
+| `details.rs` | 212 | 83,540 | 0.430 à 0.436 | 0.456 à 0.466 | 2.00 |
+| `collections.rs` | 127 | 131,076 | 0.527 à 0.531 | 0.557 à 0.565 | 2.33 à 2.46 |
+| `math.rs` | 189 | 392,586 | 1.256 à 1.271 | 1.331 à 1.336 | 10.88 à 11.04 |
+| `integers.rs` | 214 | 1,148,999 | 3.391 à 3.435 | 3.475 à 3.535 | 28.67 à 30.62 |
+
+Les temps natifs sur le Mac viennent par paliers d'environ 0.042 µs, la résolution de l'horloge
+là-bas, si bien que la plus petite page affiche 0.00.
+
+Le premier démarrage avec un dossier de cache vide, trois fois par programme à tour de rôle : 7.65,
+7.72 et 7.94 s pour la 0.1.6, 7.47, 7.74 et 8.00 s pour la 0.1.7, chacun avec 98,683,170 octets dans
+le dossier de cache.
+
+Ce que disent les chiffres :
+
+- **La mise en place unique a pris 120 à 137 secondes :** rustup en 4.4 à 5.2 s, la toolchain de
+  1.1 GB en 97 à 115 s, ce qui dépend du réseau, `cargo install` en 6.9 à 9.4 s, et la bibliothèque
+  standard en 7.5 à 8.0 s au premier démarrage. La première requête qui a suivi a pris 147 à
+  152 ms.
+- **Le travail avec la commande installée :** après un démarrage du serveur, la première requête a
+  pris 25.2 à 27.4 ms pour la petite page et 32.3 à 36.0 ms pour la page avec un module. Une
+  requête inchangée a pris 0.14 à 0.15 ms et 0.19 à 0.20 ms avec le client en Python, 0.089 ms dans
+  le benchmark, qui est écrit en Rust. La première requête après une modification a pris 2.4 à
+  3.3 ms et 10.6 à 12.2 ms depuis la fin de l'enregistrement, avec un p95 d'au plus 4.2 ms et
+  13.0 ms.
+- **L'interpréteur a exécuté `fib(27)` en 17.4 à 17.5 ms,** 66 fois les 0.262 ms natifs, à environ
+  366 millions de pas par seconde.
+- **Non mesuré sur le Mac :** les phases `endurance`, `pages`, `long` et `interface`, et la
+  comparaison avec une version plus ancienne.
+
 ## 0.1.7
 
 Mesuré le 2026-12-01 entre 15:22 et 16:18 sur la machine Linux décrite sous 0.0.3, avec la même

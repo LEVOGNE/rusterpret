@@ -1421,6 +1421,8 @@ struct Files {
     folder: PathBuf,
     walled: Option<Option<PathBuf>>,
     open: Vec<Option<fs::File>>,
+    journal: Arc<Journal>,
+    address: String,
 }
 
 impl Files {
@@ -1463,12 +1465,19 @@ impl Files {
     const SET_FLAGS: i32 = 2;
     const CLOSE_ON_EXEC: u64 = 1;
 
-    fn new(folder: &Path, walled: Option<Option<PathBuf>>) -> Files {
+    fn new(
+        folder: &Path,
+        walled: Option<Option<PathBuf>>,
+        journal: Arc<Journal>,
+        address: &str,
+    ) -> Files {
         Files {
             platform: Platform::current(),
             folder: folder.to_path_buf(),
             walled,
             open: Vec::new(),
+            journal,
+            address: address.to_owned(),
         }
     }
 
@@ -1641,12 +1650,27 @@ impl Files {
         }
     }
 
+    fn waited(
+        &self,
+        tried: Result<(), fs::TryLockError>,
+        wait: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
+        match tried {
+            Err(fs::TryLockError::WouldBlock) => {
+                self.journal
+                    .note(format!("{} waits for a file lock", self.address));
+                wait()
+            }
+            other => Self::tried(other),
+        }
+    }
+
     fn lock(&self, stream: i32, operation: i32) -> Result<u64, Mishap> {
         let file = self.file(stream)?;
         let now = operation & Self::NOW != 0;
         Self::done(match (operation & !Self::NOW, now) {
-            (Self::SHARED, false) => file.lock_shared(),
-            (Self::EXCLUSIVE, false) => file.lock(),
+            (Self::SHARED, false) => self.waited(file.try_lock_shared(), || file.lock_shared()),
+            (Self::EXCLUSIVE, false) => self.waited(file.try_lock(), || file.lock()),
             (Self::SHARED, true) => Self::tried(file.try_lock_shared()),
             (Self::EXCLUSIVE, true) => Self::tried(file.try_lock()),
             (Self::UNLOCK, _) => file.unlock(),
@@ -1806,8 +1830,7 @@ impl<'p> Machine<'p> {
         limits: Limits,
         inputs: &[Input],
         arenas: &Arenas,
-        folder: &Path,
-        walled: Option<Option<PathBuf>>,
+        files: Files,
     ) -> Result<Run, Failure> {
         let stack = (program.image.len() + 15) & !15;
         let start = stack + limits.stack;
@@ -1835,7 +1858,7 @@ impl<'p> Machine<'p> {
             locks: Vec::new(),
             clock: Instant::now(),
             errno: 0,
-            files: Files::new(folder, walled),
+            files,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let blamed = machine.panic.take().map(|(function, _)| function);
@@ -8310,12 +8333,14 @@ impl Site {
         }
         let folder = format!("/{}/", path.trim_start_matches('/'));
         match self.entry(&relative, path) {
-            Page::Missing(message) => match self.root.join(&relative).is_dir() {
-                true if query.is_empty() => Page::Moved(folder),
-                true => Page::Moved(format!("{folder}?{query}")),
-                false if last.contains('.') => missing(),
-                false => Page::Missing(message),
-            },
+            Page::Missing(message) => {
+                match self.root.join(&relative).is_dir() && self.listed(&relative) {
+                    true if query.is_empty() => Page::Moved(folder),
+                    true => Page::Moved(format!("{folder}?{query}")),
+                    false if last.contains('.') => missing(),
+                    false => Page::Missing(message),
+                }
+            }
             found => found,
         }
     }
@@ -8427,10 +8452,46 @@ impl Site {
 
     fn inside(&self, relative: &Path) -> Option<PathBuf> {
         let file = fs::canonicalize(self.root.join(relative)).ok()?;
-        let visible = file.strip_prefix(&self.root).ok()?.components().all(
+        let reached = file.strip_prefix(&self.root).ok()?;
+        let visible = reached.components().all(
             |component| matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.')),
         );
-        (visible && file.is_file()).then_some(file)
+        (visible && file.is_file() && self.spelled(relative, reached)).then_some(file)
+    }
+
+    fn spelled(&self, relative: &Path, reached: &Path) -> bool {
+        (reached == relative && !self.folds(relative)) || self.listed(relative)
+    }
+
+    fn folds(&self, relative: &Path) -> bool {
+        if cfg!(target_os = "macos") {
+            return false;
+        }
+        let mut folder = self.root.clone();
+        relative.components().any(|component| {
+            let name = component.as_os_str().to_string_lossy();
+            let turned: String = name
+                .chars()
+                .map(|character| match character.is_ascii_lowercase() {
+                    true => character.to_ascii_uppercase(),
+                    false => character.to_ascii_lowercase(),
+                })
+                .collect();
+            let folded = turned == name || fs::symlink_metadata(folder.join(&turned)).is_ok();
+            folder.push(component);
+            folded
+        })
+    }
+
+    fn listed(&self, relative: &Path) -> bool {
+        let mut folder = self.root.clone();
+        relative.components().all(|component| {
+            let name = component.as_os_str();
+            let found = fs::read_dir(&folder)
+                .is_ok_and(|entries| entries.flatten().any(|entry| entry.file_name() == name));
+            folder.push(name);
+            found
+        })
     }
 }
 
@@ -11831,18 +11892,15 @@ impl Server {
                 }
             }
         }
-        let folder = self.site.folder();
         let walled = (!self.workshop.workers.within.is_empty())
             .then(|| self.site.single.is_some().then(|| self.site.root.clone()));
-        match Machine::run(
-            program,
-            entry,
-            self.limits,
-            &inputs,
-            &self.arenas,
-            folder,
+        let files = Files::new(
+            self.site.folder(),
             walled,
-        ) {
+            Arc::clone(&self.journal),
+            request.route().0,
+        );
+        match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
                 let response = match run.answer {
                     Answer::Text(text) => Response::file(MediaType::HTML, text.into_bytes()),
