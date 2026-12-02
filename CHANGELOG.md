@@ -221,6 +221,21 @@ by side. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
   clients at once, a folder on Linux that does not tell upper from lower case, and the benchmark on
   a quiet Mac.
 
+### Publication of 0.1.8
+
+Published on 2026-12-02: the commit `b1f996b` with the tag `v0.1.8` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.8 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.8 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 10.2 seconds, the build 8.7 seconds. The first start of the installed command took 17.5 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/` from a fresh clone: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 1,366,816 bytes, 88 more than the build in the checkout. That was not looked into.
+- Storing with the installed command, on a copy of `examples/ablage/` from the fresh clone: while the check held the lock of the store itself, two forms for A-101 and A-103 were sent. The log of the server showed two lines `/vorgaenge waits for a file lock`, and no answer came before the lock was released. Then both were answered with `303 See Other` and their `Location`, and both cases were stored once. A third form for A-101 was answered with `303` and added nothing.
+- The official TypeScript client for MCP, with the installed command on a copy of `examples/site`: eleven tools, three prompts, the files of the folder as resources, and `42` from the tool `run` for `/double` with `x=21`; with a port, the same, and `42` from `curl` while the client was connected.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.7, replaced it with 0.1.8 in 7.8 seconds. The first start after it prepared the standard library again and printed its address after 14.8 seconds, and it served `hello.rs` with `42`. The folder of 0.1.7 stayed in the cache folder next to the new one, with 101 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.8. 31.0 seconds in total, 7.7 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 15.0 seconds, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `b1f996b` with the tag `v0.1.8`, passed `cargo test` with 80 tests.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine. 0.1.8 is not checked on a Mac yet; the agent "Rusterpret Debugger" runs the candidate `c524216` there once the owner frees the Mac.
+
 ### Not supported yet in 0.1.8
 
 Everything listed for 0.1.7 still applies, except "Checked on a Mac only by its tests", "An address

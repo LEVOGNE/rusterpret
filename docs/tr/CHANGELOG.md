@@ -231,6 +231,21 @@ yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
   dörtten fazla istemci, Linux'ta büyük harfi küçük harften ayırt etmeyen bir klasör ve sakin bir
   Mac'te benchmark.
 
+### 0.1.8'in yayını
+
+2026-12-02 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.8` etiketli `b1f996b` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.8 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.8'i crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 10.2 saniye, derleme 8.7 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 17.5 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Yeni bir klondaki `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,366,816 bayttır, checkout içindeki derlemeden 88 bayt fazla. Bu konu incelenmedi.
+- Kurulan komutla saklama, yeni klondaki `examples/ablage/` klasörünün bir kopyası üzerinde: denetim saklamanın kilidini kendisi tutarken A-101 ve A-103 için iki form gönderildi. Sunucunun log'u iki `/vorgaenge waits for a file lock` satırı gösterdi ve kilit bırakılmadan önce hiçbir yanıt gelmedi. Ardından ikisi de `303 See Other` ve kendi `Location` başlığıyla yanıtlandı ve iki kayıt da birer kez saklandı. A-101 için gönderilen üçüncü bir form `303` ile yanıtlandı ve hiçbir şey eklemedi.
+- MCP'nin resmî TypeScript istemcisi, `examples/site` klasörünün bir kopyası üzerinde kurulan komutla: on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42`; bir port ile de aynısı, ayrıca istemci bağlıyken `curl` ile `42`.
+- Bir güncelleme: `rusterpret` 0.1.7'yi içeren bir dizin için çalıştırılan aynı satır, onu 7.8 saniyede 0.1.8 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 14.8 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.7'nin klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.8'i kurdu. Toplam 31.0 saniye, derleme 7.7 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu; komutun ilk başlatılışı 15.0 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.8` etiketli `b1f996b` commit'indeki yeni bir klonu `cargo test` ile 80 testi geçti.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi. 0.1.8 bir Mac'te henüz denetlenmedi; proje sahibi Mac'i serbest bıraktığında "Rusterpret Debugger" ajanı `c524216` aday sürümünü orada çalıştırır.
+
 ### 0.1.8'de henüz desteklenmeyenler
 
 0.1.7 için listelenen her şey hâlâ geçerli; yerini aşağıdaki ilk maddenin aldığı "Bir Mac'te

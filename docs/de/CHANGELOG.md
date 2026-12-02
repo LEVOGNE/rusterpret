@@ -237,6 +237,21 @@ gemessen, 0.1.7 und 0.1.8 nebeneinander. Die Zahlen stehen mit ihrer Methode in
   mehrere Stunden, mehr als vier Clients gleichzeitig, ein Ordner unter Linux, der Groß- und
   Kleinschreibung nicht unterscheidet, und der Benchmark auf einem ruhigen Mac.
 
+### Veröffentlichung von 0.1.8
+
+Veröffentlicht am 2026-12-02: der Commit `b1f996b` mit dem Tag `v0.1.8` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.8 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.8 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 10.2 Sekunden, der Build 8.7 Sekunden. Der erste Start des installierten Befehls dauerte 17.5 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,366,816 Bytes, 88 mehr als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Speichern mit dem installierten Befehl, auf einer Kopie von `examples/ablage/` aus dem frischen Klon: Während die Prüfung die Sperre der Ablage selbst hielt, wurden zwei Formulare für A-101 und A-103 gesendet. Das Log des Servers zeigte zwei Zeilen `/vorgaenge waits for a file lock`, und vor der Freigabe der Sperre kam keine Antwort. Dann wurden beide mit `303 See Other` und ihrer `Location` beantwortet, und beide Vorgänge wurden einmal gespeichert. Ein drittes Formular für A-101 wurde mit `303` beantwortet und fügte nichts hinzu.
+- Der offizielle TypeScript-Client für MCP, mit dem installierten Befehl auf einer Kopie von `examples/site`: elf Tools, drei Prompts, die Dateien des Ordners als Ressourcen und `42` vom Tool `run` für `/double` mit `x=21`; mit einem Port dasselbe und `42` von `curl`, während der Client verbunden war.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.7 enthielt, ersetzte es in 7.8 Sekunden durch 0.1.8. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 14.8 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.7 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.8. 31.0 Sekunden insgesamt, 7.7 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 15.0 Sekunden dauerte, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `b1f996b` mit dem Tag `v0.1.8`, bestand `cargo test` mit 80 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert. 0.1.8 ist auf einem Mac noch nicht geprüft; der Agent „Rusterpret Debugger“ führt dort den Kandidaten `c524216` aus, sobald der Inhaber den Mac freigibt.
+
 ### In 0.1.8 noch nicht unterstützt
 
 Alles, was für 0.1.7 aufgeführt ist, gilt weiterhin, außer „Auf einem Mac nur durch die eigenen
