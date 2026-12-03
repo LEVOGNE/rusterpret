@@ -112,6 +112,33 @@ pub fn run(x: i32) -> i32 {
             print!("before a panic that is passed on, ");
             panic::resume_unwind(Box::new(Farewell("its value is dropped")));
         }
+        21 => {
+            println!("note: in Miri, you may have to set MEIN TEXT");
+            eprintln!("note: run with `RUST_BACKTRACE=1` environment variable for this page");
+        }
+        22 => {
+            println!("note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace");
+            eprintln!("note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace");
+            eprintln!(
+                "note: in Miri, you may have to set `MIRIFLAGS=-Zmiri-env-forward=RUST_BACKTRACE` for the environment variable to have an effect"
+            );
+        }
+        23 => {
+            eprintln!("note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace");
+            panic!("note: in Miri, you may have to set this message of the page");
+        }
+        24 => {
+            let caught = panic::catch_unwind(|| {
+                if x > 0 {
+                    panic!("a caught panic at {x}");
+                }
+            });
+            eprintln!("note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace");
+            print!("after it: {}", caught.is_err());
+        }
+        25 => {
+            panic!("note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace");
+        }
         _ => {}
     }
     x + 1

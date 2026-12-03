@@ -39,7 +39,7 @@ use rustc_middle::mir::interpret::{AllocId, Allocation, GlobalAlloc, Scalar};
 use rustc_middle::ty::layout::{LayoutCx, TyAndLayout};
 use rustc_middle::ty::{self, Instance, Ty, TyCtxt};
 use rustc_span::source_map::FileLoader;
-use rustc_span::{DUMMY_SP, Span, Spanned, Symbol};
+use rustc_span::{DUMMY_SP, FileName, Span, Spanned, Symbol};
 
 #[derive(Default)]
 struct Packet(Vec<u8>);
@@ -493,7 +493,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 96] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 95] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -521,7 +521,6 @@ impl Host {
         ("write", &[4, 8, 8], 8, Host::Write),
         ("clock_gettime", &[4, 8], 4, Host::Clock),
         ("abort", &[], 0, Host::Abort),
-        ("miri_start_unwind", &[8], 0, Host::Unwind),
         ("_Unwind_RaiseException", &[8], 4, Host::Unwind),
         ("getenv", &[8], 8, Host::Variable),
         ("syscall", &[8], 8, Host::Kernel),
@@ -1578,6 +1577,8 @@ struct Files {
 }
 
 impl Files {
+    const BY_DESCRIPTOR: &'static str = "/proc/self/fd/";
+    const BY_IDENTITY: &'static str = "/.vol/";
     const FIRST: i32 = 3;
     const MOST: usize = 1021;
     const MISSING: i32 = 2;
@@ -2155,13 +2156,17 @@ impl Files {
 
     fn entries(&self, folder: &fs::Dir, place: &Path) -> Result<fs::ReadDir, Mishap> {
         use std::os::fd::AsRawFd;
-        let through = PathBuf::from(format!("/proc/self/fd/{}", folder.as_raw_fd()));
-        let rest = match fs::read_dir(through) {
-            Ok(rest) => rest,
-            Err(_) => fs::read_dir(place).map_err(Self::failed)?,
+        let own = folder.self_metadata().map_err(Self::failed)?;
+        let (device, inode) = Self::identity(&own);
+        let through = [
+            format!("{}{}", Self::BY_DESCRIPTOR, folder.as_raw_fd()),
+            format!("{}{device}/{inode}", Self::BY_IDENTITY),
+        ];
+        let rest = match through.iter().find_map(|path| fs::read_dir(path).ok()) {
+            Some(rest) => rest,
+            None => fs::read_dir(place).map_err(Self::failed)?,
         };
         let listed = rest.dir().and_then(|listed| listed.self_metadata());
-        let own = folder.self_metadata().map_err(Self::failed)?;
         match listed.is_ok_and(|listed| Self::identity(&listed) == Self::identity(&own)) {
             true => Ok(rest),
             false => Err(Mishap::Replaced(self.shown(place))),
@@ -2525,6 +2530,11 @@ impl<'p> Machine<'p> {
     const HEADER: usize = 16;
     const BULK: u32 = 6;
     const REMOVING: &'static str = "std::sys::fs::common::remove_dir_all_recursive";
+    const HOOK: &'static str = "std::panicking::default_hook";
+    const NOTES: [&'static [u8]; 2] = [
+        b"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        b"note: in Miri, you may have to set `MIRIFLAGS=-Zmiri-env-forward=RUST_BACKTRACE` for the environment variable to have an effect\n",
+    ];
 
     fn run(
         program: &'p Program,
@@ -2644,6 +2654,18 @@ impl<'p> Machine<'p> {
             call: (index, outermost.base),
             depth: 1 + found.count(),
         })
+    }
+
+    fn hushed(&self, stream: u32, bytes: &[u8]) -> bool {
+        let program = self.program;
+        stream == 2
+            && Self::NOTES.contains(&bytes)
+            && self.frames.iter().any(|frame| {
+                program
+                    .function(frame.function)
+                    .name
+                    .starts_with(Self::HOOK)
+            })
     }
 
     fn culprit(&self) -> String {
@@ -3500,7 +3522,9 @@ impl<'p> Machine<'p> {
                 }
                 if length > 0 {
                     let bytes = self.bytes(Self::place(address), length)?.to_vec();
-                    self.printed.extend_from_slice(&bytes);
+                    if !self.hushed(stream, &bytes) {
+                        self.printed.extend_from_slice(&bytes);
+                    }
                 }
                 if self.printed.len() > self.limits.memory {
                     return Err(Fault::Memory(self.limits.memory));
@@ -4595,9 +4619,10 @@ struct Stock {
     runtime: Vec<u32>,
     checked: u32,
     sent: u32,
+    tracked: HashMap<String, bool>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -4733,6 +4758,8 @@ struct Lowering<'tcx> {
     stocked: HashMap<AllocId, u64>,
     statics: HashMap<DefId, u64>,
     reasons: Vec<String>,
+    tracked: HashMap<DefId, bool>,
+    marked: HashMap<PathBuf, Vec<usize>>,
 }
 
 impl<'tcx> Lowering<'tcx> {
@@ -4745,6 +4772,7 @@ impl<'tcx> Lowering<'tcx> {
     const CALMED: &'static [&'static str] = &["panicking", "panic_count", "decrease"];
     const CAUGHT: &'static str = "__rust_panic_cleanup";
     const ALLOCATOR: &'static str = "__rust_alloc";
+    const MIRI_TRACKED: &'static str = "cfg_attr(miri, track_caller)";
     const REFUSED: [(&'static str, &'static str); 3] = [
         ("std::env::args_os", "the arguments of the process"),
         ("std::env::vars_os", "the environment of the process"),
@@ -4859,7 +4887,60 @@ impl<'tcx> Lowering<'tcx> {
             stocked: HashMap::new(),
             statics: HashMap::new(),
             reasons: Vec::new(),
+            tracked: HashMap::new(),
+            marked: HashMap::new(),
         }
+    }
+
+    fn tracks(&mut self, def: ty::InstanceKind<'tcx>) -> bool {
+        let tcx = self.tcx;
+        if !def.requires_caller_location(tcx) {
+            return false;
+        }
+        let definition = match def {
+            ty::InstanceKind::Item(definition)
+            | ty::InstanceKind::Virtual(definition, _)
+            | ty::InstanceKind::Shim(ty::ShimKind::VTable(definition)) => definition,
+            _ => return true,
+        };
+        if definition.is_local() {
+            return true;
+        }
+        if let Some(known) = self.tracked.get(&definition) {
+            return *known;
+        }
+        let key = format!("{:?}", tcx.def_path_hash(definition));
+        let written = match self.stock.tracked.get(&key) {
+            Some(known) => *known,
+            None => {
+                let written =
+                    rustc_attr_ir::find_attr!(tcx, definition, TrackCaller(span) => *span)
+                        .is_none_or(|span| !self.for_miri(span));
+                self.stock.tracked.insert(key, written);
+                written
+            }
+        };
+        self.tracked.insert(definition, written);
+        written
+    }
+
+    fn for_miri(&mut self, span: Span) -> bool {
+        let place = self.tcx.sess.source_map().lookup_char_pos(span.lo());
+        let FileName::Real(name) = &place.file.name else {
+            return false;
+        };
+        let Some(path) = name.local_path() else {
+            return false;
+        };
+        let marked = self.marked.entry(path.to_path_buf()).or_insert_with(|| {
+            let text = fs::read_to_string(path).unwrap_or_default();
+            let lines = text.lines().enumerate();
+            lines
+                .filter(|(_, line)| line.contains(Self::MIRI_TRACKED))
+                .map(|(index, _)| index + 1)
+                .collect()
+        });
+        marked.contains(&place.line)
     }
 
     fn pass(&mut self) -> Result<Program, Vec<Finding>> {
@@ -5162,7 +5243,7 @@ impl<'tcx> Lowering<'tcx> {
     ) -> Entry {
         let tcx = self.tcx;
         let instance = Instance::mono(tcx, owner.to_def_id());
-        let location = match instance.def.requires_caller_location(tcx) {
+        let location = match self.tracks(instance.def) {
             true => self.located(tcx.def_span(owner)),
             false => 0,
         };
@@ -5892,7 +5973,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             );
             let _: Option<()> = scope.unsupported(span, reason);
         }
-        if instance.def.requires_caller_location(tcx) {
+        if scope.owner.tracks(instance.def) {
             scope.location = Some(scope.temp(8, 8));
         }
         scope.floor = scope.top;
@@ -7081,12 +7162,11 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 
     fn caller(&mut self, info: mir::SourceInfo) -> u32 {
-        let tcx = self.owner.tcx;
         let mut info = info;
         loop {
             let scope = &self.body.source_scopes[info.scope];
             if let Some((callee, site)) = scope.inlined {
-                if !callee.def.requires_caller_location(tcx) {
+                if !self.owner.tracks(callee.def) {
                     return self.position(info.span);
                 }
                 info.span = site;
@@ -7385,7 +7465,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
         info: mir::SourceInfo,
     ) {
         let mut slots = self.flatten(&values, untupled);
-        if instance.def.requires_caller_location(self.owner.tcx) {
+        if self.owner.tracks(instance.def) {
             slots.push(self.caller(info));
         }
         let function = self.owner.function(instance);
@@ -7448,7 +7528,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     size: 8,
                 });
                 let mut slots = self.flatten(&values, untupled);
-                if instance.def.requires_caller_location(tcx) {
+                if self.owner.tracks(instance.def) {
                     slots.push(self.caller(info));
                 }
                 let arguments = self.list(slots);
@@ -8256,7 +8336,13 @@ impl Sources {
         std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
-    fn unchanged(seen: &[Seen]) -> bool {
+    fn unchanged(seen: &[Seen], border: &Path) -> bool {
+        if std::env::var_os(Gate::SETTING).is_some() {
+            let outside = seen
+                .iter()
+                .filter(|entry| !Path::new(&entry.path).starts_with(border));
+            outside.for_each(|entry| Gate::pass("outside", &entry.path));
+        }
         seen.iter().all(|entry| {
             let found = || fs::read(&entry.path).ok();
             !entry.refused && found().as_deref().map(Self::mark) == entry.mark
@@ -8269,6 +8355,7 @@ struct Snapshot {
     source: String,
     root: PathBuf,
     within: Option<PathBuf>,
+    library: Option<PathBuf>,
     sources: Sources,
 }
 
@@ -8295,11 +8382,7 @@ impl Snapshot {
             return Ok(real);
         };
         let plain = Self::plain(&real)?;
-        let library = || {
-            fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .is_ok_and(|library| Site::holds(&library, &plain))
-        };
-        if Site::holds(within, &plain) || library() {
+        if Site::holds(within, &plain) || self.shipped(&plain) {
             Ok(plain)
         } else {
             self.sources.refuse(&plain);
@@ -8308,6 +8391,12 @@ impl Snapshot {
                 Self::OUTSIDE,
             ))
         }
+    }
+
+    fn shipped(&self, plain: &Path) -> bool {
+        self.library
+            .as_ref()
+            .is_some_and(|library| Site::holds(library, plain))
     }
 }
 
@@ -8609,6 +8698,7 @@ impl Callbacks for Frontend {
             source: self.source.clone(),
             root: PathBuf::from(&self.root),
             within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
+            library: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
             sources: self.sources.clone(),
         }));
         let sink = self.diagnostics.clone();
@@ -9136,7 +9226,7 @@ impl Workshop {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
                 let source = fs::read_to_string(&page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
-                    current.source == source && Sources::unchanged(&current.sources)
+                    current.source == source && Sources::unchanged(&current.sources, page.border())
                 }) {
                     return Ok((Arc::clone(current), Share::Reused));
                 }
@@ -9167,7 +9257,7 @@ impl Workshop {
                 page.name, pending.version
             ));
             let prepared = pending.wait();
-            if checked || Sources::unchanged(&prepared.sources) {
+            if checked || Sources::unchanged(&prepared.sources, page.border()) {
                 return Ok((prepared, Share::Shared));
             }
             checked = true;
@@ -9218,6 +9308,15 @@ struct Script {
     name: String,
     root: PathBuf,
     hidden: Option<String>,
+}
+
+impl Script {
+    fn border(&self) -> &Path {
+        match self.root.as_os_str().is_empty() {
+            true => self.file.parent().unwrap_or(Path::new("")),
+            false => &self.root,
+        }
+    }
 }
 
 enum Page {
@@ -9623,10 +9722,6 @@ impl Response {
         X-Content-Type-Options: nosniff\r\n\
         Referrer-Policy: no-referrer\r\n\
         Connection: close\r\n";
-    const NOTES: [&'static [u8]; 2] = [
-        b"note: run with `RUST_BACKTRACE=1` environment variable",
-        b"note: in Miri, you may have to set",
-    ];
     const PAGE_POLICY: &'static str = "default-src 'self'; frame-ancestors 'none'";
     const STRICT_POLICY: &'static str = "default-src 'none'; frame-ancestors 'none'";
 
@@ -9665,11 +9760,7 @@ impl Response {
     }
 
     fn printing(mut self, printed: &[u8]) -> Response {
-        self.printed = printed
-            .split_inclusive(|byte| *byte == b'\n')
-            .filter(|line| !Self::NOTES.iter().any(|note| line.starts_with(note)))
-            .collect::<Vec<_>>()
-            .concat();
+        self.printed = printed.to_vec();
         self
     }
 

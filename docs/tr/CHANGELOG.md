@@ -10,6 +10,487 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.10 (2026-12-03)
+
+0.1.10, standart kütüphanenin `--cfg miri` ile hazırlandığı için izlediği her dalı `std`, `core`,
+`alloc` ve bunların derlendiği crate'lerde okur ve her birini bir sayfanın görebildiklerine göre
+değerlendirir. Bunlardan biri hata vermeden yanlış bir sonuç veriyordu ve düzeltildi: kütüphanenin
+148 fonksiyonu `#[track_caller]` özniteliğini yalnızca Miri için taşır; bu yüzden geçersiz bir bellek
+sıralamasıyla (ordering) yapılan bir atomic işlemin ya da sıfır boyutlu bir tip için `offset_from`
+çağrısının içindeki bir panic, kütüphanenin satırı yerine sayfanın satırını adlandırıyordu. Sessiz
+ikinci bir hata da düzeltildi: sunucu 0.1.0'dan beri, varsayılan panic hook'unun iki notundan biri
+gibi başlayan her sayfa satırını panic olmadan da kesiyordu; artık yorumlayıcı yalnızca hook'un
+yazdığını dışarıda bırakır. Üç fark kalır ve belgelenmiştir: çalışma zamanında algılanan işlemci
+özellikleri, `mem::uninitialized` fonksiyonunun baytları ve x86_64 üzerinde sabit bir hasher
+kullanan bir hash tablosunun sırası ve belleği ile küçük bir tablonun kapasitesi; bunlardan
+yalnızca kapasite yenidir. macOS'te bir sayfanın açık tuttuğu bir klasör artık
+`/.vol/<device>/<inode>` üzerinden listelenir ve bir klasör değiştirildiğinde `remove_dir_all`
+orada native sonucu verir. 34 çağrı biçimi daha native Rust ile karşılaştırılır. Bu bölüm ayrıca
+0.1.9'un son testlerinin, 0.1.9 yayımlandıktan sonra Apple M5 Max'li bir MacBook'ta geçtiğini
+kaydeder; bu, onun değişiklik günlüğündeki iki ifadeyi düzeltir. Programlar için arayüzün işlemleri
+değişmedi. 0.1.10 Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Yayımlandıktan sonra bir Mac'te 0.1.9
+
+"Rusterpret Debugger" ajanı `e036d9f` commit'inin testlerini 2026-12-03 tarihinde 14:44:32 ile
+14:45:42 arasında, proje sahibine ait, modeli olarak `Mac17,6` ve macOS 27.0.1 (derleme `26A434`)
+yazdıran, `arm64` üzerindeki MacBook'ta çalıştırdı. Yüzde 78 ila 79 dolu pilinde, son dakikanın yük
+ortalaması 1.59 ile 1.75 arasındayken ve sabitlenmiş toolchain'in kendine ait bir kopyasıyla
+(`rustc 1.102.0-nightly 5f4effd57`) çalıştı. `e036d9f`, 0.1.9'un kodunu ve testlerini içerir:
+`git diff e036d9f v0.1.9 -- src tests` boştur, etiket de 19 Markdown dosyasında farklıdır. Orada
+`/proc/self/fd` yoktur.
+
+- **Testler:** `cargo test` 0 çıkış koduyla sona erdi: 84'ü geçti, hiçbiri başarısız olmadı,
+  benchmark ve `endurance` ölçümü yok sayıldı, 60.12 saniyede.
+- **Açıldıktan sonra değiştirilen bir klasör:** test, bütün çalıştırmada ve bir kez de tek başına
+  geçti. Sitenin içindeki hedef için de dışındaki hedef için de hedefin beş girdisi adlarını,
+  boyutlarını ve zamanlarını korudu, kenara taşınan klasör tam olarak bekletme noktasının silinmesini
+  duyurduğu girdileri kaybetti ve `baum/a` hâlâ bir bağlantıydı. Ajanın yalnızca o testin
+  klasörlerini okuyan kendine ait bir gözlemcisi, bağlantı yerindeyken yaptığı son okumada, içeride ve
+  dışarıda, taşınan klasörde `tief` ve `tief/y.txt` girdilerinin kaldığını, `x.txt`, `zwei` ve
+  `zwei/z.txt` girdilerinin ise gittiğini gördü. Mac bir klasörün girdilerini Linux'tan başka bir
+  sırayla listeler; bu yüzden `zwei` ve `x.txt`, `tief` klasörüne ulaşılmadan önce açık klasör
+  üzerinden silindi.
+- **Bu çalıştırmanın göstermedikleri:** test olaylarını ve durumunu yalnızca başarısız olduğunda
+  yazdırıyordu; bu yüzden çalıştırma ne yanıtın durum kodunu ne de olayların sırasını kaydetti.
+  0.1.9'un kodu bir Mac'te o noktada 501 ile yanıt verir ve bu çalıştırmanın hiçbir sayısı bunu
+  göstermez. 0.1.10'un ilk aday sürümü `8312749`, bir Mac'te 0.1.9 gibi hâlâ yolla listeliyordu ve
+  bunları her çalıştırmada yazdıran testi iki hedef için de `baum/a/tief` klasöründe 501 gösterdi
+  (bkz. "macOS'te `/.vol` üzerinden bir listeleme").
+
+0.1.9'un değişiklik günlüğündeki iki ifade artık geçerli değil: "0.1.9'da henüz desteklenmeyenler"
+altındaki "0.1.9'un son testleri bir Mac'te çalışmadı" maddesi ve "0.1.9'un doğrulanması" bölümünde
+`e036d9f` commit'inin değiştirilmiş testinin bir Mac'te çalıştırılmadığını söyleyen madde. İkisi de
+0.1.9 bölümünde yayımlandığı sırada yazıldıkları gibi kalır; yayımlanan 0.1.9 da değişmedi.
+
+### Kütüphanenin Miri için izlediği dallar
+
+Rusterpret standart kütüphaneyi, kütüphane belirli bir işlemciye özgü koddan kaçınsın diye,
+`--cfg miri` ile hazırlar (0.0.3'ten beri). Hazırlamanın her crate'i bu bayrakla derlenir: `std`,
+`core_arch` ve `core_simd` ile birlikte `core`, `alloc`, `std_detect`, `panic_unwind`, `unwind`,
+`test`, kendi `libm` crate'iyle birlikte `compiler_builtins`, `hashbrown`, `memchr` ve backtrace'in
+crate'leri.
+0.1.9, `remove_dir_all` içindeki sessiz bir hatadan sonra `std/src/sys/fs` ve `std/src/sys/pal`
+klasörlerini okudu. 0.1.10 geri kalanını okur: sabitlenmiş toolchain'in kaynaklarında bir yorumun
+dışında `miri` adını geçiren her satırı (`std` içinde 31, `core` içinde 138, `alloc` içinde 56,
+`core_arch` içinde 40, `core_simd` içinde 7, backtrace'te 8, `std_detect` içinde 1, `panic_unwind`
+içinde 2, `test` içinde 3, `libm` içinde 8, `hashbrown` içinde 4 ve `memchr` içinde 2), x86_64
+üzerinde Linux için ve Apple Silicon üzerinde macOS için.
+
+Bir dala ancak bir çalıştırma bunu gösterdiğinde ulaşılmış sayılır: ya dalın yaptığı çağrının
+yorumlayıcının tablosundan çıkarıldığı, böylece ona ulaşan bir sayfanın o çağrıda 501 ile sona erdiği
+bir program derlemesi ya da yalnızca dalın verebileceği bir sonuç. Kodun adlandırdığı ve hiçbir
+çalıştırmanın ulaşmadığı bir dal "okundu" olarak geçer. Tablo her yeri, bir sayfanın native Rust'a
+göre farkı görüp göremeyeceğini ve ne yapıldığını verir.
+
+| Nerede | Miri için dal ne yapar | Bir sayfa bunu görebilir mi | Okundu, çalıştı | Sonuç |
+| --- | --- | --- | --- | --- |
+| `core`, `alloc`, `std`: `#[cfg_attr(miri, track_caller)]`, 148 fonksiyonda (x86_64 üzerinde Linux için derlendiğinde; `core` içinde 115, `alloc` içinde 26, `std` içinde 7) ve `cmpxchg16b` bulunmayan macOS için 147 fonksiyonda | fonksiyona çağıranının konumunu verir; böylece onun içindeki ya da onun çağırdığı `#[track_caller]` taşıyan bir fonksiyonun içindeki bir panic o konumu adlandırır | evet: geçersiz bir bellek sıralamasıyla yapılan bir atomic işlemin ya da sıfır boyutlu bir tip için `offset_from` ve `offset_from_unsigned` çağrılarının panic'i, mesajda ve `PanicHookInfo::location` içinde sayfanın satırını adlandırıyordu | okundu, çalıştı: 24 girdiyle `places.rs`, native programla bayt bayt aynı; düzeltme olmadan 21 konumunun 20'si farklıdır | düzeltildi, aşağıya bkz. |
+| `core`: `hint::spin_loop` | `miri_spin_loop` fonksiyonunu çağırır, `pause` ya da `isb` talimatını değil | hayır, yalnızca bekler | okundu, çalıştı: `miri_spin_loop` çıkarıldığında `spin_loop` 501 ile sona erer | değiştirilecek bir şey yok |
+| `core`: `ptr::align_offset`, `slice::align_to`, `align_to_mut` | `miri_promise_symbolic_alignment` çağırır | hayır: sonuçlar native Rust'ınkilerdir (`pages/m19-addresses.rs`) | okundu, çalıştı: çağrı çıkarıldığında ikisi de 501 ile sona erer | değiştirilecek bir şey yok |
+| `core`: tamsayılar için `slice::fill` | baytlarının hepsi eşit olan 32'den fazla eleman için `write_bytes` kullanır | hayır: aynı değerler, daha az adımda | okundu, çalıştı: `write_bytes` çıkarıldığında `0x01010101` değerinde 40 eleman 501 ile sona erer, 32 eleman ve eşit olmayan baytlar döngüyü kullanır | değiştirilecek bir şey yok |
+| `core`: `ub_checks::check_language_ub` | dilin ön koşullarının denetimlerini kapatır | bu dal üzerinden değil: yorumlayıcı `ub_checks` çağrısını false ile yanıtlar; bu yüzden native bir debug derlemesinin onları denetleyip abort ettiği yerde kütüphanenin hiçbir ön koşulu da denetlenmez. Bunu yalnızca tanımsız davranış içeren bir program görür | okundu | 0.0.3'ten beri "Henüz desteklenmeyenler" altında listelendiği gibi kalıyor |
+| `core`: `mem::uninitialized` | belleği `0x01` ile doldurmaz | evet, ama yalnızca tanımsız davranış üzerinden: fonksiyon kullanımdan kaldırılmıştır (deprecated) ve neredeyse her tip için tanımsız davranış olarak belgelenmiştir | okundu, çalıştı: `pages/d08-library-for-miri.rs` `0` ve `[0, 0, 0, 0]` verir, native Rust ise `1` ve `[257, 257, 257, 257]` verir | belgelendi |
+| `core`: `intrinsics::va_copy` | yedek uygulamasının (fallback) Miri altında kullanılmadığını doğrular (assert) | hayır: ona yalnızca Rust ile yazılmış C-variadic bir fonksiyon ulaşır ve bunlar kararsızdır (unstable) | okundu | değiştirilecek bir şey yok |
+| `core`: 23 intrinsic üzerinde `#[miri::intrinsic_fallback_is_spec]` | Miri aracı için bir öznitelik, `cfg` değil | hayır | okundu | değiştirilecek bir şey yok |
+| `std`: bir panic'in ve başarısız bir bellek ayırmanın varsayılan hook'u | `MIRIFLAGS` hakkında ikinci bir not yazdırır | hayır: yorumlayıcı hook'un iki notunu da bir sayfanın çıktısının dışında bırakır; başarısız bir bellek ayırma oraya ulaşmaz, bkz. "Henüz desteklenmeyenler". 0.1.10'a kadar sunucu, notlardan biri gibi başlayan her sayfa satırını panic olmadan da kesiyordu | okundu, çalıştı: filtre olmadan `MIRIFLAGS` hakkındaki not bir panic'ten sonra log'dadır; `printing.rs` sayfanın notlar gibi okunan satırlarını karşılaştırır | düzeltildi, aşağıya bkz. |
+| `std`: `sys::backtrace::_print_fmt` | çalışma klasörünü sormaz | hayır: bir backtrace'i yalnızca `RUST_BACKTRACE` ayarlıyken yazdırır; bir sayfa onu hiçbir zaman ayarlı görmez | okundu | değiştirilecek bir şey yok |
+| backtrace: Miri için uygulama | çerçeveleri Miri'den ister | evet, 0.1.3'ten beri biliniyor: `Backtrace::force_capture()` durumu `Unsupported` olan bir backtrace döndürür | okundu, çalıştı: `miri_backtrace_size` çıkarıldığında `force_capture` 501 ile sona erer | kalıyor |
+| `std`: `sys::fs` | taşınabilir `remove_dir_all` yolunu izler | evet, 0.1.9'a kadar sessiz bir hata | 0.1.9'da okundu ve çalıştı | 0.1.9'da açık klasörlere bağlandı |
+| `std`: `sys::pal::unix::stack_overflow` | yığın taşması için işleyici kurmaz | hayır: `std::rt::init` bir sayfa için çalışmaz, thread'ler desteklenmez ve yorumlayıcı bir sayfayı kendi yığın sınırında sonlandırır | 0.1.9'da okundu | değiştirilecek bir şey yok |
+| `std`: Linux'ta `sys::thread::unix` | bir cgroup'un işlemci kotasını okumaz | henüz değil: `available_parallelism`, `sched_getaffinity` çağrısında 501 ile sona erer, `/proc/self/cgroup` dosyasında değil | okundu, çalıştı | 501 kalıyor, belgelerdeki neden düzeltildi |
+| `std`: `sync::mpmc::list` | bir kanalın ilk mesajından sonra bir kez sırayı bırakır (yield) | hayır: aynı sonuçlar | okundu, çalıştı: `sched_yield` çıkarıldığında ilk `send` 501 ile sona erer | değiştirilecek bir şey yok |
+| `std_detect` | işlemcinin, hedefin derleme sırasında açmadığı her özelliğini eksik olarak bildirir | evet: native Rust'ın true dediği yerde `is_x86_feature_detected!("sse3")` false verir. Apple Silicon üzerinde hedef, M1'in özelliklerini derleme sırasında açar ve yalnızca sonraki bir çipin eklediği bir özellik, örneğin `i8mm`, eksik olarak bildirilirdi | okundu, çalıştı: `pages/d08-library-for-miri.rs` Linux'ta farklıdır, bir Mac'te ise `pmull` için uyuşur; derleme sırasında `aes` onu da beraberinde getirir; `i8mm` bir Mac'te yalnızca okundu | belgelendi |
+| `panic_unwind` | geri sarmayı Miri üzerinden başlatırdı | hayır: Linux'ta da macOS'te de Unix dalı önce gelir | okundu, çalıştı: `miri_start_unwind` çıkarıldığında hiçbir şey değişmez, `_Unwind_RaiseException` çıkarıldığında her panic 501 ile sona erer | kullanılmayan `miri_start_unwind` yorumlayıcının tablosundan kaldırıldı |
+| `test`: terminfo | test düzeneği (test harness) için renkler | hayır: `test` crate'i bir sayfa için kararsızdır (unstable) | okundu | değiştirilecek bir şey yok |
+| `hashbrown`: `control/group` | 8 yerlik generic grubu kullanır, SSE2'nin 16 yerlik ya da NEON'un 8 yerlik grubunu değil | x86_64 üzerinde, 0.1.3'ten beri biliniyor: sabit bir hasher kullanan bir `HashMap` yapısının sırası ve belleği. Apple Silicon üzerinde NEON'un, generic olanlar gibi, 8 yerlik grupları vardır | okundu, çalıştı: `pages/m25-hash-order.rs` Linux'ta bir girdi için farklıdır, `pages/l17-allocator-accounting.rs` ve `found2/02-hash-table-layout.rs` 19 girdinin hepsi için; bir Mac'te üçünden hiçbiri farklı değildir; `found2/09-hash-capacity.rs` bir `HashSet<u8>` yapısının kapasitesini gösterir | kalıyor: gözlemlenebilir ve Rust'ın kurallarına göre bir hata değildir; bu kurallar ne sırayı ne de istenenin ötesindeki kapasiteyi belirler. İncelemenin beklentisi artık işlemciye göredir |
+| `memchr`, `libm` (`compiler_builtins` içindeki) | test kodu, `allow(dead_code)`, `libm` içinde assembly yok | hayır: yorumlayıcı C kütüphanesinin fonksiyonlarını adlarıyla yanıtlar ve `libm` crate'ini, `compiler_builtins` içindekini, hiçbir zaman çalıştırmaz | okundu, çalıştı: `cbrt` çıkarıldığında `f64::cbrt`, `core::num::imp::libm::cbrt` noktasında 501 ile sona erer | değiştirilecek bir şey yok |
+| testlerdeki `cfg_attr(miri, ignore)` ve `cfg!(miri)` ile Windows dalları | bir sayfa için derlenmez | hayır | okundu | değiştirilecek bir şey yok |
+| sayfanın kendisi | sayfa `--cfg miri` olmadan derlenir | hayır: `cfg!(miri)` bir sayfada, native olarak olduğu gibi, false'tur | okundu, çalıştı: `pages/d08-library-for-miri.rs` | değiştirilecek bir şey yok |
+
+`std::arch::x86_64::cmpxchg16b` native bir programla karşılaştırılmadı. Bellek sıralamasının
+`compare_exchange` ile aynı denetimine ulaşır, ama native bir program onun için
+`-C target-feature=+cmpxchg16b` ya da `libatomic` kütüphanesine ihtiyaç duyar. Yorumlandığında
+`compare_exchange` gibi sona erer.
+
+### Kütüphanenin içindeki bir panic kendi konumunu adlandırır
+
+`#[track_caller]` bir fonksiyona çağrıldığı konumu gizli bir argüman olarak verir ve onun içindeki bir
+panic o konumu adlandırır. Hazırlanan kütüphanede bu öznitelik, `#[cfg_attr(miri, track_caller)]` ve
+"even without panics, this helps for Miri backtraces" yorumuyla, native kütüphanedekinden 148
+fonksiyonda daha fazla bulunur. Bunların çoğu hiçbir zaman panic vermez. Panic verenler, geçersiz bir
+bellek sıralamasıyla yapılan atomic işlemlerdir: `Release` ya da `AcqRel` ile `load`, `Acquire` ya da
+`AcqRel` ile `store`, başarısızlık sıralaması `Release` ya da `AcqRel` olan `compare_exchange`,
+`compare_exchange_weak`, `update` ve `try_update`, `Relaxed` ile `fence` ve `compiler_fence`; bir de
+sıfır boyutlu bir tip için `offset_from` ve `offset_from_unsigned`. Native Rust `load(Release)` için
+`library/core/src/sync/atomic.rs:4322:24` konumunu adlandırır, yorumlayıcı ise sayfanın satırını
+adlandırıyordu. Sayfanın bir hook'u `PanicHookInfo::location` içinde aynı konumu görür.
+
+Yorumlayıcı artık kütüphanenin `#[track_caller]` taşıyan her fonksiyonu için özniteliğin nereden
+geldiğini sorar: derleyici onun kaynaktaki konumunu tutar (`TrackCaller(span)`), hazırlanan
+kütüphanenin kaynağı toolchain'in kaynağıdır ve özniteliğin satırında `cfg_attr(miri, track_caller)`
+yazıyorsa fonksiyon, çağıranının konumu olmadan, native olarak olduğu gibi ele alınır. Kaynağın
+okunamadığı yerde öznitelik eskisi gibi geçerlidir. Sonuç, her fonksiyon için analiz sürecinde
+saklanır. Bir çağıranın konumunu ileten ya da alan her yer aynı yanıtı alır; böylece bir çağıran ile
+onun çağırdığı fonksiyon birbirinden farklı bir yanıt alamaz.
+
+### macOS'te `/.vol` üzerinden bir listeleme
+
+0.1.9'dan beri bir sayfanın açık tuttuğu bir klasör `/proc/self/fd/<n>` üzerinden listelenir; böylece
+listeleme, yolunun şu anda götürdüğü şeyi değil, açık klasörü okur. macOS'te `/proc` yoktur ve 0.1.9
+orada yolla listeliyordu; yol artık açık klasöre götürmediğinde de 501 ile. 0.1.10 için plan
+`/dev/fd/<n>` idi. "Rusterpret Debugger" ajanı bu yöntemi kullanan bir aday sürümü, `8312749`,
+MacBook'ta çalıştırdı: orada bir klasörün `/dev/fd/<n>` yolu `NotADirectory` ile yanıt verir; bu
+yüzden listeleme yine yoldan gitti, geç değiştirme iki hedef için de 501 ile sona erdi ve iki hedef de
+her girdisini adı, boyutu ve zamanıyla korudu. Ajanın küçük bir programı ardından aynı MacBook'ta,
+macOS'in bir dosyaya biriminin (volume) numarası ve inode'u üzerinden ulaştığı yol olan
+`/.vol/<device>/<inode>` yolunun açılan klasörü, klasör değiştirildikten ve başka bir üst klasöre
+taşındıktan sonra da, açık klasörün aygıtı ve inode'u ile listelediğini ve klasör silindiğinde
+`NotFound` ile yanıt verdiğini gösterdi.
+
+0.1.10 bir klasörü önce `/proc/self/fd/<n>`, sonra `/.vol/<device>/<inode>` üzerinden, ancak ondan
+sonra yoluyla listeler ve her durumda listelediği şeyin aygıtını ve inode'unu açık klasörünkilerle
+karşılaştırır; farklı olduklarında 501 ile. `/.vol`, MacBook'un APFS birimi üzerinde denendi; onu
+yanıtlamayan bir dosya sisteminde listeleme eskisi gibi yoluyla gider.
+
+Açıldıktan sonra değiştirilen bir klasörün testi artık bir listelemenin açık bir klasöre bağlanıp
+bağlanamayacağını kendisi bulur: bir klasör açar, onu kenara taşır, yerine yenisini oluşturur ve onu
+iki yöntemle de listeler. Bunlardan biri açtığı klasörü listelediğinde native yanıtı, aksi hâlde 501
+bekler ve her çalıştırmanın olaylarını, durumunu ve yanıtını yazdırır. Linux'ta yol üzerinden
+listeleme, yorumlayıcının ve testin `/proc/self/fdX` aradığı bir derlemeyle zorlandı: geç değiştirme
+`baum/a/zwei` klasöründe 501 ile sona erdi, hedefler her girdisini ve her zamanını korudu, kenara
+taşınan klasör de tanımlayıcısı üzerinden silinen iki girdiyi kaybetti. MacBook'ta ajan testi
+`8445d13` üzerinde 2026-12-03 tarihinde saat 15:53'te çalıştırdı: iki hedef için de, native olarak
+olduğu gibi, `bound true` ve `Err(NotADirectory)`. İki hedef de her girdisini adı, boyutu ve
+zamanıyla korudu, bağlantı yerinde kaldı ve kenara taşınan klasör boştu: Mac `zwei` klasörünü önce
+listeler; bu yüzden değiştirme `baum/a` altındaki ilk silmede geldi ve beş girdinin hepsi ondan
+sonra açık klasörler üzerinden silindi; son adım, `rmdir` ile `baum/a` klasörünün silinmesi,
+bağlantıya rastladı.
+
+### Kütüphaneyi her istekte okuyan hazırlanmış bir sayfa
+
+Bir panic'in konumunun düzeltilmesi, hazırlanmış bir sayfanın her isteğini yavaşlattı ve `38ea394`
+aday sürümünün 0.1.9'a karşı ölçümü bunu gösterdi: aynı adımlarla, on bir sıradan sayfanın dokuzu
+medyanda 0.18 ila 0.69 ms daha uzun sürdü, `numbers.rs` de 0.47 ms'ye karşılık 0.86 ila 0.87 ms.
+O ölçümün raporu `research/2026-12-03-library-sources` içindedir. Bir kütüphane fonksiyonunun `#[track_caller]`
+özniteliğinin `cfg_attr(miri, track_caller)` üzerinden gelip gelmediğine karar vermek için analiz,
+özniteliğin satırını toolchain'in kaynağından okur. Derleyici o dosyayı sayfanın dosya yükleyicisi
+üzerinden okur ve yükleyici okuduğu her dosyayı, sayfanın derlendiği bir dosya olarak kaydediyordu.
+Sunucu, düzenlenmiş bir modül fark edilsin diye, hazırlanmış bir sayfanın her isteğinden önce böyle
+her dosyayı yeniden okur ve hash'ini karşılaştırır: `strace` çıktısının gösterdiği gibi
+`numbers.rs` için 1,057,755 baytlık 13 `core` dosyası. Aynı şekilde derlenip dönüşümlü olarak
+çalıştırıldığında `99000d0` (0.1.9'un kodu) 0.67 ila 0.70 ms'de, düzeltmenin commit'i 1.02 ila 1.09
+ms'de, ondan sonraki iki commit de onun gibi yanıt verdi.
+
+Analiz artık özniteliğin satırını kendisi okur: derleyici, dosyayı sayfanın dosya yükleyicisi
+üzerinden yüklemeden, özniteliğin dosyasını ve satırını adlandırır (`lookup_char_pos`), analiz de o
+tek dosyayı okur. Böylece dosya yükleyicisi yalnızca sayfanın crate'inin okuduklarını kaydeder:
+modüllerini, `include_str!` ve `include_bytes!` ile okunanları, nerede dururlarsa dursunlar. Bir
+kütüphane fonksiyonu için yanıt ayrıca analiz sürecinin çevrilmiş fonksiyonlarıyla birlikte saklanır;
+böylece aynı sayfanın bir düzenlemesi dosyayı yeniden okumaz. İlk bir düzeltme, `fa1d51d`, bunun
+yerine toolchain'in kaynaklarının altındaki her dosyayı listenin dışında bırakıyordu. "Rusterpret
+Debugger" ajanı, klasörü bu kaynakların içinde duran bir sayfayı, o test için derlenmiş bir programla
+sundu ve sayfanın modülü değişiklik denetimini kaybetti: bir düzenlemeden sonra sayfa, `22`
+beklenirken `11`, sürüm 1, `reused` yanıtını verdi. Dönüşümlü olarak çalıştırıldığında, kökene göre
+yapılan düzeltme 0.57 ila 0.79 ms'de, `99000d0` ise 0.57 ila 0.71 ms'de yanıt verdi; bu, başka
+projelerin yaklaşık 11'lik bir yük ortalaması tuttuğu bir makinede oldu ve hazırlanmış sayfanın bir
+isteği toolchain'in hiçbir dosyasını açmadı. Ham sonuçlar `research/2026-12-03-library-sources`
+içindedir.
+
+Bir test bunu böyle tutar: `RUSTERPRET_GATE` ayarlıyken sunucu, hazırlanmış bir sayfayı yeniden
+kullanmadan önce denetlediği, sunulan klasörün dışındaki her dosyayı duyurur ve
+`a_reused_page_checks_its_own_files_and_no_source_of_the_library`, bir atomic işlemi,
+`Option::unwrap` fonksiyonunu ve kendine ait bir modülü çağıran bir sayfa için hiçbirini görmez.
+Düzeltme çıkarıldığında `core/src/sync/atomic.rs` dosyasını görür.
+
+### Bir sayfanın kütüphane notu gibi okunan satırları
+
+Bir sürecin ilk panic'inin mesajından sonra, bir panic'in varsayılan hook'u `RUST_BACKTRACE` hakkında
+bir not yazar; Miri için hazırlanan kütüphanede de `MIRIFLAGS` hakkında ikinci bir not. Sunucu
+0.1.0'dan beri ikisini de bir sayfanın yazdırdıklarının dışında bırakıyordu: bir sayfanın
+ayarlayamayacağı bir ortam değişkenini ve kullanılmayan bir aracı adlandırırlar. Bunu,
+``note: run with `RUST_BACKTRACE=1` environment variable`` ya da `note: in Miri, you may have to set`
+ile başlayan her satırı tüm çıktıdan, standart çıktıdan ve standart hatadan, panic olsun ya da
+olmasın keserek yapıyordu. `note: in Miri, you may have to set MEIN TEXT` yazdırıp 7 döndüren bir
+sayfa, yerel programın satırı yazdırdığı yerde, boş bir `printed` ile 7 yanıtını veriyordu.
+"Rusterpret Debugger" ajanı bunu 2026-12-03 tarihinde `6cef8c3` kodunu okurken buldu. Yayımlanmış
+0.1.9 da aynısını yapar: böyle üç satırı olan bir sayfa 200 ile ve `"printed":""` ile yanıt verdi,
+yerel program ise üçünü de yazdırdı.
+
+Yorumlayıcı artık bir yazma işlemini yalnızca standart hataya gidiyorsa, iki nottan tam olarak
+birini hook'un yazdığı biçimiyle, satır sonu dahil içeriyorsa ve sayfanın yığınında
+`std::panicking::default_hook` içinden bir fonksiyon bulunuyorsa dışarıda bırakır. Bir sayfanın
+yazdığı diğer her şey `printed` alanına ve log'a değişmeden ulaşır; tam olarak bir not gibi okunan
+bir satır da, bir not gibi başlayan bir panic mesajı da.
+
+### Daha fazla çağrı biçimi
+
+"Rusterpret Debugger" ajanı, 0.1.4'ün kataloğunda henüz bulunmayan çağrı biçimleri için 34 durum
+yazdı, bunları native olarak derledi ve `fa1d51d` üzerinde yorumlayıcıyla karşılaştırdı: döndüren,
+`?` ile erken dönen, panic veren, `Pending` sonrasında drop edilen ve hiç poll edilmeden drop edilen
+bir `async fn`; `Arc<dyn Fn(i32) -> Result<…> + Send + Sync>` üzerinden ve onun bir klonu üzerinden
+bir çağrı; sayfanın bir işaretçi arkasındaki, sonucu `#[repr(C)]` olan bir `extern "C"` fonksiyonu;
+`Deref` ve `DerefMut` üzerinden ulaşılan bir metot; bir trait'in `&dyn` üzerinden çağrılan varsayılan
+metodu; iki tip birleşimi için `where` koşulları olan generic bir metot; doğrudan ve bir fonksiyon
+işaretçisinin arkasından çağrılan `#[track_caller]`; referansla ve değiştirilebilir referansla
+yakalayan ve iki kez çalışan closure'lar; ve değerle döndürülen 192 baytlık bir sonuç. Her durum,
+çağrılarının ve yıkıcılarının sırasını, bir hatanın ve yakalanmış bir panic'in yolunda da kaydeder.
+Dönen 33 durum native programla aynı metni verdi, yıkıcılar aynı sıradaydı ve `#[track_caller]`
+fonksiyonuna giden fonksiyon işaretçisi, native olarak olduğu gibi, tanımının satırını adlandırdı.
+
+`tests/programs/forms.rs`, bu durumların dokuz sayfasını tek bir sayfanın modülleri olarak,
+girdilerin 32'siyle birlikte içerir ve
+`more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order` her birini test
+programının içine derlenmiş aynı fonksiyonla karşılaştırır. 33. ve 34. durum
+`tests/programs/boundary.rs` dosyasındadır: döndüren bir `extern "C"` fonksiyonu ve panic veren
+bir tanesi. C ABI'sine ait bir fonksiyondan çıkacak bir panic, native bir programı "panic in a function
+that cannot unwind" mesajından sonra `SIGABRT` ile abort eder. Yorumlayıcı isteği 500,
+`X-Rusterpret-Error: runtime` ve "the program aborted" ile sonlandırır, çıktı panic'in mesajını
+içerir ve sunucu bir sonraki isteğe yanıt verir.
+`a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program` iki girdiyi
+de native bir program olarak derlenmiş aynı dosyayla karşılaştırır.
+
+### Testler
+
+88 test, 0.1.9'dakinden dört fazla:
+
+- `a_panic_inside_the_library_names_the_place_the_native_program_names`,
+  `tests/programs/places.rs` dosyasını kendine ait bir programa derler ve 24 girdi için onun çıktısını
+  ve sonunu sayfanınkilerle karşılaştırır: kütüphanenin içinde, her biri yakalanmayan 21 panic, bir
+  kez de hepsi `PanicHookInfo::location` yazdıran bir hook tarafından yakalanmış olarak ve panic
+  olmadan iki girdi.
+- `a_reused_page_checks_its_own_files_and_no_source_of_the_library`,
+  `more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order` ve
+  `a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program` yukarıda
+  anlatılmıştır.
+
+`tests/programs/printing.rs` beş girdi daha içerir, 21'den 25'e: notlar gibi başlayan satırlar,
+iki akışta, panic olmadan; iki notun tam metni, sayfa tarafından yazdırılmış; mesajı bir not gibi
+başlayan bir panic'ten önce böyle bir satır; yakalanmış bir panic'ten sonra böyle bir satır; ve
+mesajı not olan bir panic. `Process::told` artık notu iki çıktıdan da çıkarmaz. `Process::heard`
+onu yalnızca yerel çıktıdan çıkarır: bir panic raporundan sonraki ilkini, hook'un onu yazdığı yerde.
+Düzeltme olmadan test 21. girdide boş bir `printed` ile başarısız olur.
+
+`remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened`,
+beklentisini `/proc/self/fd` yolunun var olup olmamasından değil, yukarıda anlatıldığı gibi sistemi
+kendisinin denetlemesinden alır.
+
+`a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system` ve
+`the_process_number_is_the_server_and_no_output_is_a_terminal` adlı iki test, dosyalarını 0.1.4'ten
+beri aynı adı taşıyan bir klasörde, `process` klasöründe tutuyordu ve biri sona erdiğinde diğerinin
+klasörünü siliyordu. 0.1.10'un bir çalıştırması bu yüzden başarısız oldu. İkincisi artık
+`process-number` kullanır; çalışmakta olan başka bir testin tuttuğu bir klasörün adını alan bir test
+de bunu söyleyen bir mesajla hemen sona erer.
+
+`tests/review/pages/d08-library-for-miri.rs` incelemenin yeni bir sayfasıdır. Girdilerinden üçü
+Linux'ta, ikisi bir Mac'te native Rust'tan farklıdır; derin çalıştırma da sayıyı denetler. Olağan
+test incelemenin her on yedinci sayfasını çalıştırır ve yeni sayfa bunların hangi sayfalar olduğunu
+değiştirir. Bunlardan biri artık `pages/m25-hash-order.rs` sayfasıdır; onun farklı olan tek girdisi,
+"0.1.10'daki hatalar ve öğrettikleri" altında anlatıldığı gibi, yalnızca x86_64 üzerinde farklıdır.
+Test, incelemenin bir sayfası için beklenen sayıyı artık üç listeden alır: her sistemdeki farkların
+sayısı (`Review::DIFFERENT`) ve native programın bir `HashMap` yapısını 16'lık gruplar hâlinde
+yokladığı (`Review::WIDER_GROUPS`, x86_64 üzerinde: `m25-hash-order.rs` sayfasının bir girdisi,
+`l17-allocator-accounting.rs` ve `found2/02-hash-table-layout.rs` sayfalarının hepsi, yeni
+`found2/09-hash-capacity.rs` sayfasının sekiz girdisi) ya da `sse3` özelliğini çalışma zamanında
+algıladığı (`Review::DETECTED`, `d08` sayfasının bir girdisi; sayfa da native program da x86_64
+üzerinde çalıştığında ve işlemcide `sse3` bulunduğunda) yerde farklı olan girdiler. Bu iki listenin
+girdileri için test tam olarak bunların farklı olmasını, her birinin de 200 ile yanıtlanmasını şart
+koşar; böylece başka türden bir hata beklenen farkın yerini alamaz. Boş bir `RUSTERPRET_TARGET`,
+sunucuda olduğu gibi, host anlamına gelir. `found2/09-hash-capacity.rs`,
+`HashSet::<u8>::with_capacity` ve `HashMap::<u64, u64>::with_capacity` çağrılarına kapasitelerini
+sorar: x86_64 üzerinde native Rust kümeye 1 ila 7 eleman için 14, yorumlayıcı ise 7 kapasite verir;
+map için ikisi uyuşur. `pages/d07-process-identity.rs`, `is_x86_feature_detected!`
+makrosunu bir `cfg` olmadan çağırıyordu ve Apple Silicon için derlenemiyordu; bunu incelemenin her
+sayfasının bir Mac'te çalıştırılması gösterdi. Artık `cfg(target_arch = "x86_64")` ardında sorar ve
+x86_64 üzerinde eskisi gibi yanıt verir. İncelemenin her sayfası artık `aarch64-apple-darwin` için
+derlenir.
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde, `measure.py` ile, 2026-12-03 tarihinde 20:33 ile 21:05 arasında,
+0.1.1 ila 0.1.9'un sayılarıyla makinenin aynı başlatılışından sonra ve `58ec278` commit'i üzerinde
+ölçüldü. Her ölçüm üç kez çalıştı; yalnızca `pause` aşamasında satır başına 15 başlatma, `pages`
+aşamasında da sürüm başına bir çalıştırma yapıldı. Benchmark, ilk başlatmalar ve `pause` ile `pages`
+aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.9'a karşı dönüşümlü olarak çalıştı.
+Arayüzün dört yolu ve sıfırdan bir kurulum için 0.1.9'un sayıları, aynı gün daha önce ölçülen kendi
+bölümündekilerdir. `endurance` ölçümü ile `written` ve `long` aşamaları çalıştırılmadı. Diğer
+süreçleri sayan her çalıştırma sırasında bu süreçler 0.04 ila 0.08 işlemci kullandı. Sayılar,
+yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Linux'ta sıfırdan bir kurulum,** tek seferlik kurulum olarak 42 ila 43 saniye sürer, 0.1.9 için
+  42 ila 45 saniyeye karşılık. Ondan sonra sunucunun bir başlatılmasından sonraki ilk istek
+  `examples/calculator.rs` için 29.6 ila 30.3 ms, `examples/vorgaenge` sayfası ve modülü için 47.8
+  ila 49.1 ms sürer. Değişmemiş bir istek 0.28 ms ve 0.38 ila 0.50 ms, bir değişiklikten sonraki ilk
+  istek ise kaydetmenin bitişinden itibaren sayıldığında 6.4 ila 6.5 ms ve 22.4 ila 22.9 ms sürer;
+  istemci Python ile yazılmıştır.
+- **Sayfalar, iki derleme arasındaki fark içinde, 0.1.9'daki kadar hızlı yanıt verir.** Benchmark'ın
+  istekleri, başlatma, bir düzenlemeden sonraki ilk istek, adım sınırı ve bir kaydın saklanması
+  0.1.9'daki kadar sürer. `fib(27)`, 33.31 ila 33.48 ms'ye karşılık 33.78 ila 34.28 ms sürdü;
+  `shapes.rs`, `math.rs` ve `integers.rs` de aynı adımlarla biraz daha yüksekti. Yan yana
+  ölçüldüğünde, 0.1.10'un yorumlayıcının döngüsünde yaptığı her değişikliği içeren commit `fib(27)`
+  programını 0.1.9'un kodu kadar hızlı çalıştırdı; ondan önceki commit ve yayının kodu ise, aynı
+  şekilde derlenmiş olarak, her turda yüzde 0.2 ila 3.6 daha yavaş çalıştırdı: fark kodu değil
+  derlemeyi izler.
+- **`38ea394` aday sürümü daha yavaştı ve nedeni düzeltildi;** "Kütüphaneyi her istekte okuyan
+  hazırlanmış bir sayfa" altında anlatıldığı gibi.
+- **Arayüzün dört yolu** değişmemiş bir sayfa için, küçük sayfadaki HTTP API'si dışında, 0.1.9
+  bölümündeki kadar sürer; bir değişiklikten sonra ise sekiz satırın dördünde 0.6 ms'ye kadar daha
+  uzun sürer. İki sürümü dönüşümlü olarak çalıştıran benchmark, bir düzenlemeden sonra hiçbir fark
+  bulmaz.
+- **Program yüzde 1.4 daha büyük:** kurulduğu hâliyle 0.1.9'un 1,422,912 baytına karşılık 1,442,416
+  bayt. Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar 14.51 ila 14.76 s sürer;
+  14.13 ila 14.83 s'ye karşılık.
+
+### 0.1.10'un doğrulanması
+
+- `tests/acceptance.rs` içinde 88 test var, hepsi Linux'ta. Bunların 87'si gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- Her yeni durum, düzelttiği koda karşı çalıştırıldı: bir panic'in konumunun düzeltilmesi olmadan
+  `places.rs` dosyasının 21 konumundan 20'si farklıdır; çıktının düzeltilmesi olmadan `printing.rs`
+  testi 21. girdide boş bir `printed` ile başarısız olur; kütüphanenin kaynakları bir sayfanın
+  dosyalarına geri alındığında bekçi `core/src/sync/atomic.rs` dosyasını görür. Açıldıktan sonra
+  değiştirilen bir klasörün testi Linux'ta `/proc/self/fd` ile, var olmayan yolları arayan bir
+  derlemede de yol üzerinden listelemeyle çalıştı. İncelemenin Linux'taki 171 sayfasının ve bir
+  Mac'teki 172 sayfasının hepsiyle, incelemenin testi yalnızca tek bir işlemcide farklı olan
+  girdileri denetledi.
+- "Rusterpret Debugger" ajanının bağımsız denetimleri; Linux makinesinde gerçek HTTP üzerinden,
+  kendi derlemesiyle ve her sunucu için boş bir önbellek klasörüyle, Apple M5 Max'li ve macOS 27.0.1
+  yüklü MacBook'ta da:
+  - Mac'te `8312749`: 84 test geçti ve biri başarısız oldu: beklenen farkı yalnızca x86_64 üzerinde
+    geçerli olan `m25-hash-order.rs` inceleme sayfası. Geç değiştirmenin testi iki hedef için de
+    `bound false` ve 501 yazdırdı, hedefler her girdiyi, adı, boyutu ve zamanı korudu ve bağlantı
+    yerinde kaldı: macOS'te bir klasörün `/dev/fd/<n>` yolu `NotADirectory` ile yanıt verir.
+    İncelemenin her sayfasının çalıştırılması, beklentisi yalnızca x86_64 üzerinde geçerli olan üç
+    sayfa daha ve Apple Silicon için derlenmeyen `d07` sayfasını buldu.
+  - Ajanın Mac'teki bir programı: `/.vol/<device>/<inode>`, açılmış olan klasörü bir değiştirmeden
+    sonra ve başka bir üst klasöre taşınmasından sonra, aygıtı ve inode'u ile listeler.
+  - Mac'te `8445d13`: iki hedef için de, native olarak olduğu gibi, `bound true` ve
+    `Err(NotADirectory)`; hedefler değişmedi, bağlantı kaldı ve kenara taşınan klasör boştu.
+  - `662a14a`: Mac'te incelemenin 171 sayfasının hepsi, her biri 19 girdiyle, 2,993'ü native Rust ile
+    aynı ve 256'sı beklendiği gibi farklı; Linux'ta kütüphanenin içindeki altı panic'in ve sayfanın
+    dört panic'inin konumları, her biri varsayılan hook ile ve sayfanın bir hook'u ile, 20
+    karşılaştırmada native Rust ile bayt bayt aynı, `files.rs` dosyasının 22 ila 31 numaralı
+    durumları, klasörü yeniden adlandırıldıktan sonra bir `DirEntry`, bir yeniden başlatma ve tutulan
+    bir kilitle saklama örneği ve klasörün dışına götüren 25 yol.
+  - Linux'ta `fa1d51d`: native ve yorumlanmış olarak karşılaştırılan 34 çağrı biçimi daha (bkz.
+    "Daha fazla çağrı biçimi") ve bu aday sürümün sessiz bir hatası: klasörü toolchain'in
+    kaynaklarının içinde bulunan bir sayfa eski modülüyle yanıt vermeyi sürdürdü (bkz. "Kütüphaneyi
+    her istekte okuyan hazırlanmış bir sayfa").
+  - Linux'ta `9a3a1d5`: toolchain'in kaynaklarının içinde ve yanında sunulan aynı sayfa, modülü
+    düzenlendikten sonra `22`, sürüm 2, `fresh` ile yanıt verdi.
+  - `664db9f`: Mac'te 87 test geçti ve belgelerin testi, çeviriler bitmediği için başarısız oldu;
+    incelemenin 172 sayfasının hepsi uyuşması gereken yerde uyuştu, aralarında 19 girdisinin hepsiyle
+    `found2/09-hash-capacity.rs`; `boundary.rs` dosyasının native programı 6 numaralı sinyalle, sayfa
+    ise önce 500, ardından 200 ile sona erdi. Linux'ta yeniden kullanılan bir sayfa yalnızca kendi
+    dosyasını açtı, `numbers.rs` 50 çiftte 0.1.9 için 0.639 ms'ye karşılık medyanda 0.636 ms sürdü,
+    bir sayfanın not gibi okunan satırları bayt bayt geldi ve `forms.rs` dosyasının dokuz yanıtı
+    native programla aynıydı.
+  - Mac'te `58ec278`, yayının kodu: 87 test geçti ve belgelerin testi, İngilizce belgelerin o sırada
+    hâlâ içerdiği yer tutucularda başarısız oldu; bir panic'in konumlarının testi geçti.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `cc331ff` commit'inin yalıtılmış
+  bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve
+  fuzz paketinin biçimlendirmesi ve lint'i, 88 test, Linux'ta yorumlanan macOS standart
+  kütüphanesiyle aynı testler (87 geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP için
+  resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden 33 denetim), yeni seed
+  1796330163 ve 20,000 turla, incelemenin her sayfasını çalıştıran derin rastgele çalıştırma, dört
+  hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`.
+  Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü betik `src/`
+  içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş bir zamanlama
+  yok ve çalıştırma bunu söylüyor. `quick` komutunun `92770e6` üzerindeki ilk çalıştırması, 12'lik
+  bir yük ortalaması altında iki kez başarısız olmuştu: bir kez iki test klasörlerinin adını
+  paylaştığı için (bkz. "Testler"), bir kez de 60 saniye içinde gelmeyen bir analizin kapısında; o
+  kapı tek başına üç kez ve sonraki her çalıştırmada geçti.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile `58ec278` üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
+  tablonun belirttiği sonucu verdi; HTTP API'si üzerinden gönderilen form da. Tek bir satır
+  tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o makinenin tarayıcısının yerel adresleri
+  açmasına izin verilmiyor.
+
+### 0.1.10'da henüz desteklenmeyenler
+
+0.1.9 için listelenen her şey hâlâ geçerli; yukarıdaki 0.1.9 denetiminin yanıtladığı "0.1.9'un son
+testleri bir Mac'te çalışmadı" ve MacBook'un APFS birimi üzerinde `/.vol` üzerinden listelemenin
+yanıtladığı "macOS'te `remove_dir_all`, açıldıktan sonra değiştirilen bir klasörü 501 ile yanıtlar"
+bunun dışındadır. Ek olarak:
+
+- **Çalışma zamanında algılanan işlemci özellikleri.** `is_x86_feature_detected!` ve
+  `is_aarch64_feature_detected!` bir özelliği yalnızca hedefin onu derleme sırasında açtığı yerde
+  bildirir: x86_64 üzerinde `sse2` bildirilir, `sse3` bildirilmez; Apple Silicon üzerinde M1'in
+  özellikleri bildirilir, `i8mm` gibi sonraki çiplerin ekledikleri bildirilmez. Diğer her özellik,
+  işlemcide bulunduğu yerde de eksik olarak bildirilir; bu yüzden bir sayfa kodunun böyle bir
+  özelliğe ihtiyaç duymayan yolunu izler. Miri için hazırlanan kütüphane çalışma zamanında hiçbir şey
+  algılamaz ve yorumlayıcı bu özelliklerin yalnızca birkaçının vektör işlemlerine sahiptir.
+- **`mem::uninitialized`, belleğin daha önce tuttuğu baytları verir;** native bir program ise onu
+  `0x01` ile doldurur. Fonksiyon kullanımdan kaldırılmıştır (deprecated) ve bir tamsayı, bir kayan
+  noktalı sayı, bir `bool` ya da bunlardan oluşan bir dizi için belgelerine göre tanımsız davranıştır.
+- **`std::alloc::handle_alloc_error` isteği 501 ile sonlandırır,** `__rust_alloc_error_handler`
+  noktasında; native bir program ise o kadar baytlık bellek ayırmanın başarısız olduğunu yazdırır ve
+  abort eder.
+- **Bir `HashMap` ve bir `HashSet`, x86_64 üzerinde vektör talimatları olmayan bir tablonun gruplarına
+  sahiptir:** 1 ila 7 kapasiteyle oluşturulan bir `HashSet<u8>` yapısının kapasitesi, native bir
+  programda 14 iken 7'dir; bir tablo ayırıcısından 8 bayt daha az ister ve sabit bir hasher kullanan
+  bir tablo başka bir sırayla dolaşılır. Rust bunların hiçbirini belirlemez; Apple Silicon üzerinde
+  de uyuşurlar.
+- **`std::thread::available_parallelism` isteği 501 ile sonlandırır,** `sched_getaffinity`
+  çağrısında. Daha önceki belgeler onun sistemin dosyalarını okuduğunu söylüyordu: Miri için hazırlanan
+  kütüphane bir cgroup'un kotasını okumaz ve yorumlayıcı `sched_getaffinity` çağrısını yanıtlasaydı,
+  böyle bir kotası olan bir konteynerdeki bir sayfa native bir programdan daha fazla işlemci görürdü.
+
+### 0.1.10'daki hatalar ve öğrettikleri
+
+- **Hazırlamanın yalnızca bir hatanın götürdüğü yerde okunan bir bayrağı.** Kütüphane 0.0.3'ten beri
+  `--cfg miri` ile hazırlanıyor ve dalları ancak 0.1.9'da, `remove_dir_all` içindeki sessiz bir
+  hatadan sonra okundu. Bir atomic işlemin içindeki bir panic'in konumları o zamandan beri yanlıştı ve
+  hiçbir test böyle bir konumu sormadı, çünkü karşılaştırmalar sayfanın panic'lerini ve native olarak
+  `#[track_caller]` taşıyan fonksiyonların panic'lerini denetler. Kural: kütüphanenin nasıl
+  derlendiğini değiştiren bir bayrak, seçtiği her dalın iki sistem için okunmuş bir listesiyle ve bir
+  sayfanın görebileceği her fark için bir durumla birlikte gelir.
+- **Hiçbir şeyi çıkarmayan bir denetim.** `miri_spin_loop`, `miri_promise_symbolic_alignment`,
+  `miri_backtrace_size` çağrılarını ve bir geri sarmanın başlangıcını tablodan çıkaran ilk
+  çalıştırmalar hiçbir değişiklik göstermedi. Program, her sayfanın ihtiyaç duyduğu fonksiyonların
+  çevirisini önbellek klasöründe, programın adını taşıyan bir dosyada tutar ve bu dosya daha önce aynı
+  derleme tarafından, değişiklik olmadan yazılmıştı. Her çalıştırma için boş bir önbellek klasörüyle
+  dördü de etkisini gösterdi. Kural: bir çağrıyı çıkaran bir derleme kendine ait bir önbellek
+  klasörüyle çalışır, hiçbir etki göstermeyen bir çalıştırma da sayılmadan önce bu şekilde
+  tekrarlanır.
+- **İncelemede x86_64'e ait beklentiler.** 0.1.3'ten beri `Review::DIFFERENT`,
+  `pages/m25-hash-order.rs` sayfasının bir girdisinin native Rust'tan farklı olduğunu söylüyordu. Bu,
+  native Rust'ın bir `HashMap` yapısını SSE2 ile 16 yerlik gruplar hâlinde yokladığı yerde geçerlidir;
+  Apple Silicon üzerinde ise NEON ile 8 yerlik grupları yoklar; bu, Miri için hazırlanan kütüphanenin
+  her yerde kullandığı generic grubun genişliğidir. Olağan test incelemenin her on yedinci sayfasını
+  çalıştırır; yeni `d08` sayfası bu sayfayı çalıştırılanların arasına taşıdı ve bir Mac'teki ilk
+  çalıştırma, sayfa orada native Rust ile uyuştuğu için başarısız oldu. İncelemenin aynı Mac'teki,
+  orada ilk olan derin çalıştırması, yalnızca x86_64 üzerinde farklı olan iki sayfa daha buldu,
+  `l17-allocator-accounting.rs` ve `found2/02-hash-table-layout.rs`; yeni `d08` sayfasının sorduğu
+  özellik için orada uyuştuğunu ve Apple Silicon için derlenmeyen `d07-process-identity.rs`
+  sayfasını da buldu. Kural: işlemciye bağlı bir beklenti bunu testte
+  söyler, incelemenin yeni bir sayfasının ardından da denetlenen her sistemde incelemenin derin bir
+  çalıştırması gelir.
+- **Satırın başına göre bir filtre.** Kütüphanenin iki notunu log'un dışında bırakmak için sunucu,
+  çıktının bunlardan biri gibi başlayan her satırını kesiyordu; testlerin karşılaştırmaları da notu
+  nerede durursa dursun iki çıktıdan da çıkarıyordu, bu yüzden hiçbir test sayfanın kesilen bir
+  satırını göremiyordu. Bu sürümde Miri için dalların okunması notu bir sayfa için görünmez saydı,
+  çünkü filtre denendiği panic'te çalışıyordu. Kural: sunucunun bir sayfanın çıktısından dışarıda
+  bıraktığı şey, yazıldığı yerde, onu kimin yazdığına göre seçilir; bir karşılaştırma da bilinen bir
+  farkı yalnızca onu taşıyan çıktıdan çıkarır.
+- **Çevirinin bir kararı için okunan bir dosya, sayfanın bir dosyası oldu.**
+  `cfg_attr(miri, track_caller)` denetimi kütüphanenin kaynağını, okuduğunu kaydeden sayfanın dosya
+  yükleyicisi üzerinden okuyordu ve bundan sonra hazırlanmış bir sayfanın her isteği 1 MB kütüphane
+  kaynağının hash'ini hesapladı. Testler geçti, çünkü bir sayfanın ne yanıt verdiğini denetlerler,
+  neye mal olduğunu değil; bunu önceki sürüme karşı yapılan ölçüm buldu. İlk düzeltme dışarıda
+  bırakılacak dosyaları durdukları yere göre seçti ve onların arasında duran bir sayfa kendi
+  modülünün denetimini kaybetti. Kural: analizin kendisi için okuduğu şey sayfanın dosya
+  yükleyicisinden geçmez, bir dosya bir sayfanın listesinin dışında kökenine göre bırakılır, asla
+  yerine göre değil, bir test yeniden kullanılan bir sayfanın neyi denetlediğini görür ve önceki
+  sürüme karşı ölçüm, bir aday sürüm nihai sayılmadan önce çalışır.
+- **Geçtiğinde sessiz kalan bir test.** Açıldıktan sonra değiştirilen bir klasörün testi olaylarını ve
+  durumu yalnızca başarısız olduğunda yazdırıyordu. Mac'te geçti; bu yüzden çalıştırma ne yanıtın
+  durum kodunu ne de silmelerin sırasını gösterdi ve ajanın kendine ait bir gözlemcisinin klasörleri
+  okuması gerekti. Kural: sistemler arasında farklı olan bir yolun testi, her çalıştırmada olaylarını,
+  durumunu ve yanıtını yazdırır.
+
 ## 0.1.9 (2026-12-03)
 
 0.1.9, sıradan uygulama kodunun dosyalar için yaptığı çağrıların geri kalanını yanıtlar: bir sayfa

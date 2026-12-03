@@ -1,0 +1,25 @@
+python3 first.py <work> 23950 <rounds> <page> <pause> <programs>: the first request of a fresh server, in turn. base010 is the code of 0.1.9 (99000d0) built with the version number 0.1.10, so that it uses the same prepared library on the disk as the candidates; c664 is 664db9f; fix3 reads every source file once per pass. 2026-12-03 20:26 to 20:30, load average about 1
+
+numbers.rs, 0.5 s pause, warm
+first request of a fresh server, 0.5 s after the address, 12 rounds in turn, ms
+99000d0: median 50.91 lowest 48.70 highest 65.99
+c664: median 52.53 lowest 50.15 highest 72.42
+fix3: median 51.53 lowest 48.93 highest 52.87
+
+doubled.rs, no pause, warm
+first request of a fresh server, 0.0 s after the address, 20 rounds in turn, ms
+99000d0: median 28.93 lowest 27.43 highest 36.82
+c664: median 28.84 lowest 27.35 highest 115.69
+fix3: median 28.56 lowest 23.87 highest 118.84
+
+doubled.rs, no pause, prepared library dropped from the page cache before every start, each version with its own folder
+first request of a fresh server, 0.0 s after the address, cache dropped before every start: True, 15 rounds in turn, ms
+99000d0: median 967.45 lowest 903.99 highest 1117.93
+c664: median 1178.37 lowest 1113.36 highest 1332.70
+fix3: median 1131.67 lowest 1058.39 highest 1417.03
+
+the same, with one folder for all three
+first request of a fresh server, 0.0 s after the address, cache dropped before every start: True, 15 rounds in turn, ms
+base010: median 1143.25 lowest 914.00 highest 1275.52
+c664: median 1117.08 lowest 1070.36 highest 1219.83
+fix3: median 1113.99 lowest 1015.23 highest 1222.97

@@ -1,0 +1,6 @@
+python3 research/2026-12-03-fault/page.py <work> 23950 5 x tests/programs/numbers.rs <release builds of 99000d0, 6ee3bd3, 8312749, 8445d13>, 2026-12-03 19:00, load average 11 to 15 from other projects of the machine
+the page over HTTP, 20 requests of warming, then 5 rounds of 300 requests per program in turn, median of each round in ms
+99000d0: 0.672 0.701 0.668 0.688 0.698
+6ee3bd3: 1.075 1.019 1.087 1.079 1.080
+8312749: 1.046 0.938 1.063 1.074 1.090
+8445d13: 1.042 1.077 1.112 1.089 1.067

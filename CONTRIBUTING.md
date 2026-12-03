@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-84 tests, about 30 seconds. 83 of them start the real server as a separate process on a free port and
+88 tests, about 30 seconds. 87 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -48,9 +48,10 @@ error. Expected values are never calculated by hand.
 `files.rs` works with files relative to its working folder, so it is compiled into a program of
 its own as well and run in a folder of its own, next to the page in the folder of the server.
 
-Four programs, `printing.rs`, `process.rs`, `allocator.rs` and `exit.rs`, are about what a
-process does as a whole: what it prints until it ends, which thread it is, which allocator it
-has, how it ends. A module
+Six programs, `printing.rs`, `process.rs`, `allocator.rs`, `exit.rs`, `places.rs` and `boundary.rs`,
+are about what a process does as a whole: what it prints until it ends, which thread it is, which
+allocator it has, how it ends, which place a panic inside the library names, and how a panic that
+leaves a function of the C ABI ends it. A module
 inside the test program cannot show that, so `Process` in `tests/acceptance.rs` compiles such a
 file with `rustc` to a program of its own, with a `main` that calls `run`, starts it for every
 case with its output in one file, and compares the exit code and that file with the status,
@@ -78,8 +79,8 @@ $ cargo test
 | --- | --- |
 | `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), command line |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
-| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, four as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls |
-| `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), run natively and interpreted |
+| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
+| `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader, for whole messages to the interface and for the values of parameters, with their seed corpora, a package of its own, in the repository but not in the published crate |
@@ -88,7 +89,7 @@ $ cargo test
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
-| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results |
+| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10 |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -179,7 +180,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 and 0.1.8 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.9 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
 | Tests | `tests/acceptance.rs`, 84 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
@@ -194,7 +195,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- | --- | --- |
 | Connection to the compiler front end | internal compiler interfaces, called many times in one process | `acceptance` (edit, diagnostic, recovery) | 7 days |
 | Analysis processes, their kept library functions and the cache of prepared pages | several requests, several processes, failures of the compiler, state that outlives a preparation | `acceptance` (analysis stopped at the gate, shared preparation, order of results, abort, kill, panic, an analysis that never ends, more pages than analysis processes, kept library functions across edits and pages, the file of translated functions in the cache folder written, read, damaged and changed by one byte) and the measurement `endurance` | 7 days |
-| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the catalogue of 22,400 calls, the compiler's own 70 files for arithmetic, and the 170 files of the review of 0.1.3) | 7 days |
+| Translation of MIR and interpreter | wrong results would be silent errors | `acceptance` and `random-deep` (comparison with native Rust, results and panic messages: the test programs, the catalogue of 25,456 edge cases of arithmetic, the catalogue of 22,400 calls, the compiler's own 70 files for arithmetic, and the 172 files of the review) | 7 days |
 | Operations the interpreter provides itself (allocation, intrinsics, mathematical functions, the start of unwinding, operating system) | they stand in for code that has no MIR | `acceptance` (programs compared with native Rust: `math.rs` compares every mathematical function for `f64` and `f32` bit for bit, `integers.rs` the operations on every integer type, `unwinding.rs` caught panics and destructors, `clock.rs`, `instant.rs` and a test the clock) and `foreign-target` (the same programs with the standard library of macOS, which reaches the calls of macOS) | 7 days |
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
@@ -367,8 +368,8 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    ```console
    $ git clone https://github.com/LEVOGNE/rusterpret ~/rusterpret-check
    $ cd ~/rusterpret-check
-   $ git checkout v0.1.9
-   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.9
+   $ git checkout v0.1.10
+   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.10
    ```
 
    Expected: three runs without an error, and `~/rusterpret-results/install.txt` with three rows
@@ -384,15 +385,15 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
 
    ```console
    $ mkdir -p /tmp/rusterpret-home
-   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.9/install.sh -o /tmp/install.sh
+   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.10/install.sh -o /tmp/install.sh
    $ env -i HOME=/tmp/rusterpret-home PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh /tmp/install.sh
    $ cd /tmp/rusterpret-home
    $ echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
    $ env HOME=/tmp/rusterpret-home .cargo/bin/rusterpret serve hello.rs
    ```
 
-   Expected: the installer ends with `Rusterpret 0.1.9 is installed.`, the server prints the
-   preparation of the standard library once, then `rusterpret 0.1.9 serving hello.rs` and
+   Expected: the installer ends with `Rusterpret 0.1.10 is installed.`, the server prints the
+   preparation of the standard library once, then `rusterpret 0.1.10 serving hello.rs` and
    `http://127.0.0.1:8787/`. The browser shows `42`. After `6 * 7` is changed to `6 * 8` and the file
    is saved, a reload shows `48`, without a restart.
 
@@ -407,7 +408,9 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    Expected: every test passes. Every failure is a finding. Up to 0.1.7 two tests failed on a
    Mac: one read `/proc/locks`, which macOS does not have, and one found that `/UP` was answered by
    the page `UP.RS`, because the file system of the Mac does not tell upper from lower case. With
-   0.1.8 all 80 passed.
+   0.1.8 all 80 passed, and with the code of 0.1.9 all 84. The test of a folder swapped after it
+   was opened prints its events, the state of the folders and the answer in every run of 0.1.10,
+   with `cargo test -- --nocapture`.
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
@@ -429,13 +432,13 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    the new start the list still shows A-101 as done. With the folder at `555` the third `POST`
    answers `500` with `Permission denied (os error 13)` in the body, and the file is unchanged.
 
-5. **The benchmark against 0.1.8**, on a quiet Mac, after the server of the fourth step has been
+5. **The benchmark against 0.1.9**, on a quiet Mac, after the server of the fourth step has been
    stopped, because it holds the port 8787:
 
    ```console
-   $ cargo install rusterpret@0.1.8 --root ~/rusterpret-0.1.8
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.8/bin/rusterpret 8787 benchmarks starts pause
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.8/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
+   $ cargo install rusterpret@0.1.9 --root ~/rusterpret-0.1.9
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.9/bin/rusterpret 8787 benchmarks starts pause
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.9/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
    ```
 
    Expected: no error. macOS cannot drop a file from the page cache without special rights, so the
@@ -786,11 +789,44 @@ and a fixed case as well.
   from an earlier call at the same place of the stack cannot stand in either. In the code of the
   pinned library nothing on the way of `remove_dir_all` calls a `Drop` of the page, so it cannot be
   entered again while it runs. That is read in the code and was not run. A folder is listed through
-  `/proc/self/fd/<n>` where that exists, and `ReadDir::dir` shows that the listing reads the open
+  `/proc/self/fd/<n>` where that exists, since 0.1.10 through `/.vol/<device>/<inode>` where it
+  does not, as on macOS, and only then by its path, and `ReadDir::dir` shows that the listing reads the open
   folder. `std/src/sys/pal/unix` does not install the handler for a stack overflow,
   which a page does not see because the interpreter ends it at its own limit of the stack, and
-  marks `abort_internal` with `#[track_caller]`, which no message shows. The rest is in the open
-  work.
+  marks `abort_internal` with `#[track_caller]`, which no message shows. 0.1.10 read the rest, see
+  the next item.
+- Since 0.1.10 every branch with `cfg(miri)` that the prepared library compiles for Linux on x86_64
+  and for macOS on Apple Silicon is read, in every crate of the preparation, and every difference a
+  page can see is corrected or listed under "Not supported yet" with a case that compares it with
+  native Rust. A branch counts as reached only when a run shows it: a build that takes the call of
+  the branch out of the table of the interpreter, so that a page reaching it ends with 501 there,
+  run with a cache folder of its own, or a result only the branch gives. A branch that the code
+  names and no run reaches counts as read. The interpreter treats a function of the library whose
+  `#[track_caller]` comes from `cfg_attr(miri, track_caller)` as native Rust does, without the place
+  of its caller: it takes the place of the attribute from the compiler (`TrackCaller(span)`), reads
+  that line of the source of the prepared library, and keeps the answer per function with the
+  translated functions of the analysis process. Where the source cannot be read, the attribute
+  counts. The analysis reads that line itself, with the file and the line the compiler names, and
+  not through the file loader of the page: what the loader reads is a file the page depends on,
+  checked before every request, and a prepared page that checked the sources of the library was
+  0.18 to 0.69 ms slower in a candidate of 0.1.10. A file is left out of that list by its origin,
+  never by where it lies. With `RUSTERPRET_GATE` the server announces every file outside
+  the served folder that it checks before it reuses a page, and a test requires none. The changelog of 0.1.10 has the table with every
+  place; in short:
+
+  | Branch | A page sees it | Read, ran | Decision |
+  | --- | --- | --- | --- |
+  | `#[track_caller]` on 148 functions (`core`, `alloc`, `std`) | the place of a panic of an atomic operation with an invalid ordering and of `offset_from` for a type of size zero | read, ran (`places.rs`) | corrected in 0.1.10 |
+  | `std_detect` reports no feature detected at run time | `is_x86_feature_detected!` on x86_64, and on Apple Silicon a feature later chips add to the M1 | read, ran (`pages/d08-library-for-miri.rs`, on a Mac only for a feature the target implies) | documented: answering them needs the vector operations of those features first |
+  | `mem::uninitialized` does not fill with `0x01` | only through undefined behaviour | read, ran (`pages/d08-library-for-miri.rs`) | documented |
+  | backtrace through Miri | `Backtrace::force_capture()` is `Unsupported` | read, ran | documented since 0.1.3 |
+  | `hashbrown` without SSE2 or NEON | on x86_64 the order of a `HashMap` with a fixed hasher and its memory; NEON has the width of the generic group | read, ran on Linux and on a Mac (three pages of the review) | documented since 0.1.3, expected per processor since 0.1.10 (`Review::WIDER_GROUPS`) |
+  | `sys::fs` portable `remove_dir_all` | a swapped folder | read, ran | bound to open folders in 0.1.9 |
+  | `sys::thread::unix` without the quota of a cgroup | not while `available_parallelism` answers 501 | read, ran | stays 501 |
+  | `spin_loop`, `align_offset`, `align_to`, `fill`, the yield of `mpsc` | no | read, ran | nothing to change |
+  | the note about `MIRIFLAGS` of the default hook | no, since the interpreter leaves out only what the hook writes; until 0.1.10 the server also cut lines of the page that began like a note | read, ran (`printing.rs`) | corrected in 0.1.10 |
+  | `panic_unwind` for Miri | not taken on Unix | read, ran | `miri_start_unwind` removed from the table |
+  | `ub_checks`, `va_copy`, the stack overflow handler, the working folder of a backtrace, `test`, `memchr`, `libm`, tests and Windows | no, or not reachable from a page | read | nothing to change |
 - Since 0.1.9, while the interface for programs is on, a page cannot make or move a symbolic link
   (501). Every border of a page is checked at a path, and the path is then used, so a page with
   links of its own could swap a folder for such a link between the two, and a program that writes
@@ -1059,7 +1095,8 @@ a MacBook of the owner with Apple M5 Max the agent "Rusterpret Debugger" install
 installer of the README, served the first page and its change, measured three fresh installations
 with the same example application as on Linux, and ran the tests: two failed there. 0.1.8 changes
 the server and the test for both. On the same MacBook the published 0.1.8 passed on 2026-12-03:
-the installer, the first page and its change, and all 80 tests (see the changelog of 0.1.9). The
+the installer, the first page and its change, and all 80 tests (see the changelog of 0.1.9), and
+the code of 0.1.9 passed all 84 tests there after its publication (see the changelog of 0.1.10). The
 owner ran the tests of a candidate of 0.1.7 on a Mac of the owner with Apple Silicon. The
 acceptance of 0.1.7 to 0.1.x is not complete: the speed of the same pages on a quiet Mac, against
 the previous version, is not measured yet, and whether a check on the MacBook stands for the Mac
@@ -1113,13 +1150,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   tests, two of which failed. 0.1.8 changes the server and the test for both. On 2026-12-03 the
   same agent checked the published 0.1.8 on the same MacBook: the installer, the first page and its
   change, the early check of the port of `measure.py`, and the tests, all 80 of which passed, among
-  them both that had failed (see the changelog of 0.1.9). The code of 0.1.9 ran its tests there
-  as `c83b156`: one test failed whose expectation held on Linux only, and the corrected test of
-  `e036d9f` has not run on a Mac, which was offline. Open, first: `cargo test` of 0.1.9 on a Mac,
-  with the state the test of a late swap prints, which shows at run time what happens to the files
-  there. Then the benchmark against the previous version on a quiet Mac, which the owner frees for
-  it, and the owner's repetition of the check with the steps under
-  [Checking a Mac by hand](#checking-a-mac-by-hand). What fails there comes first.
+  them both that had failed (see the changelog of 0.1.9). The code and the tests of 0.1.9 passed all
+  84 tests there after 0.1.9 was published, and candidates of 0.1.10 ran the tests and every page of
+  the review there (see the changelog of 0.1.10). Open: the benchmark against the previous version
+  on a quiet Mac, which the owner frees for it, and the owner's repetition of the check with the
+  steps under [Checking a Mac by hand](#checking-a-mac-by-hand). What fails there comes first.
 - **The spelling of an address where no check reached it.** Since 0.1.8 an address finds a file
   only in the spelling its folder holds. On Linux a folder that does not tell upper from lower case
   (casefold with `chattr +F`, vfat, exFAT, NTFS) takes the way that reads the folders, because
@@ -1133,14 +1168,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **An address through a link reads the folders on its way.** Through a link to a folder of 1,000
   files a request took 0.32 to 0.33 ms longer in the measurement of 0.1.8 (`research/2026-12-01-spelling`).
   Reading only the folders whose spelling the canonical path cannot show would save most of it.
-- **The other branches of `cfg(miri)`.** The prepared library is compiled with `--cfg miri`. In
-  `std` outside `sys/fs` and `sys/pal` the pinned library has such branches in `panicking.rs` and
-  `alloc.rs` (the note about `RUST_BACKTRACE` that the default hook prints), `sys/backtrace.rs`,
-  `process.rs`, `thread/builder.rs`, `thread/functions.rs`, `thread/lifecycle.rs`,
-  `sys/thread/unix.rs` and `sync/mpmc/list.rs`, and `core` and `alloc` have more. Read each one the prepared library takes on Linux and on macOS,
-  decide whether a page can see the difference, and give every difference that a page can see a
-  case that compares it with native Rust. A silent difference found there comes first. This is the
-  main work of 0.1.10.
+- **Processor features and the library for Miri.** The prepared library reports every feature of
+  the processor that the target does not enable at compile time as missing, and
+  `mem::uninitialized` does not fill the memory with `0x01` (see the changelog of 0.1.10). Answering
+  `is_x86_feature_detected!` and `is_aarch64_feature_detected!` like the processor needs the vector
+  operations of those features in the interpreter first. `std::alloc::handle_alloc_error` ends with
+  501 at `__rust_alloc_error_handler`, where a native program prints its message and aborts.
 - **The rest of the file calls.** 0.1.9 answers listing, copying, canonical paths, the working
   folder, permissions and links. Not answered yet: changing the working folder (`chdir`), the times
   of a file (`futimens`), and `copy_file_range` and `sendfile` with positions of their own, which
@@ -1153,13 +1186,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   checks the border at that path and then uses it. With the interface on, a page can make and move
   no links, so it cannot build a way out between the two steps. Without the interface it can, by
   timing two requests against its own links. Calls relative to the served folder through a
-  descriptor of it, the way `remove_dir_all` now works, would close that gap for every call.
-- **A listing on macOS goes by its path.** There is no `/proc/self/fd`, so a folder is listed by its
-  path, and a listing whose path no longer leads to the open folder ends with 501: `remove_dir_all`
-  answers a folder swapped after it was opened with 501 there, where native Rust goes on through the
-  descriptor. Next, for 0.1.10: bind the listing through `/dev/fd/<n>` on macOS. Opening
-  `/dev/fd/<n>` duplicates the descriptor there, so check whether `opendir` on it lists the open
-  folder, with the gate test run on a Mac.
+  descriptor of it, the way `remove_dir_all` now works, would close that gap for every call. Next,
+  for 0.1.11.
+- **A listing on macOS goes through `/.vol`.** There is no `/proc/self/fd` on macOS, and
+  `/dev/fd/<n>` of a folder answers `NotADirectory` there. Since 0.1.10 a folder is listed through
+  `/.vol/<device>/<inode>`, which the APFS volume of the MacBook answered. On a file system that
+  does not answer it a folder is listed by its path, and a listing whose path no longer leads to
+  the open folder ends with 501. Not tried: a volume of another file system on a Mac.
 - **A wait for a lock tries again every 1 to 16 ms.** The standard library has no wait for a lock
   with a limit, and a thread blocked in `flock` cannot be stopped without `unsafe`. A released lock
   may be taken up to 16 ms later than natively, and the wait does not show in `/proc/locks`.
@@ -1228,14 +1261,15 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   again. Telling it needs a watch on the folder, which the program does not have.
 - **Long lists of the interface are cut.** `pages` and the resources of MCP list at most 5,000
   files and say when there are more. There is no cursor to ask for the rest.
-- **The rest of the calls.** The catalogue of 0.1.4 (`tests/programs/calls.rs`) has 20 kinds of
-  call, 10 lists of arguments and 28 types, chosen from the errors of 0.1.3 and from what the
-  reference describes, not taken from it line by line. Not in it yet: `async` functions and
-  their futures, `Arc<dyn Fn + Send + Sync>`, functions with the `extern "C"` ABI written in the
-  page, methods reached through `Deref`, default methods of a trait, generic methods with
-  `where` clauses, `#[track_caller]` behind a pointer, closures that capture by reference and
-  by mutable reference, and results larger than 128 bytes. Go through the chapters of the
-  reference on calls, closures and trait objects and add what is missing.
+- **A call of one of the 148 functions with `cfg_attr(miri, track_caller)` through a trait object
+  or a pointer to a closure** was not run. The caller of a virtual call decides by the method of the
+  trait, the body by the method of the implementation, and none of the declarations of a trait in
+  the pinned library has that attribute; this is read, not run.
+- **The prepared library is not checked against the sources it came from.** Its folder is named
+  after the version of Rusterpret, the recipe, the toolchain and the target, and the commit of the
+  compiler is bound because the program loads `librustc_driver-<hash>.so` of that toolchain. Sources
+  of `rust-src` changed under the same name are not seen. A walk over its 3,730 files with their
+  sizes and times took 1.66 s cold and 0.02 s warm on the Linux machine, too much for every start.
 - **The deep run of the pages of the review takes 17 minutes**, because the tests run the
   program without optimisation and 27 of the comparisons end at the limit of 100,000,000 steps.
   Decide whether the deep run should use a release build of the program.
@@ -1244,14 +1278,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **What the review of 0.1.3 reached and is still answered with 501:** `Condvar` and `Barrier`
   (the system call `futex`, whose further arguments the interpreter does not get, because a
   function with a variable number of arguments is passed its fixed ones only),
-  `available_parallelism`, which reads files of the system, standard input, and the vector
+  `available_parallelism`, which asks the system for the processors of the process
+  (`sched_getaffinity`) and, prepared for Miri, would not see the quota of a cgroup, standard input, and the vector
   operations that are not in `Scope::vector`.
 - **The crate of a page is called `rusterpret_source`.** `type_name` and `module_path!` show
   it. Naming the crate after the file would show what a native build shows, but a file called
   `std.rs` or one whose name is no identifier needs a rule first.
 - **The differences a comparison has to leave out.** The number of the thread in a panic
   message is the process number of the server, and the note about `RUST_BACKTRACE` is not
-  printed. `Process::told` in the tests removes both before it compares.
+  printed. `Process::told` in the tests removes the number from both outputs, and
+  `Process::heard` removes the note from the native output as well, the first one after the
+  report of a panic, where the default hook writes it. A line of the page that reads like the
+  note is compared.
 - **Output in the buffer is lost when the interpreter stops a page.** After a limit or an
   unsupported call the cleanup of the library does not run, because the program is in a state
   the library did not leave by itself. Decide whether the buffer can be written out safely.

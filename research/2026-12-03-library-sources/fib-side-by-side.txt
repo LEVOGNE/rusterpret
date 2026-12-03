@@ -1,0 +1,7 @@
+python3 research/2026-12-03-fault/fib.py <work> 23950 7 <programs>, 2026-12-03 21:05, load average 1.1 to 1.8; base010 is the code of 0.1.9 built as 0.1.10, aa17a2c is the commit before the change of Machine::hushed, eebaa8f the commit with it, fix3 the code of the release; all built with cargo build --release in a worktree of their own
+fib(27) over HTTP, 20 requests of warming, then 7 rounds of 40 requests per program in turn, median of each round in ms
+base010: 31.743 31.850 32.035 31.984 32.138 32.248 32.323
+aa17a2c: 32.715 32.389 32.934 32.394 33.176 33.311 33.377
+eebaa8f: 32.317 31.767 32.309 32.071 32.197 32.581 31.977
+fix3: 32.212 32.343 32.809 32.733 32.939 32.444 32.618
+base010: 31.860 32.153 32.122 31.908 32.875 32.167 32.320

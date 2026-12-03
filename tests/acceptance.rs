@@ -103,6 +103,10 @@ mod arithmetic;
 #[path = "programs/calls.rs"]
 mod calls;
 
+#[allow(clippy::all)]
+#[path = "programs/forms.rs"]
+mod forms;
+
 #[path = "../examples/formular/vorgang.rs"]
 mod vorgang;
 
@@ -328,10 +332,13 @@ impl Live {
     const PROCESS: &'static str = include_str!("programs/process.rs");
     const ALLOCATOR: &'static str = include_str!("programs/allocator.rs");
     const EXIT: &'static str = include_str!("programs/exit.rs");
+    const PLACES: &'static str = include_str!("programs/places.rs");
     const RECORDS_PAGE: &'static str = include_str!("../examples/vorgaenge/vorgaenge.rs");
     const RECORDS: &'static str = include_str!("../examples/vorgaenge/records.rs");
     const ARITHMETIC: &'static str = include_str!("programs/arithmetic.rs");
     const CALLS: &'static str = include_str!("programs/calls.rs");
+    const FORMS: &'static str = include_str!("programs/forms.rs");
+    const BOUNDARY: &'static str = include_str!("programs/boundary.rs");
     const VORGANG: &'static str = include_str!("../examples/formular/vorgang.rs");
     const FORM: &'static str = include_str!("programs/form.rs");
     const ABLAGE: &'static str = include_str!("../examples/ablage/vorgaenge.rs");
@@ -458,9 +465,14 @@ impl Live {
     }
 
     fn directory(name: &str) -> PathBuf {
-        let directory = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("rusterpret-{}-{name}", std::process::id()));
-        fs::create_dir_all(&directory).expect("temporary directory");
+        let parent = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+        fs::create_dir_all(&parent).expect("the folder of the tests");
+        let directory = parent.join(format!("rusterpret-{}-{name}", std::process::id()));
+        if let Err(error) = fs::create_dir(&directory) {
+            panic!(
+                "the folder {name} of a test: {error}; two tests running at the same time may not share a name"
+            );
+        }
         directory
     }
 
@@ -1896,6 +1908,67 @@ fn catalogue_of_calls_answers_like_native_rust() {
 }
 
 #[test]
+fn more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order() {
+    let live = Live::start("forms", Live::FORMS);
+    for x in forms::cases() {
+        let reply = live.run(x);
+        let expected = Live::native(|| forms::run(x));
+        Live::matches(&reply, expected, &format!("case {x}"));
+    }
+}
+
+#[test]
+fn a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program() {
+    use std::os::unix::process::ExitStatusExt;
+    let live = Live::interface(
+        "boundary",
+        &[("index.rs", Live::DOUBLED), ("boundary.rs", Live::BOUNDARY)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", run(x));\n}\n";
+    let binary = Process::built("boundary.rs", Live::BOUNDARY, main, &work);
+    let ran = |x: i32| {
+        Command::new(&binary)
+            .arg(x.to_string())
+            .current_dir(&work)
+            .output()
+            .expect("the native program must run")
+    };
+    let asked = |x: i32| {
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/boundary\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        Parsed::parse(&reply.body)
+    };
+    let returned = ran(0);
+    assert_eq!(String::from_utf8_lossy(&returned.stdout), "ok=17\n");
+    let answer = asked(0);
+    assert_eq!(answer.get("status"), &Parsed::Number(String::from("200")));
+    assert_eq!(answer.get("body").text(), "ok=17");
+    let aborted = ran(2);
+    assert_eq!(aborted.status.signal(), Some(6), "native Rust aborts");
+    assert!(aborted.stdout.is_empty());
+    let native = String::from_utf8_lossy(&aborted.stderr);
+    assert!(native.contains("leaving C"), "{native}");
+    assert!(
+        native.contains("panic in a function that cannot unwind"),
+        "{native}"
+    );
+    let answer = asked(2);
+    assert_eq!(answer.get("status"), &Parsed::Number(String::from("500")));
+    assert_eq!(
+        answer.get("headers").get("X-Rusterpret-Error").text(),
+        "runtime"
+    );
+    let body = answer.get("body").text();
+    assert!(body.contains("the program aborted"), "{body}");
+    assert!(answer.get("printed").text().contains("leaving C"));
+    let after = asked(0);
+    assert_eq!(after.get("body").text(), "ok=17", "the server serves on");
+}
+
+#[test]
 fn a_saved_waker_resumes_a_pending_future_like_native_rust() {
     #[path = "programs/waking.rs"]
     mod waking;
@@ -2079,7 +2152,7 @@ impl Process {
             }
             assert_eq!(
                 Self::told(answer.get("printed").text()),
-                Self::told(&native),
+                Self::heard(&native),
                 "x={x}"
             );
             if native.is_empty() {
@@ -2099,7 +2172,20 @@ impl Process {
                 None => steady.push_str(&format!("thread 'main' ({part}")),
             }
         }
-        steady.replace(Self::NOTE, "")
+        steady
+    }
+
+    fn heard(native: &str) -> String {
+        let told = Self::told(native);
+        let report = told.find(" panicked at ").unwrap_or(told.len());
+        match told[report..].find(Self::NOTE) {
+            Some(at) => format!(
+                "{}{}",
+                &told[..report + at],
+                &told[report + at + Self::NOTE.len()..]
+            ),
+            None => told,
+        }
     }
 }
 
@@ -2114,19 +2200,25 @@ impl Review {
     const MAIN: &'static str = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let answer = run(x).to_string();\n    let _ = std::fs::write(std::env::args().nth(2).unwrap_or_default(), answer);\n}\n";
     const PATIENCE: Duration = Duration::from_secs(60);
     const SPARSE: usize = 17;
-    const DIFFERENT: [(&'static str, usize); 29] = [
+    const WIDER_GROUPS: [(&'static str, &'static [i32]); 4] = [
+        ("pages/l17-allocator-accounting.rs", &Review::INPUTS),
+        ("pages/m25-hash-order.rs", &[11]),
+        ("found2/02-hash-table-layout.rs", &Review::INPUTS),
+        ("found2/09-hash-capacity.rs", &[-7, 1, 2, 3, 4, 5, 6, 7]),
+    ];
+    const DETECTED: [(&'static str, &'static [i32]); 1] = [("pages/d08-library-for-miri.rs", &[0])];
+    const DIFFERENT: [(&'static str, usize); 27] = [
         ("pages/d02-environment.rs", 4),
         ("pages/d04-async-closure.rs", 19),
         ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
         ("pages/d07-process-identity.rs", 2),
+        ("pages/d08-library-for-miri.rs", 2),
         ("pages/e02-output-more.rs", 2),
         ("pages/l05-char-tables.rs", 3),
         ("pages/l08-maps-and-sets.rs", 3),
-        ("pages/l17-allocator-accounting.rs", 19),
         ("pages/l19-allocator-runtime.rs", 19),
         ("pages/m08-names.rs", 9),
-        ("pages/m25-hash-order.rs", 1),
         ("pages/m26-panic-allocations.rs", 19),
         ("pages/m27-panic-loop.rs", 11),
         ("pages/r-big-string.rs", 19),
@@ -2138,7 +2230,6 @@ impl Review {
         ("found/05-crate-name-in-type-names.rs", 19),
         ("found/10-printed-cut-at-one-mebibyte.rs", 19),
         ("found2/01-std-source-path-two-forms.rs", 16),
-        ("found2/02-hash-table-layout.rs", 19),
         ("found2/04-caught-panics-exhaust-the-heap.rs", 2),
         ("found2/05-arguments-and-variables-are-empty.rs", 19),
         ("found2/06-backtrace-status.rs", 1),
@@ -2161,6 +2252,37 @@ impl Review {
             }
         }
         files
+    }
+
+    fn expected(listed: &str) -> (usize, Vec<i32>) {
+        let inputs = |list: &[(&str, &[i32])], applies: bool| {
+            list.iter()
+                .filter(|(known, _)| applies && *known == listed)
+                .flat_map(|(_, inputs)| inputs.iter().copied())
+                .collect::<Vec<i32>>()
+        };
+        let native = cfg!(target_arch = "x86_64");
+        let page = std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .map_or(native, |target| target.starts_with("x86_64"));
+        let count = Self::DIFFERENT
+            .iter()
+            .find(|(known, _)| *known == listed)
+            .map_or(0, |(_, count)| *count);
+        let mut platform = inputs(&Self::WIDER_GROUPS, native);
+        platform.extend(inputs(&Self::DETECTED, native && page && Self::sse3()));
+        (count, platform)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    fn sse3() -> bool {
+        std::arch::is_x86_feature_detected!("sse3")
+    }
+
+    #[cfg(not(target_arch = "x86_64"))]
+    fn sse3() -> bool {
+        false
     }
 
     fn decoded(text: &str) -> Vec<u8> {
@@ -2223,7 +2345,7 @@ impl Review {
         work: &std::path::Path,
         page: &str,
         x: i32,
-    ) -> bool {
+    ) -> (bool, bool) {
         let (code, printed, body) = Self::native(binary, work, x);
         let reply = live.api(
             "run",
@@ -2231,10 +2353,11 @@ impl Review {
         );
         let answer = Parsed::parse(&reply.body);
         if answer.find("status").is_none() {
-            return false;
+            return (false, false);
         }
         let status = answer.get("status");
-        let shown = Process::told(answer.get("printed").text()) == Process::told(&printed);
+        let shown = Process::told(answer.get("printed").text()) == Process::heard(&printed);
+        let answered = status == &Parsed::Number(String::from("200"));
         match code {
             Some(0) => {
                 let text = answer.get("body").text();
@@ -2242,15 +2365,15 @@ impl Review {
                     "base64" => String::from_utf8_lossy(&Self::decoded(text)).into_owned(),
                     _ => text.to_owned(),
                 };
-                status == &Parsed::Number(String::from("200")) && returned == body && shown
+                (answered && returned == body && shown, answered && shown)
             }
             Some(Process::PANICKED) => {
                 let kind = answer.get("headers").find("X-Rusterpret-Error");
-                status == &Parsed::Number(String::from("500"))
-                    && kind == Some(&Parsed::Text(String::from("runtime")))
-                    && shown
+                let runtime = status == &Parsed::Number(String::from("500"))
+                    && kind == Some(&Parsed::Text(String::from("runtime")));
+                (runtime && shown, false)
             }
-            _ => false,
+            _ => (false, false),
         }
     }
 }
@@ -2312,24 +2435,47 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
     for ((listed, _), (name, source)) in chosen.iter().zip(&sources) {
         let binary = Process::built(name, source, Review::MAIN, &work);
         let page = name.trim_end_matches(".rs");
-        let different: Vec<i32> = Review::INPUTS
+        let compared: Vec<(i32, bool, bool)> = Review::INPUTS
             .into_iter()
-            .filter(|x| !Review::agrees(&live, &binary, &work, page, *x))
+            .map(|x| {
+                let (same, answered) = Review::agrees(&live, &binary, &work, page, x);
+                (x, same, answered)
+            })
             .collect();
-        let expected = Review::DIFFERENT
+        let different: Vec<i32> = compared
             .iter()
-            .find(|(known, _)| known == listed)
-            .map_or(0, |(_, count)| *count);
-        if different.len() != expected {
+            .filter(|(_, same, _)| !same)
+            .map(|(x, ..)| *x)
+            .collect();
+        let (count, platform) = Review::expected(listed);
+        let unanswered: Vec<i32> = compared
+            .iter()
+            .filter(|(x, _, answered)| platform.contains(x) && !answered)
+            .map(|(x, ..)| *x)
+            .collect();
+        let missing: Vec<i32> = platform
+            .iter()
+            .filter(|x| !different.contains(x))
+            .copied()
+            .collect();
+        if different.len() != count + platform.len()
+            || !missing.is_empty()
+            || !unanswered.is_empty()
+        {
             wrong.push(format!(
-                "{listed}: {} inputs differ ({different:?}), expected {expected}",
+                "{listed}: {} inputs differ ({different:?}), expected {count} on every system and {platform:?} on this one; agreeing where they should differ: {missing:?}; not answered with 200 and the same output: {unanswered:?}",
                 different.len()
             ));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     let known = Review::files();
-    for (listed, _) in Review::DIFFERENT {
+    let listed = Review::DIFFERENT
+        .iter()
+        .map(|(name, _)| name)
+        .chain(Review::WIDER_GROUPS.iter().map(|(name, _)| name))
+        .chain(Review::DETECTED.iter().map(|(name, _)| name));
+    for listed in listed {
         assert!(
             known.iter().any(|(name, _)| name == listed),
             "{listed} is expected to differ and is not there"
@@ -2339,7 +2485,7 @@ fn pages_of_the_review_answer_like_native_rust_where_they_did() {
 
 #[test]
 fn a_page_prints_what_the_native_program_prints_until_its_end() {
-    let silent = Process::agrees("printing", Live::PRINTING, 0..=20);
+    let silent = Process::agrees("printing", Live::PRINTING, 0..=25);
     assert_eq!(silent, [0], "only the first case prints nothing");
 }
 
@@ -2391,7 +2537,7 @@ fn a_page_that_ends_the_process_prints_what_the_native_program_prints() {
         }
         assert_eq!(
             Process::told(answer.get("printed").text()),
-            Process::told(&native),
+            Process::heard(&native),
             "x={x}"
         );
     }
@@ -2430,6 +2576,12 @@ fn a_global_allocator_of_the_page_is_called_like_in_the_native_program() {
 }
 
 #[test]
+fn a_panic_inside_the_library_names_the_place_the_native_program_names() {
+    let silent = Process::agrees("places", Live::PLACES, -1..=22);
+    assert_eq!(silent, [0, 22], "the first and the last case do not panic");
+}
+
+#[test]
 fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
     let source = "use std::alloc::{self, Layout};\n\npub fn run() -> u64 {\n    let layout = Layout::new::<u64>();\n    unsafe {\n        let fresh = alloc::alloc(layout).cast::<u64>();\n        let found = fresh.read();\n        alloc::dealloc(fresh.cast(), layout);\n        found\n    }\n}\n";
     let marked = Live::start("marked", source);
@@ -2444,7 +2596,7 @@ fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
 #[test]
 fn the_process_number_is_the_server_and_no_output_is_a_terminal() {
     let live = Live::start(
-        "process",
+        "process-number",
         "pub fn run() -> u32 {\n    std::process::id()\n}\n",
     );
     let reply = live.get("/");
@@ -3163,6 +3315,35 @@ impl Swap {
         })
     }
 
+    fn bound() -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let work = std::env::temp_dir().join(format!("rusterpret-bound-{}", std::process::id()));
+        let (first, second) = (work.join("first"), work.join("second"));
+        let _ = fs::remove_dir_all(&work);
+        fs::create_dir_all(&first).expect("folder");
+        fs::write(first.join("opened.txt"), "").expect("file");
+        let open = fs::File::open(&first).expect("the open folder");
+        fs::rename(&first, &second).expect("moved");
+        fs::create_dir_all(&first).expect("a new folder in its place");
+        fs::write(first.join("other.txt"), "").expect("file");
+        let number = std::os::fd::AsRawFd::as_raw_fd(&open);
+        let data = open.metadata().expect("metadata of the open folder");
+        let ways = [
+            format!("/proc/self/fd/{number}"),
+            format!("/.vol/{}/{}", data.dev(), data.ino()),
+        ];
+        let bound = ways.iter().any(|way| {
+            fs::read_dir(way).is_ok_and(|listing| {
+                listing
+                    .flatten()
+                    .any(|entry| entry.file_name() == "opened.txt")
+            })
+        });
+        drop(open);
+        let _ = fs::remove_dir_all(&work);
+        bound
+    }
+
     fn names(entries: &[(String, u64, SystemTime)]) -> Vec<String> {
         entries.iter().map(|(name, ..)| name.clone()).collect()
     }
@@ -3187,6 +3368,7 @@ impl Swap {
                 "events {seen:?}\ntarget before {before:?}\ntarget after {after:?}\nmoved folder after {moved:?}\nlink left {linked}\nanswer {} {:?}",
                 reply.status, reply.body
             );
+            eprintln!("{kept}, bound {}:\n{state}", Self::bound());
             assert_eq!(
                 after, before,
                 "the target of the link keeps every entry and every time\n{state}"
@@ -3195,7 +3377,7 @@ impl Swap {
                 .iter()
                 .position(|line| when(line))
                 .unwrap_or(seen.len());
-            let by_path = !Path::new("/proc/self/fd").is_dir()
+            let by_path = !Self::bound()
                 && seen[swapped..]
                     .iter()
                     .any(|line| line.starts_with("folder baum/a/"));
@@ -3228,7 +3410,7 @@ impl Swap {
                     assert_eq!(
                         (reply.status, reply.header("x-rusterpret-error")),
                         (501, "unsupported"),
-                        "without /proc a folder below the swapped one is listed by its path, which leads elsewhere now\n{state}"
+                        "where no listing can be bound to an open folder, a folder below the swapped one is listed by its path, which leads elsewhere now\n{state}"
                     );
                     assert!(
                         reply.body.contains(
@@ -4120,6 +4302,46 @@ fn request_after_a_module_change_never_gets_the_older_module() {
         assert_eq!(kinds, ["fresh", "shared", "shared"]);
     });
     assert_eq!(Live::state(&live.get("/a")), (200, "2", "2", "reused"));
+}
+
+#[test]
+fn a_reused_page_checks_its_own_files_and_no_source_of_the_library() {
+    let page = "mod helfer;\n\nuse std::sync::atomic::{AtomicUsize, Ordering};\n\npub fn run(x: i32) -> String {\n    let number = AtomicUsize::new(helfer::start());\n    let order = std::hint::black_box([Ordering::Relaxed, Ordering::SeqCst][x as usize % 2]);\n    format!(\"{}\", Some(number.load(order)).unwrap())\n}\n";
+    let gate = Gate::open();
+    let live = Live::gated(
+        "own-sources",
+        &[
+            ("index.rs", page),
+            ("helfer.rs", "pub fn start() -> usize {\n    7\n}\n"),
+        ],
+        &gate,
+    );
+    let first = live.through(&gate, "/?x=0", "index.rs");
+    assert_eq!(Live::state(&first), (200, "7", "1", "fresh"));
+    let (reply, outside) = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/?x=1"));
+        let mut outside = Vec::new();
+        while !reply.is_finished() {
+            if let Some(held) = gate.within(Duration::from_millis(10)) {
+                outside.push(held.page.clone());
+                held.release();
+            }
+        }
+        (reply.join().expect("request"), outside)
+    });
+    assert_eq!(Live::state(&reply), (200, "7", "1", "reused"));
+    assert_eq!(
+        outside,
+        Vec::<String>::new(),
+        "a reused page checks the files it was compiled from, and the sources of the toolchain are none of them"
+    );
+    fs::write(
+        live.site("helfer.rs"),
+        "pub fn start() -> usize {\n    8\n}\n",
+    )
+    .expect("edit");
+    let changed = live.through(&gate, "/?x=0", "index.rs");
+    assert_eq!(Live::state(&changed), (200, "8", "2", "fresh"));
 }
 
 #[test]

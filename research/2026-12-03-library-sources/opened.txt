@@ -1,0 +1,16 @@
+strace -f -e trace=openat of the second request of numbers.rs, a reused page, the sources of the toolchain it opened
+6ee3bd3: 13 files, 1057755 bytes
+core/src/convert/mod.rs
+core/src/num/int_macros.rs
+core/src/ops/bit.rs
+core/src/option.rs
+core/src/panicking.rs
+core/src/ptr/const_ptr.rs
+core/src/ptr/mut_ptr.rs
+core/src/ptr/non_null.rs
+core/src/result.rs
+core/src/slice/index.rs
+core/src/slice/mod.rs
+core/src/str/mod.rs
+core/src/ub_checks.rs
+corrected (fa1d51d): 0 files

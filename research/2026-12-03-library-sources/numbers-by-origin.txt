@@ -1,0 +1,6 @@
+python3 research/2026-12-03-fault/page.py <work> 23950 5 x tests/programs/numbers.rs <release builds of 99000d0, 662a14a, the correction by origin, 99000d0 again>, 2026-12-03 19:40, load average about 11 from other projects of the machine
+the page over HTTP, 20 requests of warming, then 5 rounds of 300 requests per program in turn, median of each round in ms
+99000d0: 0.570 0.708 0.698 0.698 0.699
+662a14a: 0.973 1.119 1.150 1.106 1.117
+correction by origin: 0.573 0.749 0.791 0.741 0.705
+99000d0: 0.706 0.690 0.682 0.689 0.698

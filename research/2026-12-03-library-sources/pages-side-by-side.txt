@@ -1,0 +1,17 @@
+python3 research/2026-12-03-fault/page.py <work> 23950 <rounds> x <page> <programs>, 2026-12-03 20:29 to 20:33, load average about 1; base010 is the code of 0.1.9 built as 0.1.10, aa17a2c and eebaa8f are the commits before and after the change of Machine::hushed
+the page over HTTP, 20 requests of warming, then 7 rounds of 300 requests per program in turn, median of each round in ms
+base010: 0.480 0.601 0.603 0.603 0.605 0.601 0.619
+c664: 0.475 0.489 0.616 0.650 0.618 0.622 0.616
+fix3: 0.496 0.617 0.615 0.646 0.616 0.625 0.641
+base010: 0.603 0.611 0.604 0.609 0.608 0.603 0.590
+the page over HTTP, 20 requests of warming, then 7 rounds of 300 requests per program in turn, median of each round in ms
+base010: 1.163 1.174 1.287 1.274 1.187 1.181 1.177
+c664: 1.266 1.151 1.312 1.274 1.169 1.160 1.158
+fix3: 1.190 1.342 1.305 1.196 1.252 1.278 1.279
+base010: 1.258 1.258 1.186 1.184 1.300 1.275 1.295
+the page over HTTP, 20 requests of warming, then 9 rounds of 300 requests per program in turn, median of each round in ms
+base010: 0.485 0.629 0.574 0.623 0.615 0.557 0.554 0.554 0.553
+aa17a2c: 0.607 0.552 0.616 0.615 0.490 0.482 0.490 0.479 0.573
+eebaa8f: 0.614 0.560 0.606 0.547 0.560 0.556 0.550 0.552 0.549
+fix3: 0.627 0.568 0.517 0.487 0.485 0.484 0.513 0.482 0.488
+base010: 0.681 0.569 0.513 0.609 0.475 0.514 0.609 0.482 0.482

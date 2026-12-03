@@ -1,9 +1,22 @@
+#[cfg(target_arch = "x86_64")]
+fn features() -> [bool; 2] {
+    [
+        std::arch::is_x86_feature_detected!("sse2"),
+        std::arch::is_x86_feature_detected!("sse4.2") || true,
+    ]
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+fn features() -> [bool; 2] {
+    [true, true]
+}
+
 pub fn run(x: i32) -> String {
     match x {
         0 => format!("{:?}", std::thread::current().id()),
         1 => format!("{:?}", std::thread::current()),
-        2 => format!("{}", std::arch::is_x86_feature_detected!("sse2")),
-        3 => format!("{}", std::arch::is_x86_feature_detected!("sse4.2") || true),
+        2 => format!("{}", features()[0]),
+        3 => format!("{}", features()[1]),
         4 => {
             unsafe { std::env::set_var("PAGE_SETTING", "on") };
             format!("{:?}", std::env::var("PAGE_SETTING"))

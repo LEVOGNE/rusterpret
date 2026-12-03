@@ -11,6 +11,496 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.10 (2026-12-03)
+
+La 0.1.10 lee cada rama que toma la biblioteca estándar porque se prepara con `--cfg miri`, en `std`,
+`core`, `alloc` y los crates a partir de los que se construyen, y juzga cada una por lo que puede ver
+una página. Una de ellas daba un resultado erróneo sin ningún error, y está corregida: 148 funciones
+de la biblioteca llevan `#[track_caller]` solo para Miri, así que un pánico dentro de una operación
+atómica con un orden de memoria no válido, o dentro de `offset_from` para un tipo de tamaño cero,
+nombraba la línea de la página en lugar de la línea de la biblioteca. También está corregido un
+segundo error silencioso: desde la 0.1.0 el servidor cortaba cada línea de una página que empezaba
+como una de las dos notas del hook de pánico por defecto, también sin pánico, y ahora el intérprete
+deja fuera solo lo que escribe el hook. Tres diferencias se quedan y están documentadas: las
+características del procesador detectadas en tiempo de ejecución, los bytes de
+`mem::uninitialized`, y en x86_64 el orden de una tabla hash con un hasher fijo, su memoria y la
+capacidad de una pequeña, de los cuales solo la capacidad es nueva. En macOS, una
+carpeta que una página tiene abierta se lista ahora a través de `/.vol/<device>/<inode>`, y
+`remove_dir_all` da allí el resultado nativo cuando se sustituye una carpeta. Otras 34 formas de
+llamada se comparan con Rust nativo. Esta sección recoge además que las pruebas finales de la 0.1.9
+pasaron en un MacBook con Apple M5 Max después de que se publicara la 0.1.9, lo que corrige dos
+afirmaciones de su registro de cambios. Las operaciones de la interfaz para programas no han
+cambiado. La 0.1.10 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### La 0.1.9 en un Mac, después de su publicación
+
+El agente «Rusterpret Debugger» ejecutó las pruebas de `e036d9f` el 2026-12-03 de las 14:44:32 a las
+14:45:42 en el MacBook del propietario, que imprimió `Mac17,6` como modelo y macOS 27.0.1 (build
+`26A434`) sobre `arm64`. Funcionaba con su batería, entre el 78 y el 79 por ciento, con una carga
+media del último minuto de 1.59 a 1.75, y con una copia propia de la toolchain fijada
+(`rustc 1.102.0-nightly 5f4effd57`). `e036d9f` contiene el código y las pruebas de la 0.1.9:
+`git diff e036d9f v0.1.9 -- src tests` está vacío, y la etiqueta difiere en 19 archivos Markdown.
+`/proc/self/fd` no existe allí.
+
+- **Las pruebas:** `cargo test` terminó con el código de salida 0: 84 pasaron, ninguna falló, el
+  benchmark y la medición `endurance` se ignoraron, en 60.12 segundos.
+- **Una carpeta sustituida después de abrirse:** la prueba pasó en la ejecución completa y una vez
+  más sola. Para el destino dentro del sitio y para el de fuera, las cinco entradas del destino
+  conservaron sus nombres, tamaños y marcas de tiempo, la carpeta que se había apartado perdió
+  exactamente las entradas cuyo borrado anunció el mecanismo de retención, y `baum/a` seguía siendo
+  un enlace. Un observador propio del agente, que solo leía las carpetas de esa prueba, vio en su
+  última lectura con el enlace en su sitio que en la carpeta apartada quedaban `tief` y `tief/y.txt`
+  y que `x.txt`, `zwei` y `zwei/z.txt` habían desaparecido, dentro y fuera. El Mac lista las entradas
+  de una carpeta en otro orden que Linux, así que `zwei` y `x.txt` se borraron a través de la carpeta
+  abierta antes de llegar a `tief`.
+- **Lo que esta ejecución no muestra:** la prueba imprimía sus eventos y su estado solo cuando
+  fallaba, así que la ejecución no registró ni el código de estado de la respuesta ni el orden de
+  los eventos. El código de la 0.1.9 responde 501 en ese punto en un Mac, y ninguna cifra de esta
+  ejecución lo muestra. El primer candidato de la 0.1.10, `8312749`, todavía listaba por la ruta en
+  un Mac, como hace la 0.1.9, y su prueba, que los imprime en cada ejecución, mostró 501 en
+  `baum/a/tief` para los dos destinos (consulta «Un listado en macOS a través de `/.vol`»).
+
+Dos afirmaciones del registro de cambios de la 0.1.9 ya no se sostienen: el punto «Las pruebas
+finales de la 0.1.9 no se han ejecutado en un Mac» de «Todavía no admitido en la 0.1.9», y el punto
+de «Verificación de la 0.1.9» que dice que la prueba cambiada de `e036d9f` no se ejecutó en un Mac.
+Las dos se quedan en la sección de la 0.1.9 tal como se escribieron cuando se publicó, y la 0.1.9
+publicada no ha cambiado.
+
+### Las ramas que toma la biblioteca para Miri
+
+Rusterpret prepara la biblioteca estándar con `--cfg miri` (desde la 0.0.3), para que la biblioteca
+evite el código para un procesador concreto. Cada crate de la preparación se compila con esa opción:
+`std`, `core` con `core_arch` y `core_simd`, `alloc`, `std_detect`, `panic_unwind`, `unwind`, `test`,
+`compiler_builtins` con su `libm`, `hashbrown`, `memchr` y los crates del backtrace. La 0.1.9 leyó
+`std/src/sys/fs` y `std/src/sys/pal` tras un error silencioso en `remove_dir_all`. La 0.1.10 lee el
+resto: cada línea del código fuente de la toolchain fijada que nombra `miri` fuera de un comentario
+(31 en `std`, 138 en `core`, 56 en `alloc`, 40 en `core_arch`, 7 en `core_simd`, 8 en el backtrace,
+1 en `std_detect`, 2 en `panic_unwind`, 3 en `test`, 8 en `libm`, 4 en `hashbrown` y 2 en `memchr`),
+para Linux sobre x86_64 y para macOS con Apple Silicon.
+
+Una rama cuenta como alcanzada solo cuando una ejecución lo muestra: una compilación del programa en
+la que la llamada que hace la rama se saca de la tabla del intérprete, de modo que una página que la
+alcanza termina con 501 en esa llamada, o un resultado que solo puede dar la rama. Una rama que nombra
+el código y que ninguna ejecución alcanza está «leída». La tabla da cada lugar, si una página puede
+ver la diferencia con Rust nativo y qué se hizo.
+
+| Dónde | Qué hace la rama para Miri | ¿Lo puede ver una página? | Leída, ejecutada | Resultado |
+| --- | --- | --- | --- | --- |
+| `core`, `alloc`, `std`: `#[cfg_attr(miri, track_caller)]` en 148 funciones compiladas para Linux sobre x86_64 (115 en `core`, 26 en `alloc`, 7 en `std`) y en 147 para macOS, que no tiene `cmpxchg16b` | da a la función el lugar de quien la llama, así que un pánico dentro de ella, o dentro de una función con `#[track_caller]` a la que llama, nombra ese lugar | sí: un pánico de una operación atómica con un orden de memoria no válido o de `offset_from` y `offset_from_unsigned` para un tipo de tamaño cero nombraba la línea de la página, en el mensaje y en `PanicHookInfo::location` | leída, ejecutada: `places.rs` con 24 entradas iguales byte a byte al programa nativo; sin la corrección difieren 20 de sus 21 lugares | corregido, consulta más abajo |
+| `core`: `hint::spin_loop` | llama a `miri_spin_loop` en lugar de la instrucción `pause` o `isb` | no, solo espera | leída, ejecutada: con `miri_spin_loop` fuera de la tabla, `spin_loop` termina con 501 | nada que cambiar |
+| `core`: `ptr::align_offset`, `slice::align_to`, `align_to_mut` | llama a `miri_promise_symbolic_alignment` | no: los resultados son los de Rust nativo (`pages/m19-addresses.rs`) | leída, ejecutada: con la llamada fuera de la tabla, las dos terminan con 501 | nada que cambiar |
+| `core`: `slice::fill` para enteros | toma `write_bytes` para más de 32 elementos cuyos bytes son todos iguales | no: los mismos valores, en menos pasos | leída, ejecutada: con `write_bytes` fuera de la tabla, 40 elementos de `0x01010101` terminan con 501, y 32 elementos y bytes desiguales toman el bucle | nada que cambiar |
+| `core`: `ub_checks::check_language_ub` | desactiva las comprobaciones de las precondiciones del lenguaje | no a través de esta rama: el intérprete responde a `ub_checks` con false, así que tampoco se comprueba ninguna precondición de la biblioteca, donde una compilación nativa en modo debug las comprueba y aborta. Solo lo ve un programa con comportamiento indefinido | leída | se queda, como figura en «Todavía no admitido» desde la 0.0.3 |
+| `core`: `mem::uninitialized` | no llena la memoria con `0x01` | sí, pero solo a través de comportamiento indefinido: la función está obsoleta y documentada como comportamiento indefinido para casi todos los tipos | leída, ejecutada: `pages/d08-library-for-miri.rs` da `0` y `[0, 0, 0, 0]` donde Rust nativo da `1` y `[257, 257, 257, 257]` | documentado |
+| `core`: `intrinsics::va_copy` | asegura que su implementación de respaldo no se usa bajo Miri | no: solo la alcanza una función variádica al estilo de C escrita en Rust, y esas son inestables | leída | nada que cambiar |
+| `core`: `#[miri::intrinsic_fallback_is_spec]` en 23 intrínsecos | un atributo para la herramienta Miri, ningún `cfg` | no | leída | nada que cambiar |
+| `std`: el hook por defecto de un pánico y de una reserva de memoria fallida | imprime una segunda nota, sobre `MIRIFLAGS` | no: el intérprete deja las dos notas del hook fuera de la salida de una página; una reserva fallida no llega hasta ahí, consulta «Todavía no admitido». Hasta la 0.1.10 el servidor cortaba cada línea de una página que empezaba como una de las notas, también sin pánico | leída, ejecutada: sin el filtro, la nota sobre `MIRIFLAGS` aparece en el log tras un pánico; `printing.rs` compara líneas de la página que se leen como las notas | corregido, consulta más abajo |
+| `std`: `sys::backtrace::_print_fmt` | no pide la carpeta de trabajo | no: imprime un backtrace solo cuando `RUST_BACKTRACE` está definida, y una página nunca la ve definida | leída | nada que cambiar |
+| backtrace: la implementación para Miri | pide los marcos a Miri | sí, conocido desde la 0.1.3: `Backtrace::force_capture()` tiene el estado `Unsupported` | leída, ejecutada: con `miri_backtrace_size` fuera de la tabla, `force_capture` termina con 501 | se queda |
+| `std`: `sys::fs` | toma el `remove_dir_all` portable | sí, un error silencioso hasta la 0.1.9 | leída y ejecutada en la 0.1.9 | vinculado a carpetas abiertas en la 0.1.9 |
+| `std`: `sys::pal::unix::stack_overflow` | no instala ningún manejador para un desbordamiento de pila | no: `std::rt::init` no se ejecuta para una página, los hilos no se admiten, y el intérprete termina una página en su propio límite de la pila | leída en la 0.1.9 | nada que cambiar |
+| `std`: `sys::thread::unix`, en Linux | no lee la cuota de procesadores de un cgroup | todavía no: `available_parallelism` termina con 501 en `sched_getaffinity`, no en `/proc/self/cgroup` | leída, ejecutada | se queda en 501, el motivo en los documentos está corregido |
+| `std`: `sync::mpmc::list` | cede el procesador una vez tras el primer mensaje de un canal | no: los mismos resultados | leída, ejecutada: con `sched_yield` fuera de la tabla, el primer `send` termina con 501 | nada que cambiar |
+| `std_detect` | notifica como ausente cada característica del procesador que el target no activa al compilar | sí: `is_x86_feature_detected!("sse3")` da false donde Rust nativo dice true. En Apple Silicon el target activa al compilar las características del M1, y solo una característica que añade un chip posterior, como `i8mm`, se notificaría como ausente | leída, ejecutada: `pages/d08-library-for-miri.rs` difiere en Linux y coincide en un Mac para `pmull`, que `aes` implica al compilar; `i8mm` en un Mac solo leída | documentado |
+| `panic_unwind` | iniciaría un desenrollado de la pila a través de Miri | no: la rama para Unix va primero, en Linux y en macOS | leída, ejecutada: con `miri_start_unwind` fuera de la tabla no cambia nada, con `_Unwind_RaiseException` fuera de la tabla cada pánico termina con 501 | el `miri_start_unwind` sin uso ya no está en la tabla del intérprete |
+| `test`: terminfo | colores para el arnés de pruebas | no: el crate `test` es inestable para una página | leída | nada que cambiar |
+| `hashbrown`: `control/group` | toma el grupo genérico de 8 posiciones en lugar de SSE2 con 16 o NEON con 8 | en x86_64, conocido desde la 0.1.3: el orden de un `HashMap` con un hasher fijo, y su memoria. En Apple Silicon, NEON tiene grupos de 8 como los genéricos | leída, ejecutada: `pages/m25-hash-order.rs` difiere en una entrada en Linux, `pages/l17-allocator-accounting.rs` y `found2/02-hash-table-layout.rs` en las 19, y ninguna de las tres en un Mac; `found2/09-hash-capacity.rs` muestra la capacidad de un `HashSet<u8>` | se queda: es observable, y no es un error según las reglas de Rust, que no especifican ni el orden ni la capacidad más allá de la que se pide. La expectativa de la revisión es ahora por procesador |
+| `memchr`, `libm` de `compiler_builtins` | código de pruebas, `allow(dead_code)`, ningún ensamblador en `libm` | no: el intérprete atiende las funciones de la biblioteca de C por su nombre y nunca ejecuta el `libm` de `compiler_builtins` | leída, ejecutada: con `cbrt` fuera de la tabla, `f64::cbrt` termina con 501 en `core::num::imp::libm::cbrt` | nada que cambiar |
+| `cfg_attr(miri, ignore)` y `cfg!(miri)` en pruebas, y las ramas para Windows | no se compilan para una página | no | leídas | nada que cambiar |
+| la propia página | la página se compila sin `--cfg miri` | no: `cfg!(miri)` es false en una página, como de forma nativa | leída, ejecutada: `pages/d08-library-for-miri.rs` | nada que cambiar |
+
+No se comparó con un programa nativo: `std::arch::x86_64::cmpxchg16b`, que llega a la misma
+comprobación del orden de memoria que `compare_exchange`, porque un programa nativo necesita para
+ello `-C target-feature=+cmpxchg16b` o la biblioteca `libatomic`. Interpretado, termina como
+`compare_exchange`.
+
+### Un pánico dentro de la biblioteca nombra su propio lugar
+
+`#[track_caller]` da a una función, como argumento oculto, el lugar desde el que se la llamó, y un
+pánico dentro de ella nombra ese lugar. La biblioteca preparada tiene el atributo en 148 funciones más
+que la biblioteca nativa, a través de `#[cfg_attr(miri, track_caller)]` y el comentario «even without
+panics, this helps for Miri backtraces». La mayoría de ellas nunca entra en pánico. Las que sí lo
+hacen son las operaciones atómicas con un orden de memoria no válido, `load` con `Release` o
+`AcqRel`, `store` con `Acquire` o `AcqRel`, `compare_exchange`, `compare_exchange_weak`, `update` y
+`try_update` con un orden de memoria para el fallo `Release` o `AcqRel`, `fence` y `compiler_fence`
+con `Relaxed`, y `offset_from` y `offset_from_unsigned` para un tipo de tamaño cero. Rust nativo
+nombra `library/core/src/sync/atomic.rs:4322:24` para `load(Release)`, y el intérprete nombraba la
+línea de la página. Un hook de la página ve el mismo lugar en `PanicHookInfo::location`.
+
+El intérprete pregunta ahora, para cada función de la biblioteca con `#[track_caller]`, de dónde viene
+el atributo: el compilador conserva su lugar en el código fuente (`TrackCaller(span)`), el código
+fuente de la biblioteca preparada es el de la toolchain, y cuando la línea del atributo contiene
+`cfg_attr(miri, track_caller)`, la función se trata como de forma nativa, sin el lugar de quien la
+llama. Donde no se puede leer el código fuente, el atributo cuenta, como antes. El resultado se
+guarda para cada función en el proceso de análisis. Cada punto que pasa o recibe el lugar de quien
+llama toma la misma respuesta, así que quien llama y la función a la que llama no pueden discrepar.
+
+### Un listado en macOS a través de `/.vol`
+
+Desde la 0.1.9, una carpeta que una página tiene abierta se lista a través de `/proc/self/fd/<n>`,
+así que el listado lee la carpeta abierta y no aquello a lo que lleve ahora su ruta. macOS no tiene
+`/proc`, y la 0.1.9 listaba allí por la ruta, con 501 cuando la ruta ya no llevaba a la carpeta
+abierta. El plan para la 0.1.10 era `/dev/fd/<n>`. El agente «Rusterpret Debugger» ejecutó un
+candidato con ese camino, `8312749`, en el MacBook: allí `/dev/fd/<n>` de una carpeta responde
+`NotADirectory`, así que el listado seguía yendo por la ruta, la sustitución tardía terminó con 501
+para los dos destinos, y los dos destinos conservaron cada entrada con su nombre, su tamaño y su
+marca de tiempo. Después, un pequeño programa del agente mostró en el mismo MacBook que
+`/.vol/<device>/<inode>`, la ruta por la que macOS alcanza un archivo a través del número de su
+volumen y de su inodo, lista la carpeta que se abrió, también después de sustituirla y después de
+moverla a otra carpeta padre, con el dispositivo y el inodo de la carpeta abierta, y que responde
+`NotFound` en cuanto se borra la carpeta.
+
+La 0.1.10 lista una carpeta a través de `/proc/self/fd/<n>`, después a través de
+`/.vol/<device>/<inode>`, y solo después por su ruta, y en cada caso compara el dispositivo y el
+inodo de lo que lista con los de la carpeta abierta, con 501 cuando difieren. `/.vol` se probó en el
+volumen APFS del MacBook; en un sistema de archivos que no lo atiende, el listado va por su ruta como
+antes.
+
+La prueba de una carpeta sustituida después de abrirse averigua ahora por sí misma si un listado se
+puede vincular a una carpeta abierta: abre una carpeta, la aparta, crea una nueva en su lugar y la
+lista por los dos caminos. Espera la respuesta nativa cuando uno de ellos lista la carpeta que abrió,
+y 501 en otro caso, e imprime los eventos, el estado y la respuesta de cada ejecución. En Linux, el
+camino por la ruta se forzó con una compilación en la que el intérprete y la prueba buscaban
+`/proc/self/fdX`: la sustitución tardía terminó con 501 en `baum/a/zwei`, los destinos conservaron
+todas sus entradas y todas sus marcas de tiempo, y la carpeta apartada perdió las dos entradas que se
+borraron a través de su descriptor. En el MacBook, el agente ejecutó la prueba sobre `8445d13` el
+2026-12-03 a las 15:53: `bound true` y `Err(NotADirectory)` para los dos destinos, como de forma
+nativa. Los dos destinos conservaron cada entrada con su nombre, su tamaño y su marca de tiempo, el
+enlace se quedó, y la carpeta apartada quedó vacía: el Mac lista `zwei` primero, así que la
+sustitución llegó en el primer borrado bajo `baum/a`, y las cinco entradas se borraron después a
+través de las carpetas abiertas, con el último paso, `rmdir` de `baum/a`, topando con el enlace.
+
+### Una página preparada que leía la biblioteca en cada petición
+
+La corrección del lugar de un pánico hizo más lenta cada petición de una página preparada, y la
+medición del candidato `38ea394` frente a la 0.1.9 lo mostró: con los mismos pasos, nueve de las once
+páginas normales tardaron de 0.18 a 0.69 ms más en la mediana, `numbers.rs` de 0.86 a 0.87 ms frente
+a 0.47 ms. El informe de esa medición está en `research/2026-12-03-library-sources`. Para decidir si
+el `#[track_caller]` de una función
+de la biblioteca viene de `cfg_attr(miri, track_caller)`, el análisis lee la línea del atributo en el
+código fuente de la toolchain. El compilador lee ese archivo a través del cargador de archivos de la
+página, y el cargador registraba cada archivo que leía como un archivo a partir del que se compiló la
+página. Antes de cada petición de una página preparada, el servidor vuelve a leer cada uno de esos
+archivos y compara su hash, para que se note un módulo editado: 13 archivos de `core` con 1,057,755
+bytes para `numbers.rs`, como mostró `strace`. Compilados de la misma manera y ejecutados por turnos,
+`99000d0` (el código de la 0.1.9) respondió en 0.67 a 0.70 ms, el commit de la corrección en 1.02 a
+1.09 ms, y los dos commits posteriores como ese.
+
+El análisis lee ahora por sí mismo la línea del atributo: el compilador nombra el archivo y la línea
+del atributo (`lookup_char_pos`), sin cargar el archivo a través del cargador de archivos de la
+página, y el análisis lee ese único archivo. Así, el cargador de archivos registra solo lo que lee el
+crate de la página, sus módulos, `include_str!` e `include_bytes!`, dondequiera que estén. La
+respuesta para una función de la biblioteca se guarda además junto a las funciones traducidas del
+proceso de análisis, de modo que una edición de la misma página no vuelve a leer el archivo. Una
+primera corrección, `fa1d51d`, dejaba fuera de la lista, en cambio, cada archivo bajo el código fuente
+de la toolchain. El agente «Rusterpret Debugger» sirvió una página cuya carpeta estaba dentro de ese
+código fuente, con un programa compilado para esa prueba, y su módulo perdió la comprobación de
+cambios: tras una edición, la página respondió `11`, versión 1, `reused`, donde tocaba `22`. En una
+ejecución por turnos, la corrección por origen respondió en 0.57 a 0.79 ms y `99000d0` en 0.57 a 0.71
+ms, en una máquina en la que otros proyectos mantenían una carga media de unos 11, y una petición de
+la página preparada no abrió ningún archivo de la toolchain. Los resultados en bruto están en
+`research/2026-12-03-library-sources`.
+
+Una prueba lo mantiene así: cuando `RUSTERPRET_GATE` está definida, el servidor anuncia cada archivo
+fuera de la carpeta servida que comprueba antes de reutilizar una página preparada, y
+`a_reused_page_checks_its_own_files_and_no_source_of_the_library` no ve ninguno para una página que
+llama a una operación atómica, a `Option::unwrap` y a un módulo propio. Con la corrección retirada, ve
+`core/src/sync/atomic.rs`.
+
+### Líneas de una página que se leen como una nota de la biblioteca
+
+Tras el mensaje del primer pánico de un proceso, el hook por defecto de un pánico escribe una nota
+sobre `RUST_BACKTRACE`, y en la biblioteca preparada para Miri una segunda, sobre `MIRIFLAGS`. Desde
+la 0.1.0 el servidor dejaba las dos fuera de lo que imprimía una página: nombran una variable de
+entorno que una página no puede fijar y una herramienta que no se usa. Lo hacía cortando cada línea
+que empezaba por ``note: run with `RUST_BACKTRACE=1` environment variable`` o por
+`note: in Miri, you may have to set` de toda la salida, la salida estándar y la salida de error
+estándar, con y sin pánico. Una página que imprimía `note: in Miri, you may have to set MEIN TEXT` y
+devolvía 7 respondía 7 con un `printed` vacío, donde el programa nativo imprime la línea. El agente
+«Rusterpret Debugger» lo encontró el 2026-12-03 leyendo el código de `6cef8c3`. La 0.1.9 publicada
+hace lo mismo: una página con tres líneas así respondió 200 con `"printed":""`, y el programa nativo
+imprimió las tres.
+
+El intérprete deja ahora fuera una escritura solo cuando va a la salida de error estándar, contiene
+exactamente una de las dos notas tal como la escribe el hook, con el salto de línea, y una función de
+`std::panicking::default_hook` está en la pila de la página. Todo lo demás que escribe una página
+llega a `printed` y al log sin cambios, también una línea que se lee exactamente como una nota, y
+también el mensaje de un pánico que empieza como una.
+
+### Más formas de llamada
+
+El agente «Rusterpret Debugger» escribió 34 casos para las formas de llamada que el catálogo de la
+0.1.4 aún no tenía, los compiló de forma nativa y los comparó con el intérprete sobre `fa1d51d`: una
+`async fn` que retorna, que retorna antes de tiempo con `?`, que entra en pánico, que se descarta
+tras `Pending` y que se descarta antes de sondearla; una llamada a través de
+`Arc<dyn Fn(i32) -> Result<…> + Send + Sync>` y a través de un clon de él; una función `extern "C"`
+de la página detrás de un puntero, con un resultado `#[repr(C)]`; un método alcanzado a través de
+`Deref` y `DerefMut`; un método por defecto de un trait llamado a través de `&dyn`; un método
+genérico con cláusulas `where` para dos combinaciones de tipos; `#[track_caller]` llamado
+directamente y detrás de un puntero a función; closures que capturan por referencia y por referencia
+mutable y se ejecutan dos veces; y un resultado de 192 bytes devuelto por valor. Cada caso registra
+el orden de sus llamadas y destructores, también en el camino de un error y de un pánico capturado.
+Los 33 casos que retornan dieron el mismo texto que el programa nativo, los destructores en el mismo
+orden, y el puntero a función hacia `#[track_caller]` nombró la línea de su definición, como de forma
+nativa.
+
+`tests/programs/forms.rs` contiene las nueve páginas de estos casos como módulos de una sola página,
+con 32 de las entradas, y `more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order`
+compara cada una con la misma función compilada dentro del programa de pruebas. Los casos 33 y 34 son
+`tests/programs/boundary.rs`: una función `extern "C"` que retorna, y una que entra en pánico. Un
+pánico que saldría de una función de la ABI de C aborta un programa nativo con `SIGABRT` tras el
+mensaje «panic in a function that cannot unwind». El intérprete termina la petición con 500,
+`X-Rusterpret-Error: runtime` y «the program aborted», la salida contiene el mensaje del pánico, y el
+servidor atiende la petición siguiente.
+`a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program` compara las
+dos entradas con el mismo archivo compilado como programa nativo.
+
+### Pruebas
+
+88 pruebas, cuatro más que en la 0.1.9:
+
+- `a_panic_inside_the_library_names_the_place_the_native_program_names` compila
+  `tests/programs/places.rs` como programa propio y compara su salida y su final con los de la
+  página para 24 entradas: 21 pánicos dentro de la biblioteca, cada uno sin capturar, una vez todos
+  ellos capturados por un hook que imprime `PanicHookInfo::location`, y dos entradas sin pánico.
+- `a_reused_page_checks_its_own_files_and_no_source_of_the_library`,
+  `more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order` y
+  `a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program` se
+  describen más arriba.
+
+`tests/programs/printing.rs` tiene cinco entradas más, de la 21 a la 25: líneas que empiezan como
+las notas, en los dos flujos, sin pánico; el texto exacto de las dos notas, impreso por la página;
+una línea así antes de un pánico cuyo mensaje empieza como una nota; una línea así después de un
+pánico capturado; y un pánico cuyo mensaje es la nota. `Process::told` ya no quita la nota de las
+dos salidas. `Process::heard` la quita solo de la salida nativa, la primera después del informe de
+un pánico, donde la escribe el hook. Sin la corrección, la prueba falla en la entrada 21 con un
+`printed` vacío.
+
+`remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened`
+toma su expectativa de su propia comprobación del sistema en lugar de la existencia de
+`/proc/self/fd`, como se describe más arriba.
+
+Dos pruebas, `a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system` y
+`the_process_number_is_the_server_and_no_output_is_a_terminal`, guardaban sus archivos en una carpeta
+del mismo nombre, `process`, desde la 0.1.4, y cuando una de ellas terminaba eliminaba la carpeta de
+la otra. Una ejecución de la 0.1.10 falló por eso. La segunda usa ahora `process-number`, y una
+prueba que toma el nombre de una carpeta que tiene otra prueba en ejecución termina de inmediato con
+un mensaje que lo dice.
+
+`tests/review/pages/d08-library-for-miri.rs` es una página nueva de la revisión. Tres de sus entradas
+difieren de Rust nativo en Linux y dos en un Mac, y la ejecución en profundidad comprueba el número.
+La prueba habitual ejecuta una de cada diecisiete páginas, y la página nueva cambia cuáles son. Una
+de ellas es ahora `pages/m25-hash-order.rs`, cuya única entrada distinta solo difiere en x86_64, como
+se describe en «Errores cometidos en la 0.1.10 y lo que enseñaron». La prueba toma ahora el número
+esperado de una página de la revisión de tres listas: el número de diferencias en cada sistema
+(`Review::DIFFERENT`), y las entradas que difieren donde el programa nativo sondea un `HashMap` en
+grupos de 16 (`Review::WIDER_GROUPS`, en x86_64: una de `m25-hash-order.rs`, todas las de
+`l17-allocator-accounting.rs` y `found2/02-hash-table-layout.rs`, ocho de la nueva
+`found2/09-hash-capacity.rs`) o detecta `sse3` en tiempo de ejecución (`Review::DETECTED`, una
+entrada de `d08`, donde la página y el programa nativo se ejecutan los dos en x86_64 y el procesador
+tiene `sse3`). Para las entradas de estas dos listas, la prueba exige que difieran exactamente esas,
+cada una respondida con 200, para que un error de otra clase no pueda ocupar el lugar de la
+diferencia esperada. Un `RUSTERPRET_TARGET` vacío representa al host, como para el servidor.
+`found2/09-hash-capacity.rs` pregunta a `HashSet::<u8>::with_capacity` y a
+`HashMap::<u64, u64>::with_capacity` por su capacidad: Rust nativo en x86_64 da al conjunto una
+capacidad de 14 para 1 a 7 elementos, el intérprete 7, y el mapa coincide.
+`pages/d07-process-identity.rs` llamaba a `is_x86_feature_detected!` sin un `cfg` y
+no se podía compilar para Apple Silicon, lo que mostró una ejecución de todas las páginas de la
+revisión en un Mac; ahora pregunta detrás de `cfg(target_arch = "x86_64")` y responde como antes en
+x86_64. Todas las páginas de la revisión compilan ahora para `aarch64-apple-darwin`.
+
+### Medido
+
+Las cifras se midieron en la máquina de pruebas con Linux con `measure.py`, con tres ejecuciones de
+cada medición, salvo la fase `pause`, con 15 arranques por línea, y la fase `pages`, con una
+ejecución por versión, el 2026-12-03 entre las 20:33 y las 21:05, tras el mismo arranque de la
+máquina que las cifras de la 0.1.1 a la 0.1.9, sobre el commit `58ec278`. El benchmark, los primeros
+arranques y las fases `pause` y `pages` se ejecutaron por turnos contra `rusterpret` 0.1.9 tal como
+se instala desde crates.io. Para las cuatro vías de la interfaz y para una instalación nueva, las
+cifras de la 0.1.9 son las de su propia sección, medidas antes ese mismo día. La medición
+`endurance` y las fases `written` y `long` no se ejecutaron. Los demás procesos usaron de 0.04 a
+0.08 procesadores durante cada ejecución en la que se cuentan. Las cifras están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **Una instalación nueva en Linux** tarda de 42 a 43 segundos de puesta a punto única, frente a 42
+  a 45 de la 0.1.9. Después, la primera petición tras un arranque del servidor tarda de 29.6 a
+  30.3 ms para `examples/calculator.rs` y de 47.8 a 49.1 ms para la página y el módulo de
+  `examples/vorgaenge`, una petición sin cambios, 0.28 ms y de 0.38 a 0.50 ms, y la primera petición
+  tras un cambio, de 6.4 a 6.5 ms y de 22.4 a 22.9 ms, contados desde el final del guardado, con un
+  cliente en Python.
+- **Las páginas responden tan rápido como en la 0.1.9, dentro de la diferencia entre dos
+  compilaciones.** Las peticiones del benchmark, el arranque, la primera petición tras una edición,
+  el límite de pasos y guardar un expediente tardan lo mismo que en la 0.1.9. `fib(27)` tardó de
+  33.78 a 34.28 ms frente a 33.31 a 33.48 ms, y `shapes.rs`, `math.rs` e `integers.rs` quedaron algo
+  más altos con los mismos pasos. Con los programas uno junto a otro, el commit que contiene todos
+  los cambios de la 0.1.10 en el bucle del intérprete ejecutó `fib(27)` tan rápido como el código de
+  la 0.1.9, y el commit anterior a él y el código de la publicación, compilados de la misma manera,
+  entre un 0.2 y un 3.6 por ciento más lentos en cada ronda: la diferencia sigue a la compilación y
+  no al código.
+- **El candidato `38ea394` era más lento, y la causa está corregida,** como se describe en «Una
+  página preparada que leía la biblioteca en cada petición».
+- **Las cuatro vías de la interfaz** tardan lo mismo que en la sección de la 0.1.9 para una página
+  sin cambios, salvo la API HTTP para la página pequeña, y hasta 0.6 ms más tras un cambio en cuatro
+  de las ocho filas; el benchmark, que ejecuta las dos versiones por turnos, no encuentra ninguna
+  diferencia tras una edición.
+- **El programa es un 1.4 por ciento más grande:** 1,442,416 bytes frente a los 1,422,912 bytes de
+  la 0.1.9 tal como se instala. El primer arranque con una carpeta de caché vacía tarda de 14.51 a
+  14.76 s hasta que se imprime la dirección, frente a 14.13 a 14.83 s.
+
+### Verificación de la 0.1.10
+
+- 88 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 87 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador.
+- Cada caso nuevo se ejecutó contra el código que corrige: sin la corrección del lugar de un pánico,
+  difieren 20 de los 21 lugares de `places.rs`; sin la corrección de la salida, la prueba de
+  `printing.rs` falla en la entrada 21 con un `printed` vacío; con los archivos fuente de la
+  biblioteca de nuevo entre los archivos de una página, la prueba que lo vigila ve
+  `core/src/sync/atomic.rs`. La prueba de una carpeta sustituida después de abrirse se ejecutó en
+  Linux con `/proc/self/fd` y, en una compilación que buscaba rutas que no existen, con el listado
+  por la ruta. Con las 171 páginas de la revisión en Linux y las 172 en un Mac, la prueba de la
+  revisión comprobó las entradas que difieren solo en un procesador.
+- Comprobaciones independientes del agente «Rusterpret Debugger», en la máquina con Linux por HTTP
+  real con una compilación propia y una carpeta de caché vacía para cada servidor, y en el MacBook
+  con Apple M5 Max y macOS 27.0.1:
+  - `8312749` en el Mac: pasaron 84 pruebas y falló una, la de la página de la revisión
+    `m25-hash-order.rs`, cuya diferencia esperada solo vale en x86_64. La prueba de una sustitución
+    tardía imprimió `bound false` y 501 para los dos destinos, los destinos conservaron cada entrada,
+    nombre, tamaño y marca de tiempo, y el enlace se quedó: `/dev/fd/<n>` de una carpeta responde
+    `NotADirectory` en macOS. Una ejecución de todas las páginas de la revisión encontró otras tres
+    páginas cuya expectativa solo vale en x86_64, y `d07`, que no compilaba para Apple Silicon.
+  - Un programa del agente en el Mac: `/.vol/<device>/<inode>` lista la carpeta que se abrió,
+    después de una sustitución y después de moverla a otra carpeta padre, con su dispositivo y su
+    inodo.
+  - `8445d13` en el Mac: `bound true` y `Err(NotADirectory)` para los dos destinos, como de forma
+    nativa, los destinos sin cambios, el enlace en su sitio, y la carpeta apartada vacía.
+  - `662a14a`: en el Mac, las 171 páginas de la revisión con 19 entradas cada una, 2,993 iguales a
+    Rust nativo y 256 distintas como se esperaba; en Linux, los lugares de seis pánicos dentro de la
+    biblioteca y de cuatro pánicos de la página, cada uno con el hook por defecto y con un hook de la
+    página, byte a byte iguales a Rust nativo en 20 comparaciones, los casos 22 a 31 de `files.rs`,
+    un `DirEntry` después de renombrar su carpeta, el ejemplo de guardado con un reinicio y un
+    bloqueo retenido, y las 25 rutas que salen de la carpeta.
+  - `fa1d51d` en Linux: otras 34 formas de llamada comparadas de forma nativa e interpretadas
+    (consulta «Más formas de llamada»), y un error silencioso de este candidato: una página cuya
+    carpeta estaba dentro del código fuente de la toolchain seguía respondiendo con su módulo
+    antiguo (consulta «Una página preparada que leía la biblioteca en cada petición»).
+  - `9a3a1d5` en Linux: la misma página, servida dentro del código fuente de la toolchain y junto a
+    él, respondió `22`, versión 2, `fresh` después de editar su módulo.
+  - `664db9f`: en el Mac pasaron 87 pruebas y falló la prueba de los documentos, porque las
+    traducciones no estaban terminadas; las 172 páginas de la revisión coincidieron donde debían,
+    entre ellas `found2/09-hash-capacity.rs` con sus 19 entradas; el programa nativo de
+    `boundary.rs` terminó con la señal 6, y la página con 500 y después con 200. En Linux, una página
+    reutilizada abrió solo su propio archivo, `numbers.rs` tardó 0.636 ms en la mediana frente a
+    0.639 ms de la 0.1.9 en 50 pares, las líneas de una página que se leen como una nota llegaron
+    byte a byte, y nueve respuestas de `forms.rs` fueron iguales al programa nativo.
+  - `58ec278`, el código de la publicación, en el Mac: pasaron 87 pruebas, y la prueba de los
+    documentos falló en los marcadores de posición que los documentos en inglés todavía contenían
+    entonces; la prueba de los lugares de un pánico pasó.
+- `uv run --no-project testctl.py full` pasó sobre una copia aislada del commit `cc331ff`, cuyo código
+  es el código publicado, con `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del programa
+  y del paquete de fuzzing, las 88 pruebas, las mismas pruebas con la biblioteca estándar de macOS
+  interpretada en Linux (87 pasaron, una omitida con su motivo), la comprobación con el cliente
+  oficial de TypeScript para MCP (33 comprobaciones por cada transporte), la ejecución aleatoria en
+  profundidad con la semilla nueva 1796330163 y 20,000 rondas, que ejecuta todas las páginas de la
+  revisión, tres minutos de fuzzing para cada uno de los cuatro objetivos (sin encontrar nada dentro
+  de ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido: Miri y
+  Loom, porque el script no encontró ningún `unsafe`, ningún atómico y ningún `UnsafeCell` en
+  `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice. Una
+  primera ejecución de `quick` sobre `92770e6` había fallado dos veces con una carga media de 12:
+  una vez porque dos pruebas compartían el nombre de su carpeta (consulta «Pruebas»), y otra en la
+  compuerta de un análisis que no llegó en 60 segundos; esa prueba pasó tres veces ejecutada sola y
+  en todas las ejecuciones posteriores.
+- Las mediciones se ejecutaron con `measure.py` sobre `58ec278`, como se describe más arriba.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final y dieron el resultado que nombra la tabla, también el formulario enviado a través de la API
+  HTTP. Una línea no se repitió: abrir una página en un navegador, porque el navegador de esa máquina
+  no puede abrir direcciones locales.
+
+### Todavía no admitido en la 0.1.10
+
+Todo lo que figura para la 0.1.9 sigue valiendo, salvo «Las pruebas finales de la 0.1.9 no se han
+ejecutado en un Mac», a lo que responde la comprobación de la 0.1.9 de arriba, y «En macOS
+`remove_dir_all` responde con 501 a una carpeta sustituida después de abrirse», a lo que responde el
+listado a través de `/.vol` en el volumen APFS del MacBook. Además:
+
+- **Las características del procesador detectadas en tiempo de ejecución.**
+  `is_x86_feature_detected!` e `is_aarch64_feature_detected!` notifican una característica solo
+  donde el target la activa al compilar: en x86_64 `sse2` pero no `sse3`, en Apple Silicon las
+  características del M1 pero no las que añaden chips posteriores, como `i8mm`. Cualquier otra
+  característica se notifica como ausente, también donde el procesador la tiene, así que una página
+  toma el camino de su código que no necesita ninguna característica así. La biblioteca preparada
+  para Miri no detecta nada en tiempo de ejecución, y el intérprete tiene las operaciones vectoriales
+  de solo unas pocas de estas características.
+- **`mem::uninitialized` da los bytes que la memoria tenía antes,** donde un programa nativo la
+  llena con `0x01`. La función está obsoleta, y para un entero, un número en coma flotante, un
+  `bool` o un array de ellos es comportamiento indefinido según su documentación.
+- **`std::alloc::handle_alloc_error` termina la petición con 501** en
+  `__rust_alloc_error_handler`, donde un programa nativo imprime que falló la reserva de tantos
+  bytes y aborta.
+- **Un `HashMap` y un `HashSet` tienen los grupos de una tabla sin instrucciones vectoriales** en
+  x86_64: un `HashSet<u8>` creado con una capacidad de 1 a 7 tiene una capacidad de 7 donde un
+  programa nativo tiene 14, una tabla pide a su asignador 8 bytes menos, y una tabla con un hasher
+  fijo se recorre en otro orden. Rust no especifica ninguna de estas cosas, y en Apple Silicon
+  coinciden.
+- **`std::thread::available_parallelism` termina la petición con 501** en `sched_getaffinity`.
+  Documentos anteriores decían que lee archivos del sistema: la biblioteca preparada para Miri no
+  lee la cuota de un cgroup, y si el intérprete atendiera `sched_getaffinity`, una página en un
+  contenedor con una cuota así vería más procesadores que un programa nativo.
+
+### Errores cometidos en la 0.1.10 y lo que enseñaron
+
+- **Una opción de la preparación leída solo donde llevó un error.** La biblioteca se prepara con
+  `--cfg miri` desde la 0.0.3, y sus ramas se leyeron solo en la 0.1.9, tras un error silencioso en
+  `remove_dir_all`. Los lugares de un pánico dentro de una operación atómica eran erróneos desde
+  entonces, y ninguna prueba preguntaba por uno, porque las comparaciones comprueban pánicos de la
+  página y de funciones que tienen `#[track_caller]` de forma nativa. Regla: una opción que cambia
+  cómo se compila la biblioteca viene con una lista de cada rama que selecciona, leída para los dos
+  sistemas, y un caso para cada diferencia que puede ver una página.
+- **Una comprobación que no sacaba nada.** Las primeras ejecuciones que sacaban de la tabla
+  `miri_spin_loop`, `miri_promise_symbolic_alignment`, `miri_backtrace_size` y el inicio de un
+  desenrollado de la pila no mostraron ningún cambio. El programa guarda la traducción de las
+  funciones que necesita cada página en un archivo de la carpeta de caché, con el nombre del
+  programa, y ese archivo lo había escrito antes la misma compilación, sin el cambio. Con una
+  carpeta de caché vacía para cada ejecución, las cuatro mostraron su efecto. Regla: una compilación
+  que saca una llamada se ejecuta con una carpeta de caché propia, y una ejecución que no muestra
+  ningún efecto se repite así antes de contar.
+- **Expectativas de x86_64 en la revisión.** Desde la 0.1.3, `Review::DIFFERENT` decía que una
+  entrada de `pages/m25-hash-order.rs` difiere de Rust nativo. Eso se cumple donde Rust nativo
+  sondea un `HashMap` con SSE2 en grupos de 16 posiciones; en Apple Silicon sondea grupos de 8 con
+  NEON, el ancho del grupo genérico que toma en todas partes la biblioteca preparada para Miri. La
+  prueba habitual ejecuta una de cada diecisiete páginas, la página nueva `d08` metió la página en
+  esa muestra, y la primera ejecución en un Mac falló porque allí la página coincidía con Rust
+  nativo. La ejecución en profundidad de la revisión en el mismo Mac, la primera allí, encontró dos
+  páginas más que difieren solo en x86_64, `l17-allocator-accounting.rs` y
+  `found2/02-hash-table-layout.rs`, encontró que la página nueva `d08` coincide allí para la
+  característica por la que pregunta, y encontró `d07-process-identity.rs`, que no compilaba para
+  Apple Silicon. Regla: una expectativa
+  que depende del procesador lo dice en la prueba, y a una página nueva de la revisión le sigue una
+  ejecución en profundidad de la revisión en cada sistema comprobado.
+- **Un filtro por el comienzo de una línea.** Para dejar dos notas de la biblioteca fuera del log, el
+  servidor cortaba cada línea de la salida que empezaba como una de ellas, y las comparaciones de las
+  pruebas quitaban la nota de las dos salidas dondequiera que estuviera, así que ninguna prueba podía
+  ver cortada una línea de la página. La lectura de las ramas para Miri en esta versión juzgó la nota
+  invisible para una página, porque el filtro funcionaba con el pánico con el que se probó. Regla: lo
+  que el servidor deja fuera de la salida de una página se elige donde se escribe, según quién lo
+  escribe, y una comparación quita una diferencia conocida solo de la salida que la tiene.
+- **Un archivo leído para una decisión de la traducción se convirtió en un archivo de la página.**
+  La comprobación de `cfg_attr(miri, track_caller)` leía el código fuente de la biblioteca a través
+  del cargador de archivos de la página, que registra lo que lee, y cada petición de una página
+  preparada calculaba entonces el hash de 1 MB de código fuente de la biblioteca. Las pruebas
+  pasaron, porque comprueban lo que responde una página y no lo que cuesta; la medición frente a la
+  versión anterior lo encontró. La primera corrección elegía los archivos que dejar fuera según dónde
+  están, y una página que estaba entre ellos perdió la comprobación de su propio módulo. Regla: lo que
+  el análisis lee para sí mismo no pasa por el cargador de archivos de la página, un archivo se deja
+  fuera de la lista de una página por su origen y nunca por su lugar, una prueba ve lo que comprueba
+  una página reutilizada, y la medición frente a la versión anterior se ejecuta antes de dar un
+  candidato por definitivo.
+- **Una prueba que callaba cuando pasaba.** La prueba de una carpeta sustituida después de abrirse
+  imprimía sus eventos y el estado solo cuando fallaba. Pasó en el Mac, y así la ejecución no mostró
+  ni el código de estado de la respuesta ni el orden de los borrados, y un observador propio del
+  agente tuvo que leer las carpetas. Regla: una prueba de un camino que difiere entre los sistemas
+  imprime sus eventos, su estado y su respuesta en cada ejecución.
+
 ## 0.1.9 (2026-12-03)
 
 La 0.1.9 atiende el resto de las llamadas para archivos que hace el código de aplicación normal: una
