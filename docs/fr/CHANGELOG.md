@@ -534,6 +534,20 @@ compte. Les chiffres sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur métho
   répétée : l'ouverture d'une page dans un navigateur, parce que le navigateur de cette machine n'a
   pas le droit d'ouvrir des adresses locales.
 
+### Publication de la 0.1.9
+
+Publié le 2026-12-03 : le commit `75cfd9b` avec l'étiquette `v0.1.9` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.9 sur crates.io. Tout a été poussé et publié depuis la machine Linux. Le Mac était hors ligne à ce moment-là, de sorte que le test modifié d'un remplacement tardif n'y a pas tourné avant la publication (voir « Vérification de la 0.1.9 »).
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.9 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 9.3 secondes, la compilation 7.7 secondes. Le premier démarrage de la commande installée a pris 17.2 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` depuis un clone neuf : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 1,422,912 octets, 1,336 de moins que le build dans le checkout. Cela n'a pas été examiné.
+- Les nouveaux appels avec la commande installée : une page dans un nouveau dossier a copié un fichier, listé son dossier et demandé son dossier de travail, et a répondu `5 ["a.txt", "b.txt"] true`. Avec la commande lancée avec `--lock-limit 1`, une page dont un autre processus tenait le verrou a répondu au bout de 1.04 secondes avec un 500, `X-Rusterpret-Error: runtime` et `the program waited 1 second for a lock of the file "daten/sperre"`, le journal a montré `/warten waits for a file lock` et `/warten gave up waiting for a file lock after 1 second`, et une fois le verrou relâché, la même page a répondu `gesperrt`.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.8, l'a remplacé par la 0.1.9 en 8.1 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard et a affiché son adresse au bout de 14.9 secondes, et la commande a servi `hello.rs` avec `42`. Le dossier de la 0.1.8 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.9. 30.4 secondes au total, 7.8 secondes pour la compilation. L'installeur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 14.4 secondes, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt, sur `75cfd9b` avec l'étiquette `v0.1.9`, a passé `cargo test` avec 84 tests.
+
+À part le stock où cargo conserve lui-même les crates qu'il télécharge, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
+
 ### Pas encore pris en charge dans la 0.1.9
 
 Tout ce qui est listé pour la 0.1.8 reste valable, sauf « La 0.1.8 n'est pas encore vérifiée sur un

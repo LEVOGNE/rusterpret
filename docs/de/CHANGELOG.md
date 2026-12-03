@@ -544,6 +544,20 @@ zählt, 0.03 bis 0.17 Prozessoren. Die Zahlen stehen mit ihrer Methode in
   Zeile wurde nicht wiederholt: das Öffnen einer Seite im Browser, weil der Browser dieser Maschine
   keine lokalen Adressen öffnen darf.
 
+### Veröffentlichung von 0.1.9
+
+Veröffentlicht am 2026-12-03: der Commit `75cfd9b` mit dem Tag `v0.1.9` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.9 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht. Der Mac war zu dieser Zeit offline, deshalb lief der geänderte Test eines späten Tauschs dort vor der Veröffentlichung nicht (siehe „Überprüfung von 0.1.9“).
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.9 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 9.3 Sekunden, der Build 7.7 Sekunden. Der erste Start des installierten Befehls dauerte 17.2 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,422,912 Bytes, 1,336 weniger als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Die neuen Aufrufe mit dem installierten Befehl: Eine Seite in einem neuen Ordner kopierte eine Datei, listete ihren Ordner auf und fragte nach ihrem Arbeitsordner, und sie antwortete `5 ["a.txt", "b.txt"] true`. Nach einem Start mit `--lock-limit 1` antwortete eine Seite, deren Sperre ein anderer Prozess hielt, nach 1.04 Sekunden mit 500, `X-Rusterpret-Error: runtime` und `the program waited 1 second for a lock of the file "daten/sperre"`, das Log zeigte `/warten waits for a file lock` und `/warten gave up waiting for a file lock after 1 second`, und sobald die Sperre freigegeben war, antwortete dieselbe Seite `gesperrt`.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.8 enthielt, ersetzte es in 8.1 Sekunden durch 0.1.9. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 14.9 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.8 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.9. 30.4 Sekunden insgesamt, 7.8 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 14.4 Sekunden dauerte, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `75cfd9b` mit dem Tag `v0.1.9`, bestand `cargo test` mit 84 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert.
+
 ### In 0.1.9 noch nicht unterstützt
 
 Alles, was für 0.1.8 aufgeführt ist, gilt weiterhin, außer „0.1.8 ist auf einem Mac noch nicht

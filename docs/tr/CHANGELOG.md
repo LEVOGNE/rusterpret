@@ -511,6 +511,20 @@ birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
   API'si üzerinden gönderilen form da. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak,
   çünkü o makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
 
+### 0.1.9'un yayını
+
+2026-12-03 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.9` etiketli `75cfd9b` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.9 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı. Mac o sırada çevrimdışıydı; bu yüzden geç değiştirmenin değiştirilmiş testi yayından önce orada çalışmadı (bkz. "0.1.9'un doğrulanması").
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.9'u crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 9.3 saniye, derleme 7.7 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 17.2 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Yeni bir klondaki `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,422,912 bayttır, checkout içindeki derlemeden 1,336 bayt eksik. Bu konu incelenmedi.
+- Kurulan komutla yeni çağrılar: yeni bir klasördeki bir sayfa bir dosyayı kopyaladı, klasörünü listeledi, çalışma klasörünü sordu ve `5 ["a.txt", "b.txt"] true` yanıtını verdi. `--lock-limit 1` ile başlatıldığında, kilidini başka bir sürecin tuttuğu bir sayfa 1.04 saniye sonra 500, `X-Rusterpret-Error: runtime` ve `the program waited 1 second for a lock of the file "daten/sperre"` ile yanıt verdi; log `/warten waits for a file lock` ve `/warten gave up waiting for a file lock after 1 second` satırlarını gösterdi ve kilit bırakıldıktan sonra aynı sayfa `gesperrt` yanıtını verdi.
+- Bir güncelleme: `rusterpret` 0.1.8'i içeren bir dizin için çalıştırılan aynı satır, onu 8.1 saniyede 0.1.9 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 14.9 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.8'in klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.9'u kurdu. Toplam 30.4 saniye, derleme 7.8 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu; komutun ilk başlatılışı 14.4 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.9` etiketli `75cfd9b` commit'indeki yeni bir klonu `cargo test` ile 84 testi geçti.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi.
+
 ### 0.1.9'da henüz desteklenmeyenler
 
 0.1.8 için listelenen her şey hâlâ geçerli; yukarıdaki 0.1.8 denetiminin yanıtladığı "0.1.8 bir
