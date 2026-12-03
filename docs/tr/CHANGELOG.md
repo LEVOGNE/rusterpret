@@ -408,6 +408,20 @@ yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
   tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o makinenin tarayıcısının yerel adresleri
   açmasına izin verilmiyor.
 
+### 0.1.10'un yayını
+
+2026-12-03 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.10` etiketli `f6ded2a` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.10 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.10'u crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 13.4 saniye, derleme 9.8 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 16.4 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Yeni bir klondaki `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,442,272 bayttır, checkout içindeki derlemeden 144 bayt eksik. Bu konu incelenmedi.
+- Kurulan komutla düzeltmeler: atomic `load` işlemine `Release` verilen bir sayfa 500 ile yanıt verdi ve native Rust'ın adlandırdığı konum olan `core/src/sync/atomic.rs:4322:24` konumunu adlandırdı, aynı sayfa `Relaxed` ile `1` yanıtını verdi; `note: in Miri, you may have to set MEIN TEXT` yazdırıp 7 döndüren bir sayfa `7` yanıtını verdi ve satır log'da yer aldı.
+- Bir güncelleme: `rusterpret` 0.1.9'u içeren bir dizin için çalıştırılan aynı satır, onu 8.8 saniyede 0.1.10 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 15.4 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.9'un klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.10'u kurdu. Toplam 39.0 saniye, derleme 8.6 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu; komutun ilk başlatılışı 15.8 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.10` etiketli `f6ded2a` commit'indeki yeni bir klonu `cargo test` ile 88 testi geçti.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi.
+
 ### 0.1.10'da henüz desteklenmeyenler
 
 0.1.9 için listelenen her şey hâlâ geçerli; yukarıdaki 0.1.9 denetiminin yanıtladığı "0.1.9'un son

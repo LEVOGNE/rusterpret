@@ -418,6 +418,20 @@ Prozessoren. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS
   geschickte Formular. Eine Zeile wurde nicht wiederholt: das Öffnen einer Seite im Browser, weil
   der Browser dieser Maschine keine lokalen Adressen öffnen darf.
 
+### Veröffentlichung von 0.1.10
+
+Veröffentlicht am 2026-12-03: der Commit `f6ded2a` mit dem Tag `v0.1.10` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.10 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.10 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 13.4 Sekunden, der Build 9.8 Sekunden. Der erste Start des installierten Befehls dauerte 16.4 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,442,272 Bytes, 144 weniger als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Die Korrekturen mit dem installierten Befehl: Eine Seite, deren atomares `load` die Speicherordnung `Release` erhält, antwortete mit 500 und nannte `core/src/sync/atomic.rs:4322:24`, die Stelle, die natives Rust nennt, und dieselbe Seite mit `Relaxed` antwortete `1`; eine Seite, die `note: in Miri, you may have to set MEIN TEXT` ausgab und 7 zurückgab, antwortete `7`, und die Zeile stand im Log.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.9 enthielt, ersetzte es in 8.8 Sekunden durch 0.1.10. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 15.4 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.9 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.10. 39.0 Sekunden insgesamt, 8.6 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 15.8 Sekunden dauerte, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `f6ded2a` mit dem Tag `v0.1.10`, bestand `cargo test` mit 88 Tests.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert.
+
 ### In 0.1.10 noch nicht unterstützt
 
 Alles, was für 0.1.9 aufgeführt ist, gilt weiterhin, außer „Die endgültigen Tests von 0.1.9 sind
