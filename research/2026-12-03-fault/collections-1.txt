@@ -1,0 +1,5 @@
+python3 page.py <work> 26725 7 x tests/programs/collections.rs <0.1.8 installed with cargo install --path> <0.1.9 at 1e71aea, release build of the checkout> <the same 0.1.8 again>, 2026-12-03 13:10, load average about 1
+the page over HTTP, 20 requests of warming, then 7 rounds of 300 requests per program in turn, median of each round in ms
+ab/inst-old/bin/rusterpret: 1.190 1.276 1.292 1.173 1.294 1.255 1.353
+ab/release-1e71aea: 1.158 1.176 1.294 1.320 1.190 1.230 1.258
+ab/inst-old/bin/rusterpret: 1.293 1.293 1.290 1.324 1.289 1.312 1.254

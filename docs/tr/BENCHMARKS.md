@@ -45,6 +45,259 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.9
+
+2026-12-03 tarihinde 12:32 ile 13:01 arasında, 0.0.3 altında anlatılan Linux makinesinde, aynı
+toolchain ile ve 0.1.1 ila 0.1.8 ölçümleriyle makinenin aynı başlatılışından sonra ölçüldü. Bir
+isteğin izlediği yolda değişenler: yorumlayıcı C kütüphanesinin dosyalar için daha fazla çağrısını
+yanıtlar, bir isteğin dosyaları hangi tanımlayıcıların bir kilidi paylaştığını ve hangi
+listelemelerin açık olduğunu bilir, bir kilit için yapılan bekleme de aralar vererek yeniden dener.
+Hazırlama ve analiz süreçleri değişmedi. `703bb68` aday sürümünün öğle saatlerindeki ilk ölçümü
+yorumlayıcıyı 0.1.8'den daha yavaş gösterdi; nedeni bulundu ve düzeltildi, o ölçümün hiçbir sayısı
+0.1.9'un bir sayısı olarak aktarılmaz (bkz. "Bir hatanın yerleşimi yüzünden daha yavaş bir
+talimat").
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, 2026-11-28 günü saat 17:40'taki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 1,424,224 baytlık çalıştırılabilir dosya |
+| Karşılaştırılan | crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.8, 1,366,816 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | sakin. Her çalıştırmadan önce `measure.py` son dakikanın yük ortalamasının 0.9'un altına inmesini bekledi ve beklemeyi yazdırdı: her biri eşiğe ulaşan 19 bekleme, en uzunu 55 s sonra. Diğer süreçleri sayan her çalıştırma sırasında bu süreçler 0.03 ila 0.17 işlemci kullandı; 0.1.8'in bir çalıştırmasında 0.17, diğer her çalıştırmada en fazla 0.05, bu yüzden hiçbir çalıştırma tekrarlanmadı. `install` aşaması onları saymaz. Makinenin başka bir projesi bu zaman aralığı için ağır işini ertelemeyi kabul etmişti |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Bu bölümdeki her şey, deponun `measure.py` betiğiyle, `benchmarks`, `pause`, `starts`, `interface`,
+`pages` ve `install` aşamalarıyla, kodu yalnızca program derlenirken çalışan bir denetim dışında
+yayımlanan kod olan `1e71aea` commit'i üzerinde ölçüldü; yalnızca yan yana karşılaştırmalar bunun
+dışındadır, onlar da nasıl ölçüldüklerini kendileri söyler. Her tablo, üç çalıştırmanın en düşük ve
+en yüksek değerini verir; bir sütun aksini söylemedikçe milisaniye cinsinden. Bunun istisnaları,
+çalıştırma başına tek değerle tek seferlik kurulumun tablosu, satır başına 15 başlatmayla `pause`
+aşamasının tablosu, sürüm başına tek çalıştırmayla 24 sayfalık tablo ve yan yana
+karşılaştırmalardır. Hazırlanmış kütüphaneler, benchmark'ın her çalıştırmasından önce sayfa
+önbelleğinden atıldı. `written`, `long` ve `endurance` aşamaları 0.1.9 için çalıştırılmadı:
+hazırlama ve analiz süreçleri değişmedi ve onlar için 0.1.8'in `endurance` sayıları geçerlidir.
+`written` ve `long` 0.1.8 için de çalıştırılmamıştı.
+
+### 0.1.9'da Linux'ta sıfırdan bir kurulum
+
+`install` aşaması, üç çalıştırma, 0.1.7 altında anlatıldığı gibi, `1e71aea` üzerindeki çalışma
+kopyasından. Her yanıtın durum kodu, sürümü, nasıl hazırlandığı ve gövdesi denetlendi ve her yanıt
+ham bir dosyanın bir satırıdır.
+
+| Adım | Çalıştırma 1 | Çalıştırma 2 | Çalıştırma 3 |
+| --- | ---: | ---: | ---: |
+| rustup, indirildi ve kuruldu | 0.7 s | 0.7 s | 0.6 s |
+| Toolchain, indirildi ve kuruldu | 22.3 s | 20.8 s | 19.7 s |
+| Toolchain'in boyutu | 1,527,084,112 bayt | 1,527,084,112 bayt | 1,527,084,112 bayt |
+| `cargo install` | 7.2 s | 7.3 s | 7.4 s |
+| Kurulu komutun boyutu | 1,428,488 bayt | 1,428,448 bayt | 1,428,496 bayt |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 14.42 s | 14.54 s | 14.47 s |
+| Bunun içinde standart kütüphanenin hazırlanması | 14.41 s | 14.54 s | 14.46 s |
+| Sonrasında önbellek klasörünün boyutu | 105,752,958 bayt | 105,752,708 bayt | 105,752,446 bayt |
+| İlk başlatmadan sonraki ilk istek, `/calculator` | 105.98 ms | 114.45 ms | 112.17 ms |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | `/calculator` medyan | `/calculator` p95 | `/vorgaenge` medyan | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sunucunun bir başlatılmasından sonraki ilk istek | 15 | 30.04 ila 30.37 | 31.90 ila 36.16 | 47.31 ila 48.42 | 48.94 ila 51.93 |
+| Hazırlanmış sayfanın değişmemiş isteği | 2000 | 0.280 ila 0.292 | 0.350 ila 0.371 | 0.496 ila 0.506 | 0.527 ila 0.537 |
+| Bir değişiklikten sonraki ilk istek, kaydetmenin bitişinden itibaren | 200 | 6.217 ila 6.377 | 9.406 ila 10.720 | 22.180 ila 22.419 | 23.364 ila 23.857 |
+| Kaydetmenin kendisi | 200 | 0.156 ila 0.165 | 433.291 ila 570.521 | 0.079 ila 0.145 | 0.172 ila 0.193 |
+| Kaydetmenin öncesinden yanıta kadar | 200 | 6.414 ila 6.566 | 441.128 ila 579.393 | 22.297 ila 22.570 | 23.587 ila 24.018 |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 |
+| --- | ---: | ---: | ---: |
+| Sunucunun hazırlanmış kütüphaneyle başlatılması, adres yazdırılana kadar | 30 | 5 ms | 8 ila 9 ms |
+| Çalıştırmadan sonra sunucunun yerleşik belleği | 1 | 92.2 ila 92.3 MiB | |
+| Çalıştırmadan sonra sunucunun analiz süreçlerinin yerleşik belleği | 1 | 158.2 ila 162.5 MiB | |
+
+Sayılar ne söylüyor, iki gün önce ölçülen 0.1.8 bölümüne kıyasla:
+
+- **Tek seferlik kurulum bu makinede 42 ila 45 saniye sürer,** 0.1.8 için 39 ila 43 saniyeye
+  karşılık: rustup için 0.6 ila 0.7 s, süresi ağa bağlı olan 1.5 GB boyutundaki toolchain için 19.7
+  ila 22.3 s, derleme için 7.2 ila 7.4 s ve ilk başlatmada standart kütüphane için 14.4 ila 14.5 s.
+- **İlk başlatmadan sonraki ilk istek 106 ila 114 ms sürer,** 109 ila 123 ms'ye karşılık. Sunucunun
+  daha sonraki bir başlatılmasından sonra küçük sayfa için 30.0 ila 30.4 ms, modüllü sayfa için 47.3
+  ila 48.4 ms sürer; 29.3 ila 30.1 ms ve 47.1 ila 47.5 ms'ye karşılık.
+- **Değişmemiş bir istek küçük sayfa için 0.28 ila 0.29 ms sürer,** 0.1.8'deki gibi; modüllü sayfa
+  için 0.50 ila 0.51 ms, 0.39 ila 0.51 ms'ye karşılık; istemci Python ile yazılmıştır.
+- **Bir değişiklikten sonraki ilk istek, kaydetmenin bitişinden itibaren sayıldığında küçük sayfa
+  için 6.2 ila 6.4 ms,** modüllü sayfa için 22.2 ila 22.4 ms sürer; 5.9 ila 6.3 ms ve 22.2 ila 22.6
+  ms'ye karşılık. Kaydetmenin kendisi medyanda 0.08 ila 0.17 ms sürdü; küçük sayfa için p95 değeri,
+  bu makinenin sabit diskinde, 433 ila 571 ms idi.
+
+### 0.1.9'da istekler
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.8 medyan | 0.1.8 p95 | 0.1.9 medyan | 0.1.9 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 6.733 ila 6.820 | 7.171 ila 9.823 | 6.720 ila 7.008 | 7.478 ila 10.813 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 34.731 ila 35.226 | 45.202 ila 51.365 | 34.977 ila 35.375 | 37.480 ila 52.312 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.144 ila 0.199 | 0.177 ila 0.224 | 0.168 ila 0.193 | 0.217 ila 0.232 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.492 ila 6.614 | 7.810 ila 14.587 | 6.403 ila 6.520 | 7.413 ila 8.813 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 8.126 ila 8.218 | 9.123 ila 10.585 | 8.110 ila 8.163 | 10.133 ila 11.314 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 10.288 ila 10.417 | 11.717 ila 25.147 | 10.116 ila 10.334 | 15.307 ila 15.434 |
+| Düzenlemeden sonraki istek, 196 satırlık program (`abstractions.rs`) | 300 | 36.450 ila 36.778 | 43.663 ila 46.761 | 36.222 ila 36.738 | 42.871 ila 43.634 |
+| Bir modülün düzenlenmesinden sonraki istek, 101 satırlık sayfa ve modül (`examples/vorgaenge`) | 300 | 25.140 ila 25.334 | 27.044 ila 28.458 | 25.154 ila 25.351 | 26.744 ila 27.524 |
+| `fib(27)` isteği, yorumlanmış | 30 | 33.276 ila 33.848 | 34.539 ila 36.025 | 33.329 ila 33.600 | 34.284 ila 35.168 |
+| Native Rust'ta `fib(27)`, aynı dosya, test sürecinin içinde, 300 ms ısınmadan sonra | 300 | 0.605 ila 0.661 | 0.608 ila 0.668 | 0.563 ila 0.625 | 0.577 ila 0.634 |
+| Adım sınırının durdurduğu istek | 10 | 517.379 ila 520.444 | 527.925 ila 548.396 | 513.697 ila 521.112 | 523.942 ila 537.269 |
+
+- **Bu tablodaki her istek 0.1.8'deki kadar sürer.** Medyanların aralıkları her satırda örtüşür;
+  örneğin 7 satırlık programın düzenlenmesinden sonra 6.49 ila 6.61 ms'ye karşılık 6.40 ila 6.52 ms,
+  `fib(27)` için 33.28 ila 33.85 ms'ye karşılık 33.33 ila 33.60 ms ve adım sınırında 517.4 ila 520.4
+  ms'ye karşılık 513.7 ila 521.1 ms. Benchmark 0.1.9 için saniyede 190.1 ila 191.8 milyon, 0.1.8
+  için 188.6 ila 192.0 milyon adım bildirdi.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.8 medyan | 0.1.8 p95 | 0.1.9 medyan | 0.1.9 p95 | 0.1.9 en yüksek |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bir kaydı saklayan form: kilit, yeni dosya, `sync_all`, `rename`, klasörün `sync_all` çağrısı | 300 | 78.003 ila 78.123 | 78.977 ila 88.991 | 77.318 ila 78.038 | 78.912 ila 79.062 | 100.631 ila 133.786 |
+| Zaten saklanmış bir kayıt için form: kilit ve okuma | 300 | 0.472 ila 0.509 | 0.667 ila 0.907 | 0.476 ila 0.501 | 0.863 ila 0.902 | 1.122 ila 1.317 |
+| Depodan okunan liste | 300 | 0.388 ila 0.408 | 0.406 ila 0.450 | 0.391 ila 0.408 | 0.417 ila 0.482 | 0.720 ila 0.767 |
+
+- **Saklama 0.1.8'deki kadar sürer,** aynı zaman aralığında. Bir kaydın saklanması 2026-12-03
+  tarihinde iki sürümde de 77 ila 78 ms sürdü; 0.1.8 bölümünde iki gün önce 56 ila 67 ms idi: bu
+  süre, bu makinenin sabit diskindeki `sync_all` çağrısının süresidir.
+
+Adres yazdırıldıktan bir süre sonra gönderilen ilk istek, `pause` aşamasıyla ölçüldü: her satır,
+sunucunun `examples/calculator.rs` ile 15 kez başlatılmasıdır.
+
+| İlk istekten önceki bekleme | 0.1.8 medyan | 0.1.8 en düşük ve en yüksek | 0.1.9 medyan | 0.1.9 en düşük ve en yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| yok | 40.9 | 33.9 ila 1109.5 | 35.9 | 33.8 ila 52.1 |
+| 0.2 saniye | 26.6 | 25.3 ila 38.1 | 26.6 | 24.9 ila 42.3 |
+| 0.5 saniye | 27.4 | 26.0 ila 42.8 | 27.2 | 25.8 ila 41.3 |
+| 1.0 saniye | 27.0 | 26.4 ila 36.6 | 27.2 | 26.2 ila 27.8 |
+
+### 0.1.9'da sıradan sayfalar
+
+Projenin test programları ve kabul örneği: her biri `x=39` ile hazırlanmış bir sayfa olarak ve test
+sürecinin içine native olarak derlenmiş aynı fonksiyon olarak, 300 ms ısınmadan sonra çalıştırma
+başına 2,000 kez ölçüldü. Native süreler mikrosaniye cinsindendir.
+
+| Program | Satır | İstek başına adım, 0.1.8 | İstek başına adım, 0.1.9 | 0.1.8 medyan | 0.1.9 medyan | 0.1.9 p95 | Native medyan, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, en küçük sayfa | 7 | 447 | 447 | 0.164 ila 0.198 | 0.161 ila 0.166 | 0.189 ila 0.227 | 0.03 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.217 ila 0.231 | 0.222 ila 0.228 | 0.330 ila 0.336 | 0.31 ila 0.36 |
+| `examples/vorgaenge`, sayfa ve modül | 101 | 9,957 | 9,957 | 0.312 ila 0.343 | 0.317 ila 0.358 | 0.365 ila 0.539 | 0.49 ila 0.51 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.376 ila 0.384 | 0.380 ila 0.386 | 0.460 ila 0.624 | 1.27 ila 1.36 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.371 ila 0.377 | 0.375 ila 0.421 | 0.455 ila 0.631 | 1.58 ila 1.68 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.454 ila 0.462 | 0.462 ila 0.472 | 0.511 ila 0.663 | 1.78 ila 1.90 |
+| `system.rs` | 101 | 39,664 ila 39,925 | 39,755 ila 39,937 | 0.484 ila 0.525 | 0.485 ila 0.531 | 0.553 ila 0.575 | 1.23 ila 1.29 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.817 ila 0.840 | 0.824 ila 0.864 | 0.966 ila 1.012 | 4.41 ila 4.59 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.036 ila 1.051 | 1.062 ila 1.105 | 1.178 ila 1.234 | 5.37 ila 5.66 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.235 ila 3.362 | 3.316 ila 3.433 | 3.992 ila 4.609 | 25.63 ila 26.47 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.719 ila 9.211 | 8.723 ila 9.092 | 10.052 ila 10.360 | 74.86 ila 86.94 |
+
+- **On bir programın onu 0.1.8'deki kadar hızlı yanıt verir.** Aralıkları örtüşür ve her biri
+  öncekiyle aynı sayıda adım yürütür; yalnızca `system.rs` bunun dışındadır, çünkü onun `HashMap`
+  yapısı iki sürümde de rastgele baytlardan başlar.
+- **`collections.rs` her çalıştırmada daha yüksekti,** aynı adımlarla, 1.036 ila 1.051 ms'ye
+  karşılık 1.062 ila 1.105 ms. Yan yana ölçüldüğünde iki sürüm aynı sürede çalıştı:
+  `research/2026-12-03-fault/page.py` sayfayı 0.1.8 ve 0.1.9 ile üç portta sundu, 0.1.8'i iki kez,
+  ve her birine turda 300 kez dönüşümlü olarak sordu; yedi tur, yaklaşık 1 yük ortalamasında.
+  Turların medyanları 0.1.8'in iki sunucusu için 1.17 ila 1.35 ms ve 1.25 ila 1.32 ms, 0.1.9 için de
+  1.16 ila 1.32 ms idi (oradaki `collections-1.txt`).
+
+### Bir hatanın yerleşimi yüzünden daha yavaş bir talimat
+
+`703bb68` aday sürümünün öğle saatlerindeki ilk ölçümü, her çalıştırmada, `fib(27)` için 0.1.8'in
+33.3 ila 34.3 ms'sine karşılık 35.0 ila 35.5 ms, adım sınırı için de 508 ila 525 ms'ye karşılık 539
+ila 545 ms buldu. Ardından `research/2026-12-03-fault/fib.py`, `fib(27)` sayfasını altı programla
+altı portta yan yana sundu ve her birine, 20 isteklik ısınmadan sonra, turda 40 kez dönüşümlü olarak
+sordu; yedi tur, 0.4 ila 1.1 yük ortalamasında (oradaki `fib-1.txt`). Turların medyanları, ms
+cinsinden:
+
+| Program | En düşük | En yüksek |
+| --- | ---: | ---: |
+| 0.1.8, crates.io'dan kurulduğu hâliyle | 31.476 | 32.044 |
+| 0.1.8, kendi kaynağından `cargo install --path` ile derlenmiş | 31.435 | 32.303 |
+| `703bb68`, aynı şekilde derlenmiş | 35.179 | 35.410 |
+| `703bb68`, sistem çağrılarını yanıtlayan fonksiyonda `#[inline(never)]` ile | 35.102 | 35.485 |
+| `703bb68`, `Fault::Waited(String)` ile (`Fault::Waited(String, u64)` yerine) | 31.438 | 31.840 |
+| `1e71aea`, çalışma kopyasının release derlemesi | 31.528 | 32.172 |
+
+`Fault`, yorumlayıcının her talimatının döndürebileceği hatadır ve her talimat bir hata alıp
+almadığını denetler. `Waited(String, u64)` varyantıyla tip 32 baytlık boyutunu korudu, ama derleyici
+hatanın türünü kendine ait 4 baytlık bir etiket yerine 8 baytlık bir alanın bir nişinde tuttu:
+`research/2026-12-03-fault/layout.rs`, `i32` değerinin `Exit` varyantında iki alanla 8 numaralı
+baytta, tek alanla 4 numaralı baytta durduğunu gösterir (oradaki `layout.txt`). Tek alanla talimat
+0.1.8'deki kadar hızlıdır. `Fault::LAID_OUT` artık program derlenirken bu yerleşimi sabit tutar.
+
+### 0.1.9'da aynı çağrı dört yoldan
+
+0.1.2 bölümündeki gibi `interface` aşaması: iki sayfalık bir klasör üzerinde `--api` ile bir sunucu
+ve `rusterpret mcp` ile bir sunucu; sayfalar 8 satırlık `examples/calculator.rs` ve 196 satırlık
+`abstractions.rs` dosyalarıdır ve Python ile yazılmış bir istemci onları dört yoldan ister. Bu aşama
+yalnızca yeni programı ölçer. 0.1.8'in sayıları onun bölümündekilerdir; iki gün önce ölçüldüler.
+
+Değişmemiş bir sayfa:
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: GET | `/small` | 8 | 2000 | 0.281 ila 0.389 | 0.387 ila 0.418 | 0.856 ila 0.896 |
+| HTTP API'si: run | `/small` | 8 | 2000 | 0.307 ila 0.325 | 0.334 ila 0.438 | 0.514 ila 0.539 |
+| HTTP üzerinden MCP: run | `/small` | 8 | 2000 | 0.339 ila 0.405 | 0.376 ila 0.454 | 0.550 ila 0.602 |
+| Standart girdi üzerinden MCP: run | `/small` | 8 | 2000 | 0.087 ila 0.110 | 0.095 ila 0.187 | 0.146 ila 0.274 |
+| Tarayıcı: GET | `/large` | 196 | 2000 | 0.555 ila 0.626 | 0.584 ila 0.656 | 0.992 ila 1.707 |
+| HTTP API'si: run | `/large` | 196 | 2000 | 0.586 ila 0.670 | 0.613 ila 0.718 | 1.107 ila 1.391 |
+| HTTP üzerinden MCP: run | `/large` | 196 | 2000 | 0.611 ila 0.645 | 0.643 ila 0.731 | 1.111 ila 2.648 |
+| Standart girdi üzerinden MCP: run | `/large` | 196 | 2000 | 0.285 ila 0.296 | 0.296 ila 0.485 | 0.383 ila 0.571 |
+
+Bir değişiklikten sonraki ilk istek:
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: kaydetme ve GET | `/small` | 8 | 200 | 6.779 ila 6.904 | 7.240 ila 8.821 | 14.269 ila 73.160 |
+| HTTP API'si: write ve run | `/small` | 8 | 200 | 7.242 ila 7.386 | 7.830 ila 8.030 | 10.976 ila 56.541 |
+| HTTP üzerinden MCP: write ve run | `/small` | 8 | 200 | 7.187 ila 7.499 | 7.582 ila 8.356 | 9.359 ila 28.877 |
+| Standart girdi üzerinden MCP: write ve run | `/small` | 8 | 200 | 6.725 ila 6.761 | 7.705 ila 9.628 | 13.150 ila 38.608 |
+| Tarayıcı: kaydetme ve GET | `/large` | 196 | 200 | 36.832 ila 37.496 | 43.643 ila 45.363 | 51.184 ila 54.019 |
+| HTTP API'si: write ve run | `/large` | 196 | 200 | 36.674 ila 37.315 | 44.156 ila 44.984 | 51.456 ila 56.933 |
+| HTTP üzerinden MCP: write ve run | `/large` | 196 | 200 | 37.289 ila 37.640 | 45.228 ila 49.579 | 51.434 ila 52.103 |
+| Standart girdi üzerinden MCP: write ve run | `/large` | 196 | 200 | 36.668 ila 36.741 | 42.043 ila 43.184 | 45.564 ila 55.410 |
+
+- **Her yol 0.1.8 bölümündeki kadar ya da daha kısa sürer.** Medyanlar 16 satırın 14'ünde örtüşür;
+  örneğin küçük sayfa için standart girdi üzerinden MCP ile 0.102 ila 0.107 ms'ye karşılık 0.087 ila
+  0.110 ms, bir tarayıcının büyük sayfayı bir değişiklikten sonra istediği biçimde de 36.90 ila
+  37.36 ms'ye karşılık 36.83 ila 37.50 ms. İki satır daha aşağıdadır: değişmemiş küçük sayfa için
+  HTTP API'si, 0.379 ila 0.380 ms'ye karşılık 0.307 ila 0.325 ms, ve bir değişiklikten sonra küçük
+  sayfa için tarayıcı, 6.98 ila 7.02 ms'ye karşılık 6.78 ila 6.90 ms.
+
+### 0.1.9'da ilk başlatma ve boyut
+
+| Ölçüm | 0.1.8 | 0.1.9 |
+| --- | ---: | ---: |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar; dönüşümlü olarak üçer başlatma | 14.10 ila 14.60 s | 13.98 ila 14.73 s |
+| Önbellek klasöründeki hazırlanmış standart kütüphane | 104,683,038 bayt | 104,683,038 bayt |
+| Release çalıştırılabilir dosyası | çalışma kopyasında 1,366,728 bayt, kurulduğu hâliyle 1,366,816 bayt | 1,424,224 bayt |
+| temiz bir target dizininden `cargo build --release` | 6.62 ila 13.08 s, 0.1.8 bölümünde | 7.34 s |
+| Önbellek klasöründeki çevrilmiş kütüphane fonksiyonları dosyası | 787,551 bayt | 787,551 bayt |
+| 2,000 ek hazırlamadan önce sunucunun yerleşik belleği | 33.8 ila 33.9 MiB | 33.9 ila 35.7 MiB |
+| Onlardan sonra sunucunun yerleşik belleği | 33.8 ila 33.9 MiB | 33.9 ila 35.7 MiB |
+
+İki sürümün ilk başlatmaları örtüşür; çiftler hâlinde 0.06 s daha uzun, 0.30 s daha kısa ve 0.13 s
+daha uzun. Hazırlanmış kütüphane aynıdır. Çalıştırılabilir dosya yüzde 4.2 daha büyük, 0.1.8'in
+kendi çalışma kopyasındaki derlemesinden 57,496 bayt fazla. Son kod, program derlenirken çalışan
+bir denetim olan `Fault::LAID_OUT` ekler ve 1,424,248 bayt olarak derlenir, 24 bayt fazla.
+Benchmark'ın 2,000 hazırlaması boyunca sunucu iki sürümde de büyümedi.
+
+### 0.1.9'da 24 sayfayla bellek
+
+0.1.4 bölümündeki gibi `pages` aşaması; sürüm başına bir çalıştırma, saat 12:55'te.
+
+| Okuma anı | 0.1.8, sunucu | 0.1.9, sunucu | 0.1.8, analiz süreci | 0.1.9, analiz süreci |
+| --- | ---: | ---: | ---: | ---: |
+| ilk sayfadan sonra | 7.1 MiB | 7.1 MiB | 26.9 MiB | 26.1 MiB |
+| 24 sayfa, her birinin ilk hazırlamasından sonra | 76.0 MiB | 76.0 MiB | 112.8 MiB | 123.9 MiB |
+| her sayfanın ilk düzenlenmesinden sonra | 82.4 MiB | 82.4 MiB | 127.5 MiB | 132.6 MiB |
+| her sayfanın ikinci düzenlenmesinden sonra | 82.7 MiB | 82.7 MiB | 128.9 MiB | 133.2 MiB |
+
+- **Sunucu tam olarak 0.1.8'deki kadar bellek kaplar.** Değişmeyen analiz süreci, birer
+  çalıştırmayla, 0.8 MiB aşağıda ve 11.1 MiB'a kadar yukarıda yer alır; 0.1.8 bölümünde aynı program
+  son üç satırda 116.9, 134.4 ve 135.2 MiB kaplamıştı.
+
 ## 0.1.8
 
 2026-12-01 tarihinde 23:01 ile 23:58 arasında, 0.0.3 altında anlatılan Linux makinesinde, aynı

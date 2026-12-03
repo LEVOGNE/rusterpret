@@ -51,15 +51,18 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.8
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.9
 ```
 
-Rusterpret 0.1.8 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.9 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
-deux d'entre eux ont échoué. La 0.1.8 modifie le serveur et le test pour les deux, et cela est
-vérifié sous Linux, pas encore sur un Mac. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+deux d'entre eux ont échoué. La 0.1.8 modifie le serveur et le test pour les deux, et sur le même
+MacBook, la 0.1.8 publiée s'est installée avec le même installeur, a servi la première page et sa
+modification, et a réussi les 80 tests. Le code de la 0.1.9 a exécuté ses tests sur le même
+MacBook avant sa publication, et un test dont l'attente ne valait que sous Linux y a échoué ; le
+test corrigé n'a pas encore tourné sur un Mac. La 0.0.1 a été testée sous macOS sur Apple Silicon.
 Windows n'est pas encore pris en charge.
 
 ## Votre première page
@@ -76,7 +79,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.8 serving hello.rs
+rusterpret 0.1.9 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -227,7 +230,8 @@ Ouvrez http://127.0.0.1:8787/ dans votre navigateur. Il affiche « 21 doubled is
   symbolique pointe hors du dossier.
 - Une adresse ne trouve un fichier que dans la graphie de son nom dans le dossier : `/About` ne
   trouve pas `about.rs`. C'est construit pour un système de fichiers qui ne distingue pas les
-  majuscules des minuscules, comme celui d'un Mac, et vérifié sous Linux, pas encore sur un Mac.
+  majuscules des minuscules, comme celui d'un Mac, et vérifié sous Linux et, avec la 0.1.8, sur un
+  Mac.
 - Le type de contenu suit l'extension : HTML, CSS, JavaScript, JSON, manifeste web, SVG, PNG, JPEG,
   GIF, WebP, AVIF, ICO, WebAssembly, WOFF, PDF, MP4, WebM, MP3, sinon `application/octet-stream`.
   Les fichiers sont transmis en flux, sans être chargés en mémoire.
@@ -419,29 +423,52 @@ Ce qu'une page peut faire avec des fichiers :
 
 - lire et écrire : `fs::read`, `fs::read_to_string`, `fs::write`, `File::open`, `File::create`,
   `File::create_new`, `OpenOptions`, `Read`, `Write` et `Seek`, `BufReader`, `BufWriter`,
-  `set_len`, `try_clone`
+  `set_len`, `try_clone`, `fs::copy`
 - dossiers et noms : `fs::create_dir`, `fs::create_dir_all`, `fs::remove_file`, `fs::remove_dir`,
-  `fs::rename`, `fs::metadata`
+  `fs::remove_dir_all`, `fs::rename`, `fs::metadata`, `fs::read_dir` avec le nom, le chemin, le type
+  et les métadonnées de chaque entrée, `fs::canonicalize`, `std::env::current_dir`,
+  `std::path::absolute`
+- liens et permissions : `std::os::unix::fs::symlink`, `fs::read_link`, `fs::symlink_metadata`,
+  `fs::hard_link`, `fs::set_permissions`, `File::set_permissions`
 - durabilité et verrous : `sync_all`, `sync_data`, `File::lock`, `lock_shared`, `try_lock`,
   `try_lock_shared`, `unlock`
 
 Une erreur a le code et le texte que donne le système, comme dans un programme natif, et un test
-compare 22 cas avec le même fichier compilé par `rustc`. Chaque fichier qu'une requête ouvre est
-fermé quand la requête se termine. Ne sont pas encore pris en charge, et reçoivent pour réponse un 501
-avec le nom de la fonction : `fs::read_dir`, `fs::copy`, `fs::canonicalize`, le répertoire courant, la
-modification des permissions et la création de liens.
+compare 32 cas avec le même fichier compilé par `rustc`. L'ordre des entrées d'un dossier est celui
+que donne le système, que le Rust natif ne promet pas non plus : le test compare donc les noms
+triés. Chaque fichier et chaque dossier qu'une requête ouvre est fermé quand la requête se termine.
+Ne sont pas encore pris en charge, et reçoivent pour réponse un 501 avec le nom de la fonction : le
+changement du dossier de travail (`std::env::set_current_dir`) et la modification des dates d'un
+fichier (`File::set_modified`, `File::set_times`).
+
+Le dossier de travail d'une page est le dossier servi, ou le dossier du fichier quand le serveur sert
+un seul fichier : `std::env::current_dir` le donne, et `fs::canonicalize` et `std::path::absolute`
+donnent des chemins sous ce dossier, comme dans un programme natif lancé dans ce dossier.
+
+Une requête qui attend un verrou que tient une autre requête ou un autre programme attend au plus
+30 secondes. Elle se termine alors avec un 500, `X-Rusterpret-Error: runtime` et un message qui nomme
+le fichier, et le journal du serveur dit qu'elle a abandonné. `--lock-limit` fixe une autre limite,
+voir [Ligne de commande](#ligne-de-commande). Une page qui verrouille un fichier qu'elle tient déjà
+par un autre `File`, ce qui attendrait indéfiniment dans un programme natif, reçoit aussitôt un 501.
 
 **Une page n'atteint que les fichiers sous le dossier servi.** Un chemin relatif part du dossier que
 le serveur sert, y compris pour une page dans un sous-dossier, ou du dossier du fichier quand le
 serveur sert un seul fichier. Un chemin qui en sort, avec `..`, comme chemin absolu ou par un lien
 symbolique, met fin à la requête avec un 501 et nomme le chemin. Il ne reçoit pas pour réponse une
-erreur qu'un programme pourrait prendre pour la réponse du système. Le serveur ne livre aucun fichier
-dont le chemin a une partie qui commence par un point : les données d'un dossier comme `.daten` ne
-peuvent donc pas être récupérées par un navigateur.
+erreur qu'un programme pourrait prendre pour la réponse du système. Cela vaut pour chaque appel
+ci-dessus : un lien qu'une page crée doit lui aussi mener dans le dossier, une copie, un lien
+physique et une modification des permissions ne prennent que des chemins qui s'y trouvent, et la
+lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou `fs::symlink_metadata`, se termine par
+un 501. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y compris un lien
+qui mène au-dehors. Le serveur ne livre aucun fichier dont le chemin a une partie qui commence par
+un point : les données d'un dossier comme `.daten` ne peuvent donc pas être récupérées par un
+navigateur.
 
 Tant que l'interface pour les programmes est active, une page n'atteint que les fichiers que
 l'interface atteint : le fichier servi seul quand le serveur sert un seul fichier, et sinon aucun
-chemin dont une partie commence par un point. Les autres chemins reçoivent alors un 501 (voir
+chemin dont une partie commence par un point. Les autres chemins reçoivent alors un 501, de même que
+le listage d'un dossier qui contient un tel nom, quand `fs::read_dir` l'atteint, et une page ne peut
+ni créer ni déplacer un lien symbolique (voir
 [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active)).
 `examples/ablage` stocke avec `rusterpret serve`. Une page qui doit aussi stocker par l'interface
 garde ses données dans un dossier sans point, que le serveur livre aussi à un navigateur.
@@ -459,7 +486,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.8. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.9. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -482,16 +509,19 @@ afin que ce qu'envoie un formulaire soit toujours là après un redémarrage du 
 prépare une seconde plateforme : elle répond à ce que la bibliothèque standard de macOS demande au
 système, entre autres ses appels pour les fichiers, et elle mesure une installation neuve étape par
 étape. La 0.1.8 apporte des modifications pour ce qu'une vérification sur un Mac a trouvé : une
-adresse ne trouve un fichier que dans la graphie que garde son dossier. Elle reste un outil de
+adresse ne trouve un fichier que dans la graphie que garde son dossier. La 0.1.9 permet à une page
+de lister un dossier, de copier un fichier, de demander son dossier de travail et des chemins
+canoniques, de modifier des permissions et de créer et lire des liens, le tout sous le dossier servi,
+et elle met fin à l'attente d'un verrou de fichier après une limite. Elle reste un outil de
 développement pour une seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se
 trouve plus bas.
 
-## Ce que la 0.1.8 sait exécuter
+## Ce que la 0.1.9 sait exécuter
 
-Rusterpret 0.1.8 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.9 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.8 |
+| Domaine | Pris en charge dans la 0.1.9 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -499,7 +529,7 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
-| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, création et suppression de fichiers et de dossiers, renommage, métadonnées, `sync_all`, `File::lock`, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, vérifié sur un Mac avec l'exemple de stockage, sinon avec sa bibliothèque standard interprétée sous Linux |
+| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail, permissions, liens symboliques et physiques, `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, les appels de la 0.1.6 ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8, les autres avec la bibliothèque standard de macOS interprétée sous Linux |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
 | Point d'entrée | `pub fn run`, avec des paramètres de types entiers, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
@@ -519,13 +549,13 @@ d'être exécuté de travers. La réponse est HTTP 501 et le nomme :
 
 ```console
 $ curl http://127.0.0.1:8787/
-rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::opendir`, which is not supported yet
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chdir`, which is not supported yet
 ```
 
-Pas encore pris en charge : le listage d'un dossier et les autres opérations sur les fichiers
-nommées sous [Stocker des données](#stocker-des-données), les fichiers hors du dossier servi,
-l'environnement, les processus et les sockets, les threads, les fermetures `async`, les crates
-autres que la bibliothèque standard, les fonctions externes, l'assembleur en ligne, les opérations
+Pas encore pris en charge : le changement du dossier de travail et des dates d'un fichier, les
+fichiers hors du dossier servi, l'environnement, les processus et les sockets, les threads, les
+fermetures `async`, les crates autres que la bibliothèque standard, les fonctions externes,
+l'assembleur en ligne, les opérations
 vectorielles au-delà de celles que la bibliothèque utilise pour le texte, `f16`, `f128` et les
 intrinsèques fast-math.
 
@@ -644,8 +674,10 @@ pile de 4 MiB et un tas de 64 MiB. Un programme qui s'emballe est arrêté avec 
 serveur reste disponible. Sur la machine de test Linux, la limite de pas est atteinte après environ
 0.5 seconde.
 
-Ce budget appartient à la page en cours d'exécution et se compte en pas. La limite d'une analyse
-appartient à la préparation de la page et se mesure en temps.
+Ce budget appartient à la page en cours d'exécution et se compte en pas. L'attente d'un verrou de
+fichier ne compte aucun pas, parce que la page ne travaille pas pendant qu'elle attend, et elle a sa
+propre limite en temps : 30 secondes, ou `--lock-limit`. La limite d'une analyse appartient à la
+préparation de la page et se mesure en temps.
 
 ## MCP et API
 
@@ -759,7 +791,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.8 serving /home/you/site
+rusterpret 0.1.9 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -828,7 +860,11 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   compile pas,
 - une page en cours d'exécution n'atteint avec `std::fs` que ces mêmes fichiers : le fichier servi
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
-  Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier.
+  Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il
+  en va de même pour un listage qui atteint un tel nom,
+- une page en cours d'exécution ne peut ni créer ni déplacer un lien symbolique, parce qu'un lien
+  qui lui est propre pourrait faire mener hors du dossier un chemin vérifié avant qu'il soit utilisé.
+  Les liens que vous avez créés restent et sont vérifiés chaque fois qu'une page les utilise.
 
 Sans l'interface, rien ne change : `rusterpret serve` compile ce que vous avez écrit, avec les
 fichiers et l'environnement que vous lui avez donnés, et une page en cours d'exécution atteint tout
@@ -839,8 +875,8 @@ cet appel.
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 ```
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
@@ -856,6 +892,9 @@ Avec `--port`, il sert aussi le site à un navigateur.
 `--analysis-limit` est le temps que peut durer une préparation, attente d'un processus d'analyse
 libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30.
 
+`--lock-limit` est le temps pendant lequel une requête attend un verrou de fichier, en secondes
+entières de 1 à 3600. La valeur par défaut est 30.
+
 ## Prérequis en détail
 
 Rusterpret utilise les mécanismes internes du compilateur, il lui faut donc une toolchain nightly
@@ -868,7 +907,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.8 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 : vérifiée à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.9 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 et 0.1.8 : vérifiées à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -891,20 +930,20 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.8, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.9, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 6.6 à 6.9 s depuis un répertoire cible vide, binaire de 1,366,728 octets |
+| `cargo build --release` | 7.2 à 7.3 s depuis un répertoire cible vide, binaire de 1,424,248 octets |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard en 14 à 16 s dans 100 MB, puis sert |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard en 14 à 15 s dans 100 MB, puis sert |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -920,16 +959,17 @@ interrogé ce port :
 | `rusterpret serve` dans une copie de `examples/ablage`, puis `curl -i -d id=A-101 http://127.0.0.1:8787/vorgaenge`, puis `GET /vorgaenge` | `303 See Other` avec `Location: /vorgaenge?erledigt=A-101`, `.daten/erledigt.txt` contient `A-101`, et la liste montre A-101 comme réglée |
 | le même serveur arrêté avec Ctrl+C et relancé, puis `GET /vorgaenge` | A-101 est toujours réglée |
 | `chmod 555 .daten`, puis `curl -i -d id=A-102` sur la même adresse, puis `GET /vorgaenge` | 500 avec `Nicht gespeichert` et `Permission denied (os error 13)`, puis la liste comme avant |
-| une page qui liste un dossier, une qui lit l'environnement et une qui lance un thread | statut 501 avec le nom de la fonction atteinte, et pour le thread `the start of a thread` |
+| une page qui change son dossier de travail, une qui lit l'environnement et une qui lance un thread | statut 501 avec le nom de la fonction atteinte, et pour le thread `the start of a thread` |
+| une page qui copie un fichier, liste son dossier et demande son dossier de travail | le nombre d'octets copiés, les noms triés du dossier et le dossier servi comme dossier de travail |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
 | la première de ces lignes `curl` sans le jeton, puis avec le jeton et `Origin: http://example.com` | statut 401, et statut 403 |
 | `rusterpret mcp <copy of examples/site>`, interrogé par le client TypeScript officiel pour MCP | onze outils, trois prompts, les fichiers du dossier comme ressources, et `42` de l'outil `run` pour `/double` avec `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, puis `curl 'http://127.0.0.1:8787/double?x=21'` pendant que le client est connecté | `42`, et l'outil `about` nomme cette adresse |
 | ouverture de l'adresse dans un navigateur, modification du fichier, rechargement | non répété depuis la 0.0.1, parce que le navigateur de la machine de test n'a pas le droit d'ouvrir des adresses locales. Dernière exécution avec la 0.0.1 sur un Mac |
-| `cargo test` | 80 tests réussis |
+| `cargo test` | 84 tests réussis |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf un qui compare du code vectoriel de x86_64 et qui est laissé de côté à dessein |
-| `uv run --no-project measure.py <results> <program of 0.1.7> <port> benchmarks pause starts interface endurance pages install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture`, trois fois la mesure `endurance` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.8> <port> benchmarks pause starts interface pages install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -967,7 +1007,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.8
+## Limites connues de la 0.1.9
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
@@ -975,15 +1015,20 @@ compilateur sont en anglais.
 - Une panique n'a pas de trace d'appels. Le texte du hook de panique par défaut va dans le journal du
   serveur, sans sa note sur les traces d'appels.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
-  programmes est active, seulement ceux que l'interface atteint. Le listage d'un dossier,
-  `fs::copy`, `fs::canonicalize`, le répertoire courant, la modification des permissions et la
-  création de liens ne sont pas encore pris en charge, et l'accès aux fichiers sous macOS n'a été
-  vérifié sur un Mac qu'avec l'exemple de stockage, sinon avec la bibliothèque standard de macOS
-  interprétée sous Linux.
-- Une page attend un verrou aussi longtemps qu'une autre requête ou un autre programme le tient.
-  L'attente ne compte aucun pas, aucune limite n'y met donc fin, et une page qui prend deux fois le
-  même verrou garde son thread du serveur, comme un programme natif resterait bloqué. Le journal du
-  serveur dit quand une requête attend un verrou.
+  programmes est active, seulement ceux que l'interface atteint. Le changement du dossier de travail
+  et des dates d'un fichier ne sont pas encore pris en charge. L'accès aux fichiers sous macOS a été
+  vérifié sur un Mac avec l'exemple de stockage et les tests de la 0.1.8, et le listage, la copie,
+  les chemins canoniques, les permissions et les liens seulement avec la bibliothèque standard de
+  macOS interprétée sous Linux.
+- La frontière du dossier servi est vérifiée au chemin que donne une page, puis le chemin est
+  utilisé. Elle protège contre les erreurs. Sans l'interface pour les programmes, elle ne protège pas
+  contre une page qui crée ses propres liens et règle le moment de deux requêtes de sorte qu'un
+  dossier soit remplacé entre-temps par un tel lien. Avec l'interface active, une page ne peut créer
+  ni déplacer aucun lien. `fs::remove_dir_all` et `DirEntry` passent par des dossiers ouverts, comme
+  nativement.
+- Une requête qui attend un verrou de fichier réessaie toutes les 1 à 16 ms : elle peut donc obtenir
+  un verrou relâché jusqu'à 16 ms plus tard qu'un programme natif, et son attente n'apparaît pas dans
+  `/proc/locks`. Au bout de 30 secondes, ou de `--lock-limit`, elle se termine avec une erreur.
 - L'environnement, les threads, les autres crates et les fonctions externes ne sont pas encore pris
   en charge. `Condvar` et l'entrée standard ne le sont pas non plus. Le journal des
   modifications de la 0.1.3 liste ce que sa relecture a encore trouvé de non pris en charge, et

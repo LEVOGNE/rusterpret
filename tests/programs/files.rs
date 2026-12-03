@@ -1,6 +1,6 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{symlink, DirEntryExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const KEPT: i32 = 0o100000;
@@ -224,11 +224,284 @@ fn case(x: i32) -> io::Result<String> {
             fs::write(format!("{folder}/inner/../../{folder}/back.txt"), "zurück")?;
             fs::read_to_string(at("back.txt"))?
         }
-        _ => {
+        21 => {
             let mut file = File::create(at("empty.txt"))?;
             file.flush()?;
             let data = fs::metadata(at("empty.txt"))?;
             format!("{} {:?}", data.len(), fs::read_to_string(at("empty.txt"))?)
+        }
+        22 => {
+            fs::create_dir_all(at("list/inner"))?;
+            fs::write(at("list/a.txt"), "eins")?;
+            fs::write(at("list/b.bin"), [0u8; 300])?;
+            let link = told(symlink("a.txt", at("list/link")));
+            let dangling = told(symlink("nowhere", at("list/dangling")));
+            let mut sorted = Vec::new();
+            for entry in fs::read_dir(at("list"))? {
+                let entry = entry?;
+                let kind = entry.file_type()?;
+                let data = entry.metadata()?;
+                sorted.push(format!(
+                    "{}:{}{}{}:{}:{}:{}",
+                    entry.file_name().to_string_lossy(),
+                    kind.is_dir() as u8,
+                    kind.is_file() as u8,
+                    kind.is_symlink() as u8,
+                    if kind.is_file() { data.len() } else { 0 },
+                    entry.ino() == data.ino(),
+                    entry.path().display()
+                ));
+            }
+            sorted.sort();
+            format!("{link} {dangling} sorted {}", sorted.join(" "))
+        }
+        23 => {
+            fs::create_dir_all(at("many"))?;
+            fs::create_dir_all(at("none"))?;
+            for number in 0..120 {
+                fs::write(at(&format!("many/{number:03}.txt")), number.to_string())?;
+            }
+            let (mut count, mut total, mut sorted) = (0, 0, Vec::new());
+            for entry in fs::read_dir(at("many"))? {
+                let entry = entry?;
+                count += 1;
+                total += entry.metadata()?.len();
+                sorted.push(entry.file_name());
+            }
+            sorted.sort();
+            fs::write(at("plain.txt"), "x")?;
+            let first_two = fs::read_dir(at("many"))?.take(2).count();
+            [
+                format!("{count} {total} {first_two}"),
+                format!("sorted {:?} {:?}", sorted.first(), sorted.last()),
+                format!("{}", fs::read_dir(at("none"))?.count()),
+                told(fs::read_dir(at("missing")).map(|_| ())),
+                told(fs::read_dir(at("plain.txt")).map(|_| ())),
+                told(fs::read_dir("").map(|_| ())),
+            ]
+            .join(" | ")
+        }
+        24 => {
+            let data: Vec<u8> = (0..5000u32).map(|i| (i % 253) as u8).collect();
+            fs::write(at("source.bin"), &data)?;
+            fs::set_permissions(at("source.bin"), fs::Permissions::from_mode(0o640))?;
+            fs::write(at("long.bin"), [1u8; 9000])?;
+            let fresh = told(fs::copy(at("source.bin"), at("copy.bin")));
+            let over = told(fs::copy(at("source.bin"), at("long.bin")));
+            let back = fs::read(at("long.bin"))? == data;
+            let mode = fs::metadata(at("long.bin"))?.permissions().mode() & 0o7777;
+            fs::write(at("empty.txt"), "")?;
+            let empty = told(fs::copy(at("empty.txt"), at("empty-copy.txt")));
+            let missing = told(fs::copy(at("missing"), at("x")));
+            fs::create_dir_all(at("dir"))?;
+            let onto = told(fs::copy(at("source.bin"), at("dir")));
+            let from_folder = told(fs::copy(at("dir"), at("y")));
+            let itself = told(fs::copy(at("copy.bin"), at("copy.bin")));
+            let after = fs::metadata(at("copy.bin"))?.len();
+            let big = vec![7u8; 1_300_000];
+            fs::write(at("big.bin"), &big)?;
+            let large = told(fs::copy(at("big.bin"), at("big-copy.bin")));
+            let same = fs::read(at("big-copy.bin"))? == big;
+            format!("{fresh} {over} {back} {mode:o} {empty} {missing} {onto} {from_folder} {itself} {after} {large} {same}")
+        }
+        25 => {
+            let here = std::env::current_dir()?;
+            fs::create_dir_all(at("c/d"))?;
+            fs::write(at("c/d/file.txt"), "x")?;
+            let _ = fs::remove_file(at("c/up"));
+            symlink("d", at("c/up"))?;
+            let shown = |path: &str| {
+                told(fs::canonicalize(path).map(|real| match real.strip_prefix(&here) {
+                    Ok(inner) => inner.display().to_string(),
+                    Err(_) => real.display().to_string(),
+                }))
+            };
+            let absolute = std::path::absolute("x/../y")?;
+            [
+                shown(&at("c/./d/../d/file.txt")),
+                shown(&at("c/up/file.txt")),
+                shown(&at("c/up")),
+                shown(&at("c/d/")),
+                shown(&at("missing")),
+                shown(&at("c/d/file.txt/x")),
+                shown(&at("c/d/file.txt/")),
+                shown(""),
+                format!("{} {}", here.is_absolute(), fs::canonicalize(".")? == here),
+                format!("{:?}", absolute.strip_prefix(&here)),
+                fs::read_to_string(here.join(at("c/d/file.txt")))?,
+            ]
+            .join(" | ")
+        }
+        26 => {
+            fs::write(at("perm.txt"), "x")?;
+            fs::set_permissions(at("perm.txt"), fs::Permissions::from_mode(0o444))?;
+            let read_only = fs::metadata(at("perm.txt"))?.permissions();
+            let denied = told(OpenOptions::new().write(true).open(at("perm.txt")).map(|_| ()));
+            let mut permissions = read_only.clone();
+            #[allow(clippy::permissions_set_readonly_false)]
+            permissions.set_readonly(false);
+            fs::set_permissions(at("perm.txt"), permissions)?;
+            let writable = fs::metadata(at("perm.txt"))?.permissions().mode() & 0o7777;
+            let file = File::open(at("perm.txt"))?;
+            let through = told(file.set_permissions(fs::Permissions::from_mode(0o600)));
+            let by_handle = fs::metadata(at("perm.txt"))?.permissions().mode() & 0o7777;
+            let missing = told(fs::set_permissions(at("missing"), fs::Permissions::from_mode(0o600)));
+            fs::create_dir_all(at("closed"))?;
+            fs::set_permissions(at("closed"), fs::Permissions::from_mode(0o700))?;
+            let folder = fs::metadata(at("closed"))?.permissions().mode() & 0o7777;
+            format!(
+                "{:o} {} {denied} {writable:o} {through} {by_handle:o} {missing} {folder:o}",
+                read_only.mode() & 0o7777,
+                read_only.readonly()
+            )
+        }
+        27 => {
+            fs::create_dir_all(at("l/sub"))?;
+            fs::write(at("l/target.txt"), "ziel")?;
+            for name in ["l/link", "l/dangling", "l/folder", "l/sub/up", "l/hard.txt", "l/nothing.txt"] {
+                let _ = fs::remove_file(at(name));
+            }
+            let made = told(symlink("target.txt", at("l/link")));
+            let again = told(symlink("target.txt", at("l/link")));
+            symlink("nothing.txt", at("l/dangling"))?;
+            symlink("sub", at("l/folder"))?;
+            symlink("../target.txt", at("l/sub/up"))?;
+            let kind = fs::symlink_metadata(at("l/link"))?.file_type();
+            let followed = fs::metadata(at("l/link"))?;
+            let folder = (
+                fs::symlink_metadata(at("l/folder"))?.is_dir(),
+                fs::metadata(at("l/folder"))?.is_dir(),
+                fs::read_dir(at("l/folder"))?.count(),
+            );
+            let dangling = format!(
+                "{} {} {} {}",
+                told(fs::metadata(at("l/dangling")).map(|data| data.len())),
+                fs::symlink_metadata(at("l/dangling"))?.file_type().is_symlink(),
+                std::path::Path::new(&at("l/dangling")).exists(),
+                std::path::Path::new(&at("l/dangling")).is_symlink()
+            );
+            let links = [
+                told(fs::read_link(at("l/link"))),
+                told(fs::read_link(at("l/sub/up"))),
+                told(fs::read_link(at("l/target.txt"))),
+                told(fs::read_link(at("l/none"))),
+            ]
+            .join(" ");
+            let through = fs::read_to_string(at("l/sub/up"))?;
+            fs::hard_link(at("l/target.txt"), at("l/hard.txt"))?;
+            let count = fs::metadata(at("l/target.txt"))?.nlink();
+            fs::write(at("l/hard.txt"), "neu")?;
+            let shared = fs::read_to_string(at("l/target.txt"))?;
+            let hard_again = told(fs::hard_link(at("l/target.txt"), at("l/hard.txt")));
+            let hard_missing = told(fs::hard_link(at("l/none"), at("l/other.txt")));
+            fs::write(at("l/dangling"), "jetzt")?;
+            let created = fs::read_to_string(at("l/nothing.txt"))?;
+            fs::remove_file(at("l/link"))?;
+            let kept = fs::read_to_string(at("l/target.txt"))?;
+            format!(
+                "{made} {again} {} {} {} {folder:?} {dangling} {links} {through} {count} {shared} {hard_again} {hard_missing} {created} {kept}",
+                kind.is_symlink(),
+                followed.is_file(),
+                followed.len()
+            )
+        }
+        28 => {
+            fs::create_dir_all(at("tree/a/b/c"))?;
+            fs::create_dir_all(at("kept/folder"))?;
+            fs::write(at("kept/file.txt"), "bleibt")?;
+            fs::write(at("tree/top.txt"), "x")?;
+            fs::write(at("tree/a/b/c/deep.txt"), "y")?;
+            let _ = symlink("../../kept/file.txt", at("tree/a/to-file"));
+            let _ = symlink("../kept/folder", at("tree/to-folder"));
+            let _ = symlink("kept/folder", at("only-link"));
+            fs::write(at("plain.txt"), "z")?;
+            let tree = told(fs::remove_dir_all(at("tree")));
+            let link = told(fs::remove_dir_all(at("only-link")));
+            let missing = told(fs::remove_dir_all(at("missing")));
+            let file = told(fs::remove_dir_all(at("plain.txt")));
+            format!(
+                "{tree} {link} {missing} {file} {} {} {} {}",
+                std::path::Path::new(&at("tree")).exists(),
+                std::path::Path::new(&at("only-link")).is_symlink(),
+                fs::read_to_string(at("kept/file.txt"))?,
+                fs::metadata(at("kept/folder"))?.is_dir()
+            )
+        }
+        29 => {
+            let mut told_entries = Vec::new();
+            for (name, replaced) in [("a", false), ("b", true)] {
+                let (start, moved) = (at(name), at(&format!("{name}-neu")));
+                for folder in [&start, &moved] {
+                    let _ = fs::remove_file(format!("{folder}/probe"));
+                    let _ = fs::remove_dir(folder);
+                }
+                fs::create_dir(&start)?;
+                fs::write(format!("{start}/probe"), "eins")?;
+                let entry = fs::read_dir(&start)?.next().expect("one entry")?;
+                fs::rename(&start, &moved)?;
+                if replaced {
+                    fs::create_dir(&start)?;
+                    fs::write(format!("{start}/probe"), "anderer Inhalt")?;
+                }
+                let by_entry = told(entry.metadata().map(|data| data.len()));
+                let kind = told(entry.file_type().map(|kind| kind.is_file()));
+                let by_path = told(fs::metadata(entry.path()).map(|data| data.len()));
+                told_entries.push(format!("{name}: {by_entry} {kind} {by_path}"));
+            }
+            told_entries.join(" | ")
+        }
+        30 => {
+            fs::create_dir_all(at("links"))?;
+            fs::write(at("links/file.txt"), "f")?;
+            let _ = symlink("file.txt", at("links/to-file"));
+            let _ = symlink("missing", at("links/dangling"));
+            let _ = symlink(".", at("links/to-self"));
+            let listed = |path: &str| told(fs::read_dir(path).map(|entries| entries.count()));
+            let mut removed = Vec::new();
+            for name in ["to-file", "dangling", "to-self", "file.txt"] {
+                let path = at(&format!("links/{name}"));
+                let result = match fs::read_dir(&path) {
+                    Ok(_) => String::from("folder"),
+                    Err(error) => format!("{:?} {:?}", error.kind(), error.raw_os_error()),
+                };
+                removed.push(format!("{name}: {result}"));
+            }
+            format!(
+                "{} {} {} | {}",
+                listed(&at("links/to-file")),
+                listed(&at("links/dangling")),
+                listed(&at("links/to-self")),
+                removed.join(" ")
+            )
+        }
+        _ => {
+            let fresh = |name: &str| -> io::Result<()> {
+                let _ = fs::remove_dir_all(at(name));
+                fs::create_dir_all(at(&format!("{name}/x/tief")))?;
+                fs::write(at(&format!("{name}/x/datei.txt")), name)
+            };
+            let mut told_cases = Vec::new();
+            for (case, kept) in [("eine", 1), ("punkt", 2), ("ziel", 3), ("mehrere", 4)] {
+                let _ = fs::remove_dir_all(at("alt"));
+                fresh("sub")?;
+                let held: Vec<fs::ReadDir> = match kept {
+                    1 => vec![fs::read_dir(at("sub"))?],
+                    2 => vec![fs::read_dir(&folder)?],
+                    3 => vec![fs::read_dir(at("sub/x"))?],
+                    _ => vec![fs::read_dir(at("sub"))?, fs::read_dir(at("sub/x"))?, fs::read_dir(&folder)?],
+                };
+                fs::rename(at("sub"), at("alt"))?;
+                fresh("sub")?;
+                let removed = told(fs::remove_dir_all(at("sub/x")));
+                drop(held);
+                told_cases.push(format!(
+                    "{case}: {removed} sub/x {} alt/x {} {:?}",
+                    std::path::Path::new(&at("sub/x")).exists(),
+                    std::path::Path::new(&at("alt/x/tief")).exists(),
+                    fs::read_to_string(at("alt/x/datei.txt")).ok()
+                ));
+            }
+            told_cases.join(" | ")
         }
     })
 }

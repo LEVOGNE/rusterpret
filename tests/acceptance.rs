@@ -265,6 +265,10 @@ impl Gate {
         }
     }
 
+    fn within(&self, patience: Duration) -> Option<Held> {
+        self.held.lock().expect("gate").recv_timeout(patience).ok()
+    }
+
     fn any(&self) -> Held {
         self.held
             .lock()
@@ -349,13 +353,17 @@ impl Live {
     }
 
     fn folder(name: &str, files: &[(&str, &str)]) -> Live {
+        Self::folder_with(name, files, &["--port", "0"])
+    }
+
+    fn folder_with(name: &str, files: &[(&str, &str)], options: &[&str]) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
         for (path, content) in files {
             Self::put(&site.join(path), content.as_bytes());
         }
         let mut command = Self::server();
-        command.current_dir(&site).args(["--port", "0"]);
+        command.current_dir(&site).args(options);
         Self::launch(command, directory, site.join("index.rs"))
     }
 
@@ -1156,8 +1164,8 @@ fn rust_outside_the_scope_is_reported() {
     }
     for (source, function) in [
         (
-            "pub fn run(x: i32) -> String {\n    match std::fs::read_dir(\".\") {\n        Ok(entries) => format!(\"{x} {}\", entries.count()),\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
-            "opendir`",
+            "pub fn run(x: i32) -> String {\n    match std::env::set_current_dir(\".\") {\n        Ok(()) => format!(\"{x}\"),\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
+            "chdir`",
         ),
         (
             "pub fn run(x: i32) -> String {\n    match std::env::var(\"HOME\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
@@ -2109,7 +2117,7 @@ impl Review {
     const DIFFERENT: [(&'static str, usize); 29] = [
         ("pages/d02-environment.rs", 4),
         ("pages/d04-async-closure.rs", 19),
-        ("pages/d05-runtime-services.rs", 9),
+        ("pages/d05-runtime-services.rs", 8),
         ("pages/d06-environment-more.rs", 11),
         ("pages/d07-process-identity.rs", 2),
         ("pages/e02-output-more.rs", 2),
@@ -2683,39 +2691,6 @@ impl Foreign {
     }
 }
 
-struct Waiters;
-
-impl Waiters {
-    const LOCKS: &'static str = "/proc/locks";
-
-    fn count(process: u32, inode: u64) -> usize {
-        let locks = fs::read_to_string(Self::LOCKS).expect("the list of file locks");
-        let process = process.to_string();
-        let file = format!(":{inode}");
-        locks
-            .lines()
-            .filter(|line| {
-                let fields: Vec<&str> = line.split_whitespace().collect();
-                fields.get(1) == Some(&"->")
-                    && fields.get(2) == Some(&"FLOCK")
-                    && fields.get(5) == Some(&process.as_str())
-                    && fields.get(6).is_some_and(|place| place.ends_with(&file))
-            })
-            .count()
-    }
-
-    fn reached(process: u32, inode: u64, wanted: usize) {
-        let deadline = Instant::now() + Gate::PATIENCE;
-        while Self::count(process, inode) < wanted {
-            assert!(
-                Instant::now() < deadline,
-                "{wanted} requests never waited for the lock of the store"
-            );
-            thread::sleep(Duration::from_millis(5));
-        }
-    }
-}
-
 #[test]
 fn files_answer_like_native_rust() {
     let live = Live::folder(
@@ -2728,7 +2703,7 @@ fn files_answer_like_native_rust() {
     let folder = work.join("folder");
     fs::create_dir_all(&folder).expect("folder of the native program");
     for round in 0..2 {
-        for x in 0..=21 {
+        for x in 0..=31 {
             let native = Command::new(&binary)
                 .arg(x.to_string())
                 .current_dir(&folder)
@@ -2750,12 +2725,14 @@ fn files_answer_like_native_rust() {
 fn a_page_reaches_files_only_inside_its_folder() {
     let source = "use std::fs;\n\npub fn run(path: &str, text: Option<&str>) -> String {\n    let result = match text {\n        Some(text) => fs::write(path, text).map(|()| String::new()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", result.map_err(|error| error.kind()))\n}\n";
     let listing = "pub fn run() -> usize {\n    std::fs::read_dir(\".\").map(|entries| entries.count()).unwrap_or(0)\n}\n";
+    let ways = "use std::fs;\nuse std::os::unix::fs::PermissionsExt;\n\npub fn run(way: &str, path: &str, other: Option<&str>) -> String {\n    let other = other.unwrap_or(\"\");\n    let told = match way {\n        \"list\" => fs::read_dir(path).map(|entries| entries.count().to_string()),\n        \"real\" => fs::canonicalize(path).map(|real| real.display().to_string()),\n        \"link\" => fs::read_link(path).map(|target| target.display().to_string()),\n        \"kind\" => fs::symlink_metadata(path).map(|data| data.file_type().is_symlink().to_string()),\n        \"make\" => std::os::unix::fs::symlink(other, path).map(|()| String::new()),\n        \"hard\" => fs::hard_link(path, other).map(|()| String::new()),\n        \"mode\" => fs::set_permissions(path, fs::Permissions::from_mode(0o600)).map(|()| String::new()),\n        \"copy\" => fs::copy(path, other).map(|count| count.to_string()),\n        _ => std::env::current_dir().map(|here| here.display().to_string()),\n    };\n    format!(\"{:?}\", told.map_err(|error| error.kind()))\n}\n";
     let live = Live::folder(
         "reach",
         &[
             ("index.rs", Live::DOUBLED),
             ("reach.rs", source),
             ("listing.rs", listing),
+            ("ways.rs", ways),
         ],
     );
     let outside = live.directory.join("outside.txt");
@@ -2843,14 +2820,121 @@ fn a_page_reaches_files_only_inside_its_folder() {
     assert_eq!(ask(&inside_text, Some("ganz")), "Ok(\"\")");
     assert_eq!(ask(".daten/absolute.txt", None), "Ok(\"ganz\")");
     let listed = live.get("/listing");
-    assert_eq!(listed.status, 501, "{}", listed.body);
-    assert_eq!(listed.header("x-rusterpret-error"), "unsupported");
-    assert!(listed.body.contains("opendir"), "{}", listed.body);
+    let natively = fs::read_dir(live.site("")).expect("the site").count();
+    assert_eq!(
+        (listed.status, listed.body),
+        (200, natively.to_string()),
+        "the page lists the served folder as the test does"
+    );
+    let way = |way: &str, path: &str, other: &str| {
+        let mut target = format!("/ways?way={way}&path={}", path.replace('/', "%2F"));
+        if !other.is_empty() {
+            target.push_str(&format!("&other={}", other.replace('/', "%2F")));
+        }
+        live.get(&target)
+    };
+    fs::create_dir_all(live.site("inner/deeper")).expect("folder inside the site");
+    fs::write(live.site("inner/x.txt"), "innen").expect("file inside the site");
+    let outside_folder = live.directory.display().to_string();
+    let mode = || {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(&outside)
+            .expect("outside")
+            .permissions()
+            .mode()
+    };
+    let before = mode();
+    for (name, path, other, reached) in [
+        ("list", "..", "", ".."),
+        ("list", "link", "", "link"),
+        ("list", outside_folder.as_str(), "", outside_folder.as_str()),
+        ("real", "../outside.txt", "", "../outside.txt"),
+        ("real", "link/outside.txt", "", "link/outside.txt"),
+        ("real", "link", "", "link"),
+        ("link", "link", "", "link"),
+        ("kind", "link", "", "link"),
+        ("kind", "dangling", "", "dangling"),
+        ("make", "made-link", "../outside.txt", "../outside.txt"),
+        ("make", "made-link", absolute.as_str(), absolute.as_str()),
+        (
+            "make",
+            "inner/made-link",
+            "../../outside.txt",
+            "inner/../../outside.txt",
+        ),
+        ("hard", "../outside.txt", "hard.txt", "../outside.txt"),
+        ("hard", "inner/x.txt", "../hard.txt", "../hard.txt"),
+        ("mode", "../outside.txt", "", "../outside.txt"),
+        ("copy", "../outside.txt", "in.txt", "../outside.txt"),
+        ("copy", "inner/x.txt", "../copied.txt", "../copied.txt"),
+    ] {
+        let reply = way(name, path, other);
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name} {path} {other}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!(
+                "the program reached the file {reached:?}, which lies outside the served folder"
+            )),
+            "{name} {path} {other}: {}",
+            reply.body
+        );
+    }
+    assert_eq!(mode(), before, "the mode of the file outside is unchanged");
+    for name in ["made-link", "inner/made-link", "hard.txt", "in.txt"] {
+        assert!(fs::symlink_metadata(live.site(name)).is_err(), "{name}");
+    }
+    for name in ["hard.txt", "copied.txt"] {
+        assert!(!live.directory.join(name).exists(), "{name}");
+    }
+    let real = fs::canonicalize(live.site("")).expect("the site");
+    let real_text = real.display().to_string();
+    for (name, path, other, expected) in [
+        ("here", "", "", format!("Ok({real_text:?})")),
+        (
+            "real",
+            "inner/./deeper/..",
+            "",
+            format!("Ok({:?})", real.join("inner").display().to_string()),
+        ),
+        ("make", "inward", "inner", String::from("Ok(\"\")")),
+        ("list", "inward", "", String::from("Ok(\"2\")")),
+        ("link", "inward", "", String::from("Ok(\"inner\")")),
+        ("kind", "inward", "", String::from("Ok(\"true\")")),
+        ("kind", ".daten/inward", "", String::from("Ok(\"true\")")),
+        (
+            "hard",
+            "inner/x.txt",
+            "inner/y.txt",
+            String::from("Ok(\"\")"),
+        ),
+        (
+            "copy",
+            "inner/x.txt",
+            "inner/z.txt",
+            String::from("Ok(\"5\")"),
+        ),
+        ("mode", "inner/z.txt", "", String::from("Ok(\"\")")),
+    ] {
+        let reply = way(name, path, other);
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, expected.as_str()),
+            "{name} {path} {other}"
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(live.site("inner/y.txt")).expect("hard link"),
+        "innen"
+    );
 }
 
 #[test]
 fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
-    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    use std::os::unix::fs::PermissionsExt;
     let mut first = Live::folder(
         "ablage",
         &[
@@ -2871,7 +2955,6 @@ fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
     fs::create_dir_all(&data).expect("data folder");
     let held = fs::File::create(data.join("sperre")).expect("lock file of the store");
     held.lock().expect("the test holds the lock of the store");
-    let inode = held.metadata().expect("lock file").ino();
     let (sender, receiver) = mpsc::channel();
     thread::scope(|scope| {
         for id in ["A-101", "A-103"] {
@@ -2884,9 +2967,6 @@ fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
         }
         for _ in 0..2 {
             first.logged("/vorgaenge waits for a file lock");
-        }
-        if Path::new(Waiters::LOCKS).exists() {
-            Waiters::reached(first.child.id(), inode, 2);
         }
         assert!(
             receiver.try_recv().is_err(),
@@ -2982,9 +3062,317 @@ fn cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write() {
 }
 
 #[test]
+fn the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes() {
+    let source = "pub fn run() -> String {\n    let here = std::env::current_dir().unwrap();\n    let absolute = std::path::absolute(\"x\").unwrap();\n    format!(\"{} {}\", here.display(), absolute.display())\n}\n";
+    let directory = Live::directory("deep");
+    let mut site = directory.join("site");
+    for part in ["a", "b", "c"] {
+        site.push(part.repeat(200));
+    }
+    Live::put(&site.join("index.rs"), source.as_bytes());
+    let mut command = Live::server();
+    command.current_dir(&site).args(["--port", "0"]);
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    let real = fs::canonicalize(&site).expect("the site");
+    assert!(real.as_os_str().len() > 512, "{}", real.display());
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body),
+        (
+            200,
+            format!("{} {}", real.display(), real.join("x").display())
+        )
+    );
+}
+
+struct Swap;
+
+struct Turn<'a> {
+    when: &'a dyn Fn(&str) -> bool,
+    target: &'a Path,
+    kept: &'a str,
+}
+
+impl Swap {
+    const SOURCE: &'static str = "pub fn run() -> String {\n    format!(\"{:?}\", std::fs::remove_dir_all(\"baum\").map_err(|error| error.kind()))\n}\n";
+
+    fn live(name: &str, gate: &Gate) -> Live {
+        Live::gated(
+            name,
+            &[("index.rs", Live::DOUBLED), ("loeschen.rs", Self::SOURCE)],
+            gate,
+        )
+    }
+
+    fn plant(folder: &Path) {
+        for name in ["tief", "zwei"] {
+            fs::create_dir_all(folder.join(name)).expect("folder");
+        }
+        fs::write(folder.join("x.txt"), "x").expect("file");
+        fs::write(folder.join("tief/y.txt"), "y").expect("file");
+        fs::write(folder.join("zwei/z.txt"), "z").expect("file");
+    }
+
+    fn snapshot(folder: &Path) -> Vec<(String, u64, SystemTime)> {
+        let mut found = Vec::new();
+        let mut open = vec![folder.to_path_buf()];
+        while let Some(next) = open.pop() {
+            for entry in fs::read_dir(&next).expect("listing") {
+                let path = entry.expect("entry").path();
+                let data = fs::symlink_metadata(&path).expect("metadata");
+                if data.is_dir() {
+                    open.push(path.clone());
+                }
+                let name = path
+                    .strip_prefix(folder)
+                    .expect("inside")
+                    .display()
+                    .to_string();
+                found.push((name, data.len(), data.modified().expect("time")));
+            }
+        }
+        found.sort();
+        found
+    }
+
+    fn removed(live: &Live, gate: &Gate, swap: Option<Turn<'_>>) -> (Reply, Vec<String>) {
+        Self::plant(&live.site("baum/a"));
+        fs::write(live.site("baum/b.txt"), "b").expect("file in the tree");
+        thread::scope(|scope| {
+            let reply = scope.spawn(|| live.get("/loeschen"));
+            let mut seen = Vec::new();
+            let mut swap = swap;
+            while !reply.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(10)) else {
+                    continue;
+                };
+                let announced = ["folder ", "unlink ", "rmdir "];
+                if !announced.iter().any(|kind| held.page.starts_with(kind)) {
+                    held.release();
+                    continue;
+                }
+                seen.push(held.page.clone());
+                if let Some(turn) = swap.take_if(|turn| (turn.when)(&held.page)) {
+                    fs::rename(live.site("baum/a"), live.site(turn.kept)).expect("moved away");
+                    std::os::unix::fs::symlink(turn.target, live.site("baum/a"))
+                        .expect("a link in the place of the folder");
+                }
+                held.release();
+            }
+            (reply.join().expect("request"), seen)
+        })
+    }
+
+    fn names(entries: &[(String, u64, SystemTime)]) -> Vec<String> {
+        entries.iter().map(|(name, ..)| name.clone()).collect()
+    }
+
+    fn checked(live: &Live, gate: &Gate, when: &dyn Fn(&str) -> bool, late: bool) {
+        let inside = live.site("anders");
+        let outside = live.directory.join("aussen");
+        let planted = ["tief", "tief/y.txt", "x.txt", "zwei", "zwei/z.txt"].map(String::from);
+        for (target, kept) in [
+            (inside.as_path(), "weg-innen"),
+            (outside.as_path(), "weg-aussen"),
+        ] {
+            Self::plant(target);
+            let before = Self::snapshot(target);
+            let turn = Turn { when, target, kept };
+            let (reply, seen) = Self::removed(live, gate, Some(turn));
+            let after = Self::snapshot(target);
+            let moved = Self::snapshot(&live.site(kept));
+            let linked =
+                fs::symlink_metadata(live.site("baum/a")).is_ok_and(|data| data.is_symlink());
+            let state = format!(
+                "events {seen:?}\ntarget before {before:?}\ntarget after {after:?}\nmoved folder after {moved:?}\nlink left {linked}\nanswer {} {:?}",
+                reply.status, reply.body
+            );
+            assert_eq!(
+                after, before,
+                "the target of the link keeps every entry and every time\n{state}"
+            );
+            let swapped = seen
+                .iter()
+                .position(|line| when(line))
+                .unwrap_or(seen.len());
+            let by_path = !Path::new("/proc/self/fd").is_dir()
+                && seen[swapped..]
+                    .iter()
+                    .any(|line| line.starts_with("folder baum/a/"));
+            let removed: Vec<&str> = seen
+                .iter()
+                .filter_map(|line| {
+                    line.strip_prefix("unlink baum/a/")
+                        .or_else(|| line.strip_prefix("rmdir baum/a/"))
+                })
+                .collect();
+            let left: Vec<String> = match late {
+                true => planted
+                    .iter()
+                    .filter(|name| !removed.contains(&name.as_str()))
+                    .cloned()
+                    .collect(),
+                false => planted.to_vec(),
+            };
+            assert_eq!(
+                Self::names(&moved),
+                left,
+                "the folder that was open loses exactly the entries removed through its descriptor, and the folder moved away before it was opened loses nothing\n{state}"
+            );
+            assert_eq!(
+                linked, late,
+                "native Rust removes a link it finds where it opens a folder, and fails on a link where it removes the folder it emptied\n{state}"
+            );
+            match (late, by_path) {
+                (true, true) => {
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (501, "unsupported"),
+                        "without /proc a folder below the swapped one is listed by its path, which leads elsewhere now\n{state}"
+                    );
+                    assert!(
+                        reply.body.contains(
+                            "after it was moved or replaced while the program held it open"
+                        ),
+                        "{state}"
+                    );
+                }
+                (true, false) => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "Err(NotADirectory)"),
+                    "the result native Rust gives, from the code of its remove_dir_all\n{state}"
+                ),
+                (false, _) => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "Ok(())"),
+                    "the result native Rust gives, from the code of its remove_dir_all\n{state}"
+                ),
+            }
+            let _ = fs::remove_dir_all(live.site("baum"));
+            fs::remove_dir_all(live.site(kept)).expect("the moved folder");
+        }
+    }
+}
+
+#[test]
+fn remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened() {
+    let gate = Gate::open();
+    let live = Swap::live("swap-open", &gate);
+    let (reply, seen) = Swap::removed(&live, &gate, None);
+    assert_eq!((reply.status, reply.body.as_str()), (200, "Ok(())"));
+    let mut folders: Vec<&String> = seen
+        .iter()
+        .filter(|line| line.starts_with("folder "))
+        .collect();
+    folders.sort();
+    assert_eq!(
+        folders,
+        [
+            "folder baum",
+            "folder baum/a",
+            "folder baum/a/tief",
+            "folder baum/a/zwei"
+        ],
+        "the library of the page takes the portable way that opens every folder by its path: {seen:?}"
+    );
+    for line in [
+        "unlink baum/a/x.txt",
+        "unlink baum/a/tief/y.txt",
+        "rmdir baum/a/tief",
+        "unlink baum/a/zwei/z.txt",
+        "rmdir baum/a/zwei",
+        "rmdir baum/a",
+        "unlink baum/b.txt",
+        "rmdir baum",
+    ] {
+        assert!(seen.iter().any(|seen| seen == line), "{line}: {seen:?}");
+    }
+    assert!(fs::symlink_metadata(live.site("baum")).is_err());
+    Swap::checked(&live, &gate, &|line: &str| line == "folder baum/a", false);
+}
+
+#[test]
+fn remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened() {
+    let gate = Gate::open();
+    let live = Swap::live("swap-late", &gate);
+    Swap::checked(
+        &live,
+        &gate,
+        &|line: &str| line.starts_with("unlink baum/a/") || line.starts_with("rmdir baum/a/"),
+        true,
+    );
+}
+
+#[test]
+fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
+    let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
+    let twice = "use std::fs::File;\n\npub fn run(way: &str) -> String {\n    let first = File::create(\"doppelt.txt\").unwrap();\n    let second = File::open(\"doppelt.txt\").unwrap();\n    if way == \"geteilt\" {\n        first.lock_shared().unwrap();\n        second.lock_shared().unwrap();\n        return String::from(\"beide geteilt\");\n    }\n    first.lock().unwrap();\n    if way == \"kopie\" {\n        let copy = first.try_clone().unwrap();\n        copy.lock().unwrap();\n        drop(first);\n        let again = copy.try_lock().is_ok();\n        return format!(\"kopie {again}\");\n    }\n    second.lock().unwrap();\n    String::from(\"nie\")\n}\n";
+    let live = Live::folder_with(
+        "lock-limit",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("warten.rs", waiting),
+            ("doppelt.rs", twice),
+        ],
+        &["--lock-limit", "1", "--port", "0"],
+    );
+    assert_eq!(live.get("/warten").body, "gesperrt");
+    let held = fs::File::create(live.site("sperre")).expect("lock file");
+    held.lock().expect("the test holds the lock");
+    let started = Instant::now();
+    let stopped = live.get("/warten");
+    let waited = started.elapsed();
+    assert_eq!(
+        (stopped.status, stopped.header("x-rusterpret-error")),
+        (500, "runtime"),
+        "{}",
+        stopped.body
+    );
+    assert!(
+        stopped.body.contains("the program waited 1 second for a lock of the file \"sperre\", the longest a request waits for one (`--lock-limit`)"),
+        "{}",
+        stopped.body
+    );
+    assert!(
+        waited >= Duration::from_secs(1) && waited < Duration::from_secs(10),
+        "{waited:?}"
+    );
+    live.logged("/warten waits for a file lock");
+    live.logged("/warten gave up waiting for a file lock after 1 second");
+    thread::scope(|scope| {
+        let answer = scope.spawn(|| live.get("/warten"));
+        live.logged("/warten waits for a file lock");
+        held.unlock().expect("the test releases the lock");
+        let answer = answer.join().expect("the request");
+        assert_eq!(
+            (answer.status, answer.body.as_str()),
+            (200, "gesperrt"),
+            "a request that gets the lock before its limit goes on"
+        );
+    });
+    assert_eq!(live.get("/warten").body, "gesperrt");
+    let started = Instant::now();
+    let itself = live.get("/doppelt?way=zweimal");
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert_eq!(
+        (itself.status, itself.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        itself.body
+    );
+    assert!(
+        itself.body.contains("the program reached a lock of the file \"doppelt.txt\", which the program holds through another descriptor, so that it waits forever in a single thread"),
+        "{}",
+        itself.body
+    );
+    assert_eq!(live.get("/doppelt?way=geteilt").body, "beide geteilt");
+    assert_eq!(live.get("/doppelt?way=kopie").body, "kopie true");
+}
+
+#[test]
 fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
     let visible = Live::ABLAGE.replace("\".daten\"", "\"daten\"");
-    let reading = "pub fn run(path: &str) -> String {\n    format!(\"{:?}\", std::fs::read_to_string(path).map_err(|error| error.kind()))\n}\n";
+    let probing = "use std::fs;\n\npub fn run(path: &str, way: Option<&str>) -> String {\n    let told = match way {\n        Some(\"list\") => fs::read_dir(path).and_then(|entries| {\n            let mut names = entries.map(|entry| entry.map(|entry| entry.file_name())).collect::<Result<Vec<_>, _>>()?;\n            names.sort();\n            Ok(format!(\"sorted {names:?}\"))\n        }),\n        Some(\"real\") => fs::canonicalize(path).map(|real| real.display().to_string()),\n        Some(\"make\") => std::os::unix::fs::symlink(path, \"verweis\").map(|()| String::new()),\n        Some(\"move\") => fs::rename(path, \"verschoben\").map(|()| String::new()),\n        Some(_) => std::env::current_dir().map(|here| here.display().to_string()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", told.map_err(|error| error.kind()))\n}\n";
     let live = Live::interface(
         "hidden",
         &[
@@ -2992,7 +3380,7 @@ fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
             ("vorgaenge.rs", Live::ABLAGE),
             ("sichtbar.rs", &visible),
             ("speicher.rs", Live::SPEICHER),
-            ("lesen.rs", reading),
+            ("lesen.rs", probing),
             (".env", "SECRET=1\n"),
             ("notiz.txt", "sichtbar\n"),
         ],
@@ -3037,9 +3425,51 @@ fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
         "{}",
         listed.body
     );
+    hidden(&live.get("/lesen?path=.&way=list"), ".env");
+    hidden(&live.get("/lesen?path=.env&way=real"), ".env");
+    let linked = |reply: &Reply, path: &str| {
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(&format!("a symbolic link {path:?} made or moved by a page while the interface for programs is on")),
+            "{}",
+            reply.body
+        );
+    };
+    linked(&live.get("/lesen?path=notiz.txt&way=make"), "verweis");
+    assert!(fs::symlink_metadata(live.site("verweis")).is_err());
+    std::os::unix::fs::symlink("notiz.txt", live.site("zeiger")).expect("a link the person made");
+    linked(&live.get("/lesen?path=zeiger&way=move"), "zeiger");
+    assert!(fs::symlink_metadata(live.site("zeiger")).is_ok_and(|data| data.is_symlink()));
+    assert_eq!(live.get("/lesen?path=zeiger").body, "Ok(\"sichtbar\\n\")");
+    fs::write(live.site("umzug.txt"), "u").expect("a file to move");
+    assert_eq!(live.get("/lesen?path=umzug.txt&way=move").body, "Ok(\"\")");
+    assert!(live.site("verschoben").exists());
+    let mut stored: Vec<_> = fs::read_dir(live.site("daten"))
+        .expect("data folder")
+        .map(|entry| entry.expect("entry").file_name())
+        .collect();
+    stored.sort();
+    assert_eq!(
+        live.get("/lesen?path=daten&way=list").body,
+        format!("Ok({:?})", format!("sorted {stored:?}"))
+    );
+    let real = fs::canonicalize(live.site("")).expect("the site");
+    assert_eq!(
+        live.get("/lesen?path=notiz.txt&way=real").body,
+        format!("Ok({:?})", real.join("notiz.txt").display().to_string())
+    );
+    assert_eq!(
+        live.get("/lesen?path=.&way=here").body,
+        format!("Ok({:?})", real.display().to_string())
+    );
     let directory = Live::directory("hidden-single");
     let file = directory.join("live.rs");
-    fs::write(&file, reading).expect("source file");
+    fs::write(&file, probing).expect("source file");
     fs::write(directory.join("notiz.txt"), "daneben\n").expect("file beside the page");
     let mut command = Live::server();
     command
@@ -3049,9 +3479,10 @@ fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
         .env("RUSTERPRET_TOKEN", Live::TOKEN);
     let single = Live::launch(command, directory, file);
     hidden(&single.get("/?path=notiz.txt"), "notiz.txt");
+    hidden(&single.get("/?path=.&way=list"), ".");
     assert_eq!(
         single.get("/?path=live.rs").body,
-        format!("Ok({reading:?})")
+        format!("Ok({probing:?})")
     );
 }
 
@@ -3965,6 +4396,9 @@ fn command_line_rejects_bad_invocations() {
         &["serve", "x.rs", "--analysis-limit", "0"],
         &["serve", "x.rs", "--analysis-limit", "3601"],
         &["serve", "x.rs", "--analysis-limit", "soon"],
+        &["serve", "x.rs", "--lock-limit"],
+        &["serve", "x.rs", "--lock-limit", "0"],
+        &["serve", "x.rs", "--lock-limit", "3601"],
         &["serve", "x.rs", "--port", "0", "--speed", "9"],
         &["serve", "x.rs", "--api", "yes"],
         &["mcp", "x.rs", "--port"],

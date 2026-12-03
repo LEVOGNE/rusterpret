@@ -1,0 +1,2 @@
+Waited(String): size 32, Result<u64, _> 32, Exit.0 at 4, Steps.0 at 8, Panic.0 at 8
+Waited(String, u64): size 32, Result<u64, _> 32, Exit.0 at 8, Steps.0 at 8, Panic.0 at 8, Waited.0 at 0, Waited.1 at 24

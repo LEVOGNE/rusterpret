@@ -1,4 +1,6 @@
 #![feature(rustc_private)]
+#![feature(dirfd)]
+#![feature(offset_of_enum)]
 
 extern crate rustc_abi;
 extern crate rustc_attr_ir;
@@ -430,6 +432,25 @@ enum Host {
     StatPath,
     StatLink,
     StatFile,
+    OpenFolder,
+    ReadFolder,
+    CloseFolder,
+    FolderStream,
+    RealPath,
+    WorkingFolder,
+    Permit,
+    PermitOpen,
+    ReadLink,
+    MakeLink,
+    HardLink,
+    CopyRange,
+    SendFile,
+    StatAt,
+    CloneFile,
+    CopyFile,
+    CopyState,
+    CopyStateFree,
+    CopyStateGet,
 }
 
 impl Host {
@@ -472,7 +493,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 72] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 96] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -545,6 +566,30 @@ impl Host {
         ("stat$INODE64", &[8, 8], 4, Host::StatPath),
         ("lstat$INODE64", &[8, 8], 4, Host::StatLink),
         ("fstat$INODE64", &[4, 8], 4, Host::StatFile),
+        ("opendir", &[8], 8, Host::OpenFolder),
+        ("opendir$INODE64", &[8], 8, Host::OpenFolder),
+        ("readdir64", &[8], 8, Host::ReadFolder),
+        ("readdir", &[8], 8, Host::ReadFolder),
+        ("readdir$INODE64", &[8], 8, Host::ReadFolder),
+        ("closedir", &[8], 4, Host::CloseFolder),
+        ("dirfd", &[8], 4, Host::FolderStream),
+        ("realpath", &[8, 8], 8, Host::RealPath),
+        ("realpath$DARWIN_EXTSN", &[8, 8], 8, Host::RealPath),
+        ("getcwd", &[8, 8], 8, Host::WorkingFolder),
+        ("chmod", &[8, 4], 4, Host::Permit),
+        ("fchmod", &[4, 4], 4, Host::PermitOpen),
+        ("readlink", &[8, 8, 8], 8, Host::ReadLink),
+        ("symlink", &[8, 8], 4, Host::MakeLink),
+        ("linkat", &[4, 8, 4, 8, 4], 4, Host::HardLink),
+        ("copy_file_range", &[4, 8, 4, 8, 8, 4], 8, Host::CopyRange),
+        ("sendfile64", &[4, 4, 8, 8], 8, Host::SendFile),
+        ("fstatat", &[4, 8, 8, 4], 4, Host::StatAt),
+        ("fstatat$INODE64", &[4, 8, 8, 4], 4, Host::StatAt),
+        ("fclonefileat", &[4, 4, 8, 4], 4, Host::CloneFile),
+        ("fcopyfile", &[4, 4, 8, 4], 4, Host::CopyFile),
+        ("copyfile_state_alloc", &[], 8, Host::CopyState),
+        ("copyfile_state_free", &[8], 4, Host::CopyStateFree),
+        ("copyfile_state_get", &[8, 4, 8], 4, Host::CopyStateGet),
     ];
     const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
     const INVALID: u64 = 22;
@@ -555,6 +600,7 @@ impl Host {
     const UPTIME: Duration = Duration::from_secs(86_400);
     const RANGE: u64 = 34;
     const KEYS: usize = 1024;
+    const COPIED: u32 = 8;
     const MODULE: &'static str = "__dso_handle";
 
     fn system(name: &str) -> Option<(&'static [u32], u32, Host)> {
@@ -652,6 +698,25 @@ wire!(enum Host {
     63 => StatPath,
     64 => StatLink,
     65 => StatFile,
+    66 => OpenFolder,
+    67 => ReadFolder,
+    68 => CloseFolder,
+    69 => FolderStream,
+    70 => RealPath,
+    71 => WorkingFolder,
+    72 => Permit,
+    73 => PermitOpen,
+    74 => ReadLink,
+    75 => MakeLink,
+    76 => HardLink,
+    77 => CopyRange,
+    78 => SendFile,
+    79 => StatAt,
+    80 => CloneFile,
+    81 => CopyFile,
+    82 => CopyState,
+    83 => CopyStateFree,
+    84 => CopyStateGet,
 });
 
 #[derive(Clone, Copy)]
@@ -1090,6 +1155,7 @@ struct Limits {
     memory: usize,
     stack: usize,
     fill: u8,
+    lock: Duration,
 }
 
 impl Limits {
@@ -1099,17 +1165,27 @@ impl Limits {
         memory: 64 * 1024 * 1024,
         stack: 4 * 1024 * 1024,
         fill: 0,
+        lock: Duration::from_secs(30),
     };
+    const LOCK: &'static str = "--lock-limit";
     const SETTING: &'static str = "RUSTERPRET_MARK";
     const MARK: u8 = 0xA5;
 
-    fn chosen() -> Limits {
+    fn seconds(count: u64) -> String {
+        match count {
+            1 => String::from("1 second"),
+            count => format!("{count} seconds"),
+        }
+    }
+
+    fn chosen(lock: Duration) -> Limits {
         let fill = match std::env::var_os(Self::SETTING) {
             Some(_) => Self::MARK,
             None => Self::DEFAULT.fill,
         };
         Limits {
             fill,
+            lock,
             ..Self::DEFAULT
         }
     }
@@ -1130,6 +1206,14 @@ enum Fault {
     Exit(i32),
     Outside(String),
     Hidden(String),
+    Waited(String),
+}
+
+impl Fault {
+    const LAID_OUT: () = assert!(
+        std::mem::size_of::<Fault>() == 32 && std::mem::offset_of!(Fault, Exit.0) == 4,
+        "Fault keeps the kind of an error in a tag of its own: every instruction checks it"
+    );
 }
 
 impl fmt::Display for Fault {
@@ -1168,6 +1252,7 @@ impl fmt::Display for Fault {
                 out,
                 "the program reached the file {path:?}, which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
             ),
+            Fault::Waited(text) => write!(out, "{text}"),
         }
     }
 }
@@ -1247,6 +1332,10 @@ enum Mishap {
     Hidden(String),
     Special(String),
     Flags(i32),
+    Forever(String),
+    Stalled(String, u64),
+    Replaced(String),
+    Linked(String),
 }
 
 impl From<i32> for Mishap {
@@ -1272,6 +1361,11 @@ struct Platform {
     temporary: i32,
     duplicate: i32,
     full_sync: i32,
+    here: i32,
+    unfollowed: i32,
+    followed: i32,
+    entry: (usize, usize, usize, usize),
+    unsupported: i32,
 }
 
 impl Platform {
@@ -1291,6 +1385,11 @@ impl Platform {
         temporary: 0o20000000,
         duplicate: 1030,
         full_sync: 0,
+        here: -100,
+        unfollowed: 0x100,
+        followed: 0x400,
+        entry: (280, 18, 19, 256),
+        unsupported: 95,
     };
     const LINUX_ARM: Platform = Platform {
         directory: 0o40000,
@@ -1313,6 +1412,11 @@ impl Platform {
         temporary: 0,
         duplicate: 67,
         full_sync: 51,
+        here: -2,
+        unfollowed: 0x20,
+        followed: 0x40,
+        entry: (1048, 20, 21, 1024),
+        unsupported: 45,
     };
     const HOST: Platform = if cfg!(target_vendor = "apple") {
         Self::APPLE
@@ -1416,11 +1520,59 @@ impl Platform {
     }
 }
 
+struct Opened {
+    file: fs::File,
+    place: PathBuf,
+    reads: bool,
+    writes: bool,
+    appends: bool,
+    description: u64,
+}
+
+struct Listed {
+    name: Vec<u8>,
+    inode: u64,
+    kind: u8,
+    number: u64,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Removal {
+    call: (usize, usize),
+    depth: usize,
+}
+
+impl Removal {
+    fn above(self) -> Removal {
+        Removal {
+            depth: self.depth - 1,
+            ..self
+        }
+    }
+}
+
+struct Listing {
+    handle: u64,
+    stream: i32,
+    removal: Option<Removal>,
+    folder: Option<fs::Dir>,
+    place: PathBuf,
+    shown: PathBuf,
+    dots: Vec<(&'static [u8], u64)>,
+    rest: Option<fs::ReadDir>,
+    count: u64,
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
     walled: Option<Option<PathBuf>>,
-    open: Vec<Option<fs::File>>,
+    open: Vec<Option<Opened>>,
+    listings: Vec<Listing>,
+    held: Vec<(u64, bool)>,
+    described: u64,
+    patience: Duration,
+    guarded: Option<Removal>,
     journal: Arc<Journal>,
     address: String,
 }
@@ -1431,6 +1583,7 @@ impl Files {
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
     const NO_FOLDER: i32 = 20;
+    const IS_FOLDER: i32 = 21;
     const LOOP: i32 = if cfg!(target_vendor = "apple") {
         62
     } else {
@@ -1445,18 +1598,19 @@ impl Files {
     const FAULT: i32 = 14;
     const INVALID: i32 = 22;
     const MANY: i32 = 24;
+    const RANGE: i32 = 34;
     const LONG: i32 = if cfg!(target_vendor = "apple") {
         63
     } else {
         36
     };
     const LONGEST: usize = 4096;
-    const HERE: i32 = -100;
     const EMPTY: i32 = 0x1000;
     const LINK: i32 = 0x100;
     const ACCESS: i32 = 3;
     const MODE: u32 = 0o666;
     const PERMISSIONS: u32 = 0o7777;
+    const CLONED: u32 = 0o1777;
     const SHARED: i32 = 1;
     const EXCLUSIVE: i32 = 2;
     const NOW: i32 = 4;
@@ -1464,18 +1618,30 @@ impl Files {
     const FLAGS: i32 = 1;
     const SET_FLAGS: i32 = 2;
     const CLOSE_ON_EXEC: u64 = 1;
+    const CHUNK: u64 = 1 << 20;
+    const PAUSE: Duration = Duration::from_millis(1);
+    const LONGEST_PAUSE: Duration = Duration::from_millis(16);
+    const COPY_STAT: u32 = 1 << 1;
+    const COPY_DATA: u32 = 1 << 3;
+    const COPY_KNOWN: u32 = 0xf;
 
     fn new(
         folder: &Path,
         walled: Option<Option<PathBuf>>,
         journal: Arc<Journal>,
         address: &str,
+        patience: Duration,
     ) -> Files {
         Files {
             platform: Platform::current(),
             folder: folder.to_path_buf(),
             walled,
             open: Vec::new(),
+            listings: Vec::new(),
+            held: Vec::new(),
+            described: 0,
+            patience,
+            guarded: None,
             journal,
             address: address.to_owned(),
         }
@@ -1495,20 +1661,84 @@ impl Files {
         Mishap::Code(Self::code(&error))
     }
 
-    fn resolve(&self, path: &[u8]) -> Result<PathBuf, Mishap> {
+    fn bytes(path: &[u8]) -> &Path {
         use std::os::unix::ffi::OsStrExt;
+        Path::new(std::ffi::OsStr::from_bytes(path))
+    }
+
+    fn resolve(&self, path: &[u8]) -> Result<PathBuf, Mishap> {
+        self.resolve_in(&self.folder, path)
+    }
+
+    fn resolve_at(&self, at: i32, path: &[u8]) -> Result<PathBuf, Mishap> {
+        if at == self.platform.here || path.first() == Some(&b'/') {
+            return self.resolve(path);
+        }
+        self.resolve_in(self.bound(at)?, path)
+    }
+
+    fn identity(data: &fs::Metadata) -> (u64, u64) {
+        use std::os::unix::fs::MetadataExt;
+        (data.dev(), data.ino())
+    }
+
+    fn bound(&self, at: i32) -> Result<&Path, Mishap> {
+        let opened = self.opened(at)?;
+        let own = opened.file.metadata().map_err(Self::failed)?;
+        let found = fs::metadata(&opened.place).map(|data| Self::identity(&data));
+        match found.is_ok_and(|found| found == Self::identity(&own)) {
+            true => Ok(&opened.place),
+            false => Err(Mishap::Replaced(self.shown(&opened.place))),
+        }
+    }
+
+    fn single(path: &[u8]) -> bool {
+        !path.is_empty() && !path.contains(&b'/') && path != b"." && path != b".."
+    }
+
+    fn described_at(&self, at: i32, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
+        use std::os::fd::OwnedFd;
+        let meta = |place: PathBuf| match follow {
+            true => fs::metadata(place),
+            false => fs::symlink_metadata(place),
+        };
+        if at == self.platform.here || !Self::single(path) {
+            return meta(self.resolve_at(at, path)?).map_err(Self::failed);
+        }
+        if matches!(self.walled, Some(None)) && path.starts_with(b".") {
+            let place = self.opened(at)?.place.join(Self::bytes(path));
+            return Err(Mishap::Hidden(self.shown(&place)));
+        }
+        let copy = self.file(at)?.try_clone().map_err(Self::failed)?;
+        let folder = fs::Dir::from(OwnedFd::from(copy));
+        let data = folder
+            .symlink_metadata(Self::bytes(path))
+            .map_err(Self::failed)?;
+        match follow && data.file_type().is_symlink() {
+            true => meta(self.resolve_at(at, path)?).map_err(Self::failed),
+            false => Ok(data),
+        }
+    }
+
+    fn resolve_in(&self, base: &Path, path: &[u8]) -> Result<PathBuf, Mishap> {
         if path.is_empty() {
             return Err(Mishap::Code(Self::MISSING));
         }
         if path.len() >= Self::LONGEST {
             return Err(Mishap::Code(Self::LONG));
         }
-        let given = Path::new(std::ffi::OsStr::from_bytes(path));
-        let mut reached = Self::walk(&self.folder.join(given))?;
+        let given = Self::bytes(path);
+        let mut reached = Self::walk(&base.join(given))?;
         if path.ends_with(b"/") {
             reached.push("");
         }
-        let shown = || given.display().to_string();
+        let shown = || {
+            base.strip_prefix(&self.folder)
+                .unwrap_or(base)
+                .join(given)
+                .display()
+                .to_string()
+        };
         if !self.lands(&reached, 0)? {
             return Err(Mishap::Outside(shown()));
         }
@@ -1517,10 +1747,10 @@ impl Files {
             Some(Some(only)) => fs::canonicalize(&reached).is_ok_and(|real| real == *only),
             Some(None) => Site::holds(&self.folder, &reached),
         };
-        match reachable {
-            true => Ok(reached),
-            false => Err(Mishap::Hidden(shown())),
+        if !reachable {
+            return Err(Mishap::Hidden(shown()));
         }
+        Ok(reached)
     }
 
     fn walk(start: &Path) -> Result<PathBuf, Mishap> {
@@ -1566,14 +1796,19 @@ impl Files {
         }
     }
 
-    fn keep(&mut self, file: fs::File, from: usize) -> Result<u64, Mishap> {
+    fn described(&mut self) -> u64 {
+        self.described += 1;
+        self.described
+    }
+
+    fn keep(&mut self, opened: Opened, from: usize) -> Result<u64, Mishap> {
         let free = (from..Self::MOST)
             .find(|index| self.open.get(*index).is_none_or(Option::is_none))
             .ok_or(Self::MANY)?;
         if free >= self.open.len() {
             self.open.resize_with(free + 1, || None);
         }
-        self.open[free] = Some(file);
+        self.open[free] = Some(opened);
         Ok(free as u64 + Self::FIRST as u64)
     }
 
@@ -1582,11 +1817,15 @@ impl Files {
         usize::try_from(index).map_err(|_| Self::BAD)
     }
 
-    fn file(&self, stream: i32) -> Result<&fs::File, i32> {
+    fn opened(&self, stream: i32) -> Result<&Opened, i32> {
         self.open
             .get(Self::slot(stream)?)
             .and_then(Option::as_ref)
             .ok_or(Self::BAD)
+    }
+
+    fn file(&self, stream: i32) -> Result<&fs::File, i32> {
+        self.opened(stream).map(|opened| &opened.file)
     }
 
     fn open(&mut self, path: &[u8], flags: i32, mode: u32) -> Result<u64, Mishap> {
@@ -1613,14 +1852,29 @@ impl Files {
             .write(access != 0)
             .custom_flags(host)
             .mode(mode)
-            .open(path)
+            .open(&path)
             .map_err(Self::failed)?;
-        self.keep(file, 0)
+        let opened = Opened {
+            file,
+            place: path,
+            reads: access != 1,
+            writes: access != 0,
+            appends: flags & self.platform.append != 0,
+            description: self.described(),
+        };
+        self.keep(opened, 0)
     }
 
     fn close(&mut self, stream: i32) -> Result<u64, Mishap> {
-        self.file(stream)?;
+        let description = self.opened(stream)?.description;
         self.open[Self::slot(stream)?] = None;
+        let shared = self.open.iter().flatten();
+        if !shared
+            .into_iter()
+            .any(|other| other.description == description)
+        {
+            self.held.retain(|(holder, _)| *holder != description);
+        }
         Ok(0)
     }
 
@@ -1642,40 +1896,97 @@ impl Files {
         Self::done(self.file(stream)?.sync_all())
     }
 
-    fn tried(result: Result<(), fs::TryLockError>) -> io::Result<()> {
+    fn tried(file: &fs::File, exclusive: bool) -> Result<bool, Mishap> {
+        let result = match exclusive {
+            true => file.try_lock(),
+            false => file.try_lock_shared(),
+        };
         match result {
-            Ok(()) => Ok(()),
-            Err(fs::TryLockError::WouldBlock) => Err(io::Error::from_raw_os_error(Self::BLOCKED)),
-            Err(fs::TryLockError::Error(error)) => Err(error),
+            Ok(()) => Ok(true),
+            Err(fs::TryLockError::WouldBlock) => Ok(false),
+            Err(fs::TryLockError::Error(error)) => Err(Self::failed(error)),
         }
     }
 
-    fn waited(
-        &self,
-        tried: Result<(), fs::TryLockError>,
-        wait: impl FnOnce() -> io::Result<()>,
-    ) -> io::Result<()> {
-        match tried {
-            Err(fs::TryLockError::WouldBlock) => {
-                self.journal
-                    .note(format!("{} waits for a file lock", self.address));
-                wait()
-            }
-            other => Self::tried(other),
-        }
+    fn shown(&self, place: &Path) -> String {
+        place
+            .strip_prefix(&self.folder)
+            .unwrap_or(place)
+            .display()
+            .to_string()
     }
 
-    fn lock(&self, stream: i32, operation: i32) -> Result<u64, Mishap> {
-        let file = self.file(stream)?;
-        let now = operation & Self::NOW != 0;
-        Self::done(match (operation & !Self::NOW, now) {
-            (Self::SHARED, false) => self.waited(file.try_lock_shared(), || file.lock_shared()),
-            (Self::EXCLUSIVE, false) => self.waited(file.try_lock(), || file.lock()),
-            (Self::SHARED, true) => Self::tried(file.try_lock_shared()),
-            (Self::EXCLUSIVE, true) => Self::tried(file.try_lock()),
-            (Self::UNLOCK, _) => file.unlock(),
-            _ => return Err(Mishap::Code(Self::INVALID)),
+    fn deadlocked(&self, opened: &Opened, exclusive: bool) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let Ok(own) = opened.file.metadata() else {
+            return false;
+        };
+        self.held.iter().any(|(holder, held)| {
+            *holder != opened.description
+                && (exclusive || *held)
+                && self.open.iter().flatten().any(|other| {
+                    other.description == *holder
+                        && other
+                            .file
+                            .metadata()
+                            .is_ok_and(|data| data.dev() == own.dev() && data.ino() == own.ino())
+                })
         })
+    }
+
+    fn waited(&self, opened: &Opened, exclusive: bool) -> Result<(), Mishap> {
+        if Self::tried(&opened.file, exclusive)? {
+            return Ok(());
+        }
+        if self.deadlocked(opened, exclusive) {
+            return Err(Mishap::Forever(self.shown(&opened.place)));
+        }
+        self.journal
+            .note(format!("{} waits for a file lock", self.address));
+        let deadline = Instant::now() + self.patience;
+        let mut pause = Self::PAUSE;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                self.journal.note(format!(
+                    "{} gave up waiting for a file lock after {}",
+                    self.address,
+                    Limits::seconds(self.patience.as_secs())
+                ));
+                let shown = self.shown(&opened.place);
+                return Err(Mishap::Stalled(shown, self.patience.as_secs()));
+            }
+            thread::sleep(pause.min(left));
+            pause = (pause * 2).min(Self::LONGEST_PAUSE);
+            if Self::tried(&opened.file, exclusive)? {
+                return Ok(());
+            }
+        }
+    }
+
+    fn lock(&mut self, stream: i32, operation: i32) -> Result<u64, Mishap> {
+        let opened = self.opened(stream)?;
+        let description = opened.description;
+        let exclusive = match operation & !Self::NOW {
+            Self::SHARED => false,
+            Self::EXCLUSIVE => true,
+            Self::UNLOCK => {
+                opened.file.unlock().map_err(Self::failed)?;
+                self.held.retain(|(holder, _)| *holder != description);
+                return Ok(0);
+            }
+            _ => return Err(Mishap::Code(Self::INVALID)),
+        };
+        match operation & Self::NOW != 0 {
+            true if !Self::tried(&opened.file, exclusive)? => {
+                return Err(Mishap::Code(Self::BLOCKED));
+            }
+            true => {}
+            false => self.waited(opened, exclusive)?,
+        }
+        self.held.retain(|(holder, _)| *holder != description);
+        self.held.push((description, exclusive));
+        Ok(0)
     }
 
     fn seek(&self, stream: i32, offset: i64, whence: i32) -> Result<u64, Mishap> {
@@ -1695,14 +2006,10 @@ impl Files {
     }
 
     fn status(&self, at: i32, path: &[u8], flags: i32) -> Result<fs::Metadata, Mishap> {
-        let data = if path.is_empty() && flags & Self::EMPTY != 0 {
-            self.file(at)?.metadata()
-        } else if flags & Self::LINK != 0 {
-            fs::symlink_metadata(self.resolve(path)?)
-        } else {
-            fs::metadata(self.resolve(path)?)
-        };
-        data.map_err(Self::failed)
+        if path.is_empty() && flags & Self::EMPTY != 0 {
+            return self.file(at)?.metadata().map_err(Self::failed);
+        }
+        self.described_at(at, path, flags & Self::LINK == 0)
     }
 
     fn make_folder(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
@@ -1711,29 +2018,60 @@ impl Files {
         Self::done(fs::DirBuilder::new().mode(mode).create(self.resolve(path)?))
     }
 
-    fn inspect(&self, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
-        let path = self.resolve(path)?;
-        match follow {
-            true => fs::metadata(path),
-            false => fs::symlink_metadata(path),
-        }
-        .map_err(Self::failed)
+    fn inspect(&self, at: i32, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
+        self.described_at(at, path, follow)
     }
 
     fn inspect_open(&self, stream: i32) -> Result<fs::Metadata, Mishap> {
         self.file(stream)?.metadata().map_err(Self::failed)
     }
 
+    fn announced(&self, kind: &str, path: &[u8]) {
+        if self.guarded.is_some() {
+            Gate::pass(kind, &String::from_utf8_lossy(path));
+        }
+    }
+
+    fn bound_folder(
+        &self,
+        path: &[u8],
+        removal: Removal,
+    ) -> Result<(&fs::Dir, std::ffi::OsString), Mishap> {
+        let shown = || Mishap::Replaced(String::from_utf8_lossy(path).into_owned());
+        let (index, name, _) = self.parented(path, removal).ok_or_else(shown)?;
+        let folder = self.listings[index].folder.as_ref().ok_or_else(shown)?;
+        Ok((folder, name))
+    }
+
     fn remove_folder(&self, path: &[u8]) -> Result<u64, Mishap> {
-        Self::done(fs::remove_dir(self.resolve(path)?))
+        self.announced("rmdir", path);
+        match self.guarded {
+            Some(removal) if removal.depth > 1 => {
+                let (folder, name) = self.bound_folder(path, removal.above())?;
+                Self::done(folder.remove_dir(name))
+            }
+            _ => Self::done(fs::remove_dir(self.resolve(path)?)),
+        }
     }
 
     fn remove_file(&self, path: &[u8]) -> Result<u64, Mishap> {
-        Self::done(fs::remove_file(self.resolve(path)?))
+        self.announced("unlink", path);
+        match self.guarded {
+            Some(removal) => {
+                let (folder, name) = self.bound_folder(path, removal)?;
+                Self::done(folder.remove_file(name))
+            }
+            None => Self::done(fs::remove_file(self.resolve(path)?)),
+        }
     }
 
     fn rename(&self, from: &[u8], to: &[u8]) -> Result<u64, Mishap> {
-        Self::done(fs::rename(self.resolve(from)?, self.resolve(to)?))
+        let source = self.resolve(from)?;
+        let linked = fs::symlink_metadata(&source).is_ok_and(|data| data.is_symlink());
+        if linked && self.walled.is_some() {
+            return Err(Mishap::Linked(String::from_utf8_lossy(from).into_owned()));
+        }
+        Self::done(fs::rename(source, self.resolve(to)?))
     }
 
     fn control(&mut self, stream: i32, command: i32, argument: i32) -> Option<Result<u64, Mishap>> {
@@ -1755,9 +2093,372 @@ impl Files {
     }
 
     fn duplicate(&mut self, stream: i32, lowest: i32) -> Result<u64, Mishap> {
-        let copy = self.file(stream)?.try_clone().map_err(Self::failed)?;
+        let original = self.opened(stream)?;
+        let copy = Opened {
+            file: original.file.try_clone().map_err(Self::failed)?,
+            place: original.place.clone(),
+            reads: original.reads,
+            writes: original.writes,
+            appends: original.appends,
+            description: original.description,
+        };
         let from = Self::slot(lowest.max(Self::FIRST))?;
         self.keep(copy, from)
+    }
+
+    fn parented(
+        &self,
+        path: &[u8],
+        removal: Removal,
+    ) -> Option<(usize, std::ffi::OsString, PathBuf)> {
+        let joined = Self::walk(&self.folder.join(Self::bytes(path))).ok()?;
+        let name = joined.file_name()?.to_owned();
+        let parent = joined.parent()?;
+        let index = self.listings.iter().rposition(|listing| {
+            listing.removal == Some(removal) && listing.folder.is_some() && listing.place == parent
+        })?;
+        Some((index, name, joined))
+    }
+
+    fn descended(&self, index: usize, name: &std::ffi::OsStr) -> Result<Option<fs::Dir>, Mishap> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let Some(parent) = &self.listings[index].folder else {
+            return Err(Mishap::Code(Self::BAD));
+        };
+        let mut options = fs::OpenOptions::new();
+        options.read(true).custom_flags(Platform::HOST.nofollow);
+        match parent.open_dir_with(name, &options) {
+            Ok(folder) => Ok(Some(folder)),
+            Err(error) if matches!(error.raw_os_error(), Some(Self::LOOP | Self::NO_FOLDER)) => {
+                parent.remove_file(name).map_err(Self::failed)?;
+                Ok(None)
+            }
+            Err(error) => Err(Self::failed(error)),
+        }
+    }
+
+    fn opened_folder(&self, path: &[u8]) -> Result<(fs::Dir, PathBuf), Mishap> {
+        use std::os::fd::OwnedFd;
+        use std::os::unix::fs::OpenOptionsExt;
+        let place = self.resolve(path)?;
+        let flags = match self.guarded {
+            Some(_) => Platform::HOST.directory | Platform::HOST.nofollow,
+            None => Platform::HOST.directory,
+        };
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(flags)
+            .open(&place)
+            .map_err(Self::failed)?;
+        Ok((fs::Dir::from(OwnedFd::from(file)), place))
+    }
+
+    fn entries(&self, folder: &fs::Dir, place: &Path) -> Result<fs::ReadDir, Mishap> {
+        use std::os::fd::AsRawFd;
+        let through = PathBuf::from(format!("/proc/self/fd/{}", folder.as_raw_fd()));
+        let rest = match fs::read_dir(through) {
+            Ok(rest) => rest,
+            Err(_) => fs::read_dir(place).map_err(Self::failed)?,
+        };
+        let listed = rest.dir().and_then(|listed| listed.self_metadata());
+        let own = folder.self_metadata().map_err(Self::failed)?;
+        match listed.is_ok_and(|listed| Self::identity(&listed) == Self::identity(&own)) {
+            true => Ok(rest),
+            false => Err(Mishap::Replaced(self.shown(place))),
+        }
+    }
+
+    fn list(&mut self, path: &[u8], handle: u64) -> Result<u64, Mishap> {
+        use std::os::fd::OwnedFd;
+        use std::os::unix::fs::MetadataExt;
+        let shown = Self::bytes(path).to_path_buf();
+        Gate::pass("folder", &shown.display().to_string());
+        let (folder, place, parent) = match self.guarded {
+            Some(removal) if removal.depth > 1 => {
+                let (index, name, place) = self
+                    .parented(path, removal.above())
+                    .ok_or_else(|| Mishap::Replaced(shown.display().to_string()))?;
+                (self.descended(index, &name)?, place, index)
+            }
+            _ => {
+                if let Some(removal) = self.guarded {
+                    let stale = self.listings.iter_mut().filter(|listing| {
+                        listing
+                            .removal
+                            .is_some_and(|other| other.call == removal.call)
+                    });
+                    stale.for_each(|listing| listing.removal = None);
+                }
+                let (folder, place) = self.opened_folder(path)?;
+                (Some(folder), place, 0)
+            }
+        };
+        let (rest, dots, file) = match &folder {
+            Some(folder) => {
+                let rest = self.entries(folder, &place)?;
+                let copy = folder.try_clone().map_err(Self::failed)?;
+                let own = folder.self_metadata().map_err(Self::failed)?.ino();
+                let above = fs::metadata(place.join("..")).map_or(own, |data| data.ino());
+                let dots = vec![(&b".."[..], above), (&b"."[..], own)];
+                (Some(rest), dots, fs::File::from(OwnedFd::from(copy)))
+            }
+            None => {
+                let stream = self.listings[parent].stream;
+                let copy = self.file(stream)?.try_clone().map_err(Self::failed)?;
+                (None, Vec::new(), copy)
+            }
+        };
+        let opened = Opened {
+            file,
+            place: place.clone(),
+            reads: true,
+            writes: false,
+            appends: false,
+            description: self.described(),
+        };
+        let stream = self.keep(opened, 0)?;
+        self.listings.push(Listing {
+            handle,
+            stream: stream as i32,
+            removal: self.guarded,
+            folder,
+            place,
+            shown,
+            dots,
+            rest,
+            count: 0,
+        });
+        Ok(handle)
+    }
+
+    fn kind(kind: fs::FileType) -> u8 {
+        use std::os::unix::fs::FileTypeExt;
+        let kinds = [
+            (kind.is_fifo(), 1),
+            (kind.is_char_device(), 2),
+            (kind.is_dir(), 4),
+            (kind.is_block_device(), 6),
+            (kind.is_file(), 8),
+            (kind.is_symlink(), 10),
+            (kind.is_socket(), 12),
+        ];
+        kinds
+            .iter()
+            .find(|(found, _)| *found)
+            .map_or(0, |(_, code)| *code)
+    }
+
+    fn entry(&mut self, handle: u64) -> Result<Option<Listed>, Mishap> {
+        use std::os::unix::ffi::OsStrExt;
+        use std::os::unix::fs::DirEntryExt;
+        let hidden = matches!(self.walled, Some(None));
+        let folder = &self.folder;
+        let listing = self
+            .listings
+            .iter_mut()
+            .find(|listing| listing.handle == handle)
+            .ok_or(Mishap::Code(Self::BAD))?;
+        listing.count += 1;
+        if let Some((name, inode)) = listing.dots.pop() {
+            return Ok(Some(Listed {
+                name: name.to_vec(),
+                inode,
+                kind: 4,
+                number: listing.count,
+            }));
+        }
+        let Some(found) = listing.rest.as_mut().and_then(Iterator::next) else {
+            return Ok(None);
+        };
+        let found = found.map_err(Self::failed)?;
+        let name = found.file_name();
+        if hidden && !Site::holds(folder, &listing.place.join(&name)) {
+            let shown = listing.shown.join(&name);
+            let shown = shown.strip_prefix(".").unwrap_or(&shown);
+            return Err(Mishap::Hidden(shown.display().to_string()));
+        }
+        let kind = found.file_type().map_or(0, Self::kind);
+        Ok(Some(Listed {
+            name: name.as_bytes().to_vec(),
+            inode: found.ino(),
+            kind,
+            number: listing.count,
+        }))
+    }
+
+    fn unlist(&mut self, handle: u64) -> Result<u64, Mishap> {
+        let index = self
+            .listings
+            .iter()
+            .position(|listing| listing.handle == handle)
+            .ok_or(Mishap::Code(Self::BAD))?;
+        let listing = self.listings.remove(index);
+        self.close(listing.stream)
+    }
+
+    fn stream(&self, handle: u64) -> Result<u64, Mishap> {
+        self.listings
+            .iter()
+            .find(|listing| listing.handle == handle)
+            .map(|listing| listing.stream as u64)
+            .ok_or(Mishap::Code(Self::BAD))
+    }
+
+    fn real(&self, path: &[u8]) -> Result<Vec<u8>, Mishap> {
+        use std::os::unix::ffi::OsStringExt;
+        let real = fs::canonicalize(self.resolve(path)?).map_err(Self::failed)?;
+        Ok(real.into_os_string().into_vec())
+    }
+
+    fn working(&self) -> Vec<u8> {
+        use std::os::unix::ffi::OsStrExt;
+        self.folder.as_os_str().as_bytes().to_vec()
+    }
+
+    fn permit(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
+        use std::os::unix::fs::PermissionsExt;
+        let permissions = fs::Permissions::from_mode(mode & Self::PERMISSIONS);
+        Self::done(fs::set_permissions(self.resolve(path)?, permissions))
+    }
+
+    fn permit_open(&self, stream: i32, mode: u32) -> Result<u64, Mishap> {
+        use std::os::unix::fs::PermissionsExt;
+        let permissions = fs::Permissions::from_mode(mode & Self::PERMISSIONS);
+        Self::done(self.file(stream)?.set_permissions(permissions))
+    }
+
+    fn read_link(&self, path: &[u8]) -> Result<Vec<u8>, Mishap> {
+        use std::os::unix::ffi::OsStringExt;
+        let target = fs::read_link(self.resolve(path)?).map_err(Self::failed)?;
+        Ok(target.into_os_string().into_vec())
+    }
+
+    fn make_link(&self, target: &[u8], path: &[u8]) -> Result<u64, Mishap> {
+        if self.walled.is_some() {
+            return Err(Mishap::Linked(String::from_utf8_lossy(path).into_owned()));
+        }
+        let place = self.resolve(path)?;
+        let beside = place.parent().unwrap_or(&self.folder);
+        if !target.is_empty() {
+            match self.resolve_in(beside, target) {
+                Ok(_) | Err(Mishap::Code(_)) => {}
+                Err(refused) => return Err(refused),
+            }
+        }
+        Self::done(std::os::unix::fs::symlink(Self::bytes(target), place))
+    }
+
+    fn hard_link(&self, from: (i32, &[u8]), to: (i32, &[u8]), flags: i32) -> Result<u64, Mishap> {
+        if flags & !self.platform.followed != 0 {
+            return Err(Mishap::Code(Self::INVALID));
+        }
+        let mut source = self.resolve_at(from.0, from.1)?;
+        let target = self.resolve_at(to.0, to.1)?;
+        if flags != 0 {
+            source = fs::canonicalize(source).map_err(Self::failed)?;
+        }
+        Self::done(fs::hard_link(source, target))
+    }
+
+    fn pair(&self, from: i32, to: i32) -> Result<(&Opened, &Opened), Mishap> {
+        let (source, sink) = (self.opened(from)?, self.opened(to)?);
+        match source.reads && sink.writes && !sink.appends {
+            true => Ok((source, sink)),
+            false => Err(Mishap::Code(Self::BAD)),
+        }
+    }
+
+    fn pumped(source: &fs::File, sink: &fs::File, count: u64) -> Result<u64, Mishap> {
+        io::copy(&mut source.take(count), &mut &*sink).map_err(Self::failed)
+    }
+
+    fn copy_range(&self, from: i32, to: i32, length: u64) -> Result<u64, Mishap> {
+        use std::os::unix::fs::MetadataExt;
+        let (source, sink) = self.pair(from, to)?;
+        let (data, other) = (
+            source.file.metadata().map_err(Self::failed)?,
+            sink.file.metadata().map_err(Self::failed)?,
+        );
+        if data.is_dir() || other.is_dir() {
+            return Err(Mishap::Code(Self::IS_FOLDER));
+        }
+        if !data.is_file() || !other.is_file() {
+            return Err(Mishap::Code(Self::INVALID));
+        }
+        let start = (&source.file).stream_position().map_err(Self::failed)?;
+        let into = (&sink.file).stream_position().map_err(Self::failed)?;
+        let count = length.min(data.size().saturating_sub(start));
+        let same = data.dev() == other.dev() && data.ino() == other.ino();
+        if same && into + count > start && into < start + count {
+            return Err(Mishap::Code(Self::INVALID));
+        }
+        Self::pumped(&source.file, &sink.file, count.min(Self::CHUNK))
+    }
+
+    fn send(&self, to: i32, from: i32, length: u64) -> Result<u64, Mishap> {
+        let (source, sink) = self.pair(from, to)?;
+        if !source.file.metadata().map_err(Self::failed)?.is_file() {
+            return Err(Mishap::Code(Self::INVALID));
+        }
+        Self::pumped(&source.file, &sink.file, length.min(Self::CHUNK))
+    }
+
+    fn times(data: &fs::Metadata) -> io::Result<fs::FileTimes> {
+        Ok(fs::FileTimes::new()
+            .set_accessed(data.accessed()?)
+            .set_modified(data.modified()?))
+    }
+
+    fn clone_file(&self, from: i32, at: i32, path: &[u8]) -> Result<u64, Mishap> {
+        use std::os::unix::fs::{FileExt, OpenOptionsExt, PermissionsExt};
+        let source = self.opened(from)?;
+        let data = source.file.metadata().map_err(Self::failed)?;
+        if !data.is_file() {
+            return Err(Mishap::Code(Platform::HOST.unsupported));
+        }
+        let place = self.resolve_at(at, path)?;
+        let mode = data.permissions().mode() & Self::CLONED;
+        let copy = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .open(place)
+            .map_err(Self::failed)?;
+        let mut buffer = vec![0; 64 * 1024];
+        let mut offset = 0;
+        loop {
+            let count = source
+                .file
+                .read_at(&mut buffer, offset)
+                .map_err(Self::failed)?;
+            if count == 0 {
+                break;
+            }
+            (&copy).write_all(&buffer[..count]).map_err(Self::failed)?;
+            offset += count as u64;
+        }
+        copy.set_permissions(fs::Permissions::from_mode(mode))
+            .map_err(Self::failed)?;
+        copy.set_times(Self::times(&data).map_err(Self::failed)?)
+            .map_err(Self::failed)?;
+        Ok(offset)
+    }
+
+    fn copy_file(&self, from: i32, to: i32, flags: u32) -> Result<u64, Mishap> {
+        use std::os::unix::fs::PermissionsExt;
+        let (source, sink) = (self.opened(from)?, self.opened(to)?);
+        let data = source.file.metadata().map_err(Self::failed)?;
+        let mut copied = 0;
+        if flags & Self::COPY_DATA != 0 && data.is_file() {
+            copied = Self::pumped(&source.file, &sink.file, u64::MAX)?;
+            sink.file.set_len(copied).map_err(Self::failed)?;
+        }
+        if flags & Self::COPY_STAT != 0 {
+            let mode = data.permissions().mode() & Self::PERMISSIONS;
+            let _ = Self::times(&data).and_then(|times| sink.file.set_times(times));
+            let _ = sink.file.set_permissions(fs::Permissions::from_mode(mode));
+        }
+        Ok(copied)
     }
 }
 
@@ -1823,6 +2524,7 @@ impl<'p> Machine<'p> {
     const GROWTH: usize = 64 * 1024;
     const HEADER: usize = 16;
     const BULK: u32 = 6;
+    const REMOVING: &'static str = "std::sys::fs::common::remove_dir_all_recursive";
 
     fn run(
         program: &'p Program,
@@ -1832,6 +2534,7 @@ impl<'p> Machine<'p> {
         arenas: &Arenas,
         files: Files,
     ) -> Result<Run, Failure> {
+        let () = Fault::LAID_OUT;
         let stack = (program.image.len() + 15) & !15;
         let start = stack + limits.stack;
         let mut memory = arenas.take(start, limits.fill);
@@ -1927,6 +2630,20 @@ impl<'p> Machine<'p> {
             return Err(Fault::Access(address));
         }
         Ok(callee as u32)
+    }
+
+    fn removing(&self) -> Option<Removal> {
+        let program = self.program;
+        let mut found = self
+            .frames
+            .iter()
+            .enumerate()
+            .filter(|(_, frame)| program.function(frame.function).name == Self::REMOVING);
+        let (index, outermost) = found.next()?;
+        Some(Removal {
+            call: (index, outermost.base),
+            depth: 1 + found.count(),
+        })
     }
 
     fn culprit(&self) -> String {
@@ -2495,6 +3212,20 @@ impl<'p> Machine<'p> {
     }
 
     fn told(&mut self, target: usize, size: u8, answer: Result<u64, Mishap>) -> Result<(), Fault> {
+        self.answered(target, size, answer, u64::MAX)
+    }
+
+    fn pointed(&mut self, target: usize, answer: Result<u64, Mishap>) -> Result<(), Fault> {
+        self.answered(target, 8, answer, 0)
+    }
+
+    fn answered(
+        &mut self,
+        target: usize,
+        size: u8,
+        answer: Result<u64, Mishap>,
+        failure: u64,
+    ) -> Result<(), Fault> {
         match answer {
             Ok(value) => self.write(target, size, value),
             Err(Mishap::Outside(path)) => Err(Fault::Outside(path)),
@@ -2505,13 +3236,78 @@ impl<'p> Machine<'p> {
             Err(Mishap::Flags(flags)) => Err(Fault::Unsupported(format!(
                 "`open` with the flags {flags:#x}"
             ))),
+            Err(Mishap::Forever(path)) => Err(Fault::Unsupported(format!(
+                "a lock of the file {path:?}, which the program holds through another descriptor, so that it waits forever in a single thread"
+            ))),
+            Err(Mishap::Stalled(path, seconds)) => Err(Fault::Waited(format!(
+                "the program waited {} for a lock of the file {path:?}, the longest a request waits for one (`{}`)",
+                Limits::seconds(seconds),
+                Limits::LOCK
+            ))),
+            Err(Mishap::Linked(path)) => Err(Fault::Unsupported(format!(
+                "a symbolic link {path:?} made or moved by a page while the interface for programs is on, where a link of the page could make a path that was checked lead out of the served folder before it is used"
+            ))),
+            Err(Mishap::Replaced(path)) => Err(Fault::Unsupported(format!(
+                "the folder {path:?} after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened"
+            ))),
             Err(Mishap::Code(code)) => {
                 let place = self.error_place()?;
                 let code = self.files.platform.errno(code);
                 self.write(Self::place(place), 4, u64::from(code as u32))?;
-                self.write(target, size, u64::MAX)
+                self.write(target, size, failure)
             }
         }
+    }
+
+    fn handed(
+        &mut self,
+        into: u64,
+        text: &[u8],
+        room: usize,
+    ) -> Result<Result<u64, Mishap>, Fault> {
+        let whole = text.len() + 1;
+        if room > 0 && room < whole {
+            return Ok(Err(Mishap::Code(Files::RANGE)));
+        }
+        let into = match into {
+            0 => self.obtain(whole.max(room), Self::HEADER)?,
+            given => given,
+        };
+        let place = self.bytes_mut(Self::place(into), whole)?;
+        place[..text.len()].copy_from_slice(text);
+        place[text.len()] = 0;
+        self.steps += text.len() as u64 >> Self::BULK;
+        Ok(Ok(into))
+    }
+
+    fn listed(&mut self, at: u64, entry: Listed) -> Result<(), Fault> {
+        let Listed {
+            name,
+            inode,
+            kind,
+            number,
+        } = entry;
+        let (_, kind_at, name_at, room) = self.files.platform.entry;
+        if name.len() >= room {
+            return Err(Fault::Unsupported(format!(
+                "a name of {} bytes in a folder, longer than `struct dirent` holds",
+                name.len()
+            )));
+        }
+        let place = Self::place(at);
+        let record = (name_at + name.len() + 8) & !7;
+        self.write(place, 8, inode)?;
+        self.write(place + 8, 8, number)?;
+        self.write(place + 16, 2, record as u64)?;
+        if self.files.platform.apple {
+            self.write(place + 18, 2, name.len() as u64)?;
+        }
+        self.write(place + kind_at, 1, u64::from(kind))?;
+        let into = self.bytes_mut(place + name_at, name.len() + 1)?;
+        into[..name.len()].copy_from_slice(&name);
+        into[name.len()] = 0;
+        self.steps += name.len() as u64 >> Self::BULK;
+        Ok(())
     }
 
     fn counted(&mut self, target: usize, answer: Result<u64, Mishap>) -> Result<(), Fault> {
@@ -2644,6 +3440,18 @@ impl<'p> Machine<'p> {
         };
         let target = Self::index(base, dst);
         let bits = 8 * u32::from(width);
+        if matches!(
+            function,
+            Host::OpenFolder
+                | Host::RemoveFile
+                | Host::RemoveFolder
+                | Host::Status
+                | Host::StatPath
+                | Host::StatLink
+                | Host::StatAt
+        ) {
+            self.files.guarded = self.removing();
+        }
         match function {
             Host::Nothing => {
                 self.bytes_mut(target, size as usize)?.fill(0);
@@ -2871,12 +3679,6 @@ impl<'p> Machine<'p> {
                     return self.told(target, 4, Err(Mishap::Code(Files::FAULT)));
                 }
                 let path = self.path(address)?;
-                let relative = !path.is_empty() && !path.starts_with(b"/");
-                if at != Files::HERE && (relative || flags & Files::EMPTY == 0) {
-                    return Err(Fault::Unsupported(String::from(
-                        "`statx` for a path relative to an open folder",
-                    )));
-                }
                 match self.files.status(at, &path, flags) {
                     Ok(data) => {
                         self.described(Self::place(buffer), &data)?;
@@ -2895,7 +3697,8 @@ impl<'p> Machine<'p> {
                             return self.told(target, 4, Err(Mishap::Code(Files::FAULT)));
                         }
                         let path = self.path(address)?;
-                        self.files.inspect(&path, function == Host::StatPath)
+                        let here = self.files.platform.here;
+                        self.files.inspect(here, &path, function == Host::StatPath)
                     }
                 };
                 match (data, buffer) {
@@ -2906,6 +3709,192 @@ impl<'p> Machine<'p> {
                     }
                     (Err(mishap), _) => self.told(target, 4, Err(mishap)),
                 }
+            }
+            Host::StatAt => {
+                let (at, address) = (word(self, 0)? as u32 as i32, word(self, 1)?);
+                let (buffer, flags) = (word(self, 2)?, word(self, 3)? as u32 as i32);
+                if address == 0 || buffer == 0 {
+                    return self.told(target, 4, Err(Mishap::Code(Files::FAULT)));
+                }
+                let path = self.path(address)?;
+                let follow = flags & self.files.platform.unfollowed == 0;
+                match self.files.inspect(at, &path, follow) {
+                    Ok(data) => {
+                        self.described_apple(Self::place(buffer), &data)?;
+                        self.write(target, 4, 0)
+                    }
+                    Err(mishap) => self.told(target, 4, Err(mishap)),
+                }
+            }
+            Host::OpenFolder => {
+                let path = self.path(word(self, 0)?)?;
+                let size = self.files.platform.entry.0;
+                let handle = self.allocate(size, 8)?;
+                let answer = self.files.list(&path, handle);
+                if answer.is_err() {
+                    self.release(handle, size, 8);
+                }
+                self.pointed(target, answer)
+            }
+            Host::ReadFolder => {
+                let handle = word(self, 0)?;
+                match self.files.entry(handle) {
+                    Ok(Some(entry)) => {
+                        self.listed(handle, entry)?;
+                        self.write(target, 8, handle)
+                    }
+                    Ok(None) => self.write(target, 8, 0),
+                    Err(mishap) => self.pointed(target, Err(mishap)),
+                }
+            }
+            Host::CloseFolder => {
+                let handle = word(self, 0)?;
+                let answer = self.files.unlist(handle);
+                if answer.is_ok() {
+                    self.release(handle, self.files.platform.entry.0, 8);
+                }
+                self.told(target, 4, answer)
+            }
+            Host::FolderStream => {
+                let answer = self.files.stream(word(self, 0)?);
+                self.told(target, 4, answer)
+            }
+            Host::RealPath => {
+                let (address, into) = (word(self, 0)?, word(self, 1)?);
+                if address == 0 {
+                    return self.pointed(target, Err(Mishap::Code(Files::INVALID)));
+                }
+                let path = self.path(address)?;
+                let answer = match self.files.real(&path) {
+                    Ok(real) if real.len() >= Files::LONGEST => Err(Mishap::Code(Files::LONG)),
+                    Ok(real) => self.handed(into, &real, Files::LONGEST)?,
+                    Err(mishap) => Err(mishap),
+                };
+                self.pointed(target, answer)
+            }
+            Host::WorkingFolder => {
+                let (into, room) = (word(self, 0)?, word(self, 1)? as usize);
+                let answer = match (into, room) {
+                    (0, _) | (_, 1..) => {
+                        let folder = self.files.working();
+                        self.handed(into, &folder, room)?
+                    }
+                    _ => Err(Mishap::Code(Files::INVALID)),
+                };
+                self.pointed(target, answer)
+            }
+            Host::Permit => {
+                let path = self.path(word(self, 0)?)?;
+                let answer = self.files.permit(&path, word(self, 1)? as u32);
+                self.told(target, 4, answer)
+            }
+            Host::PermitOpen => {
+                let stream = word(self, 0)? as u32 as i32;
+                let answer = self.files.permit_open(stream, word(self, 1)? as u32);
+                self.told(target, 4, answer)
+            }
+            Host::ReadLink => {
+                let path = self.path(word(self, 0)?)?;
+                let (into, room) = (word(self, 1)?, word(self, 2)? as usize);
+                let answer = match (room, self.files.read_link(&path)) {
+                    (0, _) => Err(Mishap::Code(Files::INVALID)),
+                    (_, Ok(target)) => {
+                        let count = target.len().min(room);
+                        self.bytes_mut(Self::place(into), count)?
+                            .copy_from_slice(&target[..count]);
+                        Ok(count as u64)
+                    }
+                    (_, Err(mishap)) => Err(mishap),
+                };
+                self.told(target, 8, answer)
+            }
+            Host::MakeLink => {
+                let (original, path) = (self.path(word(self, 0)?)?, self.path(word(self, 1)?)?);
+                let answer = self.files.make_link(&original, &path);
+                self.told(target, 4, answer)
+            }
+            Host::HardLink => {
+                let from = (word(self, 0)? as u32 as i32, self.path(word(self, 1)?)?);
+                let to = (word(self, 2)? as u32 as i32, self.path(word(self, 3)?)?);
+                let flags = word(self, 4)? as u32 as i32;
+                let answer = self
+                    .files
+                    .hard_link((from.0, &from.1), (to.0, &to.1), flags);
+                self.told(target, 4, answer)
+            }
+            Host::CopyRange => {
+                let (from, to) = (word(self, 0)? as u32 as i32, word(self, 2)? as u32 as i32);
+                if word(self, 1)? != 0 || word(self, 3)? != 0 {
+                    return Err(Fault::Unsupported(String::from(
+                        "`copy_file_range` with offsets of its own",
+                    )));
+                }
+                let answer = match word(self, 5)? as u32 {
+                    0 => self.files.copy_range(from, to, word(self, 4)?),
+                    _ => Err(Mishap::Code(Files::INVALID)),
+                };
+                self.counted(target, answer)
+            }
+            Host::SendFile => {
+                let (to, from) = (word(self, 0)? as u32 as i32, word(self, 1)? as u32 as i32);
+                if word(self, 2)? != 0 {
+                    return Err(Fault::Unsupported(String::from(
+                        "`sendfile` with an offset of its own",
+                    )));
+                }
+                let answer = self.files.send(to, from, word(self, 3)?);
+                self.counted(target, answer)
+            }
+            Host::CloneFile => {
+                let (from, at) = (word(self, 0)? as u32 as i32, word(self, 1)? as u32 as i32);
+                let path = self.path(word(self, 2)?)?;
+                if word(self, 3)? as u32 != 0 {
+                    return Err(Fault::Unsupported(String::from(
+                        "`fclonefileat` with flags",
+                    )));
+                }
+                let answer = self.files.clone_file(from, at, &path);
+                if let Ok(copied) = answer {
+                    self.steps += copied >> Self::BULK;
+                }
+                self.told(target, 4, answer.map(|_| 0))
+            }
+            Host::CopyFile => {
+                let (from, to) = (word(self, 0)? as u32 as i32, word(self, 1)? as u32 as i32);
+                let (state, flags) = (word(self, 2)?, word(self, 3)? as u32);
+                if flags & !Files::COPY_KNOWN != 0 {
+                    return Err(Fault::Unsupported(format!(
+                        "`fcopyfile` with the flags {flags:#x}"
+                    )));
+                }
+                let answer = self.files.copy_file(from, to, flags);
+                if let Ok(copied) = answer {
+                    self.steps += copied >> Self::BULK;
+                    if state != 0 {
+                        self.write(Self::place(state), 8, copied)?;
+                    }
+                }
+                self.told(target, 4, answer.map(|_| 0))
+            }
+            Host::CopyState => {
+                let state = self.obtain(16, Self::HEADER)?;
+                self.bytes_mut(Self::place(state), 16)?.fill(0);
+                self.write(target, 8, state)
+            }
+            Host::CopyStateFree => {
+                self.dismiss(word(self, 0)?)?;
+                self.write(target, 4, 0)
+            }
+            Host::CopyStateGet => {
+                let (state, flag, into) = (word(self, 0)?, word(self, 1)? as u32, word(self, 2)?);
+                if flag != Host::COPIED {
+                    return Err(Fault::Unsupported(format!(
+                        "`copyfile_state_get` for the field {flag}"
+                    )));
+                }
+                let copied = self.word(Self::place(state))?;
+                self.write(Self::place(into), 8, copied)?;
+                self.write(target, 4, 0)
             }
             Host::MakeFolder => {
                 let path = self.path(word(self, 0)?)?;
@@ -7441,14 +8430,14 @@ struct Gate;
 impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
 
-    fn pass(path: &str) {
+    fn pass(kind: &str, path: &str) {
         let Ok(address) = std::env::var(Self::SETTING) else {
             return;
         };
         let Ok(mut stream) = TcpStream::connect(address) else {
             return;
         };
-        if writeln!(stream, "analysis {path}").is_err() {
+        if writeln!(stream, "{kind} {path}").is_err() {
             return;
         }
         let mut answer = String::new();
@@ -7633,7 +8622,7 @@ impl Callbacks for Frontend {
 
     fn after_analysis<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
         if self.path != Stock::NAME || !self.root.is_empty() {
-            Gate::pass(&self.path);
+            Gate::pass("analysis", &self.path);
         }
         self.lowered = Some(Lowering::program(tcx, &mut self.stock));
         Compilation::Stop
@@ -11899,6 +12888,7 @@ impl Server {
             walled,
             Arc::clone(&self.journal),
             request.route().0,
+            self.limits.lock,
         );
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
@@ -12122,18 +13112,20 @@ impl Library {
 struct Options {
     port: Option<u16>,
     patience: Duration,
+    lock: Duration,
     api: bool,
 }
 
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
             port: served.then_some(Server::PORT),
             patience: Duration::from_secs(Workers::PATIENCE),
+            lock: Limits::DEFAULT.lock,
             api: false,
         };
         let mut rest = rest.iter();
@@ -12141,13 +13133,16 @@ impl Cli {
             match *name {
                 "--api" => options.api = true,
                 "--port" => options.port = Some(rest.next()?.parse().ok()?),
-                name if name == Workers::SETTING => {
+                name if name == Workers::SETTING || name == Limits::LOCK => {
                     let seconds = rest
                         .next()?
                         .parse()
                         .ok()
                         .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
-                    options.patience = Duration::from_secs(seconds);
+                    match name == Limits::LOCK {
+                        true => options.lock = Duration::from_secs(seconds),
+                        false => options.patience = Duration::from_secs(seconds),
+                    }
                 }
                 _ => return None,
             }
@@ -12226,7 +13221,7 @@ impl Cli {
                 },
                 journal: Arc::clone(&journal),
             },
-            limits: Limits::chosen(),
+            limits: Limits::chosen(options.lock),
             arenas: Arenas::default(),
             journal,
             access,

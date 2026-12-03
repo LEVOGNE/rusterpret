@@ -10,6 +10,590 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.9 (2026-12-03)
+
+0.1.9, sıradan uygulama kodunun dosyalar için yaptığı çağrıların geri kalanını yanıtlar: bir sayfa
+bir klasörü listeleyebilir, bir dosyayı kopyalayabilir, çalışma klasörünü ve bir yolun kanonik
+biçimini sorabilir, izinleri ayarlayabilir, sembolik ve sabit bağlantılar oluşturup okuyabilir.
+Bunların her biri 0.1.6'nın sınırlarını korur: sunulan klasörün dışına götüren bir yol ya da bir
+bağlantı isteği 501 ile sonlandırır; programlar için arayüz açıkken de bir sayfa yalnızca arayüzün
+ulaştığı şeylere ulaşır. Bir dosya kilidi için yapılan beklemenin artık kendine ait bir sınırı
+vardır; bir sayfanın ikinci bir `File` üzerinden kendisinin tuttuğu bir kilit de sonsuza kadar
+beklemek yerine hemen bildirilir. Bu bölüm ayrıca "Rusterpret Debugger" ajanının 0.1.8'i Apple M5
+Max'li bir MacBook'ta denetlediğini kaydeder: aday sürümü ve yayımlanan sürümü, her test geçerek.
+Aynı ajan 0.1.9'un ilk aday sürümünde sessiz bir hata buldu: yeniden adlandırıldıktan sonra bir
+tanımlayıcı üzerinden okunan bir klasör; düzeltmesi bu sürümün bir parçasıdır. Programlar için
+arayüzün işlemleri değişmedi. 0.1.9 Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Listeleme, kopyalama, bağlantılar ve çalışma klasörü
+
+0.1.8, `std::fs` kütüphanesinin okumak, yazmak, kilitlemek, yeniden adlandırmak ve silmek için C
+kütüphanesine yaptığı çağrıları yanıtlıyordu. Bir klasörü listeleyen ya da bir dosyayı kopyalayan
+bir sayfa, sisteme yaptığı ilk çağrıda 501 ile sona eriyordu. Yorumlayıcı artık bu çağrıları da
+sunucunun kendi standart kütüphanesinin aynı işlemleriyle yanıtlar; böylece bir hata, sistemin
+verdiği kodu ve metni taşır:
+
+| Sayfanın çağırdığı | Linux | macOS |
+| --- | --- | --- |
+| `fs::read_dir`, `DirEntry` | `opendir`, `readdir64`, `dirfd`, `closedir`, klasöre göreli `statx` | `opendir`, `readdir`, `dirfd`, `closedir`, klasöre göreli `fstatat` |
+| `fs::copy` | `fchmod`, `copy_file_range` ve bunun hiçbir şey kopyalamadığı yerde `sendfile64` | `fclonefileat` ve hedefin var olduğu yerde `fchmod`, `fcopyfile` ve `copyfile_state` ile ilgili üç fonksiyon |
+| `fs::canonicalize` | `realpath` | `realpath$DARWIN_EXTSN` |
+| `std::env::current_dir`, `std::path::absolute` | `getcwd` | `getcwd` |
+| `fs::set_permissions`, `File::set_permissions` | `chmod`, `fchmod` | `chmod`, `fchmod` |
+| `fs::read_link`, `symlink`, `fs::hard_link` | `readlink`, `symlink`, `linkat` | `readlink`, `symlink`, `linkat` |
+
+Intel Mac'lerin adları, `opendir$INODE64`, `readdir$INODE64` ve `fstatat$INODE64`, de tabloda yer
+alır. macOS satırları bir Mac'te değil, Linux'ta yorumlanan macOS standart kütüphanesiyle
+denetlendi. `fstatat`, `fclonefileat` ya da `fcopyfile` tablodan çıkarıldığında aynı test, ona
+ihtiyaç duyan durumda 501 ile sona erer; demek ki bu çağrılara orada ulaşılıyor. Linux'ta aynısı
+`readdir64`, `copy_file_range` ve `sendfile64` için de geçerlidir.
+
+Her birinin nasıl yanıtlandığı:
+
+- **Bir klasör**, C kütüphanesinin yaptığı gibi, isteğin tablosunda kendine ait bir tanımlayıcıyla
+  açılır; bu yüzden `dirfd` bir numara verir ve açık bir klasör 1,021 açık dosyanın sınırına dahil
+  sayılır. `readdir64` girdileri tek tek verir, önce `.` ve `..`, diğerlerini sistemin listelediği
+  sırayla; hedefin düzenlediği gibi düzenlenmiş bir `struct dirent` içinde: Linux'ta 280 bayt ve ad
+  19 numaralı baytta, macOS'te 1,048 bayt, ad 21 numaralı baytta ve uzunluğu 18 numaralı baytta. Bir
+  girdinin türü sistemin verdiği türdür; bu yüzden `DirEntry::file_type` başka bir çağrıya ihtiyaç
+  duymaz. `DirEntry::metadata`, `statx` ya da `fstatat` çağrısına klasörün tanımlayıcısıyla ve adla
+  sorar. 0.1.8 açık bir klasöre göreli bir yolu reddediyordu; iki çağrı da artık böyle bir yol alır.
+  Açık klasöre nasıl bağlandıkları "Açıkken değişen bir klasör" bölümünde anlatılır.
+- **Bir kopya** Linux'ta kütüphanenin yolundan gider: iki dosyayı da açar, kopyanın izinlerini
+  `fchmod` ile ayarlar ve zayıf bir sembol (weak symbol) üzerinden bulduğu `copy_file_range` ile,
+  `copy_file_range` hiçbir şey kopyalamadığı yerde de `sendfile64` ile kopyalar. Yorumlayıcı çağrı
+  başına en fazla 1 MiB kopyalar, bir dosyanın konumundan diğerinin konumuna, ve sistemin yaptığı
+  gibi ikisini de ilerletir. Çekirdek gibi, aralıkları örtüşen tek bir dosya içindeki bir kopyayı
+  `EINVAL` ile, sona ekleme için açılmış bir hedefi de `EBADF` ile yanıtlar. macOS'te kütüphane
+  dosyayı önce `fclonefileat` ile klonlar. Yorumlayıcı bunu içeriği, setuid ve setgid bitleri
+  olmadan izinleri ve kaynağın zamanlarını taşıyan yeni bir dosyayla yanıtlar; bu, diskteki
+  blokların paylaşılması dışında `clonefile` çağrısının vaat ettiği şeydir. Hedefin var olduğu yerde
+  kütüphane `fcopyfile` çağırır ve yorumlayıcı Apple'ın `copyfile.c` dosyasının yaptığını yapar: her
+  dosyanın geçerli konumundan kopyalar, hedefi kopyalanan uzunlukta keser ve `COPYFILE_STAT` ile
+  kaynağın izinlerini ve zamanlarını ayarlar. Genişletilmiş öznitelikler (extended attributes) ve
+  erişim denetim listeleri kopyalanmaz. Standart kütüphanenin onları okuyacak bir çağrısı yoktur.
+- **Kanonik bir yol** sunucunun kendi `fs::canonicalize` fonksiyonundan gelir. Çağıran bir tampon
+  vermediğinde C kütüphanesi onu `malloc` ile alınmış bellekte döndürür ve standart kütüphane onu
+  `free` ile serbest bırakır; bu yüzden yorumlayıcı bu belleği isteğin C ayırıcısından alır.
+- **Bir sayfanın çalışma klasörü** sunulan klasördür, sunucu tek bir dosya sunuyorsa da o dosyanın
+  klasörüdür; bir sayfanın göreli yolu zaten oradan başlıyordu. `getcwd` onun kanonik yolunu verir
+  ve çok küçük bir tamponu `ERANGE` ile yanıtlar; bu da kütüphanenin daha büyük bir tamponla yeniden
+  denemesini sağlar. Bir test, yolu kütüphanenin ilk denediği 512 bayttan uzun olan bir klasörü
+  sunar.
+- **Bağlantılar:** `readlink` bir bağlantının metnini verir, `symlink` bir bağlantı oluşturur,
+  `linkat` da sabit bir bağlantı oluşturur.
+- **`fs::remove_dir_all`** de çalışır ve kendine ait bir çağrıya ihtiyaç duymaz. Standart kütüphane
+  yorumlama için `--cfg miri` ile hazırlanır ve Miri için taşınabilir yolu izler: klasörleri
+  listeler ve her girdiyi yoluyla siler. Linux'taki native bir program başka bir yol izler: açık
+  klasörlere göreli `openat`, `fdopendir` ve `unlinkat` ile. Çağrı sırasında klasörler değişmediğinde
+  ikisi aynı sonucu verir; bir test de ikisini, dışarı götüren bağlantılar içeren bir ağaç üzerinde
+  karşılaştırır. Klasörler değişirken yorumlayıcının sonucu nasıl aynı tuttuğu bir sonraki bölümde
+  anlatılır.
+
+`tests/programs/files.rs` dosyasında on durum daha var, toplam 32; her biri native olarak ve
+yorumlanarak iki kez çalışır: dosyalar, bağlantılar ve eksik bir dosyaya giden bir bağlantı içeren,
+`DirEntry` yapısının her parçasıyla okunan klasörler; bütünüyle okunan ve iki girdiden sonra
+durdurulan 120 dosyalık bir klasör, boş bir klasör, eksik bir klasör, bir dosya ve boş bir yol;
+5,000 baytlık bir kopya, daha uzun bir dosyanın üzerine bir kopya, boş bir dosyanın kopyası, birkaç
+çağrıda 1,300,000 baytlık bir kopya, eksik bir dosyadan, bir klasörün üzerine ve bir klasörden
+kopyalar ve bir dosyanın kendi üzerine kopyası, ki bu, native olarak olduğu gibi, dosyayı boşaltır;
+`.`, `..` ve bir bağlantı üzerinden, eksik bir dosyanın ve bir dosya üzerinden kanonik yollar; bir
+dosyanın, açık bir dosya üzerinden ve bir klasörün izinleri; bağlantılar, bir klasöre giden bir
+bağlantı, bir yazmanın hedefini oluşturduğu sarkan (dangling) bir bağlantı, sabit bağlantılar ve
+zaten var olan bağlantılar; `fs::remove_dir_all`; klasörü yeniden adlandırıldıktan sonra ve eski
+adını başka bir klasör aldıktan sonra `DirEntry` üzerinden okunan bir girdi; bir dosyaya giden bir
+bağlantı, sarkan bir bağlantı ve kendi klasörüne giden bir bağlantı üzerinde `read_dir`; ve sayfa
+üst klasörün, sunulan klasörün, hedefin ya da üçünün birden listelemelerini açık tutarken, üst
+klasörü yeniden adlandırıp eski adla yenisini oluşturduktan sonra `fs::remove_dir_all`. Her durum
+sonucu, bir hatanın türünü, kodunu ve metnini karşılaştırır. Native Rust bir klasörün girdileri
+için bir sıra garanti etmez; bu yüzden bir klasörü listeleyen durum adları sıralanmış olarak
+karşılaştırır ve sonucunda bunu söyler.
+
+### Açıkken değişen bir klasör
+
+0.1.9'un ilk aday sürümü `8d5a0c0`, hata vermeden yanlış bir sonuç verdi. "Rusterpret Debugger"
+ajanı bir klasörü listeledi, bir `DirEntry` tuttu, klasörü yeniden adlandırdı ve girdiden meta
+verilerini istedi. Linux'taki native Rust listelediği dosyayla, 4 baytla yanıt verir, çünkü
+kütüphane `statx` çağrısına açık klasörün tanımlayıcısıyla ve adla sorar. Yorumlayıcı ise klasörün
+açıldığı yolu saklamış ve o yola sormuştu: `NotFound` yanıtını verdi; başka bir klasör eski adı
+aldıktan sonra da oradaki dosyanın 14 baytını. 0.1.9'un testleri klasörleri listelemişti, ama
+hiçbiri iki çağrı arasında değişen bir klasörü listelememişti. Bir yol denetlenir ve sonra
+kullanılır; bir tanımlayıcı ise açtığı şeye bağlı kalır. Bu yüzden native Rust'ın bir tanımlayıcı
+tuttuğu her yerde yorumlayıcının da bir tanımlayıcı tutması gerekir.
+
+Kütüphanenin iki çağrısı açık bir klasöre göreli çalışır ve ikisi de artık ona bağlıdır:
+
+- **`DirEntry::metadata` ve `DirEntry::file_type`.** Tek bir adla `statx` ve `fstatat`, açık
+  klasörün kendisine sorar: sabitlenmiş toolchain'in `std::fs::Dir` yapısı üzerinden; bu yapı `statx`
+  ya da `fstatat` çağrısını sunucunun tuttuğu tanımlayıcıyla, `unsafe` olmadan yapar. Çağrının bir
+  bağlantıyı izlediği ya da yolun birden fazla parçası olduğu yerde, saklanan yol yalnızca hâlâ açık
+  klasörün aygıtına ve inode'una götürdüğü sürece kullanılır; aksi hâlde istek 501 ile sona erer ve
+  klasörü adlandırır.
+- **`fs::remove_dir_all`.** Native olarak her klasörü, bir bağlantıyı izlemeden, üst klasörüne
+  göreli açar ve açık klasöre göreli siler; böylece o çalışırken bir bağlantıyla değiştirilen bir
+  klasör yalnızca bağlantıyı kaybeder (Rust 1.58.1'deki CVE-2022-21658 düzeltmesi). Hazırlanan
+  kütüphane `--cfg miri` ile derlenir ve taşınabilir yolunu izler; bu yol yollarla açar ve siler.
+  Native yol çalıştırılamaz, çünkü hazırlanan kütüphane onu içermez; fonksiyonu devralmak da kütüphane
+  kodunun yeniden yazılmayıp yorumlandığı kurala aykırı olurdu. Bu yüzden yorumlayıcı taşınabilir
+  yolu açık klasörlere bağlar: `std::sys::fs::common::remove_dir_all_recursive` sayfanın yığınında
+  durduğu sürece her listeleme o çağrıyı ve onun düzeyini, yani yığındaki çerçevelerinin sayısını,
+  hatırlar. Çağrının başladığı klasör, yani ilk düzey, native olarak olduğu gibi yoluyla açılır ve
+  sonunda yoluyla silinir. Daha derin bir düzeydeki bir klasör, aynı çağrıdaki bir üst düzeyin
+  listelemesine göreli, bir bağlantıyı izlemeden açılır; klasörün yerinde bulunan bir bağlantı ya da
+  dosya açık üst klasör üzerinden silinir ve listeleme boştur, ki native fonksiyon o noktada bunu
+  yapar; bir girdinin her `unlink` ve `rmdir` çağrısı da aynı çağrıdaki kendi düzeyinin açık klasörü
+  üzerinden gider (`unlinkat`). Sayfanın daha önce açık tuttuğu bir listeleme asla alınmaz; çağrının
+  hiçbir listelemesinin uymadığı yerde istek, yola geri dönmek yerine 501 ile sona erer. Bir klasör
+  tanımlayıcısı üzerinden, Linux'ta `/proc/self/fd/<n>` ile listelenir ve `ReadDir::dir`,
+  listelemenin açık klasörü okuduğunu aygıtı ve inode'u ile gösterir. `/proc` bulunmadığı yerde,
+  macOS'te olduğu gibi, klasör yoluyla listelenir ve bu yol artık açık klasöre götürmüyorsa istek 501
+  ile sona erer.
+
+İlk düzeltme `b4a3307` bunun yerine her adımdan önce yolu denetledi ve yolun değiştiği yerde 501 ile
+yanıt verdi. Bağımsız denetim, bir yolun denetiminin ve kullanımının iki ayrı adım olduğunu, bu
+yüzden aralarındaki bir değiştirmenin yakalanmadığını, aynı düzeltmenin de bir dosyaya giden bir
+bağlantı ve sarkan bir bağlantı üzerindeki `read_dir` çağrısını, native Rust'ın bir sayfanın
+işleyebileceği `NotADirectory` ve `NotFound` hatalarını verdiği yerde, 501 ile yanıtladığını
+gösterdi. İkisi de düzeltildi: `remove_dir_all` adımları açık klasörler üzerinden çalışır ve böyle
+bir bağlantı üzerindeki `read_dir` yeniden sistemin hatasını verir. Bir sonraki aday sürümün,
+`0be9066`, bağlaması bir adımın üst klasörü olarak isteğin yolu uyan en yeni açık listelemesini
+alıyordu; sayfanın çağrıdan önce açtığı bir listelemeyi de. `sub` klasörünün bir listelemesini
+tutan, `sub` klasörünü `alt` olarak yeniden adlandıran, yeni bir `sub/x` oluşturan ve onu silen bir
+sayfada, hata vermeden onun yerine `alt/x` silindi. Bağımsız denetim bunu kodda buldu, `files.rs`
+dosyasının 31 numaralı durumu bunu gösterdi; artık her listelemenin düzeyi ve çağrısı karar verir.
+
+Testler için analizleri bekleten `RUSTERPRET_GATE` artık bir sayfanın açtığı her klasörü de bekletir
+ve onu `folder <path>` olarak duyurur; `remove_dir_all` çalışırken de her silmeyi `unlink <path>` ve
+`rmdir <path>` olarak. İki yeni test, `baum/a` klasöründe bir dosya ile her birinde birer dosya
+bulunan iki klasörün durduğu bir ağaçta `remove_dir_all("baum")` çağrısını bekletir ve `baum/a`
+klasörünü bir bağlantıyla değiştirir: bir kez sitenin başka bir klasörüne, bir kez de sitenin
+dışındaki bir klasöre giden bir bağlantıyla; girdileri ve zamanlarını öncesinde ve sonrasında
+karşılaştırır. Her test önce klasörlerin durumunu, en son da yanıtını denetler ve bir denetim
+başarısız olduğunda bekletme noktasının olaylarını ve iki durumu da yazdırır:
+
+- **Açılmadan önce değiştirildiğinde:** çağrı `Ok(())` döndürür, bağlantı silinir, bağlantının
+  hedefi ve kenara taşınan klasör her girdisini ve her zamanını korur.
+- **Açıldıktan sonra değiştirildiğinde,** ilk silmesinde: Linux'ta çağrı `Err(NotADirectory)`
+  döndürür, açık olan klasör tanımlayıcısı üzerinden yeni yerinde boşaltılır, bağlantının hedefi her
+  girdisini ve her zamanını korur ve bağlantı kalır, çünkü son adım, `baum/a` klasörünün `baum`
+  üzerinden `rmdir` çağrısı, bağlantıyla karşılaşır. macOS'te `baum/a` altındaki bir sonraki klasör
+  yoluyla listelenir; bu yol artık bağlantının üzerinden geçer, bu yüzden istek orada 501 ile sona
+  erer: hedef her girdisini ve her zamanını korur, açık olan klasör tam olarak daha önce
+  tanımlayıcısı üzerinden silinen girdileri kaybetmiştir ve bağlantı kalır. Native Rust tanımlayıcı
+  üzerinden devam ederdi. Test beklenen yanıtı, `/proc/self/fd` bulunup bulunmadığından ve
+  değiştirmeden sonra `baum/a` altındaki bir klasörün açılıp açılmadığından çıkarır; gerisini iki
+  sistemde de aynı şekilde denetler.
+
+İkisi de native fonksiyonun kodunun verdiği sonuçlardır. Aynı anda bir değiştirmeyle yapılan native
+bir çalıştırma testlerde yoktur, çünkü native standart kütüphane `remove_dir_all` çağrısının
+ortasında bekletilemez. Bağlama çıkarıldığında ikinci test bağlantının hedefini boş buldu. Değiştirme
+olmadan bekletme noktası, `baum`, `baum/a`, `baum/a/tief` ve `baum/a/zwei` klasörlerinin
+taşınabilir yolda olduğu gibi yollarıyla birbiri ardına açıldığını gösterir.
+
+**Programlar için arayüz açıkken bir sayfa artık bir bağlantı oluşturamaz ya da taşıyamaz.** Bir
+sayfanın her sınırı bir yolda denetlenir ve yol ardından kullanılır. Kendi bağlantılarını oluşturan
+bir sayfa iki isteği, bir klasör denetim ile kullanım arasında böyle bir bağlantıyla değiştirilecek
+şekilde zamanlayabilir; arayüz üzerinden sayfa yazan bir program da o anda klasörün dışına
+ulaşabilirdi. Bu yüzden `--api` ya da `rusterpret mcp` ile `symlink` ve bir bağlantının yeniden
+adlandırılması 501 ile sona erer. Kişinin oluşturduğu bir bağlantı kalır ve her kullanıldığında
+denetlenir. Arayüz olmadan sınır her kullanımda denetlenir, açık bir klasöre bağlı değildir:
+hatalara karşı korur, kendi bağlantılarıyla yarışan bir sayfaya karşı değil.
+
+Standart kütüphane 0.0.3'ten beri `--cfg miri` ile hazırlanır ve bu onu burada başka bir yola
+götürdü. Sabitlenmiş standart kütüphanenin `std/src/sys/fs` ve `std/src/sys/pal` içindeki
+`cfg(miri)` dalları bu sürüm için okundu: `sys/fs` içinde `remove_dir_all` dalı var; `sys/pal/unix`
+ise yığın taşması için işleyiciyi kurmaz, ki bir sayfa bunu görmez, çünkü yorumlayıcı bir sayfayı
+kendi yığın sınırında sonlandırır, ve `abort_internal` fonksiyonunu hiçbir mesajın göstermediği
+`#[track_caller]` ile işaretler. Standart kütüphanenin diğer dalları ile `core` ve `alloc` dalları
+açık iş olarak duruyor.
+
+Bir çalıştırmanın neyi, yalnızca okumanın neyi gösterdiği: yukarıdaki sonuçlar, `DirEntry` durumu
+ve bağlantılar üzerindeki `read_dir` hataları Linux'taki çalıştırmalardır, Linux'ta yorumlanan
+macOS standart kütüphanesiyle de. `remove_dir_all` adımlarının bir denetim ile onun kullanımı
+arasında boşluk bırakmadığı, yorumlayıcının yaptığı ve açık klasörü alan çağrılardan çıkar; tek bir
+host çağrısının ortasında bir değiştirmeyle saldırıya uğratılmadı. `/proc` olmadan izlenen yol,
+Linux'ta bu denetim için yapılmış bir derlemede çalıştı; bu derlemede yorumlayıcı ve test
+`/proc/self/fdX` yolunu aradı: geç değiştirme `baum/a/zwei` klasöründe 501 ile sona erdi, hedefler
+her girdisini ve her zamanını korudu, taşınan klasör de tanımlayıcısı üzerinden silinen iki girdiyi
+kaybetmişti. Bir Mac'te `c83b156` commit'indeki, hâlâ Linux'un yanıtını bekleyen test 501 ile
+başarısız oldu (bkz. "0.1.9'un doğrulanması").
+
+### Yeni çağrıların yolları nerede biter
+
+Yeni bir çağrının aldığı her yol, açık bir klasöre göreli bir yol da, 0.1.6'daki gibi çözümlenir:
+
+- **Sunulan klasörün dışına götüren bir yol**, ister `..` ile, ister mutlak bir yol olarak, ister
+  bir bağlantı üzerinden olsun, isteği 501 ile sonlandırır ve yolu belirtir. Bu, `read_dir`
+  çağrısının açtığı klasör, `fs::copy` ve `fs::hard_link` çağrılarının iki yolu,
+  `fs::set_permissions`, `fs::canonicalize` ve yeni bir bağlantının yolu için geçerlidir.
+- **Dışarı götüren bir bağlantı**, bir sayfa onu `fs::read_link`, `fs::symlink_metadata` ya da
+  `DirEntry::metadata` ile okuduğunda isteği 501 ile sonlandırır. Native Rust bağlantıyı tarif
+  ederdi, ama metni klasörün dışında, sayfanın kullanamayacağı bir yoldur. Bir sayfa yalnızca
+  klasörün içindeki bir yere bağlantı oluşturabilir: hedefi dışarı götüren bir bağlantı oluşturulmaz
+  ve istek 501 ile sona erip hedefi belirtir. Henüz çözümlenmeyen bir hedefe, örneğin daha sonra
+  yazılacak bir dosyaya, izin verilir ve sınır, bağlantı her kullanıldığında yeniden denetlenir.
+  Programlar için arayüz açıkken bir sayfa hiçbir bağlantı oluşturamaz ya da taşıyamaz, bkz.
+  yukarıdaki bölüm.
+- **`read_dir` adları listeler.** Bir klasörün her adını, aralarında dışarı götüren bir bağlantı da
+  olmak üzere verir, çünkü ad klasörün içinde durur ve native Rust da onu verir. Bağlantının
+  götürdüğü şeyi okumak yukarıdaki gibi 501 ile sona erer.
+- **Programlar için arayüz açıkken,** arayüzün okuyamayacağı bir ada, yani nokta ile başlayan bir
+  ada ya da böyle bir ada giden bir bağlantıya ulaşan bir listeleme, o dosyayı okumanın yapacağı
+  gibi, isteği 501 ile sonlandırır ve girdiyi belirtir. Girdiyi dışarıda bırakmak native Rust'ın
+  vermediği bir sonuç olurdu. Sunucu tek bir dosya sunduğunda o dosyanın klasörü listelenemez ve
+  `fs::canonicalize` yalnızca o dosyanın yolunu verir. `getcwd` her modda yanıt verir: sunulan
+  klasör bir dosya değildir ve arayüzün `about` işlemi onu zaten adlandırır.
+
+Sınırların testi, 501 ile sona ermesi gereken 17 yol daha sorar, ardından dışarıdaki dosyanın
+kipinin (mode) değişmediğini ve hiçbir bağlantının, sabit bağlantının ya da kopyanın
+oluşturulmadığını denetler ve içeride yanıt vermesi gereken on yol sorar. Arayüzün testi içinde
+`.env` bulunan bir klasörü listeler ve `.env` dosyasının kanonik yolunu ister, ikisi de 501;
+görünür bir klasörü listeler ve tek bir dosya sunulurken o dosyanın klasörünü listeler, bu da
+501'dir.
+
+### Bir dosya kilidi için yapılan beklemenin bir sınırı var
+
+0.1.8, bir istek bir kilidi beklediğinde bunu log'una yazıyor ve sonra gerektiği kadar bekliyordu.
+Başka bir programın sürekli tuttuğu bir kilit sunucunun bir thread'ini sürekli tutuyordu; aynı
+dosyayı iki `File` üzerinden iki kez kilitleyen bir sayfa da, native programın takılıp kalacağı
+gibi, sonsuza kadar bekliyordu. İki soruya karar verilmesi gerekiyordu: bir beklemenin bir isteğin
+sınırlarına sayılıp sayılmadığı ve bir bekleme sona erdiğinde istemcinin ne gördüğü.
+
+- **Bir bekleme adım saymaz.** Bir sayfanın bütçesi adımlarla, çağrılarla ve bellekle sayılır;
+  beklemek ise iş değildir. Zamanı adım olarak saymak, bir sayfanın yanıtını başka bir programın
+  hızına bağlı kılardı.
+- **Bir beklemenin bunun yerine zamanla ölçülen bir sınırı vardır:** 30 saniye ya da 1 ile 3600
+  saniye arasında `--lock-limit`. Varsayılan değer bir hazırlığın varsayılan değeridir ve yaygın
+  araçların vazgeçtiği 60 saniyenin altındadır. Kilidi daha önce alan bir istek eskisi gibi devam
+  eder.
+- **İstemci adı konmuş bir hata görür.** Sınırda istek, adım sınırında olduğu gibi, 500 ve
+  `X-Rusterpret-Error: runtime` ile sona erer. Mesaj dosyayı ve sınırı adlandırır,
+  `the program waited 30 seconds for a lock of the file "…", the longest a request waits for one`,
+  ardından seçeneğin adı gelir; log da `… gave up waiting for a file lock after 30 seconds` der.
+  Native bir program hâlâ beklerdi. Sonu olmayan bir bekleme, bir tarayıcının gösterebileceği bir
+  yanıt değildir; sınır onu bir sonuç yerine, onu adlandıran bir mesajla sonlandırır.
+- **Sayfanın kendisinin tuttuğu bir kilit**, aynı dosyanın başka bir `File` yapısı üzerinden, hemen
+  501 ile yanıtlanır: `a lock of the file "…", which the program holds through another descriptor, so that it waits forever in a single thread`.
+  Sayfanın tuttuğu bir `Mutex` yapısının ikinci kez kilitlenmesi de aynı şekilde yanıtlanır.
+  Yorumlayıcı hangi tanımlayıcıların bir kilidi paylaştığını bilir; bu yüzden `try_clone` ile
+  yapılmış bir kopya üzerinden yeniden alınan bir kilit, native olarak olduğu gibi, tuttuğu kilidi
+  değiştirir.
+
+Standart kütüphanede sınırlı bir kilit beklemesi yoktur. `flock` içinde bloke olmuş bir thread bir
+sinyal olmadan uyandırılamaz; program bu sinyali `unsafe` olmadan gönderemez ve geride bırakılan bir
+thread, kilit serbest kalana kadar tanımlayıcıyı tutardı. Bu yüzden yorumlayıcı yeniden dener: önce
+1 ms sonra, sonra her seferinde iki katı süre sonra, en fazla 16 ms'ye kadar. Bekleyen bir istek
+bırakılmış bir kilidi native bir programdan 16 ms'ye kadar daha geç alabilir ve beklemesi, native
+bir bekleyenin göründüğü `/proc/locks` içinde görünmez. Aynı anda yapılan iki saklamanın testi
+0.1.8'den beri Linux'ta log'a ek olarak `/proc/locks` dosyasını da okuyordu; artık, bir Mac'te her
+zaman yaptığı gibi, yalnızca log'u okur.
+
+Yeni bir test `--lock-limit 1` ile başlatılmış bir sunucuyla bir kilit tutar: istek bir saniye sonra
+500 ve mesajla sona erer, log iki satırı da gösterir, beklerken kilidi bırakılan bir istek 200 ile
+yanıt verir, bir dosyayı iki kez kilitleyen bir sayfa bir saniyeden kısa sürede 501 ile yanıt verir
+ve bir dosyayı, sonra da `try_clone` ile yapılmış kopyasını kilitleyen bir sayfa 200 ile yanıt verir.
+
+### Bir Mac'te 0.1.8
+
+"Rusterpret Debugger" ajanı 0.1.8'i 2026-12-03 tarihinde proje sahibine ait bir MacBook'ta
+denetledi; bu MacBook modeli olarak `Mac17,6`, işlemcisi olarak `Apple M5 Max`, 18 mantıksal
+işlemci, 68,719,476,736 bayt (64 GiB) bellek ve `arm64` üzerinde macOS 27.0.1 (derleme `26A434`)
+yazdırdı. Yüzde 100 dolu pilinde çalıştı ve son dakikanın yük ortalaması, adımlardan önce ve sonra
+yapılan dört okumada 2.94 ile 3.54 arasındaydı. Aşağıdaki her süre o makinedeki tek bir gözlemdir,
+bir ölçüm değildir; bu yüzden hiçbiri [`BENCHMARKS.md`](BENCHMARKS.md) dosyasında yer almaz.
+
+Önce, 10:31 ile 10:39 arasında, kodu 0.1.8'in kodu olan `6d79c1b` aday sürümü:
+`git diff 6d79c1b v0.1.8 -- src tests` boştur; etiket sürüm numarasını ve `measure.py` betiğinin iki
+satırını, yani "0.1.8'in doğrulanması" bölümünde anlatılan portun erken denetimini ekler.
+
+- **Testler:** `cargo test` 0 çıkış koduyla sona erdi: 80'i geçti, hiçbiri başarısız olmadı,
+  benchmark ve `endurance` ölçümü yok sayıldı, 110.94 saniyede. 0.1.7 ile bu MacBook'ta başarısız
+  olan iki test geçti.
+- **Bir adresin yazılışı:** sayfaların listesinin testinde 404 ile yanıt vermesi gereken 19 adresin
+  hepsi bunu yaptı; bunların arasında `UP.RS` dosyası için `/UP` ve `/UP.RS`, `/HELLO`, `/sub/PAGE`,
+  bir bağlantı üzerinden `/a/SELF/x.txt` ve `/2024/PLAIN.txt` vardı. `/Hello`, `/2024/plain.txt` ve
+  `/a/self/x.txt` 200 ile yanıt verdi. Aksanı, klasörün tuttuğu gibi kendi başına bir karakter olan
+  `cafe\u{301}.txt` adı `/cafe%CC%81.txt` olarak 200 ile, aksanı tek bir karakterde taşıyan
+  `/caf%C3%A9.txt` olarak da 404 ile yanıt verdi. Demek ki 0.1.8'in denetimi, büyük harfi küçük
+  harften ayırt etmeyen bu Mac'in dosya sisteminde geçerlidir.
+- **Aynı anda yapılan iki saklama:** sunucunun log'u, A-101 ve A-103 için iki `303` yanıtından önce
+  iki `/vorgaenge waits for a file lock` satırı gösterdi. Yeniden başlatmadan sonra iki kayıt da
+  oradaydı; A-102 için gönderilen form, klasör salt okunurken 500 ile, yeniden yazılabilir olduğunda
+  da 303 ile yanıtlandı. Mac'te `/proc/locks` yoktur; bu yüzden test beklemeyi yalnızca log'da
+  gördü.
+- **Kullanımda olan bir portla aday sürümün `measure.py` betiği:** ajan portu kendine ait bir
+  sunucuyla tuttu. `install --runs 1` 1 çıkış koduyla ve portun dolu olduğunu söyleyen mesajla sona
+  erdi, ama ancak 325 saniye sonra: 0.9'un altında bir yük için 300 saniye bekleme (yük beklemenin
+  başında 3.11, sonunda 3.58 idi), ardından rustup, toolchain ve derleme. Bu, 0.1.8'in Linux'taki
+  denetiminin bulgusunun yeniden ortaya çıkmasıdır; etiket bunu düzeltir.
+- **Boş bir portla `measure.py`:** `install --runs 1 --load 50 --starts 1 --calls 1 --changes 1`
+  beklemesini yazdırdı, 3.27'lik bir yükte 0 saniye bekledi ve 0 çıkış koduyla sona erdi. Dokuz
+  yanıtın hepsi denetlendi ve hepsi 200 idi. `report` 0 çıkış koduyla sona erdi; beklemeler tablosu,
+  yani eşiğe ulaşan tek bir bekleme, `waits.tsv` ile uyuşuyor.
+- **Bir yan etki:** testlerden önce ajan, checkout içinde `rustup toolchain list` çalıştırdı. Bundan
+  sonra sabitlenmiş toolchain, Mac'teki hesabın `~/.rustup` klasöründe, 10:32'de kurulmuş olarak
+  bulunuyordu, çünkü rustup, bir `rust-toolchain.toml` dosyasının adlandırdığı toolchain'i, o
+  klasörde rustup'ın bir komutu çalıştığında kurar. Testlerin kendisi toolchain'in özel bir
+  kopyasıyla çalıştı.
+
+Ardından, 10:45 ile 10:51 arasında, yayımlanan sürüm, `v0.1.8` etiketi (`b1f996b` commit'ini
+gösteren `29df9ba`):
+
+- **README'deki kurucu**, GitHub'daki etiketten indirildi ve etiketin `install.sh` dosyasıyla bayt
+  bayt aynıydı; `env -i` altında `/bin/zsh -f` ile, içinde `RUSTUP_HOME` ve `CARGO_HOME` bulunan boş
+  bir `HOME`, `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, `SHELL=/bin/zsh` ve kendine ait bir `TMPDIR` ile
+  çalıştırıldı: rustup'ı, toolchain'i ve `rusterpret` 0.1.8'i kurdu, derleme 9.53 saniye sürdü, ve
+  27.74 saniye sonra 0 çıkış koduyla ve `Rusterpret 0.1.8 is installed.` ile sona erdi. rustup,
+  Linux'ta olduğu gibi, `HOME` klasörünün kullanıcının ana dizini olmadığını söyledi ve devam etti.
+- **İlk sayfa:** `rusterpret serve hello.rs` adresini, standart kütüphanenin hazırlanmasıyla
+  birlikte, başlatmadan 7.52 saniye sonra yazdırdı ve 7.67 saniye sonra 200 ile `42` yanıtını verdi.
+  `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra aynı adres, aynı portu tutan aynı süreçten
+  200 ile `48` yanıtını verdi.
+- **Etiketin testleri:** temiz bir klondaki `cargo test` 0 çıkış koduyla sona erdi: 80'i geçti,
+  hiçbiri başarısız olmadı, ikisi yok sayıldı, 112.97 saniyede.
+- **Portun erken denetimi:** port ajanın bir sunucusu tarafından tutulurken `install` aşamasıyla
+  çalıştırılan `measure.py`, 1 çıkış koduyla ve portu adlandıran mesajla 0.25 saniye sonra, ikinci
+  bir çalıştırmada da 0.20 saniye sonra sona erdi; iki seferinde de sakin bir makine için yapılan
+  beklemeden ve herhangi bir şey kurulmadan önce. Sonuç klasöründe yalnızca bu mesajı içeren
+  `log.txt` vardı. Bu adımın ilk sürücüsü ayrıca özel ana dizinin boş kalmasını bekliyordu; bu
+  başarısız oldu, çünkü macOS'in Python'u oraya bir önbellek yazar. Bu sürücünün bir hatasıydı ve
+  ikinci çalıştırma adımın istediğini denetledi.
+
+Bir Mac'te hâlâ açık olanlar: proje sahibinin bunun için serbest bıraktığı sakin bir Mac'te 0.1.7'ye
+karşı benchmark ve proje sahibinin `CONTRIBUTING.md` içindeki "Checking a Mac by hand" adımlarını
+kendisinin tekrarlaması.
+
+### Testler
+
+84 test, 0.1.8'dekinden dört fazla:
+
+- `the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes`, yolu 512 bayttan uzun
+  olan bir klasörü sunar ve `current_dir` ile `path::absolute` sonuçlarını onun kanonik yoluyla
+  karşılaştırır.
+- `a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported`,
+  `remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` ve
+  `remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened`
+  yukarıda anlatıldı.
+
+Beş test daha fazlasını denetler: `files_answer_like_native_rust` 22 yerine 32 durumla,
+`a_page_reaches_files_only_inside_its_folder` sınırdaki yeni çağrılarla ve 501 yerine testin
+kendisinin listelediğini veren bir listelemeyle,
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` listelemeler, kanonik yollar, bir
+sayfanın oluşturamayacağı bir bağlantı, kişinin oluşturduğu, sayfanın taşıyamayacağı ama
+okuyabileceği bir bağlantı ve taşıyabileceği bir dosyayla, `command_line_rejects_bad_invocations`
+`--lock-limit` seçeneğinin üç yanlış kullanımıyla, `rust_outside_the_scope_is_reported` da
+desteklenmeyen çağrı olarak `fs::read_dir` yerine `std::env::set_current_dir` ile. Biri daha azını
+denetler: `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` beklemeyi
+`/proc/locks` olmadan, yalnızca log'da görür.
+
+0.1.3'ün incelemesindeki bir sayfa, bir girdi daha için native program gibi yanıt verir:
+`pages/d05-runtime-services.rs`, `std::env::current_dir().is_ok()` sorar; 0.1.8 bunu 501 ile
+yanıtlıyordu, 0.1.9 ise native olarak olduğu gibi `true` ile yanıtlar. Sayfanın `Review::DIFFERENT`
+içindeki farklı girdilerinin sayısı 9'dan 8'e indi, çünkü 0.1.9 bu girdiyi doğru yanıtlar; bir
+denetim gevşetildiği için değil. Olağan test incelemenin her on yedinci sayfasını çalıştırır; değişen
+sayıyı `testctl.py full` komutunun derin çalıştırması buldu.
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde, `measure.py` ile, 2026-12-03 tarihinde 12:32 ile 13:01 arasında,
+0.1.1 ila 0.1.8'in sayılarıyla makinenin aynı başlatılışından sonra ve `1e71aea` commit'i üzerinde
+ölçüldü. Her ölçüm üç kez çalıştı; yalnızca `pause` aşamasında satır başına 15 başlatma, `pages`
+aşamasında da sürüm başına bir çalıştırma yapıldı. Benchmark, ilk başlatmalar ve `pause` ile `pages`
+aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.8'e karşı dönüşümlü olarak çalıştı.
+Arayüzün dört yolu ve sıfırdan bir kurulum için 0.1.8'in sayıları, iki gün önce ölçülen kendi
+bölümündekilerdir. `endurance` ölçümü ile `written` ve `long` aşamaları çalıştırılmadı: hazırlama
+ve analiz süreçleri değişmedi, `written` ve `long` da 0.1.8 için çalıştırılmamıştı. Diğer süreçleri
+sayan her çalıştırma sırasında bu süreçler 0.03 ila 0.17 işlemci kullandı. Sayılar, yöntemleriyle
+birlikte [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Linux'ta sıfırdan bir kurulum,** tek seferlik kurulum olarak 42 ila 45 saniye sürer, 0.1.8 için
+  39 ila 43 saniyeye karşılık; bu süre ağa bağlıdır. Ondan sonra sunucunun bir başlatılmasından
+  sonraki ilk istek `examples/calculator.rs` için 30.0 ila 30.4 ms, `examples/vorgaenge` sayfası ve
+  modülü için 47.3 ila 48.4 ms sürer. Değişmemiş bir istek 0.28 ila 0.29 ms ve 0.50 ila 0.51 ms, bir
+  değişiklikten sonraki ilk istek ise kaydetmenin bitişinden itibaren sayıldığında 6.2 ila 6.4 ms ve
+  22.2 ila 22.4 ms sürer; istemci Python ile yazılmıştır.
+- **Sayfalar 0.1.8'deki kadar hızlı yanıt verir.** Benchmark'ın istekleri, başlatma, `fib(27)`, adım
+  sınırı ve bir kaydın saklanması 0.1.8'deki kadar sürer: saniyede 188.6 ila 192.0 milyon adıma
+  karşılık 190.1 ila 191.8 milyon adım. On bir sıradan sayfanın onu örtüşür; `HashMap` yapısı
+  rastgele baytlardan başlayan `system.rs` dışında hepsi aynı adımlarla. `collections.rs`
+  benchmark'ın her çalıştırmasında daha yüksekti, 1.036 ila 1.051 ms'ye karşılık 1.062 ila 1.105 ms;
+  yan yana ölçüldüğünde iki sürüm aynı sürede çalıştı.
+- **`703bb68` aday sürümü daha yavaştı ve nedeni düzeltildi.** Onun üzerinde `fib(27)`, 0.1.8 için
+  33.3 ila 34.3 ms'ye karşılık 35.0 ila 35.5 ms sürdü, adım sınırına da yüzde 2.7 ila 7.2 daha geç
+  ulaşıldı. Yan yana, iki sürüm de aynı şekilde derlenmiş olarak, `fib(27)` 31.4 ila 32.3 ms'ye
+  karşılık 35.2 ila 35.4 ms sürdü; sistem çağrılarını yanıtlayan fonksiyonda `#[inline(never)]` ile
+  35.1 ila 35.5 ms, `Fault::Waited` iki yerine tek bir alana sahip olduğunda ise 31.4 ila 31.8 ms.
+  `Fault` 32 baytını korudu, ama iki alanla derleyici hatanın türünü kendine ait bir etiket yerine 8
+  baytlık bir alanın bir nişinde tuttu ve her talimat bunu denetler. `1e71aea` üzerinde `fib(27)`,
+  33.28 ila 33.85 ms'ye karşılık 33.33 ila 33.60 ms sürer.
+- **Arayüzün dört yolu** 0.1.8 bölümündeki kadar ya da daha kısa sürer: 16 medyanın 14'ü örtüşür,
+  ikisi daha aşağıdadır.
+- **Program yüzde 4.2 daha büyük:** 1,366,728 yerine 1,424,224 bayt; son kodun eklediği `Fault`
+  yerleşimi denetimiyle 1,424,248 bayt. Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana
+  kadar 13.98 ila 14.73 s sürer; 14.10 ila 14.60 s'ye karşılık.
+
+### 0.1.9'un doğrulanması
+
+- `tests/acceptance.rs` içinde 84 test var, hepsi Linux'ta. Bunların 83'ü gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar. 0.1.9 için değişen testler Linux'ta yorumlanan macOS standart kütüphanesiyle de
+  çalıştı.
+- Her yeni durum, düzelttiği aday sürüme karşı çalıştırıldı: `files.rs` dosyasının 29 numaralı
+  durumu `8d5a0c0` üzerinde bağımsız denetimin bulgusuyla başarısız olur, 30 numaralı durum
+  `b4a3307` üzerinde, 31 numaralı durum `0be9066` üzerinde; açıldıktan sonra değiştirilen bir
+  klasörün testi de bağlama çıkarıldığında bağlantının hedefini boş bulur. `fstatat`, `fclonefileat`,
+  `fcopyfile`, `readdir64`, `copy_file_range` ya da `sendfile64` çağrılar tablosundan çıkarıldığında
+  `files.rs`, ona ihtiyaç duyan durumda 501 ile sona erer. İki alanlı bir `Fault` varyantı derlenmez.
+- "Rusterpret Debugger" ajanının Linux makinesinde gerçek HTTP üzerinden, kendi derlemesiyle ve her
+  sunucu için boş bir önbellek klasörüyle yaptığı bağımsız denetimler:
+  - `8d5a0c0`: geçmedi. `files.rs` dosyasının 22 ila 29 numaralı durumları, 168 `stat` girdisi,
+    bağlantıların 7 hedefi ve 140 hash ile, native programla bayt bayt aynıdır; klasörün dışına
+    götüren 25 yolun hepsi 501 ile sona erer ve dışarıda hiçbir şeyi değiştirmez; `--api` ile gizli
+    girdiler ve sunulan tek bir dosya anlatıldığı gibi davranır; bir kilidin sınırı isteği 2.001 s
+    sonra 500 ile ve log'un iki satırıyla sonlandırır, daha önce bırakılan bir kilit 0.403 s sonra
+    200 ile yanıt verir, iki kez tutulan kilit 1.2 ms sonra 501 ile yanıt verir ve geride hiçbir
+    tanımlayıcı ve hiçbir kilit kalmaz. Geçmeyen: klasör yeniden adlandırıldıktan sonra
+    `DirEntry::metadata` (bkz. "Açıkken değişen bir klasör").
+  - `b4a3307`: geçmedi. `DirEntry` durumu native programla aynıdır. Bir dosyaya giden bir bağlantı ve
+    sarkan bir bağlantı üzerinde `read_dir`, `8d5a0c0` sürümünün native olarak olduğu gibi yanıt
+    verdiği yerde 501 ile sona erdi; `remove_dir_all` çağrısının son adımı da yalnızca denetlenmiş
+    bir yol kullandı.
+  - `0be9066`: 30 numaralı durum ve `--api` ile ve onsuz bağlantı kuralları geçti; klasörün dışına
+    götüren 25 yol, bir kilidin sınırı, saklama örneği ve adresler de geçti. Ajan kodda,
+    `remove_dir_all` çağrısının bir adımının sayfanın daha önce açtığı bir listelemeyi alabileceğini
+    buldu.
+  - `9ec5b14`: geçti. Dört biçiminin hepsinde 31 numaralı durum, bir listeleme açıkken art arda iki
+    çağrı, `PermissionDenied` ile başarısız olan bir ilk çağrı ve doğru ağacı silen bir ikinci çağrı,
+    30 numaralı durum, bağlantı kuralları ve klasörün dışına götüren 25 yol. Ajan kodda, bir çağrının
+    işaretinin çağrılar arasında benzersiz olmasını istedi; `703bb68` bunu yapar.
+  - `c83b156`, yayının kodu: geçti. `files.rs` dosyasının 0 ila 31 girdileriyle ve ajanın
+    `DirEntry`, açık tutulan listelemeler ve `remove_dir_all` için kendi sayfalarıyla 44 yanıt,
+    hepsi 200 ve native programlarla bayt bayt aynı; bir kilidin sınırı 2.001 s sonra 500 ile,
+    gövdesi ve log'un o istek için yazdığı üç satır `9ec5b14` sürümündekilerle bayt bayt aynı; daha
+    önce bırakılan bir kilit 0.402 s sonra 200 ile, iki kez tutulan kilit 1.2 ms sonra 501 ile
+    yanıt verdi, ardından öncekiyle aynı tanımlayıcılar vardı ve geride hiçbir kilit kalmadı;
+    klasörün dışına götüren 25 yol 501 ile sona erdi ve dışarıda hiçbir şey değişmedi; `--api` ile
+    ve onsuz oluşturulan ve taşınan bağlantılar; gizli girdiler ve sunulan tek bir dosya; bekleyen
+    iki form, bir yeniden başlatma ve başarısız bir yazmayla saklama örneği; başka bir yazılışla 19
+    adres, 404 ile; ve belgelerin testi. Yalnızca kodda ve derlemede okunan: daha eski
+    listelemelerden alınan bir çağrının işareti ve `Fault` yerleşimi.
+- "Rusterpret Debugger" ajanı `c83b156` sürümünü 2026-12-03 tarihinde 13:28 ile 13:36 arasında,
+  Apple M5 Max'li MacBook'ta, pille çalışırken denetledi. `cargo test`: 83'ü geçti, 1'i başarısız
+  oldu, 2'si yok sayıldı. Başarısız olan, açıldıktan sonra değiştirilen bir klasörün testiydi ve
+  Linux'un yanıtını bekliyordu; Mac, kodunun söylediği gibi `baum/a/tief` klasöründe 501 ile yanıt
+  verdi ve test klasörleri denetlemeden önce durdu. Test bunun için değiştirildi (bkz. "Açıkken
+  değişen bir klasör"). `files.rs` dosyasının 22 ila 31 girdileriyle HTTP üzerinden yapılan, her
+  biri kendine ait bir sunucuyla on karşılaştırma, Mac'teki native programla aynı baytları ve aynı
+  dosyaları, adları, türleri, kipleri, içerikleri, sabit bağlantıları ve bağlantı hedeflerini verdi.
+  Başka bir sürecin tuttuğu bir kilit isteği 2.008 s sonra 500, `X-Rusterpret-Error: runtime` ve
+  mesajla sonlandırdı; istek beklerken bırakılan bir kilit 200 ile yanıt verdi; iki kez tutulan
+  kilit 1.1 ms sonra 501 ile yanıt verdi; paylaşımlı kilitler ve `try_clone` ile yapılmış bir kopya
+  200 ile yanıt verdi. Log'un iki satırı da oradaydı.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `e036d9f` commit'inin yalıtılmış
+  bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar: programın ve
+  fuzz paketinin biçimlendirmesi ve lint'i, 84 test, Linux'ta yorumlanan macOS standart
+  kütüphanesiyle aynı testler (83 geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP için
+  resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden 33 denetim), yeni seed
+  1796302578 ve 20,000 turla, 0.1.3'ün incelemesinin her sayfasını çalıştıran derin rastgele
+  çalıştırma, dört hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve
+  `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü
+  betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş
+  bir zamanlama yok ve çalıştırma bunu söylüyor. `full` komutunun `c83b156` üzerindeki ilk
+  çalıştırması, "Testler" altında anlatılan `d05-runtime-services.rs` inceleme sayfasının değişen
+  sayısını bulmuştu.
+- Açıldıktan sonra değiştirilen bir klasörün `e036d9f` içindeki değiştirilmiş testi bir Mac'te
+  çalıştırılmadı: 0.1.9 yayımlandığında Mac çevrimdışıydı. Oradaki denetimi, bir sonraki sürümün ilk
+  maddesidir.
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile `1e71aea` üzerinde çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
+  tablonun belirttiği sonucu verdi; tablonun hiçbir betiğinin kapsamadığı ve elle çalıştırılan, HTTP
+  API'si üzerinden gönderilen form da. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak,
+  çünkü o makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+
+### 0.1.9'da henüz desteklenmeyenler
+
+0.1.8 için listelenen her şey hâlâ geçerli; yukarıdaki 0.1.8 denetiminin yanıtladığı "0.1.8 bir
+Mac'te henüz denetlenmedi" bunun dışındadır. Ek olarak:
+
+- **0.1.9'un son testleri bir Mac'te çalışmadı.** "Rusterpret Debugger" ajanı, program kodu 0.1.9'un kodu olan
+  `c83b156` sürümünü Apple M5 Max'li MacBook'ta denetledi: 83 test geçti, 1'i başarısız oldu ve 2'si
+  yok sayıldı; başarısız olan test yalnızca Linux'ta geçerli olan bir yanıt bekliyordu. `e036d9f`
+  sürümünün değiştirilmiş testi bir Mac'te çalışmadı; Mac, 0.1.9 yayımlandığında çevrimdışıydı.
+  macOS'te bir klasör geç değiştirildikten sonra dosyalara ne olduğunu bir Mac'teki bir çalıştırma
+  değil, kod ve Linux'ta çalıştırılan, `/proc` olmadan izlenen yol gösterir.
+- **Çalışma klasörünü ve bir dosyanın zamanlarını değiştirmek:** `std::env::set_current_dir`
+  (`chdir`), `File::set_modified` ve `File::set_times` (`futimens`) 501 ile yanıtlanır.
+- **Kendine ait konumlarla `copy_file_range` ve `sendfile`** 501 ile yanıtlanır. Standart kütüphane
+  bunları hiçbir zaman vermez.
+- **macOS'te `fs::copy` genişletilmiş öznitelikleri ve erişim denetim listelerini kopyalamaz.** Bir
+  sayfa onları standart kütüphaneyle okuyamaz.
+- **Bir kilit için yapılan bekleme**, bırakılmış bir kilidi native bir programdan 16 ms'ye kadar
+  daha geç alabilir.
+- **Sınır bir yolda denetlenir, sonra yol kullanılır.** Programlar için arayüz olmadan, kendi
+  bağlantılarını oluşturan ve iki isteği birbirine karşı zamanlayan bir sayfa, denetim ile kullanım
+  arasında bir klasörü böyle bir bağlantıyla değiştirebilir. Arayüz açıkken bir sayfa hiçbir
+  bağlantı oluşturamaz ve taşıyamaz. `remove_dir_all` ve `DirEntry` açık klasörler üzerinden çalışır
+  ve bundan etkilenmez.
+- **macOS'te `remove_dir_all`, açıldıktan sonra değiştirilen bir klasörü 501 ile yanıtlar;** native
+  Rust ise orada tanımlayıcı üzerinden silmeyi sürdürür. Orada bir klasör yoluyla listelenir, çünkü
+  `/proc/self/fd` yoktur; yolu artık açık klasöre götürmeyen bir listeleme de 501 ile sona erer.
+  Yanlış yerde hiçbir şey silinmez.
+- **Uzantısı olmayan bir dosya, aynı adlı bir sayfanın adresini alır.** Bu sürümün bir testi
+  verilerini `doppelt.rs` sayfasının yanındaki `doppelt` dosyasına yazdı ve o andan itibaren
+  `/doppelt` sayfayı çalıştırmak yerine boş dosyayı teslim etti. İkisinden hangisinin yanıt
+  vereceği henüz verilmesi gereken bir karardır.
+
+### 0.1.9'daki hatalar ve öğrettikleri
+
+- **İki çağrı arasında değişiklik olmayan bir karşılaştırma.** `files.rs` her yeni çağrıyı native
+  Rust ile karşılaştırıyordu, ama hiçbir durum bir klasörü listelemekle bir girdiye sormak arasında
+  onu yeniden adlandırmıyor ya da değiştirmiyordu; ilk aday sürüm de kütüphanenin bir tanımlayıcı
+  tuttuğu yerde bir yol tutuyordu. Bunu bağımsız denetim buldu. Kural: native Rust'ın bir
+  tanımlayıcı tuttuğu yerde bir durum, yolun adlandırdığı şeyi iki çağrı arasında değiştirir ve
+  sonucu karşılaştırır.
+- **Kütüphaneyi, hazırlandığı bayraklar olmadan okumak.** `fs::remove_dir_all` planı, kütüphanenin
+  `openat` ve `unlinkat` kullanan Linux kodundan geliyordu. Kütüphane yorumlama için `--cfg miri`
+  ile hazırlanır ve bununla fonksiyon, değiştirilmiş bir klasöre karşı korunmayan taşınabilir yolu
+  izler. İlk aday sürüm fonksiyonu çalışıyor olarak duyurdu, çünkü değişiklik içermeyen test
+  geçmişti. Kural: standart kütüphaneden geçen bir yol, `miri` dâhil, hazırlamanın `cfg` ayarlarıyla
+  okunur; bir çağrıya ulaşıldığı, onu tablodan çıkarıp testin 501 ile sona erdiğini görerek
+  gösterilir; yol native yoldan farklı olduğu yerde de bir test onu iki yolun ayrıldığı yerde bozar.
+- **Native Rust'ın açık bir klasöre bağlandığı yerde bir yolda yapılan denetim.** `b4a3307`
+  düzeltmesi, `remove_dir_all` çağrısının her adımından önce yolun hâlâ açık klasöre götürdüğünden
+  emin oluyor, sonra yolu kullanıyordu. Bir denetim ve bir kullanım iki adımdır; aralarında
+  değiştirilen bir klasör görülmez. Bağımsız denetim bunu kodu okuyarak buldu. Kural: native Rust'ın
+  açık bir klasöre göreli çalıştığı yerde yorumlayıcı da sistemi açık bir klasöre göreli çağırır; bir
+  yolun denetimi yalnızca böyle bir çağrının bulunmadığı yerde yanıttır, başarısız olduğunda da 501
+  ile.
+- **Yoluyla alınan bir tutamaç.** `remove_dir_all` çağrısının ilk bağlaması bir adımın açık
+  klasörünü adımın yoluyla arıyordu ve sayfanın daha önce o yolla açtığı bir klasörü buldu. Kural:
+  kütüphanenin bir adımının yerine geçen açık bir klasör, kütüphanenin o çağrısına aittir; çağrı ve
+  düzeyiyle bulunur, asla yalnızca bir yolla bulunmaz.
+- **İki sistem için bir testte Linux'a ait bir beklenti.** Açıldıktan sonra değiştirilen bir
+  klasörün testi, yorumlayıcının bir klasörü `/proc` üzerinden listelediği Linux'un yanıtını
+  bekliyordu. Bir Mac'te yorumlayıcı yolla listeler ve kodun söylediği gibi 501 ile yanıt verir; test
+  de klasörleri denetlemeden önce yanıtın denetiminde başarısız oldu, bu yüzden Mac'teki çalıştırma
+  ne yanlış yerde hiçbir şeyin silinmediğini ne de bunun tersini gösterdi. Kural: sistemler arasında
+  farklı olan bir yola dokunan bir test, beklentisini gördüğünden çıkarır, durumu yanıttan önce
+  denetler ve başarısız olduğunda durumu yazdırır.
+- **Yalnızca kendi durumuna karşı denetlenen bir hata yolu düzeltmesi.** `b4a3307`, bir bağlantı
+  üzerinde başarısız olan bir `opendir` çağrısını, yazıldığı değiştirme için ve hiç değişmemiş bir
+  dosyaya giden bir bağlantı ile sarkan bir bağlantı için de, native Rust'ın bir sayfanın işlediği
+  bir hata verdiği yerde, 501 ile yanıtladı. `8d5a0c0` ikisini de doğru yanıtlamıştı. Kural: bir hata
+  yolunun değişikliği, yazıldığı durumdan önce, o hatanın değişiklikle ilgisi olmayan durumlarını
+  çalıştırır.
+- **Bir hatanın varyantındaki, her talimatı yavaşlatan bir alan.** `Fault::Waited(String, u64)` bir
+  talimatın hatasının boyutunu korudu, ama derleyicinin onun türünü tuttuğu yeri değiştirdi;
+  `fib(27)` yan yana yüzde 9 ila 13, benchmark'ta yüzde 2 ila 7 daha uzun sürdü. Bunu önceki sürüme karşı
+  yapılan benchmark gösterdi, aynı şekilde derlenmiş programların karşılaştırması onu `Fault`
+  değişikliğine kadar daralttı, `offset_of!` de yeri değişen alanı gösterdi. Kural: her talimatın
+  döndürdüğü şey yerleşimini korur, `Fault::LAID_OUT` bunu program derlenirken denetler ve
+  benchmark'ın daha yavaş bir satırı, yayından önce nedenine kadar izlenir.
+- **Kendi sayfasının adresindeki test verileri.** Bir testin sayfası verilerini, sayfanın adını
+  taşıyan uzantısız bir dosyaya yazdı ve bir sonraki istek sayfa yerine o dosyayı aldı. Kural: bir
+  testteki bir sayfanın verilerinin bir uzantısı vardır ya da kendine ait bir klasörde dururlar.
+
 ## 0.1.8 (2026-12-01)
 
 0.1.8, 0.1.7'nin bir Mac'teki denetiminin bulduklarına yönelik değişiklikler getirir. Bir adres

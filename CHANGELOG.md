@@ -10,6 +10,564 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.9 (2026-12-03)
+
+0.1.9 answers the rest of the calls for files that ordinary application code makes: a page can list
+a folder, copy a file, ask for its working folder and for the canonical form of a path, set
+permissions, and make and read symbolic and hard links. Every one of them keeps the borders of
+0.1.6: a path or a link that leads out of the served folder ends the request with 501, and while
+the interface for programs is on, a page reaches only what the interface reaches. A wait for a file
+lock now has a limit of its own, and a lock that a page holds itself through a second `File` is
+reported at once instead of waiting forever. This section also records that the agent "Rusterpret
+Debugger" checked 0.1.8 on a MacBook with Apple M5 Max: the candidate and the published version,
+with every test passed. The same agent found a silent error in the first candidate of 0.1.9, a
+folder read through a descriptor after it was renamed, and the correction is part of this version.
+The operations of the interface for programs are unchanged. 0.1.9 was developed and tested on Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Listing, copying, links and the working folder
+
+0.1.8 answered the calls of the C library that `std::fs` makes to read, write, lock, rename and
+remove. A page that listed a folder or copied a file ended with 501 at its first call to the system.
+The interpreter now answers these calls too, with the same operations of the server's own standard
+library, so an error has the code and the text the system gives:
+
+| What the page calls | Linux | macOS |
+| --- | --- | --- |
+| `fs::read_dir`, `DirEntry` | `opendir`, `readdir64`, `dirfd`, `closedir`, `statx` relative to the folder | `opendir`, `readdir`, `dirfd`, `closedir`, `fstatat` relative to the folder |
+| `fs::copy` | `fchmod`, `copy_file_range`, and `sendfile64` where that copies nothing | `fclonefileat`, and where the target exists `fchmod`, `fcopyfile` and the three functions of `copyfile_state` |
+| `fs::canonicalize` | `realpath` | `realpath$DARWIN_EXTSN` |
+| `std::env::current_dir`, `std::path::absolute` | `getcwd` | `getcwd` |
+| `fs::set_permissions`, `File::set_permissions` | `chmod`, `fchmod` | `chmod`, `fchmod` |
+| `fs::read_link`, `symlink`, `fs::hard_link` | `readlink`, `symlink`, `linkat` | `readlink`, `symlink`, `linkat` |
+
+The names of Intel Macs, `opendir$INODE64`, `readdir$INODE64` and `fstatat$INODE64`, are in the
+table as well. The rows of macOS were checked with the standard library of macOS interpreted on
+Linux, not on a Mac. Taking `fstatat`, `fclonefileat` or `fcopyfile` out of the table makes the
+same test end with 501 at the case that needs it, so these calls are reached there. On Linux the
+same holds for `readdir64`, `copy_file_range` and `sendfile64`.
+
+How each is answered:
+
+- **A folder** is opened with a descriptor of its own in the table of the request, as the C
+  library does, so `dirfd` gives a number and an open folder counts against the 1,021 open files.
+  `readdir64` gives the entries one by one, `.` and `..` first, the others in the order the system
+  lists them, in a `struct dirent` laid out as the target lays it out: 280 bytes with the name at
+  byte 19 on Linux, 1,048 bytes with the name at byte 21 and its length at byte 18 on macOS. The
+  kind of an entry is the one the system gives, so `DirEntry::file_type` needs no further call.
+  `DirEntry::metadata` asks `statx` or `fstatat` with the descriptor of the folder and the name.
+  0.1.8 refused a path relative to an open folder, and both calls take one now. How they are bound
+  to the open folder is described under "A folder that changes while it is open".
+- **A copy** on Linux goes the way of the library: it opens both files, sets the permissions of the
+  copy with `fchmod` and copies with `copy_file_range`, which it finds through a weak symbol, and
+  with `sendfile64` where `copy_file_range` copied nothing. The interpreter copies at most 1 MiB per
+  call, from the position of the one file to the position of the other, and moves both, as the
+  system does. Like the kernel, it answers a copy within one file whose ranges overlap with
+  `EINVAL`, and a target opened for appending with `EBADF`. On macOS the library first clones the
+  file with `fclonefileat`. The interpreter answers it with a new file that has the content, the
+  permissions without the bits setuid and setgid, and the times of the source, which is what
+  `clonefile` promises apart from sharing the blocks on the disk. Where the target exists, the
+  library calls `fcopyfile`, and the interpreter does what `copyfile.c` of Apple does: it copies
+  from the current position of each file, cuts the target to the copied length, and with
+  `COPYFILE_STAT` sets the permissions and times of the source. Extended attributes and access
+  control lists are not copied. The standard library has no call to read them.
+- **A canonical path** comes from the server's own `fs::canonicalize`. The C library returns it in
+  memory from `malloc` when the caller passes no buffer, and the standard library frees it with
+  `free`, so the interpreter takes that memory from the C allocator of the request.
+- **The working folder** of a page is the served folder, or the folder of the file when the server
+  serves one file, which is where a relative path of a page already started. `getcwd` gives its
+  canonical path and answers a buffer that is too small with `ERANGE`, which makes the library try
+  again with a larger one. A test serves a folder whose path is longer than the 512 bytes the
+  library tries first.
+- **Links:** `readlink` gives the text of a link, `symlink` makes one, and `linkat` makes a hard
+  link.
+- **`fs::remove_dir_all`** works as well, and needs no call of its own. The standard library is
+  prepared for interpretation with `--cfg miri`, and for Miri it takes the portable way, which lists
+  the folders and removes every entry by its path. A native program on Linux takes another way,
+  with `openat`, `fdopendir` and `unlinkat` relative to the open folders. Without a change of the
+  folders during the call both give the same result, and a test compares both on a tree with links
+  out of it. How the interpreter keeps the result the same while folders change is described in the
+  next section.
+
+`tests/programs/files.rs` has ten more cases, 32 in all, and each runs natively and interpreted
+twice: folders with files, links and a link to a missing file, read with every part of `DirEntry`; a
+folder of 120 files read whole and stopped after two entries, an empty folder, a missing folder, a
+file and an empty path; copies of 5,000 bytes, onto a longer file, of an empty file, of 1,300,000
+bytes in several calls, from a missing file, onto a folder, from a folder and of a file onto itself,
+which empties it, as natively; canonical paths through `.`, `..` and a link, of a missing file and
+through a file; permissions of a file, through an open file and of a folder; links, a link to a
+folder, a dangling link that a write creates the target of, hard links and links that exist already;
+`fs::remove_dir_all`; an entry read through `DirEntry` after its folder was renamed, and after
+another folder took the old name; `read_dir` on a link to a file, on a dangling link and on a link
+to its own folder; and `fs::remove_dir_all` while the page holds listings of the folder above, of
+the served folder, of the target and of all three open, after it renamed the folder above and made a
+new one with the old name. Each case compares the result, the kind of an error, its code and its
+text. Native Rust does not promise an order of the entries of a folder, so the case that lists a
+folder compares the names sorted and says so in its result.
+
+### A folder that changes while it is open
+
+The first candidate of 0.1.9, `8d5a0c0`, gave a wrong result without an error. The agent "Rusterpret
+Debugger" listed a folder, kept one `DirEntry`, renamed the folder and asked the entry for its
+metadata. Native Rust on Linux answers with the file it listed, 4 bytes, because the library asks
+`statx` with the descriptor of the open folder and the name. The interpreter had kept the path the
+folder was opened with and asked that path: it answered `NotFound`, and once another folder had
+taken the old name, the 14 bytes of the file in it. The tests of 0.1.9 had listed folders, but none
+that changed between two calls. A path is checked and then used, and a descriptor stays bound to
+what it opened, so wherever native Rust holds a descriptor, the interpreter has to hold one too.
+
+Two calls of the library work relative to an open folder, and both are bound to it now:
+
+- **`DirEntry::metadata` and `DirEntry::file_type`.** `statx` and `fstatat` with a single name ask
+  the open folder itself, through `std::fs::Dir` of the pinned toolchain, which calls `statx` or
+  `fstatat` with the descriptor the server holds, without `unsafe`. Where the call follows a link or
+  the path has more than one part, the stored path is used only while it still leads to the device
+  and the inode of the open folder, and otherwise the request ends with 501 and names the folder.
+- **`fs::remove_dir_all`.** Natively it opens every folder relative to its parent without following
+  a link and removes relative to the open folder, so that a folder swapped for a link while it works
+  loses only the link (the correction of CVE-2022-21658 in Rust 1.58.1). The prepared library is
+  compiled with `--cfg miri` and takes its portable way, which opens and removes by paths. The
+  native way cannot be run, because the prepared library does not contain it, and taking over the
+  function would go against the rule that library code is interpreted, not written again. So the
+  interpreter binds the portable way to open folders: while
+  `std::sys::fs::common::remove_dir_all_recursive` is on the stack of the page, every listing
+  remembers that call and its level, the number of its frames on the stack. The folder the call
+  starts at, the first level, is opened and at the end removed by its path, as natively. A folder of
+  a deeper level is opened relative to the listing of the level above in the same call, without
+  following a link, a link or a file found in the place of the folder is removed through the open
+  parent and the listing is empty, which is what the native function does at that point, and every
+  `unlink` and `rmdir` of an entry goes through the open folder of its level in the same call
+  (`unlinkat`). A listing the page held open before is never taken, and where no listing of the call
+  fits, the request ends with 501 instead of falling back to the path. A folder is listed through
+  its descriptor, by `/proc/self/fd/<n>` on Linux, and `ReadDir::dir` shows that the listing reads
+  the open folder, by its device and inode. Where `/proc` is missing, as on macOS, the folder is
+  listed by its path and the request ends with 501 if that path no longer leads to the open folder.
+
+A first correction, `b4a3307`, checked the path before every step instead and answered 501 where it
+had changed. The independent check showed that a check of a path and its use are two steps, so that
+a swap between them is not caught, and that the same correction answered `read_dir` on a link to a
+file and on a dangling link with 501, where native Rust gives `NotADirectory` and `NotFound` that a
+page can handle. Both are corrected: the steps of `remove_dir_all` act through open folders, and
+`read_dir` on such a link gives the error of the system again. The binding of the next candidate,
+`0be9066`, took as the parent of a step the newest open listing of the request whose path fitted,
+also a listing the page had opened before the call. A page that kept a listing of `sub`, renamed
+`sub` to `alt`, made a new `sub/x` and removed it, had `alt/x` removed instead, without an error. The
+independent check found it in the code, case 31 of `files.rs` showed it, and the level and the call
+of every listing now decide.
+
+`RUSTERPRET_GATE`, which held analyses for the tests, now also holds every folder a page opens and
+announces it as `folder <path>`, and while `remove_dir_all` runs, every removal as `unlink <path>` and
+`rmdir <path>`. Two new tests hold `remove_dir_all("baum")` on a tree whose folder `baum/a` holds a
+file and two folders with a file each, swap `baum/a` for a link, once to another folder of the site
+and once to a folder outside it, and compare the entries and their times before and after. Each test
+checks the state of the folders first and its answer last, and prints the events of the gate and
+both states when a check fails:
+
+- **Swapped before it is opened:** the call returns `Ok(())`, the link is removed, the target of
+  the link and the folder that was moved away keep every entry and every time.
+- **Swapped after it was opened,** at its first removal: on Linux the call returns
+  `Err(NotADirectory)`, the folder that was open is emptied through its descriptor in its new place,
+  the target of the link keeps every entry and every time, and the link stays, because the last
+  step, `rmdir` of `baum/a` through `baum`, meets the link. On macOS the next folder below `baum/a`
+  is listed by its path, which leads through the link now, so the request ends with 501 there: the
+  target keeps every entry and every time, the folder that was open has lost exactly the entries
+  removed through its descriptor before, and the link stays. Native Rust would go on through the
+  descriptor. The test takes the expected answer from whether `/proc/self/fd` exists and whether a
+  folder below `baum/a` was opened after the swap, and checks the rest on both systems alike.
+
+Both are the results the code of the native function gives. A native run with a swap at the same
+moment does not exist in the tests, because the native standard library cannot be held in the
+middle of `remove_dir_all`. With the binding taken out, the second test found the target of the
+link empty. Without a swap, the gate shows the folders `baum`, `baum/a`, `baum/a/tief` and
+`baum/a/zwei` opened one after the other by their paths, the portable way.
+
+**While the interface for programs is on, a page can no longer make or move a link.** Every border
+of a page is checked at a path, and the path is then used. A page that makes links of its own could
+time two requests so that a folder is swapped for such a link between the check and the use, and a
+program that writes pages through the interface could reach outside the folder in that moment. So
+with `--api` or `rusterpret mcp`, `symlink` and the rename of a link end with 501. A link the person
+made stays and is checked whenever it is used. Without the interface the border is checked at every
+use, not bound to an open folder: it protects against mistakes, not against a page that races its
+own links.
+
+The standard library is prepared with `--cfg miri` since 0.0.3, which led it on another way here.
+The branches with `cfg(miri)` in `std/src/sys/fs` and `std/src/sys/pal` of the pinned standard
+library were read for this version: `sys/fs` has the one of `remove_dir_all`, and `sys/pal/unix`
+does not install the handler for a stack overflow, which a page does not see because the interpreter
+ends a page at its own limit of the stack, and it marks `abort_internal` with `#[track_caller]`,
+which no message shows. The other branches of the standard library and those of `core` and `alloc`
+are open work.
+
+What is shown by a run and what only by reading: the results above, the case of `DirEntry` and the
+errors of `read_dir` on links are runs on Linux, also with the standard library of macOS interpreted
+on Linux. That the steps of `remove_dir_all` leave no gap between a check and its use follows from
+the calls the interpreter makes, which take the open folder, and was not attacked with a swap in the
+middle of one host call. The way without `/proc` ran on Linux in a build made for this check, in
+which the interpreter and the test looked for `/proc/self/fdX`: the late swap ended with 501 at
+the folder `baum/a/zwei`, the targets kept every entry and time, and the moved folder had lost the
+two entries removed through its descriptor. On a Mac the test of `c83b156`, which still expected
+the answer of Linux, failed with 501 (see "Verification of 0.1.9").
+
+### Where the paths of the new calls end
+
+Every path a new call takes is resolved as in 0.1.6, also a path relative to an open folder:
+
+- **A path that leads out** of the served folder, with `..`, as an absolute path or through a link,
+  ends the request with 501 and names the path. This holds for the folder `read_dir` opens, for
+  both paths of `fs::copy` and `fs::hard_link`, for `fs::set_permissions`, for `fs::canonicalize`
+  and for the path of a new link.
+- **A link that leads out** ends the request with 501 when a page reads it, with `fs::read_link`,
+  `fs::symlink_metadata` or `DirEntry::metadata`. Native Rust would describe the link, but its text
+  is a path outside the folder that the page could not use. A page can make a link only to a place
+  inside the folder: a link whose target leads out is not made, and the request ends with 501 and
+  names the target. A target that does not resolve yet, for example a file that will be written
+  later, is allowed, and the border is checked again whenever the link is used. While the interface
+  for programs is on, a page cannot make or move a link at all, see the section above.
+- **`read_dir` lists names.** It gives every name of a folder, a link that leads out among them,
+  because the name lies in the folder and native Rust gives it too. Reading what the link leads to
+  ends with 501 as above.
+- **While the interface for programs is on,** a listing that reaches a name the interface may not
+  read, a name that starts with a dot or a link to such a name, ends the request with 501 and names
+  the entry, as reading that file would. Leaving the entry out would be a result that native Rust
+  does not give. When the server serves one file, the folder of that file cannot be listed, and
+  `fs::canonicalize` gives only the path of that file. `getcwd` answers in every mode: the served
+  folder is no file, and the operation `about` of the interface names it already.
+
+The test of the borders asks 17 more paths that must end with 501, checks afterwards that the mode of
+the file outside is unchanged and that no link, hard link or copy was made, and asks ten paths
+inside that must answer. The test of the interface lists a folder with `.env` in it and asks for the
+canonical path of `.env`, both 501, lists a visible folder, and with one served file lists the
+folder of that file, which is 501 as well.
+
+### A wait for a file lock has a limit
+
+0.1.8 noted in its log when a request waited for a lock, and then waited as long as it took. A lock
+that another program held for good kept a thread of the server for good, and a page that locked the
+same file twice through two `File`s waited forever, as the native program would hang. Two questions
+had to be decided: whether a wait counts against the limits of a request, and what the client sees
+when a wait ends.
+
+- **A wait counts no steps.** The budget of a page is counted in steps, calls and memory, and
+  waiting is no work. Counting time as steps would make the answer of a page depend on the speed of
+  another program.
+- **A wait has a limit in time instead:** 30 seconds, or `--lock-limit` from 1 to 3600 seconds.
+  The default is the default of a preparation, and below the 60 seconds after which common tools
+  give up. A request that gets the lock before goes on as before.
+- **The client sees a named error.** At the limit the request ends with 500 and
+  `X-Rusterpret-Error: runtime`, as at the step limit. The message names the file and the limit,
+  `the program waited 30 seconds for a lock of the file "…", the longest a request waits for one`,
+  followed by the name of the option, and the log says
+  `… gave up waiting for a file lock after 30 seconds`. A native program would
+  still wait. A wait without an end is no answer a browser can show, and the limit ends it with a
+  message that names it instead of a result.
+- **A lock the page holds itself** through another `File` of the same file is answered with 501
+  at once, with the message
+  `a lock of the file "…", which the program holds through another descriptor, so that it waits forever in a single thread`.
+  A second lock of a `Mutex` the page holds is answered in the same way. The interpreter knows which descriptors share a lock, so a lock taken again through a
+  copy made with `try_clone` changes the lock it holds, as natively.
+
+The standard library has no wait for a lock with a limit. A thread blocked in `flock` cannot be
+woken without a signal, which the program cannot send without `unsafe`, and a thread left behind
+would hold the descriptor until the lock is free. So the interpreter tries again, after 1 ms, then
+after twice as long each time up to 16 ms. A request that waits may get a released lock up to 16 ms
+later than a native program, and its wait does not show in `/proc/locks`, where a native waiter
+appears. The test of two stores at the same time read `/proc/locks` on Linux in addition to the log
+since 0.1.8, and now reads the log alone, as it always did on a Mac.
+
+A new test holds a lock with a server started with `--lock-limit 1`: the request ends after one
+second with 500 and the message, the log shows both lines, a request whose lock is released while it
+waits answers 200, a page that locks one file twice answers 501 in less than a second, and a page
+that locks a file and then its copy made with `try_clone` answers 200.
+
+### 0.1.8 on a Mac
+
+The agent "Rusterpret Debugger" checked 0.1.8 on 2026-12-03 on a MacBook of the owner, which printed
+`Mac17,6` as its model, `Apple M5 Max` as its processor, 18 logical processors, 68,719,476,736 bytes
+(64 GiB) of memory and macOS 27.0.1 (build `26A434`) on `arm64`. It ran on its battery, at 100
+percent, and the load average of the last minute was between 2.94 and 3.54 at the four readings
+before and after the steps. Every time below is a single observation on that machine and no
+measurement, so none of them is in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+First, from 10:31 to 10:39, the candidate `6d79c1b`, whose code is the code of 0.1.8:
+`git diff 6d79c1b v0.1.8 -- src tests` is empty, and the tag adds the version number and two lines
+of `measure.py`, the early check of the port described under "Verification of 0.1.8".
+
+- **The tests:** `cargo test` ended with exit code 0: 80 passed, none failed, the benchmark and
+  the measurement `endurance` ignored, in 110.94 seconds. The two tests that failed with 0.1.7 on
+  this MacBook passed.
+- **The spelling of an address:** in the test of the list of pages all 19 addresses that must
+  answer 404 did, among them `/UP` and `/UP.RS` for the file `UP.RS`, `/HELLO`, `/sub/PAGE`,
+  `/a/SELF/x.txt` through a link and `/2024/PLAIN.txt`. `/Hello`, `/2024/plain.txt` and
+  `/a/self/x.txt` answered 200. The name `cafe\u{301}.txt`, with the accent as a character of its
+  own as the folder holds it, answered 200 as `/cafe%CC%81.txt` and 404 as `/caf%C3%A9.txt`, with
+  the accent in one character. So the check of 0.1.8 holds on the file system of this Mac, which
+  does not tell upper from lower case.
+- **Two stores at the same time:** the log of the server showed two lines
+  `/vorgaenge waits for a file lock` before the two answers `303` for A-101 and A-103. Both cases
+  were there after the restart, the form for A-102 was answered with 500 while the folder was
+  read-only, and with 303 once it was writable again. The Mac has no `/proc/locks`, so the test saw
+  the wait in the log alone.
+- **`measure.py` of the candidate with a port in use:** the agent held the port with a server of its
+  own. `install --runs 1` ended with exit code 1 and the message that the port is taken, but only
+  after 325 seconds: 300 seconds of waiting for a load below 0.9 (the load was 3.11 at the start and
+  3.58 at the end of the wait), then rustup, the toolchain and the build. This is the finding of the
+  check of 0.1.8 on Linux again, which the tag corrects.
+- **`measure.py` with a free port:** `install --runs 1 --load 50 --starts 1 --calls 1 --changes 1`
+  printed its wait, waited 0 seconds at a load of 3.27 and ended with exit code 0. All nine answers
+  were checked and were 200. `report` ended with exit code 0, and its table of waits, one wait that
+  reached the threshold, agrees with `waits.tsv`.
+- **A side effect:** before the tests the agent ran `rustup toolchain list` in the checkout. After
+  it the pinned toolchain was in `~/.rustup` of the account on the Mac, installed at 10:32, because
+  rustup installs the toolchain that a `rust-toolchain.toml` names when a command of it runs in that
+  folder. The tests themselves ran with a private copy of the toolchain.
+
+Then, from 10:45 to 10:51, the published version, the tag `v0.1.8` (`29df9ba`, which points to the
+commit `b1f996b`):
+
+- **The installer of the README,** downloaded from the tag on GitHub and identical byte for byte
+  with `install.sh` of the tag, run with `/bin/zsh -f` under `env -i` with an empty `HOME`,
+  `RUSTUP_HOME` and `CARGO_HOME` inside it, `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, `SHELL=/bin/zsh`
+  and a `TMPDIR` of its own: it installed rustup, the toolchain and `rusterpret` 0.1.8, the build
+  in 9.53 seconds, and ended with exit code 0 and `Rusterpret 0.1.8 is installed.` after 27.74
+  seconds. rustup said that `HOME` is not the home folder of the user and went on, as on Linux.
+- **The first page:** `rusterpret serve hello.rs` printed its address 7.52 seconds after the start,
+  with the preparation of the standard library, and answered `42` with 200 after 7.67 seconds.
+  After `6 * 7` was changed to `6 * 8`, the same address answered `48` with 200 from the same
+  process, which held the same port.
+- **The tests of the tag:** `cargo test` in a clean clone ended with exit code 0: 80 passed, none
+  failed, two ignored, in 112.97 seconds.
+- **The early check of the port:** with the port held by a server of the agent, `measure.py` with
+  the phase `install` ended with exit code 1 and the message that names the port, after 0.25
+  seconds, and after 0.20 seconds in a second run, both times before the wait for a quiet machine
+  and before anything was installed. Its results folder held only `log.txt` with that message. The
+  first driver of this step also expected the private home folder to stay empty, which failed
+  because the Python of macOS writes a cache there. That was a fault of the driver, and the second
+  run checked what the step asks for.
+
+Still open on a Mac: the benchmark against 0.1.7 on a quiet Mac, which the owner frees for it, and the
+owner's own repetition of the steps under "Checking a Mac by hand" in `CONTRIBUTING.md`.
+
+### Tests
+
+84 tests, four more than in 0.1.8:
+
+- `the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes` serves a folder whose
+  path has more than 512 bytes and compares `current_dir` and `path::absolute` with its canonical
+  path.
+- `a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported`,
+  `remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` and
+  `remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened`
+  are described above.
+
+Five tests check more: `files_answer_like_native_rust` with 32 cases instead of 22,
+`a_page_reaches_files_only_inside_its_folder` with the new calls at the border and a listing that
+gives what the test lists itself instead of 501, `a_page_reaches_no_hidden_file_while_the_interface_is_on`
+with listings, canonical paths, a link a page may not make, a link of the person it may not move
+but may read, and a file it may move, `command_line_rejects_bad_invocations` with three wrong
+uses of `--lock-limit`, and `rust_outside_the_scope_is_reported` with
+`std::env::set_current_dir` instead of `fs::read_dir` as the call that is not supported. One checks
+less: `cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write` sees the wait in the log
+alone, without `/proc/locks`.
+
+One page of the review of 0.1.3 answers like the native program for one more input:
+`pages/d05-runtime-services.rs` asks `std::env::current_dir().is_ok()`, which 0.1.8 answered with
+501 and 0.1.9 answers with `true`, as natively. The number of its differing inputs in
+`Review::DIFFERENT` went down from 9 to 8 because 0.1.9 gets this input right, not because a check
+was loosened. The regular test runs every seventeenth page of the review; the deep run of
+`testctl.py full` found the changed number.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py`, three runs each, except the
+phase `pause` with 15 starts per line and the phase `pages` with one run per version, on
+2026-12-03 between 12:32 and 13:01, after the same start of the machine as the numbers of 0.1.1 to
+0.1.8, on the commit `1e71aea`. The benchmark, the first starts and the phases `pause` and `pages`
+ran in turn against `rusterpret` 0.1.8 as installed from crates.io. For the four ways of the
+interface and for a fresh installation the numbers of 0.1.8 are those of its own section, measured
+two days before. The measurement `endurance` and the phases `written` and `long` were not run: the
+preparation and the analysis processes did not change, and `written` and `long` were not run for
+0.1.8 either. Other processes used 0.03 to 0.17 processors during every run that
+counts them. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **A fresh installation on Linux** takes 42 to 45 seconds of one-time setup, against 39 to 43 for
+  0.1.8, which depends on the network. After it, the first request after a start of the server
+  takes 30.0 to 30.4 ms for `examples/calculator.rs` and 47.3 to 48.4 ms for the page and module of
+  `examples/vorgaenge`, an unchanged request 0.28 to 0.29 ms and 0.50 to 0.51 ms, and the first
+  request after a change 6.2 to 6.4 ms and 22.2 to 22.4 ms, counted from the end of the save, with a
+  client in Python.
+- **Pages answer as fast as in 0.1.8.** The requests of the benchmark, the start, `fib(27)`, the
+  step limit and storing a case take as long as in 0.1.8, with 190.1 to 191.8 million steps per
+  second against 188.6 to 192.0 million. Ten of the eleven ordinary pages overlap, all with the same
+  steps except `system.rs`, whose `HashMap` starts from random bytes. `collections.rs` lay higher in
+  every run of the benchmark, 1.062 to 1.105 ms against 1.036 to 1.051 ms; side by side both
+  versions took the same time.
+- **The candidate `703bb68` was slower, and the cause is corrected.** On it `fib(27)` took 35.0 to
+  35.5 ms against 33.3 to 34.3 ms for 0.1.8, and the step limit came 2.7 to 7.2 percent later. Side
+  by side, with both versions built in the same way, `fib(27)` took 35.2 to 35.4 ms against 31.4 to
+  32.3 ms, 35.1 to 35.5 ms with `#[inline(never)]` on the function that answers calls of the system,
+  and 31.4 to 31.8 ms once `Fault::Waited` had one field instead of two. `Fault` kept its 32 bytes,
+  but with two fields the compiler kept the kind of the error in a niche of an 8-byte field instead
+  of a tag of its own, and every instruction checks it. On `1e71aea` `fib(27)` takes 33.33 to 33.60
+  ms against 33.28 to 33.85 ms.
+- **The four ways of the interface** take as long as in the section of 0.1.8 or less: 14 of the 16
+  medians overlap, two lie lower.
+- **The program is 4.2 percent larger:** 1,424,224 bytes instead of 1,366,728, and 1,424,248
+  bytes with the check of the layout of `Fault` that the final code adds. The first start
+  with an empty cache folder takes 13.98 to 14.73 s until the address is printed, against 14.10 to
+  14.60 s.
+
+### Verification of 0.1.9
+
+- 84 tests in `tests/acceptance.rs`, all on Linux. 83 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+  The tests that changed for 0.1.9 ran with the standard library of macOS interpreted on Linux as
+  well.
+- Every new case was run against the candidate it corrects: case 29 of `files.rs` fails on
+  `8d5a0c0` with the finding of the independent check, case 30 on `b4a3307`, case 31 on `0be9066`,
+  and the test of a folder swapped after it was opened finds the target of the link empty when the
+  binding is taken out. Taking `fstatat`, `fclonefileat`, `fcopyfile`, `readdir64`, `copy_file_range`
+  or `sendfile64` out of the table of calls makes `files.rs` end with 501 at the case that needs it.
+  A variant of `Fault` with two fields fails to compile.
+- Independent checks by the agent "Rusterpret Debugger" over real HTTP on the Linux machine, with a
+  build of its own and an empty cache folder for every server:
+  - `8d5a0c0`: not passed. Cases 22 to 29 of `files.rs` equal the native program byte for byte,
+    with 168 entries of `stat`, 7 targets of links and 140 hashes; all 25 paths out of the folder
+    end with 501 and change nothing outside; hidden entries with `--api` and a single served file
+    behave as described; the limit of a lock ends after 2.001 s with 500 and both lines of the log,
+    a lock released before answers 200 after 0.403 s, the lock held twice answers 501 after 1.2 ms,
+    and no descriptor and no lock is left. Not passed: `DirEntry::metadata` after the folder was
+    renamed (see "A folder that changes while it is open").
+  - `b4a3307`: not passed. The case of `DirEntry` equals the native program. `read_dir` on a link to
+    a file and on a dangling link ended with 501 where `8d5a0c0` had answered as natively, and the
+    last step of `remove_dir_all` used a path that was only checked.
+  - `0be9066`: case 30 and the rules for links with and without `--api` passed, as did the 25 paths
+    out of the folder, the limit of a lock, the storage example and the addresses. In the code the
+    agent found that a step of `remove_dir_all` could take a listing the page had opened before.
+  - `9ec5b14`: passed. Case 31 in all four forms, two calls one after the other with a listing
+    open, a first call that failed with `PermissionDenied` and a second that removed the right tree,
+    case 30, the rules for links and the 25 paths out of the folder. In the code the agent asked
+    for the mark of a call to be unique across calls, which `703bb68` does.
+  - `c83b156`, the code of the release: passed. 44 answers of `files.rs` with the inputs 0 to 31 and
+    of the agent's own pages for `DirEntry`, for listings held open and for `remove_dir_all`, all
+    200 and equal byte for byte to the native programs; the limit of a lock after 2.001 s with 500,
+    its body and the three lines the log wrote for that request equal byte for byte to those of
+    `9ec5b14`, a lock released before answered with 200 after 0.402 s, the lock held twice with 501
+    after 1.2 ms, and afterwards the same descriptors as before and no lock left; the 25 paths out
+    of the folder with 501 and nothing changed outside; links made and moved with and without
+    `--api`; hidden entries and a single served file; the storage example with two forms that
+    waited, a restart and a failed write; 19 addresses in another spelling with 404; and the test of
+    the documents. Read in the code and the build only: the mark of a call taken from older
+    listings, and the layout of `Fault`.
+- The agent "Rusterpret Debugger" checked `c83b156` on the MacBook with Apple M5 Max on 2026-12-03
+  between 13:28 and 13:36, on battery. `cargo test`: 83 passed, 1 failed, 2 ignored. The test that
+  failed was the one of a folder swapped after it was opened, which expected the answer of Linux;
+  the Mac answered 501 at the folder `baum/a/tief`, as its code says, and the test stopped before it
+  checked the folders. The test is changed for that (see "A folder that changes while it is open").
+  Ten comparisons of `files.rs` with the inputs 22 to 31 over HTTP, each with a server of its own,
+  gave the same bytes as the native program on the Mac and the same files, names, kinds, modes,
+  contents, hard links and targets of links. A lock held by another process ended the request after
+  2.008 s with 500, `X-Rusterpret-Error: runtime` and the message; a lock released while the request
+  waited answered 200; the lock held twice answered 501 after 1.1 ms; shared locks and a copy made
+  with `try_clone` answered 200. Both lines of the log were there.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `e036d9f`, whose code
+  is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the program
+  and of the fuzz package, the 84 tests, the same tests with the standard library of macOS
+  interpreted on Linux (83 passed, one left out with its reason), the check with the official
+  TypeScript client for MCP (33 checks over each transport), the deep random run with the new seed
+  1796302578 and 20,000 rounds, which runs every page of the review of 0.1.3, three minutes of
+  fuzzing for each of the four targets (nothing found in that budget) and `cargo package`. Taken
+  over from an earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`,
+  no atomics and no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run
+  says so. A first run of `full` on `c83b156` had found the changed number of the review page
+  `d05-runtime-services.rs` described under "Tests".
+- The changed test of a folder swapped after it was opened, in `e036d9f`, was not run on a Mac: the
+  Mac was offline when 0.1.9 was published. Its check there is the first item of the next version.
+- The measurements ran with `measure.py` on `1e71aea`, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code and
+  gave the result the table names, also the form sent through the HTTP API, which no script of the
+  table covers and which was run by hand. One line was not repeated: opening a page in a browser,
+  because the browser of that machine may not open local addresses.
+
+### Not supported yet in 0.1.9
+
+Everything listed for 0.1.8 still applies, except "0.1.8 is not checked on a Mac yet", which the
+check of 0.1.8 above answers. In addition:
+
+- **The final tests of 0.1.9 have not run on a Mac.** The agent "Rusterpret Debugger" checked
+  `c83b156`, whose program code is the code of 0.1.9, on the MacBook with Apple M5 Max: 83 tests passed, 1
+  failed and 2 were ignored, and the test that failed expected an answer that holds on Linux only.
+  The changed test of `e036d9f` has not run on a Mac, which was offline when 0.1.9 was published.
+  What happens to the files after a folder is swapped late on macOS is shown in the code and by the
+  way without `/proc` run on Linux, not by a run on a Mac.
+- **Changing the working folder and the times of a file:** `std::env::set_current_dir` (`chdir`),
+  `File::set_modified` and `File::set_times` (`futimens`) are answered with 501.
+- **`copy_file_range` and `sendfile` with positions of their own** are answered with 501. The
+  standard library never passes them.
+- **`fs::copy` on macOS copies no extended attributes and no access control lists.** A page cannot
+  read them with the standard library.
+- **A wait for a lock** may get a released lock up to 16 ms later than a native program.
+- **The border is checked at a path, then the path is used.** Without the interface for
+  programs, a page that makes its own links and times two requests against each other could swap
+  a folder for such a link between the check and the use. With the interface on, a page can make
+  and move no links. `remove_dir_all` and `DirEntry` work through open folders and are not
+  affected.
+- **On macOS `remove_dir_all` answers a folder swapped after it was opened with 501,** where native
+  Rust goes on removing through the descriptor. A folder is listed by its path there, because there
+  is no `/proc/self/fd`, and a listing whose path no longer leads to the open folder ends with 501.
+  Nothing is removed in the wrong place.
+- **A file without an extension takes the address of a page of the same name.** A test of this
+  version wrote its data into a file `doppelt` next to the page `doppelt.rs`, and from then on
+  `/doppelt` delivered the empty file instead of running the page. Which of the two answers is a
+  decision still to be made.
+
+### Mistakes and what they taught in 0.1.9
+
+- **A comparison without a change between two calls.** `files.rs` compared every new call with
+  native Rust, but no case renamed or replaced a folder between listing it and asking an entry, and
+  the first candidate kept a path where the library keeps a descriptor. The independent check found
+  it. Rule: where native Rust holds a descriptor, a case changes what the path names between two
+  calls and compares the result.
+- **Reading the library without the flags it is prepared with.** The plan for `fs::remove_dir_all`
+  came from the code of the library for Linux, which takes `openat` and `unlinkat`. The library is
+  prepared for interpretation with `--cfg miri`, and with it the function takes the portable way,
+  which is not protected against a swapped folder. The first candidate announced the function as
+  working because the test without a change passed. Rule: a path through the standard library is
+  read with the `cfg` of the preparation, `miri` included, a call is shown to be reached by taking
+  it out of the table and seeing the test end with 501, and where the way differs from the native
+  one, a test disturbs it where the two ways differ.
+- **A check at a path where native Rust binds to an open folder.** The correction `b4a3307` made
+  sure before every step of `remove_dir_all` that the path still led to the open folder, and then
+  used the path. A check and a use are two steps, and a folder swapped between them is not seen. The
+  independent check found it by reading the code. Rule: where native Rust works relative to an open
+  folder, the interpreter calls the system relative to an open folder too, and a check of a path is
+  only the answer where no such call exists, with 501 when it fails.
+- **A handle taken by its path.** The first binding of `remove_dir_all` looked for the open folder of
+  a step by the path of the step, and found a folder the page had opened earlier under that path.
+  Rule: an open folder that stands in for a step of the library belongs to that call of the library,
+  and it is found by the call and its level, never by a path alone.
+- **An expectation of Linux in a test for both systems.** The test of a folder swapped after it was
+  opened expected the answer of Linux, where the interpreter lists a folder through `/proc`. On a
+  Mac it lists by path and answers 501, as the code says, and the test failed on its check of the
+  answer before it checked the folders, so the run on the Mac showed neither that nothing was
+  removed in the wrong place nor the contrary. Rule: a test that touches a way that differs between
+  the systems derives its expectation from what it sees, checks the state before the answer, and
+  prints the state when it fails.
+- **A correction of an error path checked only against its own case.** `b4a3307` answered a
+  failed `opendir` on a link with 501, for the swap it was written for, and also for a link to a
+  file and a dangling link that never changed, where native Rust gives an error a page handles.
+  `8d5a0c0` had answered both right. Rule: a change of an error path runs the cases of that error
+  that have nothing to do with the change, before the case it was written for.
+- **A field in a variant of an error that slowed every instruction.** `Fault::Waited(String, u64)`
+  kept the size of the error of an instruction, but changed where the compiler keeps its kind, and
+  `fib(27)` took 9 to 13 percent longer side by side, 2 to 7 percent in the benchmark. The benchmark
+  against the previous version showed it, a comparison of programs built in the same way narrowed
+  it down to the change of `Fault`, and `offset_of!` showed the moved field. Rule: what every
+  instruction returns keeps its layout, `Fault::LAID_OUT` checks it when the program is compiled,
+  and a slower line of the benchmark is followed to its cause before the release.
+- **Test data at the address of its own page.** A page of a test wrote its data into a file with
+  the name of the page and no extension, and the next request got that file instead of the page.
+  Rule: the data of a page in a test have an extension or live in a folder of their own.
+
 ## 0.1.8 (2026-12-01)
 
 0.1.8 changes what the check of 0.1.7 on a Mac found. An address now finds a file only in the
