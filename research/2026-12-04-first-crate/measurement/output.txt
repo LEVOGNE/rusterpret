@@ -1,0 +1,145 @@
+21:49:41 load 1.73 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/older-0.1.14/bin/rusterpret is version 0.1.14, started in 0.01 s
+21:49:41 load 1.73 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate/target/release/rusterpret is version 0.1.15, started in 0.01 s
+21:49:41 load 1.73 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.73
+21:50:21 load 0.89 benchmark-older-1 attempt 1: waited 40 s, load 0.89, threshold 0.90 reached
+21:50:21 load 0.89 dropped 100 library files from the page cache
+21:50:21 load 0.89 start benchmark-older-1 attempt 1
+21:52:18 load 1.35 end benchmark-older-1 exit 0, other processes used 0.09 processors on average
+21:52:18 load 1.35 kept benchmark-older-1 with 0.09 processors used by other processes
+21:52:18 load 1.35 benchmark-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.35
+21:52:43 load 0.89 benchmark-1 attempt 1: waited 25 s, load 0.89, threshold 0.90 reached
+21:52:43 load 0.89 dropped 100 library files from the page cache
+21:52:43 load 0.89 start benchmark-1 attempt 1
+21:54:40 load 1.12 end benchmark-1 exit 0, other processes used 0.06 processors on average
+21:54:40 load 1.12 kept benchmark-1 with 0.06 processors used by other processes
+21:54:40 load 1.12 benchmark-older-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.12
+21:54:55 load 0.88 benchmark-older-2 attempt 1: waited 15 s, load 0.88, threshold 0.90 reached
+21:54:55 load 0.88 dropped 100 library files from the page cache
+21:54:55 load 0.88 start benchmark-older-2 attempt 1
+21:56:52 load 1.12 end benchmark-older-2 exit 0, other processes used 0.07 processors on average
+21:56:52 load 1.12 kept benchmark-older-2 with 0.07 processors used by other processes
+21:56:52 load 1.12 benchmark-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.12
+21:57:07 load 0.87 benchmark-2 attempt 1: waited 15 s, load 0.87, threshold 0.90 reached
+21:57:08 load 0.87 dropped 100 library files from the page cache
+21:57:08 load 0.87 start benchmark-2 attempt 1
+21:59:04 load 1.23 end benchmark-2 exit 0, other processes used 0.04 processors on average
+21:59:04 load 1.23 kept benchmark-2 with 0.04 processors used by other processes
+21:59:04 load 1.23 benchmark-older-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.23
+21:59:24 load 0.88 benchmark-older-3 attempt 1: waited 20 s, load 0.88, threshold 0.90 reached
+21:59:25 load 0.88 dropped 100 library files from the page cache
+21:59:25 load 0.88 start benchmark-older-3 attempt 1
+22:01:21 load 1.54 end benchmark-older-3 exit 0, other processes used 0.04 processors on average
+22:01:21 load 1.54 kept benchmark-older-3 with 0.04 processors used by other processes
+22:01:21 load 1.54 benchmark-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.54
+22:01:56 load 0.86 benchmark-3 attempt 1: waited 35 s, load 0.86, threshold 0.90 reached
+22:01:56 load 0.87 dropped 100 library files from the page cache
+22:01:56 load 0.87 start benchmark-3 attempt 1
+22:03:55 load 1.29 end benchmark-3 exit 0, other processes used 0.04 processors on average
+22:03:55 load 1.29 kept benchmark-3 with 0.04 processors used by other processes
+22:03:55 load 1.29 first start older run 1: waiting up to 300 s for a load average below 0.90, now 1.29
+22:04:20 load 0.85 first start older run 1: waited 25 s, load 0.85, threshold 0.90 reached
+22:04:34 load 0.88 first start older run 1: 14.71 s, 104683038 bytes in the cache folder
+22:04:34 load 0.88 first start newer run 1: waiting up to 300 s for a load average below 0.90, now 0.88
+22:04:34 load 0.88 first start newer run 1: waited 0 s, load 0.88, threshold 0.90 reached
+22:04:49 load 0.99 first start newer run 1: 14.79 s, 104683038 bytes in the cache folder
+22:04:49 load 0.99 first start older run 2: waiting up to 300 s for a load average below 0.90, now 0.99
+22:04:59 load 0.84 first start older run 2: waited 10 s, load 0.84, threshold 0.90 reached
+22:05:13 load 1.03 first start older run 2: 14.03 s, 104683038 bytes in the cache folder
+22:05:13 load 1.03 first start newer run 2: waiting up to 300 s for a load average below 0.90, now 1.03
+22:05:23 load 0.87 first start newer run 2: waited 10 s, load 0.87, threshold 0.90 reached
+22:05:38 load 1.37 first start newer run 2: 14.83 s, 104683038 bytes in the cache folder
+22:05:38 load 1.37 first start older run 3: waiting up to 300 s for a load average below 0.90, now 1.37
+22:06:03 load 0.90 first start older run 3: waited 25 s, load 0.90, threshold 0.90 reached
+22:06:18 load 3.26 first start older run 3: 14.70 s, 104683038 bytes in the cache folder
+22:06:18 load 3.26 first start newer run 3: waiting up to 300 s for a load average below 0.90, now 3.26
+22:07:43 load 0.83 first start newer run 3: waited 85 s, load 0.83, threshold 0.90 reached
+22:07:57 load 1.94 first start newer run 3: 14.64 s, 104683038 bytes in the cache folder
+22:07:57 load 1.94 clean release build: waiting up to 300 s for a load average below 0.90, now 1.94
+22:08:47 load 0.84 clean release build: waited 50 s, load 0.84, threshold 0.90 reached
+22:08:57 load 0.87 clean release build 9.50 s exit 0, binary 1864200 bytes
+22:09:54 load 0.54 pause done
+22:10:03 load 0.61 pages-older.txt done
+22:10:13 load 0.67 pages.txt done
+22:10:13 load 0.67 interface-1: waiting up to 300 s for a load average below 0.90, now 0.67
+22:10:13 load 0.67 interface-1: waited 0 s, load 0.67, threshold 0.90 reached
+22:10:13 load 0.67 start interface-1
+22:10:56 load 1.02 end interface-1, other processes used 0.04 processors on average
+22:10:56 load 1.02 interface-2: waiting up to 300 s for a load average below 0.90, now 1.02
+22:11:06 load 0.86 interface-2: waited 10 s, load 0.86, threshold 0.90 reached
+22:11:06 load 0.86 start interface-2
+22:11:50 load 1.07 end interface-2, other processes used 0.02 processors on average
+22:11:50 load 1.07 interface-3: waiting up to 300 s for a load average below 0.90, now 1.07
+22:12:05 load 0.83 interface-3: waited 15 s, load 0.83, threshold 0.90 reached
+22:12:05 load 0.83 start interface-3
+22:12:49 load 1.08 end interface-3, other processes used 0.04 processors on average
+22:12:49 load 1.08 playground-1: waiting up to 300 s for a load average below 0.90, now 1.08
+22:13:04 load 0.84 playground-1: waited 15 s, load 0.84, threshold 0.90 reached
+22:13:04 load 0.84 start playground-1
+22:13:19 load 0.95 end playground-1, other processes used 0.03 processors on average
+22:13:19 load 0.95 playground-2: waiting up to 300 s for a load average below 0.90, now 0.95
+22:13:24 load 0.87 playground-2: waited 5 s, load 0.87, threshold 0.90 reached
+22:13:24 load 0.87 start playground-2
+22:13:39 load 0.98 end playground-2, other processes used 0.02 processors on average
+22:13:39 load 0.98 playground-3: waiting up to 300 s for a load average below 0.90, now 0.98
+22:13:49 load 0.83 playground-3: waited 10 s, load 0.83, threshold 0.90 reached
+22:13:49 load 0.83 start playground-3
+22:14:04 load 1.01 end playground-3, other processes used 0.04 processors on average
+22:14:04 load 1.01 crates-1: waiting up to 300 s for a load average below 0.90, now 1.01
+22:14:14 load 0.85 crates-1: waited 10 s, load 0.85, threshold 0.90 reached
+22:14:14 load 0.85 start crates-1
+22:14:15 load 0.85 stopped: port 20010 on 127.0.0.1 is taken (Address already in use): another program listens there, for example a server of an earlier step. Stop it or give measure.py another port
+=== resumed 22:16:40 with crates install after the stop at 22:14:15
+22:16:40 load 0.07 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/older-0.1.14/bin/rusterpret is version 0.1.14, started in 0.01 s
+22:16:40 load 0.07 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate/target/release/rusterpret is version 0.1.15, started in 0.01 s
+22:16:40 load 0.07 crates-1: waiting up to 300 s for a load average below 0.90, now 0.07
+22:16:40 load 0.07 crates-1: waited 0 s, load 0.07, threshold 0.90 reached
+22:16:40 load 0.07 start crates-1
+22:16:41 load 0.07 stopped: port 20010 on 127.0.0.1 is taken (Address already in use): another program listens there, for example a server of an earlier step. Stop it or give measure.py another port
+=== resumed 22:23:19 with crates install through tools/measure-retry.py: Port.free waits up to 2 s for a port that a killed server still held
+22:23:19 load 0.31 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/older-0.1.14/bin/rusterpret is version 0.1.14, started in 0.01 s
+22:23:19 load 0.31 /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate/target/release/rusterpret is version 0.1.15, started in 0.01 s
+22:23:19 load 0.31 crates-1: waiting up to 300 s for a load average below 0.90, now 0.31
+22:23:19 load 0.31 crates-1: waited 0 s, load 0.31, threshold 0.90 reached
+22:23:19 load 0.31 start crates-1
+22:23:28 load 0.42 end crates-1, other processes used 0.02 processors on average
+22:23:28 load 0.42 crates-2: waiting up to 300 s for a load average below 0.90, now 0.42
+22:23:28 load 0.42 crates-2: waited 0 s, load 0.42, threshold 0.90 reached
+22:23:28 load 0.42 start crates-2
+22:23:29 port 20010 was free after 10 ms
+22:23:38 load 0.66 end crates-2, other processes used 0.02 processors on average
+22:23:38 load 0.66 crates-3: waiting up to 300 s for a load average below 0.90, now 0.66
+22:23:38 load 0.66 crates-3: waited 0 s, load 0.66, threshold 0.90 reached
+22:23:38 load 0.66 start crates-3
+22:23:38 port 20010 was free after 10 ms
+22:23:47 load 0.86 end crates-3, other processes used 0.04 processors on average
+22:23:47 load 0.86 install-1: waiting up to 300 s for a load average below 0.90, now 0.86
+22:23:47 load 0.86 install-1: waited 0 s, load 0.86, threshold 0.90 reached
+22:23:47 load 0.86 start install-1, rustup fresh, the checkout at commit cf1472ed0f1313accb21de4469f0a59b4445c990, with uncommitted changes, built with cargo install --path
+22:23:48 load 0.86 install-1: rustup from https://sh.rustup.rs took 0.7 s
+22:24:07 load 0.96 install-1: rustup toolchain install took 18.9 s
+22:24:16 load 1.04 install-1: cargo install took 9.4 s
+22:24:50 load 2.15 end install-1
+22:24:50 load 2.15 install-2: waiting up to 300 s for a load average below 0.90, now 2.15
+=== 22:25:06 stopped install-2: the import of measure.py by the wrapper had left __pycache__ in the checkout, which install-1 recorded as uncommitted changes; removed it, install again from the start without bytecode files
+22:25:06 load 1.67 install-1: waiting up to 300 s for a load average below 0.90, now 1.67
+22:25:46 load 0.85 install-1: waited 40 s, load 0.85, threshold 0.90 reached
+22:25:46 load 0.85 start install-1, rustup fresh, the checkout at commit cf1472ed0f1313accb21de4469f0a59b4445c990, built with cargo install --path
+22:25:47 load 0.85 install-1: rustup from https://sh.rustup.rs took 0.8 s
+22:26:05 load 1.18 install-1: rustup toolchain install took 18.6 s
+22:26:15 load 1.15 install-1: cargo install took 9.5 s
+22:26:46 load 1.76 end install-1
+22:26:46 load 1.76 install-2: waiting up to 300 s for a load average below 0.90, now 1.76
+22:27:31 load 0.88 install-2: waited 45 s, load 0.88, threshold 0.90 reached
+22:27:31 load 0.88 start install-2, rustup fresh, the checkout at commit cf1472ed0f1313accb21de4469f0a59b4445c990, built with cargo install --path
+22:27:32 load 0.89 install-2: rustup from https://sh.rustup.rs took 0.7 s
+22:27:50 load 1.05 install-2: rustup toolchain install took 18.2 s
+22:28:00 load 1.04 install-2: cargo install took 9.7 s
+22:28:32 load 1.64 end install-2
+22:28:32 load 1.64 install-3: waiting up to 300 s for a load average below 0.90, now 1.64
+22:29:12 load 0.84 install-3: waited 40 s, load 0.84, threshold 0.90 reached
+22:29:12 load 0.84 start install-3, rustup fresh, the checkout at commit cf1472ed0f1313accb21de4469f0a59b4445c990, built with cargo install --path
+22:29:13 load 0.84 install-3: rustup from https://sh.rustup.rs took 0.7 s
+22:29:33 load 1.08 install-3: rustup toolchain install took 19.9 s
+22:29:42 load 1.07 install-3: cargo install took 9.3 s
+22:30:12 load 1.47 end install-3
+22:30:12 load 1.47 install done
