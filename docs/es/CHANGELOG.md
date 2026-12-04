@@ -15,8 +15,219 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 La próxima versión trae el playground: `rusterpret playground` sirve una página con un editor para
 `index.rs`, una vista previa y el diagnóstico del compilador, y da a cada visitante una sesión
-propia. Esta sección crece mientras avanza el trabajo, y la versión recibe su número cuando se
-publica.
+propia. El propietario lo encargó el 2026-12-04, antes de cualquier otro encargo abierto, como un
+playground al que llega un enlace. Esta versión es la parte de ese encargo que hoy se puede
+demostrar como cierta: el playground en la máquina de la persona que lo inicia. Escucha solo en
+`127.0.0.1`, el sistema operativo no separa ninguna sesión de otra, y **no hay ningún playground
+público ni ningún enlace**. Hay escrita una máquina virtual para cada sesión que nunca se ha
+ejecutado, porque la máquina de pruebas con Linux no puede iniciar ninguna. La versión recibe su
+número cuando se publica. Se desarrolló y probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### El playground
+
+```console
+$ rusterpret playground
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+La página en esa dirección tiene a la izquierda el código fuente de `index.rs` y a la derecha la
+vista previa. **Save**, o Ctrl+S (Cmd+S en un Mac), escribe el archivo y vuelve a cargar la vista
+previa. Una página que no compila, que llega a algo que Rusterpret no puede ejecutar o que falla en
+tiempo de ejecución muestra lo que respondió el servidor en lugar de la vista previa, bajo uno de
+cuatro títulos. **Reset** pregunta una vez y después termina la sesión e inicia una nueva. Una
+sesión que había terminado se sustituye en el siguiente guardado, con el código fuente que el
+visitante tiene en pantalla, y la página dice que la sesión había terminado y que lo guardado se ha
+perdido. No nombra ninguna razón, porque solo se entera de que la sesión ya no está; el playground
+escribe la razón en su log.
+
+La página con la que empieza una sesión es `examples/playground/index.rs`: tres casos, cada uno con
+un botón que lo marca como hecho mediante un formulario, guardado en un archivo de la sesión. La
+etiqueta del botón es una constante de la página. Una prueba y el README recorren con ella el
+encargo del 2026-12-04: un caso cerrado en una sesión sigue cerrado cuando se cambia y se guarda la
+etiqueta, y un segundo visitante empieza sin nada cerrado.
+
+La página está construida con los archivos con los que empieza cada proyecto del propietario, y no
+trae nada de fuera: ninguna biblioteca, ninguna fuente, ninguna petición a otra máquina. Su script y
+su hoja de estilos se recortaron a lo que usa esta página.
+
+### Una sesión es un Rusterpret propio
+
+- **Una sesión es un proceso: `rusterpret mcp` sobre una carpeta propia.** El playground lo inicia
+  y llama a sus operaciones con `tools/call` por su entrada y su salida estándar. La otra opción
+  era un servidor con un puerto y un token para cada sesión. La entrada estándar no necesita
+  ninguna de las dos cosas, la sesión termina cuando termina el playground, porque su entrada se
+  cierra, y lo que pasa del playground a una sesión es un par de flujos de bytes. Un proceso hijo es
+  un par así, y también lo es una conexión hacia una máquina virtual, así que el mismo código habla
+  con ambos. Una sesión responde a una llamada cada vez.
+- **El playground construye cada respuesta él mismo.** De una sesión toma datos, el resultado de
+  una operación, y nunca una respuesta terminada. Transmite el estado, el cuerpo, un tipo de medio
+  solo si es uno de la lista que usa el propio servidor, y siete cabeceras por su nombre:
+  `Location`, `Allow` y las cinco cabeceras `X-Rusterpret-`. Un `Location` solo se transmite
+  cuando es una ruta en la sesión, con el prefijo de la vista previa delante. Una sesión que
+  alguien haya tomado no puede, por tanto, enviar una cabecera de su elección ni un script a la
+  dirección del editor.
+- **Un visitante es un token en una cabecera.** `POST /.rusterpret/playground/session` abre una
+  sesión y devuelve su token, 16 bytes de la fuente aleatoria del sistema, y
+  `POST /.rusterpret/playground/reset` la termina y abre una nueva. La página guarda el token en el
+  almacenamiento de sesión de su pestaña y lo envía como `Authorization: Bearer`. No hay cookie, así
+  que ninguna petición lleva una sesión sin conocerla, y una segunda pestaña es un segundo
+  visitante.
+- **Las operaciones de una sesión son la interfaz que ya existe.** Con el token,
+  `/.rusterpret/api/<operation>` responde como lo hace la API HTTP de un servidor, con las mismas
+  once operaciones, argumentos, resultados y tipos de error, y `/.rusterpret/mcp` habla MCP por
+  HTTP para la sesión. La página del playground usa `read`, `write` y `describe` de esa forma y no
+  tiene ninguna entrada propia. Dentro del programa, el servidor MCP ya no contiene un servidor:
+  contiene algo que responde a una operación y nombra la carpeta servida, y un servidor y una
+  sesión son cada uno una de esas cosas.
+
+### La vista previa
+
+- **Una vista previa se nombra con una clave propia,** no con el token:
+  `/.rusterpret/preview/<key>/<address of the page>`. Quien ve la dirección de una vista previa,
+  en un log o en un `Referer`, no tiene la sesión. El log del playground muestra cuatro caracteres
+  de una clave.
+- **Toda respuesta de una vista previa va en un sandbox.** Lleva
+  `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'` y un
+  `frame-ancestors` que nombra al editor, y el marco de la página tiene el mismo `sandbox`. El
+  navegador da a un documento así un origen propio, venga de la dirección que venga, de modo que el
+  script de la página de un visitante no puede leer el almacenamiento del editor, donde está el
+  token. Lo lleva toda respuesta del puerto de las vistas previas, también un 404 fuera de las
+  vistas previas y la respuesta a una petición que no se pudo leer, como un formulario de más de
+  64 KiB (413) o una cabecera demasiado grande (431). En una sola dirección lo recibe una ruta bajo
+  `/.rusterpret/preview/`, hasta donde llegó la línea de la petición.
+- **Dos orígenes, o una dirección.** Por defecto las vistas previas vienen de un segundo puerto, un
+  segundo origen: el puerto del editor no responde ninguna vista previa, y el puerto de las vistas
+  previas no responde nada más. `--one-address` sirve ambos en un puerto, para un lugar que ofrece
+  un solo puerto. Entonces solo el sandbox mantiene una vista previa separada del editor, y el
+  playground lo dice al iniciar.
+- **Una página en una vista previa enlaza de forma relativa.** La vista previa está bajo un
+  prefijo, así que `href="/x"` sale de ella y recibe 404. El playground reescribe un `Location` y
+  nada en un cuerpo. Un nombre de host para cada sesión dejaría que una página enlazara como
+  quisiera. Eso necesita un nombre y un certificado comodín y se decide junto con un host.
+
+### A quién se responde, y durante cuánto tiempo
+
+- **El playground escucha en `127.0.0.1` y no tiene ninguna opción para otra dirección.** `Host`
+  tiene que ser `127.0.0.1` o `localhost` con el puerto, o un nombre dado con `--host`, pensado
+  para un proxy en la misma máquina. Otro nombre recibe 403 y una frase que nombra `--host`.
+- **Una petición que abre, reinicia o usa una sesión no nombra ningún origen ajeno:** ningún
+  `Origin`, uno de los nombres conocidos, o cualquier origen cuando el propio navegador dice que la
+  petición es del mismo origen (`Sec-Fetch-Site: same-origin`), que es lo que un proxy que
+  reescribe `Host` deja de la dirección que escribió el visitante. `cross-site` y `same-site` se
+  rechazan. Una vista previa se responde solo por su clave, porque un documento en un sandbox no
+  tiene origen que nombrar.
+- **Límites:** 8 sesiones a la vez (`--sessions`), y un visitante más allá de ellas recibe 503 con
+  el tipo `busy`. Una sesión termina tras 600 segundos sin uso (`--idle`), tras 3,600 segundos en
+  cualquier caso (`--lifetime`), y cuando una llamada a ella tarda más de 120 segundos
+  (`--call-limit`), que es más de lo que pueden tardar juntos un análisis y la espera de un
+  bloqueo. Para terminar una sesión, el playground mata su proceso, cierra él mismo la conexión
+  con ella y borra su carpeta, así que una sesión que mantiene abierto su extremo no puede hacer
+  esperar a una petición. Un hilo termina las sesiones. Duerme hasta el plazo más temprano que
+  conoce y nunca más que el límite de llamada, así que una llamada que empieza mientras duerme se
+  termina en su propio plazo.
+- **Dentro de una sesión rigen los límites de una petición y de un análisis,** como en cualquier
+  Rusterpret con la interfaz activa: 100,000,000 pasos, 1,000 llamadas anidadas, 4 MiB de pila y
+  64 MiB de montón por ejecución, 30 segundos por análisis, archivos solo bajo la carpeta de la
+  sesión, un entorno vacío para el compilador. Una prueba escribe once intentos de salir en la
+  página de un visitante mientras existen un segundo visitante y un archivo de fuera: un archivo
+  de fuera y el código fuente de la vecina, cada uno en tiempo de compilación y en tiempo de
+  ejecución, un módulo de fuera, un enlace que lleva fuera, el entorno en tiempo de compilación y
+  en tiempo de ejecución, una conexión saliente, un bucle sin fin y memoria sin fin. Diez se
+  responden con el estado y el tipo de error que tienen en un servidor con `--api`,
+  `option_env!("HOME")` no encuentra nada, y después ambas sesiones muestran el ejemplo intacto y
+  el archivo de fuera no ha cambiado.
+
+### La frontera que está escrita y no se ha ejecutado
+
+El encargo nombra lo que necesita un playground detrás de un enlace: aislamiento por el sistema
+operativo, un entorno de ejecución preparado y de solo lectura, una sesión en memoria, recursos
+limitados y ninguna red saliente. Las comprobaciones de arriba no son nada de eso. Se hicieron para
+que un programa que escribe páginas por ti no pueda leer lo que no le mostraste, y un error en el
+intérprete o en el front end del compilador sería un error con los derechos del usuario que inició
+el playground. El análisis de una página está limitado en tiempo y en nada más.
+
+Por eso hay escrita una segunda frontera. Con `--machine`, `--kernel` e `--image`, y `--memory` y
+`--processors`, cada sesión es una máquina virtual: el playground escribe un plan para Firecracker
+con el kernel, la imagen como dispositivo raíz de solo lectura, el tamaño de la memoria, el número
+de procesadores, un dispositivo vsock y ningún dispositivo de red, inicia un Firecracker por sesión
+con `--no-api` y ese plan, y llega a la sesión conectándose al socket Unix de la máquina y enviando
+`CONNECT 1024`. Su interfaz se leyó en los documentos de Firecracker 1.18.0 y no se escribió de
+memoria. En el invitado, un primer proceso de 79 líneas (`guest/`, un paquete propio con los crates
+`vsock` y `nix`, porque la biblioteca estándar no tiene socket vsock ni `mount`) monta `/proc` y
+dos sistemas de archivos en memoria de 64 MiB cada uno, espera la única conexión y se la da a
+`rusterpret mcp` como entrada y salida estándar, como un usuario sin derechos. Cuando la sesión
+termina, termina la máquina. `guest/image.py` construye la imagen a partir del programa, las
+bibliotecas con las que está enlazado, el código fuente de la biblioteca estándar y la biblioteca
+preparada: 559 MB de archivos en un squashfs de 167 MB, construido en 12 segundos.
+
+**Nada de esto se ha ejecutado en una máquina virtual.** El usuario con el que trabajan los agentes
+en la máquina de pruebas con Linux no puede abrir `/dev/kvm`. Lo que se ejecutó: se construyó el
+primer proceso, se construyó y se listó la imagen, y una prueba inicia el playground con un
+sustituto de Firecracker, un script que solo se mantiene vivo, mientras la prueba escucha donde lo
+haría Firecracker, responde `OK` y pasa los bytes a una sesión real. Eso muestra que el plan, la
+conexión y el final de una sesión encajan. No muestra que Firecracker haga lo que dicen sus
+documentos, que el invitado arranque, cuánto cuesta una máquina, ni que ella detenga un solo
+ataque. `research/2026-12-04-playground/border.txt` contiene cada archivo descargado con su suma de
+comprobación, lo que se leyó y lo que queda sin comprobar.
+
+### Pruebas
+
+106 pruebas, trece más que en la 0.1.12:
+
+- `a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page` recorre el
+  encargo: un caso cerrado con el formulario, la etiqueta del botón cambiada, el caso todavía
+  cerrado, un segundo visitante con la página intacta. Las funciones del ejemplo también se
+  compilan en la prueba y responden lo mismo de forma nativa.
+- `the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction`.
+- `a_reset_ends_a_session_and_starts_a_fresh_one`,
+  `a_session_ends_when_it_was_not_used_for_the_idle_time`, `a_session_ends_at_its_longest_lifetime`
+  y `the_playground_takes_no_more_sessions_than_it_was_started_for`.
+- `the_playground_keeps_the_application_and_the_previews_apart` y
+  `a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them`: qué puerto responde
+  qué, las cabeceras de cada tipo de respuesta, los nombres y orígenes que se rechazan.
+- `an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp`.
+- `a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached`: 40 peticiones que el
+  servidor no puede leer, en ambos puertos y en una sola dirección, cada una comprobada por su
+  estado y su `Content-Security-Policy` completa.
+- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`
+  y `a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer`, con
+  el sustituto descrito arriba. Se ignoran en todo sistema que no sea Linux. La segunda da a dos
+  sesiones un invitado que deja de responder, con un tiempo sin uso de 60 segundos y un límite de
+  llamada de 2 segundos, y exige que cada sesión termine entre el límite de llamada y 1.5 segundos
+  después, una vez para la primera llamada de una sesión y otra para una llamada que empieza
+  después de que el hilo que termina las sesiones se haya dormido.
+- `a_page_of_a_visitor_reaches_nothing_outside_its_session`, los once intentos descritos arriba.
+
+`command_line_rejects_bad_invocations` recibió las opciones del playground. Un área nueva del
+control de pruebas, `playground-page`, ejecuta el script de la página en Node contra un playground
+real y un sustituto del documento que cuenta las entradas del historial de la pestaña, y en un
+segundo playground con una vida de 3 segundos: 40 comprobaciones. Con el script del primer modelo
+fallan 9 de las 35 comprobaciones que tenía entonces, y con el script de `d8a8cfd` las 2 que
+comprueban el texto del aviso tras el final de una sesión, como se describe en los errores de más
+abajo. Dos áreas más comprueban el formato y el lint del paquete del invitado.
+
+### Todavía no admitido en la próxima versión
+
+Todo lo que figura para la 0.1.12 sigue valiendo. Además:
+
+- **Un playground para otros.** No se ha ejecutado ninguna frontera del sistema operativo, así que
+  no hay ningún playground público, y el programa no puede escuchar en otra dirección que
+  `127.0.0.1`.
+- **Una sesión en una máquina virtual** está escrita y no comprobada, como se describe arriba.
+  Tampoco se ha ejecutado en ningún sitio: código fuente que hace que el análisis use memoria o
+  tiempo sin fin, porque sin frontera se los quitaría a la propia máquina. Faltan un límite de
+  tiempo de procesador en el host y el jailer de Firecracker, que necesita derechos.
+- **Navegadores.** La página se abrió en Chromium 158 en macOS. Firefox y Safari no la han
+  mostrado.
+- **El editor** es un campo de texto para el único archivo `index.rs`, sin resaltado. Una sangría
+  hecha con la tecla tabulador no la deshace el deshacer del navegador en todos los navegadores.
+- **Una página en una vista previa que enlaza desde la raíz** sale de la vista previa.
+- **Un playground al que se mata** deja las carpetas de sus sesiones hasta que el siguiente se
+  inicia en el mismo puerto. Las sesiones mismas terminan, porque su entrada se cierra.
+- **`about` le dice a una sesión la ruta de su carpeta** en la máquina del playground.
 
 ### Errores cometidos en la próxima versión y lo que enseñaron
 
@@ -63,7 +274,7 @@ publica.
   cabecera demasiado grande o mal formada, o una petición que no llega a tiempo, se responde antes,
   donde se lee la conexión, y esa respuesta salía con la política que todo servidor da a sus
   propios textos, sin `sandbox`. Un visitante veía un marco bloqueado en lugar del 413. El agente
-  «Rusterpret Debugger» lo encontró con un formulario de 65.537 bytes, en las dos puertas y con
+  «Rusterpret Debugger» lo encontró con un formulario de 65,537 bytes, en las dos puertas y con
   `--one-address`. Regla: lo que se promete para toda respuesta de una puerta se pone donde la
   puerta responde, también para una respuesta que llega antes de que se pudiera leer la petición,
   y una prueba envía cada clase de petición ilegible a cada puerta.

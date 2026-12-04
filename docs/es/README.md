@@ -16,7 +16,9 @@ reinicia y no hay ninguna compilación de por medio. Una carpeta con archivos as
 páginas escritas en Rust que responden con HTML, junto a archivos normales.
 
 Lo que haces a mano también lo puede hacer un programa: Rusterpret tiene un servidor MCP para
-asistentes y una API HTTP para scripts, consulta [MCP y API](#mcp-y-api).
+asistentes y una API HTTP para scripts, consulta [MCP y API](#mcp-y-api). Y `rusterpret playground`
+pone un editor y una vista previa de una página uno junto a otro en el navegador, consulta
+[Un playground en el navegador](#un-playground-en-el-navegador).
 
 ## Instalación
 
@@ -889,11 +891,96 @@ entorno que le diste, y una página en ejecución alcanza todos los archivos den
 también uno cuyo nombre empieza por un punto. Una página en ejecución no alcanza el entorno en ningún
 modo, porque el intérprete todavía no ejecuta esa llamada.
 
+## Un playground en el navegador
+
+`rusterpret playground` sirve un editor y una vista previa: a la izquierda `index.rs`, a la derecha
+lo que responde la página. **Save** escribe el archivo y vuelve a cargar la vista previa, y una
+página que no compila muestra el diagnóstico del compilador en lugar de la vista previa. El
+navegador solo muestra esto. El front end del compilador y el intérprete trabajan en la máquina que
+ejecuta el comando, como con `serve`.
+
+```console
+$ rusterpret playground
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Cada pestaña que abre la dirección recibe una sesión propia: una carpeta con un `index.rs` nuevo, y
+un Rusterpret que sirve esa carpeta y nada más. La página con la que empieza una sesión es una
+lista de tres casos, cada uno con un botón:
+
+- Pulsa «Erledigt» junto a un caso. La página lo guarda en un archivo de su sesión.
+- Cambia `const KNOPF: &str = "Erledigt";` por otra etiqueta y guarda. Los botones llevan la
+  etiqueta nueva, y el caso que cerraste sigue cerrado. La sesión continuó; solo su página es
+  nueva.
+- Abre la dirección en una segunda pestaña. Empieza con la página intacta y no ve nada de la
+  primera.
+- **Reset** termina la sesión e inicia una nueva.
+
+Una sesión termina sola tras 600 segundos sin uso, tras 3,600 segundos como mucho, y cuando una
+llamada a ella tarda más de 120 segundos, y su carpeta se borra con ella. El playground mantiene 8
+sesiones a la vez y pide a un noveno visitante que vuelva más tarde.
+
+Las vistas previas vienen de un segundo puerto, así que para el navegador la página que editas
+tiene otro origen que el editor que la rodea, y cada respuesta de una vista previa lleva una
+`Content-Security-Policy` con `sandbox`. Allí una página vive bajo `/.rusterpret/preview/<key>/` y
+no en `/`, así que enlaza sus propias direcciones de forma relativa, como hace el ejemplo con
+`<form method="post">`. Un `Location` con el que responde una página se transmite con ese prefijo.
+
+Un programa llega a una sesión igual que llega a un servidor con `--api`: las mismas once
+operaciones bajo `/.rusterpret/api/`, y MCP en `/.rusterpret/mcp`, con la sesión como token:
+
+```console
+$ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
+{"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
+$ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+$ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
+  <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+```
+
+La sesión y la clave de una vista previa tienen 32 dígitos hexadecimales cada una y aquí aparecen
+acortadas.
+
+### Qué separa una sesión y qué no
+
+Lee esto antes de mostrar un playground a otra persona.
+
+En la 0.1.12 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
+sesión es el propio Rusterpret, con las comprobaciones de
+[la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
+solo a partir de los archivos de su carpeta y con un entorno vacío, y una página en ejecución
+alcanza los archivos bajo su carpeta y ni el entorno ni un socket ni otro proceso. Una prueba
+escribe once intentos de este tipo en la página de un visitante, entre ellos un archivo de fuera
+en tiempo de compilación y en tiempo de ejecución, el código fuente de la sesión vecina, un enlace
+que lleva fuera, una conexión saliente, un bucle y una reserva de memoria sin fin, y comprueba que
+ninguno obtiene nada de fuera y que la vecina y el archivo de fuera quedan intactos.
+
+Estas comprobaciones se hicieron para un programa que escribe páginas por ti. No son una frontera
+contra un extraño. Un error en el intérprete o en el compilador sería un error con los derechos de
+tu usuario, y mientras que la ejecución de una página está limitada en pasos y en memoria, su
+análisis solo está limitado en tiempo. Por eso el playground escucha solo en `127.0.0.1`, responde
+solo a peticiones dirigidas a `127.0.0.1` o `localhost` con su puerto o a un nombre dado con
+`--host`, y **no hay ningún playground público ni ningún enlace a uno**.
+
+Hay una segunda frontera escrita que nunca se ha ejecutado. Con `--machine`, `--kernel` e
+`--image` cada sesión es una máquina virtual propia, iniciada por Firecracker sin dispositivo de
+red, con una imagen de solo lectura del entorno de ejecución y con su carpeta en memoria. La
+máquina de pruebas con Linux no puede iniciar máquinas virtuales, así que solo se comprobó el
+inicio, contra un sustituto de Firecracker. Si la máquina arranca, cuánto cuesta y si aguanta
+sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0112).
+
 ## Línea de comandos
 
 ```
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
 Sin carpeta ni archivo se sirve la carpeta actual.
@@ -912,6 +999,31 @@ análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.
 
 `--lock-limit` es el tiempo que una petición espera un bloqueo de archivo, en segundos enteros de 1
 a 3600. El valor por defecto es 30.
+
+`playground` sirve el editor de [Un playground en el navegador](#un-playground-en-el-navegador) en
+`--port` y no recibe ninguna carpeta: cada sesión recibe una propia bajo la carpeta temporal del
+sistema, y las carpetas de un playground anterior en el mismo puerto se borran al iniciar.
+
+`--preview-port` es el puerto del que vienen las vistas previas. Sin él, el sistema elige uno libre
+y Rusterpret lo muestra. `--one-address` sirve en cambio las vistas previas en el puerto del
+editor, para un lugar que ofrece un solo puerto. Entonces solo el sandbox del navegador mantiene
+una vista previa separada del editor, y el log lo dice.
+
+`--sessions` es el número de sesiones a la vez, de 1 a 1000. El valor por defecto es 8. `--idle`
+es el tiempo tras el cual termina una sesión que no se usó, `--lifetime` el tiempo tras el cual
+termina en cualquier caso, y `--call-limit` el tiempo que puede tardar una llamada a una sesión
+antes de que la sesión se termine, cada uno en segundos enteros de 1 a 86400. Los valores por
+defecto son 600, 3600 y 120.
+
+`--host` nombra una dirección más a la que responde el playground, por ejemplo
+`play.example:8080` detrás de un proxy que transmite el nombre. Puede darse varias veces. El
+playground sigue escuchando solo en `127.0.0.1`.
+
+`--machine`, `--kernel` e `--image` inician cada sesión en una máquina virtual: el programa
+Firecracker, el kernel del invitado y la imagen con el entorno de ejecución, en Linux con KVM.
+`--memory` es la memoria de una máquina en MiB de 128 a 65536, 1024 por defecto, y `--processors`
+su número de procesadores de 1 a 32, 1 por defecto. Estas opciones nunca han iniciado una máquina
+real, consulta [Qué separa una sesión y qué no](#qué-separa-una-sesión-y-qué-no).
 
 ## Requisitos en detalle
 
@@ -988,6 +1100,19 @@ ese puerto:
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
+| `rusterpret playground` y después las cuatro líneas de `curl` de la sección «Un playground en el navegador» | las respuestas que se muestran allí: una sesión con su vista previa, la descripción de su página, `303` con la dirección de la vista previa, y A-102 como hecho |
+| en esa sesión `read` y `write` a través de la API, con `"Erledigt"` cambiado a `"Abhaken"`, y después `GET` de la vista previa | dos botones «Abhaken», ninguno «Erledigt», y A-102 sigue hecho |
+| un segundo `POST` a `/.rusterpret/playground/session` y después `GET` de su vista previa | tres botones «Erledigt» y ningún caso hecho |
+| `POST /.rusterpret/playground/reset` con la primera sesión | la vista previa antigua responde 404 y la sesión antigua 401, y la vista previa nueva muestra tres botones «Erledigt» y ningún caso hecho |
+| una página con un error de tipos escrita en una sesión y después `GET` de la vista previa | 500 con `X-Rusterpret-Error: diagnostic` y `error[E0308]: mismatched types` |
+| `GET /` y `GET /about` en el puerto de las vistas previas, y una vista previa pedida en el puerto del editor | 404 cada una |
+| `POST` a `/.rusterpret/playground/session` con `Origin: http://example.com`, y con `Host: example.com` | 403 cada una |
+| `rusterpret playground --sessions 1` y después dos sesiones | la segunda responde 503 con el tipo `busy` |
+| `rusterpret playground --idle 2`, una sesión, y su vista previa enseguida y tras 3.5 segundos | 200, y después 404 |
+| `rusterpret playground --one-address`, una sesión y su vista previa | la vista previa es la dirección relativa `.rusterpret/preview/<key>/`, y su respuesta lleva `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
+| `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
+| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de esta versión, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador |
+| una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
 | `cargo test` | 93 pruebas superadas |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo una, que compara código vectorial de x86_64 y se omite a propósito |
 | `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
@@ -1080,6 +1205,21 @@ están en inglés.
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript y con ningún asistente.
 - La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
   formulario, con `run` y `evaluate`, como hace un navegador.
+- El playground mantiene sus sesiones separadas con las comprobaciones de la interfaz y con nada
+  del sistema operativo. Es para tu propia máquina, y escucha solo en `127.0.0.1`. Hay escrita una
+  máquina virtual para cada sesión: las opciones, el primer proceso del invitado y un script que
+  construye la imagen. Nada de ello se ha ejecutado en una máquina, porque la máquina de pruebas
+  con Linux no tiene acceso a `/dev/kvm`: ni el arranque, ni los límites, ni un solo ataque contra
+  ella. La prueba de los once intentos de salir de una sesión solo se ejecutó en Linux. Un
+  playground al que se mata deja las carpetas de sus sesiones hasta que el siguiente se inicia en
+  ese puerto, y `about` le dice a una sesión la ruta de su carpeta en la máquina.
+- La página del playground se abrió en un navegador, Chromium 158 en macOS. Firefox y Safari no la
+  han mostrado. El editor es un campo de texto sencillo para el único archivo `index.rs`, sin
+  resaltado ni autocompletado, y no se acepta un archivo de más de 1 MiB. La página de la vista
+  previa es el ejemplo tal cual, sin estilos propios.
+- Una página en una vista previa vive bajo `/.rusterpret/preview/<key>/`. Un enlace o un
+  formulario que nombra una dirección desde la raíz, como `href="/about"`, sale de la vista previa
+  y recibe 404.
 - La primera petición tras una edición tarda de 6 a 37 ms en la máquina de pruebas con Linux, según
   la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 36 ms,
   y una que llega 0.2 segundos más tarde, 27 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
