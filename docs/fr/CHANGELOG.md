@@ -109,6 +109,13 @@ du playground, et répond à un `Cargo.toml` avec 501. Un serveur qui sert un se
 aucun `Cargo.toml`. L'invité de la machine virtuelle d'une session fixe la même marque de session
 (`RUSTERPRET_SESSION`).
 
+### Documents
+
+Le README arabe marque désormais la direction autour de `mcp-name: io.github.LEVOGNE/rusterpret`,
+comme autour de tout autre code en ligne. Une ligne du changelog anglais de la 0.1.14 commençait par
+un nombre et un point, et la vérification des traductions la comptait comme un élément de liste ;
+elle est désormais coupée autrement.
+
 ### Tests
 
 @TESTS@ tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec

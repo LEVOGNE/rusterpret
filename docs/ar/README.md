@@ -629,7 +629,7 @@ $ rusterpret mcp ./site --port 8787
 يربط MCP Registry الرسمي كل إدخال بالـ crate الخاصة به عبر سطر في ملف README لتلك الـ crate.
 وهذا هو سطر Rusterpret:
 
-`mcp-name: io.github.LEVOGNE/rusterpret`
+‎`mcp-name: io.github.LEVOGNE/rusterpret`‎
 
 ### HTTP API
 

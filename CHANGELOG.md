@@ -102,6 +102,12 @@ playground, and answers a `Cargo.toml` with 501. A server that serves one file r
 `Cargo.toml`. The guest of a virtual machine of a session sets the same mark of a session
 (`RUSTERPRET_SESSION`).
 
+### Documents
+
+The Arabic README now marks the direction around `mcp-name: io.github.LEVOGNE/rusterpret`, as around
+every other inline code. A line of the English changelog of 0.1.14 began with a number and a full
+stop, and the check of the translations counted it as a list item; it is wrapped differently now.
+
 ### Tests
 
 @TESTS@ tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
@@ -365,8 +371,8 @@ section is `tests/programs/total.rs`, compiled natively into the test program.
   answer, or the 404 of an ended preview, only when the preview took the whole lifetime, and it
   bounds the end on both sides: not before 2 seconds after the session was asked for, and not later
   than 3.5 seconds after it opened. Against two servers built for the check, which end a session at
-  half and at twice its lifetime, the test of 0.1.13 passed 6 of 6 runs and the new one failed 6 of
-  6. A test that fails now prints the whole log of the server it started. `src/` is unchanged
+  half and at twice its lifetime, the test of 0.1.13 passed 6 of 6 runs and the new one failed
+  6 of 6. A test that fails now prints the whole log of the server it started. `src/` is unchanged
   (`research/2026-12-04-playground/lifetime/`).
 
 ### Measured

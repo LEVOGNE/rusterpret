@@ -110,6 +110,13 @@ Playgrounds liefe, und beantwortet eine `Cargo.toml` mit 501. Ein Server, der ei
 ausliefert, liest keine `Cargo.toml`. Der Gast einer virtuellen Maschine einer Sitzung setzt
 dieselbe Marke einer Sitzung (`RUSTERPRET_SESSION`).
 
+### Dokumente
+
+Das arabische README markiert jetzt die Richtung um `mcp-name: io.github.LEVOGNE/rusterpret` wie um
+jeden anderen Inline-Code. Eine Zeile des englischen Changelogs von 0.1.14 begann mit einer Zahl und
+einem Punkt, und die Prüfung der Übersetzungen zählte sie als Listenpunkt; sie ist jetzt anders
+umbrochen.
+
 ### Tests
 
 @TESTS@ Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1

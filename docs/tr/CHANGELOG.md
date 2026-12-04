@@ -103,6 +103,13 @@ Bir playground oturumu bağımlılık hazırlamaz, çünkü cargo playground'un 
 bir `Cargo.toml` dosyasına 501 ile yanıt verir. Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml`
 okumaz. Bir oturumun sanal makinesindeki konuk aynı oturum işaretini (`RUSTERPRET_SESSION`) ayarlar.
 
+### Belgeler
+
+Arapça README artık `mcp-name: io.github.LEVOGNE/rusterpret` çevresinde de, diğer her satır içi
+kodda olduğu gibi yön işaretlerini taşır. 0.1.14'ün İngilizce değişiklik günlüğündeki bir satır bir
+sayı ve bir noktayla başlıyordu ve çevirilerin denetimi onu bir liste öğesi olarak sayıyordu; satır
+artık farklı bölünüyor.
+
 ### Testler
 
 @TESTS@ test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
