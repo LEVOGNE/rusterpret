@@ -941,7 +941,9 @@ une liste de trois dossiers à traiter, chacun avec un bouton :
 Une session se termine d'elle-même après 600 secondes sans usage, au plus tard après 3,600
 secondes, et quand un appel à elle prend plus de 120 secondes, et son dossier est supprimé avec
 elle. Le playground tient 8 sessions à la fois et demande à un neuvième visiteur de revenir plus
-tard.
+tard. Une session occupe environ 128 MiB de mémoire dans ses deux processus après son premier
+aperçu, donc 8 sessions occupent environ 1 GiB ; les chiffres se trouvent dans
+[`BENCHMARKS.md`](BENCHMARKS.md).
 
 Les aperçus viennent d'un deuxième port : pour le navigateur, la page que vous modifiez a donc une
 autre origine que l'éditeur qui l'entoure, et chaque réponse d'un aperçu porte une
@@ -1087,13 +1089,13 @@ interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 7.87 s depuis un répertoire cible vide, binaire de 1,520,104 octets |
+| `cargo build --release` | 8.66 s depuis un répertoire cible vide, binaire de 1,727,232 octets |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.6 à 14.8 s lors de la mesure, chaque démarrage après l'attente d'une machine au repos, et en 14.9 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 13.9 à 14.6 s dans le deuxième passage de la mesure, et en 14.9 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1133,9 +1135,9 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de cette version, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 93 tests réussis |
+| `cargo test` | 106 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf un qui compare du code vectoriel de x86_64 et qui est laissé de côté à dessein |
-| `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture`, trois playgrounds de 15 sessions et trois fois une installation neuve, puis les phases `benchmarks starts pause interface` une fois de plus dans un moment plus calme | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1242,9 +1244,9 @@ compilateur sont en anglais.
   La page dans l'aperçu est l'exemple tel quel, sans styles à lui.
 - Une page dans un aperçu vit sous `/.rusterpret/preview/<key>/`. Un lien ou un formulaire qui
   nomme une adresse depuis la racine, comme `href="/about"`, quitte l'aperçu et reçoit 404.
-- La première requête après une modification prend 6 à 37 ms sur la machine de test Linux, selon la
+- La première requête après une modification prend 6 à 38 ms sur la machine de test Linux, selon la
   page. Une requête qui arrive au moment où le serveur a démarré prend environ 36 ms, et une requête
-  qui arrive 0.2 seconde plus tard 27 ms. Les chiffres se trouvent dans
+  qui arrive 0.2 seconde plus tard 28 ms. Les chiffres se trouvent dans
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain
   épinglée, et 15 secondes au premier démarrage.
