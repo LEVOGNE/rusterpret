@@ -14173,6 +14173,7 @@ impl Playground {
     const IDLE: u64 = 600;
     const LONGEST: u64 = 86_400;
     const SHOWN: usize = 4;
+    const NAME: usize = 200;
     const PASSED: [&'static str; 7] = [
         "Location",
         "Allow",
@@ -14431,13 +14432,18 @@ impl Playground {
             return Self::absent();
         }
         if !self.named(request) {
+            let asked: String = match request.header("host") {
+                Ok(Some(host)) => host.chars().take(Self::NAME).collect(),
+                _ => String::from("no single name"),
+            };
             return Response::text(
                 Status::Forbidden,
                 format!(
-                    "This playground answers at http://127.0.0.1:{}/ only. To reach it under another name, start it with --host <name>.",
+                    "This playground answers at http://127.0.0.1:{}/ only, and this request asked for {asked}. To reach it under that name, start it with --host {asked}.",
                     self.port
                 ),
-            );
+            )
+            .header("X-Rusterpret-Asked", asked);
         }
         let asset = |media, body: &str| Response::file(media, body.as_bytes().to_vec());
         let named = |name: &str| MediaType::of(Path::new(name));
