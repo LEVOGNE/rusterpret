@@ -1,0 +1,1 @@
+Installing plugin "rusterpret@rusterpret"...✔ Successfully installed plugin: rusterpret@rusterpret (scope: user)

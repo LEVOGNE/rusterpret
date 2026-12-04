@@ -1,0 +1,12 @@
+rusterpret 0.1.12 serving <test-folder>/sites/plugin
+http://127.0.0.1:29480/
+wrote index.rs (1647 bytes, new)
+prepared index.rs version 1 in 88 ms (unsupported)
+GET /?name=Lena%20%3Cb%3E -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared index.rs version 2 in 40 ms (ready, 1077 library functions kept, 48 translated, 1125 sent)
+GET /?name=Lena%20%3Cb%3E -> 200 OK X-Rusterpret-Steps=4456 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET / -> 200 OK X-Rusterpret-Steps=2186 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+GET /?name=Lena -> 200 OK X-Rusterpret-Steps=3389 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+GET /styles.css -> 200 OK
+GET /favicon.svg -> 200 OK

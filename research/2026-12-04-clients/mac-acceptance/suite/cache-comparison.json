@@ -1,0 +1,17 @@
+{
+  "ready": true,
+  "ready_same_bytes": true,
+  "library_files": 50,
+  "matching_names": true,
+  "matching_sizes": 50,
+  "leftover_target": false,
+  "temp_suffixes": [],
+  "entries": [
+    "cargo",
+    "library",
+    "lock",
+    "project",
+    "ready",
+    "seed-0820ba4d04b85222"
+  ]
+}

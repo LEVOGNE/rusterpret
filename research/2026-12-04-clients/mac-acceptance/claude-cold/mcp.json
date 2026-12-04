@@ -1,0 +1,481 @@
+[
+  {
+    "event": "exec",
+    "cache_ready": false,
+    "s": 0.435515,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "server/discover",
+    "id": "server-discover-probe-1",
+    "tool": null,
+    "args": null,
+    "s": 0.436127,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "initialize",
+    "id": 0,
+    "tool": null,
+    "args": null,
+    "s": 3.401719,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "server/discover",
+    "id": "server-discover-probe-1",
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 12.120555,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": "server-discover-probe-1",
+    "method": "server/discover",
+    "s": 12.120756,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "initialize",
+    "id": 0,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 12.120841,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 0,
+    "method": "initialize",
+    "s": 12.120889,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "notifications/initialized",
+    "id": null,
+    "tool": null,
+    "args": null,
+    "s": 12.12273,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/list",
+    "id": 1,
+    "tool": null,
+    "args": null,
+    "s": 12.122933,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "prompts/list",
+    "id": 2,
+    "tool": null,
+    "args": null,
+    "s": 12.123086,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "resources/list",
+    "id": 3,
+    "tool": null,
+    "args": null,
+    "s": 12.123247,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/list",
+    "id": 1,
+    "tool": null,
+    "tool_names": [
+      "about",
+      "pages",
+      "describe",
+      "run",
+      "get",
+      "evaluate",
+      "read",
+      "write",
+      "move",
+      "remove",
+      "log"
+    ],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 12.12336,
+    "connection": 1
+  },
+  {
+    "event": "annotations",
+    "tools": [
+      {
+        "name": "about",
+        "hints": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "pages",
+        "hints": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "describe",
+        "hints": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "run",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "get",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "evaluate",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "read",
+        "hints": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "write",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "move",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "remove",
+        "hints": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "log",
+        "hints": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "s": 12.123481,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 1,
+    "method": "tools/list",
+    "s": 12.123575,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "prompts/list",
+    "id": 2,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 12.123699,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 2,
+    "method": "prompts/list",
+    "s": 12.123776,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "resources/list",
+    "id": 3,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 12.123831,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 3,
+    "method": "resources/list",
+    "s": 12.123878,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "pages",
+    "args": {},
+    "s": 15.11234,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "pages",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 15.112689,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 4,
+    "method": "tools/call",
+    "s": 15.112891,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "write",
+    "args": {
+      "file": "index.rs",
+      "content": "pub fn run() -> String {\n    let total: i32 = \"42\";\n    format!(\"<h1>Rusterpret</h1><p>Total: {total}</p>\")\n}\n"
+    },
+    "s": 17.058499,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 17.059152,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 5,
+    "method": "tools/call",
+    "s": 17.059359,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "about",
+    "args": {},
+    "s": 17.075079,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "about",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 17.075315,
+    "connection": 1
+  },
+  {
+    "event": "about_address",
+    "address": "http://127.0.0.1:29480/",
+    "s": 17.075442,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 6,
+    "method": "tools/call",
+    "s": 17.07553,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 7,
+    "tool": "run",
+    "args": {
+      "page": "/"
+    },
+    "s": 18.759757,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 7,
+    "tool": "run",
+    "tool_names": [],
+    "status": 500,
+    "has_e0308": true,
+    "has_42": false,
+    "error": false,
+    "s": 18.775078,
+    "connection": 1
+  },
+  {
+    "event": "page_response",
+    "tool": "run",
+    "status": 500,
+    "body": "rusterpret: index.rs does not compile.\n\nerror[E0308]: mismatched types\n --> index.rs:2:22\n  |\n2 |     let total: i32 = \"42\";\n  |                ---   ^^^^ expected `i32`, found `&str`\n  |                |\n  |                expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n",
+    "s": 18.775177,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 7,
+    "method": "tools/call",
+    "s": 18.775363,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 8,
+    "tool": "write",
+    "args": {
+      "file": "index.rs",
+      "content": "pub fn run() -> String {\n    let total: i32 = 6 * 7;\n    format!(\"<h1>Rusterpret</h1><p>Total: {total}</p>\")\n}\n"
+    },
+    "s": 20.899166,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 8,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false,
+    "s": 20.899684,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 8,
+    "method": "tools/call",
+    "s": 20.899798,
+    "connection": 1
+  },
+  {
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 9,
+    "tool": "run",
+    "args": {
+      "page": "/"
+    },
+    "s": 20.916065,
+    "connection": 1
+  },
+  {
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 9,
+    "tool": "run",
+    "tool_names": [],
+    "status": 200,
+    "has_e0308": false,
+    "has_42": true,
+    "error": false,
+    "s": 20.929926,
+    "connection": 1
+  },
+  {
+    "event": "page_response",
+    "tool": "run",
+    "status": 200,
+    "body": "<h1>Rusterpret</h1><p>Total: 42</p>",
+    "s": 20.930057,
+    "connection": 1
+  },
+  {
+    "event": "to_client",
+    "id": 9,
+    "method": "tools/call",
+    "s": 20.930219,
+    "connection": 1
+  },
+  {
+    "event": "server_exit",
+    "status": -15,
+    "s": 27.199321,
+    "connection": 1
+  }
+]

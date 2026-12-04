@@ -1,0 +1,310 @@
+[
+  {
+    "run": "codex-interactive",
+    "command": [
+      "codex",
+      "-c",
+      "mcp_servers.rusterpret={command=\"rusterpret\",args=[\"mcp\",\".\",\"--port\",\"0\"]}"
+    ],
+    "started": "2026-12-04T14:10:54.885258+01:00",
+    "promptAfter": 2.132815,
+    "promptToVisibleAnswer": 151.822,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      2.354351
+    ],
+    "tools": [
+      "write",
+      "get",
+      "write",
+      "get",
+      "about"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [
+      {
+        "s": 14.62512,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 14.790333,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      },
+      {
+        "s": 85.767581,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 85.931862,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      }
+    ],
+    "exitStatus": null,
+    "signal": 1
+  },
+  {
+    "run": "claude-interactive",
+    "command": [
+      "claude",
+      "--mcp-config",
+      "{\"mcpServers\":{\"rusterpret\":{\"command\":\"rusterpret\",\"args\":[\"mcp\",\".\",\"--port\",\"0\"]}}}"
+    ],
+    "started": "2026-12-04T14:13:47.250718+01:00",
+    "promptAfter": 1.009732,
+    "promptToVisibleAnswer": 14.065,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      0.571959
+    ],
+    "tools": [
+      "write",
+      "about",
+      "get",
+      "write",
+      "get"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [],
+    "exitStatus": 0,
+    "signal": null
+  },
+  {
+    "run": "claude-default-interactive",
+    "command": [
+      "claude",
+      "--mcp-config",
+      "{\"mcpServers\":{\"rusterpret\":{\"command\":\"rusterpret\",\"args\":[\"mcp\",\".\",\"--port\",\"0\"]}}}",
+      "--permission-mode",
+      "default"
+    ],
+    "started": "2026-12-04T14:18:13.700771+01:00",
+    "promptAfter": 27.422169,
+    "promptToVisibleAnswer": 83.406,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      0.540752
+    ],
+    "tools": [
+      "write",
+      "get",
+      "write",
+      "about",
+      "get"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [
+      {
+        "s": 32.192172,
+        "tool": "write",
+        "question": "Do you want to proceed?"
+      },
+      {
+        "s": 68.839164,
+        "tool": "get",
+        "question": "Do you want to proceed?"
+      },
+      {
+        "s": 71.766153,
+        "tool": "write",
+        "question": "Do you want to proceed?"
+      },
+      {
+        "s": 72.057446,
+        "tool": "about",
+        "question": "Do you want to proceed?"
+      },
+      {
+        "s": 106.160792,
+        "tool": "get",
+        "question": "Do you want to proceed?"
+      }
+    ],
+    "exitStatus": 0,
+    "signal": null
+  },
+  {
+    "run": "codex-cold",
+    "command": [
+      "codex",
+      "-c",
+      "mcp_servers.rusterpret={command=\"rusterpret\",args=[\"mcp\",\".\",\"--port\",\"0\"]}"
+    ],
+    "started": "2026-12-04T14:14:05.337559+01:00",
+    "promptAfter": 2.250627,
+    "promptToVisibleAnswer": 37.93,
+    "cacheInitiallyReady": false,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      14.867092
+    ],
+    "tools": [
+      "about",
+      "write",
+      "get",
+      "write",
+      "get"
+    ],
+    "serverPreparationAnnouncements": 1,
+    "questions": [
+      {
+        "s": 28.840668,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 29.003285,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      },
+      {
+        "s": 34.695193,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 34.859884,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      }
+    ],
+    "exitStatus": null,
+    "signal": 1
+  },
+  {
+    "run": "claude-cold",
+    "command": [
+      "claude",
+      "--mcp-config",
+      "{\"mcpServers\":{\"rusterpret\":{\"command\":\"rusterpret\",\"args\":[\"mcp\",\".\",\"--port\",\"0\"]}}}"
+    ],
+    "started": "2026-12-04T14:14:48.494339+01:00",
+    "promptAfter": 0.841153,
+    "promptToVisibleAnswer": 24.341,
+    "cacheInitiallyReady": false,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      12.123575
+    ],
+    "tools": [
+      "pages",
+      "write",
+      "about",
+      "run",
+      "write",
+      "run"
+    ],
+    "serverPreparationAnnouncements": 1,
+    "questions": [],
+    "exitStatus": 0,
+    "signal": null
+  },
+  {
+    "run": "codex-fixed-gate",
+    "command": [
+      "codex",
+      "-c",
+      "mcp_servers.rusterpret={command=\"rusterpret\",args=[\"mcp\",\".\",\"--port\",\"0\"]}"
+    ],
+    "started": "2026-12-04T14:17:26.052339+01:00",
+    "promptAfter": 2.265976,
+    "promptToVisibleAnswer": 42.287,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      17.407278
+    ],
+    "tools": [
+      "write",
+      "get",
+      "write",
+      "about",
+      "get"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [
+      {
+        "s": 32.338016,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 32.506136,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      },
+      {
+        "s": 39.762312,
+        "tool": "write",
+        "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+      },
+      {
+        "s": 39.898163,
+        "tool": "get",
+        "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+      }
+    ],
+    "exitStatus": null,
+    "signal": 1
+  },
+  {
+    "run": "claude-gate",
+    "command": [
+      "claude",
+      "--mcp-config",
+      "{\"mcpServers\":{\"rusterpret\":{\"command\":\"rusterpret\",\"args\":[\"mcp\",\".\",\"--port\",\"0\"]}}}"
+    ],
+    "started": "2026-12-04T14:16:53.755329+01:00",
+    "promptAfter": 0.940546,
+    "promptToVisibleAnswer": 28.174,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      15.499097
+    ],
+    "tools": [
+      "write",
+      "get",
+      "write",
+      "get",
+      "about"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [],
+    "exitStatus": 0,
+    "signal": null
+  },
+  {
+    "run": "plugin",
+    "command": [
+      "claude"
+    ],
+    "started": "2026-12-04T14:20:07.331351+01:00",
+    "promptAfter": 1.387825,
+    "promptToVisibleAnswer": 44.971,
+    "cacheInitiallyReady": true,
+    "readyAfterExit": true,
+    "toolListAfter": [
+      0.577672
+    ],
+    "tools": [
+      "about",
+      "pages",
+      "write",
+      "get",
+      "get",
+      "get",
+      "get"
+    ],
+    "serverPreparationAnnouncements": 0,
+    "questions": [],
+    "exitStatus": 0,
+    "signal": null
+  }
+]

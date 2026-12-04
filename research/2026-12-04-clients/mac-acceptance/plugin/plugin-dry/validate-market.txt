@@ -1,0 +1,3 @@
+Validating marketplace manifest: <test-folder>/source/.claude-plugin/marketplace.json
+
+✔ Validation passed

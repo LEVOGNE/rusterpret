@@ -1,0 +1,30 @@
+[
+  {
+    "s": 2.469048,
+    "line": "• Starting MCP servers (4/6)"
+  },
+  {
+    "s": 3.017203,
+    "line": "◦ Starting MCP servers (4/6)"
+  },
+  {
+    "s": 3.579452,
+    "line": "• Starting MCP servers (5/6)"
+  },
+  {
+    "s": 4.286273,
+    "line": "◦ Starting MCP servers (5/6)"
+  },
+  {
+    "s": 28.840668,
+    "line": "Allow the rusterpret MCP server to run tool \"write\"?"
+  },
+  {
+    "s": 28.840668,
+    "line": "› 1. Allow                   Run the tool and continue"
+  },
+  {
+    "s": 29.003285,
+    "line": "Allow the rusterpret MCP server to run tool \"get\"?"
+  }
+]

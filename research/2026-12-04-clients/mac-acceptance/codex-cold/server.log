@@ -1,0 +1,11 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.12 serving <site>
+http://127.0.0.1:29480/
+rusterpret 0.1.12 serving <site>
+http://127.0.0.1:29480/
+wrote index.rs (110 bytes, new)
+prepared index.rs version 1 in 20 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote index.rs (111 bytes)
+prepared index.rs version 2 in 14 ms (ready, 1077 library functions kept, 11 translated, 1088 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1175 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

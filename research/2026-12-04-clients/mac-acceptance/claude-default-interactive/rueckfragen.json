@@ -1,0 +1,27 @@
+[
+  {
+    "s": 32.192172,
+    "tool": "write",
+    "question": "Do you want to proceed?"
+  },
+  {
+    "s": 68.839164,
+    "tool": "get",
+    "question": "Do you want to proceed?"
+  },
+  {
+    "s": 71.766153,
+    "tool": "write",
+    "question": "Do you want to proceed?"
+  },
+  {
+    "s": 72.057446,
+    "tool": "about",
+    "question": "Do you want to proceed?"
+  },
+  {
+    "s": 106.160792,
+    "tool": "get",
+    "question": "Do you want to proceed?"
+  }
+]

@@ -1523,15 +1523,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   (see
   [Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
   It follows the playground. The probe of 2026-12-04 (`research/2026-12-04-clients/probe.txt`)
-  showed both clients driving a candidate of 0.1.12 on a Mac. Open: a run of each client on
-  Linux, which needs a login of the client and a browser on the Linux machine; a run of each
-  client started by hand, with the commands and the prompt the section prints, on the candidate
-  of the release that carries it; the first start through a client with the limits it has by
-  default, because an empty cache makes `initialize` wait about 15 seconds; Codex without the
-  options of the probe, which tools it finds and what it asks a person to approve; the section
-  in six languages, `server.json` with its test and the line `mcp-name:` in the README; and
-  after the release the entry in the registry and the two plugins. For OpenAI a runtime that
-  can be moved is missing.
+  showed both clients driving a candidate of 0.1.12 on a Mac, and the acceptance on the branch
+  `assistants` ran them by hand with the commands and the prompt of the section. Open: a run of
+  each client on Linux, which needs a login of the client and a browser on the Linux machine;
+  whether Codex 0.174.0 waits for a second process there, where the preparation takes 14 to 15 s
+  and Codex ended the first process on the Mac 2.7 s after its `initialize`; the plugin installed
+  from GitHub and in Cowork; and after the release the entry in the registry and the submission
+  of the plugin. For OpenAI a runtime that can be moved is missing.
   The plan on the branch `assistants`, step by step:
   1. Done on the branch: `server.json`, the plugin for Claude Code with the marketplace, the line
      `mcp-name:` in six languages, and the tests that keep them in step and start the server with
@@ -1544,11 +1542,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      and the debugger may use only its own range on the Mac; the assistant names the address it
      gets from `about`. A test holds both commands, starts the server with their arguments, and
      checks that the six READMEs print them alike, both or neither.
-  2. The candidate goes to the debugger with `research/2026-12-04-clients/acceptance.md`: both
-     clients by hand with the commands and the prompt of the draft
-     (`research/2026-12-04-clients/section.md`), the first start with an empty cache and the
-     limits of each client, a start whose answer to `initialize` is held back 15 seconds as a
-     model of Linux, Codex without options, and the plugin installed from the folder.
+  2. Done: the debugger accepted the candidate on the Mac by `research/2026-12-04-clients/acceptance.md`
+     (`research/2026-12-04-clients/mac-acceptance.txt`): both clients by hand with the commands
+     and the prompt of the section, Claude Code in its automatic and in its default permission
+     mode, the first start with an empty cache, a model of a start of 15 s, the plugin installed
+     from a checkout, and the tests, of which eleven were left out there. The section stands at
+     the top of the README.
   3. After the acceptance: the section at the top of the README with the versions, the machine and
      what each client asked, in six languages, the changelog with the lessons, the measurement
      with the phase `interface`, `full`, the release.
@@ -1754,8 +1753,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   prompt `new-page`, not the descriptions of `describe`, `run` and `write`, and not the skill of the
   plugin (`claude-plugin/skills/preview-rust-page/SKILL.md`), which say only that the parameters
   are the query parameters of the address. In the acceptance of 2026-12-04 Claude Code with the
-  plugin wrote a first page whose parameter type was not supported, got the 501, and corrected the
-  page itself (`research/2026-12-04-clients/`). By the priority of 2026-12-04 an agent should learn
+  plugin wrote a first page with `pub fn run(name: Option<String>) -> String`, got the 501, and
+  changed the parameter to `Option<&str>` in one step, because the message names the whole rule
+  (`research/2026-12-04-clients/mac-acceptance.txt`). What is missing is the rule before the first
+  try. By the priority of 2026-12-04 an agent should learn
   the rule before it writes a page. Decided on 2026-12-04: the rule is said by the server, in the
   instructions of MCP, the prompt `new-page` and the descriptions of `describe` and `run`, made
   from `Lowering::ENTRY` or bound to it by a test, and accepted through all three ways in a release
