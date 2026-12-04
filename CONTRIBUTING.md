@@ -1072,13 +1072,19 @@ and a fixed case as well.
   outside. Sources: cargo `ede6cefea9731cb595942338824c2f9a610b8189`, the cargo of the pinned
   toolchain, and its compiler `5f4effd57`.
   - **One copy of the bytes.** Rusterpret reads `Cargo.toml` and `Cargo.lock` once, and `cargo
-    metadata` and `cargo check` read a private copy of exactly those bytes in the cache folder, with
-    empty stand-ins for the files of the targets of the package. The mark of the result is taken
-    from the same bytes. `cargo metadata` of the served folder runs before, for its refusals and the
-    list of targets only. At most one cargo runs for a project: a newer state stops the process
-    group of an older run, whose result is discarded. Before, the check of the graph read other
-    bytes than `cargo check`, and a manifest written in between by the interface or by a page was
-    built unchecked.
+    metadata` and `cargo check` read a private copy of exactly those bytes in the cache folder,
+    beside one empty file at the fixed path `src/lib.rs`, so that a package without `[lib]` still
+    has a target; cargo needs no other file of the package for `metadata` and for checking its
+    dependencies. No path that cargo or the manifest names is written into the copy, and every path
+    written there is checked to be made of plain names (`Scratch::lay`): `d5ff16a` laid stand-ins at
+    the paths of the targets that `cargo metadata` named, and since cargo keeps a leading `..` in
+    such a path (`crates/cargo-util/src/paths.rs:86-116`, `src/workspace/parser/targets.rs:232`), a
+    manifest written through the interface made it empty or create any file the user may write. The
+    mark of the result is taken from the same bytes. `cargo metadata` of the served folder runs
+    before, for its refusals with names only. At most one cargo runs for a project: a newer state
+    stops the process group of an older run, whose result is discarded. Before, the check of the
+    graph read other bytes than `cargo check`, and a manifest written in between by the interface or
+    by a page was built unchecked.
   - **No network.** Every call of cargo runs with `--frozen`. A source that is missing from the
     cargo home is answered with the advice to run `cargo fetch`; Rusterpret downloads nothing. With
     `--locked` alone, `cargo metadata` fetched a source from git and an index of another registry

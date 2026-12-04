@@ -10187,6 +10187,15 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn lay(&self, files: &[(&Path, &[u8])]) -> io::Result<()> {
         for (inner, bytes) in files {
+            let plain = inner
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)));
+            if !plain || inner.as_os_str().is_empty() {
+                return Err(io::Error::other(format!(
+                    "{} is not a plain path inside the copy",
+                    inner.display()
+                )));
+            }
             let path = self.0.join(inner);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)?;
@@ -10205,7 +10214,6 @@ impl Drop for Scratch {
 
 struct Graph {
     edition: String,
-    targets: Vec<PathBuf>,
     direct: Vec<(String, String)>,
     features: Vec<String>,
     shipped: Vec<String>,
@@ -10358,18 +10366,8 @@ impl Graph {
             .filter_map(Json::as_text)
             .map(String::from)
             .collect();
-        let targets = Self::items(Some(top), "targets")
-            .iter()
-            .filter(|target| {
-                !Self::items(Some(target), "kind")
-                    .iter()
-                    .any(|kind| kind.as_text() == Some("custom-build"))
-            })
-            .map(|target| PathBuf::from(Self::text(target.get("src_path"))))
-            .collect();
         Ok(Graph {
             edition: Self::text(top.get("edition")),
-            targets,
             direct,
             features,
             shipped,
@@ -10421,6 +10419,7 @@ impl Crates {
         "unstable.unstable-options=false",
     ];
     const UNTARGETED: &'static str = "no-target-specifications";
+    const STAND_IN: &'static str = "src/lib.rs";
     const UNLINKED: &'static str = "/nonexistent/rusterpret-links-no-native-code";
     const OFFLINE: &'static str = "Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once.";
     const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
@@ -10938,10 +10937,9 @@ impl Crates {
             Ok(seen) => seen,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let shape = match Graph::read(&seen, root, root) {
-            Ok(graph) => graph,
-            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
-        };
+        if let Err(findings) = Graph::read(&seen, root, root) {
+            return failed(Trouble::Unsupported, Self::refusal(&findings));
+        }
         let scratch = Scratch(
             place
                 .join("manifests")
@@ -10950,13 +10948,9 @@ impl Crates {
         let laid = scratch.lay(&[
             (Path::new(Self::MANIFEST), &inputs.manifest),
             (Path::new(Self::LOCK), lock),
+            (Path::new(Self::STAND_IN), b""),
         ]);
-        let stood = shape
-            .targets
-            .iter()
-            .filter_map(|target| target.strip_prefix(root).ok())
-            .try_for_each(|inner| scratch.lay(&[(inner, b"".as_slice())]));
-        let inner = match laid.and(stood).and_then(|()| fs::canonicalize(&scratch.0)) {
+        let inner = match laid.and_then(|()| fs::canonicalize(&scratch.0)) {
             Ok(inner) => inner,
             Err(error) => {
                 return failed(

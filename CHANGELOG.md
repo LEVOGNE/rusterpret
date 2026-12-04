@@ -60,11 +60,11 @@ HTTP and over MCP over standard input (`write` and `run`).
 ### What decides what is built
 
 Cargo runs only on a private copy of exactly the `Cargo.toml` and `Cargo.lock` that Rusterpret read,
-in its cache folder, and the result is kept under a mark of those bytes. At most one cargo runs for
-a project; a newer state stops the process group of an older run. Before `cargo check`, `cargo check
---unit-graph` on the same copy lists every unit it would build, without building one, and Rusterpret
-refuses with 501 and the name of the package:
-
+in its cache folder, with no other file than an empty `src/lib.rs` at a fixed path, and the result
+is kept under a mark of those bytes. At most one cargo runs for a project; a newer state stops the
+process group of an older run. Before `cargo check`, `cargo check --unit-graph` on the same copy
+lists every unit it would build, without building one, and Rusterpret refuses with 501 and the name
+of the package:
 - a unit that runs a build script, a procedural macro and any unit built for the machine itself,
   because `cargo check` would run them natively;
 
@@ -189,6 +189,14 @@ Everything listed for 0.1.14 still applies. In addition:
   counts only after a build without the protection makes it fail with the effect it guards against,
   and its evidence survives the environment of the protection.
 
+- **A path from the output of a tool is an input of the agent.** The rebuild of `d5ff16a` laid empty
+  stand-ins for the targets of the package into the copy, at the paths `cargo metadata` named. Cargo
+  keeps a leading `..` in the path of a target, so a manifest written through the interface with
+  `[[bin]] path = "../../…"` made Rusterpret empty or create any file the user of the server may
+  write; the review found it with a case. The copy now holds only `Cargo.toml`, `Cargo.lock` and one
+  empty file at the fixed path `src/lib.rs`, and every path written into it is checked to be made of
+  plain names. Rule: a path that comes from the output of a tool that read the agent's files is
+  treated as the agent's input, never written to or read from without a check that keeps it inside.
 - **A measurement started on a candidate under review.** The measurement of 0.1.15 began before the
   review, and the rebuild of the code made it void after eight minutes. Rule: the measurement of a
   version starts after the review of its code.

@@ -12613,3 +12613,48 @@ fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
         );
     });
 }
+
+#[test]
+fn a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy() {
+    let project = Project::copied("crate-traversal");
+    let victims = project.directory.join("victims");
+    let kept = victims.join("kept.rs");
+    Live::put(&kept, b"fn main() {\n    println!(\"kept\");\n}\n");
+    let created = victims.join("created");
+    let climbed = |file: &Path| {
+        let below = file.display().to_string();
+        format!("{}{}", "../".repeat(40), below.trim_start_matches('/'))
+    };
+    let manifest = format!(
+        "{}\n[[bin]]\nname = \"kept\"\npath = {:?}\n\n[[example]]\nname = \"new\"\npath = {:?}\n",
+        Project::origin("Cargo.toml"),
+        climbed(&kept),
+        climbed(&created.join("new.rs"))
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let written = format!(
+        "{{\"file\":\"Cargo.toml\",\"content\":{}}}",
+        Wire::quoted(&manifest)
+    );
+    let answer = live.api("write", &written);
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    let reply = live.get("/");
+    assert_eq!(
+        fs::read_to_string(&kept).expect("the file outside"),
+        "fn main() {\n    println!(\"kept\");\n}\n",
+        "a file outside the served folder was changed\n{}",
+        live.told()
+    );
+    assert!(
+        !created.exists(),
+        "a folder outside the served folder was created\n{}",
+        live.told()
+    );
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+}
