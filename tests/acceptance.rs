@@ -11302,3 +11302,314 @@ impl Endurance {
 fn endurance() {
     Endurance::run();
 }
+
+struct Project {
+    directory: PathBuf,
+    site: PathBuf,
+    home: PathBuf,
+    mark: PathBuf,
+}
+
+impl Project {
+    const ORIGIN: &'static str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/research/2026-12-04-first-crate/project"
+    );
+    const CRATES: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/crates");
+    const MARKED: &'static str = "RUSTERPRET_TEST_MARK";
+    const SCRIBE: &'static str = "[package]\nname = \"script-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-scribe = \"=0.1.0\"\n";
+    const NOTED: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_scribe::noted()\n}\n";
+
+    fn lay(name: &str, files: &[(&str, &str)]) -> Project {
+        let directory = Live::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let home = directory.join("cargo-home");
+        Live::put(
+            &home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
+                Self::CRATES
+            )
+            .as_bytes(),
+        );
+        let mark = directory.join("mark");
+        Project {
+            directory,
+            site,
+            home,
+            mark,
+        }
+    }
+
+    fn origin(file: &str) -> String {
+        fs::read_to_string(Path::new(Self::ORIGIN).join(file))
+            .expect("a file of the debugger's project")
+    }
+
+    fn copied(name: &str) -> Project {
+        let files = [
+            "Cargo.toml",
+            "Cargo.lock",
+            "index.rs",
+            "rust-toolchain.toml",
+            "src/main.rs",
+        ]
+        .map(|file| (file, Self::origin(file)));
+        let laid: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(file, content)| (*file, content.as_str()))
+            .collect();
+        Self::lay(name, &laid)
+    }
+
+    fn cargo(&self, arguments: &[&str]) -> std::process::Output {
+        Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+            .current_dir(&self.site)
+            .args(arguments)
+            .arg("--manifest-path")
+            .arg(self.site.join("Cargo.toml"))
+            .env("CARGO_HOME", &self.home)
+            .env(Self::MARKED, &self.mark)
+            .env_remove("RUSTFLAGS")
+            .output()
+            .expect("cargo runs")
+    }
+
+    fn succeeded(output: std::process::Output) -> String {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    }
+
+    fn native(&self) -> String {
+        let target = self.directory.join("native").display().to_string();
+        Self::succeeded(self.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+        ]))
+    }
+
+    fn checked(&self) {
+        let target = self.directory.join("control").display().to_string();
+        Self::succeeded(self.cargo(&["check", "--locked", "--offline", "--target-dir", &target]));
+    }
+
+    fn locked(&self) {
+        Self::succeeded(self.cargo(&["generate-lockfile", "--offline"]));
+    }
+
+    fn serve(&self, options: &[&str], settings: &[(&str, &str)]) -> Live {
+        let mut command = Live::server();
+        command
+            .current_dir(&self.site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("CARGO_HOME", &self.home)
+            .env(Self::MARKED, &self.mark)
+            .envs(settings.iter().copied());
+        Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
+    }
+
+    fn refused(&self, live: &Live, named: &str) {
+        let reply = live.get("/");
+        let ran = fs::read_to_string(&self.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{}", reply.body);
+    }
+
+    fn control(&self) {
+        self.checked();
+        assert!(
+            self.mark.exists(),
+            "the control: cargo check itself runs the native code that the refusal kept from running"
+        );
+    }
+}
+
+#[test]
+fn a_page_calls_a_library_from_crates_io_like_native_rust_and_a_change_of_the_page_runs_no_cargo() {
+    let project = Project::copied("crate-strsim");
+    let (first, second) = (Project::origin("index.rs"), Project::origin("index-two.rs"));
+    let one = project.native();
+    fs::write(project.site.join("index.rs"), &second).expect("the page after the edit");
+    let three = project.native();
+    fs::write(project.site.join("index.rs"), &first).expect("the page before the edit");
+    assert_eq!((one.as_str(), three.as_str()), ("1", "3"));
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        live.told()
+    );
+    fs::write(project.site.join("index.rs"), &second).expect("the edit");
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.body.as_str()),
+        (200, three.as_str()),
+        "{}",
+        live.told()
+    );
+    let told = live.told();
+    assert_eq!(
+        told.matches("prepared the dependencies of").count(),
+        1,
+        "{told}"
+    );
+    assert!(told.contains("(ready: strsim 0.11.1)"), "{told}");
+    let started = told
+        .find("prepared the dependencies of")
+        .expect("the preparation");
+    let announced = told.find("http://").expect("the address");
+    assert!(
+        started < announced,
+        "the dependencies are prepared before the address is announced\n{told}"
+    );
+}
+
+#[test]
+fn a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-script",
+        &[
+            ("Cargo.toml", Project::SCRIBE),
+            ("index.rs", Project::NOTED),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "rusterpret-test-scribe 0.1.0 has a build script");
+    project.control();
+}
+
+#[test]
+fn a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-macro",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"macro-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-user = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    rusterpret_test_user::used()\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "rusterpret-test-maker 0.1.0 is a procedural macro");
+    project.control();
+}
+
+#[test]
+fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-outside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"outside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\noutside = { path = \"../outside\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    outside::noted()\n}\n",
+            ),
+        ],
+    );
+    let outside = project.directory.join("outside");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"outside\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(
+        &outside.join("src/lib.rs"),
+        b"pub fn noted() -> i32 {\n    1\n}\n",
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(
+        &live,
+        "outside 0.1.0 is a path dependency outside the served folder",
+    );
+    project.control();
+}
+
+#[test]
+fn a_manifest_with_cargo_features_is_refused_before_cargo_runs() {
+    let manifest = format!(
+        "cargo-features = [\"profile-rustflags\"]\n\n{}\n[profile.dev]\nrustflags = [\"-Cdebug-assertions=on\"]\n",
+        Project::SCRIBE
+    );
+    let project = Project::lay(
+        "crate-features",
+        &[("Cargo.toml", &manifest), ("index.rs", Project::NOTED)],
+    );
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "Cargo.toml turns on cargo-features");
+    assert!(
+        !project.site.join("Cargo.lock").exists(),
+        "cargo did not run for the refused manifest"
+    );
+    project.locked();
+    project.control();
+}
+
+#[test]
+fn while_the_interface_is_on_cargo_runs_without_the_settings_of_cargo_from_the_environment() {
+    let missing = "-Zcodegen-backend=/nonexistent/rusterpret-test-backend.so";
+    let settings = [
+        ("CARGO_UNSTABLE_PROFILE_RUSTFLAGS", "true"),
+        ("CARGO_PROFILE_DEV_RUSTFLAGS", missing),
+    ];
+    let plain = Project::copied("crate-environment-plain");
+    let reached = plain.serve(&[], &settings).get("/");
+    assert_eq!(
+        (reached.status, reached.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "the control: without the interface the settings reach cargo\n{}",
+        reached.body
+    );
+    assert!(
+        reached.body.contains("rusterpret-test-backend"),
+        "{}",
+        reached.body
+    );
+    let guarded = Project::copied("crate-environment-interface");
+    let live = guarded.serve(&["--api"], &settings);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+}

@@ -13,6 +13,7 @@ extern crate rustc_middle;
 extern crate rustc_span;
 
 use std::collections::{HashMap, VecDeque};
+use std::ffi::OsString;
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
@@ -5353,6 +5354,9 @@ impl Stock {
                 root: String::new(),
                 within: String::new(),
                 held: 0,
+                edition: String::from(Job::EDITION),
+                options: Vec::new(),
+                shipped: Vec::new(),
             },
             library,
             &mut seed,
@@ -9063,7 +9067,7 @@ struct Snapshot {
     source: String,
     root: PathBuf,
     within: Option<PathBuf>,
-    library: Option<PathBuf>,
+    shipped: Vec<PathBuf>,
     sources: Sources,
 }
 
@@ -9133,9 +9137,7 @@ impl Snapshot {
     }
 
     fn shipped(&self, plain: &Path) -> bool {
-        self.library
-            .as_ref()
-            .is_some_and(|library| Site::holds(library, plain))
+        self.shipped.iter().any(|folder| Site::holds(folder, plain))
     }
 }
 
@@ -9222,9 +9224,16 @@ struct Job {
     root: String,
     within: String,
     held: u32,
+    edition: String,
+    options: Vec<String>,
+    shipped: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped });
+
+impl Job {
+    const EDITION: &'static str = "2024";
+}
 
 struct Verdict {
     outcome: Outcome,
@@ -9289,6 +9298,7 @@ struct Frontend {
     source: String,
     root: String,
     within: String,
+    shipped: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     lowered: Option<Result<Program, Vec<Finding>>>,
@@ -9352,17 +9362,19 @@ impl Frontend {
             source: job.source.clone(),
             root: job.root.clone(),
             within: job.within.clone(),
+            shipped: job.shipped.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             lowered: None,
             stock: std::mem::take(stock),
         };
         let target = Library::target();
-        let arguments = [
+        let edition = format!("--edition={}", job.edition);
+        let mut arguments: Vec<String> = [
             "rusterpret",
             "--crate-name=rusterpret_source",
             "--crate-type=lib",
-            "--edition=2024",
+            &edition,
             "-Coverflow-checks=on",
             "-Cdebug-assertions=on",
             "-Zmir-opt-level=1",
@@ -9371,10 +9383,11 @@ impl Frontend {
             &target,
             "--sysroot",
             library,
-            "--",
-            &given,
         ]
-        .map(String::from);
+        .map(String::from)
+        .into();
+        arguments.extend(job.options.iter().cloned());
+        arguments.extend([String::from("--"), given.clone()]);
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
             rustc_driver::catch_fatal_errors(|| {
                 rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
@@ -9442,7 +9455,10 @@ impl Callbacks for Frontend {
             source: self.source.clone(),
             root: PathBuf::from(&self.root),
             within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            library: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
+            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
+                .chain(self.shipped.iter().map(PathBuf::from))
+                .filter_map(|folder| fs::canonicalize(folder).ok())
+                .collect(),
             sources: self.sources.clone(),
         }));
         let sink = self.diagnostics.clone();
@@ -9811,17 +9827,29 @@ struct Prepared {
     source: String,
     sources: Vec<Seen>,
     outcome: Outcome,
+    crates: u64,
 }
 
 impl Prepared {
     fn lasting(&self) -> bool {
         !matches!(self.outcome, Outcome::Rejected(Trouble::Compiler, _))
     }
+
+    fn refused(trouble: Trouble, report: String) -> Arc<Prepared> {
+        Arc::new(Prepared {
+            version: 0,
+            source: String::new(),
+            sources: Vec::new(),
+            outcome: Outcome::Rejected(trouble, report),
+            crates: 0,
+        })
+    }
 }
 
 struct Pending {
     version: u64,
     source: String,
+    crates: u64,
     result: Mutex<Option<Arc<Prepared>>>,
     done: Condvar,
 }
@@ -9872,6 +9900,7 @@ impl Claim<'_> {
             source: self.pending.source.clone(),
             sources,
             outcome,
+            crates: self.pending.crates,
         });
         let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
         let newest = slot
@@ -9928,10 +9957,40 @@ impl Share {
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
+    crates: Arc<Crates>,
     journal: Arc<Journal>,
 }
 
 impl Workshop {
+    fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
+        let deadline = Instant::now() + self.workers.patience;
+        let built = self.crates.current(deadline).map_err(|()| {
+            let report = format!(
+                "rusterpret: the dependencies of this project were not prepared within the limit of {} s. Their preparation goes on, and a later request uses it. The limit is set with {} <seconds>.",
+                self.workers.patience.as_secs(),
+                Workers::SETTING
+            );
+            (Trouble::Compiler, report)
+        })?;
+        match &built.trouble {
+            Some((trouble, report)) => Err((*trouble, report.clone())),
+            None => Ok(built),
+        }
+    }
+
+    fn job(&self, path: &str, source: &str, root: &Path, built: &Built) -> Job {
+        Job {
+            path: path.to_owned(),
+            source: source.to_owned(),
+            root: root.display().to_string(),
+            within: self.workers.within.clone(),
+            held: 0,
+            edition: built.edition.clone(),
+            options: built.options.clone(),
+            shipped: built.shipped.clone(),
+        }
+    }
+
     fn tidy(&self) {
         let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
         for (file, slot) in shelf.iter() {
@@ -9955,6 +10014,12 @@ impl Workshop {
     }
 
     fn prepared(&self, page: &Script) -> io::Result<(Arc<Prepared>, Share)> {
+        let built = match self.built() {
+            Ok(built) => built,
+            Err((trouble, report)) => {
+                return Ok((Prepared::refused(trouble, report), Share::Fresh));
+            }
+        };
         let (slot, known) = {
             let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
             let known = shelf.contains_key(&page.file);
@@ -9972,14 +10037,16 @@ impl Workshop {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
                 let source = Files::text(page.border(), &page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
-                    current.source == source && Sources::unchanged(&current.sources, page.border())
+                    current.source == source
+                        && current.crates == built.mark
+                        && Sources::unchanged(&current.sources, page.border())
                 }) {
                     return Ok((Arc::clone(current), Share::Reused));
                 }
                 match slot
                     .pending
                     .as_ref()
-                    .filter(|pending| pending.source == source)
+                    .filter(|pending| pending.source == source && pending.crates == built.mark)
                 {
                     Some(pending) => (Arc::clone(pending), false),
                     None => {
@@ -9987,6 +10054,7 @@ impl Workshop {
                         let pending = Arc::new(Pending {
                             version: slot.issued,
                             source,
+                            crates: built.mark,
                             result: Mutex::new(None),
                             done: Condvar::new(),
                         });
@@ -10017,13 +10085,9 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources) = self.workers.analyse(Job {
-            path: page.name.clone(),
-            source: pending.source.clone(),
-            root: page.root.display().to_string(),
-            within: self.workers.within.clone(),
-            held: 0,
-        });
+        let (outcome, sources) =
+            self.workers
+                .analyse(self.job(&page.name, &pending.source, &page.root, &built));
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -10046,6 +10110,634 @@ impl Workshop {
             ));
         }
         Ok((claim.settle(outcome, sources), Share::Fresh))
+    }
+}
+
+struct Built {
+    mark: u64,
+    edition: String,
+    options: Vec<String>,
+    shipped: Vec<String>,
+    packages: Vec<String>,
+    trouble: Option<(Trouble, String)>,
+}
+
+impl Built {
+    fn plain() -> Built {
+        Built {
+            mark: 0,
+            edition: String::from(Job::EDITION),
+            options: Vec::new(),
+            shipped: Vec::new(),
+            packages: Vec::new(),
+            trouble: None,
+        }
+    }
+
+    fn failed(mark: u64, trouble: Trouble, report: String) -> Built {
+        Built {
+            mark,
+            trouble: Some((trouble, report)),
+            ..Built::plain()
+        }
+    }
+
+    fn state(&self) -> &'static str {
+        match &self.trouble {
+            None => "ready",
+            Some((trouble, _)) => trouble.name(),
+        }
+    }
+
+    fn described(&self) -> Json {
+        let packages = self.packages.iter().cloned().map(Json::Text).collect();
+        let mut members = vec![
+            (String::from("state"), Json::text(self.state())),
+            (String::from("packages"), Json::List(packages)),
+        ];
+        if let Some((_, report)) = &self.trouble {
+            members.push((String::from("report"), Json::text(report.clone())));
+        }
+        Json::Object(members)
+    }
+}
+
+#[derive(Default)]
+struct Yard {
+    built: Option<Arc<Built>>,
+    running: Option<u64>,
+}
+
+struct Graph {
+    edition: String,
+    direct: Vec<(String, String)>,
+    features: Vec<String>,
+    shipped: Vec<String>,
+    packages: Vec<String>,
+}
+
+impl Graph {
+    fn text(value: Option<&Json>) -> String {
+        value.and_then(Json::as_text).unwrap_or_default().to_owned()
+    }
+
+    fn items<'a>(value: Option<&'a Json>, name: &str) -> &'a [Json] {
+        value
+            .and_then(|value| value.get(name))
+            .map_or(&[], Json::items)
+    }
+
+    fn kinds(dependency: &Json) -> impl Iterator<Item = Option<&str>> {
+        Self::items(Some(dependency), "dep_kinds")
+            .iter()
+            .map(|kind| kind.get("kind").and_then(Json::as_text))
+    }
+
+    fn read(metadata: &Json, root: &Path) -> Result<Graph, Vec<String>> {
+        let workspace = Self::text(metadata.get("workspace_root"));
+        if Path::new(&workspace) != root {
+            return Err(vec![format!(
+                "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
+            )]);
+        }
+        let manifest = root.join(Crates::MANIFEST);
+        let packages = Self::items(Some(metadata), "packages");
+        let package = |id: &str| {
+            packages
+                .iter()
+                .find(|package| Self::text(package.get("id")) == id)
+        };
+        let Some(top) = packages
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest)
+        else {
+            return Err(vec![String::from(
+                "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+            )]);
+        };
+        let top_id = Self::text(top.get("id"));
+        let nodes = Self::items(metadata.get("resolve"), "nodes");
+        let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
+        let mut reached = vec![top_id.clone()];
+        let mut next = 0;
+        while let Some(id) = reached.get(next).cloned() {
+            next += 1;
+            for dependency in Self::items(node(&id), "deps") {
+                let built = Self::kinds(dependency).any(|kind| kind != Some("dev"));
+                let found = Self::text(dependency.get("pkg"));
+                if built && !reached.contains(&found) {
+                    reached.push(found);
+                }
+            }
+        }
+        let (mut findings, mut shipped, mut named) = (Vec::new(), Vec::new(), Vec::new());
+        for id in &reached {
+            let Some(found) = package(id) else {
+                findings.push(format!(
+                    "{id} is in the resolution, but cargo did not describe it"
+                ));
+                continue;
+            };
+            let name = format!(
+                "{} {}",
+                Self::text(found.get("name")),
+                Self::text(found.get("version"))
+            );
+            let place = Path::new(&Self::text(found.get("manifest_path")))
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default();
+            let kinds: Vec<&str> = Self::items(Some(found), "targets")
+                .iter()
+                .flat_map(|target| Self::items(Some(target), "kind"))
+                .filter_map(Json::as_text)
+                .collect();
+            if kinds.contains(&"custom-build") {
+                findings.push(format!(
+                    "{name} has a build script, which cargo would run natively"
+                ));
+            }
+            if kinds.contains(&"proc-macro") {
+                findings.push(format!(
+                    "{name} is a procedural macro, which the compiler would run natively"
+                ));
+            }
+            if *id == top_id {
+                continue;
+            }
+            match found.get("source").and_then(Json::as_text) {
+                None if place.starts_with(root) => findings.push(format!(
+                    "{name} is a path dependency, and a local library is not supported yet"
+                )),
+                None => findings.push(format!(
+                    "{name} is a path dependency outside the served folder"
+                )),
+                Some(source)
+                    if !source.starts_with("registry+") && !source.starts_with("sparse+") =>
+                {
+                    findings.push(format!(
+                        "{name} comes from {source}, and only dependencies from a registry are prepared"
+                    ));
+                }
+                Some(_) => {
+                    shipped.push(place.display().to_string());
+                    named.push(name);
+                }
+            }
+        }
+        if !findings.is_empty() {
+            return Err(findings);
+        }
+        let top_node = node(&top_id);
+        let direct = Self::items(top_node, "deps")
+            .iter()
+            .filter(|dependency| Self::kinds(dependency).any(|kind| kind.is_none()))
+            .map(|dependency| {
+                (
+                    Self::text(dependency.get("name")),
+                    Self::text(dependency.get("pkg")),
+                )
+            })
+            .collect();
+        let features = Self::items(top_node, "features")
+            .iter()
+            .filter_map(Json::as_text)
+            .map(String::from)
+            .collect();
+        Ok(Graph {
+            edition: Self::text(top.get("edition")),
+            direct,
+            features,
+            shipped,
+            packages: named,
+        })
+    }
+}
+
+struct Crates {
+    root: Option<PathBuf>,
+    session: bool,
+    bare: bool,
+    library: PathBuf,
+    home: PathBuf,
+    watched: Vec<PathBuf>,
+    plain: Arc<Built>,
+    yard: Mutex<Yard>,
+    ready: Condvar,
+    journal: Arc<Journal>,
+}
+
+impl Crates {
+    const MANIFEST: &'static str = "Cargo.toml";
+    const LOCK: &'static str = "Cargo.lock";
+    const SESSION: &'static str = "RUSTERPRET_SESSION";
+    const KEPT: [&'static str; 10] = [
+        "PATH",
+        "HOME",
+        "http_proxy",
+        "https_proxy",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "no_proxy",
+        "NO_PROXY",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+    ];
+    const DROPPED: [&'static str; 7] = [
+        "RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_RUSTC_WRAPPER",
+        "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_TARGET",
+        "CARGO_TARGET_DIR",
+    ];
+    const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground and reach the network. A project with dependencies runs with rusterpret serve on your own machine.";
+
+    fn new(
+        root: Option<PathBuf>,
+        library: PathBuf,
+        bare: bool,
+        journal: Arc<Journal>,
+    ) -> Arc<Crates> {
+        let home = Self::home();
+        let mut watched = Vec::new();
+        if let Some(root) = &root {
+            watched.push(root.join(Self::LOCK));
+            for folder in root.ancestors() {
+                watched.push(folder.join(".cargo/config.toml"));
+                watched.push(folder.join(".cargo/config"));
+            }
+        }
+        if !home.as_os_str().is_empty() {
+            watched.extend([home.join("config.toml"), home.join("config")]);
+        }
+        Arc::new(Crates {
+            root,
+            session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
+            bare,
+            library,
+            home,
+            watched,
+            plain: Arc::new(Built::plain()),
+            yard: Mutex::default(),
+            ready: Condvar::new(),
+            journal,
+        })
+    }
+
+    fn home() -> PathBuf {
+        let named = |name: &str| {
+            std::env::var_os(name)
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+        };
+        named("CARGO_HOME")
+            .or_else(|| named("HOME").map(|home| home.join(".cargo")))
+            .unwrap_or_default()
+    }
+
+    fn mark(&self) -> Option<u64> {
+        let root = self.root.as_ref()?;
+        let manifest = fs::read(root.join(Self::MANIFEST)).ok()?;
+        let mut hasher = DefaultHasher::new();
+        hasher.write(&manifest);
+        for path in &self.watched {
+            path.hash(&mut hasher);
+            match fs::read(path) {
+                Ok(bytes) => {
+                    hasher.write_u8(1);
+                    hasher.write(&bytes);
+                }
+                Err(_) => hasher.write_u8(0),
+            }
+        }
+        Some(hasher.finish().max(1))
+    }
+
+    fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
+        let Some(mark) = self.mark() else {
+            return Ok(Arc::clone(&self.plain));
+        };
+        if self.session {
+            let report = String::from(Self::PLAYGROUND);
+            return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
+        }
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            if let Some(built) = yard.built.as_ref().filter(|built| built.mark == mark) {
+                return Ok(Arc::clone(built));
+            }
+            if yard.running != Some(mark) {
+                let crates = Arc::clone(self);
+                if let Err(error) = thread::Builder::new().spawn(move || crates.run(mark)) {
+                    let report =
+                        format!("rusterpret: the dependencies cannot be prepared: {error}");
+                    return Ok(Arc::new(Built::failed(mark, Trouble::Compiler, report)));
+                }
+                yard.running = Some(mark);
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err(());
+            }
+            yard = self
+                .ready
+                .wait_timeout(yard, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    fn settle(self: &Arc<Self>, patience: Duration) {
+        if self.mark().is_some()
+            && !self.session
+            && self.current(Instant::now() + patience).is_err()
+        {
+            self.journal.note(format!(
+                "rusterpret: the dependencies are still being prepared after {} s, and the requests wait for them",
+                patience.as_secs()
+            ));
+        }
+    }
+
+    fn described(&self) -> Json {
+        let Some(mark) = self.mark() else {
+            return Json::object([
+                ("state", Json::text("none")),
+                ("packages", Json::List(Vec::new())),
+            ]);
+        };
+        if self.session {
+            return Built::failed(mark, Trouble::Unsupported, String::from(Self::PLAYGROUND))
+                .described();
+        }
+        let yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        match yard.built.as_ref().filter(|built| built.mark == mark) {
+            Some(built) => built.described(),
+            None => Json::object([
+                ("state", Json::text("preparing")),
+                ("packages", Json::List(Vec::new())),
+            ]),
+        }
+    }
+
+    fn run(&self, mark: u64) {
+        let started = Instant::now();
+        let label = self
+            .root
+            .as_ref()
+            .map(|root| root.display().to_string())
+            .unwrap_or_default();
+        self.journal.note(format!(
+            "rusterpret: preparing the dependencies of {label} with cargo ..."
+        ));
+        let built =
+            panic::catch_unwind(AssertUnwindSafe(|| self.build(mark))).unwrap_or_else(|_| {
+                let report = String::from(
+                    "rusterpret: internal error while the dependencies were prepared.",
+                );
+                Built::failed(mark, Trouble::Compiler, report)
+            });
+        let detail = match &built.trouble {
+            None if built.packages.is_empty() => String::from("ready, no dependencies"),
+            None => format!("ready: {}", built.packages.join(", ")),
+            Some((trouble, _)) => String::from(trouble.name()),
+        };
+        self.journal.note(format!(
+            "prepared the dependencies of {label} in {} ms ({detail})",
+            started.elapsed().as_millis()
+        ));
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        if yard.running == Some(mark) {
+            yard.built = Some(Arc::new(built));
+            yard.running = None;
+        }
+        drop(yard);
+        self.ready.notify_all();
+    }
+
+    fn featured(manifest: &str) -> bool {
+        manifest.lines().any(|line| {
+            line.trim_start()
+                .trim_start_matches(['"', '\''])
+                .starts_with("cargo-features")
+        })
+    }
+
+    fn refusal(findings: &[String]) -> String {
+        let listed: Vec<String> = findings
+            .iter()
+            .map(|finding| format!("  {finding}"))
+            .collect();
+        format!(
+            "rusterpret: Cargo.toml asks for what this version does not prepare:\n\n{}\n\nRusterpret prepares dependencies from a registry with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n",
+            listed.join("\n")
+        )
+    }
+
+    fn cargo(&self, root: &Path, arguments: &[&str]) -> io::Result<std::process::Output> {
+        let toolchain = Path::new(Library::TOOLCHAIN);
+        let mut command = Command::new(toolchain.join("bin/cargo"));
+        if self.bare {
+            command.env_clear();
+            for kept in Self::KEPT {
+                if let Some(value) = std::env::var_os(kept) {
+                    command.env(kept, value);
+                }
+            }
+        }
+        for dropped in Self::DROPPED {
+            command.env_remove(dropped);
+        }
+        if !self.home.as_os_str().is_empty() {
+            command.env("CARGO_HOME", &self.home);
+        }
+        let mut flags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
+        flags.push(&self.library);
+        command
+            .current_dir(root)
+            .args(arguments)
+            .env("RUSTC", toolchain.join("bin/rustc"))
+            .env("CARGO_ENCODED_RUSTFLAGS", flags)
+            .stdin(Stdio::null())
+            .output()
+    }
+
+    fn build(&self, mark: u64) -> Built {
+        let Some(root) = self.root.as_ref() else {
+            return Built::plain();
+        };
+        let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
+        let manifest = root.join(Self::MANIFEST);
+        let shown = manifest.display().to_string();
+        let text = match fs::read_to_string(&manifest) {
+            Ok(text) => text,
+            Err(error) => {
+                return failed(
+                    Trouble::Diagnostic,
+                    format!("rusterpret: {shown} cannot be read: {error}"),
+                );
+            }
+        };
+        if Self::featured(&text) {
+            let finding = String::from(
+                "Cargo.toml turns on cargo-features, through which a profile can make the compiler load native code while it only checks",
+            );
+            return failed(Trouble::Unsupported, Self::refusal(&[finding]));
+        }
+        let target = Library::target();
+        let asked = [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--filter-platform",
+            &target,
+            "--manifest-path",
+            &shown,
+        ];
+        let output = match self.cargo(root, &asked) {
+            Ok(output) => output,
+            Err(error) => {
+                return failed(
+                    Trouble::Compiler,
+                    format!("rusterpret: cargo cannot be started: {error}"),
+                );
+            }
+        };
+        if !output.status.success() {
+            return failed(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared.\n\n{}\n",
+                    output.status,
+                    String::from_utf8_lossy(&output.stderr).trim_end()
+                ),
+            );
+        }
+        let Some(metadata) = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+        else {
+            return failed(
+                Trouble::Compiler,
+                String::from(
+                    "rusterpret: cargo metadata answered in a form this version cannot read.",
+                ),
+            );
+        };
+        let graph = match Graph::read(&metadata, root) {
+            Ok(graph) => graph,
+            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
+        };
+        let mut options: Vec<String> = graph
+            .features
+            .iter()
+            .flat_map(|feature| [String::from("--cfg"), format!("feature=\"{feature}\"")])
+            .collect();
+        if !graph.direct.is_empty() {
+            let folder = self
+                .library
+                .parent()
+                .unwrap_or(&self.library)
+                .join("crates")
+                .join(format!(
+                    "{:016x}",
+                    Sources::mark(root.as_os_str().as_encoded_bytes())
+                ));
+            let place = folder.display().to_string();
+            let mut asked = vec![
+                "check",
+                "--locked",
+                "--message-format=json",
+                "--target",
+                &target,
+                "--target-dir",
+                &place,
+                "--manifest-path",
+                &shown,
+            ];
+            for (_, id) in &graph.direct {
+                asked.extend(["-p", id.as_str()]);
+            }
+            let output = match self.cargo(root, &asked) {
+                Ok(output) => output,
+                Err(error) => {
+                    return failed(
+                        Trouble::Compiler,
+                        format!("rusterpret: cargo cannot be started: {error}"),
+                    );
+                }
+            };
+            let (mut artifacts, mut messages) = (Vec::new(), String::new());
+            for line in String::from_utf8_lossy(&output.stdout).lines() {
+                let Some(message) = Json::parse(line) else {
+                    continue;
+                };
+                match message.get("reason").and_then(Json::as_text) {
+                    Some("compiler-artifact") => {
+                        let file = Graph::items(Some(&message), "filenames")
+                            .iter()
+                            .filter_map(Json::as_text)
+                            .find(|file| file.ends_with(".rmeta"));
+                        if let Some(file) = file {
+                            artifacts
+                                .push((Graph::text(message.get("package_id")), file.to_owned()));
+                        }
+                    }
+                    Some("compiler-message") => {
+                        let rendered = message
+                            .get("message")
+                            .and_then(|inner| inner.get("rendered"))
+                            .and_then(Json::as_text);
+                        messages.push_str(rendered.unwrap_or_default());
+                    }
+                    _ => {}
+                }
+            }
+            if !output.status.success() {
+                return failed(
+                    Trouble::Diagnostic,
+                    format!(
+                        "rusterpret: cargo check ended with {} while it prepared the dependencies of {shown}.\n\n{messages}{}\n",
+                        output.status,
+                        String::from_utf8_lossy(&output.stderr).trim_end()
+                    ),
+                );
+            }
+            let mut folders: Vec<String> = Vec::new();
+            for (_, file) in &artifacts {
+                if let Some(parent) = Path::new(file).parent() {
+                    let entry = format!("dependency={}", parent.display());
+                    if !folders.contains(&entry) {
+                        folders.push(entry);
+                    }
+                }
+            }
+            for entry in folders {
+                options.extend([String::from("-L"), entry]);
+            }
+            for (name, id) in &graph.direct {
+                let Some((_, file)) = artifacts.iter().find(|(found, _)| found == id) else {
+                    return failed(
+                        Trouble::Compiler,
+                        format!(
+                            "rusterpret: cargo check named no library for the dependency {name}."
+                        ),
+                    );
+                };
+                options.extend([String::from("--extern"), format!("{name}={file}")]);
+            }
+        }
+        Built {
+            mark,
+            edition: graph.edition,
+            options,
+            shipped: graph.shipped,
+            packages: graph.packages,
+            trouble: None,
+        }
     }
 }
 
@@ -10942,6 +11634,7 @@ impl Fuzz {
             Server {
                 workshop: Workshop {
                     shelf: Mutex::default(),
+                    crates: Crates::new(None, PathBuf::new(), true, Arc::clone(&journal)),
                     workers: Workers {
                         library: PathBuf::new(),
                         patience: Duration::from_secs(1),
@@ -11249,6 +11942,13 @@ impl Json {
         match self {
             Json::Number(number) => number.parse().ok(),
             _ => None,
+        }
+    }
+
+    fn items(&self) -> &[Json] {
+        match self {
+            Json::List(items) => items,
+            _ => &[],
         }
     }
 
@@ -11897,7 +12597,7 @@ impl Control<'_> {
             title: "Describe a page",
             summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, or the compiler's diagnostic when it does not compile.",
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
             changes: false,
             runs: false,
         },
@@ -12279,6 +12979,10 @@ impl Control<'_> {
             })
             .collect();
         members.push((String::from("sources"), Json::List(sources)));
+        members.push((
+            String::from("dependencies"),
+            self.server.workshop.crates.described(),
+        ));
         match &prepared.outcome {
             Outcome::Ready(program) => {
                 let (parameters, returns, media) = Self::described(&program.run);
@@ -12410,15 +13114,16 @@ impl Control<'_> {
             )));
         }
         let server = self.server;
-        let root = server.site.folder().display().to_string();
         let started = Instant::now();
-        let (outcome, _) = server.workshop.workers.analyse(Job {
-            path: name.to_owned(),
-            source: source.to_owned(),
-            root,
-            within: server.workshop.workers.within.clone(),
-            held: 0,
-        });
+        let outcome = match server.workshop.built() {
+            Ok(built) => {
+                let job = server
+                    .workshop
+                    .job(name, source, server.site.folder(), &built);
+                server.workshop.workers.analyse(job).0
+            }
+            Err((trouble, report)) => Outcome::Rejected(trouble, report),
+        };
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
@@ -14201,6 +14906,7 @@ impl Border {
                 let mut process = Command::new(std::env::current_exe()?)
                     .arg("mcp")
                     .arg(folder)
+                    .env(Crates::SESSION, "1")
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::inherit())
@@ -15401,10 +16107,18 @@ impl Cli {
         } else {
             String::new()
         };
+        let crates = Crates::new(
+            site.single.is_none().then(|| site.root.clone()),
+            library.clone(),
+            !within.is_empty(),
+            Arc::clone(&journal),
+        );
+        crates.settle(options.patience);
         let server = Arc::new(Server {
             site,
             workshop: Workshop {
                 shelf: Mutex::default(),
+                crates,
                 workers: Workers {
                     library,
                     patience: options.patience,
