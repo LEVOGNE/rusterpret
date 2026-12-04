@@ -78,11 +78,32 @@ Run 5: the plugin for Claude Code, from the folder of the candidate
 
 Run 6: the tests on the Mac
 
-  `cargo test` in the checkout of the candidate, as for every candidate, with the four new tests
-  `registry_entry_and_plugin_stay_in_step`, `tools_say_that_running_a_page_can_change_files`,
+  In the checkout of the candidate, first the whole suite without a filter:
+
+    cargo test 2>&1 | tee tests.txt
+
+  It holds the four new tests `registry_entry_and_plugin_stay_in_step`,
+  `tools_say_that_running_a_page_can_change_files`,
   `a_server_with_the_interface_answers_only_its_own_names` and
-  `the_steps_of_the_section_for_assistants_run_through_every_way`. Those that change a folder
-  while a call runs are left out as before.
+  `the_steps_of_the_section_for_assistants_run_through_every_way`. Every failure is a finding and
+  is reported with its name and its output.
+
+  Seven tests change a folder while a call or a read runs. If the run without a filter cannot be
+  made because of them, run the suite once more and leave out exactly these seven, by their full
+  names, and no other test:
+
+    cargo test -- --exact \
+      --skip remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened \
+      --skip remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened \
+      --skip a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside \
+      --skip a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it \
+      --skip an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use \
+      --skip a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link \
+      --skip a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder \
+      2>&1 | tee tests-without-seven.txt
+
+  Report for each run: the command, the numbers of passed, failed and ignored tests, the name of
+  every test that was left out and why, and the name and output of every failure.
 
 What comes back
 
