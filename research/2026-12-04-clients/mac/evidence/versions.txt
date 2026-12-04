@@ -1,0 +1,6 @@
+codex-cli 0.172.0
+2.1.336 (Claude Code)
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Mac17,6

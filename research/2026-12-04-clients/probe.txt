@@ -1,0 +1,192 @@
+Codex and Claude Code drive Rusterpret over MCP: an early proof of function, 2026-12-04
+
+The program in every run below is a build of commit 3f7f65cac494af6d5227ddd6e91c60567cf28804, the
+candidate of the code of 0.1.12, which prints "rusterpret 0.1.12". 0.1.12 was not published when
+the runs were made; crates.io and GitHub held 0.1.11. Nothing here is the acceptance of a section
+of the README, and nothing was submitted to a directory.
+
+The archive
+
+  The agent "Rusterpret Debugger" ran both clients on the MacBook of the owner that prints Mac17,6
+  as its model, arm64, macOS 27.0.1 (build 26A434), and delivered the archive
+  Rusterpret-3f7f65c-Clients-Verzeichnisse-Mac.zip: 435,520 bytes, SHA-256
+  8a45eeddafa3254bf2b0b8af16c49f1073a480f3185e9ea35a5281d9802aa238, 43 files and SHA256SUMS, every
+  file equal to its line there. No file names a home folder; the debugger wrote the folder of the
+  site as <site> and its test folder as <test-folder>. The archive itself is not in the repository.
+
+  mac/ holds 35 of the 43 files unchanged, and SHA256SUMS. Not taken: BERICHT.md and
+  documents/Einreichungen.md, the two reports in German, which name the owner and the machine of
+  the debugger by name (what they say is below, in English); four copies of the two licence files
+  and two copies of the logo, each equal byte for byte to LICENSE-MIT, LICENSE-APACHE and
+  docs/logo.png of the repository. `sha256sum -c SHA256SUMS` in mac/ therefore reports these eight
+  as missing and every other file as OK.
+
+What ran on the Mac (mac/evidence/)
+
+  Both clients started at 08:59:47 +0100, each in an empty folder of its own, each with
+  `rusterpret mcp . --port <port>` as its MCP server over standard input and output: Codex with
+  port 29482, Claude Code with port 29483. `rusterpret` on the PATH was a recorder of the debugger
+  that passed every message on to the candidate and wrote transport.ndjson. It held back the
+  answer to each of the two calls of `get` that mattered until a tab of Chromium had asked the
+  same address and a picture was taken, so the picture of the page with the diagnostic comes from
+  the server while the page was in that state. The servers used a cache of their own. Their logs
+  show no preparation of the standard library, so it was prepared before.
+
+  The prompt is mac/evidence/<client>/prompt.txt, the same for both. It gives the source of the
+  page, with `let total: i32 = "42";` in line 2, asks for `/`, then for the edit to
+  `let total: i32 = 6 * 7;`, for `/` again and for the log.
+
+                                Codex CLI 0.172.0            Claude Code 2.1.336
+  how the client opens          initialize, 2025-06-18       server/discover, then prompts/list,
+                                                             resources/list, tools/list
+  tools listed                  11                           11
+  calls                         write, get, write, get,      log, get, write, get, write, get,
+                                log                          log
+  get before a page exists      not asked                    404
+  write, new page               109 bytes                    110 bytes
+  get                           500, E0308, index.rs:2:22    500, E0308, index.rs:2:22
+  browser                       500, the same diagnostic     500, the same diagnostic
+  write, edit                   110 bytes                    111 bytes
+  get                           200, Total: 42               200, Total: 42
+  browser                       200, "Rusterpret",           200, "Rusterpret",
+                                "Total: 42"                  "Total: 42"
+  exit of the client            0                            0
+
+  The diagnostic is the compiler's: "error[E0308]: mismatched types", "expected `i32`, found
+  `&str`". The log of each server shows version 1 prepared as a diagnostic and version 2 as
+  ready, with 1,077 library functions kept, 11 translated and 1,088 sent, and 1,175 steps for the
+  page. Each state was asked twice, by the client and by the browser, and the browser also asked
+  for /favicon.ico, which the folder does not have: 404. The two pictures of a state are equal
+  byte for byte between the clients, 1000 x 650 pixels, and show the page alone.
+
+  From the first recorded message to the answer to tools/list 19 ms passed with Codex and 22 ms
+  with Claude Code. These are single readings inside a client that was already running and with a
+  prepared cache, not measurements, and not the start of a client.
+
+  The clients were not run by hand. Each got its options for a run without a person
+  (mac/evidence/<client>/client-argv.json): Codex `exec --ephemeral --skip-git-repo-check --json
+  -s read-only`, the server as `-c mcp_servers.rusterpret={...}`, only `write`, `get` and `log`
+  enabled, `tools.write.approval_mode="approve"`, `required=true`, `startup_timeout_sec=80` and
+  `tool_timeout_sec=90`; Claude Code `-p --strict-mcp-config --mcp-config {...} --tools ""` with
+  the three tools allowed. Two earlier attempts with Codex failed
+  (mac/evidence/codex-earlier-attempts.json): in the first the model answered that the tools of
+  Rusterpret were not available in the session, in the second it found them, `get` answered 404,
+  and `write` was refused with "MCP tool call requires approval, but approval policy is never".
+
+What ran on the Linux machine (tower/)
+
+  x86_64-unknown-linux-gnu, Linux 7.0.0, rustc 1.102.0-nightly (5f4effd57 2026-11-13), the same
+  commit, built there. Load average 1.1 to 1.5 from other work. recorder.py is the recorder used
+  there, run_client.py starts the client, replay.py replays recorded calls. The folder of a site
+  is written as <site>, as in the files from the Mac.
+
+  Neither client could be run to the end there, and no browser is installed on that machine.
+
+  - Codex CLI 0.172.0 is installed and `codex login status` answers "Not logged in". It was not
+    started.
+  - Claude Code 2.1.332 was started at 09:19:04 +0100 with the arguments of the Mac and port 21242
+    (tower/claude/). It started the server and asked server/discover, prompts/list, resources/list
+    and tools/list in the revision 2026-07-28 of the protocol (raw.ndjson holds the messages as
+    they were sent), got the 11 tools, and reported the server as connected. Then it ended with
+    exit code 1 and "Not logged in · Please run /login" before any call of a tool. The client has
+    no login of its own on that machine, and none was borrowed for it.
+
+  So the run of a client on Linux is open. What could be compared instead is the answer of the
+  server to the same calls. This is not the variant of an acceptance: a replay is no client.
+
+  replay.py sent the calls each client had made on the Mac, with the same arguments and in the
+  same order, to the candidate on the Linux machine, at 09:20:51 +0100, ports 21243 and 21244
+  (tower/replay-codex/, tower/replay-claude/). For Codex the opening was written again from the
+  record: initialize with the revision 2025-06-18 and the client's name and version, with empty
+  capabilities, because the record does not hold them. For Claude Code the opening is the four
+  messages the client of 2.1.332 had sent on the Linux machine. After each `get` that answered
+  500 or 200 the recorder asked the same address over HTTP, without a browser
+  (http-error.json, http-fixed.json).
+
+  call                          Mac                          Linux
+  write, new page               created                      the same answer
+  get                           500, E0308, index.rs:2:22    the same answer
+  HTTP request                  browser: 500                 500, the same diagnostic
+  write, edit                   replaced                     the same answer
+  get                           200, Total: 42, 1,175 steps  200, Total: 42, 1,137 steps
+  HTTP request                  browser: 200                 200, <h1>Rusterpret</h1><p>Total: 42</p>
+  get before a page exists      404                          the same answer
+  log                           11 and 12 lines              10 and 11 lines
+
+  compare.txt holds the comparison of every answer. Three things differ, none of them in what a
+  page answers. The steps: 1,175 on macOS and 1,137 on Linux for the same page, because the
+  standard library of the platform is part of what runs; the log shows 1,077 library functions
+  kept and 1,088 sent on macOS, 973 and 984 on Linux. The time of a preparation in the log. And
+  the line of the browser's request for /favicon.ico, which exists only where a browser asked.
+
+  The first start, which the runs on the Mac did not have: with an empty cache the candidate
+  prepares the standard library before it answers. tower/first-start/ holds one such start over
+  MCP at 09:21:51 +0100: `initialize` was asked at once and answered 14.90 s later. A single
+  reading under the load above, not a measurement. A client that starts Rusterpret for the first
+  time waits that long for the first answer. Whether the limit each client has for the start of a
+  server by default lets this pass was not checked; Codex ran with `startup_timeout_sec=80`.
+
+The drafts (mac/drafts/, mac/documents/)
+
+  They are drafts of the debugger and carry the version 0.0.0-draft.1. None is part of the
+  program, of the README or of a release.
+
+  - README.top.md and README.candidate.patch: the section "Use with Codex or Claude Code" for the
+    top of the README, with one command for each client and port 8787. The patch applies to
+    3f7f65c. The commands of the draft are the interactive ones. What ran were the commands
+    without a person above, with another prompt than the one the draft prints. The section is
+    accepted only by a run of its own commands and its own prompt on the candidate of the release
+    that carries it.
+  - registry/server.json and registry/ownership.md: the entry for the official MCP Registry, a
+    package of the type `cargo` from crates.io, started as `rusterpret mcp <folder>` with an
+    optional `--port`, and the line `mcp-name: io.github.LEVOGNE/rusterpret`. The registry looks
+    for this line as visible text in the README that crates.io shows for the published crate, so
+    no version published so far can be entered. The name follows the login GitHub returns for
+    the account. The debugger asked the registry for the exact name and got 404, so no entry of
+    that name exists; whether the registry grants the name shows only when the entry is
+    published. A published version of an entry cannot be changed. The login with
+    `mcp-publisher login github` is the owner's.
+  - anthropic/: a plugin with the server and one skill. `claude plugin validate` passed
+    (mac/evidence/claude-plugin-validate.txt), with advice about hosts that are not declared and
+    about the line that installs from a marketplace. The debugger read on the pages of Anthropic
+    that standalone local desktop extensions (MCPB) are no longer taken into the directory, that
+    a local server over standard input and output is submitted as a plugin bundle, and that it
+    runs in Claude Code and in local sessions of Cowork, not in the chat. The draft expects
+    `rusterpret` on the PATH. It was not installed from the folder and not run under Cowork.
+  - openai/: a plugin for the desktop with a start script, checked against the two schemas
+    (mac/evidence/schema-validation.json, which also holds the check of server.json). The
+    debugger read on the pages of OpenAI that the organisation that submits has to be approved
+    for local MCP packages first and that the package is uploaded as a ZIP after a test on a
+    clean desktop. The draft expects a program of Rusterpret inside the package. There is none:
+    build.rs binds the program to the libraries of the toolchain it was built with, and the
+    preparation of the standard library needs cargo and the sources of that toolchain. A runtime
+    that can be moved does not exist.
+
+  The pages the debugger named, read on 2026-12-04:
+    https://modelcontextprotocol.io/registry/authentication
+    https://modelcontextprotocol.io/registry/package-types#cargo-rust-packages
+    https://modelcontextprotocol.io/registry/quickstart
+    https://developers.openai.com/plugins/build/plugins
+    https://developers.openai.com/plugins/deploy/desktop-only
+    https://developers.openai.com/plugins/deploy/submission
+    https://claude.com/docs/connectors/building/submission
+    https://claude.com/docs/plugins/build
+    https://claude.com/docs/plugins/submit
+    https://claude.com/docs/plugins/pre-submission-checklist
+
+  The developer read the pages of the registry in its repository on the same day
+  (modelcontextprotocol/registry, docs/modelcontextprotocol-io/package-types.mdx,
+  authentication.mdx, versioning.mdx) and found the same: the type `cargo` with crates.io only,
+  the visible line in the README, the login of a personal account by a device code, and that a
+  published version cannot be changed. The pages of OpenAI and of Anthropic the developer did not
+  read.
+
+Open after this probe
+
+  - A run of each client on Linux: needs a login of the client on the Linux machine, and a
+    browser there for the pictures.
+  - A run of each client started by hand, with the commands and the prompt the section prints.
+  - The first start through a client with the limits it has by default.
+  - Codex without the options of the run: which tools it finds and what it asks the person to
+    approve.
+  - Every submission, and for OpenAI a runtime that can be moved.

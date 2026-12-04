@@ -1,0 +1,6 @@
+{"time": 1796372511.3722546, "method": "initialize", "id": 0, "version": "2025-06-18"}
+{"time": 1796372511.37228, "initialize": {"name": "first-start", "version": "0"}}
+{"time": 1796372511.372312, "method": "notifications/initialized", "id": null, "version": null}
+{"time": 1796372511.3723354, "method": "tools/list", "id": 1, "version": null}
+{"time": 1796372526.2761645, "method_response": "initialize", "id": 0, "protocol": "2025-06-18", "tools": [], "error": null}
+{"time": 1796372526.2765737, "method_response": "tools/list", "id": 1, "protocol": null, "tools": ["about", "pages", "describe", "run", "get", "evaluate", "read", "write", "move", "remove", "log"], "error": null}

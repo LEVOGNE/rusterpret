@@ -1,0 +1,8 @@
+{"time": 1796372344.4386737, "method": "server/discover", "id": "server-discover-probe-1", "version": null}
+{"time": 1796372344.4456494, "method_response": "server/discover", "id": "server-discover-probe-1", "protocol": null, "tools": [], "error": null}
+{"time": 1796372344.4505959, "method": "prompts/list", "id": 0, "version": null}
+{"time": 1796372344.4506593, "method": "resources/list", "id": 1, "version": null}
+{"time": 1796372344.4507148, "method": "tools/list", "id": 2, "version": null}
+{"time": 1796372344.4508102, "method_response": "prompts/list", "id": 0, "protocol": null, "tools": [], "error": null}
+{"time": 1796372344.4508574, "method_response": "resources/list", "id": 1, "protocol": null, "tools": [], "error": null}
+{"time": 1796372344.4512095, "method_response": "tools/list", "id": 2, "protocol": null, "tools": ["about", "pages", "describe", "run", "get", "evaluate", "read", "write", "move", "remove", "log"], "error": null}

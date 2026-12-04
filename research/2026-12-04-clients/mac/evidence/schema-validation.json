@@ -1,0 +1,20 @@
+[
+  {
+    "file": "registry/server.json",
+    "schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "schema_sha256": "3fba09590c99f61735d234822279f4223fab9e300c0a81e81c91ab62a4114de0",
+    "ok": true
+  },
+  {
+    "file": "openai/plugin.json",
+    "schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    "schema_sha256": "0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883",
+    "ok": true
+  },
+  {
+    "file": "openai/mcp.json",
+    "schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    "schema_sha256": "6539175bfcdf43085855183e86da40ea94b166547a72b47ae9a0a390516d3acb",
+    "ok": true
+  }
+]

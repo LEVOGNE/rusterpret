@@ -1,0 +1,26 @@
+Validating plugin manifest: <test-folder>/drafts/anthropic/.claude-plugin/plugin.json
+
+Provides:
+
+  ❯ mcpServers: rusterpret stdio rusterpret ["mcp","${user_config.site}","--port","${user_config.port}"]
+  ❯ skills: rusterpret:preview-rust-page
+
+Runs:
+
+  ❯ optionDefaults: rusterpret port 8787
+
+Hosts not read for: mcpServers (1), skills (1)
+Hosts not declared: list what these parts reach under "network.hosts" in plugin.json
+
+Plugin directory checks for <test-folder>/drafts/anthropic. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+✔ These checks found nothing to report
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+ℹ Advice (does not change the verdict):
+
+  ❯ <test-folder>/drafts/anthropic/README.md: This README has no line that installs "rusterpret" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. Validate the folder that holds its marketplace.json to have <owner>/<repo> filled in, and the name its marketplace lists it under.
+      /plugin install rusterpret --marketplace <owner>/<repo>
+
+✔ Validation passed
