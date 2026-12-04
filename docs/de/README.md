@@ -53,10 +53,10 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.13
 ```
 
-Rusterpret 0.1.12 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.13 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -70,8 +70,12 @@ Installation, seine erste Seite und ihre Änderung, 86 seiner 90 Tests und das B
 bestanden; der Agent ließ die vier Tests aus, die einen Ordner tauschen, während ein Aufruf läuft,
 deshalb sind sie nicht auf einem Mac gelaufen. Bevor 0.1.12 veröffentlicht wurde, hat sein Code dort
 als der Kandidat `714fb6c` 86 seiner 93 Tests bestanden, wobei die sieben Tests, die
-einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft, ebenso ausgelassen wurden. 0.0.1
-wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft, ebenso ausgelassen wurden. Bevor
+0.1.13 veröffentlicht wurde, hat sein Code dort als der Kandidat `aa1e014` 94 seiner 106 Tests
+bestanden: Der Agent ließ dieselben sieben Tests aus und drei, die außerhalb des ausgelieferten
+Ordners oder in der Sitzung eines anderen Besuchers zu lesen versuchen, und die zwei Tests einer
+Sitzung hinter einer virtuellen Maschine laufen nur unter Linux. Die Seite des Playgrounds wurde
+dort in Chromium 158 geprüft. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -87,7 +91,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.12 serving hello.rs
+rusterpret 0.1.13 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -509,7 +513,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.12. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.13. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -546,16 +550,17 @@ bei 20 von 22 Aufrufen gelang. Es lässt eine Seite ihren Arbeitsordner wechseln
 Datei setzen. 0.1.12 tut dasselbe für die Operationen der Schnittstelle für Programme, für die
 Dateien, die der Server ausliefert, für die Quelle einer Seite und für die Dateien, aus denen eine
 Seite kompiliert wird, solange die Schnittstelle eingeschaltet ist, sodass eine Seite wieder Links
-anlegen und verschieben darf, solange die Schnittstelle eingeschaltet ist. Es ist weiterhin ein
-Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
+anlegen und verschieben darf, solange die Schnittstelle eingeschaltet ist. 0.1.13 bringt einen
+Playground: einen Editor und eine Vorschau einer Seite im Browser, mit einer eigenen Sitzung für
+jeden Tab, auf dem Rechner, der ihn ausführt. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.12 ausführen kann
+## Was 0.1.13 ausführen kann
 
-Rusterpret 0.1.12 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.13 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.1.12 unterstützt |
+| Bereich | In 0.1.13 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -826,7 +831,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.12 serving /home/you/site
+rusterpret 0.1.13 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -914,7 +919,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -965,7 +970,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.12 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.13 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -990,7 +995,7 @@ Eine zweite Grenze ist geschrieben und ist nie gelaufen. Mit `--machine`, `--ker
 Netzwerkgerät, mit einem schreibgeschützten Abbild der Laufzeit und mit ihrem Ordner im Speicher.
 Die Linux-Testmaschine kann keine virtuellen Maschinen starten, geprüft wurde deshalb nur der
 Start, gegen einen Stellvertreter für Firecracker. Ob die Maschine bootet, was sie kostet und ob
-sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0112).
+sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0113).
 
 ## Kommandozeile
 
@@ -1056,7 +1061,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.12: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11 und der Code von 0.1.12 vor seiner Veröffentlichung: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.13: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11 und der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1077,7 +1082,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.12
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.13
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen Port,
 und jedes `curl` fragte diesen Port ab:
@@ -1170,7 +1175,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.12
+## Bekannte Grenzen von 0.1.13
 
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als

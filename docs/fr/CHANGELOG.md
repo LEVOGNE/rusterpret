@@ -11,17 +11,16 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## Prochaine version (non publiée)
+## 0.1.13 (2026-12-04)
 
-La prochaine version apporte le playground : `rusterpret playground` sert une page avec un éditeur
+La 0.1.13 apporte le playground : `rusterpret playground` sert une page avec un éditeur
 pour `index.rs`, un aperçu et le diagnostic du compilateur, et donne à chaque visiteur une session
 à lui. Le propriétaire l'a commandé le 2026-12-04, avant toute autre commande ouverte, comme un
 playground qu'un lien atteint. Cette version est la partie de cette commande dont on peut montrer
 aujourd'hui qu'elle est vraie : le playground sur la machine de la personne qui le démarre. Il
 n'écoute que sur `127.0.0.1`, le système d'exploitation ne sépare aucune session d'une autre, et
 **il n'existe ni playground public ni lien**. Une machine virtuelle pour chaque session est écrite
-et n'a jamais tourné, parce que la machine de test Linux ne peut pas en démarrer. La version reçoit
-son numéro à sa publication. Elle a été développée et testée sous Linux
+et n'a jamais tourné, parce que la machine de test Linux ne peut pas en démarrer. Elle a été développée et testée sous Linux
 (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 
 ### Le playground
@@ -213,7 +212,7 @@ premier modèle, 9 des 35 vérifications qu'il avait alors échouent, et avec le
 les 2 qui vérifient le texte de l'avis après la fin d'une session, comme décrit dans les erreurs
 plus bas. Deux domaines de plus vérifient le format et le lint du paquet de l'invité.
 
-### Pas encore pris en charge dans la prochaine version
+### Pas encore pris en charge dans la 0.1.13
 
 Tout ce qui est listé pour la 0.1.12 reste valable. En plus :
 
@@ -234,7 +233,7 @@ Tout ce qui est listé pour la 0.1.12 reste valable. En plus :
   sur le même port. Les sessions elles-mêmes se terminent, parce que leur entrée se ferme.
 - **`about` indique à une session le chemin de son dossier** sur la machine du playground.
 
-### Erreurs de la prochaine version et leurs enseignements
+### Erreurs de la 0.1.13 et leurs enseignements
 
 - **Une boîte de dialogue et un cadre partageaient l'historique de l'onglet.** La page du
   playground fermait une boîte de dialogue en reculant d'un pas dans l'historique, ce qui est la

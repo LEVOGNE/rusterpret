@@ -10,17 +10,16 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## Nächste Version (nicht veröffentlicht)
+## 0.1.13 (2026-12-04)
 
-Die nächste Version bringt den Playground: `rusterpret playground` liefert eine Seite mit einem
+0.1.13 bringt den Playground: `rusterpret playground` liefert eine Seite mit einem
 Editor für `index.rs`, einer Vorschau und der Diagnose des Compilers aus und gibt jedem Besucher
 eine eigene Sitzung. Der Besitzer hat ihn am 2026-12-04 vor jedem anderen offenen Auftrag bestellt,
 als Playground, den ein Link erreicht. Diese Version ist der Teil dieses Auftrags, der sich heute
 als wahr zeigen lässt: der Playground auf dem Rechner der Person, die ihn startet. Er lauscht nur
 auf `127.0.0.1`, das Betriebssystem hält keine Sitzung von einer anderen getrennt, und **es gibt
 keinen öffentlichen Playground und keinen Link**. Eine virtuelle Maschine für jede Sitzung ist
-geschrieben und ist nie gelaufen, weil die Linux-Testmaschine keine starten kann. Die Version
-bekommt ihre Nummer bei der Veröffentlichung. Sie wurde auf Linux entwickelt und getestet
+geschrieben und ist nie gelaufen, weil die Linux-Testmaschine keine starten kann. Sie wurde auf Linux entwickelt und getestet
 (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 
 ### Der Playground
@@ -219,7 +218,7 @@ mit dem Skript von `d8a8cfd` die 2, die den Text des Hinweises nach dem Ende ein
 wie unten bei den Fehlern beschrieben. Zwei weitere Bereiche prüfen Format und Lint des Pakets des
 Gastes.
 
-### In der nächsten Version noch nicht unterstützt
+### In 0.1.13 noch nicht unterstützt
 
 Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
 
@@ -240,7 +239,7 @@ Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
   nächste am selben Port startet. Die Sitzungen selbst enden, weil sich ihre Eingabe schließt.
 - **`about` nennt einer Sitzung den Pfad ihres Ordners** auf dem Rechner des Playgrounds.
 
-### Fehler in der nächsten Version und was sie gelehrt haben
+### Fehler in 0.1.13 und was sie gelehrt haben
 
 - **Ein Dialog und ein Rahmen teilten sich die Historie des Tabs.** Die Seite des Playgrounds
   schloss einen Dialog, indem sie in der Historie einen Schritt zurückging; so lässt die Seite, von

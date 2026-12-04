@@ -10,16 +10,16 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## Sonraki sürüm (yayımlanmadı)
+## 0.1.13 (2026-12-04)
 
-Sonraki sürüm playground'u getiriyor: `rusterpret playground`, `index.rs` için bir düzenleyici, bir
+0.1.13 playground'u getiriyor: `rusterpret playground`, `index.rs` için bir düzenleyici, bir
 önizleme ve derleyicinin tanısını içeren bir sayfa sunar ve her ziyaretçiye kendi oturumunu verir.
 Proje sahibi bunu 2026-12-04'te, açık olan diğer tüm siparişlerden önce, bir bağlantının ulaştığı
 bir playground olarak sipariş etti. Bu sürüm, o siparişin bugün doğru olduğu gösterilebilen
 kısmıdır: playground, onu başlatan kişinin makinesinde. Yalnızca `127.0.0.1` üzerinde dinler,
 işletim sistemi hiçbir oturumu diğerinden ayırmaz ve **herkese açık bir playground da, bir bağlantı
 da yoktur**. Her oturum için bir sanal makine yazıldı ve hiç çalışmadı, çünkü Linux test makinesi
-sanal makine başlatamıyor. Sürüm, numarasını yayımlandığında alır. Linux'ta geliştirildi ve test
+sanal makine başlatamıyor. Linux'ta geliştirildi ve test
 edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 
 ### Playground
@@ -205,7 +205,7 @@ ikinci bir playground'da çalıştırır: 40 denetim. İlk modelin betiğiyle o 
 olur; aşağıdaki hatalarda anlatıldığı gibi. İki alan daha konuğun paketinin biçimini ve lint'ini
 denetler.
 
-### Sonraki sürümde henüz desteklenmeyenler
+### 0.1.13'te henüz desteklenmeyenler
 
 0.1.12 için listelenen her şey hâlâ geçerli. Ek olarak:
 
@@ -223,7 +223,7 @@ denetler.
   başlayana kadar geride bırakır. Oturumların kendisi sona erer, çünkü girdileri kapanır.
 - **`about` bir oturuma klasörünün yolunu söyler**, playground'un makinesindeki yolu.
 
-### Sonraki sürümdeki hatalar ve öğrettikleri
+### 0.1.13'teki hatalar ve öğrettikleri
 
 - **Bir iletişim kutusu ile bir çerçeve sekmenin geçmişini paylaşıyordu.** Playground'un sayfası
   bir iletişim kutusunu geçmişte bir adım geri giderek kapatıyordu; sayfanın yola çıktığı sayfa,

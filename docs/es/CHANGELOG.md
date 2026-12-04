@@ -11,17 +11,16 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## Próxima versión (sin publicar)
+## 0.1.13 (2026-12-04)
 
-La próxima versión trae el playground: `rusterpret playground` sirve una página con un editor para
+La 0.1.13 trae el playground: `rusterpret playground` sirve una página con un editor para
 `index.rs`, una vista previa y el diagnóstico del compilador, y da a cada visitante una sesión
 propia. El propietario lo encargó el 2026-12-04, antes de cualquier otro encargo abierto, como un
 playground al que llega un enlace. Esta versión es la parte de ese encargo que hoy se puede
 demostrar como cierta: el playground en la máquina de la persona que lo inicia. Escucha solo en
 `127.0.0.1`, el sistema operativo no separa ninguna sesión de otra, y **no hay ningún playground
 público ni ningún enlace**. Hay escrita una máquina virtual para cada sesión que nunca se ha
-ejecutado, porque la máquina de pruebas con Linux no puede iniciar ninguna. La versión recibe su
-número cuando se publica. Se desarrolló y probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+ejecutado, porque la máquina de pruebas con Linux no puede iniciar ninguna. Se desarrolló y probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 
 ### El playground
 
@@ -209,7 +208,7 @@ fallan 9 de las 35 comprobaciones que tenía entonces, y con el script de `d8a8c
 comprueban el texto del aviso tras el final de una sesión, como se describe en los errores de más
 abajo. Dos áreas más comprueban el formato y el lint del paquete del invitado.
 
-### Todavía no admitido en la próxima versión
+### Todavía no admitido en la 0.1.13
 
 Todo lo que figura para la 0.1.12 sigue valiendo. Además:
 
@@ -229,7 +228,7 @@ Todo lo que figura para la 0.1.12 sigue valiendo. Además:
   inicia en el mismo puerto. Las sesiones mismas terminan, porque su entrada se cierra.
 - **`about` le dice a una sesión la ruta de su carpeta** en la máquina del playground.
 
-### Errores cometidos en la próxima versión y lo que enseñaron
+### Errores cometidos en la 0.1.13 y lo que enseñaron
 
 - **Un diálogo y un marco compartían el historial de la pestaña.** La página del playground cerraba
   un diálogo retrocediendo un paso en el historial, que es como la página de la que partió deja que

@@ -10,17 +10,16 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## Next version (not published)
+## 0.1.13 (2026-12-04)
 
-The next version brings the playground: `rusterpret playground` serves a page with an editor for
+0.1.13 brings the playground: `rusterpret playground` serves a page with an editor for
 `index.rs`, a preview and the compiler's diagnostic, and gives every visitor a session of their own.
 The owner ordered it on 2026-12-04, before every other open order, as a playground that a link
 reaches. This version is the part of that order that can be shown to be true today: the playground
 on the machine of the person who starts it. It listens on `127.0.0.1` only, the operating system
 keeps no session apart from another, and **there is no public playground and no link**. A virtual
 machine for every session is written and has never run, because the Linux test machine cannot
-start one. The version gets its number when it is published. It was developed and tested on Linux
-(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+start one. It was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 
 ### The playground
 
@@ -200,7 +199,7 @@ checks it had then fail, and with the script of `d8a8cfd` the 2 that check the t
 after the end of a session, as described under the mistakes below. Two more areas format and lint
 the package of the guest.
 
-### Not supported yet in the next version
+### Not supported yet in 0.1.13
 
 Everything listed for 0.1.12 still applies. In addition:
 
@@ -218,7 +217,7 @@ Everything listed for 0.1.12 still applies. In addition:
   the same port. The sessions themselves end, because their input closes.
 - **`about` tells a session the path of its folder** on the machine of the playground.
 
-### Mistakes and what they taught in the next version
+### Mistakes and what they taught in 0.1.13
 
 - **A dialog and a frame shared the history of the tab.** The page of the playground closed a
   dialog by going one step back in the history, which is how the page it started from lets the
