@@ -1172,13 +1172,13 @@ ese puerto:
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 8.66 s desde un directorio target limpio, binario de 1,727,232 bytes |
+| `cargo build --release` | 8.80 s desde un directorio target limpio en la medición, binario de 1,733,896 bytes con el código final |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 13.9 a 14.6 s en la segunda pasada de la medición, y en 14.9 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.3 a 14.9 s en la medición, y en 14.8 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1204,6 +1204,12 @@ ese puerto:
 | con `--api`, una página que crea un enlace simbólico a un archivo de la carpeta y lo mueve | `Ok(())` para ambas cosas, y el archivo leído a través del enlace movido |
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
+| `rusterpret mcp <copy of examples/site> --port 0`, consultado por la entrada estándar | la herramienta `about` nombra un puerto que eligió el sistema; `/double?x=21` responde `42` con `Host` `127.0.0.1:<port>` y `localhost:<port>`, y 403 con `Host: rebound.example`; `tools/list` da a `run`, `get` y `evaluate` `readOnlyHint` false |
+| lo mismo con `--port <port> --host rebound.example` | `42` con `Host: rebound.example`, 403 con `Host: other.example` |
+| `rusterpret serve <copy of examples/site> --api` y después `GET /about.html` con `Host: rebound.example` | 403, y 200 con la dirección del servidor; sin `--api` 200 con cualquier nombre; `--host` sin `--api` termina con la ayuda de uso y el código de salida 2 |
+| `claude plugin validate ./claude-plugin` y `claude plugin validate .` con Claude Code 2.1.332 | `✔ Validation passed` para los dos, y «These checks found nothing to report» para el plugin |
+| `mcp-publisher validate server.json` del MCP Registry, versión 1.8.21 | `server.json is valid` |
+| los dos comandos de la sección «Usar con Codex o Claude Code» | no en la máquina de pruebas con Linux, donde ninguno de los dos clientes tiene sesión iniciada. Se ejecutaron en un MacBook, como dice esa sección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
 | `rusterpret playground` y después las cuatro líneas de `curl` de la sección «Un playground en el navegador» | las respuestas que se muestran allí: una sesión con su vista previa, la descripción de su página, `303` con la dirección de la vista previa, y A-102 como hecho |
 | en esa sesión `read` y `write` a través de la API, con `"Erledigt"` cambiado a `"Abhaken"`, y después `GET` de la vista previa | dos botones «Abhaken», ninguno «Erledigt», y A-102 sigue hecho |
@@ -1216,11 +1222,11 @@ ese puerto:
 | `rusterpret playground --idle 2`, una sesión, y su vista previa enseguida y tras 3.5 segundos | 200, y después 404 |
 | `rusterpret playground --one-address`, una sesión y su vista previa | la vista previa es la dirección relativa `.rusterpret/preview/<key>/`, y su respuesta lleva `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
-| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de esta versión, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador |
+| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de la 0.1.13, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador. El playground no cambió en la 0.1.14 |
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
-| `cargo test` | 106 pruebas superadas, 2 ignoradas: el benchmark y la ejecución de resistencia |
+| `cargo test` | 111 pruebas superadas, 2 ignoradas: el benchmark y la ejecución de resistencia |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo una, que compara código vectorial de x86_64 y se omite a propósito |
-| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces, tres playgrounds de 15 sesiones y una instalación nueva tres veces, y las fases `benchmarks starts pause interface` una vez más en un momento más tranquilo | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.13> <port> benchmarks starts pause pages interface install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión

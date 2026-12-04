@@ -1158,13 +1158,13 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 8.66 s, 1,727,232 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | ölçümde temiz bir target dizininden 8.80 s, son kodla 1,733,896 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümün ikinci turunda 13.9 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.9 s içinde, bu tablonun çalıştırılmasında ise 14.8 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1190,6 +1190,12 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | `--api` ile, klasördeki bir dosyaya sembolik bir bağlantı oluşturan ve onu taşıyan bir sayfa | ikisi için de `Ok(())` ve taşınan bağlantı üzerinden okunan dosya |
 | `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
+| `rusterpret mcp <copy of examples/site> --port 0`, standart girdi üzerinden sorgulandı | `about` aracı sistemin seçtiği bir portu bildirir; `/double?x=21`, `Host` `127.0.0.1:<port>` ve `localhost:<port>` ile `42`, `Host: rebound.example` ile 403 yanıtını verir; `tools/list`, `run`, `get` ve `evaluate` için `readOnlyHint` false verir |
+| aynısı `--port <port> --host rebound.example` ile | `Host: rebound.example` ile `42`, `Host: other.example` ile 403 |
+| `rusterpret serve <copy of examples/site> --api`, ardından `Host: rebound.example` ile `GET /about.html` | 403; sunucunun adresiyle 200; `--api` olmadan her adla 200; `--api` olmadan `--host` kullanım yardımı ve 2 çıkış koduyla biter |
+| Claude Code 2.1.332 ile `claude plugin validate ./claude-plugin` ve `claude plugin validate .` | ikisi için de `✔ Validation passed`, eklenti için "These checks found nothing to report" |
+| MCP Registry'nin `mcp-publisher validate server.json` komutu, sürüm 1.8.21 | `server.json is valid` |
+| "Codex veya Claude Code ile kullanmak" bölümünün iki komutu | Linux test makinesinde değil, çünkü orada iki istemcinin de oturumu yok. O bölümün söylediği gibi bir MacBook'ta çalıştılar |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
 | `rusterpret playground`, ardından "Tarayıcıda bir playground" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: önizlemesiyle bir oturum, sayfasının açıklaması, önizlemenin adresiyle `303`, ve A-102 tamamlanmış olarak |
 | bu oturumda API üzerinden `read` ve `write`, `"Erledigt"` yerine `"Abhaken"` yazılarak, ardından önizlemenin `GET` ile alınması | iki "Abhaken" düğmesi, hiç "Erledigt" yok, ve A-102 hâlâ tamamlanmış |
@@ -1202,11 +1208,11 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | `rusterpret playground --idle 2`, bir oturum ve önizlemesi, hemen ve 3.5 saniye sonra | 200, ardından 404 |
 | `rusterpret playground --one-address`, bir oturum ve önizlemesi | önizleme göreli adres `.rusterpret/preview/<key>/` olur ve yanıtı `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` taşır |
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
-| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı bu sürümün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti |
+| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Playground 0.1.14'te değişmedi |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 106 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
+| `cargo test` | 111 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | x86_64 vektör kodunu karşılaştıran ve bilerek dışarıda bırakılan bir test dışında her test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, 15 oturumlu üç playground'u ve sıfırdan bir kurulumu üç kez çalıştırır, ardından `benchmarks starts pause interface` aşamalarını daha sakin bir zamanda bir kez daha | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.13> <port> benchmarks starts pause pages interface install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda

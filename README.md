@@ -1134,13 +1134,13 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 8.66 s from a clean target directory, binary of 1,727,232 bytes |
+| `cargo build --release` | 8.80 s from a clean target directory in the measurement, binary of 1,733,896 bytes on the final code |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
-| the first start of the installed command with an empty cache folder | prepares the standard library into 100 MB, then serves: in 13.9 to 14.6 s in the second pass of the measurement, and in 14.9 s in the run of this table |
+| the first start of the installed command with an empty cache folder | prepares the standard library into 100 MB, then serves: in 14.3 to 14.9 s in the measurement, and in 14.8 s in the run of this table |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
 | `curl http://127.0.0.1:8787/` with `examples/calculator.rs` | `16`, and `18` after changing `let x = 8;` to `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, without `x` and with `?x=2000000000`, with `run(x: i32)` | `14`, `0`, the sentence about the missing parameter with status 400, and the overflow message with status 500 |
@@ -1166,6 +1166,12 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | with `--api`, a page that makes a symbolic link to a file of the folder and moves it | `Ok(())` for both, and the file read through the moved link |
 | `rusterpret mcp <copy of examples/site>`, asked by the official TypeScript client for MCP | eleven tools, three prompts, the files of the folder as resources, and `42` from the tool `run` for `/double` with `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, then `curl 'http://127.0.0.1:8787/double?x=21'` while the client is connected | `42`, and the tool `about` names that address |
+| `rusterpret mcp <copy of examples/site> --port 0`, asked over standard input | the tool `about` names a port the system picked; `/double?x=21` answers `42` with `Host` `127.0.0.1:<port>` and `localhost:<port>`, and 403 with `Host: rebound.example`; `tools/list` gives `run`, `get` and `evaluate` `readOnlyHint` false |
+| the same with `--port <port> --host rebound.example` | `42` with `Host: rebound.example`, 403 with `Host: other.example` |
+| `rusterpret serve <copy of examples/site> --api`, then `GET /about.html` with `Host: rebound.example` | 403, and 200 with the address of the server; without `--api` 200 under any name; `--host` without `--api` ends with the usage and exit code 2 |
+| `claude plugin validate ./claude-plugin` and `claude plugin validate .` with Claude Code 2.1.332 | `✔ Validation passed` for both, and "These checks found nothing to report" for the plugin |
+| `mcp-publisher validate server.json` of the MCP Registry, version 1.8.21 | `server.json is valid` |
+| the two commands of the section "Use with Codex or Claude Code" | not on the Linux test machine, where neither client has a login. They ran on a MacBook, as that section says |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
 | `rusterpret playground`, then the four `curl` lines of the section "A playground in the browser" | the answers shown there: a session with its preview, the description of its page, `303` with the address of the preview, and A-102 as done |
 | in that session `read` and `write` through the API, with `"Erledigt"` changed to `"Abhaken"`, then `GET` of the preview | two buttons "Abhaken", none "Erledigt", and A-102 still done |
@@ -1178,11 +1184,11 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret playground --idle 2`, a session, and its preview at once and after 3.5 seconds | 200, then 404 |
 | `rusterpret playground --one-address`, a session and its preview | the preview is the relative address `.rusterpret/preview/<key>/`, and its answer carries `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
-| the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of this version, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed |
+| the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of 0.1.13, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed. The playground did not change in 0.1.14 |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
-| `cargo test` | 106 tests passed, 2 ignored: the benchmark and the endurance run |
+| `cargo test` | 111 tests passed, 2 ignored: the benchmark and the endurance run |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except one that compares vector code of x86_64 and is left out on purpose |
-| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times, three playgrounds of 15 sessions and a fresh installation three times, and the phases `benchmarks starts pause interface` once more in a calmer window | the measurements in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.13> <port> benchmarks starts pause pages interface install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.
