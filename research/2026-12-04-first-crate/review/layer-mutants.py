@@ -61,12 +61,12 @@ LAYERS = (
     ),
     Mutant(
         "without the check of the place of the cache",
-        [("Library::home().filter(|home| guarded && Library::inside(home, site.folder()))", "Library::home().filter(|home| false && guarded && Library::inside(home, site.folder()))")],
+        [("            (true, _) => Some(format!(\n                \"the cache folder {} lies inside the served folder {}\",\n                home.display(),\n                folder.display()\n            )),", "            (true, _) => None,")],
         ["while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start"],
     ),
     Mutant(
         "without the placeholders",
-        [("                let shown = self.masked(root, report);", "                let shown = report.clone();")],
+        [("                Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))", "                Built::failed(built.mark, *trouble, report.clone())")],
         ["a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths"],
     ),
 )
