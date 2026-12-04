@@ -309,6 +309,20 @@ işlemci kullandı. Sayılar, yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMAR
   değiştiren yeni sayfa da. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak, çünkü o
   makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
 
+### 0.1.11'in yayını
+
+2026-12-04 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.11` etiketli `29e7cb9` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.11 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.11'i crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 17.6 saniye, derleme 12.3 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 19.8 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Yeni bir klondaki `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,487,272 bayttır, checkout içindeki derlemeden 40 bayt fazla. Bu konu incelenmedi.
+- Kurulan komutla yeni çağrılar: çalışma klasörünü `daten` olarak değiştiren, orada bir dosya okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa `true eins 1000000000` yanıtını verdi; `../outside.txt` dosyasını okuyan bir sayfa 501 ve `which lies outside the served folder` ile yanıt verdi; `std::os::unix::fs::chown` fonksiyonunu çağıran bir sayfa 501 ve fonksiyonun adıyla yanıt verdi.
+- Bir güncelleme: `rusterpret` 0.1.10'u içeren bir dizin için çalıştırılan aynı satır, onu 9.0 saniyede 0.1.11 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 17.5 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.10'un klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.11'i kurdu. Toplam 33.1 saniye, derleme 8.8 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu; komutun ilk başlatılışı 16.8 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.11` etiketli `29e7cb9` commit'indeki yeni bir klonu `cargo test` ile 90 testi geçti.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi.
+
 ### 0.1.11'de henüz desteklenmeyenler
 
 0.1.10 için listelenen her şey hâlâ geçerli; 0.1.11'in yanıtladığı çalışma klasörünü ve bir

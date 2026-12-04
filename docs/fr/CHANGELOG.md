@@ -324,6 +324,20 @@ sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode.
   d'une page dans un navigateur, parce que le navigateur de cette machine n'a pas le droit d'ouvrir
   des adresses locales.
 
+### Publication de la 0.1.11
+
+Publié le 2026-12-04 : le commit `29e7cb9` avec l'étiquette `v0.1.11` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.11 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.11 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 17.6 secondes, la compilation 12.3 secondes. Le premier démarrage de la commande installée a pris 19.8 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8`. Elle a aussi servi `examples/vorgaenge/` depuis un clone neuf : A-101 et A-103 pour `/vorgaenge?status=offen`. La commande installée fait 1,487,272 octets, 40 de plus que le build dans le checkout. Cela n'a pas été examiné.
+- Les nouveaux appels avec la commande installée : une page qui a changé son dossier de travail pour `daten`, y a lu un fichier et a fixé sa date de modification a répondu `true eins 1000000000` ; une page qui lisait `../outside.txt` a répondu avec un 501 et `which lies outside the served folder` ; une page qui appelait `std::os::unix::fs::chown` a répondu avec un 501 et le nom de la fonction.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.10, l'a remplacé par la 0.1.11 en 9.0 secondes. Le premier démarrage qui a suivi a préparé de nouveau la bibliothèque standard et a affiché son adresse au bout de 17.5 secondes, et la commande a servi `hello.rs` avec `42`. Le dossier de la 0.1.10 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.11. 33.1 secondes au total, 8.8 secondes pour la compilation. L'installeur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 16.8 secondes, et `hello.rs` a répondu `42`, puis `48`.
+- Un clone neuf du dépôt, sur `29e7cb9` avec l'étiquette `v0.1.11`, a passé `cargo test` avec 90 tests.
+
+À part le stock où cargo conserve lui-même les crates qu'il télécharge, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
+
 ### Pas encore pris en charge dans la 0.1.11
 
 Tout ce qui est listé pour la 0.1.10 reste valable, sauf le changement du dossier de travail et des

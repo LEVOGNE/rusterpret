@@ -295,6 +295,20 @@ that counts them. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their
   changes its working folder. One line was not repeated: opening a page in a browser, because the
   browser of that machine may not open local addresses.
 
+### Publication of 0.1.11
+
+Published on 2026-12-04: the commit `29e7cb9` with the tag `v0.1.11` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.11 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.11 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 17.6 seconds, the build 12.3 seconds. The first start of the installed command took 19.8 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/` from a fresh clone: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 1,487,272 bytes, 40 more than the build in the checkout. That was not looked into.
+- The new calls with the installed command: a page that changed its working folder to `daten`, read a file there and set its time of modification answered `true eins 1000000000`; a page that read `../outside.txt` answered with 501 and `which lies outside the served folder`; a page that called `std::os::unix::fs::chown` answered with 501 and the name of the function.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.10, replaced it with 0.1.11 in 9.0 seconds. The first start after it prepared the standard library again and printed its address after 17.5 seconds, and it served `hello.rs` with `42`. The folder of 0.1.10 stayed in the cache folder next to the new one, with 101 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.11. 33.1 seconds in total, 8.8 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 16.8 seconds, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `29e7cb9` with the tag `v0.1.11`, passed `cargo test` with 90 tests.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Not supported yet in 0.1.11
 
 Everything listed for 0.1.10 still applies, except changing the working folder and the times of a
