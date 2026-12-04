@@ -421,6 +421,20 @@ debajo de 0.9 no la alcanzaron. Las cifras están en [`BENCHMARKS.md`](BENCHMARK
   final y dieron el resultado que nombra la tabla. Una línea no se repitió: abrir una página en un
   navegador, porque el navegador de esa máquina no puede abrir direcciones locales.
 
+### Publicación de la 0.1.12
+
+Publicado el 2026-12-04: el commit `6b6a426` con la etiqueta `v0.1.12` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.12 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.12 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 10.4 segundos y la compilación 8.6 segundos. El primer arranque del comando instalado tardó 15.0 segundos hasta que se imprimió la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/vorgaenge/` desde un clon nuevo: A-101 y A-103 para `/vorgaenge?status=offen`. El comando instalado tiene 1,516,368 bytes, 3,736 menos que la compilación en el checkout. Esto no se investigó.
+- Las llamadas nuevas con el comando instalado, con `--api`: una página que creó un enlace simbólico a `about.html`, lo movió y leyó el archivo a través de él respondió `Ok(()) Ok(()) Ok(556)`, y `about.html` tiene 556 bytes. Junto a `doppelt.rs`, un archivo `doppelt` dejó la dirección `/doppelt` al programa, que respondió `7` con `X-Rusterpret-Hidden: doppelt`, y el registro dijo `note: doppelt.rs takes precedence over doppelt`.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.11, lo reemplazó por la 0.1.12 en 9.6 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección a los 20.2 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.11 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con el código fuente de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.1.12. 38.9 segundos en total, 9.0 segundos de compilación. El instalador de rustup avisó de nuevo de que el directorio personal no era el del usuario, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 15.1 segundos, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio, en `6b6a426` con la etiqueta `v0.1.12`, pasó `cargo test` con 93 pruebas.
+
+Aparte del almacén propio de cargo para los crates descargados, en la máquina no se cambió nada fuera de los directorios de esta comprobación.
+
 ### Todavía no admitido en la 0.1.12
 
 Todo lo que figura para la 0.1.11 sigue valiendo. Además:
