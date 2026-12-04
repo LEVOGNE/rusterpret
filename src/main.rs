@@ -2136,6 +2136,14 @@ impl Files {
         at.open_file_with(name, &Self::unfollowed(false))
     }
 
+    fn text(folder: &Path, file: &Path) -> io::Result<String> {
+        let mut opened = Self::bound(folder, file)?;
+        let size = opened.metadata().map_or(0, |data| data.len());
+        let mut text = String::with_capacity(usize::try_from(size).unwrap_or(0));
+        opened.read_to_string(&mut text)?;
+        Ok(text)
+    }
+
     fn unfollowed(write: bool) -> fs::OpenOptions {
         use std::os::unix::fs::OpenOptionsExt;
         let mut options = fs::OpenOptions::new();
@@ -9921,7 +9929,7 @@ impl Workshop {
         let pending = loop {
             let (pending, fresh) = {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
-                let source = io::read_to_string(Files::bound(page.border(), &page.file)?)?;
+                let source = Files::text(page.border(), &page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
                     current.source == source && Sources::unchanged(&current.sources, page.border())
                 }) {
@@ -10116,6 +10124,14 @@ impl Site {
             ));
         }
         if let Some(file) = self.inside(&relative) {
+            if !last.contains('.')
+                && let Page::Script(script) = self.entry(&relative, path)
+            {
+                return Page::Script(Script {
+                    hidden: Some(relative.display().to_string()),
+                    ..script
+                });
+            }
             return Self::file(file, path);
         }
         let folder = format!("/{}/", path.trim_start_matches('/'));
@@ -11950,7 +11966,8 @@ impl Control<'_> {
             }
         };
         let beside = |stem: &str| [folder, &[format!("{stem}.rs")]].concat();
-        let program = stem(".html").filter(|stem| {
+        let bare = (!last.contains('.')).then(|| last.clone());
+        let program = stem(".html").or(bare).filter(|stem| {
             site.inside(&beside(stem).iter().collect::<PathBuf>())
                 .is_some()
         });

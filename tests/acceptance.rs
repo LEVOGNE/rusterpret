@@ -5549,6 +5549,20 @@ fn folder_serves_pages_files_and_programs() {
         live.get("/calc?x=1").header("x-rusterpret-hidden"),
         "calc.html"
     );
+    Live::put(&live.site("calc"), b"data of the page\n");
+    let program = live.get("/calc?x=1");
+    assert_eq!(
+        (
+            program.status,
+            program.header("x-rusterpret-hidden"),
+            program.body == "data of the page\n"
+        ),
+        (200, "calc", false),
+        "a file without an extension does not take the address of the program of the same name: {}",
+        program.body
+    );
+    live.logged("note: calc.rs takes precedence over calc");
+    fs::remove_file(live.site("calc")).expect("the file without an extension");
     for (target, location) in [
         ("/blog", "/blog/"),
         ("/blog?x=1", "/blog/?x=1"),
@@ -8147,8 +8161,8 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
             entry("2024/plain.txt", Some("/2024/plain.txt"), "file"),
             entry("@at.rs", Some("/%40at"), "program"),
             entry("Hello.rs", Some("/Hello"), "program"),
-            entry("README", Some("/README"), "file"),
-            entry("README.rs", None, "program"),
+            entry("README", None, "file"),
+            entry("README.rs", Some("/README"), "program"),
             entry("UP.RS", None, "file"),
             entry("a/x.txt", Some("/a/x.txt"), "file"),
             entry("b/y.txt", Some("/b/y.txt"), "file"),
@@ -8174,6 +8188,16 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
         .text()
         .to_owned();
     assert_eq!(hidden, "sub/page.rs");
+    let bare = listed
+        .get("pages")
+        .items()
+        .iter()
+        .find(|page| page.get("file").text() == "README")
+        .expect("the file without an extension")
+        .get("hidden_by")
+        .text()
+        .to_owned();
+    assert_eq!(bare, "README.rs");
     assert_eq!(
         live.api("read", &format!("{{\"file\":\"{hidden}\"}}"))
             .status,
@@ -8213,7 +8237,11 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
     assert_eq!(live.get("/2024/plain.txt").body, "digits\n");
     assert_eq!(live.get("/a/self/x.txt").body, "x\n");
     assert_eq!(live.get("/sub").status, 301);
-    assert_eq!(live.get("/README").body, "read me\n");
+    let readme = live.get("/README?x=4");
+    assert_eq!(
+        (readme.body.as_str(), readme.header("x-rusterpret-hidden")),
+        ("8", "README")
+    );
     assert_eq!(live.get("/%40at").body, "5");
     let at = Parsed::parse(&live.api("run", "{\"page\":\"/%40at\"}").body);
     assert_eq!(at.get("body").text(), "5");
