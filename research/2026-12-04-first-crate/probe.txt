@@ -17,12 +17,19 @@ Native, in project/
   $ cargo run --offline --locked -q
   1
 
-  With "café" changed to "Kanu" in index.rs:
+  With the first string, "café", changed to "Kanu" in index.rs, hamming("Kanu", "cafe"):
 
   $ cargo run --offline --locked -q
   3
 
-  The Debugger got the same two values on the Mac.
+  The Debugger had changed the second string on the Mac instead, hamming("café", "Kanu"), and got
+  3 there as well. That edit is the one of the acceptance. Run here afterwards, with the second
+  string, "cafe", changed to "Kanu":
+
+  $ cargo run --offline --locked -q
+  3
+
+  The first call, unchanged, gave 1 on both machines.
 
 The dependency, checked against the standard library Rusterpret prepares
 

@@ -1055,8 +1055,11 @@ library written in Rust without a build script, a procedural macro or foreign co
 `strsim` 0.11.1 (MIT, no dependencies, no feature needed, `#![forbid(unsafe_code)]`), which the
 debugger chose in a planning block on 2026-12-04, with `adler2` 2.0.1 as the alternative. The page
 returns `strsim::hamming("café", "cafe")`, natively `1`, and after the edit
-`strsim::hamming("Kanu", "cafe")`, natively `3`, on the Mac and on the Linux machine. The project
-and the probe are in `research/2026-12-04-first-crate/`. State on 2026-12-04: Rusterpret reads no
+`strsim::hamming("café", "Kanu")`, natively `3`. This edit, of the second string, is the one of the
+acceptance. The debugger ran both calls natively on the Mac, and the Linux machine ran both on
+2026-12-04 as well. The probe on the Linux machine had first changed the first string instead,
+`strsim::hamming("Kanu", "cafe")`, also natively `3`, which is not the edit of the acceptance. The
+project and the probe are in `research/2026-12-04-first-crate/`. State on 2026-12-04: Rusterpret reads no
 manifest and no lockfile of a project, and a page can use no crate other than the standard library.
 
 ### Series of 2026-11-28, replaced on 2026-11-30
