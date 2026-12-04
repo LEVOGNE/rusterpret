@@ -97,11 +97,14 @@ ausgelieferten Ordners lesen lassen kann; die Antwort nennt die Art des Fehlers,
 Datei im Cache-Ordner, die die Meldung enthält. Der Server startet nicht, wenn der ausgelieferte
 Ordner im Cache-Ordner liegt oder der Cache-Ordner im ausgelieferten Ordner unter einem ersten Namen
 ohne Punkt; unter einem ersten Namen mit Punkt, wie `~/.cache/rusterpret`, wenn der Home-Ordner
-ausgeliefert wird, erreicht ihn weder die Schnittstelle noch eine Seite. Eine Antwort und das
-Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit Platzhaltern, und
-eine Ablehnung nennt kein Paket, dessen Quelle ein Pfad außerhalb des ausgelieferten Ordners ist.
-Die Art eines Fehlers verrät einem Programm weiterhin, ob ein Pfad, den es gewählt hat, eine
-`Cargo.toml` enthält, die cargo lesen kann, eine, die es nicht lesen kann, oder keine.
+ausgeliefert wird, erreicht ihn weder die Schnittstelle noch eine Seite. Die Regel gilt für den Pfad
+mit aufgelösten Links; führt ein Link auf dem Weg noch ins Leere oder folgt `..` auf einen Ordner,
+den es noch nicht gibt, startet der Server nicht, und sobald der Cache-Ordner angelegt ist,
+vergleicht er noch einmal. Eine Antwort und das Protokoll der Schnittstelle nennen den Cache, die
+Kopie und das Cargo-Home mit Platzhaltern, und eine Ablehnung nennt kein Paket, dessen Quelle ein
+Pfad außerhalb des ausgelieferten Ordners ist. Die Art eines Fehlers verrät einem Programm
+weiterhin, ob ein Pfad, den es gewählt hat, eine `Cargo.toml` enthält, die cargo lesen kann, eine,
+die es nicht lesen kann, oder keine.
 
 ### Der Playground und eine einzelne Datei
 
@@ -146,12 +149,13 @@ von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von
   Linker, den Rusterpret ihm gibt, das kein Build-Skript ausführt;
 - ein Manifest, dessen Ziele Pfade außerhalb des ausgelieferten Ordners nennen, das dort keine Datei
   ändert; der Cache-Ordner im ausgelieferten Ordner, wo der Server mit Schnittstelle nur unter einem
-  ersten Namen mit Punkt startet, den die Schnittstelle dann nicht erreicht, und der ausgelieferte
-  Ordner im Cache-Ordner, wo er nicht startet; der Cache-Ordner unter einem Workspace, mit den
-  Platzhaltern der Antwort; und eine Pfad-Abhängigkeit, deren `Cargo.toml` außerhalb kein gültiges
-  TOML ist, deren Zeile weder die Antwort noch das Protokoll erreicht, solange die Schnittstelle
-  eingeschaltet ist; und eine Pfad-Abhängigkeit außerhalb mit einem Build-Skript, deren Namen und
-  Version keine Ablehnung nennt.
+  ersten Namen mit Punkt startet, den die Schnittstelle dann nicht erreicht, auch in den Startfällen
+  der Prüfung mit Links, `..` und einem Link ins Leere, und der ausgelieferte Ordner im
+  Cache-Ordner, wo er nicht startet; der Cache-Ordner unter einem Workspace, mit den Platzhaltern
+  der Antwort; und eine Pfad-Abhängigkeit, deren `Cargo.toml` außerhalb kein gültiges TOML ist,
+  deren Zeile weder die Antwort noch das Protokoll erreicht, solange die Schnittstelle eingeschaltet
+  ist; und eine Pfad-Abhängigkeit außerhalb mit einem Build-Skript, deren Namen und Version keine
+  Ablehnung nennt.
 
 Zehn der neuen Tests scheitern gegen das Programm von `ca998c4`, dem ersten Kandidaten, den die
 Prüfung las, jeder an seinem Befund

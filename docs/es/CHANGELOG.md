@@ -97,10 +97,12 @@ nombra el tipo de fallo, el consejo y el archivo de la carpeta de caché que con
 servidor no arranca cuando la carpeta servida está dentro de la carpeta de caché, o la carpeta de
 caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un primer nombre con punto,
 como `~/.cache/rusterpret` cuando se sirve la carpeta personal, no la alcanzan ni la interfaz ni una
-página. Una respuesta y el registro de la interfaz nombran la caché, la copia y la carpeta de cargo
-con marcadores, y un rechazo no nombra ningún paquete cuya fuente sea una ruta fuera de la carpeta
-servida. El tipo de un fallo sigue diciendo a un programa si una ruta que eligió contiene un
-`Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
+página. La regla vale para la ruta con sus enlaces resueltos; cuando un enlace del camino todavía no
+lleva a nada o `..` sigue a una carpeta que todavía no existe, el servidor no arranca, y una vez
+creada la carpeta de caché compara de nuevo. Una respuesta y el registro de la interfaz nombran la
+caché, la copia y la carpeta de cargo con marcadores, y un rechazo no nombra ningún paquete cuya
+fuente sea una ruta fuera de la carpeta servida. El tipo de un fallo sigue diciendo a un programa si
+una ruta que eligió contiene un `Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
 
 ### El playground y un solo archivo
 
@@ -145,7 +147,8 @@ en `tests/crates/`, para que ninguna prueba necesite la red:
   Rusterpret, que no ejecuta ningún script de compilación;
 - un manifiesto cuyos objetivos nombran rutas fuera de la carpeta servida, que no cambia ningún
   archivo allí; la carpeta de caché dentro de la carpeta servida, donde el servidor con la interfaz
-  activa solo arranca bajo un primer nombre con punto, al que la interfaz entonces no llega, y la
+  activa solo arranca bajo un primer nombre con punto, al que la interfaz entonces no llega, también
+  en los casos de arranque de la revisión con enlaces, `..` y un enlace que no lleva a nada, y la
   carpeta servida dentro de la carpeta de caché, donde no arranca; la carpeta de caché bajo un
   workspace, con los marcadores de la respuesta; y una dependencia de ruta cuyo `Cargo.toml` de
   fuera no es TOML válido, cuya línea no llega ni a la respuesta ni al registro mientras la interfaz

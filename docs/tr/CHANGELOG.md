@@ -92,10 +92,13 @@ klasörün dışındaki bir `Cargo.toml` dosyasını okumasına yol açabilir; y
 tavsiyeyi ve mesajı içeren, önbellek klasöründeki dosyayı adlandırır. Sunucu, sunulan klasör
 önbellek klasörünün içindeyse ya da önbellek klasörü sunulan klasörün içinde noktasız bir ilk adın
 altındaysa başlamaz; ev klasörü sunulduğunda `~/.cache/rusterpret` gibi noktalı bir ilk adın altında
-ona ne arayüz ne de bir sayfa ulaşır. Bir yanıt ve arayüzün günlüğü önbelleği, kopyayı ve cargo
-klasörünü yer tutucularla adlandırır ve bir ret, kaynağı sunulan klasörün dışındaki bir yol olan
-hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği bir yolun cargo'nun okuyabildiği
-bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip içermediğini hâlâ söyler.
+ona ne arayüz ne de bir sayfa ulaşır. Kural, bağlantıları çözülmüş yol için geçerlidir; yoldaki bir
+bağlantı henüz hiçbir yere götürmüyorsa ya da `..` henüz var olmayan bir klasörün ardından geliyorsa
+sunucu başlamaz ve önbellek klasörü oluşturulunca yeniden karşılaştırır. Bir yanıt ve arayüzün
+günlüğü önbelleği, kopyayı ve cargo klasörünü yer tutucularla adlandırır ve bir ret, kaynağı sunulan
+klasörün dışındaki bir yol olan hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği
+bir yolun cargo'nun okuyabildiği bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip
+içermediğini hâlâ söyler.
 
 ### Playground ve tek bir dosya
 
@@ -138,7 +141,8 @@ beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
   `cargo check`;
 - hedefleri sunulan klasörün dışındaki yolları adlandıran ve orada hiçbir dosyayı değiştirmeyen bir
   manifest; arayüz açık sunucunun yalnızca noktalı bir ilk adın altında başladığı ve arayüzün o
-  zaman ona ulaşmadığı, sunulan klasörün içindeki önbellek klasörü ve sunucunun başlamadığı,
+  zaman ona ulaşmadığı, incelemenin bağlantılı, `..` içeren ve hiçbir yere götürmeyen bir bağlantılı
+  başlatma vakalarında da, sunulan klasörün içindeki önbellek klasörü ve sunucunun başlamadığı,
   önbellek klasörünün içindeki sunulan klasör; yanıttaki yer tutucularla bir workspace altındaki
   önbellek klasörü; dışarıdaki `Cargo.toml` dosyası geçerli TOML olmayan ve satırı arayüz açıkken ne
   yanıta ne de günlüğe ulaşan bir yol bağımlılığı; ve adını ve sürümünü hiçbir reddin

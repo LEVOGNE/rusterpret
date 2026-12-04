@@ -97,10 +97,13 @@ réponse nomme le type d'échec, le conseil et le fichier du dossier de cache qu
 Le serveur ne démarre pas quand le dossier servi se trouve dans le dossier de cache, ou le dossier
 de cache dans le dossier servi sous un premier nom sans point ; sous un premier nom avec point,
 comme `~/.cache/rusterpret` quand on sert son dossier personnel, ni l'interface ni une page ne
-l'atteignent. Une réponse et le journal de l'interface nomment le cache, la copie et le dossier de
-cargo par des marqueurs, et un refus ne nomme aucun paquet dont la source est un chemin hors du
-dossier servi. Le type d'un échec dit encore à un programme si un chemin qu'il a choisi contient un
-`Cargo.toml` que cargo peut lire, un qu'il ne peut pas lire, ou aucun.
+l'atteignent. La règle vaut pour le chemin avec ses liens résolus ; quand un lien sur le chemin ne
+mène encore nulle part ou que `..` suit un dossier qui n'existe pas encore, le serveur ne démarre
+pas, et une fois le dossier de cache créé, il compare de nouveau. Une réponse et le journal de
+l'interface nomment le cache, la copie et le dossier de cargo par des marqueurs, et un refus ne
+nomme aucun paquet dont la source est un chemin hors du dossier servi. Le type d'un échec dit encore
+à un programme si un chemin qu'il a choisi contient un `Cargo.toml` que cargo peut lire, un qu'il ne
+peut pas lire, ou aucun.
 
 ### Le playground et un seul fichier
 
@@ -145,7 +148,8 @@ dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
   de liens que lui donne Rusterpret, qui n'exécute aucun script de build ;
 - un manifeste dont les cibles nomment des chemins hors du dossier servi, qui n'y modifie aucun
   fichier ; le dossier de cache dans le dossier servi, où le serveur avec l'interface active ne
-  démarre que sous un premier nom avec point, que l'interface n'atteint alors pas, et le dossier
+  démarre que sous un premier nom avec point, que l'interface n'atteint alors pas, aussi dans les
+  cas de démarrage de la revue avec des liens, `..` et un lien qui ne mène nulle part, et le dossier
   servi dans le dossier de cache, où il ne démarre pas ; le dossier de cache sous un workspace, avec
   les marqueurs de la réponse ; et une dépendance de chemin dont le `Cargo.toml` extérieur n'est pas
   du TOML valide, dont la ligne n'atteint ni la réponse ni le journal tant que l'interface est

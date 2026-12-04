@@ -89,11 +89,13 @@ dependency can make it read a `Cargo.toml` outside the served folder; the answer
 the failure, the advice and the file in the cache folder that holds the message. The server does not
 start when the served folder lies inside the cache folder, or the cache folder inside the served
 folder below a first name without a dot; below a first name with a dot, as `~/.cache/rusterpret`
-when the home folder is served, neither the interface nor a page reaches it. An answer and the log
-of the interface name the cache, the copy and the cargo home by placeholders, and a refusal names no
-package whose source is a path outside the served folder. The kind of a failure still tells a
-program whether a path it chose holds a `Cargo.toml` that cargo can read, one it cannot read, or
-none.
+when the home folder is served, neither the interface nor a page reaches it. The rule holds for the
+path with its links resolved; where a link on the way leads to nothing yet or `..` follows a folder
+that does not exist yet, the server does not start, and once the cache folder is made it compares
+again. An answer and the log of the interface name the cache, the copy and the cargo home by
+placeholders, and a refusal names no package whose source is a path outside the served folder. The
+kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
+read, one it cannot read, or none.
 
 ### The playground and one file
 
@@ -137,11 +139,12 @@ from crates.io unchanged and five packages of the tests as a directory source of
   no build script;
 - a manifest whose targets name paths outside the served folder, which changes no file there; the
   cache folder inside the served folder, where the server with the interface on starts only below a
-  first name with a dot, which the interface then does not reach, and the served folder inside the
-  cache folder, where it does not start; the cache folder below a workspace, with the placeholders
-  of the answer; and a path dependency whose `Cargo.toml` outside is not valid TOML, whose line
-  reaches neither the answer nor the log while the interface is on; and a path dependency outside
-  with a build script, whose name and version no refusal names.
+  first name with a dot, which the interface then does not reach, also in the start cases of the
+  review with links, `..` and a link to nothing yet, and the served folder inside the cache folder,
+  where it does not start; the cache folder below a workspace, with the placeholders of the answer;
+  and a path dependency whose `Cargo.toml` outside is not valid TOML, whose line reaches neither the
+  answer nor the log while the interface is on; and a path dependency outside with a build script,
+  whose name and version no refusal names.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
