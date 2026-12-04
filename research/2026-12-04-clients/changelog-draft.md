@@ -118,7 +118,8 @@ carries in six languages. Its check, read in the source of the registry at commi
 no letter, digit, `.`, `_`, `/` or `-` right after the name, so the line stands as code of its own.
 The port is two positional arguments, because the schema describes a named argument as
 `--flag={value}` and `rusterpret` does not take `--port=8787`. `server.json` was checked against the
-schema it names, 2025-12-11, with `jsonschema` 4.25.1: no error. `registry_entry_and_plugin_stay_in_step`
+schema it names, 2025-12-11, with `jsonschema` 4.25.1, and with `mcp-publisher validate` 1.8.21 of
+the registry: no error. `registry_entry_and_plugin_stay_in_step`
 keeps its name, both versions, the package, the repository and the line of the six READMEs in step
 with `Cargo.toml`, and starts the server with exactly its arguments. Nothing was submitted: an
 entry describes a published version, and the owner logs in to the registry.

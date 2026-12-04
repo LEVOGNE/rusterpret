@@ -676,7 +676,10 @@ and a fixed case as well.
   `0a04a16`), so it stands as code on a line of its own. The port is two positional arguments with
   `0` as default, because the schema describes a named argument as `--flag={value}` and
   `rusterpret` does not take `--port=8787`. The file was checked against the schema it names
-  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. The test starts the server
+  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. `mcp-publisher validate`
+  of the registry, v1.8.21, which sends the file to the registry, answered that it is valid; it
+  does not look at the line `mcp-name:`, which the README of the published 0.1.12 does not have
+  (`research/2026-12-04-clients/registry-validate.txt`). The test starts the server
   with exactly the arguments of the entry.
 - The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
   the root makes the repository a marketplace, so that `claude plugin marketplace add

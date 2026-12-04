@@ -1,0 +1,17 @@
+server.json checked with the publisher of the MCP Registry, 2026-12-04
+
+  Program: mcp-publisher v1.8.21 for linux_amd64, from the release of modelcontextprotocol/registry
+  of 2026-11-27, archive mcp-publisher_linux_amd64.tar.gz with SHA-256
+  ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59, equal to its line in registry_1.8.21_checksums.txt
+  of the same release. It ran on the Linux machine with an empty home folder and no login.
+
+  Command and output, unchanged:
+
+    $ mcp-publisher validate server.json
+    Validating against https://registry.modelcontextprotocol.io...
+    ✅ server.json is valid
+
+  The publisher sent the file to the registry for this. It names the crate rusterpret 0.1.12, whose
+  README on crates.io has no line mcp-name:, and the file was still valid. So this check does not
+  look at that line. The registry checks it when an entry is published, by its source
+  (internal/validators/registries/cargo.go at commit 0a04a16), read and not run.
