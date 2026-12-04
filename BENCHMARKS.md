@@ -342,8 +342,9 @@ others were measured again, for these reasons:
   the small page took 22.73 to 33.17 ms in the median, and once 97.14 ms through MCP over HTTP,
   with 0.31 to 0.94 processors of other processes, where the section of 0.1.12 had 6.70 to 11.64
   ms; the large page took 36.52 to 39.06 ms, as before. Side by side in the same folder, with
-  `serve --api`, a `rusterpret mcp` beside it and 2,000 requests before the changes, both programs took 7.0 to 7.6 ms at a load of 5 to 7,
-  and in the second pass the phase gave 6.8 to 7.6 ms. What made the first pass slower for the
+  `serve --api`, a `rusterpret mcp` beside it and 2,000 requests before the changes, both
+  programs took 7.0 to 7.6 ms at a load of 5 to 7, and in the second pass the phase gave 6.8 to
+  7.6 ms. What made the first pass slower for the
   small page was not found; it is not a property of the version.
 - **`pause`** was run again because it takes a minute: without a pause it gave 37.4 ms against 35.2
   ms in the first pass and 35.5 ms against 37.8 ms in the second.
