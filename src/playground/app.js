@@ -1053,7 +1053,7 @@ class App {
       if (!Session.ended(error)) throw error;
       await this.session.begin();
       await this.session.write(text);
-      this.ui.toast.show('The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.', 'warning');
+      this.ui.toast.show('The session had ended. A new one runs your code, and what the page had stored is gone.', 'warning');
     }
     this.editor.kept(text);
     await this.look('Saved');

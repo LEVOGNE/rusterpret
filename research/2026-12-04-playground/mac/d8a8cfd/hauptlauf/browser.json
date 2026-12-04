@@ -1,0 +1,10 @@
+{
+  "browser": "158.0.8127.108",
+  "viewport": {
+    "width": 1376,
+    "height": 900
+  },
+  "app": "http://127.0.0.1:29496",
+  "preview": "http://127.0.0.1:29497",
+  "idle_seconds": 25
+}

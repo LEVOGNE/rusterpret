@@ -58,6 +58,41 @@ ihre Nummer bei der Veröffentlichung.
   und `write` besteht der Test. Regel: Wo ein Prozess eine Pipe liest, die aus einem Socket
   gespeist wird, werden die Bytes mit `read` und `write` weitergereicht, oder der Prozess bekommt
   den Socket selbst, wie es der erste Prozess eines Gasts tut.
+- **Eine Antwort trug nicht die Kopfzeilen ihrer Tür.** Jede Antwort einer Vorschau trägt eine
+  `Content-Security-Policy` mit `sandbox`, und der Playground setzte sie dort, wo er eine Anfrage
+  beantwortet. Eine Anfrage, die der Server nicht lesen kann, etwa ein Formular von mehr als
+  64 KiB, ein zu großer oder fehlerhafter Kopf oder eine Anfrage, die nicht rechtzeitig ankommt,
+  wird früher beantwortet, dort, wo die Verbindung gelesen wird, und diese Antwort ging mit der
+  Richtlinie hinaus, die jeder Server seinen eigenen Texten gibt, ohne `sandbox`. Ein Besucher sah
+  einen blockierten Rahmen statt der 413. Der Agent „Rusterpret Debugger“ fand das mit einem
+  Formular von 65.537 Bytes, an beiden Türen und mit `--one-address`. Regel: Was für jede Antwort
+  einer Tür zugesagt ist, wird dort gesetzt, wo die Tür antwortet, auch für eine Antwort, die
+  kommt, bevor die Anfrage gelesen werden konnte, und ein Test schickt jede Art unlesbarer Anfrage
+  an jede Tür.
+- **Ein Hinweis nannte einen Grund, den die Seite nicht kannte.** Wenn ein Speichern seine Sitzung
+  beendet vorfand, sagte die Seite, die Sitzung sei eine Weile nicht benutzt worden. Die Seite
+  erfährt nur, dass die Sitzung fort ist. Sie kann auch ihre längste Lebensdauer erreicht haben
+  oder von einem Aufruf beendet worden sein, der zu lange dauerte. Der Agent „Rusterpret Debugger“
+  sah das mit `--lifetime 20` und einem Lesezugriff alle 750 ms. Der Playground kennt den Grund
+  und schreibt ihn in sein Protokoll. Regel: Eine Seite sagt, was sie weiß. Der Hinweis sagt
+  jetzt, dass die Sitzung beendet war, und die zwei Antworten des Servers, die nur ein
+  Zurücksetzen und die Zeit ohne Nutzung nannten, nennen jeden Grund oder keinen.
+- **Ein Wächter schlief über eine Frist hinweg, die entstand, während er schlief.** Der Wächter
+  der Sitzungen schlief bis zur frühesten Frist, die er kannte: dem Ende der Zeit ohne Nutzung,
+  der längsten Lebensdauer oder der Aufrufgrenze eines laufenden Aufrufs. Ein Aufruf, der begann,
+  nachdem er sich schlafen gelegt hatte, setzte eine Frist vor sein Aufwachen, und nichts weckte
+  ihn. Mit den Standardwerten wurde ein hängender Aufruf so erst nach bis zu 600 Sekunden bemerkt
+  und nicht nach 120. Der Test der Maschine hatte eine Zeit ohne Nutzung, die kürzer war als die
+  Aufrufgrenze, und das verbarg den Fehler. Der Agent „Rusterpret Debugger“ fand ihn im Code und in
+  einem Modell der Zeiten. Regel: Ein Wächter schläft höchstens bis zur frühesten Frist, die
+  entstehen kann, während er schläft, bei diesem also bis zur Aufrufgrenze, und ein Test einer
+  Grenze belegt eine obere Schranke, mit einem Ereignis, das seine Schritte ordnet, statt mit
+  einer Wartezeit.
+- **Ein Test, der früh zurückkehrte, galt als bestanden.** Der Test einer Sitzung hinter einer
+  Maschine kehrte auf jedem System außer Linux vor seiner ersten Zusicherung zurück, und der Lauf
+  des Agenten „Rusterpret Debugger“ auf macOS zählte ihn als bestanden. Regel: Ein Test, der auf
+  einem System nicht laufen kann, wird dort als ignoriert markiert, mit seinem Grund, damit die
+  Zahlen sagen, was lief.
 
 ## 0.1.12 (2026-12-04)
 

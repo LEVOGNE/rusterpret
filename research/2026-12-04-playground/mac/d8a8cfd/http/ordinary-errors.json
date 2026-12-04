@@ -1,0 +1,42 @@
+[
+  {
+    "name": "type mismatch",
+    "status": 500,
+    "kind": "diagnostic",
+    "sandbox": true,
+    "pass": true,
+    "otherStatus": 200,
+    "otherBody": "77",
+    "body": null
+  },
+  {
+    "name": "unsupported return type",
+    "status": 501,
+    "kind": "unsupported",
+    "sandbox": true,
+    "pass": true,
+    "otherStatus": 200,
+    "otherBody": "77",
+    "body": null
+  },
+  {
+    "name": "ordinary panic",
+    "status": 500,
+    "kind": "runtime",
+    "sandbox": true,
+    "pass": true,
+    "otherStatus": 200,
+    "otherBody": "77",
+    "body": null
+  },
+  {
+    "name": "recovery",
+    "status": 200,
+    "kind": null,
+    "sandbox": true,
+    "pass": true,
+    "otherStatus": 200,
+    "otherBody": "77",
+    "body": "42"
+  }
+]

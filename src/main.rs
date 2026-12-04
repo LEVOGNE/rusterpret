@@ -10683,11 +10683,13 @@ impl Request {
         }
     }
 
-    fn read(stream: &mut TcpStream) -> Result<(Request, Vec<u8>), Option<Response>> {
-        let mut head = Vec::new();
+    fn read(
+        stream: &mut TcpStream,
+        head: &mut Vec<u8>,
+    ) -> Result<(Request, Vec<u8>), Option<Response>> {
         let end = loop {
             let scanned = head.len().saturating_sub(3);
-            Self::more(stream, &mut head)?;
+            Self::more(stream, head)?;
             let found = head[scanned..]
                 .windows(4)
                 .position(|window| window == b"\r\n\r\n");
@@ -10708,6 +10710,15 @@ impl Request {
             ))
         })?;
         Ok((request, head.split_off(end)))
+    }
+
+    fn aimed(head: &[u8]) -> String {
+        let line = head
+            .split(|byte| matches!(byte, b'\r' | b'\n'))
+            .next()
+            .unwrap_or_default();
+        let target = line.split(|byte| *byte == b' ').nth(1).unwrap_or_default();
+        String::from_utf8_lossy(target).into_owned()
     }
 
     fn fill(
@@ -13639,6 +13650,7 @@ impl Server {
             &self.journal,
             |request| self.awaited(request),
             |request| self.reply(request),
+            |_, response| response,
         );
     }
 
@@ -13647,6 +13659,7 @@ impl Server {
         journal: &Journal,
         awaited: impl Fn(&Request) -> Option<usize>,
         reply: impl Fn(&Request) -> Response,
+        unread: impl Fn(&str, Response) -> Response,
     ) {
         let timeouts = stream
             .set_read_timeout(Some(Self::PATIENCE))
@@ -13655,7 +13668,8 @@ impl Server {
             eprintln!("connection dropped: {error}");
             return;
         }
-        let read = Request::read(&mut stream).and_then(|(mut request, rest)| {
+        let mut head = Vec::new();
+        let read = Request::read(&mut stream, &mut head).and_then(|(mut request, rest)| {
             if let Some(limit) = awaited(&request) {
                 request.fill(&mut stream, rest, limit)?;
             }
@@ -13664,6 +13678,7 @@ impl Server {
         let response = match read {
             Ok(request) => reply(&request),
             Err(Some(response)) => {
+                let response = unread(&Request::aimed(&head), response);
                 journal.note(format!("unreadable request -> {}", response.summary()));
                 response
             }
@@ -14597,7 +14612,19 @@ impl Playground {
             &self.journal,
             |request| self.awaited(request, door),
             |request| self.reply(request, door),
+            |target, response| self.unread(door, target, response),
         );
+    }
+
+    fn previewed(&self, door: u16, path: &str) -> bool {
+        door == self.preview && (self.preview != self.port || path.starts_with(Self::PREVIEW))
+    }
+
+    fn unread(&self, door: u16, target: &str, response: Response) -> Response {
+        match self.previewed(door, target) {
+            true => response.guarded(self.shield()),
+            false => response,
+        }
     }
 
     fn short(key: &str) -> String {
@@ -14690,13 +14717,14 @@ impl Playground {
 
     fn respond(&self, request: &Request, door: u16) -> Response {
         let (path, query) = request.route();
-        if let Some(rest) = path.strip_prefix(Self::PREVIEW) {
-            return match door == self.preview {
-                true => self.shown(request, rest, query).guarded(self.shield()),
-                false => Self::absent(),
+        if self.previewed(door, path) {
+            let shown = match path.strip_prefix(Self::PREVIEW) {
+                Some(rest) => self.shown(request, rest, query),
+                None => Self::absent(),
             };
+            return shown.guarded(self.shield());
         }
-        if door != self.port {
+        if path.starts_with(Self::PREVIEW) {
             return Self::absent();
         }
         if !self.named(request) {
@@ -14787,7 +14815,7 @@ impl Playground {
             return Access::refused(
                 Status::Unauthorized,
                 "unauthorized",
-                "This session does not exist or has ended. A session ends when it is reset and when it was not used for a while.",
+                "This session does not exist or has ended. A session ends when it is reset, when it was not used for a while, at its longest lifetime and when a call to it takes too long.",
             )
             .header("WWW-Authenticate", "Bearer");
         };
@@ -14919,14 +14947,9 @@ impl Playground {
     }
 
     fn rest(&self, seat: &Session) -> Duration {
-        let asked = seat.waited();
-        let call = match asked.is_zero() {
-            true => self.idle,
-            false => self.patience.saturating_sub(asked),
-        };
         self.idle
             .saturating_sub(seat.rested())
-            .min(call)
+            .min(self.patience.saturating_sub(seat.waited()))
             .min(self.life.saturating_sub(seat.born.elapsed()))
     }
 
@@ -14994,7 +15017,7 @@ impl Playground {
         let Some(session) = self.keyed(key) else {
             return Response::text(
                 Status::NotFound,
-                "This preview has ended. Its session was reset or was not used for a while.",
+                "This preview has ended together with its session.",
             );
         };
         let page = format!("/{inner}");

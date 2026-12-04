@@ -1,0 +1,49 @@
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 120 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <test-folder>/temp-contract/rusterpret-playground-29498
+http://127.0.0.1:29498/
+previews at http://127.0.0.1:29499/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+GET / -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-1] opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+prepared index.rs version 1 in 46 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10855
+GET /.rusterpret/preview/ -> …/
+GET /.rusterpret/preview/[session-2]/ -> 404 Not Found
+GET /.rusterpret/preview/[session-3]/ -> 404 Not Found
+GET /.rusterpret/api/read?file=index.rs -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/api/read?file=index.rs -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/api/read?file=index.rs -> 403 Forbidden
+GET /.rusterpret/api/read?file=index.rs -> 403 Forbidden X-Rusterpret-Asked=playground.invalid
+GET /.rusterpret/api/read?file=index.rs -> 403 Forbidden
+PUT /.rusterpret/preview/[session-1]/ -> 405 Method Not Allowed Allow=GET, POST
+POST /.rusterpret/preview/[session-1]/ -> 415 Unsupported Media Type
+unreadable request -> 413 Content Too Large
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+GET /.rusterpret/api/about -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+wrote index.rs (3487 bytes, new)
+session [session-4] opened, 2 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-5] opened, 3 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-6] opened, 4 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-7] opened, 5 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-8] opened, 6 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-9] opened, 7 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-10] opened, 8 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+POST /.rusterpret/playground/session -> 503 Service Unavailable

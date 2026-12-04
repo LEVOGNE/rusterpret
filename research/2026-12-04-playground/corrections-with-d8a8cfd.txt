@@ -1,0 +1,36 @@
+The tests of the three corrections after the check of d8a8cfd, run against the code of d8a8cfd, 2026-12-04
+
+On the Linux machine, in a worktree at d8a8cfd4acf64db4a21ea8e94e0978aa67f786c8 with the new
+tests/acceptance.rs copied into it, and with the new tests/playground/page.mjs given the script of
+the page of d8a8cfd. Debug builds. Ports are written as <port>.
+
+node tests/playground/page.mjs target/debug/rusterpret target/tmp/cache <worktree at d8a8cfd>/src/playground/app.js
+
+failed: after the idle end the visitor is told that the session had ended, and no reason the page does not know: "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone." instead of "The session had ended. A new one runs your code, and what the page had stored is gone."
+failed: after the longest lifetime the visitor is told that the session had ended, and no reason the page does not know: "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone." instead of "The session had ended. A new one runs your code, and what the page had stored is gone."
+40 checks of the page, 2 failed
+
+With the corrected script all 40 checks pass.
+
+cargo test --test acceptance -- a_call_that_hangs a_request_that_cannot_be_read
+
+test a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached ... FAILED
+test a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer ... FAILED
+thread 'a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached' panicked at tests/acceptance.rs:9746:9:
+assertion `left == right` failed: the door of the previews, a preview: a request line that cannot be read: Malformed HTTP request.
+  left: (400, "default-src 'none'; frame-ancestors 'none'")
+ right: (400, "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:<port> http://localhost:<port>")
+thread 'a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer' panicked at tests/acceptance.rs:9989:9:
+a call after the keeper slept: the session had not ended 3.500072413s after the call reached the machine, with a call limit of 2s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 106 filtered out; finished in 23.15s
+
+The first of the two tests stops at its first wrong answer; every case it asks is listed in it.
+The second passes its first case, the first call of a session, which starts while the keeper is
+awake after the session was opened. Its second case starts after the keeper went to sleep for the
+time without use and fails. Three more runs of the second test on d8a8cfd:
+
+a call after the keeper slept: the session had not ended 3.500088703s after the call reached the machine, with a call limit of 2s
+a call after the keeper slept: the session had not ended 3.500069193s after the call reached the machine, with a call limit of 2s
+a call after the keeper slept: the session had not ended 3.500079963s after the call reached the machine, with a call limit of 2s
+
+On the corrected code the same test passed three times of three, in 4.07, 4.07 and 4.11 s.
