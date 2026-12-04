@@ -317,9 +317,57 @@ und `pages_lists_what_answers_and_follows_no_link_to_a_folder` erwartet, dass `/
 einer leeren Umgebung starten, behalten `RUSTERPRET_GATE` und `RUSTERPRET_GATE_READS`, damit ein
 Test sie anhalten kann.
 
+Der Helfer, der fragt, ob das System einen offenen Ordner benennt, und den drei Tests gleichzeitig
+aufrufen, verwendete einen Ordner pro Testprozess. Am 2026-12-04 entfernte ein Aufruf auf einer
+ausgelasteten Maschine den Ordner eines anderen, und
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` schlug
+mit `NotFound` im Helfer fehl, nachdem seine beiden Fälle geantwortet hatten, wie sie sollten. Der
+Helfer verwendet jetzt für jeden Aufruf einen eigenen Ordner.
+
 ### Gemessen
 
-@MEASURED@
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` gemessen, je drei Läufe, außer der
+Phase `pause` mit 15 Starts pro Zeile und der Phase `pages` mit einem Lauf pro Version, am
+2026-12-04 zwischen 10:07 und 10:56, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis
+0.1.11, auf dem Commit `3f7f65c`, dessen Code der veröffentlichte Code ist. Der Benchmark, die
+ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen `rusterpret` 0.1.11, wie
+von crates.io installiert. Für die vier Wege der Schnittstelle und für eine frische Installation
+sind die Zahlen von 0.1.11 die aus seinem eigenen Abschnitt, der auf einer ruhigen Maschine gemessen
+wurde. Die Messung `endurance` und die Phasen `written` und `long` liefen nicht. Diesmal war die
+Maschine ausgelastet: Die Tests, das Fuzzing und Miri von zwei anderen Projekten liefen den ganzen
+Vormittag, und ein Warten auf eine ruhige Maschine von 08:00 bis 10:07 fand keine. Andere Prozesse
+verbrauchten während der Läufe des Benchmarks 0.05 bis 1.33 Prozessoren und während derer der
+Schnittstelle 0.12 bis 2.08, und 10 der 19 Wartevorgänge von `measure.py` auf eine Last unter 0.9
+erreichten sie nicht. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Eine frische Installation unter Linux** brauchte in zwei Läufen 44.9 und 47.5 Sekunden einmalige
+  Einrichtung und im ersten, der bei einer Last von 4.75 begann, 102.5 Sekunden, gegenüber 41.8 bis
+  43.4 bei 0.1.11. Danach dauert die erste Anfrage nach einem Start des Servers 30.1 bis 31.6 ms bei
+  `examples/calculator.rs` und 49.5 bis 50.7 ms bei Seite und Modul von `examples/vorgaenge`, eine
+  unveränderte Anfrage 0.28 bis 0.30 ms und 0.38 bis 0.46 ms und die erste Anfrage nach einer
+  Änderung 6.5 bis 7.4 ms und 23.3 bis 24.3 ms, gezählt ab dem Ende des Speicherns, mit einem Client
+  in Python.
+- **Eine Anfrage einer vorbereiteten Seite dauert einige Mikrosekunden länger.** Bei jeder Anfrage
+  öffnet der Server den ausgelieferten Ordner und dann die Quelle der Seite relativ zu ihm: ein
+  `openat`, ein `close` und ein `lseek` mehr als 0.1.11, gezählt mit `strace`. Eine Anfrage einer
+  vorbereiteten Seite mit 7 Zeilen dauerte im Median 0.179 bis 0.206 ms gegenüber 0.144 bis 0.198
+  ms, und ihre schnellste Anfrage lag in jedem Paar von Läufen 6 bis 16 µs über der von 0.1.11.
+- **Sonst antworten Seiten so schnell wie in 0.1.11, innerhalb der Bereiche der Läufe.** Die erste
+  Anfrage nach einer Änderung des Programms mit 196 Zeilen dauerte 36.69 bis 37.18 ms gegenüber
+  37.36 bis 40.29 ms, und `fib(27)` 32.51 bis 34.19 ms gegenüber 33.89 bis 34.57 ms. Die erste
+  Anfrage eines frischen Prozesses lag in einem Lauf höher, dem mit der geringsten anderen Last, und
+  die erste Anfrage nach einer Änderung an einem Modul in den beiden Läufen, die auf 0.59 und 0.61
+  Prozessoren anderer Prozesse trafen. `math.rs` dauerte bei denselben Schritten 3.43 bis 3.47 ms
+  gegenüber 3.33 bis 3.38 ms; nebeneinander beantworteten das installierte 0.1.11 und der Code von
+  0.1.11 und von 0.1.12, beide auf dieselbe Weise gebaut, die Seite ohne eine Reihenfolge, die dem
+  Code folgt.
+- **Die vier Wege der Schnittstelle:** Im ersten Lauf, mit 0.12 Prozessoren anderer Prozesse, lag
+  jede Zeile im Bereich des Abschnitts von 0.1.11 oder höchstens 0.006 ms darüber bei einer
+  unveränderten Seite und 0.38 ms nach einer Änderung. Die beiden anderen Läufe trafen auf 1.67 und
+  2.08 Prozessoren und lagen höher.
+- **Das Programm ist 2.2 Prozent größer:** 1,520,104 Bytes gegenüber 1,487,272 Bytes von 0.1.11, wie
+  installiert. Der erste Start mit leerem Cache-Ordner dauert 14.64 bis 14.78 s, bis die Adresse
+  ausgegeben wird, gegenüber 14.07 bis 14.80 s.
 
 ### Überprüfung von 0.1.12
 
@@ -355,8 +403,28 @@ Test sie anhalten kann.
   Seite, die einen Link anlegt, während eine Auslieferung angehalten ist, ohne die Schnittstelle
   gegen 0.1.11, das die Datei außerhalb auslieferte; und der Weg eines Systems ohne gebundenen Pfad,
   erzwungen in einem Build, der nach Pfaden suchte, die es nicht gibt.
-- @MACCOMMIT@
-- @FULLCOMMIT@
+- Unabhängige Prüfungen durch den Agenten „Rusterpret Debugger“ auf dem MacBook mit Apple M5 Max und
+  macOS 27.0.1, wobei die sieben Tests, die einen Ordner tauschen, während ein Aufruf oder ein Lesen
+  läuft, wie vereinbart ausgelassen wurden, weil der Agent sie nicht ausführt:
+  - `3f7f65c`, der dritte Kandidat, dessen Code der veröffentlichte Code ist: 85 Tests bestanden,
+    der Test der Dokumente schlug fehl, weil die Übersetzungen noch nicht fertig waren, und 2 wurden
+    ignoriert. Alle 15 Ablehnungen der Schnittstelle antworteten wie unter Linux, und eine Datei mit
+    Modus 000 hatte in `describe` 4 Bytes. Die 70 Antworten von `files.rs` waren Byte für Byte
+    gleich nativem Rust, und die 24 Aufrufe der Seite der Grenze antworteten mit und ohne `--api`
+    wie das native Programm.
+  - `714fb6c`, der Kandidat für die Veröffentlichung: `cargo test` endete mit 86
+    bestandenen, keinem fehlgeschlagenen und 2 ignorierten Tests.
+- `uv run --no-project testctl.py full` lief auf einer isolierten Kopie von Commit `714fb6c`
+  durch, dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
+  Formatierung und Lint des Programms und des Fuzz-Pakets, die 93 Tests, dieselben Tests mit der
+  Standardbibliothek von macOS, unter Linux interpretiert (92 bestanden, einer mit seinem
+  Grund ausgelassen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33
+  Prüfungen über jeden Transport), der vertiefte Zufallslauf mit dem neuen Seed 1796380184 und 20,000
+  Runden, der jede Seite des Reviews ausführt, drei Minuten Fuzzing für jedes der vier Ziele (in
+  diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen: nichts.
+  Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und kein
+  `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet, und der
+  Lauf sagt das.
 - Die Messungen liefen mit `measure.py`, wie oben beschrieben.
 - Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen
   Code ausgeführt und lieferte das Ergebnis, das die Tabelle nennt. Eine Zeile wurde nicht
@@ -408,6 +476,12 @@ Alles, was für 0.1.11 aufgeführt ist, gilt weiterhin. Dazu kommt:
 - **Eine erwartete Ausgabe, beschrieben statt kopiert.** Die Schritte für einen Mac erwarteten drei
   Zeilen in jeder Tabelle von `install.txt`. Die Tabelle der Anfragen hat zwei Zeilen pro Lauf.
   Regel: Die erwartete Ausgabe in einer Anleitung wird aus einem echten Lauf übernommen.
+- **Eine Messung, die von selbst starten sollte.** Die Messung dieser Version sollte um 04:12
+  starten, in einem ruhigen Zeitfenster, das mit der anderen Arbeit der Maschine abgestimmt war,
+  durch einen Prozess, den die Arbeit an der Veröffentlichung zurückließ, als sie zum Warten
+  anhielt. Der Prozess endete mit ihr, und nichts wurde gemessen. Die Messung lief um 10:07 auf
+  einer ausgelasteten Maschine. Regel: Wer auf einen eigenen Lauf wartet, bleibt bei ihm, bis er
+  endet, und ein ruhiges Zeitfenster nutzt der, der misst, nicht ein Zeitgeber.
 
 ## 0.1.11 (2026-12-04)
 

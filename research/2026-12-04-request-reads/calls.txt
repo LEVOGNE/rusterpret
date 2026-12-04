@@ -1,0 +1,64 @@
+Calls of the system per unchanged request of tests/programs/doubled.rs (x=7), counted with strace -f over 100 requests after 3 of warming.
+Each program was built with cargo install --path: 0.1.11 from the tag v0.1.11 (29e7cb9), 0.1.12 from 3f7f65c. trace.sh is the script; the count is calls per request.
+
+== 0.1.11 (built from v0.1.11)
+readlink( 16.00
+rt_sigprocmask( 4.00
+statx( 3.00
+sigaltstack( 3.00
+setsockopt( 3.00
+recvfrom( 2.00
+read( 2.00
+gettid( 2.00
+close( 2.00
+write( 1.00
+shutdown( 1.00
+set_robust_list( 1.00
+sendto( 1.00
+sched_getaffinity( 1.00
+rseq( 1.00
+openat( 1.00
+munmap( 1.00
+mprotect( 1.00
+mmap( 1.00
+madvise( 1.00
+exit( 1.00
+clone3( 1.00
+accept4( 1.00
+== 0.1.12 (3f7f65c)
+readlink( 16.00
+rt_sigprocmask( 4.00
+statx( 3.00
+sigaltstack( 3.00
+setsockopt( 3.00
+close( 3.00
+recvfrom( 2.00
+read( 2.00
+openat( 2.00
+gettid( 2.00
+write( 1.00
+shutdown( 1.00
+set_robust_list( 1.00
+sendto( 1.00
+sched_getaffinity( 1.00
+rseq( 1.00
+munmap( 1.00
+mprotect( 1.00
+mmap( 1.00
+madvise( 1.00
+lseek( 1.00
+exit( 1.00
+clone3( 1.00
+accept4( 1.00
+
+
+The calls that read the source of the page in one request, 0.1.11:
+2270712 openat(AT_FDCWD, "<tmp>/ab/site-d/index.rs", O_RDONLY|O_CLOEXEC) = 8
+2270712 statx(8, "", AT_STATX_SYNC_AS_STAT|AT_EMPTY_PATH, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=108, ...}) = 0
+
+and 0.1.12:
+2282562 openat(AT_FDCWD, "<tmp>/ab/site-d", O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_PATH|O_DIRECTORY) = 8
+2282562 openat(8, "index.rs", O_RDONLY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC) = 9
+2282562 close(8)                        = 0
+2282562 statx(9, "", AT_STATX_SYNC_AS_STAT|AT_EMPTY_PATH, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=108, ...}) = 0
+2282562 lseek(9, 0, SEEK_CUR)           = 0

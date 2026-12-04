@@ -56,14 +56,15 @@ Rusterpret 0.1.12, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca 
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
 çalıştırdı: bunların ikisi başarısız oldu. 0.1.8 ikisi için de sunucuyu ve testi değiştirir; aynı
-MacBook'ta yayımlanan 0.1.8 aynı kurulum betiğiyle kuruldu, ilk sayfayı ve değişikliğini sundu ve
-80 testin hepsini geçti. 0.1.9'un kodu ve testleri, 0.1.9 yayımlandıktan sonra aynı MacBook'ta 84
+MacBook'ta yayımlanan 0.1.8 aynı kurulum betiğiyle kuruldu, ilk sayfayı ve değişikliğini sundu ve 80
+testin hepsini geçti. 0.1.9'un kodu ve testleri, 0.1.9 yayımlandıktan sonra aynı MacBook'ta 84
 testin hepsini geçti; yayımlanan 0.1.10 da orada kurulumunu, ilk sayfasını ve değişikliğini, 88
 testin hepsini ve saklama örneğini geçti. Yayımlanan 0.1.11 orada kurulumunu, ilk sayfasını ve
 değişikliğini, 90 testinden 86'sını ve saklama örneğini geçti; ajan, bir çağrı çalışırken bir
 klasörü değiştiren dört testi dışarıda bıraktı, bu yüzden bu testler bir Mac'te çalışmadı. 0.1.12
-yayımlanmadan önce kodu, `@MACCOMMIT@` aday sürümü olarak orada @MACPASSED@ geçti. 0.0.1, Apple
-Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+yayımlanmadan önce kodu, `714fb6c` aday sürümü olarak orada 93 testinden 86 tanesini
+geçti; bir çağrı ya da bir okuma çalışırken bir klasörü değiştiren yedi test aynı şekilde dışarıda
+bırakıldı. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -941,13 +942,13 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 7.75 s, 1,487,232 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 7.87 s, 1,520,104 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümün sakin makinesinde 14.3 ila 14.7 s içinde, bu tablonun çalıştırılmasında ise 15.0 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde, her başlatma sakin bir makine beklendikten sonra, 14.6 ila 14.8 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1067,7 +1068,7 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Arayüz bir sunucuyu başlatamaz ve durduramaz. Bir sayfaya gövdeyi yalnızca form olarak, `run` ve
   `evaluate` ile gönderir; tıpkı bir tarayıcının yaptığı gibi.
 - Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 37 ms sürer. Sunucunun
-  başladığı anda gelen bir istek yaklaşık 35 ms, 0.2 saniye sonra gelen bir istek ise 27 ms
+  başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 27 ms
   sürer. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.

@@ -3343,7 +3343,10 @@ impl Swap {
 
     fn bound() -> bool {
         use std::os::unix::fs::MetadataExt;
-        let work = std::env::temp_dir().join(format!("rusterpret-bound-{}", std::process::id()));
+        static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let work =
+            std::env::temp_dir().join(format!("rusterpret-bound-{}-{call}", std::process::id()));
         let (first, second) = (work.join("first"), work.join("second"));
         let _ = fs::remove_dir_all(&work);
         fs::create_dir_all(&first).expect("folder");

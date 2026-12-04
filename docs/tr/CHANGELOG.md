@@ -296,9 +296,54 @@ dosyasını çalıştırmasını bekler. Arayüzü açık bir sunucunun boş bir
 süreçleri, bir testin onları bekletebilmesi için `RUSTERPRET_GATE` ve `RUSTERPRET_GATE_READS`
 değişkenlerini korur.
 
+Sistemin açık bir klasörü adlandırıp adlandırmadığını soran ve üç testin aynı anda çağırdığı
+yardımcı, test süreci başına bir klasör kullanıyordu. 2026-12-04'te yoğun bir makinede bir çağrı
+başka birinin klasörünü sildi ve
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened`, iki
+durumu da gerektiği gibi yanıt verdikten sonra yardımcının içinde `NotFound` ile başarısız oldu.
+Yardımcı artık her çağrı için kendine ait bir klasör kullanıyor.
+
 ### Ölçülenler
 
-@MEASURED@
+Sayılar Linux test makinesinde `measure.py` ile ölçüldü; her biri üç çalıştırma, satır başına 15
+başlatmalı `pause` aşaması ve sürüm başına tek çalıştırmalı `pages` aşaması dışında; 2026-12-04
+tarihinde 10:07 ile 10:56 arasında, 0.1.1 ila 0.1.11 sayılarıyla makinenin aynı başlatılışından
+sonra, kodu yayımlanan kod olan `3f7f65c` commit'i üzerinde. Benchmark, ilk başlatmalar ve `pause`
+ile `pages` aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.11'e karşı dönüşümlü
+çalıştı. Arayüzün dört yolu ve sıfırdan bir kurulum için 0.1.11'in sayıları, sakin bir makinede
+ölçülmüş olan kendi bölümündekilerdir. `endurance` ölçümü ile `written` ve `long` aşamaları
+çalıştırılmadı. Bu kez makine yoğundu: diğer iki projenin testleri, fuzzing'i ve Miri'si bütün sabah
+çalıştı ve 08:00 ile 10:07 arasında sakin bir makine beklemek sonuç vermedi. Diğer süreçler
+benchmark çalıştırmalarında 0.05 ila 1.33, arayüzün çalıştırmalarında 0.12 ila 2.08 işlemci kullandı
+ve `measure.py` betiğinin 0.9'un altında bir yük için 19 beklemesinden 10'u ona ulaşmadı. Sayılar
+yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Linux'ta sıfırdan bir kurulum** iki çalıştırmada 44.9 ve 47.5 saniye, 4.75 yükte başlayan
+  ilkinde 102.5 saniye tek seferlik kurulum sürdü; 0.1.11 için 41.8 ila 43.4'e karşılık. Ardından
+  sunucunun bir başlatılmasından sonraki ilk istek `examples/calculator.rs` için 30.1 ila 31.6 ms,
+  `examples/vorgaenge` sayfası ve modülü için 49.5 ila 50.7 ms, değişmemiş bir istek 0.28 ila 0.30
+  ms ve 0.38 ila 0.46 ms, bir değişiklikten sonraki ilk istek ise kaydetmenin sonundan itibaren
+  sayılarak 6.5 ila 7.4 ms ve 23.3 ila 24.3 ms sürer; Python ile yazılmış bir istemciyle.
+- **Hazırlanmış bir sayfanın isteği birkaç mikrosaniye daha uzun sürer.** Sunucu her istekte sunulan
+  klasörü, ardından sayfanın kaynağını ona göre açar: `strace` ile sayıldığında 0.1.11'den bir
+  `openat`, bir `close` ve bir `lseek` fazla. 7 satırlık hazırlanmış bir sayfanın isteği medyanda
+  0.144 ila 0.198 ms'ye karşılık 0.179 ila 0.206 ms sürdü ve en hızlı isteği her çalıştırma çiftinde
+  0.1.11'inkinden 6 ila 16 µs yukarıdaydı.
+- **Bunun dışında sayfalar, çalıştırmaların aralıkları içinde, 0.1.11'deki kadar hızlı yanıt
+  verir.** 196 satırlık programın düzenlenmesinden sonraki ilk istek 37.36 ila 40.29 ms'ye karşılık
+  36.69 ila 37.18 ms, `fib(27)` ise 33.89 ila 34.57 ms'ye karşılık 32.51 ila 34.19 ms sürdü. Yeni
+  bir sürecin ilk isteği bir çalıştırmada, diğer yükün en az olduğu çalıştırmada daha yüksekti; bir
+  modülün düzenlenmesinden sonraki ilk istek ise diğer süreçlerin 0.59 ve 0.61 işlemcisiyle
+  karşılaşan iki çalıştırmada. `math.rs` aynı adımlarla 3.33 ila 3.38 ms'ye karşılık 3.43 ila 3.47
+  ms sürdü; yan yana, kurulu 0.1.11 ile 0.1.11 kodu ve 0.1.12 kodu, ikisi de aynı yolla derlenmiş
+  olarak, onu koda uyan bir sıra olmadan yanıtladı.
+- **Arayüzün dört yolu:** ilk çalıştırmada, diğer süreçlerin 0.12 işlemcisiyle, her satır değişmemiş
+  bir sayfa için 0.1.11 bölümünün aralığı içinde ya da en fazla 0.006 ms, bir değişiklikten sonra en
+  fazla 0.38 ms yukarısındaydı. Diğer iki çalıştırma 1.67 ve 2.08 işlemciyle karşılaştı ve daha
+  yüksekti.
+- **Program yüzde 2.2 daha büyüktür:** kurulu hâliyle 0.1.11'in 1,487,272 baytına karşılık 1,520,104
+  bayt. Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar 14.07 ila 14.80 s'ye
+  karşılık 14.64 ila 14.78 s sürer.
 
 ### 0.1.12'nin doğrulanması
 
@@ -333,8 +378,26 @@ değişkenlerini korur.
   duranla yanıt verdi; bir teslim bekletilirken bağlantı oluşturan sayfa, arayüz olmadan 0.1.11'e
   karşı çalıştı ve orada dışarıdaki dosya teslim edildi; bağlı bir yolun bulunmadığı bir sistemde
   izlenen yol da var olmayan yolları arayan bir derlemede zorlandı.
-- @MACCOMMIT@
-- @FULLCOMMIT@
+- "Rusterpret Debugger" ajanının Apple M5 Max ve macOS 27.0.1 olan MacBook üzerindeki bağımsız
+  denetimleri; bir çağrı ya da bir okuma çalışırken bir klasörü değiştiren yedi test, ajan bunları
+  çalıştırmadığı için, kararlaştırıldığı gibi dışarıda bırakıldı:
+  - Kodu yayımlanan kod olan üçüncü aday sürüm `3f7f65c`: 85 test geçti, belgelerin testi çeviriler
+    henüz bitmediği için başarısız oldu ve 2 test yok sayıldı. Arayüzün 15 reddinin hepsi Linux'taki
+    gibi yanıt verdi ve kipi 000 olan bir dosya `describe` içinde 4 bayttı. `files.rs` dosyasının 70
+    yanıtı native Rust ile bayt bayt aynıydı ve sınır sayfasının 24 çağrısı `--api` ile ve onsuz
+    native program gibi yanıt verdi.
+  - Yayının aday sürümü `714fb6c`: `cargo test` 86 geçen, hiç başarısız olmayan ve 2
+    yok sayılan testle bitti.
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `714fb6c` commit'inin
+  yalıtılmış bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar:
+  programın ve fuzz paketinin biçimlendirmesi ve lint'i, 93 test, Linux'ta yorumlanan macOS standart
+  kütüphanesiyle aynı testler (92 geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP
+  için resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden 33
+  denetim), yeni seed 1796380184 ve 20,000 turla, incelemenin her sayfasını çalıştıran derin rastgele
+  çalıştırma, dört hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve
+  `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü
+  betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş
+  bir zamanlama yok ve çalıştırma bunu söylüyor.
 - Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile çalıştı.
 - README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
   tablonun belirttiği sonucu verdi. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak,
@@ -382,6 +445,12 @@ değişkenlerini korur.
 - **Kopyalanmak yerine tarif edilen bir beklenen çıktı.** Bir Mac için adımlar `install.txt`
   dosyasının her tablosunda üç satır bekliyordu. İsteklerin tablosunda çalıştırma başına iki satır
   vardır. Kural: talimatlardaki beklenen çıktı gerçek bir çalıştırmadan alınır.
+- **Kendiliğinden başlaması beklenen bir ölçüm.** Bu sürümün ölçümü saat 04:12'de, makinenin diğer
+  işleriyle kararlaştırılmış sakin bir zaman aralığında, yayın üzerindeki çalışmanın beklemek için
+  durduğunda geride bıraktığı bir süreçle başlayacaktı. Süreç onunla birlikte sona erdi ve hiçbir
+  şey ölçülmedi. Ölçüm saat 10:07'de, yoğun bir makinede çalıştı. Kural: kendi çalıştırmasını
+  bekleyen, o bitene kadar onun başında kalır; sakin bir zaman aralığını bir zamanlayıcı değil,
+  ölçen kullanır.
 
 ## 0.1.11 (2026-12-04)
 

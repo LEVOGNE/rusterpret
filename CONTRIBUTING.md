@@ -93,7 +93,7 @@ $ cargo test
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
 | `examples/playground/` | the example a session of the playground starts with: one page, `index.rs`, that lists three cases, marks one as done with a form and keeps the done cases in `daten/erledigt.txt`. It links only relatively, because a preview lies below a prefix |
-| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link |
+| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link. `research/2026-12-04-request-reads/` holds the calls of the system per request of 0.1.11 and 0.1.12, counted with `strace`, the comparisons side by side of the measurement of 0.1.12 and its report |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -189,7 +189,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io. Two packages apart from it: the fuzz targets (`fuzz/`) and the first process of a playground's guest (`guest/`) |
 | Features | none |
-| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11, and the code of 0.1.12 before its publication, by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
 | Tests | `tests/acceptance.rs`, 93 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
@@ -1645,7 +1645,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the review there (see the changelog of 0.1.10). The published 0.1.10 passed the steps 1 to 4
   there, and candidates of 0.1.11 found two differences of macOS that 0.1.11 corrects (see the
   changelog of 0.1.11). The published 0.1.11 passed the steps 1 to 4 there with 86 of its 90 tests
-  (see the changelog of 0.1.12). The tests that change a folder while a call or a read runs, four
+  (see the changelog of 0.1.12). Before 0.1.12 was published, its code passed 86 of its 93 tests there as the
+  candidate `714fb6c`. The tests that change a folder while a call or a read runs, four
   of 0.1.11 and three of 0.1.12, have not run on a Mac: the agent does not reproduce a swap of a
   path during a running access to a file, so they are for the owner's check by hand. Open: the benchmark against the previous version
   on a quiet Mac, which the owner frees for it, and the owner's repetition of the check with the
@@ -1663,6 +1664,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **An address through a link reads the folders on its way.** Through a link to a folder of 1,000
   files a request took 0.32 to 0.33 ms longer in the measurement of 0.1.8 (`research/2026-12-01-spelling`).
   Reading only the folders whose spelling the canonical path cannot show would save most of it.
+- **Every request opens the served folder.** Since 0.1.12 the source of a page and a delivered file
+  are read relative to the served folder, which every request opens by its canonical path: one
+  `openat`, one `close` and one `lseek` more than in 0.1.11, and 6 to 16 µs more for the fastest
+  request of a prepared page in the benchmark (`BENCHMARKS.md`, 0.1.12). Keeping the descriptor open
+  for the life of the server, and opening it again only when the canonical path changes, would save
+  the call; how a folder renamed while the server runs is then answered has to be decided first.
 - **Processor features and the library for Miri.** The prepared library reports every feature of
   the processor that the target does not enable at compile time as missing, and
   `mem::uninitialized` does not fill the memory with `0x01` (see the changelog of 0.1.10). Answering
