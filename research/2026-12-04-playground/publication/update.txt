@@ -1,0 +1,13 @@
+until the address is printed: 14.603823973 s
+before: rusterpret 0.1.12 serving <tmp>/user-update-0.1.13/hello.rs -> 42
+    Finished `release` profile [optimized] target(s) in 8.90s
+   Replacing <tmp>/inst-update-0.1.13/bin/rusterpret
+    Replaced package `rusterpret v0.1.12` with `rusterpret v0.1.13` (executable `rusterpret`)
+warning: be sure to add `<tmp>/inst-update-0.1.13/bin` to your PATH to be able to run the installed binaries
+Rusterpret 0.1.13 is installed. Try it:
+The rusterpret command is in <tmp>/inst-update-0.1.13/bin. Start it from there, or add that folder to PATH.
+installer: 9.498446664 s
+until the address is printed: 14.466964639 s
+after: rusterpret 0.1.13 serving <tmp>/user-update-0.1.13/hello.rs -> 42
+101M	cache-update-0.1.13/0.1.12-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+101M	cache-update-0.1.13/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

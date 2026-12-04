@@ -1,0 +1,122 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/main.rs (target/debug/build/rusterpret/35212c8e4519d7d2/out/rusterpret-35212c8e4519d7d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/acceptance.rs (target/debug/build/rusterpret/9c2d930cbe9308a1/out/acceptance-9c2d930cbe9308a1)
+
+running 108 tests
+test a_value_aligned_beyond_a_page_on_the_stack_is_reported ... ok
+test a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder ... ok
+test a_page_that_ends_the_process_prints_what_the_native_program_prints ... ok
+test a_reused_page_checks_its_own_files_and_no_source_of_the_library ... ok
+test a_saved_waker_resumes_a_pending_future_like_native_rust ... ok
+test benchmark ... ignored, benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`
+test a_panic_inside_the_library_names_the_place_the_native_program_names ... ok
+test api_is_closed_without_its_switch_its_token_and_its_own_origin ... ok
+test a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it ... ok
+test a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link ... ok
+test a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them ... ok
+test a_form_is_posted_redirected_and_confirmed_like_native_rust ... ok
+test a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program ... ok
+test a_page_prints_what_the_native_program_prints_until_its_end ... ok
+test a_global_allocator_of_the_page_is_called_like_in_the_native_program ... ok
+test a_page_reaches_files_only_inside_its_folder ... ok
+test an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp ... ok
+test command_line_rejects_bad_invocations ... ok
+test documents_and_installer_stay_in_step ... ok
+test endurance ... ignored, measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`
+test borrow_error_is_a_diagnostic ... ok
+test api_moves_files_and_removes_empty_folders ... ok
+test a_page_returns_to_the_analysis_process_that_keeps_its_functions ... ok
+test a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system ... ok
+test analysis_process_killed_while_idle_is_replaced ... ok
+test a_session_ends_at_its_longest_lifetime ... ok
+test a_reset_ends_a_session_and_starts_a_fresh_one ... ok
+test a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page ... ok
+test a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported ... ok
+test example_is_served_at_the_root_like_native_rust ... ok
+test floats_of_unusual_width_are_reported_or_right ... ok
+test folder_pages_are_prepared_and_reused_separately ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... ok
+test a_page_reaches_no_hidden_file_while_the_interface_is_on ... ok
+test http_edges_are_answered ... ok
+test folder_serves_pages_files_and_programs ... ok
+test mcp_prompts_lead_through_the_tools ... ok
+test instant_follows_a_clock_of_its_own_like_native_rust ... ok
+test invalid_x_is_rejected_with_400 ... ok
+test mcp_with_a_port_shows_the_site_to_a_browser_too ... ok
+test compiler_suite_for_arithmetic_answers_like_native_rust ... ok
+test mcp_results_fit_the_schemas_the_tools_announce ... ok
+test clock_of_a_page_is_the_clock_of_the_machine ... ok
+test a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on ... ok
+test cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test mcp_over_stdio_serves_both_eras_of_the_protocol ... ok
+test an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use ... ok
+test compiler_failures_are_answered_and_the_next_request_is_served ... ok
+test library_functions_are_translated_once_per_analysis_process ... ok
+test a_session_ends_when_it_was_not_used_for_the_idle_time ... ok
+test a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside ... ok
+test a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer ... ok
+test memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise ... ok
+test kept_library_functions_are_sent_once_per_page_and_analysis_process ... ok
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+test nested_modules_are_found_and_tracked ... ok
+test arithmetic_catalogue_answers_like_native_rust ... ok
+test overflow_is_a_runtime_error ... ok
+test mcp_over_http_agrees_with_stdio_and_with_the_api ... ok
+test api_runs_reads_and_writes_what_a_browser_and_an_editor_do ... ok
+test parameters_are_taken_from_the_address_by_name ... ok
+test parallel_requests_share_one_prepared_version ... ok
+test analysis_that_never_ends_is_stopped_at_the_limit ... ok
+test random_requests_never_take_the_server_down ... ok
+test older_preparation_never_replaces_a_newer_one ... ok
+test parameter_program_answers_like_native_rust ... ok
+test request_after_a_module_change_never_gets_the_older_module ... ok
+test remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened ... ok
+test requests_for_the_same_new_content_share_one_preparation ... ok
+test records_page_is_filtered_edited_broken_and_repaired ... ok
+test remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened ... ok
+test rust_outside_the_scope_is_reported ... ok
+test prepared_page_answers_while_another_page_is_in_analysis ... ok
+test details_of_the_language_answer_like_native_rust ... ok
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+test shared_module_updates_every_page_that_uses_it ... ok
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+test the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes ... ok
+test a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached ... ok
+test type_error_returns_the_diagnostic_and_recovers ... ok
+test server_ends_when_its_starter_is_gone ... ok
+test the_process_number_is_the_server_and_no_output_is_a_terminal ... ok
+test the_playground_takes_no_more_sessions_than_it_was_started_for ... ok
+test the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction ... ok
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+test supported_scope_answers_like_native_rust ... ok
+test unreadable_source_is_reported_and_recovers ... ok
+test plain_pairs_of_number_and_flag_answer_like_native_rust ... ok
+test panics_are_caught_and_destructors_run_like_native_rust ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test seed_of_an_analysis_process_is_kept_in_the_cache_folder ... ok
+test idle_connection_is_closed_without_an_answer ... ok
+test form_values_and_bodies_have_defined_limits ... ok
+test a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket ... ok
+test waiting_for_an_analysis_process_counts_against_the_limit ... ok
+test slow_client_gets_a_timeout ... ok
+test text_pages_answer_like_native_rust ... ok
+test files_answer_like_native_rust ... ok
+test ordinary_rust_answers_like_native_rust ... ok
+test mathematical_functions_answer_like_native_rust ... ok
+test a_page_of_a_visitor_reaches_nothing_outside_its_session ... ok
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust ... ok
+test limits_stop_runaway_programs ... ok
+test integer_operations_answer_like_native_rust ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did has been running for over 60 seconds
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.33s
+

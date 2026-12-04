@@ -1575,6 +1575,20 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **First in 0.1.14: the checks of the published 0.1.13.**
+  - **The test of the longest lifetime of a session.** In a fresh clone of the published 0.1.13,
+    `a_session_ends_at_its_longest_lifetime` failed in the first of six runs of `cargo test` and
+    passed in the other five and alone in five of five (the changelog of 0.1.13, "Publication of
+    0.1.13", raw output and scripts in `research/2026-12-04-playground/publication/`). The test
+    gives a session 2 seconds and expects its first preview within them while the suite runs up to
+    32 tests at once; what the preview answered is not known. To do, in this order: the test shows
+    the log of its playground when it fails; the cause is found with the suite running beside it;
+    the test no longer depends on how long the first preview takes, and still proves that a session
+    in use ends at its longest lifetime.
+  - **The check of the published 0.1.13 on the Mac** by the agent "Rusterpret Debugger" when it
+    works again: the one-line installer, the first start, the playground and `cargo test` on the
+    tag `v0.1.13`. Its result goes into the changelog of 0.1.13, and a failure there comes first as
+    well. The last state checked on the Mac is `aa1e014`.
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
   0.1.13 publishes the part that can be shown to be true today: the command, the sessions, the

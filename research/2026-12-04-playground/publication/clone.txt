@@ -1,0 +1,7 @@
+f11be59 Rusterpret 0.1.13
+v0.1.13
+until the address is printed: .037052259 s
+A-101 A-103 
+test a_session_ends_at_its_longest_lifetime ... FAILED
+thread 'a_session_ends_at_its_longest_lifetime' (930620) panicked at tests/acceptance.rs:9520:5:
+test result: FAILED. 105 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 80.59s
