@@ -122,7 +122,7 @@ umbrochen.
 
 ### Tests
 
-@TESTS@ Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
+146 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
 von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von cargo in
 `tests/crates/`, sodass kein Test das Netz braucht:
 
@@ -204,7 +204,19 @@ Methode in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
 
 ### Überprüfung von 0.1.15
 
-@VERIFICATION@
+- 146 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und die
+  `measure.py` ausführt: der Benchmark und der Dauerlauf.
+- Die unabhängige Prüfung las den ersten Kandidaten `ca998c4` und jede Korrektur danach in zwei
+  weiteren Runden und prüfte den endgültigen Code bei `e1536ad`: die Startfälle C1 bis C8b, zehn
+  Angriffe auf einen Cache-Ordner unter `.cache` und ihre Proben der früheren Runden noch einmal.
+  Sie fand keine neue Lücke (`research/2026-12-04-first-crate/review/e1536ad/`).
+- Die Schichten wurden mit Builds geprüft, denen eine Schicht fehlt
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), und die Regel des Cache-Ordners mit fünf
+  Mutanten, von denen vier einen Test scheitern lassen; ohne den zweiten Vergleich nach dem Anlegen
+  des Cache-Ordners scheitert kein Test (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- Auf dem Mac lief nichts von 0.1.15, weil der Prüfrechner nicht verfügbar war. Die Prüfung von
+  0.1.13 und 0.1.14 auf dem Mac so, wie ein Nutzer sie installiert, steht weiter aus.
+- Die Messungen liefen mit `measure.py` von 21:49 bis 22:30, wie oben beschrieben.
 
 ### In 0.1.15 noch nicht unterstützt
 

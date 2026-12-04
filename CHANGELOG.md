@@ -112,7 +112,7 @@ stop, and the check of the translations counted it as a list item; it is wrapped
 
 ### Tests
 
-@TESTS@ tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
+146 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
 from crates.io unchanged and five packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
@@ -190,7 +190,19 @@ with their method, and the raw output is in `research/2026-12-04-first-crate/mea
 
 ### Verification of 0.1.15
 
-@VERIFICATION@
+- 146 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run.
+- The independent review read the first candidate `ca998c4` and every correction after it in two
+  more rounds, and checked the final code at `e1536ad`: the start cases C1 to C8b, ten attacks on a
+  cache folder below `.cache`, and its probes of the earlier rounds again. It found no new gap
+  (`research/2026-12-04-first-crate/review/e1536ad/`).
+- The layers were checked by builds with a layer left out
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), and the rule of the cache folder by five
+  mutants, four of which fail a test; no test fails without the second comparison after the cache
+  folder is made (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- On the Mac nothing of 0.1.15 ran, because the machine of the check was not available. The check of
+  0.1.13 and 0.1.14 on the Mac the way a user installs them is still queued.
+- The measurements ran with `measure.py` from 21:49 to 22:30, as described above.
 
 ### Not supported yet in 0.1.15
 

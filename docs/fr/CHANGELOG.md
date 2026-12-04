@@ -121,7 +121,7 @@ elle est désormais coupée autrement.
 
 ### Tests
 
-@TESTS@ tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
+146 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
 `strsim` 0.11.1 de crates.io inchangé et cinq paquets des tests comme source de répertoire de cargo
 dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
 
@@ -204,7 +204,20 @@ sortie brute dans `research/2026-12-04-first-crate/measurement/`.
 
 ### Vérification de la 0.1.15
 
-@VERIFICATION@
+- 146 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que `measure.py`
+  exécute : le benchmark et l'exécution d'endurance.
+- La revue indépendante a lu le premier candidat `ca998c4` et chaque correction qui a suivi en deux
+  tours de plus, et a vérifié le code final à `e1536ad` : les cas de démarrage C1 à C8b, dix
+  attaques contre un dossier de cache sous `.cache` et de nouveau ses sondes des tours précédents.
+  Elle n'a trouvé aucune nouvelle faille (`research/2026-12-04-first-crate/review/e1536ad/`).
+- Les couches ont été vérifiées par des compilations auxquelles il manque une couche
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), et la règle du dossier de cache par cinq
+  mutants, dont quatre font échouer un test ; sans la seconde comparaison après la création du
+  dossier de cache, aucun test n'échoue (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- Sur le Mac, rien de la 0.1.15 n'a tourné, parce que la machine de vérification n'était pas
+  disponible. La vérification de la 0.1.13 et de la 0.1.14 sur le Mac telles qu'un utilisateur les
+  installe est toujours en attente.
+- Les mesures ont tourné avec `measure.py` de 21:49 à 22:30, comme décrit plus haut.
 
 ### Pas encore pris en charge dans la 0.1.15
 

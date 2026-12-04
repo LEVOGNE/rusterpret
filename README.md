@@ -559,7 +559,7 @@ pub fn run() -> i32 {
 $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
-prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in @DEPS@ ms (ready: strsim 0.11.1)
+prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
 rusterpret 0.1.15 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/

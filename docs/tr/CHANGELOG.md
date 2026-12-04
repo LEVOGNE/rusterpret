@@ -115,7 +115,7 @@ artık farklı bölünüyor.
 
 ### Testler
 
-@TESTS@ test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
+146 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
 değiştirilmemiş `strsim` 0.11.1 ve `tests/crates/` içinde cargo'nun dizin kaynağı olarak testlerin
 beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
 
@@ -193,7 +193,19 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
 
 ### 0.1.15'in doğrulanması
 
-@VERIFICATION@
+- `tests/acceptance.rs` içinde 146 test, hepsi Linux'ta, ve orada yok sayılan ve `measure.py`
+  tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması.
+- Bağımsız inceleme ilk aday `ca998c4`'ü ve ondan sonraki her düzeltmeyi iki tur daha okudu ve
+  `e1536ad` noktasındaki son kodu denetledi: C1 ila C8b başlatma vakaları, `.cache` altındaki bir
+  önbellek klasörüne on saldırı ve önceki turların yoklamaları yeniden. Yeni bir açık bulmadı
+  (`research/2026-12-04-first-crate/review/e1536ad/`).
+- Katmanlar, bir katmanı eksik derlemelerle denetlendi
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), önbellek klasörünün kuralı da dördü bir
+  testi başarısız kılan beş mutantla; önbellek klasörü oluşturulduktan sonraki ikinci karşılaştırma
+  olmadan hiçbir test başarısız olmaz (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- Mac'te 0.1.15'e ait hiçbir şey çalışmadı, çünkü denetim makinesi kullanılamıyordu. 0.1.13 ve
+  0.1.14'ün Mac'te bir kullanıcının kurduğu gibi denetimi hâlâ sırada bekliyor.
+- Ölçümler, yukarıda anlatıldığı gibi `measure.py` ile 21:49'dan 22:30'a çalıştı.
 
 ### 0.1.15'te henüz desteklenmeyenler
 

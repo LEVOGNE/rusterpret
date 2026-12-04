@@ -120,7 +120,7 @@ ahora se corta de otra forma.
 
 ### Pruebas
 
-@TESTS@ pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
+146 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
 0.11.1 de crates.io sin cambios y cinco paquetes de las pruebas como fuente de directorio de cargo
 en `tests/crates/`, para que ninguna prueba necesite la red:
 
@@ -202,7 +202,21 @@ están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida sin proce
 
 ### Verificación de la 0.1.15
 
-@VERIFICATION@
+- 146 pruebas en `tests/acceptance.rs`, todas en Linux, y 2 que allí se ignoran y que ejecuta
+  `measure.py`: el benchmark y la ejecución de resistencia.
+- La revisión independiente leyó el primer candidato `ca998c4` y cada corrección posterior en dos
+  rondas más, y comprobó el código final en `e1536ad`: los casos de arranque C1 a C8b, diez ataques
+  a una carpeta de caché bajo `.cache` y de nuevo sus pruebas de las rondas anteriores. No encontró
+  ningún hueco nuevo (`research/2026-12-04-first-crate/review/e1536ad/`).
+- Las capas se comprobaron con compilaciones a las que falta una capa
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), y la regla de la carpeta de caché con
+  cinco mutantes, cuatro de los cuales hacen fallar una prueba; sin la segunda comparación después
+  de crear la carpeta de caché no falla ninguna prueba
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- En el Mac no se ejecutó nada de la 0.1.15, porque la máquina de la comprobación no estaba
+  disponible. La comprobación de la 0.1.13 y la 0.1.14 en el Mac tal como las instala un usuario
+  sigue pendiente.
+- Las mediciones se ejecutaron con `measure.py` de 21:49 a 22:30, como se describe arriba.
 
 ### Todavía no admitido en la 0.1.15
 
