@@ -1,0 +1,29 @@
+
+running 1 test
+test a_session_ends_at_its_longest_lifetime ... FAILED
+
+failures:
+
+---- a_session_ends_at_its_longest_lifetime stdout ----
+
+thread 'a_session_ends_at_its_longest_lifetime' (1700466) panicked at tests/acceptance.rs:9545:5:
+assertion `left == right` failed: the first preview, 2.028611096s after the session was asked for: the session has ended: its process is gone. Start a new session.
+  left: 500
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:40217:
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 2 s at the latest and when a call to it takes longer than 120 s, kept in <tmp>/docs/target/tmp/rusterpret-1700450-playground-lifetime/rusterpret-playground-40217
+http://127.0.0.1:40217/
+previews at http://127.0.0.1:38037/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+session 6773… opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+session 6773… ended after 2 s, the longest a session lasts
+GET /.rusterpret/preview/6773…/ -> 500 Internal Server Error
+
+
+failures:
+    a_session_ends_at_its_longest_lifetime
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 2.09s
+

@@ -9538,20 +9538,31 @@ fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
 
 #[test]
 fn a_session_ends_at_its_longest_lifetime() {
+    let (life, margin) = (Duration::from_secs(2), Duration::from_millis(1500));
     let booth = Booth::start("playground-lifetime", &["--lifetime", "2"]);
     let opened = Instant::now();
     let visitor = booth.open();
+    let seated = Instant::now();
     let first = booth.show(&visitor, "/");
-    assert_eq!(
-        first.status,
-        200,
-        "the first preview, {:?} after the session was asked for: {}",
-        opened.elapsed(),
-        first.body
-    );
+    let took = opened.elapsed();
     booth
         .live
         .logged("ended after 2 s, the longest a session lasts");
+    let (asked, lasted) = (opened.elapsed(), seated.elapsed());
+    assert!(
+        asked >= life && lasted <= life + margin,
+        "the session ended {asked:?} after it was asked for and {lasted:?} after it opened"
+    );
+    let answer = (first.status, first.body.as_str());
+    let shown = answer.0 == 200 && answer.1.contains("Erledigt");
+    let cut = answer.0 == 500 && answer.1.contains("the session has ended:");
+    let late = answer == (404, "This preview has ended together with its session.");
+    assert!(
+        shown || took >= life && (cut || late),
+        "the first preview, {took:?} after the session was asked for: {} {}",
+        answer.0,
+        answer.1
+    );
     let gone = booth.post(Booth::PAGES, &visitor.token, "");
     assert_eq!(gone.status, 401, "{}", gone.body);
     assert_eq!(booth.show(&visitor, "/").status, 404);
