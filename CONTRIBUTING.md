@@ -979,6 +979,98 @@ of trouble as `state` and the diagnostic as `report`. Missing for the loop: the 
 page the compiler accepted reach no operation, a diagnostic is one text without its places as
 data, and no assistant product has driven the server.
 
+### Playground of 2026-12-04: a session behind a link, before the other open orders
+
+On 2026-12-04 the owner drew a new block before every other open order: a "Rusterpret
+Playground". The order reached the developer through the agent "Rusterpret Debugger". These are
+its words as relayed by the debugger, in the original, with the omissions as they arrived:
+
+> Zuerst ein per Link zugänglicher servergestützter „Rusterpret Playground“, echter Compiler und
+> Interpreter, links editierbare index.rs, rechts Vorschau/Diagnose. Private kurzlebige
+> RAM-Sitzung, vorbereitete schreibgeschützte Runtime, OS-Isolation (z. B. Linux-MicroVM),
+> getrennte Vorschau-Origin, begrenzte Ressourcen und ohne ausgehendes Netz, Reset/Leerlauf.
+> Vorgangsliste behält Erledigt innerhalb einer Sitzung, Buttonbeschriftung im Code änderbar,
+> zweiter Besucher startet frisch. Die lokale Distribution und reine Browserausführung sind
+> Alternativen, kein Auftrag für parallele Prototypen. […] README/Client-Läufe und Einreichungen
+> bleiben als Aufträge bestehen. […] Produktivfreischaltung und echter Link nur bei tragfähiger
+> Isolationsgrenze.
+
+In English: first a "Rusterpret Playground" that a server carries and a link reaches, with the
+real compiler and the real interpreter, an editable `index.rs` on the left and the preview and
+the diagnostic on the right. A private, short-lived session in memory, a prepared read-only
+runtime, isolation by the operating system (for example a Linux microVM), an origin of its own
+for the preview, limited resources, no outgoing network, a reset and an end when idle. The list
+of cases keeps "Erledigt" within a session, the label of the button can be changed in the code,
+and a second visitor starts fresh. The local distribution and a run in the browser alone are
+alternatives and no order for prototypes side by side. The runs of the README with clients and
+the submissions stay as orders. It is opened for production, with a real link, only behind an
+isolation border that holds.
+
+What the developer takes from it for the plan is the developer's reading, not the owner's words:
+
+- **The order of work after 0.1.12:** the playground, then the section of the README for
+  assistants with runs of real clients and the submissions, then the first external crate (see
+  [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). The
+  four tests on a Mac stay with the owner's check by hand. The release that carries the
+  playground takes the next patch number after 0.1.12, which is given when it is published and
+  not before 0.1.12 is. No minor number.
+- **One program.** The playground is a further command of the one program, with types of its own
+  in `src/main.rs`, so that HTTP, JSON and the operations exist once. A session is a Rusterpret
+  server of its own over a folder that lives in memory, and the playground reaches it through the
+  interface that exists: `write`, `describe`, `run` and `get`.
+- **A border that can be exchanged.** A session runs behind a border. One border is local and
+  isolates nothing: it is for development and binds to `127.0.0.1` only. The other is a microVM
+  without a network device, reached over vsock, with a read-only image of the runtime (the
+  program, the libraries of the toolchain, the prepared standard library) and a working folder
+  that exists in memory only.
+- **The preview comes from a second origin,** so that what a page sends to the browser cannot act
+  as the application that holds the session.
+- **Limits per session:** memory, processor time, lifetime, the number of sessions, and a reset.
+  The limits of a request (steps, calls, stack, heap) and of an analysis (time) are limits of the
+  application. The compiler front end works on foreign source, and its memory has no limit of the
+  application (see [Open work](#open-work)), which is why the border has to be one of the
+  operating system.
+- **Nothing is claimed before it is shown.** Without a proven border the playground binds to
+  nothing but `127.0.0.1` and refuses every other address. There is no link, nothing is opened,
+  and the README and the changelog say nothing beyond what a test or a recorded run shows. The
+  proofs are attacks from a page, run as tests: a file outside the session read at run time and at
+  compile time (`include_str!`, `#[path]`, links), the environment, an outgoing connection, a
+  bomb of memory and one of processor time in the analysis and in the run, the session of another
+  visitor, and the preview reaching for the origin of the application.
+- **Hosting is the owner's decision,** after the border is proven. The developer then names what
+  a host needs: KVM, two host names for the application and the preview, TLS, and the limits per
+  session.
+- **A foreign tool is read, not remembered.** What Firecracker or another tool does is taken from
+  its documentation of the version that is used, and every foreign file, a program or a kernel
+  for the guest, is recorded with its version and its checksum.
+- **An agent drives a session too** (see
+  [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)):
+  the acceptance runs the same steps through the HTTP API and both ways of MCP.
+- **Who checks.** The Linux machine develops. The agent "Rusterpret Debugger" checks from
+  outside, as a visitor and as an attacker, as soon as a step can be reached. The proof of the
+  border needs Linux with KVM.
+
+The steps, each one running and checked before the next begins:
+
+1. The smallest model that runs, local and without a border: `index.rs` on the left, the preview
+   from the second origin and the compiler's diagnostic on the right, a session in memory for
+   every visitor, a reset, and an end when idle. Its acceptance is the list of cases of the
+   owner's words. The owner looks at it.
+2. Tests for exactly this, and the acceptance through the interface.
+3. The border: the image of the runtime, the guest without a network device, the working folder
+   in memory, the limits, and the attacks above as tests.
+4. The independent check by the debugger, then the release procedure with the documents in six
+   languages and measured numbers: the start of a session, the first preview, a save until the
+   preview, and the memory of a session.
+
+State on 2026-12-04, checked on the Linux machine: there is no hosting and no public
+demonstration. `/dev/kvm` exists and belongs to `root:kvm` with mode `0660`, and the user the
+agents run as is not in that group, so no virtual machine can be started there. Neither
+Firecracker nor Cloud Hypervisor, QEMU, bubblewrap, Podman or gVisor is installed, the Docker
+daemon is not reachable, and unprivileged user namespaces are refused. Landlock and seccomp are in
+the kernel. The developer asked the owner for access to `/dev/kvm`. Until it is there, what
+needs no start of a virtual machine is prepared, and what stays unchecked is listed.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1049,6 +1141,12 @@ not run on a Mac, then the first external crate as the goal of the product. The 
 examples the fast reload is well proven by now, and the larger gain lies in running more of the
 Rust that developers already write. The owner judged from the published changelog and the
 measurements of the project, without a run of 0.1.11 of the owner's own.
+
+Later on the same day the owner drew the playground before every other open order (see
+[Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
+The first external crate keeps its acceptance as it is written here and is no longer what follows
+0.1.12: the playground comes first, then the section of the README for assistants with the runs
+of real clients and the submissions, then the crate.
 
 **The four tests** belong to step 3 under [Checking a Mac by hand](#checking-a-mac-by-hand). The
 agent "Rusterpret Debugger" leaves them out of the suite, because it does not reproduce a swap of
@@ -1261,8 +1359,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The order the owner set on 2026-12-04: the four tests on a Mac, then the first external
-  crate** (see
+- **The playground, which the owner drew before every other open order on 2026-12-04** (see
+  [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
+  Nothing of it exists yet. Open, in this order: the smallest model that runs locally without a
+  border, shown to the owner; its tests and the acceptance through the interface; the border
+  with the attacks as tests; the independent check and the release. A virtual machine cannot be
+  started on the Linux machine until the user of the agents may open `/dev/kvm`, so the proof of
+  the border waits for that or for another Linux machine with KVM. Not decided: the host, which
+  is the owner's decision once the border is proven.
+- **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
+  Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
   the tests a run on a Mac with its output is missing. For the crate the probe of 2026-12-04
   (`research/2026-12-04-first-crate/probe.txt`) answered: the library and the two values; the
