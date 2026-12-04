@@ -3826,6 +3826,136 @@ impl Operations {
     ];
     const WAYS: [&'static str; 3] = ["api", "mcp-http", "mcp-stdio"];
 
+    const REFUSALS: [(&'static str, &'static str, u16, &'static str); 13] = [
+        (
+            "write",
+            r#"{"file":"lose/neu.txt","content":"x"}"#,
+            403,
+            "lose/neu.txt is not a file this server may touch",
+        ),
+        (
+            "write",
+            r#"{"file":"zeiger","content":"Text"}"#,
+            403,
+            "zeiger is not a file this server may touch",
+        ),
+        (
+            "read",
+            r#"{"file":"zeiger"}"#,
+            403,
+            "zeiger is not a file this server may touch",
+        ),
+        (
+            "move",
+            r#"{"from":"quelllink","to":".versteckt"}"#,
+            400,
+            "quelllink is a link, and `move` moves no links: where a link leads depends on where it lies",
+        ),
+        (
+            "move",
+            r#"{"from":"fehlt.txt","to":"zeiger"}"#,
+            403,
+            "zeiger is not a file this server may touch",
+        ),
+        (
+            "move",
+            r#"{"from":"quelle.txt","to":"zeiger"}"#,
+            403,
+            "zeiger is not a file this server may touch",
+        ),
+        (
+            "read",
+            r#"{"file":"datei.txt/x"}"#,
+            404,
+            "there is no file datei.txt/x",
+        ),
+        (
+            "move",
+            r#"{"from":"datei.txt/x","to":"anders.txt"}"#,
+            404,
+            "there is no file datei.txt/x",
+        ),
+        (
+            "remove",
+            r#"{"file":"datei.txt/x"}"#,
+            404,
+            "there is no file datei.txt/x",
+        ),
+        (
+            "write",
+            r#"{"file":"datei.txt/x.txt","content":"x"}"#,
+            500,
+            "datei.txt/x.txt cannot be written: File exists (os error 17)",
+        ),
+        (
+            "write",
+            r#"{"file":"datei.txt/a/x.txt","content":"x"}"#,
+            500,
+            "datei.txt/a/x.txt cannot be written: Not a directory (os error 20)",
+        ),
+        (
+            "remove",
+            r#"{"file":"lose/x"}"#,
+            403,
+            "lose/x is not a file this server may touch",
+        ),
+        (
+            "move",
+            r#"{"from":"lose/x","to":"anders.txt"}"#,
+            403,
+            "lose/x is not a file this server may touch",
+        ),
+    ];
+
+    fn refusals(live: &Live) {
+        use std::os::unix::fs::PermissionsExt;
+        std::os::unix::fs::symlink("fehlt", live.site("lose")).expect("a link that leads nowhere");
+        std::os::unix::fs::symlink("neu.txt", live.site("zeiger"))
+            .expect("a link to a missing file");
+        std::os::unix::fs::symlink("quelle.txt", live.site("quelllink")).expect("a link to a file");
+        fs::write(live.site("datei.txt"), "inhalt").expect("file");
+        fs::write(live.site("quelle.txt"), "quelle").expect("file");
+        let closed = live.site("geschlossen.txt");
+        fs::write(&closed, "vier").expect("file");
+        fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).expect("mode");
+        let before = Border::state(&live.site(""), true);
+        for (tool, arguments, status, message) in Self::REFUSALS {
+            let reply = live.api(tool, arguments);
+            let after = Border::state(&live.site(""), true);
+            let report = format!(
+                "{tool} {arguments}: {} {}\nfolder before {before:?}\nfolder after {after:?}",
+                reply.status, reply.body
+            );
+            eprintln!("{report}");
+            assert_eq!(
+                after, before,
+                "a refused operation changes nothing\n{report}"
+            );
+            assert_eq!(
+                (reply.status, Wire::text(&reply.body, "message").as_str()),
+                (status, message),
+                "the answer of 0.1.11\n{report}"
+            );
+        }
+        let described = live.api("describe", r#"{"page":"/geschlossen.txt"}"#);
+        let delivered = live.get("/geschlossen.txt");
+        let readable = fs::read(&closed).is_ok();
+        fs::set_permissions(&closed, fs::Permissions::from_mode(0o644)).expect("mode");
+        if readable {
+            eprintln!(
+                "skipped the file of mode 000: this test runs with the rights of root, which read it"
+            );
+            return;
+        }
+        assert_eq!(described.status, 200, "{}", described.body);
+        assert!(
+            described.body.contains("\"bytes\":4"),
+            "the size of a file that may not be read: {}",
+            described.body
+        );
+        assert_eq!(delivered.status, 404, "{}", delivered.body);
+    }
+
     fn prepared(site: &Path, outside: &Path) {
         Border::plant(&site.join("tor"), false);
         Border::plant(outside, true);
@@ -3845,6 +3975,25 @@ impl Operations {
             .collect();
         found.sort();
         found
+    }
+
+    fn partial(before: &[String], after: &[String], arguments: &str) -> bool {
+        let path = ["file", "to"]
+            .into_iter()
+            .find(|name| arguments.contains(&format!("\"{name}\":")))
+            .map(|name| Wire::text(arguments, name));
+        let made = |line: &&String| {
+            let name = line.split(' ').next().unwrap_or_default();
+            line.ends_with(" folder")
+                && path
+                    .as_ref()
+                    .is_some_and(|path| path.starts_with(&format!("{name}/")))
+        };
+        before.iter().all(|line| after.contains(line))
+            && after
+                .iter()
+                .filter(|line| !before.contains(line))
+                .all(|line| made(&line))
     }
 
     fn told(reply: &str) -> (bool, String) {
@@ -3939,6 +4088,7 @@ fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_lin
         let outside = site.parent().expect("folder").join("aussen");
         for (number, (tool, arguments)) in Operations::CALLS.into_iter().enumerate() {
             Operations::prepared(&site, &outside);
+            let untouched = Operations::site(&site);
             id += 1;
             let ((dry, checked), expected) = (
                 Operations::served(
@@ -3958,6 +4108,12 @@ fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_lin
                 dry.0,
                 "{way} {tool} {arguments}: without a swap the operation works: {dry:?}"
             );
+            if tool == "read" {
+                assert_eq!(
+                    expected, untouched,
+                    "{way} {tool} {arguments}: a read changes nothing"
+                );
+            }
             match agreed.get(number) {
                 Some(first) => assert_eq!(
                     &dry, first,
@@ -4019,6 +4175,10 @@ fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_lin
                     (false, false) => {
                         refused += 1;
                         assert!(
+                            Operations::partial(&untouched, &state, arguments),
+                            "a refused operation leaves the served folder as it was, but for the folders it made on its path before the swap\nfolder before the operation {untouched:?}\n{report}"
+                        );
+                        assert!(
                             answer.1.contains("\"kind\":\"denied\""),
                             "a later path of the operation meets the link and is refused\n{report}"
                         );
@@ -4048,6 +4208,32 @@ impl Reads {
         ("", "/modul"),
         ("get", r#"{"address":"/tor/datei.txt"}"#),
         ("describe", r#"{"page":"/tor/datei.txt"}"#),
+    ];
+    const CHECKED: [&'static [&'static str]; 5] = [
+        &["tor/datei.txt"],
+        &["tor/seite.rs"],
+        &["modul.rs", "/tor/datei.txt"],
+        &["tor/datei.txt"],
+        &["tor/datei.txt"],
+    ];
+    const SWAPPED: [&'static [(u16, &'static str)]; 5] = [
+        &[(404, "Not found: /tor/datei.txt")],
+        &[(500, "rusterpret: cannot read tor/seite.rs: ")],
+        &[
+            (
+                500,
+                "couldn't read `tor/datei.txt`: the file is not one the interface for programs can read",
+            ),
+            (200, "alt"),
+        ],
+        &[(
+            200,
+            "{\"status\":404,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{},\"body\":\"Not found: /tor/datei.txt\"",
+        )],
+        &[(
+            404,
+            "{\"error\":{\"kind\":\"missing\",\"message\":\"Not found: /tor/datei.txt\"}}",
+        )],
     ];
 
     fn prepared(live: &Live, outside: &Path, run: usize) {
@@ -4110,7 +4296,7 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
     let live = Live::reading("reads", &[("index.rs", Live::DOUBLED)], &gate);
     let outside = live.directory.join("aussen");
     let (mut run, mut swaps, mut refused) = (0, 0, 0);
-    for asked in Reads::ASKED {
+    for (number, asked) in Reads::ASKED.into_iter().enumerate() {
         run += 1;
         Reads::prepared(&live, &outside, run);
         let (dry, checked) = Reads::served(&live, &gate, &outside, asked, None);
@@ -4123,7 +4309,15 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
             "{asked:?} without a swap: {}",
             dry.1
         );
-        assert!(!checked.is_empty(), "{asked:?}: no read was announced");
+        let announced = Reads::CHECKED[number];
+        assert!(
+            checked.len() == announced.len()
+                && checked
+                    .iter()
+                    .zip(announced)
+                    .all(|(path, expected)| path.ends_with(expected)),
+            "{asked:?}: every read of the request is announced, {checked:?} against {announced:?}"
+        );
         for at in 0..checked.len() {
             run += 1;
             Reads::prepared(&live, &outside, run);
@@ -4154,14 +4348,13 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
                 !leaked,
                 "nothing that lies outside the served folder is answered\n{report}"
             );
+            let (status, body) = Reads::SWAPPED[number][at];
+            assert!(
+                answer.0 == status && (answer.1 == body || answer.1.contains(body)),
+                "the answer after a swap at read {at} is {status} {body:?}\n{report}"
+            );
             if answer != dry {
                 refused += 1;
-                assert!(
-                    answer.0 != 200
-                        || answer.1.contains("\"bytes\":0")
-                        || answer.1.contains("\"status\":404"),
-                    "a read that cannot be made where it was checked is refused\n{report}"
-                );
             }
         }
     }
@@ -4186,6 +4379,13 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
         }
         fs::create_dir(live.site("pub")).expect("folder");
         fs::write(live.site("pub/geheim.txt"), "innen").expect("file");
+        let beyond = |state: Vec<String>| -> Vec<String> {
+            state
+                .into_iter()
+                .filter(|line| !line.starts_with("site/") && !line.starts_with("site "))
+                .collect()
+        };
+        let before = beyond(Border::state(&live.directory, true));
         let (answer, changed, through) = thread::scope(|scope| {
             let reader = scope.spawn(|| match way {
                 "get" => live.get("/pub/geheim.txt"),
@@ -4214,11 +4414,16 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
             }
             (reader.join().expect("the read"), changed, through)
         });
+        let after = beyond(Border::state(&live.directory, true));
         let report = format!(
-            "{way}: the page answered {} {:?}, the link leads to {through:?}, the read answered {} {:?}",
+            "{way}: the page answered {} {:?}, the link leads to {through:?}, the read answered {} {:?}\noutside before {before:?}\noutside after {after:?}",
             changed.status, changed.body, answer.status, answer.body
         );
         eprintln!("{report}");
+        assert_eq!(
+            after, before,
+            "nothing outside the served folder changes\n{report}"
+        );
         assert_eq!(
             (changed.status, changed.body.as_str()),
             (200, "Ok(()) Ok(()) Ok(())"),
@@ -6924,17 +7129,17 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
     );
     assert!(!live.directory.join("beside/new.rs").exists());
     assert!(!live.directory.join("nowhere").exists());
-    std::os::unix::fs::symlink("fehlt", live.site("lose")).expect("a link that leads nowhere");
-    let loose = live.api("write", r#"{"file":"lose/neu.txt","content":"x"}"#);
-    assert_eq!(
-        (loose.status, Wire::text(&loose.body, "message")),
-        (
-            500,
-            String::from("lose/neu.txt cannot be written: File exists (os error 17)")
-        )
-    );
-    assert!(!live.site("fehlt").exists());
-    fs::remove_file(live.site("lose")).expect("the link");
+    Operations::refusals(&live);
+    for file in [
+        "lose",
+        "zeiger",
+        "quelllink",
+        "datei.txt",
+        "quelle.txt",
+        "geschlossen.txt",
+    ] {
+        fs::remove_file(live.site(file)).expect("a file of the refusals");
+    }
     let listed = live.api("pages", "{}").body;
     assert_eq!(
         listed,
