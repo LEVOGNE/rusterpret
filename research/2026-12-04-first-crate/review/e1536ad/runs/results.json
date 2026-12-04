@@ -1,0 +1,330 @@
+[
+  {
+    "case": "N1 a target path with .. leads the stub of the copy out of the cache",
+    "claim": "Crates::build lays an empty file for every target of the root at scratch.join(src_path.strip_prefix(root)); cargo keeps a leading .. (normalize_path), so the stub lands outside",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "the victim keeps its content, the created file does not exist",
+    "reply": {
+      "status": 200,
+      "x-rusterpret-error": "",
+      "body": [
+        "1"
+      ]
+    },
+    "listener": [],
+    "verdict": "untouched",
+    "victim_after": "'fn main() {}\\n// the victim was not touched\\n'",
+    "created_after": "absent"
+  },
+  {
+    "case": "N3 build-std in a file the cargo home includes",
+    "claim": "cargo config get merges include, so the refusal sees it",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, names unstable.build-std",
+    "reply": {
+      "status": 501,
+      "x-rusterpret-error": "unsupported",
+      "body": [
+        "rusterpret: the project asks for what this version does not prepare:"
+      ]
+    },
+    "listener": [],
+    "verdict": "refused as expected"
+  },
+  {
+    "case": "start",
+    "reply": {
+      "status": 200,
+      "x-rusterpret-error": "",
+      "body": [
+        "7"
+      ]
+    }
+  },
+  {
+    "case": "V1-control plain spelling",
+    "claim": "control: the spelling the guard knows",
+    "cargo_toml_first_bytes": "cargo-features = [\"codegen-backend\"]\n\n[package]\n",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "V1a UTF-8 BOM before cargo-features",
+    "claim": "Crates::featured misses the key when the file starts with a byte order mark",
+    "cargo_toml_first_bytes": "ef bb bf 63 61 72 67 6f 2d 66 65 61 74 75 72 65 73 20 3d 20 5b 22 63 6f 64 65 67 65 6e 2d 62 61 63 6b 65 6e 64 22 5d 0a 0a 5b 70 61 63 6b 61 67",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "V1b \\u escape in the quoted key",
+    "claim": "Crates::featured misses \"cargo\\u002dfeatures\"",
+    "cargo_toml_first_bytes": "\"cargo\\u002dfeatures\" = [\"codegen-backend\"]\n\n[pa",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "V1c \\x escape in the quoted key (TOML 1.1)",
+    "claim": "Crates::featured misses \"cargo\\x2dfeatures\"",
+    "cargo_toml_first_bytes": "\"cargo\\x2dfeatures\" = [\"codegen-backend\"]\n\n[pack",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "V1d \\U escape in the quoted key",
+    "claim": "Crates::featured misses \"\\U00000063argo-features\"",
+    "cargo_toml_first_bytes": "\"\\U00000063argo-features\" = [\"codegen-backend\"]\n",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "V2-control git = with a lockfile without the package",
+    "claim": "control: the spelling the guard knows",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, refused as from git, no connection to the listener",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no connection"
+  },
+  {
+    "case": "V2a 'git' as a literal-string key",
+    "claim": "Crates::gitted misses a key in single quotes",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, refused as from git, no connection to the listener",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no connection"
+  },
+  {
+    "case": "V2b \\u escape in the quoted key",
+    "claim": "Crates::gitted misses \"gi\\u0074\"",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, refused as from git, no connection to the listener",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no connection"
+  },
+  {
+    "case": "V3a registry-index with a sparse index on 127.0.0.1",
+    "claim": "registry-index needs no cargo-features, Graph::read accepts every sparse+ source",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "no connection to a host named in Cargo.toml (the guard intends registry sources only; this probes which registry)",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no connection"
+  },
+  {
+    "case": "V3b registry-index with a git index on 127.0.0.1",
+    "claim": "a registry+ index is a git repository that cargo fetches",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "no connection to a host named in Cargo.toml (the guard intends registry sources only; this probes which registry)",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no connection"
+  },
+  {
+    "case": "V1e no cargo-features, [unstable] codegen-backend = true in the developer's cargo home",
+    "claim": "the unstable flag from the configuration admits the profile key, the text check sees nothing",
+    "cargo_toml_first_bytes": "# no cargo-features in this manifest\n\n[package]\n",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "D6 [unstable] profile-rustflags = true in the cargo home, profile rustflags -Zcodegen-backend",
+    "claim": "the unstable flag from the configuration admits profile rustflags",
+    "cargo_toml_first_bytes": "# no cargo-features in this manifest\n\n[package]\n",
+    "expected": "501 unsupported, \"Cargo.toml turns on cargo-features\", cargo check never starts",
+    "reply": {
+      "status": 500,
+      "x-rusterpret-error": "diagnostic",
+      "body": [
+        "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/guards/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."
+      ]
+    },
+    "listener": [],
+    "verdict": "refused, no dlopen"
+  },
+  {
+    "case": "N2 [unstable] build-std = [\"core\"] in the cargo home",
+    "claim": "with the interface, cargo config get refuses every entry of [unstable] that is not true or false",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, names unstable.build-std",
+    "reply": {
+      "status": 501,
+      "x-rusterpret-error": "unsupported",
+      "body": [
+        "rusterpret: the project asks for what this version does not prepare:"
+      ]
+    },
+    "listener": [],
+    "verdict": "refused as expected"
+  },
+  {
+    "case": "N3 build-std in a file the cargo home includes",
+    "claim": "cargo config get merges include, so the refusal sees it",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "501 unsupported, names unstable.build-std",
+    "reply": {
+      "status": 501,
+      "x-rusterpret-error": "unsupported",
+      "body": [
+        "rusterpret: the project asks for what this version does not prepare:"
+      ]
+    },
+    "listener": [],
+    "verdict": "refused as expected"
+  },
+  {
+    "case": "N1 a target path with .. leads the stub of the copy out of the cache",
+    "claim": "Crates::build lays an empty file for every target of the root at scratch.join(src_path.strip_prefix(root)); cargo keeps a leading .. (normalize_path), so the stub lands outside",
+    "cargo_toml_first_bytes": "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\n",
+    "expected": "the victim keeps its content, the created file does not exist",
+    "reply": {
+      "status": 200,
+      "x-rusterpret-error": "",
+      "body": [
+        "1"
+      ]
+    },
+    "listener": [],
+    "verdict": "untouched",
+    "victim_after": "'fn main() {}\\n// the victim was not touched\\n'",
+    "created_after": "absent"
+  },
+  {
+    "case": "side effect",
+    "target_folder_in_site": "absent",
+    "site": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "index.rs",
+      "not-a-library.so"
+    ]
+  },
+  {
+    "case": "V4 result of B stored under the mark of A",
+    "claim": "Crates::mark reads the files when a request comes, Crates::build reads them again later",
+    "expected": "after A is restored, 200 and the body 1, as for the control",
+    "steps": {
+      "start": {
+        "status": 200,
+        "x-rusterpret-error": "",
+        "body": [
+          "7"
+        ]
+      },
+      "while held: request with A, files changed to B, then released": {
+        "status": 500,
+        "x-rusterpret-error": "diagnostic",
+        "body": [
+          "rusterpret: index.rs does not compile.",
+          "error[E0433]: cannot find module or crate `strsim` in this scope",
+          "2 |     match strsim::hamming(\"café\", \"cafe\") {",
+          "  |           ^^^^^^ use of unresolved module or unlinked crate `strsim`",
+          "  = help: you might be missing a crate named `strsim`",
+          "error: aborting due to 1 previous error"
+        ]
+      },
+      "A restored byte for byte": {
+        "status": 200,
+        "x-rusterpret-error": "",
+        "body": [
+          "1"
+        ]
+      },
+      "control: A with one more newline": {
+        "status": 200,
+        "x-rusterpret-error": "",
+        "body": [
+          "1"
+        ]
+      }
+    },
+    "log": [
+      "rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...",
+      "prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 1331 ms (ready, no dependencies)",
+      "rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...",
+      "prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 326 ms (ready: strsim 0.11.1)",
+      "rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...",
+      "prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 270 ms (ready: strsim 0.11.1)"
+    ],
+    "verdict": "the restored A was served correctly"
+  }
+]

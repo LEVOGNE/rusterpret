@@ -1,0 +1,58 @@
+rusterpret 0.1.15 serving /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site
+http://127.0.0.1:27401/
+api http://127.0.0.1:27401/.rusterpret/api and mcp http://127.0.0.1:27401/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+wrote Cargo.lock (284 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (271 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 61 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+wrote Cargo.lock (284 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (272 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 61 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+wrote Cargo.lock (284 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (270 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 61 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+wrote Cargo.lock (352 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (275 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 207 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+wrote Cargo.lock (284 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (141 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 64 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+wrote Cargo.lock (284 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (271 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site in 60 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/read -> 403 Forbidden
+POST /.rusterpret/api/read -> 403 Forbidden
