@@ -105,18 +105,8 @@ swap; after an earlier check a later path of the operation meets the link and is
 When it is refused, the served folder holds what it held before, except the empty folders that the
 operation made on its path before the swap. It prints the events, both states and the answer in
 every run, and that the swap came at the check it was meant for. Of 153 swaps, 99 were refused at a
-later path and 54 were used where they were checked,
-and nothing outside changed. Without a swap the three ways answer alike, and a `read` changes
-nothing.
-
-The first two candidates of this version, `b63f9d5` and `e1760f1`, answered nine cases
-differently from 0.1.11 without any swap, which the independent check found (see "Verification of
-0.1.12"). A table of 15 refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin`
-now asks each of them with the answer of 0.1.11 and checks that the folder is unchanged afterwards,
-with names, modes, contents and times: links that lead nowhere at the end and in the middle of a
-path, a link moved to a hidden name, a missing file and an existing one moved onto a link that
-leads nowhere and onto a link to a hidden file, and a file in the place of a folder for every
-operation. The same table passes with 0.1.11 and fails with both candidates.
+later path and 54 were used where they were checked, and nothing outside changed. Without a swap the
+three ways answer alike, and a `read` changes nothing.
 
 The same test against the code of 0.1.11, with only the announcement added at the end of its check
 (`research/2026-12-04-interface`), gave this result over each of the three ways:
@@ -133,6 +123,15 @@ On Linux the way of a system without a bound path was forced again with a build 
 `/proc/self/fdX` and `/.volX`: nothing outside changed in 150 swaps, and reading through a link ended
 with 500 and the message that the file system names no file relative to an open folder, because the
 walk cannot read a link there.
+
+The first two candidates of this version, `b63f9d5` and `e1760f1`, answered nine cases
+differently from 0.1.11 without any swap, which the independent check found (see "Verification of
+0.1.12"). A table of 15 refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin`
+now asks each of them with the answer of 0.1.11 and checks that the folder is unchanged afterwards,
+with names, modes, contents and times: links that lead nowhere at the end and in the middle of a
+path, a link moved to a hidden name, a missing file and an existing one moved onto a link that
+leads nowhere and onto a link to a hidden file, and a file in the place of a folder for every
+operation. The same table passes with 0.1.11 and fails with both candidates.
 
 ### Every read of a checked path
 
