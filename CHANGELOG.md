@@ -16,10 +16,11 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 `Cargo.lock` is a project: cargo prepares its dependencies with their MIR, offline and without
 running any of their code, and the interpreter runs them as it runs the page. The page of the
 debugger's project calls `strsim` 0.11.1, answers `1`, and `3` after an edit, as the same project
-does natively, without a restart. An independent review of the first candidate found that its checks
-of the text of `Cargo.toml` and `Cargo.lock` could be got round in five ways; they are gone, and
-what is built is now what cargo itself plans. 0.1.15 was developed and tested on Linux
-(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.14.
+does natively, without a restart. An independent review of the first candidate found five ways past
+its checks, two of them through the spelling of `Cargo.toml` and `Cargo.lock`; the checks of text
+are gone, and what is built is now what cargo itself plans. Two more rounds of the review read the
+corrections and found that the first of them wrote outside the cache folder. 0.1.15 was developed
+and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.14.
 
 ### A library from crates.io
 
@@ -34,26 +35,22 @@ HTTP and over MCP over standard input (`write` and `run`).
 - **When the server starts on a project**, it prepares the dependencies after it opens the port and
   before it prints its address, as it prepares the standard library. The first request does not wait
   for them.
-
-- **What cargo does:** `cargo metadata` and `cargo check` of the toolchain of Rusterpret, with
-  `-Zalways-encode-mir` and `--sysroot` of the prepared standard library, so that the `.rmeta` of
-  every dependency carries the MIR of its functions. A page is analysed with `--extern` for each
-  direct dependency, `-L dependency=` for theirs, the edition of its package and its features. The
-  interpreter treats the functions of a dependency as library functions, keeps them for the next
-  preparation like those of the standard library, and runs their MIR as it is: the dev profile
-  compiles them at `mir-opt-level` 1 without inlining, the form of a page, with the checks of
-  overflow of a native `cargo run`.
-
+- **What cargo does:** `cargo metadata`, `cargo check --unit-graph` and `cargo check` of the
+  toolchain of Rusterpret, with `-Zalways-encode-mir` and `--sysroot` of the prepared standard
+  library, so that the `.rmeta` of every dependency carries the MIR of its functions. A page is
+  analysed with `--extern` for each direct dependency, `-L dependency=` for theirs, the edition of
+  its package and its features. The interpreter treats the functions of a dependency as library
+  functions, keeps them for the next preparation like those of the standard library, and runs their
+  MIR as it is: the dev profile compiles them at `mir-opt-level` 1 without inlining, the form of a
+  page, with the checks of overflow of a native `cargo run`.
 - **A change of a page prepares only the page;** cargo does not run. A change of `Cargo.toml`,
   `Cargo.lock` or a configuration file of cargo prepares the dependencies again, and the next
   request waits for them within the limit of an analysis (`--analysis-limit`); at the limit it gets
   a 503 with the reason, and the preparation goes on for a later request. A removed `Cargo.toml`
   turns the folder back into one without dependencies. A failed preparation is kept until one of
   these files changes or the server starts, and its message says so.
-
 - **`describe`** names the state of the dependencies (`none`, `preparing`, `ready` or the kind of
   trouble) and their packages.
-
 - **Offline.** Every call of cargo runs with `--frozen`. Rusterpret downloads nothing; a source that
   is missing from the cargo home is answered with 500 and the advice to run `cargo fetch`.
 
@@ -63,14 +60,12 @@ Cargo runs only on a private copy of exactly the `Cargo.toml` and `Cargo.lock` t
 in its cache folder, with no other file than an empty `src/lib.rs` at a fixed path, and the result
 is kept under a mark of those bytes. At most one cargo runs for a project; a newer state stops the
 process group of an older run. Before `cargo check`, `cargo check --unit-graph` on the same copy
-lists every unit it would build, without building one, and Rusterpret refuses with 501 and the name
-of the package:
+lists every unit it would build, without building one, and Rusterpret refuses with 501:
+
 - a unit that runs a build script, a procedural macro and any unit built for the machine itself,
   because `cargo check` would run them natively;
-
 - a source other than crates.io: git, another registry, a path dependency, also inside the served
   folder, and a package that `[patch]` or `[replace]` takes from a folder;
-
 - a project inside the workspace of a folder above and a workspace with other members.
 
 Every call starts with `-Zallow-features=`, so cargo refuses every `cargo-features` of a manifest in
@@ -107,7 +102,7 @@ playground, and answers a `Cargo.toml` with 501. A server that serves one file r
 ### Tests
 
 @TESTS@ tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
-from crates.io unchanged and six packages of the tests as a directory source of cargo in
+from crates.io unchanged and five packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
 - the acceptance over HTTP and through the interface, each against `cargo run` of the same project;
@@ -161,14 +156,13 @@ Everything listed for 0.1.14 still applies. In addition:
 
 - **A dependency with a build script or a procedural macro.** Running one is native execution and
   comes as a step of its own.
-
 - **A local library, a crate from git or from another registry,** and a workspace with members.
-
 - **`#![feature]` in a dependency,** which rustc refuses, because cargo passes the empty list of
   `-Zallow-features=` on to it.
-
 - **Downloading.** Rusterpret runs cargo offline; `cargo fetch` is yours.
-
+- **The cache folder inside the served folder while the interface is on,** also below a name with a
+  dot that the interface does not reach: the server does not start, so `rusterpret mcp` in the home
+  folder itself needs `RUSTERPRET_CACHE`.
 - **A project on a Mac.** None of the first external crate has run there.
 
 ### Mistakes and what they taught in 0.1.15
@@ -178,31 +172,26 @@ Everything listed for 0.1.14 still applies. In addition:
   order mark, a quoted key and an escaped key, and the review got round both checks. Rule: a
   decision about safety rests on what the tool itself reports or enforces, here `-Zallow-features=`,
   `--frozen` and the plan of `cargo check --unit-graph`, never on reading its input format by hand.
-
 - **A guard against the network that acts after the network.** `--locked` compares the lockfile
   after cargo resolved, and `cargo metadata` fetched a source from git and the index of another
   registry before it. Rule: a guard against the network is the switch that keeps cargo offline, and
   its test listens for the connection.
-
 - **What was checked and what was built were read at different times.** The graph came from `cargo
   metadata`, and `cargo check` read `Cargo.toml` and `Cargo.lock` again; a manifest written in
   between by the interface or by a running page would have been built unchecked. The result was also
   kept under a mark of other bytes than the ones it was built from. Rule: what is checked and what
   is used are the same bytes, read once, and the key of a kept result is taken from exactly those
   bytes.
-
 - **A switch was taken to reach further than it does.** The plan expected `-Zallow-features=` to
   stop `[unstable]` of a configuration as well; the source shows that cargo reads that table as a
   whole and checks only the command line and the manifests. Rule: before a switch is named as a
   protection, its reach is read in the source, and what it does not reach is closed or named.
-
 - **A test of a race that could not fail.** The first race test used `[replace]`, and without any
   protection cargo ended with a panic of its own before it built anything, so the test proved
   nothing; a test with the interface on also lost its evidence, because the build script reported
   through a variable of the environment that the interface removes. Rule: a test of a protection
   counts only after a build without the protection makes it fail with the effect it guards against,
   and its evidence survives the environment of the protection.
-
 - **A path from the output of a tool is an input of the agent.** The rebuild of `d5ff16a` laid empty
   stand-ins for the targets of the package into the copy, at the paths `cargo metadata` named. Cargo
   keeps a leading `..` in the path of a target, so a manifest written through the interface with
