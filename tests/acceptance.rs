@@ -11950,6 +11950,13 @@ fn a_dependency_that_cannot_be_downloaded_is_a_diagnostic_and_the_server_keeps_s
         reply.body
     );
     assert!(reply.body.contains("index.crates.io"), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("prepared again when Cargo.toml, Cargo.lock"),
+        "{}",
+        reply.body
+    );
     assert_eq!(live.get("/about.html").status, 200);
     assert_eq!(live.get("/").status, 500);
 }

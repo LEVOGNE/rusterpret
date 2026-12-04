@@ -103,7 +103,7 @@ $ cargo test
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
-| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, and times the sessions of a playground and reads their memory |
+| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, times the sessions of a playground and reads their memory, and times the preparation of the dependencies of a project and its requests |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
@@ -1869,31 +1869,27 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      `--extern strsim=` that file and its MIR calls `hamming`. The same project with strsim from
      a vendored directory gave the same hash in the name and 91,439 bytes, and natively `cargo run
      --locked --offline` gave `1`, then `3` with `index-two.rs`.
-  2. A test project for the suite: the debugger's project unchanged, with `strsim` 0.11.1 as a
-     vendored source in a cargo home of the test, its `LICENSE` beside it and a row in the layout
-     table, and a checksum that is the one in `Cargo.lock`, so that the tests need no network.
-     `cargo package --list --target-dir target/verify` shows whether it enters the published
-     crate; if it does, the README names its origin and its licence. The two expected values come
-     from `cargo run --locked --offline` of the same project in the test, against the same home.
-  3. The guard before cargo, with tests first: `cargo metadata --locked`, then a refusal that names
-     the package for a build script, a procedural macro, a path dependency outside the served
-     folder and `cargo-features` in a manifest of the served folder, each without a run of `cargo
-     check`, which each test proves by a build script or a macro that would leave a file; and the
-     controlled environment while the interface is on.
-  4. The preparation of the dependencies at the start and after a change, with its limit, its 503,
-     its line in the log and its state in `describe`; the `Job` with edition, features and
-     `--extern`; and the files of cargo in the list of every page of the project. A folder without
-     `Cargo.toml` prepares as today.
-  5. The acceptance over HTTP: `rusterpret serve` on the project, `1`, the page replaced by
-     `index-two.rs`, `3` without a restart, native against interpreted; then the same through the
-     interface, `write` and `run`, over the HTTP API and both ways of MCP.
-  6. The rest of the edges, each with a test: a changed `Cargo.lock`, a dependency that cannot be
-     downloaded, a dependency that is missing from `Cargo.toml`, a `Cargo.toml` created next to a
-     page that had none, a diagnostic in the code of a dependency, the interface, which reads the
-     sources of a dependency only for a diagnostic, as it reads those of the standard library, and a
-     `Cargo.toml` in a session of the playground, which is answered as not supported there.
-  7. Measured apart: the preparation of the dependencies at the start and after a change, the first
-     request after a change of the page, after a change of `Cargo.lock`, and unchanged requests.
+  2. to 6. Done on 2026-12-04 on the branch `first-crate`, each with tests, 126 in all
+     (`tests/acceptance.rs`, the tests that name a crate, a dependency, `Cargo.toml` or
+     `cargo-features`): the debugger's project answers `1`, then `3` after the edit, as natively,
+     over HTTP, the HTTP API and both ways of MCP; the refusals of a build script, a procedural
+     macro, a path dependency inside and outside the served folder, a source from git and
+     `cargo-features`, each with a control in which cargo itself runs the native code or reaches
+     the network; a `Cargo.toml` created, changed and removed; the 503 at the limit; a dependency
+     that cannot be downloaded; an error in a dependency; the source of a dependency in a
+     diagnostic while the interface is on; and a session of the playground. Differences from the
+     plan: a change of `Cargo.toml` is measured instead of one of `Cargo.lock`, because a comment
+     in the lockfile makes `--locked` refuse it; a source from git and a missing `Cargo.lock` are
+     refused before `cargo metadata`, because `cargo metadata` would fetch from git; a page in a
+     project is compiled with the edition of its package; and a failed preparation is kept until
+     a file of cargo changes or the server starts, which its message says. strsim does not enter
+     the published crate (`cargo package --list`).
+  7. Measured apart with the phase `crates` of `measure.py`: the first start on the project and
+     later starts with their preparation of the dependencies, unchanged requests, and the first
+     request after a change of the page and after a change of `Cargo.toml`.
+  Not checked yet: anything of this on a Mac, and a project whose dependencies come from the
+  network on the Linux machine through the server, which only the recorded run of step 1 did with
+  cargo alone.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the

@@ -10352,6 +10352,7 @@ impl Crates {
         "CARGO_BUILD_TARGET",
         "CARGO_TARGET_DIR",
     ];
+    const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
     const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground and reach the network. A project with dependencies runs with rusterpret serve on your own machine.";
 
     fn new(
@@ -10639,9 +10640,10 @@ impl Crates {
             return failed(
                 Trouble::Diagnostic,
                 format!(
-                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}.\n",
+                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}. {}\n",
                     Self::LOCK,
-                    root.display()
+                    root.display(),
+                    Self::AGAIN
                 ),
             );
         };
@@ -10673,8 +10675,9 @@ impl Crates {
             return failed(
                 Trouble::Diagnostic,
                 format!(
-                    "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared.\n\n{}\n",
+                    "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared. {}\n\n{}\n",
                     output.status,
+                    Self::AGAIN,
                     String::from_utf8_lossy(&output.stderr).trim_end()
                 ),
             );
@@ -10763,8 +10766,9 @@ impl Crates {
                 return failed(
                     Trouble::Diagnostic,
                     format!(
-                        "rusterpret: cargo check ended with {} while it prepared the dependencies of {shown}.\n\n{messages}{}\n",
+                        "rusterpret: cargo check ended with {} while it prepared the dependencies of {shown}. {}\n\n{messages}{}\n",
                         output.status,
+                        Self::AGAIN,
                         String::from_utf8_lossy(&output.stderr).trim_end()
                     ),
                 );

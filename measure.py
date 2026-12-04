@@ -164,8 +164,10 @@ class Server:
         self.version = ""
         self.preparing = None
         self.announced = None
+        self.told = []
         while True:
             line = self.launched.line()
+            self.told.append(line)
             moment = time.monotonic() - began
             words = line.split()
             if self.PREPARING in line:
@@ -609,7 +611,12 @@ class Measurement:
     NEWER = ROOT / "target/release/rusterpret"
     EXAMPLE = ROOT / "examples/calculator.rs"
     PROGRAMS = ("numbers", "shapes", "collections", "abstractions", "system", "waiting", "details", "math", "integers")
-    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "playground", "install", "report")
+    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "playground", "crates", "install", "report")
+    PROJECT = ROOT / "research/2026-12-04-first-crate/project"
+    VENDORED = ROOT / "tests/crates"
+    PROJECT_FILES = ("Cargo.toml", "Cargo.lock", "index.rs", "src/main.rs")
+    PROJECT_STARTS = 5
+    MANIFEST_CHANGES = 20
     COMPONENTS = ("rustc-dev", "llvm-tools", "rust-src")
     SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
     RUSTUP = "https://sh.rustup.rs"
@@ -1250,6 +1257,103 @@ class Measurement:
         restart = self.spread(restarts)
         memory = f"| {run} | {len(restarts)} | {restart[0]:.3f} | {restart[1]:.3f} | {server_memory:.1f} | {analysis_memory:.1f} |"
         return versions, once, rows, memory
+
+    def crates(self):
+        for run in self.runs:
+            if not (self.results / f"crates-{run}.txt").exists():
+                self.crated(f"crates-{run}")
+
+    def project(self, name):
+        folder = self.results / f"project-{name}"
+        home = self.results / f"cargo-home-{name}"
+        for place in (folder, home):
+            if place.exists():
+                shutil.rmtree(place)
+        for file in self.PROJECT_FILES:
+            target = folder / file
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text((self.PROJECT / file).read_text())
+        home.mkdir(parents=True)
+        (home / "config.toml").write_text(
+            f'[source.crates-io]\nreplace-with = "vendored"\n\n[source.vendored]\ndirectory = "{self.VENDORED}"\n'
+        )
+        return folder, home
+
+    @staticmethod
+    def preparation(server):
+        for line in server.told:
+            found = re.search(r"prepared the dependencies of .* in (\d+) ms \(ready", line)
+            if found:
+                return float(found.group(1))
+        raise RuntimeError("the server did not prepare the dependencies before it announced its address")
+
+    @staticmethod
+    def summary(what, samples):
+        ordered = sorted(samples)
+        middle = ordered[len(ordered) // 2]
+        high = ordered[round((len(ordered) - 1) * 0.95)]
+        return f"| {what} | {len(ordered)} | {middle:.2f} | {high:.2f} | {ordered[-1]:.2f} |"
+
+    def crated(self, name):
+        pages = {1: (self.PROJECT / "index.rs").read_text(), 3: (self.PROJECT / "index-two.rs").read_text()}
+        manifest = (self.PROJECT / "Cargo.toml").read_text()
+        folder, home = self.project(name)
+        environment = dict(os.environ, CARGO_HOME=str(home))
+        self.settle(name)
+        self.note(f"start {name}")
+        began = time.monotonic()
+        others = Others(os.getsid(0))
+        others.start()
+        starts, prepared = [], []
+        for index in range(self.PROJECT_STARTS):
+            server = Server(self.NEWER, folder, self.port, self.CACHE, environment)
+            starts.append(server.taken * 1000.0)
+            prepared.append(self.preparation(server))
+            if index + 1 < self.PROJECT_STARTS:
+                server.close()
+        with server:
+            unchanged = []
+            for _ in range(self.call_count):
+                start = time.perf_counter()
+                body = server.get("/").read()
+                unchanged.append((time.perf_counter() - start) * 1000.0)
+                if body != b"1":
+                    raise RuntimeError(f"the page of the project answered {body!r} and not 1")
+            edited = []
+            for mark in range(self.change_count):
+                value = 3 if mark % 2 == 0 else 1
+                start = time.perf_counter()
+                (folder / "index.rs").write_text(f"{pages[value]}\n// {mark}\n")
+                body = server.fresh("/")
+                edited.append((time.perf_counter() - start) * 1000.0)
+                if body != str(value).encode():
+                    raise RuntimeError(f"after change {mark} the page answered {body!r} and not {value}")
+            (folder / "index.rs").write_text(pages[1])
+            server.fresh("/")
+            manifested = []
+            for mark in range(self.MANIFEST_CHANGES):
+                start = time.perf_counter()
+                (folder / "Cargo.toml").write_text(f"{manifest}\n# {mark}\n")
+                body = server.fresh("/")
+                manifested.append((time.perf_counter() - start) * 1000.0)
+                if body != b"1":
+                    raise RuntimeError(f"after change {mark} of Cargo.toml the page answered {body!r} and not 1")
+        foreign = others.stop() / (time.monotonic() - began)
+        shutil.rmtree(folder)
+        shutil.rmtree(home)
+        lines = [
+            "| what | count | median ms | p95 ms | highest ms |",
+            "| --- | ---: | ---: | ---: | ---: |",
+            self.summary("first start on the project, until the address is printed", starts[:1]),
+            self.summary("its preparation of the dependencies, as logged", prepared[:1]),
+            self.summary("later starts on the same project", starts[1:]),
+            self.summary("their preparation of the dependencies, as logged", prepared[1:]),
+            self.summary("an unchanged request", unchanged),
+            self.summary("save and GET, the first request after a change of the page", edited),
+            self.summary("save and GET, the first request after a change of Cargo.toml", manifested),
+        ]
+        (self.results / f"{name}.txt").write_text("\n".join(lines) + "\n")
+        self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
 
     def install(self):
         name = self.results / "install.txt"
