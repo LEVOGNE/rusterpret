@@ -14054,7 +14054,7 @@ impl Hull {
         ])
     }
 
-    fn start(&self, folder: &Path) -> io::Result<Line> {
+    fn start(&self, folder: &Path) -> io::Result<(Plug, Line)> {
         fs::write(folder.join(Self::PLAN), self.plan().render())?;
         let mut process = Command::new(&self.program)
             .args(["--no-api", "--config-file", Self::PLAN])
@@ -14063,13 +14063,20 @@ impl Hull {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()?;
-        match Self::reached(folder, &mut process) {
-            Ok((input, output)) => Ok(Line {
-                process,
-                input: Box::new(input),
-                output: Box::new(BufReader::new(output)),
-                asked: 0,
-            }),
+        let reached = Self::reached(folder, &mut process)
+            .and_then(|(input, output)| Ok((input.try_clone()?, input, output)));
+        match reached {
+            Ok((link, input, output)) => Ok((
+                Plug {
+                    process,
+                    link: Some(link),
+                },
+                Line {
+                    input: Box::new(input),
+                    output: Box::new(BufReader::new(output)),
+                    asked: 0,
+                },
+            )),
             Err(error) => {
                 let _ = process.kill();
                 let _ = process.wait();
@@ -14132,7 +14139,7 @@ impl Border {
         }
     }
 
-    fn open(&self, folder: &Path) -> io::Result<Line> {
+    fn open(&self, folder: &Path) -> io::Result<(Plug, Line)> {
         match self {
             Border::Local => {
                 let mut process = Command::new(std::env::current_exe()?)
@@ -14147,20 +14154,39 @@ impl Border {
                     let _ = process.wait();
                     return Err(io::Error::other("the session has no input and no output"));
                 };
-                Ok(Line {
-                    process,
-                    input: Box::new(input),
-                    output: Box::new(BufReader::new(output)),
-                    asked: 0,
-                })
+                Ok((
+                    Plug {
+                        process,
+                        link: None,
+                    },
+                    Line {
+                        input: Box::new(input),
+                        output: Box::new(BufReader::new(output)),
+                        asked: 0,
+                    },
+                ))
             }
             Border::Machine(hull) => hull.start(folder),
         }
     }
 }
 
-struct Line {
+struct Plug {
     process: Child,
+    link: Option<UnixStream>,
+}
+
+impl Plug {
+    fn pull(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+        if let Some(link) = &self.link {
+            let _ = link.shutdown(Shutdown::Both);
+        }
+    }
+}
+
+struct Line {
     input: Box<dyn Write + Send>,
     output: Box<dyn BufRead + Send>,
     asked: u64,
@@ -14220,32 +14246,32 @@ impl Line {
             .map(|error| Err(Refusal::told(error)))
             .ok_or_else(unread)
     }
-
-    fn end(&mut self) {
-        let _ = self.process.kill();
-        let _ = self.process.wait();
-    }
 }
 
 struct Session {
     token: String,
     key: String,
     folder: PathBuf,
+    plug: Mutex<Plug>,
     line: Mutex<Line>,
+    born: Instant,
     used: Mutex<Instant>,
+    asked: Mutex<Option<Instant>>,
 }
 
 impl Desk for Session {
     fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
         let mut line = self.line.lock().unwrap_or_else(PoisonError::into_inner);
-        let answer = line.ask(name, given).unwrap_or_else(|reason| {
-            line.end();
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+        let answer = line.ask(name, given);
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        answer.unwrap_or_else(|reason| {
+            self.stop();
             Err(Refusal::Failed(format!(
                 "the session has ended: {reason}. Start a new session."
             )))
-        });
-        *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
-        answer
+        })
     }
 
     fn place(&self) -> (PathBuf, bool) {
@@ -14270,11 +14296,22 @@ impl Session {
             .elapsed()
     }
 
-    fn end(&self) {
-        self.line
+    fn waited(&self) -> Duration {
+        self.asked
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .end();
+            .map_or(Duration::ZERO, |asked| asked.elapsed())
+    }
+
+    fn stop(&self) {
+        self.plug
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .pull();
+    }
+
+    fn end(&self) {
+        self.stop();
         let _ = fs::remove_dir_all(&self.folder);
     }
 }
@@ -14286,6 +14323,8 @@ struct Chosen {
     idle: Duration,
     hosts: Vec<String>,
     hull: Option<Hull>,
+    life: Duration,
+    patience: Duration,
 }
 
 struct Playground {
@@ -14294,6 +14333,8 @@ struct Playground {
     changed: Condvar,
     most: usize,
     idle: Duration,
+    life: Duration,
+    patience: Duration,
     home: PathBuf,
     hosts: Vec<String>,
     port: u16,
@@ -14317,6 +14358,8 @@ impl Playground {
     const SEATS: usize = 8;
     const MOST: usize = 1_000;
     const IDLE: u64 = 600;
+    const LIFE: u64 = 3_600;
+    const PATIENCE: u64 = 120;
     const LONGEST: u64 = 86_400;
     const SHOWN: usize = 4;
     const NAME: usize = 200;
@@ -14338,6 +14381,8 @@ impl Playground {
             idle: Duration::from_secs(Self::IDLE),
             hosts: Vec::new(),
             hull: None,
+            life: Duration::from_secs(Self::LIFE),
+            patience: Duration::from_secs(Self::PATIENCE),
         };
         let mut parts: [Option<PathBuf>; 3] = [None, None, None];
         let (mut memory, mut processors) = (Hull::MEMORY, Hull::PROCESSORS);
@@ -14362,12 +14407,17 @@ impl Playground {
                         .ok()
                         .filter(|most| (1..=Self::MOST).contains(most))?;
                 }
-                "--idle" => {
+                "--idle" | "--lifetime" | "--call-limit" => {
                     let seconds = value
                         .parse()
                         .ok()
                         .filter(|seconds| (1..=Self::LONGEST).contains(seconds))?;
-                    chosen.idle = Duration::from_secs(seconds);
+                    let limit = Duration::from_secs(seconds);
+                    match *name {
+                        "--idle" => chosen.idle = limit,
+                        "--lifetime" => chosen.life = limit,
+                        _ => chosen.patience = limit,
+                    }
                 }
                 "--host"
                     if !value.is_empty() && value.chars().all(|sign| sign.is_ascii_graphic()) =>
@@ -14479,6 +14529,8 @@ impl Playground {
             changed: Condvar::new(),
             most: chosen.most,
             idle: chosen.idle,
+            life: chosen.life,
+            patience: chosen.patience,
             home,
             hosts,
             port,
@@ -14506,10 +14558,12 @@ impl Playground {
     fn announce(&self) {
         let journal = &self.journal;
         journal.note(format!(
-            "rusterpret {} playground, at most {} sessions, each ends after {} s without use, kept in {}",
+            "rusterpret {} playground, at most {} sessions, each ends after {} s without use, after {} s at the latest and when a call to it takes longer than {} s, kept in {}",
             env!("CARGO_PKG_VERSION"),
             self.most,
             self.idle.as_secs(),
+            self.life.as_secs(),
+            self.patience.as_secs(),
             self.home.display()
         ));
         journal.note(format!("http://127.0.0.1:{}/", self.port));
@@ -14781,8 +14835,10 @@ impl Playground {
                 ),
             );
         }
-        let line = match fs::create_dir_all(&folder).and_then(|()| self.border.open(&folder)) {
-            Ok(line) => line,
+        let (plug, line) = match fs::create_dir_all(&folder)
+            .and_then(|()| self.border.open(&folder))
+        {
+            Ok(opened) => opened,
             Err(error) => {
                 let _ = fs::remove_dir_all(&folder);
                 return Refusal::Failed(format!("the session cannot start: {error}")).response();
@@ -14792,8 +14848,11 @@ impl Playground {
             token,
             key,
             folder,
+            plug: Mutex::new(plug),
             line: Mutex::new(line),
+            born: Instant::now(),
             used: Mutex::new(Instant::now()),
+            asked: Mutex::default(),
         });
         seats.push(Arc::clone(&session));
         let used = seats.len();
@@ -14843,29 +14902,56 @@ impl Playground {
             .note(format!("session {}… {why}", Self::short(&session.key)));
     }
 
+    fn due(&self, seat: &Session) -> Option<String> {
+        if seat.waited() >= self.patience {
+            return Some(format!(
+                "because a call to it took longer than {} s",
+                self.patience.as_secs()
+            ));
+        }
+        if seat.born.elapsed() >= self.life {
+            return Some(format!(
+                "after {} s, the longest a session lasts",
+                self.life.as_secs()
+            ));
+        }
+        (seat.rested() >= self.idle).then(|| format!("after {} s without use", self.idle.as_secs()))
+    }
+
+    fn rest(&self, seat: &Session) -> Duration {
+        let asked = seat.waited();
+        let call = match asked.is_zero() {
+            true => self.idle,
+            false => self.patience.saturating_sub(asked),
+        };
+        self.idle
+            .saturating_sub(seat.rested())
+            .min(call)
+            .min(self.life.saturating_sub(seat.born.elapsed()))
+    }
+
     fn keep(&self) {
         let mut seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            let (stale, fresh): (Vec<_>, Vec<_>) =
-                seats.drain(..).partition(|seat| seat.rested() >= self.idle);
-            *seats = fresh;
+            let mut stale = Vec::new();
+            seats.retain(|seat| match self.due(seat) {
+                Some(why) => {
+                    stale.push((Arc::clone(seat), why));
+                    false
+                }
+                None => true,
+            });
             if !stale.is_empty() {
                 drop(seats);
-                for seat in stale {
+                for (seat, why) in stale {
                     seat.end();
-                    self.journal.note(format!(
-                        "session {}… ended after {} s without use",
-                        Self::short(&seat.key),
-                        self.idle.as_secs()
-                    ));
+                    self.journal
+                        .note(format!("session {}… ended {why}", Self::short(&seat.key)));
                 }
                 seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            let next = seats
-                .iter()
-                .map(|seat| self.idle.saturating_sub(seat.rested()))
-                .min();
+            let next = seats.iter().map(|seat| self.rest(seat)).min();
             seats = match next {
                 Some(wait) => {
                     self.changed
@@ -15144,7 +15230,7 @@ struct Options {
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {

@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::net::UnixListener;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -5625,6 +5625,8 @@ fn command_line_rejects_bad_invocations() {
         &["playground", "--port"],
         &["playground", "--sessions", "0"],
         &["playground", "--idle", "0"],
+        &["playground", "--lifetime", "0"],
+        &["playground", "--call-limit", "soon"],
         &["playground", "--host", ""],
         &["playground", "--one-address", "--preview-port", "1"],
         &["playground", "--machine", "firecracker"],
@@ -9194,6 +9196,26 @@ impl Booth {
         (app, self.door.rsplit(':').next().expect("port"))
     }
 
+    fn machine(told: &Path) -> PathBuf {
+        PathBuf::from(fs::read_to_string(told).expect("the machine starts").trim())
+    }
+
+    fn greeted(folder: &Path) -> UnixStream {
+        let held = fs::File::open(folder).expect("the folder of the machine");
+        let socket = format!("/proc/self/fd/{}/session.sock", held.as_raw_fd());
+        let listener = UnixListener::bind(&socket).expect("the socket of the machine");
+        let (mut stream, _) = listener.accept().expect("the playground connects");
+        let mut asked = Vec::new();
+        let mut byte = [0u8; 1];
+        while !asked.ends_with(b"\n") {
+            assert_eq!(stream.read(&mut byte).expect("the request"), 1);
+            asked.push(byte[0]);
+        }
+        assert_eq!(asked, b"CONNECT 1024\n");
+        stream.write_all(b"OK 1073741824\n").expect("the answer");
+        stream
+    }
+
     fn passed(from: &mut impl Read, to: &mut impl Write) {
         let mut bytes = [0u8; 8192];
         loop {
@@ -9339,6 +9361,21 @@ fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
     assert!(booth.live.analysers().is_empty());
     let next = booth.open();
     assert_eq!(booth.show(&next, "/").body, booth.untouched());
+}
+
+#[test]
+fn a_session_ends_at_its_longest_lifetime() {
+    let booth = Booth::start("playground-lifetime", &["--lifetime", "2"]);
+    let visitor = booth.open();
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+    booth
+        .live
+        .logged("ended after 2 s, the longest a session lasts");
+    let gone = booth.post(Booth::PAGES, &visitor.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert_eq!(booth.show(&visitor, "/").status, 404);
+    assert!(booth.sessions().is_empty());
+    assert!(booth.live.analysers().is_empty());
 }
 
 #[test]
@@ -9567,6 +9604,8 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
     let options = [
         "--idle",
         "2",
+        "--call-limit",
+        "5",
         "--machine",
         &shown(&program),
         "--kernel",
@@ -9581,11 +9620,7 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
     let booth = Booth::start("playground-machine", &options);
     thread::scope(|scope| {
         let opening = scope.spawn(|| booth.open());
-        let folder = PathBuf::from(
-            fs::read_to_string(&told)
-                .expect("the machine starts")
-                .trim(),
-        );
+        let folder = Booth::machine(&told);
         assert_eq!(folder.parent(), Some(booth.home.as_path()));
         let plan = Parsed::parse(&fs::read_to_string(folder.join("machine.json")).expect("plan"));
         assert!(
@@ -9611,18 +9646,7 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
             assert!(arguments.contains(wanted), "{wanted} in {arguments}");
         }
         assert_eq!(plan.get("vsock").get("uds_path").text(), "session.sock");
-        let held = fs::File::open(&folder).expect("the folder of the machine");
-        let socket = format!("/proc/self/fd/{}/session.sock", held.as_raw_fd());
-        let listener = UnixListener::bind(&socket).expect("the socket of the machine");
-        let (mut stream, _) = listener.accept().expect("the playground connects");
-        let mut asked = Vec::new();
-        let mut byte = [0u8; 1];
-        while !asked.ends_with(b"\n") {
-            assert_eq!(stream.read(&mut byte).expect("the request"), 1);
-            asked.push(byte[0]);
-        }
-        assert_eq!(asked, b"CONNECT 1024\n");
-        stream.write_all(b"OK 1073741824\n").expect("the answer");
+        let mut stream = Booth::greeted(&folder);
         let mut guest = Live::server()
             .arg("mcp")
             .arg(&work)
@@ -9661,6 +9685,24 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
                 .expect("the session ends with its connection")
                 .success()
         );
+        let stalled = scope.spawn(|| booth.post(Booth::OPEN, "", ""));
+        let folder = Booth::machine(&told);
+        let silent = Booth::greeted(&folder);
+        let refused = stalled.join().expect("an answer");
+        assert_eq!(refused.status, 500, "{}", refused.body);
+        assert!(
+            refused.body.contains("\"kind\":\"failed\"")
+                && refused.body.contains("the session has ended"),
+            "{}",
+            refused.body
+        );
+        booth
+            .live
+            .logged("ended because a call to it took longer than 5 s");
+        assert!(booth.live.analysers().is_empty());
+        assert!(!folder.exists());
+        assert!(booth.sessions().is_empty());
+        drop(silent);
     });
     let _ = fs::remove_dir_all(stand);
 }
