@@ -160,7 +160,36 @@ düzeltmeleri olmadan aynı şekilde başarısız olur.
 
 ### Ölçülenler
 
-@MEASURED@
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-04 tarihinde 21:49'dan 22:30'a ölçüldü;
+0.1.1'den 0.1.14'e kadarki sayılarla makinenin aynı başlatılmasından sonra, programı `eba339b`
+önbellek klasörü başlangıç denetimi dışında yayımlanan program olan `cf1472e` commit'inde, 0.07 ila
+3.26 yükte, tutulan çalıştırmalarda başka süreçlerin 0.02 ila 0.09 işlemcisiyle. Benchmark, ilk
+başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan kurulduğu haliyle `rusterpret` 0.1.14'e
+karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham
+çıktı ise `research/2026-12-04-first-crate/measurement/` içindedir.
+
+- **`strsim` ile bir proje:** sayfanın bir değişikliği, `Cargo.toml` içermeyen bir klasördeki gibi
+  kaydetmeden yanıta 7.03 ila 7.08 ms sürdü. Proje üzerinde sonraki bir başlatma adrese kadar 265
+  ila 279 ms sürdü, bunun 257 ila 261 ms'si bağımlılıkların hazırlanmasıydı; `Cargo.toml`
+  değişikliği yanıta kadar 262 ila 265 ms sürdü.
+- **Sayfalar 0.1.14'teki gibi yanıt verir.** Benchmark'ın her satırı, native Rust'taki `fib(27)`
+  dışında 0.1.14'ün aralığıyla örtüştü; 0.1.15'in üçüncü çalıştırmasında `fib(27)` ve adım sınırı
+  daha yüksek kaldı, bu incelenmedi. `collections.rs` her çalıştırmada aynı adımlarla 1.045 ila
+  1.055 ms yerine 1.056 ila 1.065 ms ile daha yüksek yanıt verdi.
+- **Arayüzün dört yolu:** bir değişiklikten sonraki ilk istek her satırda 0.1.14'ün aralığıyla
+  örtüştü. Değişmemiş bir sayfa için HTTP API ve HTTP üzerinden MCP büyük sayfada 0.003 ila 0.007 ms
+  daha yüksek kaldı.
+- **Playground,** 0.1.13'ten beri ilk kez ölçüldü: bir oturum 7.7 ila 8.4 ms'de başladı ve ilk
+  önizlemesi 0.1.13'teki gibi 72.4 ila 73.4 ms sürdü.
+- **Linux'ta sıfırdan bir kurulum** tek seferlik kurulum için 0.1.14'teki 43.9 ila 44.7 saniye
+  yerine 42.9 ila 44.3 saniye, ilk başlatma 14.3 ila 14.6 s sürdü. 0.1.14 ile dönüşümlü ilk
+  başlatmalar örtüşür: 14.03 ila 14.71 s yerine 14.64 ila 14.83 s.
+- **Program 130,216 bayt daha büyüktür,** kurulduğu haliyle 0.1.14'ün 1,733,984 baytı yerine
+  1,864,200 bayt, yüzde 7.5; başlangıç denetimiyle yayımlanan program 1,867,544 bayttır.
+- **`measure.py`'nin port denetimi `crates` aşamasını iki kez durdurdu:** sonlandırılıp beklenen bir
+  sunucu portunu bir milisaniyeden kısa süre bağlı bırakabilir. `crates` ve `install` aşamaları,
+  denetimi 2 saniyeye kadar bekleyen bir sarmalayıcı üzerinden çalıştı; `measure.py` de
+  `e1536ad`'den beri aynısını yapar.
 
 ### 0.1.15'in doğrulanması
 

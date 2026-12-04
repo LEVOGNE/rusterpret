@@ -167,7 +167,38 @@ script de compilación, una macro procedimental y git (`review/race-mutants-*.tx
 
 ### Medido
 
-@MEASURED@
+Los números se midieron en la máquina de pruebas Linux con `measure.py` el 2026-12-04 de 21:49 a
+22:30, después del mismo arranque de la máquina que los números de la 0.1.1 a la 0.1.14, en el
+commit `cf1472e`, cuyo programa es el publicado salvo la comprobación de arranque de la carpeta de
+caché de `eba339b`, con una carga de 0.07 a 3.26 y de 0.02 a 0.09 procesadores de otros procesos en
+las ejecuciones conservadas. El benchmark, los primeros arranques y las fases `pause` y `pages` se
+ejecutaron por turnos contra `rusterpret` 0.1.14 tal como se instala desde crates.io. Los números
+están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida sin procesar en
+`research/2026-12-04-first-crate/measurement/`.
+
+- **Un proyecto con `strsim`:** un cambio de la página tardó de 7.03 a 7.08 ms desde el guardado
+  hasta la respuesta, como en una carpeta sin `Cargo.toml`. Un arranque posterior sobre el proyecto
+  tardó de 265 a 279 ms hasta la dirección, de ellos de 257 a 261 ms la preparación de las
+  dependencias, y un cambio de `Cargo.toml` de 262 a 265 ms hasta la respuesta.
+- **Las páginas responden como en la 0.1.14.** Todas las líneas del benchmark se solaparon con el
+  rango de la 0.1.14 salvo `fib(27)` en Rust nativo; en la tercera ejecución de la 0.1.15, `fib(27)`
+  y el límite de pasos quedaron más altos, lo que no se investigó. `collections.rs` respondió más
+  alto en cada ejecución, de 1.056 a 1.065 ms frente a 1.045 a 1.055 ms, con los mismos pasos.
+- **Las cuatro vías de la interfaz:** la primera petición después de un cambio se solapó con el
+  rango de la 0.1.14 en todas las líneas. Para una página sin cambios, la API HTTP y MCP sobre HTTP
+  quedaron de 0.003 a 0.007 ms más altos para la página grande.
+- **El playground,** medido por primera vez desde la 0.1.13: una sesión arrancó en 7.7 a 8.4 ms y su
+  primera vista previa tardó de 72.4 a 73.4 ms, como en la 0.1.13.
+- **Una instalación nueva en Linux** tardó de 42.9 a 44.3 segundos de instalación única, frente a
+  43.9 a 44.7 segundos para la 0.1.14, y el primer arranque de 14.3 a 14.6 s. Los primeros arranques
+  por turnos con la 0.1.14 se solapan: de 14.64 a 14.83 s frente a 14.03 a 14.71 s.
+- **El programa es 130,216 bytes mayor,** 1,864,200 bytes frente a 1,733,984 bytes de la 0.1.14 tal
+  como se instala, un 7.5 por ciento; con la comprobación de arranque, el programa publicado tiene
+  1,867,544 bytes.
+- **La comprobación del puerto de `measure.py` detuvo la fase `crates` dos veces:** un servidor
+  terminado y esperado puede dejar su puerto enlazado durante menos de un milisegundo. Las fases
+  `crates` e `install` se ejecutaron a través de un envoltorio cuya comprobación espera hasta 2
+  segundos, y `measure.py` hace lo mismo desde `e1536ad`.
 
 ### Verificación de la 0.1.15
 

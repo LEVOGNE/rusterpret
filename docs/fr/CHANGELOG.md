@@ -168,7 +168,39 @@ ensemble, le script de build de la course s'exécute, et sans les refus du graph
 
 ### Mesuré
 
-@MEASURED@
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py` le 2026-12-04 de 21:49 à
+22:30, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.14, sur le commit
+`cf1472e`, dont le programme est celui qui est publié à part la vérification au démarrage du dossier
+de cache de `eba339b`, avec une charge de 0.07 à 3.26 et de 0.02 à 0.09 processeurs d'autres
+processus dans les exécutions conservées. Le benchmark, les premiers démarrages et les phases
+`pause` et `pages` ont tourné en alternance contre `rusterpret` 0.1.14 tel qu'installé depuis
+crates.io. Les chiffres se trouvent dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode, et la
+sortie brute dans `research/2026-12-04-first-crate/measurement/`.
+
+- **Un projet avec `strsim` :** une modification de la page a pris de 7.03 à 7.08 ms de
+  l'enregistrement à la réponse, comme dans un dossier sans `Cargo.toml`. Un démarrage suivant sur
+  le projet a pris de 265 à 279 ms jusqu'à l'adresse, dont 257 à 261 ms pour la préparation des
+  dépendances, et une modification de `Cargo.toml` de 262 à 265 ms jusqu'à la réponse.
+- **Les pages répondent comme dans la 0.1.14.** Chaque ligne du benchmark a chevauché la plage de la
+  0.1.14 sauf `fib(27)` en Rust natif ; dans la troisième exécution de la 0.1.15, `fib(27)` et la
+  limite de pas étaient plus hauts, ce qui n'a pas été examiné. `collections.rs` a répondu plus haut
+  dans chaque exécution, de 1.056 à 1.065 ms contre 1.045 à 1.055 ms, avec les mêmes pas.
+- **Les quatre voies de l'interface :** la première requête après une modification a chevauché la
+  plage de la 0.1.14 sur chaque ligne. Pour une page inchangée, l'API HTTP et MCP sur HTTP étaient
+  de 0.003 à 0.007 ms plus hauts pour la grande page.
+- **Le playground,** mesuré pour la première fois depuis la 0.1.13 : une session a démarré en 7.7 à
+  8.4 ms et son premier aperçu a pris de 72.4 à 73.4 ms, comme dans la 0.1.13.
+- **Une installation neuve sous Linux** a pris de 42.9 à 44.3 secondes d'installation unique, contre
+  43.9 à 44.7 secondes pour la 0.1.14, et le premier démarrage de 14.3 à 14.6 s. Les premiers
+  démarrages en alternance avec la 0.1.14 se chevauchent : de 14.64 à 14.83 s contre 14.03 à 14.71
+  s.
+- **Le programme est plus grand de 130,216 octets,** 1,864,200 octets contre 1,733,984 octets de la
+  0.1.14 telle qu'installée, 7.5 pour cent ; avec la vérification au démarrage, le programme publié
+  a 1,867,544 octets.
+- **La vérification du port de `measure.py` a arrêté la phase `crates` deux fois :** un serveur
+  arrêté et attendu peut laisser son port lié pendant moins d'une milliseconde. Les phases `crates`
+  et `install` ont tourné à travers une enveloppe dont la vérification attend jusqu'à 2 secondes, et
+  `measure.py` fait de même depuis `e1536ad`.
 
 ### Vérification de la 0.1.15
 

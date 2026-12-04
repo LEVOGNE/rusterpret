@@ -169,7 +169,38 @@ Build-Skript, ein prozedurales Makro und git ab (`review/race-mutants-*.txt`,
 
 ### Gemessen
 
-@MEASURED@
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 von 21:49 bis 22:30
+gemessen, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.14, auf dem Commit
+`cf1472e`, dessen Programm das veröffentlichte ist, abgesehen von der Startprüfung des Cache-Ordners
+aus `eba339b`, bei einer Last von 0.07 bis 3.26, mit 0.02 bis 0.09 Prozessoren anderer Prozesse in
+den behaltenen Läufen. Der Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen
+abwechselnd gegen `rusterpret` 0.1.14 wie von crates.io installiert. Die Zahlen stehen mit ihrer
+Methode in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
+`research/2026-12-04-first-crate/measurement/`.
+
+- **Ein Projekt mit `strsim`:** Eine Änderung der Seite dauerte vom Speichern bis zur Antwort 7.03
+  bis 7.08 ms, wie in einem Ordner ohne `Cargo.toml`. Ein späterer Start auf dem Projekt dauerte 265
+  bis 279 ms bis zur Adresse, davon 257 bis 261 ms die Vorbereitung der Abhängigkeiten, und eine
+  Änderung von `Cargo.toml` 262 bis 265 ms bis zur Antwort.
+- **Seiten antworten wie in 0.1.14.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.14,
+  außer `fib(27)` in nativem Rust; im dritten Lauf von 0.1.15 lagen `fib(27)` und die Schrittgrenze
+  höher, was nicht untersucht wurde. `collections.rs` antwortete in jedem Lauf höher, 1.056 bis
+  1.065 ms gegenüber 1.045 bis 1.055 ms, mit denselben Schritten.
+- **Die vier Wege der Schnittstelle:** Die erste Anfrage nach einer Änderung überlappte auf jeder
+  Zeile den Bereich von 0.1.14. Für eine unveränderte Seite lagen die HTTP-API und MCP über HTTP bei
+  der großen Seite 0.003 bis 0.007 ms höher.
+- **Der Playground,** zum ersten Mal seit 0.1.13 gemessen: Eine Sitzung startete in 7.7 bis 8.4 ms,
+  und ihre erste Vorschau dauerte 72.4 bis 73.4 ms, wie in 0.1.13.
+- **Eine frische Installation unter Linux** dauerte 42.9 bis 44.3 Sekunden einmalige Einrichtung,
+  gegenüber 43.9 bis 44.7 Sekunden für 0.1.14, und der erste Start 14.3 bis 14.6 s. Die ersten
+  Starts abwechselnd mit 0.1.14 überlappen sich: 14.64 bis 14.83 s gegenüber 14.03 bis 14.71 s.
+- **Das Programm ist 130,216 Bytes größer,** 1,864,200 Bytes gegenüber 1,733,984 Bytes von 0.1.14
+  wie installiert, 7.5 Prozent; mit der Startprüfung hat das veröffentlichte Programm 1,867,544
+  Bytes.
+- **Die Prüfung des Ports von `measure.py` hielt die Phase `crates` zweimal an:** Ein Server, der
+  beendet und abgewartet wurde, kann seinen Port weniger als eine Millisekunde lang gebunden lassen.
+  Die Phasen `crates` und `install` liefen über eine Hülle, deren Prüfung bis zu 2 Sekunden wartet,
+  und `measure.py` tut seit `e1536ad` dasselbe.
 
 ### Überprüfung von 0.1.15
 

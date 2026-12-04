@@ -157,7 +157,36 @@ tests of the last corrections fail in the same way without theirs.
 
 ### Measured
 
-@MEASURED@
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04 from 21:49 to
+22:30, after the same start of the machine as the numbers of 0.1.1 to 0.1.14, on the commit
+`cf1472e`, whose program is the published one apart from the start check of the cache folder of
+`eba339b`, at a load of 0.07 to 3.26, with 0.02 to 0.09 processors of other processes in the kept
+runs. The benchmark, the first starts and the phases `pause` and `pages` ran in turn against
+`rusterpret` 0.1.14 as installed from crates.io. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md)
+with their method, and the raw output is in `research/2026-12-04-first-crate/measurement/`.
+
+- **A project with `strsim`:** a change of the page took 7.03 to 7.08 ms from the save to the
+  answer, as on a folder without a `Cargo.toml`. A later start on the project took 265 to 279 ms
+  until the address, 257 to 261 ms of it the preparation of the dependencies, and a change of
+  `Cargo.toml` 262 to 265 ms until the answer.
+- **Pages answer as in 0.1.14.** Every line of the benchmark overlapped the range of 0.1.14 apart
+  from `fib(27)` in native Rust; in the third run of 0.1.15 `fib(27)` and the step limit lay higher,
+  which was not looked into. `collections.rs` answered higher in every run, 1.056 to 1.065 ms
+  against 1.045 to 1.055 ms, with the same steps.
+- **The four ways of the interface:** the first request after a change overlapped the range of
+  0.1.14 on every line. For an unchanged page the HTTP API and MCP over HTTP lay 0.003 to 0.007 ms
+  higher for the large page.
+- **The playground,** measured for the first time since 0.1.13: a session started in 7.7 to 8.4 ms
+  and its first preview took 72.4 to 73.4 ms, as in 0.1.13.
+- **A fresh installation on Linux** took 42.9 to 44.3 seconds of one-time setup, against 43.9 to
+  44.7 seconds for 0.1.14, and the first start 14.3 to 14.6 s. The first starts in turn with 0.1.14
+  overlap: 14.64 to 14.83 s against 14.03 to 14.71 s.
+- **The program is 130,216 bytes larger,** 1,864,200 bytes against 1,733,984 bytes of 0.1.14 as
+  installed, 7.5 percent; with the start check the published program has 1,867,544 bytes.
+- **The check of the port of `measure.py` stopped the phase `crates` twice:** a server that was
+  killed and waited for can leave its port bound for less than a millisecond. The phases `crates`
+  and `install` ran through a wrapper whose check waits up to 2 seconds, and `measure.py` does the
+  same since `e1536ad`.
 
 ### Verification of 0.1.15
 
