@@ -242,7 +242,46 @@ can hold them.
 
 ### Measured
 
-@MEASURED@
+The numbers were measured on the Linux test machine with `measure.py`, three runs each, except the
+phase `pause` with 15 starts per line and the phase `pages` with one run per version, on
+2026-12-04 between 10:07 and 10:56, after the same start of the machine as the numbers of 0.1.1 to
+0.1.11, on the commit `3f7f65c`, whose code is the published code. The benchmark, the first starts
+and the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.11 as installed from
+crates.io. For the four ways of the interface and for a fresh installation the numbers of 0.1.11
+are those of its own section, which was measured on a quiet machine. The measurement `endurance`
+and the phases `written` and `long` were not run. This time the machine was busy: the tests, the
+fuzzing and Miri of two other projects ran through the whole morning, and a wait for a quiet
+machine from 08:00 to 10:07 did not find one. Other processes used 0.05 to 1.33 processors during
+the runs of the benchmark and 0.12 to 2.08 during those of the interface, and 10 of the 19 waits of
+`measure.py` for a load below 0.9 did not reach it. The numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **A fresh installation on Linux** took 44.9 and 47.5 seconds of one-time setup in two runs and
+  102.5 seconds in the first, which began at a load of 4.75, against 41.8 to 43.4 for 0.1.11. After
+  it, the first request after a start of the server takes 30.1 to 31.6 ms for
+  `examples/calculator.rs` and 49.5 to 50.7 ms for the page and module of `examples/vorgaenge`, an
+  unchanged request 0.28 to 0.30 ms and 0.38 to 0.46 ms, and the first request after a change 6.5
+  to 7.4 ms and 23.3 to 24.3 ms, counted from the end of the save, with a client in Python.
+- **A request of a prepared page takes a few microseconds longer.** At every request the server
+  opens the served folder and then the source of the page relative to it: one `openat`, one `close`
+  and one `lseek` more than 0.1.11, counted with `strace`. A request of a prepared 7-line page took
+  0.179 to 0.206 ms in the median against 0.144 to 0.198 ms, and its fastest request lay 6 to 16 µs
+  above that of 0.1.11 in every pair of runs.
+- **Otherwise pages answer as fast as in 0.1.11, within the ranges of the runs.** The first request
+  after an edit of the 196-line program took 36.69 to 37.18 ms against 37.36 to 40.29 ms, and
+  `fib(27)` 32.51 to 34.19 ms against 33.89 to 34.57 ms. The first request of a fresh process lay
+  higher in one run, the one with the least other load, and the first request after an edit of a
+  module in the two runs that met 0.59 and 0.61 processors of other processes. `math.rs` took 3.43
+  to 3.47 ms against 3.33 to 3.38 ms with the same steps; side by side, the installed 0.1.11 and the
+  code of 0.1.11 and of 0.1.12, both built in the same way, answered it with no order that follows
+  the code.
+- **The four ways of the interface:** in the first run, with 0.12 processors of other processes,
+  every line lay within the range of the section of 0.1.11 or at most 0.006 ms above it for an
+  unchanged page and 0.38 ms after a change. The two other runs met 1.67 and 2.08 processors and lay
+  higher.
+- **The program is 2.2 percent larger:** 1,520,104 bytes against 1,487,272 bytes of 0.1.11 as
+  installed. The first start with an empty cache folder takes 14.64 to 14.78 s until the address is
+  printed, against 14.07 to 14.80 s.
 
 ### Verification of 0.1.12
 
@@ -338,6 +377,11 @@ Everything listed for 0.1.11 still applies. In addition:
 - **An expected output described instead of copied.** The steps for a Mac expected three rows in
   each table of `install.txt`. The table of the requests has two rows per run. Rule: the expected
   output in instructions is taken from a real run.
+- **A measurement left to start by itself.** The measurement of this version was set to start at
+  04:12, in a quiet window agreed with the other work of the machine, by a process that the work on
+  the release left behind when it stopped to wait. The process ended with it, and nothing measured.
+  The measurement ran at 10:07, on a busy machine. Rule: whoever waits for a run of their own stays
+  with it until it ends, and a quiet window is used by the one who measures, not by a timer.
 
 ## 0.1.11 (2026-12-04)
 

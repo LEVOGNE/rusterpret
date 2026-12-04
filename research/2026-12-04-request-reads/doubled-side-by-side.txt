@@ -1,0 +1,6 @@
+machine:  10:57:12 up 5 days, 17:17,  0 users,  load average: 5,49, 4,75, 4,44
+/srv/az5-runner/projekte/rusterpret/tests/programs/doubled.rs with x=7 over HTTP, 20 requests of warming, then 9 rounds of 300 requests per program in turn, median of each round in ms
+<tmp>/inst-0.1.11/bin/rusterpret: 0.269 0.291 0.270 0.294 0.269 0.285 0.274 0.286 0.295
+<tmp>/ab/inst-a/bin/rusterpret: 0.278 0.295 0.274 0.285 0.282 0.294 0.288 0.273 0.312
+<tmp>/ab/inst-b/bin/rusterpret: 0.274 0.304 0.286 0.285 0.273 0.285 0.299 0.306 0.284
+after:  10:57:35 up 5 days, 17:17,  0 users,  load average: 9,11, 5,68, 4,76

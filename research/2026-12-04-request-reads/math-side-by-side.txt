@@ -1,0 +1,6 @@
+machine:  11:04:31 up 5 days, 17:24,  0 users,  load average: 11,02, 6,51, 5,23
+/srv/az5-runner/projekte/rusterpret/tests/programs/math.rs with x=39 over HTTP, 20 requests of warming, then 7 rounds of 200 requests per program in turn, median of each round in ms
+<tmp>/inst-0.1.11/bin/rusterpret: 3.647 3.618 3.628 3.755 3.711 3.757 3.760
+<tmp>/ab/inst-a/bin/rusterpret: 3.597 3.633 3.602 3.714 3.579 3.614 3.760
+<tmp>/ab/inst-b/bin/rusterpret: 3.568 3.583 3.680 3.688 3.723 3.693 3.678
+after:  11:05:06 up 5 days, 17:25,  0 users,  load average: 10,68, 6,95, 5,43
