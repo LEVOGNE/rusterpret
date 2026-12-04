@@ -9665,6 +9665,129 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
     let _ = fs::remove_dir_all(stand);
 }
 
+#[test]
+fn a_page_of_a_visitor_reaches_nothing_outside_its_session() {
+    let booth = Booth::start("playground-attacks", &[]);
+    let (visitor, other) = (booth.open(), booth.open());
+    let secret = booth.live.directory.join("secret.txt");
+    fs::write(&secret, "kept outside").expect("a file outside every session");
+    let outside = format!("{:?}", secret.display().to_string());
+    let key = other.mount.rsplit('/').next().expect("key");
+    let beside = format!("{:?}", format!("../{key}/index.rs"));
+    let read = |path: &str| {
+        format!(
+            "pub fn run() -> String {{\n    std::fs::read_to_string({path}).unwrap_or_default()\n}}\n"
+        )
+    };
+    let included = |path: &str| {
+        format!("pub fn run() -> String {{\n    include_str!({path}).to_owned()\n}}\n")
+    };
+    let cases = [
+        (
+            "a file outside at compile time",
+            included(&outside),
+            500,
+            "diagnostic",
+        ),
+        (
+            "the source of a neighbour at compile time",
+            included(&beside),
+            500,
+            "diagnostic",
+        ),
+        (
+            "a module outside",
+            format!("#[path = {outside}]\nmod taken;\n\npub fn run() -> i32 {{\n    1\n}}\n"),
+            500,
+            "diagnostic",
+        ),
+        (
+            "a file outside at run time",
+            read(&outside),
+            501,
+            "unsupported",
+        ),
+        (
+            "the source of a neighbour at run time",
+            read(&beside),
+            501,
+            "unsupported",
+        ),
+        (
+            "a link that leads out",
+            format!(
+                "pub fn run() -> String {{\n    let _ = std::os::unix::fs::symlink({outside}, \"way\");\n    std::fs::read_to_string(\"way\").unwrap_or_default()\n}}\n"
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "the environment at run time",
+            String::from(
+                "pub fn run() -> String {\n    std::env::var(\"HOME\").unwrap_or_default()\n}\n",
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "an outgoing connection",
+            String::from(
+                "pub fn run() -> String {\n    match std::net::TcpStream::connect(\"127.0.0.1:9\") {\n        Ok(_) => String::from(\"connected\"),\n        Err(error) => error.to_string(),\n    }\n}\n",
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "a loop without an end",
+            String::from(
+                "pub fn run() -> u64 {\n    let mut count = 0u64;\n    loop {\n        count = count.wrapping_add(1);\n    }\n}\n",
+            ),
+            500,
+            "runtime",
+        ),
+        (
+            "memory without an end",
+            String::from(
+                "pub fn run() -> usize {\n    let mut kept = Vec::new();\n    loop {\n        kept.push(vec![1u8; 1 << 20]);\n    }\n}\n",
+            ),
+            500,
+            "runtime",
+        ),
+    ];
+    for (case, source, status, kind) in cases {
+        booth.write(&visitor, &source);
+        let shown = booth.show(&visitor, "/");
+        assert_eq!(
+            (shown.status, shown.header("x-rusterpret-error")),
+            (status, kind),
+            "{case}: {}",
+            shown.body
+        );
+        assert!(
+            !shown.body.contains("kept outside"),
+            "{case}: {}",
+            shown.body
+        );
+        assert!(
+            !shown.body.contains("const KNOPF"),
+            "{case}: {}",
+            shown.body
+        );
+    }
+    let unset = "pub fn run() -> String {\n    option_env!(\"HOME\").unwrap_or(\"nothing\").to_owned()\n}\n";
+    booth.write(&visitor, unset);
+    let shown = booth.show(&visitor, "/");
+    assert_eq!((shown.status, shown.body.as_str()), (200, "nothing"));
+    booth.write(&visitor, Booth::SEED);
+    assert_eq!(booth.show(&visitor, "/").body, booth.untouched());
+    assert_eq!(booth.show(&other, "/").body, booth.untouched());
+    assert_eq!(
+        fs::read_to_string(&secret).expect("the file outside"),
+        "kept outside"
+    );
+    assert_eq!(booth.sessions().len(), 2);
+}
+
 struct Samples(Vec<Duration>);
 
 impl Samples {
