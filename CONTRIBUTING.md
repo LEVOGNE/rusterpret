@@ -98,6 +98,7 @@ $ cargo test
 | `claude-plugin/` | the plugin for Claude Code and Anthropic's directory: its manifest, the MCP server it starts, a skill and its README. `icon.png` is a copy of `docs/logo.png` and, like it, not in the published crate |
 | `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
+| `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, and in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -1800,9 +1801,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     `Cargo.lock`. Cargo itself decides whether it needs the network, as `cargo build` does. Without
     the network and without the sources in that home, cargo ends with an error (exit 101 in the
     debugger's run of `cargo fetch --locked --offline`), and the page answers with cargo's message
-    as a diagnostic of the preparation, while the server keeps running. Not yet run on this machine:
-    the four cases of a full and an empty cargo home, with and without a network. A missing network
-    is made without rights through a proxy at a closed local port.
+    as a diagnostic of the preparation, while the server keeps running. Run on this machine (step 1
+    below): with an empty cargo home and without the network, `cargo metadata --locked` and `cargo
+    check --locked` ended with 101 after 11 seconds, "download of config.json failed"; with the
+    sources in the cargo home both ran without the network and without `--offline`.
   - **How an analysis process learns the crate, its edition and its features.** Today an analysis
     process gets one `Job` per page (path, source, root, folder of the interface) and builds the
     arguments of the compiler for every job itself (`Frontend::prepare`), with a fixed
@@ -1850,11 +1852,22 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `Cargo.lock` may wait for the preparation, with the conditions now in
   [Decisions so far](#decisions-so-far), and without a watcher of files. The plan, each step a
   commit that keeps the project running:
-  1. A recorded run on the Linux machine of what the answers above take from cargo: `cargo metadata`
-     and `cargo check -p strsim --message-format=json` of the debugger's project, the four cases of
-     the network, and whether the features in the message of strsim are those of `cargo metadata`.
-     A missing network is made through a proxy at a closed port of this thread's range, for the
-     cargo process of the run only.
+  1. Done on 2026-12-04, recorded in `research/2026-12-04-first-crate/linux/`: `cargo metadata` and
+     `cargo check -p strsim --message-format=json` of the debugger's project with cargo
+     `ede6cefea`, in the four cases of the network, the missing one made by `CARGO_HTTP_PROXY` at a
+     closed local port for the cargo process alone. Empty cargo home without the network: 101
+     after 11 seconds. Empty home with the network: `cargo metadata` downloaded strsim in 0.66
+     seconds, `cargo check` took 0.14 seconds. Full home, with or without the network and without
+     `--offline`: 0.05 and 0.14 seconds, and cargo printed no update of the index. The message
+     `compiler-artifact` of strsim names one file,
+     `build/strsim/d5f576accbad43e8/out/libstrsim-d5f576accbad43e8.rmeta`, 91,571 bytes, its
+     features (none), the dev profile with overflow checks, and the edition of its target,
+     **2015**, so the edition comes from cargo for each crate and is never the page's. The
+     features of strsim in `cargo metadata` are the same, none, which does not yet show that the
+     two agree when there are some. The page was analysed with the arguments of Rusterpret and
+     `--extern strsim=` that file and its MIR calls `hamming`. The same project with strsim from
+     a vendored directory gave the same hash in the name and 91,439 bytes, and natively `cargo run
+     --locked --offline` gave `1`, then `3` with `index-two.rs`.
   2. A test project for the suite: the debugger's project unchanged, with `strsim` 0.11.1 as a
      vendored source in a cargo home of the test, its `LICENSE` beside it and a row in the layout
      table, and a checksum that is the one in `Cargo.lock`, so that the tests need no network.

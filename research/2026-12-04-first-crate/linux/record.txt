@@ -1,0 +1,64 @@
+cargo: cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+rustc: rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+started 2026-12-04 19:56:41, load average: 0,47, 0,95, 1,56
+
+== 1. empty cargo home, no network
+empty-closed-metadata: exit 101 in 11.139 s
+  <toolchain>/bin/cargo metadata --format-version 1 --locked --manifest-path <tmp>/step1/project/Cargo.toml
+    Caused by:
+      download of config.json failed
+    Caused by:
+      [7] Could not connect to server (Failed to connect to index.crates.io:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server)
+empty-closed-check: exit 101 in 10.978 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/empty-closed --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml
+    Caused by:
+      download of config.json failed
+    Caused by:
+      [7] Could not connect to server (Failed to connect to index.crates.io:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server)
+
+== 2. empty cargo home, network
+empty-open-metadata: exit 0 in .65825 s
+  <toolchain>/bin/cargo metadata --format-version 1 --locked --manifest-path <tmp>/step1/project/Cargo.toml
+        Updating crates.io index
+     Downloading crates ...
+      Downloaded strsim v0.11.1
+empty-open-check: exit 0 in .14020 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/empty-open --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml
+        Checking strsim v0.11.1
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+  cargo home after the run: 244K	<tmp>/step1/home-full
+
+== 3. full cargo home, no network
+full-closed-metadata: exit 0 in .05679 s
+  <toolchain>/bin/cargo metadata --format-version 1 --locked --manifest-path <tmp>/step1/project/Cargo.toml
+full-closed-check: exit 0 in .13635 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/full-closed --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml
+        Checking strsim v0.11.1
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+full-closed-offline-check: exit 0 in .13832 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/full-closed-offline --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml --offline
+        Checking strsim v0.11.1
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+== 4. full cargo home, network
+full-open-metadata: exit 0 in .05491 s
+  <toolchain>/bin/cargo metadata --format-version 1 --locked --manifest-path <tmp>/step1/project/Cargo.toml
+full-open-check: exit 0 in .13733 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/full-open --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml
+        Checking strsim v0.11.1
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+
+== 5. vendored source, no network
+vendored-metadata: exit 0 in .18466 s
+  <toolchain>/bin/cargo metadata --format-version 1 --locked --manifest-path <tmp>/step1/project/Cargo.toml
+vendored-check: exit 0 in .13896 s
+  env RUSTFLAGS=-Zalways-encode-mir --sysroot <tmp>/cache/0.1.13-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/library <toolchain>/bin/cargo check --locked -p strsim --target x86_64-unknown-linux-gnu --target-dir <tmp>/step1/targets/vendored --message-format=json --manifest-path <tmp>/step1/project/Cargo.toml
+        Checking strsim v0.11.1
+        Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+vendored-run-one: exit 0 in .27144 s
+  <toolchain>/bin/cargo run --locked --offline -q --manifest-path <tmp>/step1/project/Cargo.toml --target-dir <tmp>/step1/targets/native
+vendored-run-two: exit 0 in .10926 s
+  <toolchain>/bin/cargo run --locked --offline -q --manifest-path <tmp>/step1/project/Cargo.toml --target-dir <tmp>/step1/targets/native
+  native values: 1 then 3
+
+ended 19:57:05
