@@ -61,7 +61,8 @@ published 0.1.10 passed its installation, its first page and its change, all 88 
 storage example there. The published 0.1.11 passed its installation, its first page and its
 change, 86 of its 90 tests and the storage example there; the agent left out the four tests that
 swap a folder while a call runs, so they have not run on a Mac. Before 0.1.12 was published, its
-code passed @MACPASSED@ there as the candidate `@MACCOMMIT@`. 0.0.1 was tested on macOS on Apple
+code passed @MACPASSED@ of its 93 tests there as the candidate `@MACCOMMIT@`, with the seven tests
+that change a folder while a call or a read runs left out in the same way. 0.0.1 was tested on macOS on Apple
 Silicon. Windows is not supported yet.
 
 ## Your first page

@@ -273,8 +273,25 @@ can hold them.
   answered with what lies outside; the page that makes a link while a delivery is held, without the
   interface against 0.1.11, which delivered the file outside; and the way of a system without a
   bound path, forced in a build that looked for paths that do not exist.
-- @MACCOMMIT@
-- @FULLCOMMIT@
+- Independent checks by the agent "Rusterpret Debugger" on the MacBook with Apple M5 Max and
+  macOS 27.0.1, with the seven tests that change a folder while a call or a read runs left out, as
+  agreed, because the agent does not run them:
+  - `3f7f65c`, the third candidate, whose code is the published code: 85 tests passed, the test of
+    the documents failed because the translations were not done yet, and 2 were ignored. All 15
+    refusals of the interface answered as on Linux, and a file of mode 000 had 4 bytes in
+    `describe`. The 70 answers of `files.rs` were equal to native Rust byte for byte, and the 24
+    calls of the page of the border answered as the native program with and without `--api`.
+  - `@MACCOMMIT@`, the release candidate: `cargo test` ended with @MACPASSED@ passed, none failed
+    and 2 ignored.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `@FULLCOMMIT@`, whose
+  code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
+  program and of the fuzz package, the 93 tests, the same tests with the standard library of macOS
+  interpreted on Linux (@FOREIGN@ passed, one left out with its reason), the check with the official
+  TypeScript client for MCP (@MCPCHECKS@ checks over each transport), the deep random run with the
+  new seed @SEED@ and 20,000 rounds, which runs every page of the review, three minutes of fuzzing
+  for each of the four targets (nothing found in that budget) and `cargo package`. Taken over from
+  an earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics
+  and no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
 - The measurements ran with `measure.py`, as described above.
 - Every command of the table "What was actually run" in the README was run on the final code and
   gave the result the table names. One line was not repeated: opening a page in a browser, because

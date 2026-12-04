@@ -1052,6 +1052,20 @@ $ cargo test -- swapped climbs --nocapture 2>&1 | tee ~/rusterpret-results/swaps
 They are done when a run on a Mac is recorded with this output. The agent evaluates such a record
 and does not make the run.
 
+0.1.12 adds three tests of the same kind, which the agent leaves out in the same way:
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+and `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`.
+In a checkout of `v0.1.12` all seven run with
+
+```console
+$ cargo test -- swapped climbs a_link_a_page_makes --nocapture 2>&1 | tee ~/rusterpret-results/swaps.txt
+```
+
+A try on 2026-12-04 to run them on a macOS runner of GitHub did not start: the token of the
+project may not push a workflow. Such a run would also not be the owner's Mac, and the record
+would have to name the runner and its version of macOS.
+
 **The first external crate.** The proof the owner asks for: a small project with a `Cargo.toml`, a
 `Cargo.lock` and one ordinary library as a dependency. The developer changes their page, reloads
 it and gets the result of a call of that library. As an acceptance over the real HTTP server, in
@@ -1241,7 +1255,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **The order the owner set on 2026-12-04: the four tests on a Mac, then the first external
   crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
-  the tests a run on a Mac with its output is missing. For the crate, to be answered before code
+  the tests, the four of 0.1.11 and the three of 0.1.12, a run on a Mac with its output is
+  missing. For the crate, to be answered before code
   is written: which library and which two inputs; where the page lies in a project with a
   `Cargo.toml`, so that cargo builds the same file for the native reference; how the sources the
   lockfile names reach the machine, and what a server without the network does; how the dependency
