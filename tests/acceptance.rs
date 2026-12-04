@@ -12777,35 +12777,92 @@ fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built
     );
 }
 
+impl Project {
+    fn unstarted(site: &Path, cache: &Path) -> (Option<i32>, String) {
+        let mut child = Live::server()
+            .current_dir(site)
+            .args(["--port", "0", "--api"])
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", cache)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("rusterpret runs");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while child.try_wait().expect("the state of the server").is_none()
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let _ = child.kill();
+        let output = child.wait_with_output().expect("the end of the server");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    }
+}
+
 #[test]
 fn while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start() {
     let project = Project::copied("crate-cache-inside");
     let cache = project.site.join("cache");
-    let mut child = Live::server()
-        .current_dir(&project.site)
-        .args(["--port", "0", "--api"])
-        .env("RUSTERPRET_TOKEN", Live::TOKEN)
-        .env("RUSTERPRET_CACHE", &cache)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("rusterpret runs");
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while child.try_wait().expect("the state of the server").is_none() && Instant::now() < deadline
-    {
-        thread::sleep(Duration::from_millis(20));
-    }
-    let _ = child.kill();
-    let output = child.wait_with_output().expect("the end of the server");
-    let error = String::from_utf8_lossy(&output.stderr);
-    assert_eq!(output.status.code(), Some(2), "{error}");
+    let (code, error) = Project::unstarted(&project.site, &cache);
+    assert_eq!(code, Some(2), "{error}");
     assert!(error.contains("lies inside the served folder"), "{error}");
     assert!(
         !cache.exists(),
         "the cache folder was made inside the served folder"
     );
     let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start() {
+    let directory = Live::directory("crate-served-inside");
+    let cache = directory.join("cache");
+    let site = cache.join("served");
+    Live::put(&site.join("index.rs"), b"pub fn run() -> i32 {\n    1\n}\n");
+    let (code, error) = Project::unstarted(&site, &cache);
+    assert_eq!(code, Some(2), "{error}");
+    assert!(error.contains("lies inside the cache folder"), "{error}");
+    let made: Vec<String> = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(made, ["served"], "nothing was prepared in the cache folder");
+    let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder() {
+    let project = Project::copied("crate-named-outside");
+    let outside = project.directory.join("scripted");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"secret-name\"\nversion = \"9.9.9\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(&outside.join("src/lib.rs"), b"");
+    project.manifest(&format!(
+        "{}secret-name = {{ path = {:?} }}\n",
+        Project::origin("Cargo.toml"),
+        outside.display().to_string()
+    ));
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(&live, "a path dependency leads outside the served folder");
+    let reply = live.get("/");
+    for kept in ["secret-name", "9.9.9", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-name"), "{}", logged.body);
 }
 
 #[test]
@@ -12842,6 +12899,14 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
         reply.body
     );
     assert!(live.told().contains(&shown), "{}", live.told());
+    let logged = live.api("log", "{}");
+    assert_eq!(logged.status, 200, "{}", logged.body);
+    assert!(!logged.body.contains(&shown), "{}", logged.body);
+    assert!(
+        logged.body.contains("The message of cargo is in <cache>/"),
+        "{}",
+        logged.body
+    );
 }
 
 #[test]

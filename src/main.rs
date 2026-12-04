@@ -10221,6 +10221,7 @@ struct Graph {
 }
 
 impl Graph {
+    const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const CRATES_IO: [&'static str; 2] = [
         "registry+https://github.com/rust-lang/crates.io-index",
         "sparse+https://index.crates.io/",
@@ -10271,9 +10272,8 @@ impl Graph {
             .filter(|member| *member != top_id)
             .collect();
         if !members.is_empty() {
-            return Err(vec![format!(
-                "Cargo.toml has the members {} beside its package, and a workspace with members is not supported yet",
-                members.join(", ")
+            return Err(vec![String::from(
+                "Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet",
             )]);
         }
         let nodes = Self::items(metadata.get("resolve"), "nodes");
@@ -10312,6 +10312,15 @@ impl Graph {
                 .flat_map(|target| Self::items(Some(target), "kind"))
                 .filter_map(Json::as_text)
                 .collect();
+            let inside = place.starts_with(root) || place.starts_with(served);
+            let source = found.get("source").and_then(Json::as_text);
+            if *id != top_id && source.is_none() && !inside {
+                let outside = String::from(Self::OUTSIDE);
+                if !findings.contains(&outside) {
+                    findings.push(outside);
+                }
+                continue;
+            }
             if kinds.contains(&"custom-build") {
                 findings.push(format!(
                     "{name} has a build script, which cargo would run natively"
@@ -10325,13 +10334,9 @@ impl Graph {
             if *id == top_id {
                 continue;
             }
-            let inside = place.starts_with(root) || place.starts_with(served);
-            match found.get("source").and_then(Json::as_text) {
-                None if inside => findings.push(format!(
+            match source {
+                None => findings.push(format!(
                     "{name} is a path dependency, and a local library is not supported yet"
-                )),
-                None => findings.push(String::from(
-                    "a path dependency leads outside the served folder",
                 )),
                 Some(source) if !Self::CRATES_IO.contains(&source) => {
                     findings.push(format!(
@@ -10612,7 +10617,7 @@ impl Crates {
             ))
     }
 
-    fn masked(&self, root: &Path, report: &str) -> String {
+    fn masked(&self, place: &Path, report: &str) -> String {
         let spellings = |path: &Path| {
             let mut found = vec![path.display().to_string()];
             if let Ok(real) = fs::canonicalize(path) {
@@ -10622,7 +10627,7 @@ impl Crates {
             found
         };
         let mut text = report.to_owned();
-        for copies in spellings(&self.place(root).join("manifests")) {
+        for copies in spellings(&place.join("manifests")) {
             let prefix = format!("{copies}/");
             while let Some(at) = text.find(&prefix) {
                 let rest = &text[at + prefix.len()..];
@@ -10678,7 +10683,7 @@ impl Crates {
         };
         let built = match (&built.trouble, &self.root) {
             (Some((trouble, report)), Some(root)) if self.bare => {
-                Built::failed(built.mark, *trouble, self.masked(root, report))
+                Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
             }
             _ => built,
         };
@@ -10872,6 +10877,15 @@ impl Crates {
             let (source, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
             let kinds = Graph::items(unit.get("target"), "kind");
             let mut found = Vec::new();
+            if source.starts_with("path+") {
+                let pathed = String::from(
+                    "a unit of a path dependency would be built, and only dependencies from crates.io are prepared",
+                );
+                if !findings.contains(&pathed) {
+                    findings.push(pathed);
+                }
+                continue;
+            }
             if Graph::text(unit.get("mode")) == "run-custom-build" {
                 found.push(format!("{named} would run a build script natively"));
             }
@@ -10966,9 +10980,8 @@ impl Crates {
                 file.display()
             ),
         };
-        self.journal.note(format!(
-            "{head} Kind: {kind}. The message of cargo is {whereabouts}."
-        ));
+        let noted = format!("{head} Kind: {kind}. The message of cargo is {whereabouts}.");
+        self.journal.parted(&noted, &self.masked(place, &noted));
         format!(
             "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
             Self::AGAIN
@@ -12722,6 +12735,16 @@ impl Journal {
     }
 
     fn print(&self, bytes: &[u8]) {
+        self.aloud(bytes);
+        self.keep(bytes);
+    }
+
+    fn parted(&self, shown: &str, kept: &str) {
+        self.aloud(shown.as_bytes());
+        self.keep(kept.as_bytes());
+    }
+
+    fn aloud(&self, bytes: &[u8]) {
         if bytes.is_empty() {
             return;
         }
@@ -12739,6 +12762,9 @@ impl Journal {
             #[cfg(fuzzing)]
             Voice::Silent => {}
         }
+    }
+
+    fn keep(&self, bytes: &[u8]) {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         for line in String::from_utf8_lossy(bytes).lines() {
             if line.len() > Self::WIDTH {
@@ -16329,8 +16355,21 @@ impl Library {
         }
     }
 
-    fn inside(home: &Path, folder: &Path) -> bool {
-        Self::resolved(home).starts_with(Self::resolved(folder))
+    fn crossed(home: &Path, folder: &Path) -> Option<String> {
+        let (cache, served) = (Self::resolved(home), Self::resolved(folder));
+        match (cache.starts_with(&served), served.starts_with(&cache)) {
+            (true, _) => Some(format!(
+                "the cache folder {} lies inside the served folder {}",
+                home.display(),
+                folder.display()
+            )),
+            (false, true) => Some(format!(
+                "the served folder {} lies inside the cache folder {}",
+                folder.display(),
+                home.display()
+            )),
+            (false, false) => None,
+        }
     }
 
     fn home() -> Option<PathBuf> {
@@ -16566,13 +16605,12 @@ impl Cli {
         });
         let journal = Arc::new(Journal::new(served));
         let guarded = options.api || !served;
-        if let Some(home) =
-            Library::home().filter(|home| guarded && Library::inside(home, site.folder()))
-        {
+        let crossed = Library::home()
+            .filter(|_| guarded)
+            .and_then(|home| Library::crossed(&home, site.folder()));
+        if let Some(crossed) = crossed {
             eprintln!(
-                "rusterpret: the cache folder {} lies inside the served folder {}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside it.",
-                home.display(),
-                site.folder().display()
+                "rusterpret: {crossed}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder apart from the served folder."
             );
             return ExitCode::from(2);
         }
