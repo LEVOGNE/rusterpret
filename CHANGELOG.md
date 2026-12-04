@@ -104,39 +104,43 @@ playground, and answers a `Cargo.toml` with 501. A server that serves one file r
 ### Tests
 
 @TESTS@ tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
-from crates.io unchanged and five packages of the tests as a directory source of cargo in
+from crates.io unchanged and six packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
 - the acceptance over HTTP and through the interface, each against `cargo run` of the same project;
-
 - a build script, a procedural macro, a path dependency outside and inside the folder and a patch by
   a folder, each refused, and each with a control in which cargo itself runs the build script or the
   macro and writes a file;
-
 - five spellings of `cargo-features`, and the table `[unstable]` of a cargo home that unlocks a
   backend or `rustflags`, each without rustc loading anything, with a control in which cargo makes
   rustc try to load the file;
-
-- git in two spellings and two other registries, each against a stand-in server that no connection
-  reaches, with a control in which `cargo metadata` without `--frozen` reaches it; a source missing
+- git through an escaped key and two other registries, each against a stand-in server that no
+  connection reaches, with a control in which `cargo metadata` without `--frozen` reaches it; a
+  dependency from git that the cargo home already holds, refused by its source; a source missing
   from the cargo home;
-
 - the environment of cargo while the interface is on, a wrapper of rustc in a configuration,
-  `build-std`, a workspace of a folder above in two ways;
-
+  `build-std` of a configuration with the interface on and off, a workspace of a folder above in two
+  ways;
 - a `Cargo.toml` created, changed and removed without a restart, the 503 at the limit, an error in
   the code of a dependency, the source of a dependency in a diagnostic while the interface is on,
   and a session of the playground;
-
 - the mark of a preparation, and two races in which the interface or a running page writes a
   manifest while cargo waits at a gate before `cargo check`, with a feature that would bring in a
   dependency with a build script; and `cargo check` with the linker Rusterpret gives it, which runs
-  no build script.
+  no build script;
+- a manifest whose targets name paths outside the served folder, which changes no file there; the
+  cache folder inside the served folder, where the server does not start with the interface on; the
+  cache folder below a workspace, with the placeholders of the answer; and a path dependency whose
+  `Cargo.toml` outside is not valid TOML, whose line reaches neither the answer nor the log while
+  the interface is on.
 
-Ten of the new tests fail against the program of `ca998c4`, the candidate the review read, each at
-its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`). Programs built
-with the copy or the linker left out show the race: without both, the build script runs; with either
-one, it does not (`review/race-mutants-*.txt`).
+Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
+each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
+of the paths of targets empties the file outside with the program of `d5ff16a`, and the test of the
+message of cargo shows the line outside with the program of `27971df`. Builds with one layer left
+out each make its test fail: without both the copy and the linker the build script of the race runs,
+and without the refusals of the graph of `cargo metadata` the plan of units still refuses a build
+script, a procedural macro and git (`review/race-mutants-*.txt`, `review/layers-*.txt`).
 
 ### Measured
 
