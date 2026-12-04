@@ -43,6 +43,16 @@ Run 1: Codex by hand, prepared cache
   the server holds the answer to the `get` that matters, as in the probe. Then end the client and
   record its exit code.
 
+  Expected: a question before each call of `write` and also before each call of `get`, because
+  both tools now say `readOnlyHint` false. With 0.1.12, where `get` still said true, Codex 0.172.0
+  asked only before `write` (»Allow the rusterpret MCP server to run tool "write"?«, twice) in the
+  early run of 2026-12-04. Record also what Codex reads with its own shell and which resources of
+  MCP it asks for before and while it works, since that needs no approval.
+
+  The acceptance runs with the Codex a user gets on the day, 0.174.0 on the Mac on 2026-12-04, and
+  the section names that version. 0.172.0, which is installed beside it, may run the same steps for
+  comparison with the early run; it does not replace the run with 0.174.0.
+
 Run 2: Claude Code by hand, prepared cache
 
   The same with the second command of `section.md`:
