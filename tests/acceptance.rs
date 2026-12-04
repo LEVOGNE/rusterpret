@@ -6924,6 +6924,17 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
     );
     assert!(!live.directory.join("beside/new.rs").exists());
     assert!(!live.directory.join("nowhere").exists());
+    std::os::unix::fs::symlink("fehlt", live.site("lose")).expect("a link that leads nowhere");
+    let loose = live.api("write", r#"{"file":"lose/neu.txt","content":"x"}"#);
+    assert_eq!(
+        (loose.status, Wire::text(&loose.body, "message")),
+        (
+            500,
+            String::from("lose/neu.txt cannot be written: File exists (os error 17)")
+        )
+    );
+    assert!(!live.site("fehlt").exists());
+    fs::remove_file(live.site("lose")).expect("the link");
     let listed = live.api("pages", "{}").body;
     assert_eq!(
         listed,
@@ -8198,6 +8209,12 @@ fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
         .text()
         .to_owned();
     assert_eq!(bare, "README.rs");
+    let described = live.api("describe", r#"{"page":"/README"}"#);
+    assert!(
+        described.body.contains("\"hides\":\"README\""),
+        "{}",
+        described.body
+    );
     assert_eq!(
         live.api("read", &format!("{{\"file\":\"{hidden}\"}}"))
             .status,
