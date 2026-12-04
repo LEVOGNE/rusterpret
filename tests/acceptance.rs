@@ -450,7 +450,8 @@ impl Live {
         command
             .current_dir(&site)
             .args(options)
-            .env("RUSTERPRET_GATE", &gate.address);
+            .env("RUSTERPRET_GATE", &gate.address)
+            .env("RUSTERPRET_TOKEN", Self::TOKEN);
         Self::launch(command, directory, site.join("index.rs"))
     }
 
@@ -3796,6 +3797,243 @@ fn a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it(
     );
 }
 
+struct Operations;
+
+impl Operations {
+    const CALLS: [(&'static str, &'static str); 15] = [
+        ("read", r#"{"file":"tor/datei.txt"}"#),
+        ("read", r#"{"file":"tor/verweis"}"#),
+        ("write", r#"{"file":"tor/datei.txt","content":"neu"}"#),
+        ("write", r#"{"file":"tor/neu.txt","content":"neu"}"#),
+        ("write", r#"{"file":"tor/tief/neu.txt","content":"neu"}"#),
+        ("write", r#"{"file":"tor/unter/a.txt","content":"neu"}"#),
+        (
+            "move",
+            r#"{"from":"tor/datei.txt","to":"tor/unter/datei.txt"}"#,
+        ),
+        ("move", r#"{"from":"tor/unter","to":"tor/oben"}"#),
+        (
+            "move",
+            r#"{"from":"tor/datei.txt","to":"tor/neu/datei.txt"}"#,
+        ),
+        ("move", r#"{"from":"tor/datei.txt","to":"kopie.txt"}"#),
+        ("move", r#"{"from":"oben.txt","to":"tor/oben.txt"}"#),
+        ("remove", r#"{"file":"tor/datei.txt"}"#),
+        ("remove", r#"{"file":"tor/verweis"}"#),
+        ("remove", r#"{"file":"tor/leer"}"#),
+        ("remove", r#"{"file":"tor/unter/a.txt"}"#),
+    ];
+    const WAYS: [&'static str; 3] = ["api", "mcp-http", "mcp-stdio"];
+
+    fn prepared(site: &Path, outside: &Path) {
+        Border::plant(&site.join("tor"), false);
+        Border::plant(outside, true);
+        let _ = fs::remove_dir_all(site.join("tor-weg"));
+        let _ = fs::remove_file(site.join("kopie.txt"));
+        fs::write(site.join("oben.txt"), "oben").expect("file");
+    }
+
+    fn site(site: &Path) -> Vec<String> {
+        let mut found: Vec<String> = Border::state(site, false)
+            .into_iter()
+            .filter(|line| !(line.starts_with("tor ") && line.contains(" link ")))
+            .map(|line| match line.strip_prefix("tor-weg") {
+                Some(rest) => format!("tor{rest}"),
+                None => line,
+            })
+            .collect();
+        found.sort();
+        found
+    }
+
+    fn told(reply: &str) -> (bool, String) {
+        (
+            !reply.contains(",\"isError\":true"),
+            Wire::steady(&Wire::returned(reply)),
+        )
+    }
+
+    fn asked(
+        way: &str,
+        live: &Live,
+        pipe: &Mutex<Pipe>,
+        id: u32,
+        tool: &str,
+        arguments: &str,
+    ) -> (bool, String) {
+        match way {
+            "api" => {
+                let reply = live.api(tool, arguments);
+                (reply.status == 200, Wire::steady(&reply.body))
+            }
+            "mcp-http" => {
+                let headers = [
+                    Wire::VERSION,
+                    ("Mcp-Method", "tools/call"),
+                    ("Mcp-Name", tool),
+                ];
+                let reply = live.mcp(&headers, &Wire::call(id, tool, arguments, true));
+                assert_eq!(reply.status, 200, "{tool} {arguments}: {}", reply.body);
+                Self::told(&reply.body)
+            }
+            _ => {
+                let mut pipe = pipe.lock().expect("pipe");
+                Self::told(&pipe.ask(&Wire::call(id, tool, arguments, false)))
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn served(
+        way: &str,
+        live: &Live,
+        pipe: &Mutex<Pipe>,
+        gate: &Gate,
+        site: &Path,
+        outside: &Path,
+        call: (u32, &str, &str),
+        swap: Option<usize>,
+    ) -> ((bool, String), Vec<String>) {
+        let (id, tool, arguments) = call;
+        thread::scope(|scope| {
+            let reply = scope.spawn(|| Self::asked(way, live, pipe, id, tool, arguments));
+            let mut seen = Vec::new();
+            while !reply.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(10)) else {
+                    continue;
+                };
+                if let Some(path) = held.page.strip_prefix("checked ") {
+                    match swap == Some(seen.len()) {
+                        true => {
+                            fs::rename(site.join("tor"), site.join("tor-weg")).expect("moved away");
+                            std::os::unix::fs::symlink(outside, site.join("tor"))
+                                .expect("a link in the place of the folder");
+                            seen.push(format!("{path}, then swapped"));
+                        }
+                        false => seen.push(path.to_owned()),
+                    }
+                }
+                held.release();
+            }
+            (reply.join().expect("request"), seen)
+        })
+    }
+}
+
+#[test]
+fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use()
+ {
+    let gate = Gate::open();
+    let files = [("index.rs", Live::DOUBLED)];
+    let live = Live::behind("operations", &files, &gate, &["--port", "0", "--api"]);
+    let pipe = Mutex::new(Pipe::behind("operations-pipe", &files, &gate));
+    let piped = pipe.lock().expect("pipe").site.clone();
+    let mut agreed: Vec<(bool, String)> = Vec::new();
+    let (mut id, mut runs, mut refused) = (0, 0, 0);
+    for way in Operations::WAYS {
+        let site = match way {
+            "mcp-stdio" => piped.clone(),
+            _ => live.site(""),
+        };
+        let outside = site.parent().expect("folder").join("aussen");
+        for (number, (tool, arguments)) in Operations::CALLS.into_iter().enumerate() {
+            Operations::prepared(&site, &outside);
+            id += 1;
+            let ((dry, checked), expected) = (
+                Operations::served(
+                    way,
+                    &live,
+                    &pipe,
+                    &gate,
+                    &site,
+                    &outside,
+                    (id, tool, arguments),
+                    None,
+                ),
+                Operations::site(&site),
+            );
+            eprintln!("{way} {tool} {arguments}: checked {checked:?}, answer {dry:?}");
+            assert!(
+                dry.0,
+                "{way} {tool} {arguments}: without a swap the operation works: {dry:?}"
+            );
+            match agreed.get(number) {
+                Some(first) => assert_eq!(
+                    &dry, first,
+                    "{way} {tool} {arguments}: the three ways answer alike"
+                ),
+                None => agreed.push(dry.clone()),
+            }
+            assert!(
+                !checked.is_empty(),
+                "{way} {tool} {arguments}: no path was checked"
+            );
+            for at in 0..checked.len() {
+                Operations::prepared(&site, &outside);
+                let before = Border::state(&outside, true);
+                id += 1;
+                let (answer, seen) = Operations::served(
+                    way,
+                    &live,
+                    &pipe,
+                    &gate,
+                    &site,
+                    &outside,
+                    (id, tool, arguments),
+                    Some(at),
+                );
+                let after = Border::state(&outside, true);
+                let state = Operations::site(&site);
+                let linked = fs::read_link(site.join("tor")).ok();
+                let report = format!(
+                    "{way} {tool} {arguments}, swapped at check {at}:\nevents {seen:?}\noutside before {before:?}\noutside after {after:?}\nsite {state:?}\nsite without a swap {expected:?}\nlink {linked:?}\nanswer {answer:?}\nanswer without a swap {dry:?}"
+                );
+                eprintln!("{report}");
+                eprintln!(
+                    "SUMMARY {way} {tool} {arguments} at {at}: {} outside, {} answer, {answer:?}",
+                    if after == before { "kept" } else { "LEAK" },
+                    if answer == dry { "same" } else { "OTHER" },
+                );
+                runs += 1;
+                assert_eq!(
+                    after, before,
+                    "nothing outside the served folder changes\n{report}"
+                );
+                assert_eq!(
+                    linked.as_deref(),
+                    Some(outside.as_path()),
+                    "the link the test put in place stays\n{report}"
+                );
+                match (answer.0, at + 1 == checked.len()) {
+                    (true, _) => {
+                        assert_eq!(
+                            answer, dry,
+                            "the operation worked where it checked, as before the swap\n{report}"
+                        );
+                        assert_eq!(
+                            state, expected,
+                            "the folder moved away holds what the operation leaves without a swap\n{report}"
+                        );
+                    }
+                    (false, false) => {
+                        refused += 1;
+                        assert!(
+                            answer.1.contains("\"kind\":\"denied\""),
+                            "a later path of the operation meets the link and is refused\n{report}"
+                        );
+                    }
+                    (false, true) => panic!(
+                        "after the last check the operation is used where it was checked\n{report}"
+                    ),
+                }
+            }
+        }
+    }
+    eprintln!(
+        "{runs} swaps, {refused} refused at a later path, the others used where they were checked"
+    );
+}
+
 #[test]
 fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
     let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
@@ -5362,11 +5600,29 @@ impl Pipe {
     }
 
     fn started(name: &str, files: &[(&str, &str)], target: &str, options: &[&str]) -> Pipe {
+        Self::launched(name, files, target, options, None)
+    }
+
+    fn behind(name: &str, files: &[(&str, &str)], gate: &Gate) -> Pipe {
+        Self::launched(name, files, "", &[], Some(gate))
+    }
+
+    fn launched(
+        name: &str,
+        files: &[(&str, &str)],
+        target: &str,
+        options: &[&str],
+        gate: Option<&Gate>,
+    ) -> Pipe {
         let site = Live::directory(name).join("site");
         for (path, content) in files {
             Live::put(&site.join(path), content.as_bytes());
         }
-        let mut child = Live::server()
+        let mut command = Live::server();
+        if let Some(gate) = gate {
+            command.env("RUSTERPRET_GATE", &gate.address);
+        }
+        let mut child = command
             .arg("mcp")
             .arg(site.join(target))
             .args(options)
