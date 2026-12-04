@@ -11,22 +11,25 @@ The record
   2.1.336 and Chromium 158.0.8127.108, and delivered the archive
   Rusterpret-README-3c3de39-Mac-Abnahme.zip: 133,830 bytes, SHA-256
   6cb37eb9bdc671b400c977a47dd8c7bb1235c55c2b8ee2f91cef5a8e08170bb6, 95 files and SHA256SUMS. The
-  archive is not in the repository. mac-acceptance/ holds 88 of its files unchanged, and
-  SHA256SUMS; `sha256sum -c SHA256SUMS` there reports these as OK and seven as missing:
+  archive is not in the repository. mac-acceptance/ holds 86 of its files unchanged, and
+  SHA256SUMS; `sha256sum -c SHA256SUMS` there reports these as OK and nine as missing:
 
   - plugin/plugin-local/recheck-{before,during,after}-{plugins,markets}.json, six files. They list
     every other plugin and marketplace in the profile of Claude Code on the Mac, each with a short
     mark, its scope and its switch, and a short checksum of a name can be guessed against known
     names. That the profile was the same before and after is shown in full by before.json,
     during.json and after.json there.
-  - plugin/antwort.txt, the answer of Claude Code in the run of the plugin. The profile of Claude
-    Code on the Mac carries instructions of its owner, and the answer shows them. What it says
-    about Rusterpret is in BERICHT.md, plugin/browser.json and plugin/diagnose-501.txt.
+  - plugin/antwort.txt, plugin/mcp.json and plugin/browser.png, from the run of the plugin. The
+    profile of Claude Code on the Mac carries instructions of its owner, and the page Claude Code
+    wrote followed them beyond the prompt: the answer of the assistant names them, the messages
+    hold the source and the HTML of that page, and the picture shows its design. What these files
+    say about Rusterpret is in BERICHT.md, laeufe.json, plugin/server.log, plugin/browser.json and
+    plugin/diagnose-501.txt.
 
   BERICHT.md is the debugger's report in German, laeufe.json the summary of every run, and each run
-  has the messages between client and server (mcp.json), the log of the server, lines of the
-  terminal of the client, the questions it asked, and for the three runs by hand the answers a
-  browser got and two pictures.
+  has the messages between client and server (mcp.json, except the run of the plugin), the log of
+  the server, lines of the terminal of the client, the questions it asked, and for the three runs
+  by hand the answers a browser got and two pictures.
 
   The program was built from commit 45d925e of the branch `assistants` and installed outside the
   checkout (suite/commit.txt). Its code and its tests are those of 62d6de6 and of the later commits
@@ -103,11 +106,12 @@ Run 5: the plugin
   tools". To "Create a page that greets a visitor by the name in the address, and tell me where I
   can see it." Claude Code, in its automatic mode, called `about` and `pages`, wrote a page with
   `pub fn run(name: Option<String>) -> String` and got 501 from `get`, twice, with the finding of
-  the preparation that names the types an entry point may take (plugin/diagnose-501.txt). It
-  changed the parameter to `Option<&str>` with its own tool for files, not with `write`, asked
+  the preparation that names the types an entry point may take (plugin/diagnose-501.txt,
+  plugin/server.log). It changed the parameter to `Option<&str>` with its own tool for files, not
+  with `write` (the log of the server shows one write and a second version of the page), asked
   again with `get` and got 200, and named http://127.0.0.1:29480/?name=Lena. Chromium showed
-  "Hallo, Lena!" there with status 200. The instructions of the profile shaped the page beyond
-  what was asked. After `claude plugin uninstall` and `claude plugin marketplace remove`, Claude
+  "Hallo, Lena!" there with status 200 (plugin/browser.json). The instructions of the profile
+  shaped the page beyond what was asked. After `claude plugin uninstall` and `claude plugin marketplace remove`, Claude
   Code listed 42 plugins and 2 marketplaces, as before, with equal checksums of both lists and no
   entry of Rusterpret; during the run there were 43 and 3.
 

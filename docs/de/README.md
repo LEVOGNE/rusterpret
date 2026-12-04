@@ -44,8 +44,8 @@ Das lief am 2026-12-04 auf einem MacBook mit Apple M5 Max und macOS 27.0.1, mit 
 Version, in der interaktiven Oberfläche von Codex CLI 0.174.0 und von Claude Code 2.1.336. Jeder
 Client schrieb `index.rs`, bekam Status 500 mit `error[E0308]: mismatched types` bei
 `index.rs:2:22`, änderte Zeile 2, bekam Status 200 und nannte die Adresse. Ein Browser zeigte dort
-die Diagnose und danach „Total: 42“. Der Port war 29480 und keiner, den das System gewählt hat,
-weil der Agent, der das ausführte, auf diesem Rechner nur seine eigenen Ports benutzen darf.
+die Diagnose und danach „Total: 42“. Der Mitschneider des Laufs setzte den Port auf 29480, weil der
+Rechner diesem Lauf nur einen festen Bereich von Ports erlaubte.
 
 Codex fragte vor jedem Aufruf eines Werkzeugs, das Dateien ändert oder eine Seite ausführt, hier
 `write` und `get` („Allow the rusterpret MCP server to run tool "write"?“), und nicht vor

@@ -43,8 +43,8 @@ Bu, 2026-12-04 tarihinde Apple M5 Max ve macOS 27.0.1 olan bir MacBook'ta, bu s�
 Codex CLI 0.174.0 ve Claude Code 2.1.336'nın etkileşimli arayüzünde çalıştı. Her istemci
 `index.rs` dosyasını yazdı, `index.rs:2:22` konumunda `error[E0308]: mismatched types` ile 500
 durumunu aldı, 2. satırı değiştirdi, 200 durumunu aldı ve adresi söyledi. Oradaki bir tarayıcı önce
-tanılama mesajını, sonra "Total: 42" metnini gösterdi. Port, sistemin seçtiği bir port değil
-29480 idi, çünkü bunu çalıştıran ajan o makinede yalnızca kendi portlarını kullanabilir.
+tanılama mesajını, sonra "Total: 42" metnini gösterdi. Çalıştırmanın kaydedicisi portu 29480
+olarak ayarladı, çünkü makine bu çalıştırmaya yalnızca sabit bir port aralığı tanıyordu.
 
 Codex, dosyaları değiştiren ya da bir sayfa çalıştıran bir aracın her çağrısından önce sordu; burada
 `write` ve `get` ("Allow the rusterpret MCP server to run tool "write"?"), yalnızca okuyan
