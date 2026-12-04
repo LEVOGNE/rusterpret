@@ -1051,9 +1051,13 @@ before the row 0.2.x. The rows themselves are unchanged: the local library, the 
 from the guide, the edit of a local library and the reuse of prepared results stay with 0.3.x. The
 releases that carry it take the next patch numbers of 0.1.x (see [Version model](#version-model)),
 and a silent semantic error still comes first. The developer reads "ordinary" as a published
-library written in Rust without a build script, a procedural macro or foreign code. Which library
-it is has not been chosen. State on 2026-12-04: nothing of it exists. Rusterpret reads no manifest
-and no lockfile of a project, and a page can use no crate other than the standard library.
+library written in Rust without a build script, a procedural macro or foreign code. The library is
+`strsim` 0.11.1 (MIT, no dependencies, no feature needed, `#![forbid(unsafe_code)]`), which the
+debugger chose in a planning block on 2026-12-04, with `adler2` 2.0.1 as the alternative. The page
+returns `strsim::hamming("café", "cafe")`, natively `1`, and after the edit
+`strsim::hamming("Kanu", "cafe")`, natively `3`, on the Mac and on the Linux machine. The project
+and the probe are in `research/2026-12-04-first-crate/`. State on 2026-12-04: Rusterpret reads no
+manifest and no lockfile of a project, and a page can use no crate other than the standard library.
 
 ### Series of 2026-11-28, replaced on 2026-11-30
 
@@ -1214,16 +1218,21 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **The order the owner set on 2026-12-04: the four tests on a Mac, then the first external
   crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
-  the tests a run on a Mac with its output is missing. For the crate, to be answered before code
-  is written: which library and which two inputs; where the page lies in a project with a
-  `Cargo.toml`, so that cargo builds the same file for the native reference; how the sources the
-  lockfile names reach the machine, and what a server without the network does; how the dependency
-  is prepared so that its MIR is there and no machine code is made (the standard library is
-  prepared with `cargo check` and `-Zalways-encode-mir` into `.rmeta` files, which is the first
-  way to try, and it is prepared with `--cfg miri`, which a dependency must not see unasked); how
-  an analysis process is told about the crate, its edition and its features; and what a change of
-  `Cargo.toml`, of `Cargo.lock` or of the page prepares again, with the first request after each
-  measured.
+  the tests a run on a Mac with its output is missing. For the crate the probe of 2026-12-04
+  (`research/2026-12-04-first-crate/probe.txt`) answered: the library and the two values; the
+  page is `index.rs` and, through `[lib]`, the library of the native project; and the
+  preparation of the dependency. `cargo check` with `-Zalways-encode-mir`, without `--cfg miri`,
+  in the dev profile, which checks overflow as the native run does, writes an `.rmeta` with the
+  MIR of the library. It has to be checked against the standard library Rusterpret prepares
+  (`--sysroot`): checked against the library of the toolchain, the analysis refuses it with
+  `E0460`, and checked against the prepared one, the analysis with the arguments of Rusterpret
+  and `--extern` accepts it. Cargo of the pinned toolchain puts the `.rmeta` below
+  `build/<package>/<hash>/out/`, so its path has to come from the messages of cargo, not from
+  the layout. Still to be answered before code is written: how the sources the lockfile names
+  reach the machine, and what a server without the network does; how an analysis process is told
+  about the crate, its edition and its features; whether the interpreter runs the MIR of the
+  library as it is; and what a change of `Cargo.toml`, of `Cargo.lock` or of the page prepares
+  again, with the first request after each measured.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the

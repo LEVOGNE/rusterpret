@@ -1,0 +1,71 @@
+The first external crate: a probe before any code, 2026-12-04
+
+Commit 4978c71 of the repository, whose code is that of 0.1.11. Linux machine, x86_64-unknown-linux-gnu,
+rustc 1.102.0-nightly (5f4effd57 2026-11-13). The load average was 5.9 to 7.8 from other work, so the
+one time below is a single reading, not a measurement.
+
+The library and the page
+
+  The agent "Rusterpret Debugger" compared small libraries on the MacBook with Apple M5 Max in a
+  planning block and recommended strsim 0.11.1: MIT, no dependencies, no feature needed,
+  #![forbid(unsafe_code)]. The alternative it named is adler2 2.0.1. Its archive is not in the
+  repository. The project in project/ is built after its description: index.rs is the page and,
+  through [lib], the library of the native project; src/main.rs prints what run returns.
+
+Native, in project/
+
+  $ cargo run --offline --locked -q
+  1
+
+  With "café" changed to "Kanu" in index.rs:
+
+  $ cargo run --offline --locked -q
+  3
+
+  The Debugger got the same two values on the Mac.
+
+The dependency, checked against the standard library Rusterpret prepares
+
+  <library> is the folder library of 0.1.11-2-nightly-2026-11-14-x86_64-unknown-linux-gnu, which
+  Rusterpret 0.1.11 prepared with -Zalways-encode-mir --cfg miri.
+
+  $ RUSTFLAGS="-Zalways-encode-mir --sysroot <library>" cargo check --offline --locked -p strsim \
+      --target x86_64-unknown-linux-gnu --target-dir prep
+      Checking strsim v0.11.1
+      Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.73s
+
+  It wrote prep/x86_64-unknown-linux-gnu/debug/build/strsim/a430d1e308dcde03/out/libstrsim-a430d1e308dcde03.rmeta,
+  91,394 bytes. Cargo of this toolchain puts it there, below build/<package>/<hash>/out/, and not
+  in debug/deps/. Its dev profile checks overflow, as the native cargo run does. strsim does not
+  see --cfg miri.
+
+The analysis of the page with the arguments of Rusterpret
+
+  The arguments of Frontend in src/main.rs, with --extern for the crate and the MIR written out:
+
+  $ rustc --crate-name=rusterpret_source --crate-type=lib --edition=2024 -Coverflow-checks=on \
+      -Cdebug-assertions=on -Zmir-opt-level=1 -Zinline-mir=no --target x86_64-unknown-linux-gnu \
+      --sysroot <library> --extern strsim=<the .rmeta above> --emit=metadata,mir -o a.rmeta index.rs
+
+  Exit 0. The MIR of run holds: _1 = hamming(move _2, move _3) -> [return: bb1, unwind continue];
+
+The same with strsim checked against the library of the toolchain
+
+  RUSTFLAGS="-Zalways-encode-mir" without --sysroot, then the analysis as above:
+
+  error[E0460]: found possibly newer version of crate `std` which `strsim` depends on
+
+  So a dependency has to be checked against the library Rusterpret prepares, not against the one
+  the toolchain brings.
+
+From the Debugger's report on the Mac
+
+  cargo check -p strsim with -Zalways-encode-mir and without --cfg miri wrote an .rmeta of 91,832
+  bytes, against the library of the toolchain. A separate rustc_driver read the MIR bodies of
+  hamming (4 blocks) and generic_hamming (39 blocks) from it. Without the flag neither was there.
+
+Not done
+
+  The MIR of strsim was not run in the interpreter, nothing went over HTTP, and there was no reload.
+  Not tried: a page that depends on adler2, while the prepared library holds libadler2 as a
+  dependency of std.
