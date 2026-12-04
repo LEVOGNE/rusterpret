@@ -1,0 +1,12 @@
+An observation, not a protection. With the copy and the linker left out, a race that wrote a [replace] of
+strsim by a folder with a build script, together with its Cargo.lock, did not reach the build script:
+cargo check -p registry+https://github.com/rust-lang/crates.io-index#strsim@0.11.1 ended with a panic of
+cargo itself, on 2026-12-04 at 20:40 with cargo ede6cefea:
+
+  thread 'main' panicked at src/tools/cargo/src/resolver/features.rs:326:13:
+  did not find features for (PackageId { name: "strsim", version: "0.11.1", source: "registry `crates-io`" },
+  NormalOrDev) within activated_features: [ ... crate-page ..., strsim 0.11.1 from <site>/evil ... ]
+
+A panic of cargo is not something a protection may rest on. The race tests use another way that works with
+the same package id: a feature of a checked dependency that brings in an optional dependency with a build
+script (tests/crates/rusterpret-test-optional-0.1.0).

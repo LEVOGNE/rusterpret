@@ -1,0 +1,36 @@
+The two race tests against programs built from d420aa7, whose code is that of f9dda14, with parts left out
+(script: race-mutants.py, which restores src/main.rs after each build). On 2026-12-04 at 20:52.
+
+== without the copy and without the linker: src/main.rs | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    assertion `left == right` failed: native code of a dependency ran
+    left: Some("the build script of rusterpret-test-scribe ran")
+    right: None
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 1.21s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    assertion `left == right` failed: native code of a dependency ran
+    left: Some("the build script of rusterpret-test-scribe ran")
+    right: None
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 1.41s
+  without the copy and without the linker: src restored, equal to the commit
+== without the copy, with the linker: src/main.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    error: linker `/nonexistent/rusterpret-links-no-native-code` not found
+    left: (500, "rusterpret: cargo check ended with exit status: 101 while it prepared the dependencies of <T>/crate/target/tmp/rusterpret-2424
+    right: (200, "1")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 0.90s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    error: linker `/nonexistent/rusterpret-links-no-native-code` not found
+    left: (500, "rusterpret: cargo check ended with exit status: 101 while it prepared the dependencies of <T>/crate/target/tmp/rusterpret-2425
+    right: (200, "1")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 130 filtered out; finished in 1.47s
+  without the copy, with the linker: src restored, equal to the commit
+== with the copy, without the linker: src/main.rs | 1 -
+ 1 file changed, 1 deletion(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 1.24s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 1.32s
+  with the copy, without the linker: src restored, equal to the commit
