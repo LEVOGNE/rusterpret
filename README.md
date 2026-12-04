@@ -107,7 +107,7 @@ $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rust
 $ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
 ```
 
-Rusterpret 0.1.14 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.15 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -127,8 +127,8 @@ in Chromium 158. Before 0.1.14 was published, its section for assistants passed 
 its 98 tests there as the candidate `45d925e`, before it was joined with the playground of 0.1.13:
 the agent left out the same seven tests, two in which a page tries to get round the border of the
 served folder, and two that start the server on a port the system picks, which that machine did not
-allow. The joined code of 0.1.14 has run on Linux only, because the machine of the check was not
-available before the publication. 0.0.1 was tested on macOS on Apple Silicon. Windows is not
+allow. The joined code of 0.1.14 and the code of 0.1.15 have run on Linux only, because the machine
+of the check was not available before their publication. 0.0.1 was tested on macOS on Apple Silicon. Windows is not
 supported yet.
 
 ## Your first page
@@ -145,7 +145,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.14 serving hello.rs
+rusterpret 0.1.15 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -539,6 +539,85 @@ a name, when `fs::read_dir` reaches it, and a link to such a name (see
 `examples/ablage` stores with `rusterpret serve`. A page that is to store through the interface too
 keeps its data in a folder without a dot, which the server also delivers to a browser.
 
+## A library from crates.io
+
+A folder with a `Cargo.toml` and a `Cargo.lock` is a project, and its pages may call the libraries
+the project depends on. `research/2026-12-04-first-crate/project/` is such a project, the one the
+tests of the first external crate use, in a checkout of this repository: its page `index.rs` calls
+`strsim` 0.11.1 from crates.io.
+
+```rust
+pub fn run() -> i32 {
+    match strsim::hamming("café", "cafe") {
+        Ok(distance) => distance as i32,
+        Err(_) => -1,
+    }
+}
+```
+
+```console
+$ cd research/2026-12-04-first-crate/project
+$ rusterpret serve
+rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
+prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in @DEPS@ ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+http://127.0.0.1:8787/
+$ curl http://127.0.0.1:8787/
+1
+```
+
+Change `"cafe"` to `"Kanu"`, save and reload: `3`. `cargo run` of the same project prints `1` and
+`3` as well.
+
+**When the server starts on a project, it prepares the dependencies before it prints its address.**
+It runs `cargo metadata` and `cargo check` of the toolchain of Rusterpret, against the standard
+library it prepared, so that the compiler keeps the MIR of every function of a dependency. Nothing
+is linked and no code of a dependency runs: the interpreter runs their MIR as it runs the page's.
+Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or `cargo
+fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page answers
+500 with the message of cargo and the advice to run `cargo fetch` in the project once. Rusterpret
+never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the `target`
+folder of the project.
+
+**A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
+configuration file of cargo prepares the dependencies again, and the next request waits for that, up
+to the limit of an analysis (`--analysis-limit`). At the limit it is answered with 503, and the
+preparation goes on for a later request. When cargo fails, the page answers 500 with the message of
+cargo, and the server goes on serving; the dependencies are prepared again when one of those files
+changes or the server starts. A page in a project is compiled with the edition of its package and
+the features its package turns on. The operation `describe` of the interface names the state of the
+dependencies and their packages.
+
+**What Rusterpret refuses before `cargo check` runs.** Cargo itself decides what a project asks for:
+Rusterpret reads the graph of `cargo metadata` and the plan of `cargo check --unit-graph`, which
+lists every unit `cargo check` would build without building one, and never the text of `Cargo.toml`
+on its own. It refuses with 501 and the name of the package:
+
+- a build script and a procedural macro, and anything else that would be built for your machine to
+  run there, because `cargo check` would run it natively;
+- a source other than crates.io: a dependency from git or from another registry, a path dependency,
+  also one inside the served folder (a local library is not supported yet), and a package that
+  `[patch]` or `[replace]` takes from a folder;
+- a project inside the workspace of a folder above, and a workspace with other members.
+
+Cargo itself refuses every `cargo-features` of a manifest, in every spelling, because Rusterpret
+starts it with `-Zallow-features=`: through such a feature a profile could make the compiler load a
+library of native code even while it only checks. Unstable settings of cargo that could do the same
+or change the linker, from a configuration or from the environment, are switched off for every call.
+Cargo reads a private copy of exactly the `Cargo.toml` and `Cargo.lock` Rusterpret read, so a file
+written while cargo works is not what cargo checks. As a last layer, the linker for build scripts and
+procedural macros is a program that does not exist, and a wrapper of rustc from a configuration is
+not used.
+
+**Whom this trusts.** Without the interface for programs, Rusterpret prepares the dependencies on
+the same trust as your own `cargo build`: with your environment and your configuration of cargo,
+which can still set `[env]`, `[patch]`, `[source]`, `paths`, `include` and `build-dir`. While the
+interface is on, it guards against what a program that drives it or a page can write, which is the
+files without a dot in the served folder: they can write `Cargo.toml`, but no `.cargo` folder, cargo
+gets no environment but `PATH`, `HOME` and `TMPDIR`, and a setting of `[unstable]` that is not true
+or false is refused. A session of the playground prepares no dependencies and answers a `Cargo.toml`
+as not supported there. A server that serves one file reads no `Cargo.toml`.
+
 ## The idea
 
 Some languages earned their place on the web by being immediate. You put a file on a server, request
@@ -551,7 +630,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.14. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.15. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -586,14 +665,16 @@ on, so that a page may make and move links again while the interface is on. 0.1.
 playground: an editor and a preview of one page in the browser, with a session of its own for
 every tab, on the machine that runs it. 0.1.14 lets Codex and Claude Code drive it through MCP:
 a section at the top of this README shows how, and the repository holds an entry for the MCP
-Registry and a plugin for Claude Code. It is still a development tool for one machine, and the
-list of what it cannot run yet is further down.
+Registry and a plugin for Claude Code. 0.1.15 runs pages that call a library from crates.io: a
+folder with a `Cargo.toml` and a `Cargo.lock` is a project, cargo prepares its dependencies without
+running any of their code, and the interpreter runs them. It is still a development tool for one
+machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.14 can run
+## What 0.1.15 can run
 
-Rusterpret 0.1.14 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.15 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.14 |
+| Area | Supported in 0.1.15 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -604,6 +685,7 @@ Rusterpret 0.1.14 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links, `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
+| Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio). Run with `strsim` 0.11.1 |
 | Entry point | `pub fn run`, with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
 | Results | an integer as plain text, text as HTML, a page answer with its own status and `Location` |
 
@@ -623,7 +705,8 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Not supported yet: files outside the served folder, the owner of a file, the environment,
-processes and sockets, threads, `async` closures, crates other than the standard library, foreign functions,
+processes and sockets, threads, `async` closures, crates with a build script or a procedural macro,
+local libraries, crates from git or from another registry than crates.io, foreign functions,
 inline assembly, vector operations beyond the ones the library uses for text, `f16`, `f128` and the
 fast-math intrinsics.
 
@@ -879,7 +962,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.14 serving /home/you/site
+rusterpret 0.1.15 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -976,7 +1059,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.14 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.15 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1025,7 +1108,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.14 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.15 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the interface](#what-a-page-can-read-while-the-interface-is-on):
 a page is compiled only from the files of its folder and with an empty environment, and a running
@@ -1113,7 +1196,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.14: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.15: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1133,7 +1216,7 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.1.14,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.15,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` and
 every `mcp` with a port ran there with another port, and every `curl` asked that port:
 
@@ -1231,7 +1314,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.14
+## Known limits of 0.1.15
 
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`
@@ -1296,6 +1379,14 @@ English.
 - The first request after an edit takes 6 to 38 ms on the Linux test machine, depending on the
   page. A request that arrives at the moment the server has started takes about 36 ms, and one
   that arrives 0.2 seconds later 28 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
+- A project may depend only on crates from crates.io without a build script, without a procedural
+  macro and without `#![feature]`, which cargo forbids them because Rusterpret starts it with
+  `-Zallow-features=`. A local library, a crate from git or from another registry and a workspace
+  with members are refused. Cargo runs offline: what is not in the cargo home is fetched with `cargo
+  fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
+  configuration file of cargo changes or the server starts. A server that serves one file reads no
+  `Cargo.toml`. What cargo checked stays in the cache folder, in a folder for each project. None of
+  this has run on a Mac.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older
