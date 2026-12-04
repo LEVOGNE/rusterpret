@@ -12807,14 +12807,19 @@ impl Project {
 #[test]
 fn while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start() {
     let project = Project::copied("crate-cache-inside");
-    let cache = project.site.join("cache");
-    let (code, error) = Project::unstarted(&project.site, &cache);
-    assert_eq!(code, Some(2), "{error}");
-    assert!(error.contains("lies inside the served folder"), "{error}");
-    assert!(
-        !cache.exists(),
-        "the cache folder was made inside the served folder"
-    );
+    for inner in ["cache", ".cache/rusterpret"] {
+        let cache = project.site.join(inner);
+        let (code, error) = Project::unstarted(&project.site, &cache);
+        assert_eq!(code, Some(2), "{inner}: {error}");
+        assert!(
+            error.contains("lies inside the served folder"),
+            "{inner}: {error}"
+        );
+        assert!(
+            !cache.exists(),
+            "{inner}: the cache folder was made inside the served folder"
+        );
+    }
     let _ = fs::remove_dir_all(&project.directory);
 }
 

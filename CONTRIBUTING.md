@@ -1130,21 +1130,28 @@ and a fixed case as well.
     above, and the linker of the host through `[unstable] host-config` while the interface is off;
     that is the developer's own environment.
   - **The cache and the answers.** While the interface is on, the server does not start when its
-    cache folder lies inside the served folder, where a program could change the copy or a `.rmeta`.
-    When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the answer says that
-    the cache folder lies inside a Cargo project, because cargo may take the copy as a member of
-    that workspace. While the interface is on, an answer names the cache folder, the copy and the
-    cargo home by `<cache>`, `<copy>` and `<cargo-home>`. While the interface is on, the message of
-    cargo reaches neither the answer nor the log, which the operation `log` gives out: cargo reads
-    the `Cargo.toml` of every path a path dependency or `package.workspace` names before Rusterpret
-    can refuse it, and when that file is not valid TOML its message quotes a line of it, which let a
-    program read a line of any file named `Cargo.toml` the user may read. The answer and the log
-    name the kind of the failure (a lockfile that does not fit, an unstable feature of cargo, a
-    source missing offline, a manifest that cannot be read, a workspace around the copy), the advice
-    and the file in the cache folder that holds the message (`message-of-cargo.txt`). A refusal of a
-    path dependency outside the served folder names no package, because its name and version come
-    from that outside file. A page without a `Cargo.toml` was never open this way: the compiler sees
-    no file outside the folder while the interface is on
+    cache folder lies inside the served folder or the served folder inside the cache folder, where a
+    program could change the copy or a `.rmeta`. The comparison takes the paths with their links
+    resolved and is strict: a cache below a name with a dot, which the interface does not reach, is
+    refused as well. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
+    answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
+    as a member of that workspace. While the interface is on, an answer and the log that the
+    operation `log` gives out name the cache folder, the copy and the cargo home by `<cache>`,
+    `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths (`Journal::parted`).
+    While the interface is on, the message of cargo reaches neither the answer nor the log, which
+    the operation `log` gives out: cargo reads the `Cargo.toml` of every path a path dependency or
+    `package.workspace` names before Rusterpret can refuse it, and when that file is not valid TOML
+    its message quotes a line of it, which let a program read a line of any file named `Cargo.toml`
+    the user may read. The answer and the log name the kind of the failure (a lockfile that does not
+    fit, an unstable feature of cargo, a source missing offline, a manifest that cannot be read, a
+    workspace around the copy), the advice and the file in the cache folder that holds the message
+    (`message-of-cargo.txt`). A refusal names no package whose source is a path outside the served
+    folder, also not its build script, its procedural macro or the members of a workspace, because
+    the name and the version come from that outside file; the source of a package is checked before
+    its targets. What stays is an oracle, and it is named in the README: the kind of the failure
+    tells a program whether a path it chose holds a `Cargo.toml` cargo can read, one it cannot read,
+    or none. A page without a `Cargo.toml` was never open this way: the compiler sees no file
+    outside the folder while the interface is on
     (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**
     (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
@@ -1950,6 +1957,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   (`auto_gc`) in the cargo home, which runs as with the developer's own cargo. Not watched: files
   that a configuration of cargo takes in with `include`; a change of one of them does not prepare
   the dependencies again until a watched file changes or the server starts.
+  For the check on a Mac: the comparison of the cache folder with the served folder compares
+  resolved paths byte for byte, and a file system that does not tell upper from lower case may hold
+  the same folder under two spellings where a part of the path does not exist yet. Whether the
+  server then starts with its cache inside the served folder is open.
   Not checked yet: anything of this on a Mac.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:

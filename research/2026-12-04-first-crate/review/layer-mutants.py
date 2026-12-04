@@ -1,5 +1,6 @@
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path("<tmp>/crate")
@@ -40,7 +41,7 @@ class Mutant:
             print(f"  {self.name}: src restored, {diff or 'equal to the commit'}")
 
 
-for mutant in (
+LAYERS = (
     Mutant(
         "without the check of crates.io as the source",
         [
@@ -68,5 +69,25 @@ for mutant in (
         [("                let shown = self.masked(root, report);", "                let shown = report.clone();")],
         ["a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths"],
     ),
-):
+)
+
+SMALL = (
+    Mutant(
+        "without the refusal of a served folder inside the cache folder",
+        [("            (false, true) => Some(format!(\n                \"the served folder {} lies inside the cache folder {}\",\n                folder.display(),\n                home.display()\n            )),", "            (false, true) => None,")],
+        ["while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start"],
+    ),
+    Mutant(
+        "with the targets of a package checked before its source",
+        [("            if *id != top_id && source.is_none() && !inside {", "            if false && *id != top_id && source.is_none() && !inside {")],
+        ["while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder"],
+    ),
+    Mutant(
+        "with one text for the terminal and for the log",
+        [("        self.journal.parted(&noted, &self.masked(place, &noted));", "        self.journal.note(&noted);")],
+        ["a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths"],
+    ),
+)
+
+for mutant in {"layers": LAYERS, "small": SMALL}[sys.argv[1]]:
     mutant.run()

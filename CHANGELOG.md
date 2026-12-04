@@ -91,8 +91,11 @@ write: the files without a dot in the served folder. Then the message of cargo r
 answer nor the log that the interface gives out, because cargo quotes the files it reads, and a path
 dependency can make it read a `Cargo.toml` outside the served folder; the answer names the kind of
 the failure, the advice and the file in the cache folder that holds the message. The server does not
-start when its cache folder lies inside the served folder, and an answer names the cache, the copy
-and the cargo home by placeholders.
+start when its cache folder lies inside the served folder or the served folder inside the cache
+folder. An answer and the log of the interface name the cache, the copy and the cargo home by
+placeholders, and a refusal names no package whose source is a path outside the served folder. The
+kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
+read, one it cannot read, or none.
 
 ### The playground and one file
 
@@ -129,10 +132,11 @@ from crates.io unchanged and six packages of the tests as a directory source of 
   dependency with a build script; and `cargo check` with the linker Rusterpret gives it, which runs
   no build script;
 - a manifest whose targets name paths outside the served folder, which changes no file there; the
-  cache folder inside the served folder, where the server does not start with the interface on; the
-  cache folder below a workspace, with the placeholders of the answer; and a path dependency whose
-  `Cargo.toml` outside is not valid TOML, whose line reaches neither the answer nor the log while
-  the interface is on.
+  cache folder inside the served folder and the served folder inside the cache folder, where the
+  server does not start with the interface on; the cache folder below a workspace, with the
+  placeholders of the answer; and a path dependency whose `Cargo.toml` outside is not valid TOML,
+  whose line reaches neither the answer nor the log while the interface is on; and a path dependency
+  outside with a build script, whose name and version no refusal names.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -140,7 +144,8 @@ of the paths of targets empties the file outside with the program of `d5ff16a`, 
 message of cargo shows the line outside with the program of `27971df`. Builds with one layer left
 out each make its test fail: without both the copy and the linker the build script of the race runs,
 and without the refusals of the graph of `cargo metadata` the plan of units still refuses a build
-script, a procedural macro and git (`review/race-mutants-*.txt`, `review/layers-*.txt`).
+script, a procedural macro and git (`review/race-mutants-*.txt`, `review/layers-*.txt`). The three
+tests of the last corrections fail in the same way without theirs.
 
 ### Measured
 
@@ -211,6 +216,10 @@ Everything listed for 0.1.14 still applies. In addition:
   Rusterpret can refuse the path; a manifest written through the interface so showed a line of a
   file outside the served folder. Rule: while the interface is on, the output of a tool that read
   paths the agent chose goes to a file of the developer, and the answer names its kind.
+- **A refusal named what it refused.** The refusal of a build script named the package, also when
+  the package came from a path outside the served folder; a program that guessed a name and a
+  version in `Cargo.lock` had them confirmed. Rule: a refusal names only what the one who asked may
+  know, and the source of a thing is checked before anything else about it is said.
 - **A measurement started on a candidate under review.** The measurement of 0.1.15 began before the
   review, and the rebuild of the code made it void after eight minutes. Rule: the measurement of a
   version starts after the review of its code.

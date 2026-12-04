@@ -618,8 +618,9 @@ gets no environment but `PATH`, `HOME` and `TMPDIR`, and a setting of `[unstable
 or false is refused. The message of cargo then reaches neither the answer nor the log of the
 interface, because cargo quotes the files it reads, also a `Cargo.toml` outside the served folder
 that a path dependency names; the answer names the kind of the failure and the file in the cache
-folder where you find the message. The server does not start with `--api` when its cache folder lies
-inside the served folder. A session of the playground prepares no dependencies and answers a
+folder where you find the message. With `--api` or `rusterpret mcp` the server does not start when
+its cache folder lies inside the served folder or the served folder inside the cache folder; set
+`RUSTERPRET_CACHE` then. A session of the playground prepares no dependencies and answers a
 `Cargo.toml` as not supported there. A server that serves one file reads no `Cargo.toml`.
 
 ## The idea
@@ -1047,6 +1048,11 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
   link to such a name. A page makes and moves links as natively, because every path the server,
   the interface and the compiler check is used where it was checked.
+- in a project with a `Cargo.toml`, cargo reads the manifests the project names, and a path
+  dependency or `package.workspace` can name a folder outside the served folder. No answer and no
+  line of the log shows a line of such a file or the name of its package. The kind of the failure
+  still tells a program whether a path it chose holds a `Cargo.toml` that cargo can read, one it
+  cannot read, or none; this stays, see [A library from crates.io](#a-library-from-cratesio).
 
 Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
 and the environment you gave it, and a running page reaches every file below the folder, also one
@@ -1389,8 +1395,11 @@ English.
   with members are refused. Cargo runs offline: what is not in the cargo home is fetched with `cargo
   fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no
-  `Cargo.toml`. What cargo checked stays in the cache folder, in a folder for each project. None of
-  this has run on a Mac.
+  `Cargo.toml`. With the interface on, the server does not start when the cache folder and the
+  served folder lie inside one another, also when the cache folder lies below a name with a dot,
+  which the interface does not reach, as `~/.cache/rusterpret` does when the home folder itself is
+  served. What cargo checked stays in the cache folder, in a folder for each project. None of this
+  has run on a Mac.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older

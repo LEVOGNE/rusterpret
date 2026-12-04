@@ -1,4 +1,4 @@
-Builds of 5914bc8 with one layer left out each (layer-mutants.py, which restores src/main.rs after each build), on
+Builds of 5914bc8 with one layer left out each (layer-mutants.py layers, as it was then, which restores src/main.rs after each build), on
 2026-12-04 at 21:17. Each test fails without its layer. Without the refusals of Graph::read the tests fail only at
 the name in the message: the answers are 501 from the plan of units, and no file of native code was written.
 The test of the cache inside the served folder waited for the server then, which ran; it has a limit of 30 s since.
