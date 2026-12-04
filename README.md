@@ -926,8 +926,8 @@ a page is compiled only from the files of its folder and with an empty environme
 page reaches the files below its folder and neither the environment nor a socket nor another
 process. A test writes eleven such attempts into the page of one visitor, among them a file outside
 at compile time and at run time, the source of the neighbouring session, a link that leads out, an
-outgoing connection, a loop and an allocation without an end, and checks that each is refused and
-that the neighbour and the file outside are untouched.
+outgoing connection, a loop and an allocation without an end, and checks that none of them gets
+anything from outside and that the neighbour and the file outside are untouched.
 
 These checks were made for a program that writes pages for you. They are no border against a
 stranger. An error in the interpreter or in the compiler would be an error with the rights of your

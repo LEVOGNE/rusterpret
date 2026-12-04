@@ -14,7 +14,191 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 The next version brings the playground: `rusterpret playground` serves a page with an editor for
 `index.rs`, a preview and the compiler's diagnostic, and gives every visitor a session of their own.
-This section grows while the work goes on, and the version gets its number when it is published.
+The owner ordered it on 2026-12-04, before every other open order, as a playground that a link
+reaches. This version is the part of that order that can be shown to be true today: the playground
+on the machine of the person who starts it. It listens on `127.0.0.1` only, the operating system
+keeps no session apart from another, and **there is no public playground and no link**. A virtual
+machine for every session is written and has never run, because the Linux test machine cannot
+start one. The version gets its number when it is published. It was developed and tested on Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### The playground
+
+```console
+$ rusterpret playground
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+The page at that address has the source of `index.rs` on the left and the preview on the right.
+**Save**, or Ctrl+S, writes the file and loads the preview again. A page that does not compile, that
+reaches something Rusterpret cannot run or that fails at run time shows what the server answered in
+place of the preview, under one of four headings. **Reset** asks once and then ends the session and
+starts a fresh one. A session that had ended when it was not used is replaced at the next save, with
+the source the visitor has on the screen, and the page says that what was stored is gone.
+
+The page a session starts with is `examples/playground/index.rs`: three cases, each with a button
+that marks it as done through a form, kept in a file of the session. The label of the button is a
+constant of the page. A test and the README walk the order of 2026-12-04 with it: a case closed in a
+session stays closed when the label is changed and saved, and a second visitor starts with nothing
+closed.
+
+The page is built from the files every project of the owner starts from, and brings nothing from
+outside: no library, no font, no request to another machine. Its script and style sheet were cut
+down to what this page uses.
+
+### A session is a Rusterpret of its own
+
+- **A session is a process: `rusterpret mcp` over a folder of its own.** The playground starts it
+  and calls its operations with `tools/call` over its standard input and output. The other choice
+  was a server with a port and a token for every session. Standard input needs neither, the session
+  ends when the playground does, because its input closes, and what crosses from the playground to a
+  session is one pair of byte streams. A child process is such a pair, and so is a connection into a
+  virtual machine, so the same code speaks to both. A session answers one call at a time.
+- **The playground builds every answer itself.** From a session it takes data, the result of an
+  operation, and never a finished answer. It passes on the status, the body, a media type only when
+  it is one of the list the server itself uses, and seven headers by name: `Location`, `Allow` and
+  the five `X-Rusterpret-` headers. A `Location` is passed on only when it is a path on the session,
+  with the prefix of the preview in front. A session that somebody took over can therefore not
+  send a header of its choice or a script to the address of the editor.
+- **A visitor is a token in a header.** `POST /.rusterpret/playground/session` opens a session and
+  returns its token, 16 bytes from the random source of the system, and
+  `POST /.rusterpret/playground/reset` ends it and opens a fresh one. The page keeps the token in
+  the session storage of its tab and sends it as `Authorization: Bearer`. There is no cookie, so no
+  request carries a session without knowing it, and a second tab is a second visitor.
+- **The operations of a session are the interface that exists.** With the token,
+  `/.rusterpret/api/<operation>` answers as the HTTP API of a server does, with the same eleven
+  operations, arguments, results and kinds of errors, and `/.rusterpret/mcp` speaks MCP over HTTP
+  for the session. The page of the playground uses `read`, `write` and `describe` that way and has
+  no way in of its own. Inside the program the MCP server no longer holds a server: it holds
+  something that answers an operation and names the served folder, and a server and a session are
+  each one.
+
+### The preview
+
+- **A preview is named by a key of its own,** not by the token:
+  `/.rusterpret/preview/<key>/<address of the page>`. Who sees the address of a preview, in a
+  log or in a `Referer`, has not got the session. The log of the playground shows four signs of
+  a key.
+- **Every answer of a preview is sandboxed.** It carries
+  `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'` and a
+  `frame-ancestors` that names the editor, and the frame of the page has the same `sandbox`. The
+  browser gives such a document an origin of its own, whatever address it came from, so the script
+  of a visitor's page cannot read the storage of the editor, where the token lies.
+- **Two origins, or one address.** By default the previews come from a second port, a second
+  origin: the port of the editor answers no preview, and the port of the previews answers nothing
+  else. `--one-address` serves both at one port, for a place that offers one port only. Then only
+  the sandbox keeps a preview apart from the editor, and the playground says so when it starts.
+- **A page in a preview links relatively.** The preview lies below a prefix, so `href="/x"` leaves
+  it and gets 404. The playground rewrites a `Location` and nothing in a body. A host name for
+  every session would let a page link as it likes. That needs a wildcard name and certificate and
+  is decided together with a host.
+
+### Who is answered, and for how long
+
+- **The playground listens on `127.0.0.1` and has no option for another address.** `Host` has to
+  be `127.0.0.1` or `localhost` with the port, or a name given with `--host`, which is meant for a
+  proxy on the same machine. Another name gets 403 and a sentence that names `--host`.
+- **A request that opens, resets or uses a session names no foreign origin:** no `Origin`, one of
+  the known names, or any origin when the browser itself says the request is same-origin
+  (`Sec-Fetch-Site: same-origin`), which is what a proxy that rewrites `Host` leaves of the
+  address the visitor typed. `cross-site` and `same-site` are refused. A preview is answered by
+  its key alone, because a sandboxed document has no origin to name.
+- **Limits:** 8 sessions at a time (`--sessions`), and a visitor beyond them gets 503 with the
+  kind `busy`. A session ends after 600 seconds without use (`--idle`), after 3,600 seconds in any
+  case (`--lifetime`), and when one call to it takes longer than 120 seconds (`--call-limit`),
+  which is more than an analysis and a wait for a lock may take together. To end a session the
+  playground kills its process, closes the connection to it itself and deletes its folder, so a
+  session that keeps its end open cannot keep a request waiting.
+- **Inside a session the limits of a request and of an analysis apply,** as in every Rusterpret
+  with the interface on: 100,000,000 steps, 1,000 nested calls, 4 MiB of stack and 64 MiB of heap
+  for a run, 30 seconds for an analysis, files only below the folder of the session, an empty
+  environment for the compiler. A test writes eleven attempts to get out into the page of one
+  visitor while a second visitor and a file outside exist: a file outside and the source of the
+  neighbour, each at compile time and at run time, a module outside, a link that leads out, the
+  environment at compile time and at run time, an outgoing connection, a loop without an end and
+  memory without an end. Ten are answered with the status and the kind of error they have in a
+  server with `--api`, `option_env!("HOME")` finds nothing, and afterwards both sessions show the
+  untouched example and the file outside is unchanged.
+
+### The border that is written and has not run
+
+The order names what a playground behind a link needs: isolation by the operating system, a
+runtime that is prepared and read-only, a session in memory, bounded resources and no outgoing
+network. The checks above are none of that. They were made so that a program that writes pages
+for you cannot read what you did not show it, and an error in the interpreter or in the compiler
+front end would be an error with the rights of the user who started the playground. The analysis
+of a page is bounded in time and in nothing else.
+
+So a second border is written. With `--machine`, `--kernel` and `--image`, and `--memory` and
+`--processors`, every session is a virtual machine: the playground writes a plan for Firecracker
+with the kernel, the image as a read-only root device, the size of the memory, the number of
+processors, a vsock device and no network device, starts one Firecracker per session with
+`--no-api` and that plan, and reaches the session by connecting to the Unix socket of the machine
+and sending `CONNECT 1024`. Its interface was read in the documents of Firecracker 1.18.0 and
+not written from memory. In the guest a first process of 79 lines (`guest/`, a package of its own
+with the crates `vsock` and `nix`, because the standard library has no vsock socket and no
+`mount`) mounts `/proc` and two file systems in memory of 64 MiB each, waits for the one
+connection, and gives it to `rusterpret mcp` as its standard input and output, as a user without
+rights. When the session ends it ends the machine. `guest/image.py` builds the image from the
+program, the libraries it is linked against, the sources of the standard library and the prepared
+library: 559 MB of files in a squashfs of 167 MB, built in 12 seconds.
+
+**None of this has run in a virtual machine.** The user the agents work as on the Linux test
+machine may not open `/dev/kvm`. What ran: the first process was built, the image was built and
+listed, and a test starts the playground with a stand-in for Firecracker, a script that only
+stays alive, while the test listens where Firecracker would, answers `OK` and passes the bytes on
+to a real session. That shows that the plan, the connection and the end of a session fit
+together. It does not show that Firecracker does what its documents say, that the guest boots,
+what a machine costs, or that one attack is stopped by it.
+`research/2026-12-04-playground/border.txt` has every file that was fetched with its checksum,
+what was read and what is unchecked.
+
+### Tests
+
+104 tests, eleven more than in 0.1.12:
+
+- `a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page` walks the order:
+  a case closed with the form, the label of the button changed, the case still closed, a second
+  visitor with the untouched page. The functions of the example are also compiled into the test
+  and answer the same natively.
+- `the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction`.
+- `a_reset_ends_a_session_and_starts_a_fresh_one`,
+  `a_session_ends_when_it_was_not_used_for_the_idle_time`, `a_session_ends_at_its_longest_lifetime`
+  and `the_playground_takes_no_more_sessions_than_it_was_started_for`.
+- `the_playground_keeps_the_application_and_the_previews_apart` and
+  `a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them`: which port answers
+  what, the headers of every kind of answer, the names and origins that are refused.
+- `an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp`.
+- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`,
+  on Linux only, with the stand-in described above.
+- `a_page_of_a_visitor_reaches_nothing_outside_its_session`, the eleven attempts described above.
+
+`command_line_rejects_bad_invocations` got the options of the playground. A new area of the test
+control, `playground-page`, runs the script of the page in Node against a real playground and a
+stand-in for the document that counts the entries of the history of the tab: 35 checks, 9 of which
+fail with the script as it was before the correction described under the mistakes below. Two more
+areas format and lint the package of the guest.
+
+### Not supported yet in the next version
+
+Everything listed for 0.1.12 still applies. In addition:
+
+- **A playground for others.** No border of the operating system has run, so there is no public
+  playground, and the program cannot listen on another address than `127.0.0.1`.
+- **A session in a virtual machine** is written and not checked, as described above. Not run
+  anywhere either: source that makes the analysis use memory or time without end, because without
+  a border it would take them from the machine itself. A limit of processor time on the host and
+  the jailer of Firecracker, which needs rights, are missing.
+- **Browsers.** The page was opened in Chromium 158 on macOS. Firefox and Safari have not shown it.
+- **The editor** is a text field for the one file `index.rs`, without highlighting. An indentation
+  with the tab key is not undone by the browser's undo in every browser.
+- **A page in a preview that links from the root** leaves the preview.
+- **A playground that is killed** leaves the folders of its sessions until the next one starts at
+  the same port. The sessions themselves end, because their input closes.
+- **`about` tells a session the path of its folder** on the machine of the playground.
 
 ### Mistakes and what they taught in the next version
 
