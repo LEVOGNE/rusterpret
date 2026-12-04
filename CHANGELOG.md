@@ -36,8 +36,10 @@ The page at that address has the source of `index.rs` on the left and the previe
 **Save**, or Ctrl+S (Cmd+S on a Mac), writes the file and loads the preview again. A page that does not compile, that
 reaches something Rusterpret cannot run or that fails at run time shows what the server answered in
 place of the preview, under one of four headings. **Reset** asks once and then ends the session and
-starts a fresh one. A session that had ended when it was not used is replaced at the next save, with
-the source the visitor has on the screen, and the page says that what was stored is gone.
+starts a fresh one. A session that had ended is replaced at the next save, with the source the
+visitor has on the screen, and the page says that the session had ended and that what was stored is
+gone. It names no reason, because it only learns that the session is gone; the playground writes
+the reason into its log.
 
 The page a session starts with is `examples/playground/index.rs`: three cases, each with a button
 that marks it as done through a form, kept in a file of the session. The label of the button is a
@@ -86,7 +88,11 @@ down to what this page uses.
   `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'` and a
   `frame-ancestors` that names the editor, and the frame of the page has the same `sandbox`. The
   browser gives such a document an origin of its own, whatever address it came from, so the script
-  of a visitor's page cannot read the storage of the editor, where the token lies.
+  of a visitor's page cannot read the storage of the editor, where the token lies. Every answer of
+  the port of the previews carries it, also a 404 outside the previews and the answer to a request
+  that could not be read, such as a form of more than 64 KiB (413) or a head that is too large
+  (431). At one address a path below `/.rusterpret/preview/` gets it, as far as the request line
+  arrived.
 - **Two origins, or one address.** By default the previews come from a second port, a second
   origin: the port of the editor answers no preview, and the port of the previews answers nothing
   else. `--one-address` serves both at one port, for a place that offers one port only. Then only
@@ -111,7 +117,9 @@ down to what this page uses.
   case (`--lifetime`), and when one call to it takes longer than 120 seconds (`--call-limit`),
   which is more than an analysis and a wait for a lock may take together. To end a session the
   playground kills its process, closes the connection to it itself and deletes its folder, so a
-  session that keeps its end open cannot keep a request waiting.
+  session that keeps its end open cannot keep a request waiting. One thread ends the sessions. It
+  sleeps until the earliest deadline it knows and never longer than the call limit, so a call that
+  begins while it sleeps is ended at its own deadline.
 - **Inside a session the limits of a request and of an analysis apply,** as in every Rusterpret
   with the interface on: 100,000,000 steps, 1,000 nested calls, 4 MiB of stack and 64 MiB of heap
   for a run, 30 seconds for an analysis, files only below the folder of the session, an empty
@@ -158,7 +166,7 @@ what was read and what is unchecked.
 
 ### Tests
 
-104 tests, eleven more than in 0.1.12:
+106 tests, thirteen more than in 0.1.12:
 
 - `a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page` walks the order:
   a case closed with the form, the label of the button changed, the case still closed, a second
@@ -172,15 +180,25 @@ what was read and what is unchecked.
   `a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them`: which port answers
   what, the headers of every kind of answer, the names and origins that are refused.
 - `an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp`.
-- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`,
-  on Linux only, with the stand-in described above.
+- `a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached`: 40 requests that the
+  server cannot read, at both ports and at one address, each checked for its status and its whole
+  `Content-Security-Policy`.
+- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`
+  and `a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer`, with
+  the stand-in described above. They are ignored on every system but Linux. The second gives two
+  sessions a guest that stops answering, with a time without use of 60 seconds and a call limit of
+  2 seconds, and requires each session to end between the call limit and 1.5 seconds after it,
+  once for the first call of a session and once for a call that begins after the thread that ends
+  sessions went to sleep.
 - `a_page_of_a_visitor_reaches_nothing_outside_its_session`, the eleven attempts described above.
 
 `command_line_rejects_bad_invocations` got the options of the playground. A new area of the test
 control, `playground-page`, runs the script of the page in Node against a real playground and a
-stand-in for the document that counts the entries of the history of the tab: 35 checks, 9 of which
-fail with the script as it was before the correction described under the mistakes below. Two more
-areas format and lint the package of the guest.
+stand-in for the document that counts the entries of the history of the tab, and in a second
+playground with a lifetime of 3 seconds: 40 checks. With the script of the first model 9 of the 35
+checks it had then fail, and with the script of `d8a8cfd` the 2 that check the text of the notice
+after the end of a session, as described under the mistakes below. Two more areas format and lint
+the package of the guest.
 
 ### Not supported yet in the next version
 

@@ -1074,7 +1074,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret playground --sessions 1`, then two sessions | the second answers 503 with the kind `busy` |
 | `rusterpret playground --idle 2`, a session, and its preview at once and after 3.5 seconds | 200, then 404 |
 | `rusterpret playground --one-address`, a session and its preview | the preview is the relative address `.rusterpret/preview/<key>/`, and its answer carries `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
-| `node tests/playground/page.mjs`, which runs the script of the page against a real playground and a stand-in for the document | 35 checks passed |
+| `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
 | the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on an earlier state of this version: 19 checks of a visitor and 2 of the browser's history passed |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
 | `cargo test` | 93 tests passed |
