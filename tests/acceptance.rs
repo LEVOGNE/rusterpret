@@ -11373,6 +11373,7 @@ impl Project {
             .arg(self.site.join("Cargo.toml"))
             .env("CARGO_HOME", &self.home)
             .env(Self::MARKED, &self.mark)
+            .env("CARGO_NET_RETRY", "0")
             .env_remove("RUSTFLAGS")
             .output()
             .expect("cargo runs")
@@ -11612,4 +11613,399 @@ fn while_the_interface_is_on_cargo_runs_without_the_settings_of_cargo_from_the_e
         reply.body,
         live.told()
     );
+}
+
+#[test]
+fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart() {
+    let seven = "pub fn run() -> i32 {\n    7\n}\n";
+    let project = Project::lay("crate-created", &[("index.rs", seven)]);
+    let live = project.serve(&[], &[]);
+    let plain = live.get("/");
+    assert_eq!((plain.status, plain.body.as_str()), (200, "7"));
+    assert!(
+        !live.told().contains("preparing the dependencies"),
+        "{}",
+        live.told()
+    );
+    let prepared = |count: usize| {
+        let told = live.told();
+        assert_eq!(
+            told.matches("prepared the dependencies of").count(),
+            count,
+            "{told}"
+        );
+    };
+    for file in ["Cargo.toml", "Cargo.lock", "index.rs", "src/main.rs"] {
+        Live::put(&project.site.join(file), Project::origin(file).as_bytes());
+    }
+    let one = project.native();
+    let created = live.get("/");
+    assert_eq!(
+        (created.status, created.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        live.told()
+    );
+    prepared(1);
+    fs::write(
+        project.site.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("a lockfile without strsim");
+    let stale = live.get("/");
+    assert_eq!(
+        (stale.status, stale.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        stale.body
+    );
+    assert!(stale.body.contains("--locked"), "{}", stale.body);
+    prepared(2);
+    fs::write(
+        project.site.join("Cargo.lock"),
+        Project::origin("Cargo.lock"),
+    )
+    .expect("the lockfile");
+    let restored = live.get("/");
+    assert_eq!(
+        (restored.status, restored.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        restored.body
+    );
+    prepared(3);
+    fs::remove_file(project.site.join("Cargo.toml")).expect("the manifest removed");
+    fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+    let missing = live.get("/");
+    assert_eq!(
+        (missing.status, missing.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        missing.body
+    );
+    assert!(missing.body.contains("strsim"), "{}", missing.body);
+    fs::write(project.site.join("index.rs"), seven).expect("a page without dependencies");
+    let again = live.get("/");
+    assert_eq!((again.status, again.body.as_str()), (200, "7"));
+    prepared(3);
+}
+
+#[test]
+fn a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_goes_on() {
+    let gate = Gate::open();
+    let project = Project::copied("crate-limit");
+    let live = project.serve(
+        &["--analysis-limit", "3"],
+        &[("RUSTERPRET_GATE", gate.address.as_str())],
+    );
+    let held = gate.any();
+    assert!(held.page.starts_with("dependencies "), "{}", held.page);
+    assert!(
+        live.told()
+            .contains("the dependencies are still being prepared after 3 s"),
+        "{}",
+        live.told()
+    );
+    let late = live.get("/");
+    assert_eq!(
+        (late.status, late.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        late.body
+    );
+    assert!(
+        late.body
+            .contains("were not prepared within the limit of 3 s"),
+        "{}",
+        late.body
+    );
+    held.release();
+    live.logged("prepared the dependencies of");
+    let reply = live.through(&gate, "/", "index.rs");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+    assert_eq!(
+        live.told().matches("preparing the dependencies").count(),
+        1,
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_path_dependency_inside_the_served_folder_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-inside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"inside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nlocal = { path = \"local\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    local::noted()\n}\n"),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+            ),
+            (
+                "local/build.rs",
+                "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script inside ran\");\n    }\n}\n",
+            ),
+            ("local/src/lib.rs", "pub fn noted() -> i32 {\n    1\n}\n"),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(
+        &live,
+        "local 0.1.0 is a path dependency, and a local library is not supported yet",
+    );
+    project.control();
+}
+
+#[test]
+fn a_dependency_from_git_is_refused_before_cargo_reaches_the_network() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a git server");
+    let port = listener.local_addr().expect("its port").port();
+    let (reached, connections) = mpsc::channel();
+    thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            drop(stream);
+            if reached.send(()).is_err() {
+                break;
+            }
+        }
+    });
+    let manifest = format!(
+        "[package]\nname = \"git-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ git = \"http://127.0.0.1:{port}/remote.git\" }}\n"
+    );
+    let lock = format!(
+        "version = 4\n\n[[package]]\nname = \"git-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = \"git+http://127.0.0.1:{port}/remote.git#0123456789abcdef0123456789abcdef01234567\"\n"
+    );
+    let project = Project::lay(
+        "crate-git",
+        &[
+            ("Cargo.toml", &manifest),
+            ("Cargo.lock", &lock),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    remote::noted()\n}\n",
+            ),
+        ],
+    );
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "remote 0.1.0 comes from git");
+    assert!(
+        connections.try_recv().is_err(),
+        "cargo reached the stand-in for a git server\n{}",
+        live.told()
+    );
+    assert!(
+        !project.home.join("git").exists(),
+        "cargo began to fetch from git"
+    );
+    let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
+    assert!(!fetched.status.success());
+    assert!(
+        connections.recv_timeout(Gate::PATIENCE).is_ok(),
+        "the control: cargo metadata itself reaches for the git source\n{}",
+        String::from_utf8_lossy(&fetched.stderr)
+    );
+}
+
+#[test]
+fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
+    let booth = Booth::start("crate-session", &[]);
+    let visitor = booth.open();
+    let manifest = Wire::quoted(&Project::origin("Cargo.toml"));
+    booth.api(
+        &visitor,
+        "write",
+        &format!("{{\"file\":\"Cargo.toml\",\"content\":{manifest}}}"),
+    );
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 501, "{}", shown.body);
+    assert!(
+        shown
+            .body
+            .contains("not supported in a session of the playground"),
+        "{}",
+        shown.body
+    );
+    let described = booth.api(&visitor, "describe", r#"{"page":"/"}"#);
+    assert_eq!(
+        described.get("dependencies").get("state").text(),
+        "unsupported"
+    );
+    booth.api(&visitor, "remove", r#"{"file":"Cargo.toml"}"#);
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+}
+
+#[test]
+fn the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp() {
+    let edited = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&Project::origin("index-two.rs"))
+    );
+    let (run, page) = (r#"{"page":"/"}"#, r#"{"page":"/"}"#);
+    let project = Project::copied("crate-api");
+    let one = project.native();
+    fs::write(
+        project.site.join("index.rs"),
+        Project::origin("index-two.rs"),
+    )
+    .expect("the edit");
+    let three = project.native();
+    fs::write(project.site.join("index.rs"), Project::origin("index.rs")).expect("the page");
+    let expected = [(200, one), (200, three)];
+    let ready = |described: &Parsed, way: &str| {
+        let dependencies = described.get("dependencies");
+        assert_eq!(dependencies.get("state").text(), "ready", "{way}");
+        assert_eq!(
+            dependencies.get("packages").items(),
+            [Parsed::Text(String::from("strsim 0.11.1"))],
+            "{way}"
+        );
+    };
+
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let operated = |operation: &str, arguments: &str| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    let before = Section::answer(&operated("run", run));
+    ready(&operated("describe", page), "api");
+    operated("write", &edited);
+    let after = Section::answer(&operated("run", run));
+    assert_eq!([before, after], expected, "api");
+    drop(live);
+
+    let project = Project::copied("crate-mcp-http");
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let called = |tool: &'static str, arguments: &str| {
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(1, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    };
+    let before = Section::answer(&called("run", run));
+    ready(&called("describe", page), "mcp over http");
+    called("write", &edited);
+    let after = Section::answer(&called("run", run));
+    assert_eq!([before, after], expected, "mcp over http");
+    drop(live);
+
+    let project = Project::copied("crate-mcp-stdio");
+    let mut command = Live::server();
+    command
+        .arg("mcp")
+        .arg(&project.site)
+        .env("CARGO_HOME", &project.home);
+    let mut pipe = Pipe::piped(command, project.site.clone());
+    let before = Section::answer(&Effects::answered(&mut pipe, "run", run));
+    ready(
+        &Effects::answered(&mut pipe, "describe", page),
+        "mcp over stdio",
+    );
+    Effects::answered(&mut pipe, "write", &edited);
+    let after = Section::answer(&Effects::answered(&mut pipe, "run", run));
+    assert_eq!([before, after], expected, "mcp over stdio");
+}
+
+#[test]
+fn a_dependency_that_cannot_be_downloaded_is_a_diagnostic_and_the_server_keeps_serving() {
+    let closed = TcpListener::bind("127.0.0.1:0").expect("a port");
+    let proxy = format!("http://{}", closed.local_addr().expect("its address"));
+    drop(closed);
+    let project = Project::copied("crate-offline");
+    fs::remove_file(project.home.join("config.toml")).expect("an empty cargo home");
+    Live::put(&project.site.join("about.html"), b"<p>about</p>\n");
+    let live = project.serve(
+        &[],
+        &[
+            ("CARGO_HTTP_PROXY", proxy.as_str()),
+            ("CARGO_NET_RETRY", "0"),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("cargo metadata ended with"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("index.crates.io"), "{}", reply.body);
+    assert_eq!(live.get("/about.html").status, 200);
+    assert_eq!(live.get("/").status, 500);
+}
+
+#[test]
+fn an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check() {
+    let project = Project::lay(
+        "crate-broken",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"broken-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-broken = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    rusterpret_test_broken::broken()\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("cargo check ended with"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("error[E0308]"), "{}", reply.body);
+}
+
+#[test]
+fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
+    let project = Project::copied("crate-source");
+    fs::write(
+        project.site.join("index.rs"),
+        "pub fn run() -> i32 {\n    match strsim::hamming(1, \"cafe\") {\n        Ok(distance) => distance as i32,\n        Err(_) => -1,\n    }\n}\n",
+    )
+    .expect("a page with a type error in a call of strsim");
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("strsim-0.11.1/src/lib.rs"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
 }

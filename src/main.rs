@@ -10492,6 +10492,7 @@ impl Crates {
         self.journal.note(format!(
             "rusterpret: preparing the dependencies of {label} with cargo ..."
         ));
+        Gate::pass("dependencies", &label);
         let built =
             panic::catch_unwind(AssertUnwindSafe(|| self.build(mark))).unwrap_or_else(|_| {
                 let report = String::from(
@@ -10523,6 +10524,54 @@ impl Crates {
                 .trim_start_matches(['"', '\''])
                 .starts_with("cargo-features")
         })
+    }
+
+    fn value(line: &str, key: &str) -> Option<String> {
+        let rest = line.strip_prefix(key)?.trim_start().strip_prefix('=')?;
+        Some(rest.trim().trim_matches('"').to_owned())
+    }
+
+    fn gitted(manifest: &str) -> bool {
+        manifest.lines().any(|line| {
+            let bytes = line.as_bytes();
+            line.match_indices("git").any(|(at, _)| {
+                let open = at.checked_sub(1).is_none_or(|before| {
+                    matches!(bytes[before], b' ' | b'\t' | b'{' | b',' | b'.' | b'"')
+                });
+                let rest = &line[at + 3..];
+                let rest = rest.strip_prefix('"').unwrap_or(rest).trim_start();
+                open && rest.starts_with('=')
+            })
+        })
+    }
+
+    fn remote(manifest: &str, lock: &str) -> Vec<String> {
+        let (mut findings, mut name, mut version) = (Vec::new(), String::new(), String::new());
+        for line in lock.lines().map(str::trim) {
+            if line == "[[package]]" {
+                name.clear();
+                version.clear();
+            }
+            if let Some(value) = Self::value(line, "name") {
+                name = value;
+            }
+            if let Some(value) = Self::value(line, "version") {
+                version = value;
+            }
+            if let Some(source) =
+                Self::value(line, "source").filter(|source| source.starts_with("git+"))
+            {
+                findings.push(format!(
+                    "{name} {version} comes from git ({source}), and only dependencies from a registry are prepared"
+                ));
+            }
+        }
+        if Self::gitted(manifest) {
+            findings.push(String::from(
+                "Cargo.toml names a dependency from git, and only dependencies from a registry are prepared",
+            ));
+        }
+        findings
     }
 
     fn refusal(findings: &[String]) -> String {
@@ -10585,6 +10634,20 @@ impl Crates {
                 "Cargo.toml turns on cargo-features, through which a profile can make the compiler load native code while it only checks",
             );
             return failed(Trouble::Unsupported, Self::refusal(&[finding]));
+        }
+        let Ok(lock) = fs::read_to_string(root.join(Self::LOCK)) else {
+            return failed(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}.\n",
+                    Self::LOCK,
+                    root.display()
+                ),
+            );
+        };
+        let remote = Self::remote(&text, &lock);
+        if !remote.is_empty() {
+            return failed(Trouble::Unsupported, Self::refusal(&remote));
         }
         let target = Library::target();
         let asked = [
