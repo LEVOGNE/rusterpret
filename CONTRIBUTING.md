@@ -963,6 +963,140 @@ catalogue proves only concrete versions, features and targets, and open cases st
 machine code, services of the operating system, processor instructions and hardware need an explicit
 connection or a fitting emulation, and the product shows that border.
 
+### Priority of 2026-12-04: an agent drives Rusterpret through the interface
+
+On 2026-12-04 the owner set the first priority of the product: an AI agent drives Rusterpret
+directly through the interface for programs, the HTTP API and MCP. The owner called this the main
+reason why Rusterpret matters, for designers, for developers and for people who build an
+application by telling an agent what they want. The loop it serves is short. A person says what
+should change. The agent writes the change, Rusterpret checks it with the Rust compiler and runs
+it, and the agent gets the result or the exact diagnostic back. The person sees the page in the
+browser and goes on from there.
+
+The interface exists since 0.1.2, with one set of operations and three ways in (see
+[Rules of the code](#rules-of-the-code) and [Decisions so far](#decisions-so-far)). The priority
+gives it its rank. What the developer takes from it for the plan is the developer's reading, not
+the owner's words:
+
+- **A capability counts when an agent can use it.** What a release adds for the developer at the
+  browser it adds to the operations in the same release, and the acceptance runs the same steps
+  through the HTTP API, MCP over HTTP and MCP over standard input.
+- **An answer is written for a program.** A result, a diagnostic and a warning come as data and
+  name the prepared state of the page they belong to, so that an agent does not act on a message
+  about source it has already replaced.
+- **The loop is measured through the interface.** The phase `interface` of `measure.py` times the
+  same call and the same change as a browser makes them, through the HTTP API and through both
+  ways of MCP, and it stays part of the measurement of a release.
+- **The open items of the interface are worked next to the language, not after it** (see
+  [Open work](#open-work)).
+
+The order of work the owner set on the same day stays (see
+[Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). The
+owner named the priority as a further point, and the developer reads it as the measure of every
+step, not as a new order. For the first external crate this means a second acceptance through
+the interface: a client writes the changed page with `write`, asks for it with `run` and gets the
+second expected value.
+
+State on 2026-12-04, read from the code of 0.1.11: the interface has eleven operations (`about`,
+`pages`, `describe`, `run`, `get`, `evaluate`, `read`, `write`, `move`, `remove`, `log`). An answer
+of `run` carries the status and the headers a browser gets, among them `X-Rusterpret-Version`,
+the counter of the prepared content. `describe` returns the same counter as `version`, the kind
+of trouble as `state` and the diagnostic as `report`. Missing for the loop: the warnings of a
+page the compiler accepted reach no operation, a diagnostic is one text without its places as
+data, and no assistant product has driven the server.
+
+### Playground of 2026-12-04: a session behind a link, before the other open orders
+
+On 2026-12-04 the owner drew a new block before every other open order: a "Rusterpret
+Playground". The order reached the developer through the agent "Rusterpret Debugger". These are
+its words as relayed by the debugger, in the original, with the omissions as they arrived:
+
+> Zuerst ein per Link zugänglicher servergestützter „Rusterpret Playground“, echter Compiler und
+> Interpreter, links editierbare index.rs, rechts Vorschau/Diagnose. Private kurzlebige
+> RAM-Sitzung, vorbereitete schreibgeschützte Runtime, OS-Isolation (z. B. Linux-MicroVM),
+> getrennte Vorschau-Origin, begrenzte Ressourcen und ohne ausgehendes Netz, Reset/Leerlauf.
+> Vorgangsliste behält Erledigt innerhalb einer Sitzung, Buttonbeschriftung im Code änderbar,
+> zweiter Besucher startet frisch. Die lokale Distribution und reine Browserausführung sind
+> Alternativen, kein Auftrag für parallele Prototypen. […] README/Client-Läufe und Einreichungen
+> bleiben als Aufträge bestehen. […] Produktivfreischaltung und echter Link nur bei tragfähiger
+> Isolationsgrenze.
+
+In English: first a "Rusterpret Playground" that a server carries and a link reaches, with the
+real compiler and the real interpreter, an editable `index.rs` on the left and the preview and
+the diagnostic on the right. A private, short-lived session in memory, a prepared read-only
+runtime, isolation by the operating system (for example a Linux microVM), an origin of its own
+for the preview, limited resources, no outgoing network, a reset and an end when idle. The list
+of cases keeps "Erledigt" within a session, the label of the button can be changed in the code,
+and a second visitor starts fresh. The local distribution and a run in the browser alone are
+alternatives and no order for prototypes side by side. The runs of the README with clients and
+the submissions stay as orders. It is opened for production, with a real link, only behind an
+isolation border that holds.
+
+What the developer takes from it for the plan is the developer's reading, not the owner's words:
+
+- **The order of work after 0.1.12:** the playground, then the section of the README for
+  assistants with runs of real clients and the submissions, then the first external crate (see
+  [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). The
+  four tests on a Mac stay with the owner's check by hand. The release that carries the
+  playground takes the next patch number after 0.1.12, which is given when it is published and
+  not before 0.1.12 is. No minor number.
+- **One program.** The playground is a further command of the one program, with types of its own
+  in `src/main.rs`, so that HTTP, JSON and the operations exist once. A session is a Rusterpret
+  server of its own over a folder that lives in memory, and the playground reaches it through the
+  interface that exists: `write`, `describe`, `run` and `get`.
+- **A border that can be exchanged.** A session runs behind a border. One border is local and
+  isolates nothing: it is for development and binds to `127.0.0.1` only. The other is a microVM
+  without a network device, reached over vsock, with a read-only image of the runtime (the
+  program, the libraries of the toolchain, the prepared standard library) and a working folder
+  that exists in memory only.
+- **The preview comes from a second origin,** so that what a page sends to the browser cannot act
+  as the application that holds the session.
+- **Limits per session:** memory, processor time, lifetime, the number of sessions, and a reset.
+  The limits of a request (steps, calls, stack, heap) and of an analysis (time) are limits of the
+  application. The compiler front end works on foreign source, and its memory has no limit of the
+  application (see [Open work](#open-work)), which is why the border has to be one of the
+  operating system.
+- **Nothing is claimed before it is shown.** Without a proven border the playground binds to
+  nothing but `127.0.0.1` and refuses every other address. There is no link, nothing is opened,
+  and the README and the changelog say nothing beyond what a test or a recorded run shows. The
+  proofs are attacks from a page, run as tests: a file outside the session read at run time and at
+  compile time (`include_str!`, `#[path]`, links), the environment, an outgoing connection, a
+  bomb of memory and one of processor time in the analysis and in the run, the session of another
+  visitor, and the preview reaching for the origin of the application.
+- **Hosting is the owner's decision,** after the border is proven. The developer then names what
+  a host needs: KVM, two host names for the application and the preview, TLS, and the limits per
+  session.
+- **A foreign tool is read, not remembered.** What Firecracker or another tool does is taken from
+  its documentation of the version that is used, and every foreign file, a program or a kernel
+  for the guest, is recorded with its version and its checksum.
+- **An agent drives a session too** (see
+  [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)):
+  the acceptance runs the same steps through the HTTP API and both ways of MCP.
+- **Who checks.** The Linux machine develops. The agent "Rusterpret Debugger" checks from
+  outside, as a visitor and as an attacker, as soon as a step can be reached. The proof of the
+  border needs Linux with KVM.
+
+The steps, each one running and checked before the next begins:
+
+1. The smallest model that runs, local and without a border: `index.rs` on the left, the preview
+   from the second origin and the compiler's diagnostic on the right, a session in memory for
+   every visitor, a reset, and an end when idle. Its acceptance is the list of cases of the
+   owner's words. The owner looks at it.
+2. Tests for exactly this, and the acceptance through the interface.
+3. The border: the image of the runtime, the guest without a network device, the working folder
+   in memory, the limits, and the attacks above as tests.
+4. The independent check by the debugger, then the release procedure with the documents in six
+   languages and measured numbers: the start of a session, the first preview, a save until the
+   preview, and the memory of a session.
+
+State on 2026-12-04, checked on the Linux machine: there is no hosting and no public
+demonstration. `/dev/kvm` exists and belongs to `root:kvm` with mode `0660`, and the user the
+agents run as is not in that group, so no virtual machine can be started there. Neither
+Firecracker nor Cloud Hypervisor, QEMU, bubblewrap, Podman or gVisor is installed, the Docker
+daemon is not reachable, and unprivileged user namespaces are refused. Landlock and seccomp are in
+the kernel. The developer asked the owner for access to `/dev/kvm`. Until it is there, what
+needs no start of a virtual machine is prepared, and what stays unchecked is listed.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1034,6 +1168,12 @@ examples the fast reload is well proven by now, and the larger gain lies in runn
 Rust that developers already write. The owner judged from the published changelog and the
 measurements of the project, without a run of 0.1.11 of the owner's own.
 
+Later on the same day the owner drew the playground before every other open order (see
+[Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
+The first external crate keeps its acceptance as it is written here and is no longer what follows
+0.1.12: the playground comes first, then the section of the README for assistants with the runs
+of real clients and the submissions, then the crate.
+
 **The four tests** belong to step 3 under [Checking a Mac by hand](#checking-a-mac-by-hand). The
 agent "Rusterpret Debugger" leaves them out of the suite, because it does not reproduce a swap of
 a path during a running access to a file:
@@ -1093,14 +1233,15 @@ releases that carry it take the next patch numbers of 0.1.x (see [Version model]
 and a silent semantic error still comes first. The developer reads "ordinary" as a published
 library written in Rust without a build script, a procedural macro or foreign code. The library is
 `strsim` 0.11.1 (MIT, no dependencies, no feature needed, `#![forbid(unsafe_code)]`), which the
-debugger chose in a planning block on 2026-12-04, with `adler2` 2.0.1 as the alternative. The page
-returns `strsim::hamming("café", "cafe")`, natively `1`, and after the edit
-`strsim::hamming("café", "Kanu")`, natively `3`. This edit, of the second string, is the one of the
-acceptance. The debugger ran both calls natively on the Mac, and the Linux machine ran both on
-2026-12-04 as well. The probe on the Linux machine had first changed the first string instead,
-`strsim::hamming("Kanu", "cafe")`, also natively `3`, which is not the edit of the acceptance. The
-project and the probe are in `research/2026-12-04-first-crate/`. State on 2026-12-04: Rusterpret reads no
-manifest and no lockfile of a project, and a page can use no crate other than the standard library.
+debugger chose in a planning block on 2026-12-04, with `adler2` 2.0.1 as the alternative. The
+acceptance uses the debugger's project in `research/2026-12-04-first-crate/project/`, and no other
+variant. Its page `index.rs` returns the distance of `strsim::hamming("café", "cafe")` as an `i32`,
+natively `1`. The edit replaces it with `index-two.rs`, which changes only the second string,
+`strsim::hamming("café", "Kanu")`, natively `3`. Both values were run natively on the Mac and on the
+Linux machine on 2026-12-04. The probe and the outputs of the debugger's run are in the same
+folder. State on
+2026-12-04: Rusterpret reads no manifest and no lockfile of a project, and a page can use no crate
+other than the standard library.
 
 ### Series of 2026-11-28, replaced on 2026-11-30
 
@@ -1259,8 +1400,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The order the owner set on 2026-12-04: the four tests on a Mac, then the first external
-  crate** (see
+- **The playground, which the owner drew before every other open order on 2026-12-04** (see
+  [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
+  Nothing of it exists yet. Open, in this order: the smallest model that runs locally without a
+  border, shown to the owner; its tests and the acceptance through the interface; the border
+  with the attacks as tests; the independent check and the release. A virtual machine cannot be
+  started on the Linux machine until the user of the agents may open `/dev/kvm`, so the proof of
+  the border waits for that or for another Linux machine with KVM. Not decided: the host, which
+  is the owner's decision once the border is proven.
+- **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
+  Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
   the tests, the four of 0.1.11 and the three of 0.1.12, a run on a Mac with its output is
   missing. For the crate the probe of 2026-12-04
@@ -1399,6 +1548,47 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
+- **The priority of 2026-12-04: an agent drives Rusterpret through the interface** (see
+  [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)).
+  Open for it: the acceptance of the first external crate a second time through the interface,
+  the warnings and the diagnostics as data (the next item), a trial with an assistant product and
+  the notifications (both below).
+- **The warnings of the compiler reach no answer.** When the compiler accepts a page, the analysis
+  process prints the report of that analysis to its standard error (`Frontend::prepare`). No
+  answer and no operation carries it, and the page that answers 200 shows nothing of it. In the
+  pinned compiler the lints run inside the query `analysis` (`rustc_interface/src/passes.rs`,
+  `lint_checking`), and the driver calls `after_analysis` after it
+  (`rustc_driver_impl/src/lib.rs`). So the warnings exist before the program is handed to the
+  interpreter, without a second run of the compiler. This is read from the source of commit
+  `5f4effd57` and not run: no test shows a warning yet. To be built: the warnings through the
+  interface as data, every one with its file, its place, its level and its text, and with the
+  prepared state of the page it belongs to, so that a warning about replaced source is never
+  given as current. The diagnostics of a page that does not compile, one text today, take the
+  same form. What the browser shows of a warning is not decided.
+- **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
+  is a second run of the compiler front end in a process of its own, with the arguments, the
+  root, the target and the library of the page, and what it costs in time, processor and memory
+  for a page of Rusterpret is not measured. Whether it becomes part of the product is for the
+  owner to decide. The trial the debugger proposed: on the same quiet machine, three series of
+  300 changes of the 7-line page and 5,000 requests of the prepared page, with and without the
+  lints, and a known warning that is added, removed and moved into a module. Proposed limits: the
+  p95 of the answer after a change at most 10 percent above a base measured freshly, the warning
+  there within 500 ms at p95, and no message about replaced source. The developer asked for the
+  same series on the MacBook as well.
+- **Commands of the interpreter that adapt to the program: looked at, not begun.** On 2026-12-03
+  the debugger compared rustc, Clippy, rust-analyzer and the specialising interpreter of CPython
+  (PEP 659) with the code of 0.1.10, reading only. For Rusterpret: the types are known before the
+  run, so counting at run time to discover them buys little. Two commands that often follow each
+  other, joined into one when MIR is translated, are the first thing to measure, and a cache at a
+  call through a trait object the second. This falls under [Speed targets](#speed-targets): a
+  profile first, the values before and after, the same semantic tests, and no generation of
+  machine code. The proposed trial: `tests/programs/fib.rs`, whose request for `fib(27)` took
+  33.47 to 33.78 ms in the median in 0.1.11, against 0.608 to 0.650 ms natively inside the test
+  process, which has no HTTP and no check of the cache (`BENCHMARKS.md`); one pair of commands
+  that a profile found; at least 10 percent less in that median and no higher p95 for the 7-line
+  page; and any difference in a result, in the limit of steps, in an overflow, in the place or
+  the kind of a panic or in the order of destructors ends it. The series of 2026-11-30 have no
+  row for the speed of the interpreter. The replaced series of 2026-11-28 had one, 0.9.x.
 - **MCP was not tried with an assistant.** The server is checked by its own tests in both
   generations of the protocol and by the official TypeScript client, which speaks `2025-11-25`. No
   assistant product was connected to it, and no foreign client that speaks `2026-07-28` was

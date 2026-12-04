@@ -1,0 +1,7 @@
+{"step": "lock", "argv": ["cargo", "generate-lockfile"], "seconds": 0.259, "exit": 0}
+{"step": "cold-offline", "argv": ["cargo", "fetch", "--locked", "--offline"], "seconds": 0.0398, "exit": 101}
+{"step": "fetch", "argv": ["cargo", "fetch", "--locked"], "seconds": 0.2242, "exit": 0}
+{"step": "metadata", "argv": ["cargo", "metadata", "--format-version=1", "--locked", "--offline"], "seconds": 0.0932, "exit": 0}
+{"step": "seite-eins", "argv": ["cargo", "run", "--locked", "--offline", "--quiet"], "seconds": 0.619, "exit": 0}
+{"step": "seite-zwei", "argv": ["cargo", "run", "--locked", "--offline", "--quiet"], "seconds": 0.2732, "exit": 0}
+{"step": "check-mir", "argv": ["cargo", "check", "--locked", "--offline", "-p", "strsim", "--target", "aarch64-apple-darwin", "-vv"], "seconds": 0.1803, "exit": 0}

@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "erste"
+name = "crate-page"
 version = "0.1.0"
 dependencies = [
  "strsim",
