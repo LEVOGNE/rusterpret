@@ -1,0 +1,15 @@
+4978c71e0c70cd69ddb7268749e740cc190f9a51
+29e7cb9d6243a349caf3cf1f5f519d961b6e1ec1
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Mac17,6
+Apple M5 Max
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
