@@ -55,18 +55,20 @@ $ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
 ```
 
 Rusterpret 0.1.12 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
-biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5 Max
-y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este README,
-tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas: dos de
-ellas fallaron. La 0.1.8 cambia el servidor y la prueba para ambas, y en el mismo MacBook la 0.1.8
-publicada se instaló con el mismo instalador, sirvió la primera página y su cambio, y pasó las 80
-pruebas. El código y las pruebas de la 0.1.9 pasaron las 84 pruebas en el mismo MacBook después de
-que se publicara la 0.1.9, y la 0.1.10 publicada pasó allí su instalación, su primera página y su
+biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
+Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
+README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
+dos de ellas fallaron. La 0.1.8 cambia el servidor y la prueba para ambas, y en el mismo MacBook la
+0.1.8 publicada se instaló con el mismo instalador, sirvió la primera página y su cambio, y pasó las
+80 pruebas. El código y las pruebas de la 0.1.9 pasaron las 84 pruebas en el mismo MacBook después
+de que se publicara la 0.1.9, y la 0.1.10 publicada pasó allí su instalación, su primera página y su
 cambio, las 88 pruebas y el ejemplo de guardado. La 0.1.11 publicada pasó allí su instalación, su
 primera página y su cambio, 86 de sus 90 pruebas y el ejemplo de guardado; el agente dejó fuera las
 cuatro pruebas que sustituyen una carpeta mientras se ejecuta una llamada, así que no se han
-ejecutado en un Mac. Antes de que se publicara la 0.1.12, su código pasó allí @MACPASSED@ como el
-candidato `@MACCOMMIT@`. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+ejecutado en un Mac. Antes de que se publicara la 0.1.12, su código pasó allí @MACPASSED@ de sus 93
+pruebas como el candidato `@MACCOMMIT@`, con las siete pruebas que sustituyen una carpeta mientras
+se ejecuta una llamada o una lectura dejadas fuera de la misma manera. La 0.0.1 se probó en macOS
+con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 
@@ -953,13 +955,13 @@ ese puerto:
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 7.75 s desde un directorio target limpio, binario de 1,487,232 bytes |
+| `cargo build --release` | 7.87 s desde un directorio target limpio, binario de 1,520,104 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.3 a 14.7 s en la máquina en reposo de la medición, y en 15.0 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.6 a 14.8 s en la medición, cada arranque tras esperar una máquina en reposo, y en 14.9 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1079,7 +1081,7 @@ están en inglés.
 - La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
   formulario, con `run` y `evaluate`, como hace un navegador.
 - La primera petición tras una edición tarda de 6 a 37 ms en la máquina de pruebas con Linux, según
-  la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 35 ms,
+  la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 36 ms,
   y una que llega 0.2 segundos más tarde, 27 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y
   15 segundos en el primer arranque.

@@ -61,14 +61,15 @@ README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderun
 die Tests ausgeführt: Zwei davon schlugen fehl. 0.1.8 ändert für beide den Server und den Test, und
 auf demselben MacBook hat sich das veröffentlichte 0.1.8 mit demselben Installer installiert, die
 erste Seite und ihre Änderung ausgeliefert und alle 80 Tests bestanden. Der Code und die Tests von
-0.1.9 haben auf demselben MacBook alle 84 Tests bestanden, nachdem 0.1.9 veröffentlicht war, und
-das veröffentlichte 0.1.10 hat dort seine Installation, seine erste Seite und ihre Änderung, alle 88
+0.1.9 haben auf demselben MacBook alle 84 Tests bestanden, nachdem 0.1.9 veröffentlicht war, und das
+veröffentlichte 0.1.10 hat dort seine Installation, seine erste Seite und ihre Änderung, alle 88
 Tests und das Beispiel zum Speichern bestanden. Das veröffentlichte 0.1.11 hat dort seine
 Installation, seine erste Seite und ihre Änderung, 86 seiner 90 Tests und das Beispiel zum Speichern
 bestanden; der Agent ließ die vier Tests aus, die einen Ordner tauschen, während ein Aufruf läuft,
 deshalb sind sie nicht auf einem Mac gelaufen. Bevor 0.1.12 veröffentlicht wurde, hat sein Code dort
-@MACPASSED@ bestanden, als der Kandidat `@MACCOMMIT@`. 0.0.1 wurde unter macOS auf Apple Silicon
-getestet. Windows wird noch nicht unterstützt.
+als der Kandidat `@MACCOMMIT@` @MACPASSED@ seiner 93 Tests bestanden, wobei die sieben Tests, die
+einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft, ebenso ausgelassen wurden. 0.0.1
+wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -966,13 +967,13 @@ und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 7.75 s bei leerem Target-Verzeichnis, Binärdatei von 1,487,232 Bytes |
+| `cargo build --release` | 7.87 s bei leerem Target-Verzeichnis, Binärdatei von 1,520,104 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.3 bis 14.7 s auf der ruhigen Maschine der Messung und in 15.0 s im Lauf dieser Tabelle |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.6 bis 14.8 s in der Messung, jeder Start nach einem Warten auf eine ruhige Maschine, und in 14.9 s im Lauf dieser Tabelle |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -1095,7 +1096,7 @@ Compilers sind englisch.
 - Die Schnittstelle kann keinen Server starten oder stoppen. Einen Body gibt sie einer Seite nur als
   Formular, mit `run` und `evaluate`, so wie ein Browser.
 - Die erste Anfrage nach einer Änderung dauert auf der Linux-Testmaschine je nach Seite 6 bis 37 ms.
-  Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 35 ms, und
+  Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 36 ms, und
   eine, die 0.2 Sekunden später eintrifft, 27 ms. Die Zahlen stehen in
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain

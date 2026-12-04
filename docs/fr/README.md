@@ -60,14 +60,16 @@ macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'inst
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
 deux d'entre eux ont échoué. La 0.1.8 modifie le serveur et le test pour les deux, et sur le même
 MacBook, la 0.1.8 publiée s'est installée avec le même installeur, a servi la première page et sa
-modification, et a réussi les 80 tests. Le code et les tests de la 0.1.9 ont réussi les 84 tests
-sur le même MacBook après la publication de la 0.1.9, et la 0.1.10 publiée y a réussi son
-installation, sa première page et sa modification, les 88 tests et l'exemple de stockage. La 0.1.11
-publiée y a réussi son installation, sa première page et sa modification, 86 de ses 90 tests et
-l'exemple de stockage ; l'agent a laissé de côté les quatre tests qui remplacent un dossier pendant
-qu'un appel s'exécute, si bien qu'ils n'ont pas tourné sur un Mac. Avant la publication de la
-0.1.12, son code y a réussi @MACPASSED@ en tant que version candidate `@MACCOMMIT@`. La 0.0.1 a été
-testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
+modification, et a réussi les 80 tests. Le code et les tests de la 0.1.9 ont réussi les 84 tests sur
+le même MacBook après la publication de la 0.1.9, et la 0.1.10 publiée y a réussi son installation,
+sa première page et sa modification, les 88 tests et l'exemple de stockage. La 0.1.11 publiée y a
+réussi son installation, sa première page et sa modification, 86 de ses 90 tests et l'exemple de
+stockage ; l'agent a laissé de côté les quatre tests qui remplacent un dossier pendant qu'un appel
+s'exécute, si bien qu'ils n'ont pas tourné sur un Mac. Avant la publication de la 0.1.12, son code y
+a réussi @MACPASSED@ de ses 93 tests en tant que version candidate `@MACCOMMIT@`, les sept tests qui
+remplacent un dossier pendant qu'un appel ou une lecture s'exécute étant laissés de côté de la même
+manière. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en
+charge.
 
 ## Votre première page
 
@@ -966,13 +968,13 @@ interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 7.75 s depuis un répertoire cible vide, binaire de 1,487,232 octets |
+| `cargo build --release` | 7.87 s depuis un répertoire cible vide, binaire de 1,520,104 octets |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.3 à 14.7 s sur la machine au repos de la mesure, et en 15.0 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.6 à 14.8 s lors de la mesure, chaque démarrage après l'attente d'une machine au repos, et en 14.9 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1095,7 +1097,7 @@ compilateur sont en anglais.
 - L'interface ne peut ni démarrer ni arrêter un serveur. Elle ne donne un corps à une page que sous
   forme de formulaire, avec `run` et `evaluate`, comme le fait un navigateur.
 - La première requête après une modification prend 6 à 37 ms sur la machine de test Linux, selon la
-  page. Une requête qui arrive au moment où le serveur a démarré prend environ 35 ms, et une requête
+  page. Une requête qui arrive au moment où le serveur a démarré prend environ 36 ms, et une requête
   qui arrive 0.2 seconde plus tard 27 ms. Les chiffres se trouvent dans
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain

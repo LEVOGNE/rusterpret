@@ -261,9 +261,58 @@ llamada que crea un enlace con el programa nativo también con `--api`;
 entorno vacío, conservan `RUSTERPRET_GATE` y `RUSTERPRET_GATE_READS` para que una prueba pueda
 retenerlos.
 
+El auxiliar que pregunta si el sistema nombra una carpeta abierta, al que tres pruebas llaman al
+mismo tiempo, usaba una carpeta por proceso de pruebas. El 2026-12-04 una llamada eliminó la carpeta
+de otra en una máquina ocupada, y
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` falló
+con `NotFound` en el auxiliar después de que sus dos casos respondieran como debían. Ahora el
+auxiliar usa una carpeta propia para cada llamada.
+
 ### Medido
 
-@MEASURED@
+Las cifras se midieron en la máquina de pruebas con Linux con `measure.py`, tres ejecuciones cada
+una, salvo la fase `pause`, con 15 arranques por fila, y la fase `pages`, con una ejecución por
+versión, el 2026-12-04 entre las 10:07 y las 10:56, tras el mismo arranque de la máquina que las
+cifras de la 0.1.1 a la 0.1.11, sobre el commit `3f7f65c`, cuyo código es el código publicado. El
+benchmark, los primeros arranques y las fases `pause` y `pages` se ejecutaron por turnos contra
+`rusterpret` 0.1.11 tal como se instala desde crates.io. Para las cuatro vías de la interfaz y para
+una instalación nueva, las cifras de la 0.1.11 son las de su propia sección, que se midió en una
+máquina en reposo. La medición `endurance` y las fases `written` y `long` no se ejecutaron. Esta vez
+la máquina estaba ocupada: las pruebas, el fuzzing y Miri de otros dos proyectos se ejecutaron
+durante toda la mañana, y una espera de una máquina en reposo de las 08:00 a las 10:07 no encontró
+ninguna. Otros procesos usaron de 0.05 a 1.33 procesadores durante las ejecuciones del benchmark y
+de 0.12 a 2.08 durante las de la interfaz, y 10 de las 19 esperas de `measure.py` de una carga por
+debajo de 0.9 no la alcanzaron. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **Una instalación nueva en Linux** tardó 44.9 y 47.5 segundos de puesta a punto única en dos
+  ejecuciones y 102.5 segundos en la primera, que comenzó con una carga de 4.75, frente a 41.8 a
+  43.4 de la 0.1.11. Después, la primera petición tras un arranque del servidor tarda de 30.1 a 31.6
+  ms para `examples/calculator.rs` y de 49.5 a 50.7 ms para la página y el módulo de
+  `examples/vorgaenge`, una petición sin cambios de 0.28 a 0.30 ms y de 0.38 a 0.46 ms, y la primera
+  petición tras un cambio de 6.5 a 7.4 ms y de 23.3 a 24.3 ms, contados desde el final del guardado,
+  con un cliente en Python.
+- **Una petición de una página preparada tarda unos pocos microsegundos más.** En cada petición, el
+  servidor abre la carpeta servida y después el código fuente de la página relativo a ella: un
+  `openat`, un `close` y un `lseek` más que la 0.1.11, contados con `strace`. Una petición de una
+  página preparada de 7 líneas tardó de 0.179 a 0.206 ms en la mediana frente a 0.144 a 0.198 ms, y
+  su petición más rápida quedó de 6 a 16 µs por encima de la de la 0.1.11 en cada par de
+  ejecuciones.
+- **Por lo demás, las páginas responden tan rápido como en la 0.1.11, dentro de los rangos de las
+  ejecuciones.** La primera petición tras una edición del programa de 196 líneas tardó de 36.69 a
+  37.18 ms frente a 37.36 a 40.29 ms, y `fib(27)` de 32.51 a 34.19 ms frente a 33.89 a 34.57 ms. La
+  primera petición de un proceso nuevo quedó más alta en una ejecución, la que tuvo menos carga de
+  otros procesos, y la primera petición tras una edición de un módulo en las dos ejecuciones que
+  encontraron 0.59 y 0.61 procesadores de otros procesos. `math.rs` tardó de 3.43 a 3.47 ms frente a
+  3.33 a 3.38 ms con los mismos pasos; con los programas uno junto a otro, la 0.1.11 instalada y el
+  código de la 0.1.11 y de la 0.1.12, compilados los dos de la misma manera, lo respondieron sin
+  ningún orden que siga al código.
+- **Las cuatro vías de la interfaz:** en la primera ejecución, con 0.12 procesadores de otros
+  procesos, cada fila quedó dentro del rango de la sección de la 0.1.11 o como mucho 0.006 ms por
+  encima para una página sin cambios y 0.38 ms tras un cambio. Las otras dos ejecuciones encontraron
+  1.67 y 2.08 procesadores y quedaron más altas.
+- **El programa es un 2.2 por ciento más grande:** 1,520,104 bytes frente a 1,487,272 bytes de la
+  0.1.11 una vez instalada. El primer arranque con una carpeta de caché vacía tarda de 14.64 a 14.78
+  s hasta que se imprime la dirección, frente a 14.07 a 14.80 s.
 
 ### Verificación de la 0.1.12
 
@@ -298,8 +347,28 @@ retenerlos.
   donde 5 de 6 respondieron con lo que hay fuera; la página que crea un enlace mientras se retiene
   una entrega, sin la interfaz contra la 0.1.11, que entregó el archivo de fuera; y el camino de un
   sistema sin ruta vinculada, forzado en una compilación que buscaba rutas que no existen.
-- @MACCOMMIT@
-- @FULLCOMMIT@
+- Comprobaciones independientes del agente «Rusterpret Debugger» en el MacBook con Apple M5 Max y
+  macOS 27.0.1, con las siete pruebas que sustituyen una carpeta mientras se ejecuta una llamada o
+  una lectura dejadas fuera, como se acordó, porque el agente no las ejecuta:
+  - `3f7f65c`, el tercer candidato, cuyo código es el código publicado: pasaron 85 pruebas, la
+    prueba de los documentos falló porque las traducciones aún no estaban hechas, y 2 se ignoraron.
+    Los 15 rechazos de la interfaz respondieron como en Linux, y un archivo de modo 000 tenía 4
+    bytes en `describe`. Las 70 respuestas de `files.rs` fueron iguales byte a byte a Rust nativo, y
+    las 24 llamadas de la página de la frontera respondieron como el programa nativo con y sin
+    `--api`.
+  - `@MACCOMMIT@`, el candidato de la publicación: `cargo test` terminó con @MACPASSED@ pruebas
+    pasadas, ninguna fallida y 2 ignoradas.
+- `uv run --no-project testctl.py full` pasó sobre una copia aislada del commit `@FULLCOMMIT@`, cuyo
+  código es el código publicado, con `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del
+  programa y del paquete de fuzzing, las 93 pruebas, las mismas pruebas con la biblioteca estándar
+  de macOS interpretada en Linux (@FOREIGN@ pasaron, una omitida con su motivo), la comprobación con
+  el cliente oficial de TypeScript para MCP (@MCPCHECKS@ comprobaciones por cada transporte), la
+  ejecución aleatoria en profundidad con la semilla nueva @SEED@ y 20,000 rondas, que ejecuta todas
+  las páginas de la revisión, tres minutos de fuzzing para cada uno de los cuatro objetivos (sin
+  encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una ejecución anterior:
+  nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico y ningún
+  `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución
+  lo dice.
 - Las mediciones se ejecutaron con `measure.py`, como se describe más arriba.
 - Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
   final y dieron el resultado que nombra la tabla. Una línea no se repitió: abrir una página en un
@@ -348,6 +417,12 @@ Todo lo que figura para la 0.1.11 sigue valiendo. Además:
 - **Una salida esperada descrita en lugar de copiada.** Los pasos para un Mac esperaban tres filas en
   cada tabla de `install.txt`. La tabla de las peticiones tiene dos filas por ejecución. Regla: la
   salida esperada en las instrucciones se toma de una ejecución real.
+- **Una medición que debía arrancar sola.** La medición de esta versión debía arrancar a las 04:12,
+  en una ventana tranquila acordada con el resto del trabajo de la máquina, mediante un proceso que
+  el trabajo de la publicación dejó en marcha al detenerse para esperar. El proceso terminó con él,
+  y no se midió nada. La medición se ejecutó a las 10:07, en una máquina ocupada. Regla: quien
+  espera una ejecución propia se queda con ella hasta que termina, y una ventana tranquila la
+  aprovecha quien mide, no un temporizador.
 
 ## 0.1.11 (2026-12-04)
 

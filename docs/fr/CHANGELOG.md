@@ -263,9 +263,58 @@ compare l'appel qui crée un lien avec le programme natif aussi avec `--api` ;
 Les processus d'analyse d'un serveur avec l'interface active, qui démarrent avec un environnement
 vide, gardent `RUSTERPRET_GATE` et `RUSTERPRET_GATE_READS` afin qu'un test puisse les retenir.
 
+L'auxiliaire qui demande si le système nomme un dossier ouvert, que trois tests appellent en même
+temps, utilisait un dossier par processus de test. Le 2026-12-04, sur une machine occupée, un appel
+a supprimé le dossier d'un autre, et
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` a échoué
+avec `NotFound` dans l'auxiliaire après que ses deux cas eurent répondu comme ils le devaient.
+L'auxiliaire utilise désormais un dossier à lui pour chaque appel.
+
 ### Mesuré
 
-@MEASURED@
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py`, trois exécutions
+chacun, sauf la phase `pause` avec 15 démarrages par ligne et la phase `pages` avec une exécution
+par version, le 2026-12-04 entre 10:07 et 10:56, après le même démarrage de la machine que les
+chiffres de la 0.1.1 à la 0.1.11, sur le commit `3f7f65c`, dont le code est le code publié. Le
+benchmark, les premiers démarrages et les phases `pause` et `pages` ont tourné en alternance avec
+`rusterpret` 0.1.11 tel qu'installé depuis crates.io. Pour les quatre voies de l'interface et pour
+une installation neuve, les chiffres de la 0.1.11 sont ceux de sa propre section, mesurée sur une
+machine au repos. La mesure `endurance` et les phases `written` et `long` n'ont pas été exécutées.
+Cette fois, la machine était occupée : les tests, le fuzzing et Miri de deux autres projets ont
+tourné toute la matinée, et une attente d'une machine au repos de 08:00 à 10:07 n'en a trouvé
+aucune. D'autres processus ont utilisé 0.05 à 1.33 processeur pendant les exécutions du benchmark et
+0.12 à 2.08 pendant celles de l'interface, et 10 des 19 attentes de `measure.py` d'une charge
+inférieure à 0.9 ne l'ont pas atteinte. Les chiffres sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec
+leur méthode.
+
+- **Une installation neuve sous Linux** a pris 44.9 et 47.5 secondes de mise en place unique dans
+  deux exécutions et 102.5 secondes dans la première, qui a commencé sous une charge de 4.75, contre
+  41.8 à 43.4 pour la 0.1.11. Ensuite, la première requête après un démarrage du serveur prend 30.1
+  à 31.6 ms pour `examples/calculator.rs` et 49.5 à 50.7 ms pour la page et le module de
+  `examples/vorgaenge`, une requête inchangée 0.28 à 0.30 ms et 0.38 à 0.46 ms, et la première
+  requête après une modification 6.5 à 7.4 ms et 23.3 à 24.3 ms, comptée depuis la fin de
+  l'enregistrement, avec un client en Python.
+- **Une requête d'une page préparée prend quelques microsecondes de plus.** À chaque requête, le
+  serveur ouvre le dossier servi, puis la source de la page relativement à lui : un `openat`, un
+  `close` et un `lseek` de plus que la 0.1.11, comptés avec `strace`. Une requête d'une page
+  préparée de 7 lignes a pris 0.179 à 0.206 ms de médiane contre 0.144 à 0.198 ms, et sa requête la
+  plus rapide se situait 6 à 16 µs au-dessus de celle de la 0.1.11 dans chaque paire d'exécutions.
+- **Pour le reste, les pages répondent aussi vite que dans la 0.1.11, dans les plages des
+  exécutions.** La première requête après une modification du programme de 196 lignes a pris 36.69 à
+  37.18 ms contre 37.36 à 40.29 ms, et `fib(27)` 32.51 à 34.19 ms contre 33.89 à 34.57 ms. La
+  première requête d'un processus neuf était plus haute dans une exécution, celle qui avait le moins
+  d'autre charge, et la première requête après une modification d'un module dans les deux exécutions
+  qui ont rencontré 0.59 et 0.61 processeur d'autres processus. `math.rs` a pris 3.43 à 3.47 ms
+  contre 3.33 à 3.38 ms avec les mêmes pas ; côte à côte, la 0.1.11 installée et le code de la
+  0.1.11 et de la 0.1.12, tous deux compilés de la même façon, y ont répondu sans ordre qui suive le
+  code.
+- **Les quatre voies de l'interface :** dans la première exécution, avec 0.12 processeur d'autres
+  processus, chaque ligne restait dans la plage de la section de la 0.1.11 ou au plus 0.006 ms
+  au-dessus pour une page inchangée et 0.38 ms après une modification. Les deux autres exécutions
+  ont rencontré 1.67 et 2.08 processeurs et étaient plus hautes.
+- **Le programme est plus gros de 2.2 pour cent :** 1,520,104 octets contre 1,487,272 octets pour la
+  0.1.11 telle qu'installée. Le premier démarrage avec un dossier de cache vide prend 14.64 à 14.78
+  s jusqu'à l'affichage de l'adresse, contre 14.07 à 14.80 s.
 
 ### Vérification de la 0.1.12
 
@@ -302,8 +351,27 @@ vide, gardent `RUSTERPRET_GATE` et `RUSTERPRET_GATE_READS` afin qu'un test puiss
   pendant qu'une livraison est retenue, sans l'interface, contre la 0.1.11, qui a livré le fichier
   extérieur ; et la voie d'un système sans chemin lié, forcée dans une compilation qui cherchait des
   chemins qui n'existent pas.
-- @MACCOMMIT@
-- @FULLCOMMIT@
+- Des vérifications indépendantes par l'agent « Rusterpret Debugger », sur le MacBook avec Apple M5
+  Max et macOS 27.0.1, les sept tests qui remplacent un dossier pendant qu'un appel ou une lecture
+  s'exécute étant laissés de côté, comme convenu, parce que l'agent ne les exécute pas :
+  - `3f7f65c`, la troisième version candidate, dont le code est le code publié : 85 tests ont
+    réussi, le test des documents a échoué parce que les traductions n'étaient pas encore faites, et
+    2 ont été ignorés. Les 15 refus de l'interface ont répondu comme sous Linux, et un fichier de
+    mode 000 avait 4 octets dans `describe`. Les 70 réponses de `files.rs` étaient identiques au
+    Rust natif octet pour octet, et les 24 appels de la page de la frontière ont répondu comme le
+    programme natif avec et sans `--api`.
+  - `@MACCOMMIT@`, la version candidate de la publication : `cargo test` s'est terminé avec
+    @MACPASSED@ tests réussis, aucun échec et 2 ignorés.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `@FULLCOMMIT@`, dont
+  le code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
+  programme et du paquet de fuzzing, les 93 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (@FOREIGN@ réussis, un laissé de côté avec sa raison), la
+  vérification avec le client TypeScript officiel pour MCP (@MCPCHECKS@ vérifications sur chaque
+  transport), l'exécution aléatoire approfondie avec la nouvelle graine @SEED@ et 20,000 tours, qui
+  exécute chaque page de la relecture, trois minutes de fuzzing pour chacune des quatre cibles (rien
+  trouvé dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri
+  et Loom, parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`.
+  Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
 - Les mesures ont été exécutées avec `measure.py`, comme décrit plus haut.
 - Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
   final et a donné le résultat que nomme le tableau. Une ligne n'a pas été répétée : l'ouverture
@@ -353,6 +421,12 @@ Tout ce qui est listé pour la 0.1.11 reste valable. En plus :
 - **Une sortie attendue décrite au lieu d'être copiée.** Les étapes pour un Mac attendaient trois
   lignes dans chaque tableau de `install.txt`. Le tableau des requêtes a deux lignes par exécution.
   Règle : la sortie attendue dans une marche à suivre est reprise d'une exécution réelle.
+- **Une mesure laissée démarrer seule.** La mesure de cette version devait démarrer à 04:12, dans un
+  créneau calme convenu avec le reste du travail de la machine, par un processus que le travail sur
+  la publication avait laissé derrière lui en s'arrêtant pour attendre. Le processus s'est terminé
+  avec lui, et rien n'a été mesuré. La mesure a tourné à 10:07, sur une machine occupée. Règle : qui
+  attend une exécution à lui reste avec elle jusqu'à sa fin, et un créneau calme est utilisé par
+  celui qui mesure, pas par une minuterie.
 
 ## 0.1.11 (2026-12-04)
 
