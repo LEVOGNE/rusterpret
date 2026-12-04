@@ -138,6 +138,19 @@ class Launched:
         threading.Thread(target=self.said.run, daemon=True).start()
 
 
+class Call:
+    @staticmethod
+    def made(port, method, path, body=None, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=120)
+        connection.request(method, path, body=body, headers=headers or {})
+        reply = connection.getresponse()
+        data = reply.read()
+        connection.close()
+        if reply.status != 200:
+            raise RuntimeError(f"{method} {path} answered {reply.status}: {data[:200]!r}")
+        return reply, data
+
+
 class Server:
     PREPARING = "preparing the standard library"
 
@@ -231,14 +244,7 @@ class Interface:
                 process.wait()
 
     def http(self, method, path, body=None, headers=None):
-        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
-        connection.request(method, path, body=body, headers=headers or {})
-        reply = connection.getresponse()
-        data = reply.read()
-        connection.close()
-        if reply.status != 200:
-            raise RuntimeError(f"{method} {path} answered {reply.status}: {data[:200]!r}")
-        return reply, data
+        return Call.made(self.port, method, path, body, headers)
 
     def authorized(self, more=None):
         return dict({"Authorization": f"Bearer {self.TOKEN}", "Content-Type": "application/json"}, **(more or {}))
@@ -289,6 +295,83 @@ class Interface:
             ("mcp over http: run", lambda page, values: self.through(self.remote, page, values), lambda file, text: self.remote("write", {"file": file, "content": text})),
             ("mcp over stdio: run", lambda page, values: self.through(self.local, page, values), lambda file, text: self.local("write", {"file": file, "content": text})),
         )
+
+
+class Visitor:
+    def __init__(self, answer):
+        told = json.loads(answer)
+        address = urllib.parse.urlsplit(told["preview"])
+        self.token = told["session"]
+        self.port = address.port
+        self.mount = address.path
+        self.key = self.mount.rstrip("/").rsplit("/", 1)[1]
+
+
+class Playground:
+    OPEN = "/.rusterpret/playground/session"
+    RESET = "/.rusterpret/playground/reset"
+    WRITE = "/.rusterpret/api/write"
+    FILE = "index.rs"
+    LABEL = 'const KNOPF: &str = "Erledigt";'
+    BUTTON = "<button type=\"submit\">{}</button>"
+
+    def __init__(self, binary, port, cache, home, seats):
+        Port.free(port + 1)
+        environment = dict(os.environ, RUSTERPRET_CACHE=str(cache), TMPDIR=str(home))
+        command = [str(binary), "playground", "--port", str(port), "--preview-port", str(port + 1), "--sessions", str(seats)]
+        launched = Launched(binary, command, environment, port)
+        self.process = launched.process
+        self.port = port
+        while "isolation:" not in launched.line():
+            pass
+        launched.drain()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.process.kill()
+        self.process.wait()
+
+    def posted(self, path, token=None, body=""):
+        headers = {"Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return Call.made(self.port, "POST", path, body, headers)[1]
+
+    def open(self):
+        return Visitor(self.posted(self.OPEN))
+
+    def reset(self, visitor):
+        return Visitor(self.posted(self.RESET, visitor.token))
+
+    def save(self, visitor, text):
+        self.posted(self.WRITE, visitor.token, json.dumps({"file": self.FILE, "content": text}))
+
+    def shown(self, visitor, label, prepared):
+        reply, data = Call.made(visitor.port, "GET", visitor.mount)
+        Playground.check(reply, data, label, prepared)
+
+    @classmethod
+    def check(cls, reply, data, label, prepared):
+        if cls.BUTTON.format(label) not in data.decode() or reply.headers[Interface.FRESH] != prepared:
+            raise RuntimeError(f"a page did not show the button {label} as {prepared}: {reply.headers[Interface.FRESH]} {data[:200]!r}")
+
+    @classmethod
+    def labelled(cls, seed, label):
+        return seed.replace(cls.LABEL, cls.LABEL.replace("Erledigt", label))
+
+    @staticmethod
+    def children(process, *named):
+        found = subprocess.run(["pgrep", "-P", str(process), *named], capture_output=True, text=True)
+        return [int(child) for child in found.stdout.split()]
+
+    def held(self, visitor):
+        servers = self.children(self.process.pid, "-f", visitor.key)
+        if len(servers) != 1:
+            raise RuntimeError(f"the session {visitor.key[:4]} has {len(servers)} servers")
+        analysers = self.children(servers[0])
+        return Memory(servers[0]).resident, sum(Memory(process).resident for process in analysers)
 
 
 class Answer:
@@ -513,6 +596,7 @@ class Report:
         self.endurance()
         names = ["pause.txt", "pages-older.txt", "pages.txt", "long-older.txt", "long.txt", "install.txt"]
         names += sorted(path.name for path in self.results.glob("interface-*.txt"))
+        names += sorted(path.name for path in self.results.glob("playground-*.txt"))
         for name in names:
             if (self.results / name).exists():
                 print(f"\n{name}")
@@ -525,7 +609,7 @@ class Measurement:
     NEWER = ROOT / "target/release/rusterpret"
     EXAMPLE = ROOT / "examples/calculator.rs"
     PROGRAMS = ("numbers", "shapes", "collections", "abstractions", "system", "waiting", "details", "math", "integers")
-    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "install", "report")
+    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "playground", "install", "report")
     COMPONENTS = ("rustc-dev", "llvm-tools", "rust-src")
     SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
     RUSTUP = "https://sh.rustup.rs"
@@ -880,6 +964,104 @@ class Measurement:
         (self.results / f"{name}.txt").write_text(text)
         self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
 
+    def playground(self):
+        for run in self.runs:
+            if not (self.results / f"playground-{run}.txt").exists():
+                self.played(f"playground-{run}")
+
+    def clocked(self, samples, call):
+        start = time.perf_counter()
+        result = call()
+        samples.append((time.perf_counter() - start) * 1000.0)
+        return result
+
+    def played(self, name):
+        seed = (self.ROOT / "examples/playground/index.rs").read_text()
+        lines = seed.count("\n")
+        seats = self.start_count
+        home = self.results / f"{name}-sessions"
+        if home.exists():
+            shutil.rmtree(home)
+        home.mkdir()
+        opened, first, kept, saved, again, after, direct, edited = [], [], [], [], [], [], [], []
+        servers, analysers, both = [], [], []
+        self.settle(name)
+        self.note(f"start {name}")
+        began = time.monotonic()
+        others = Others(os.getsid(0))
+        others.start()
+        with Playground(self.NEWER, self.port, self.CACHE, home, seats) as playground:
+            visitors = []
+            for _ in range(seats):
+                visitors.append(self.clocked(opened, playground.open))
+                self.clocked(first, lambda: playground.shown(visitors[-1], "Erledigt", "fresh"))
+            for visitor in visitors:
+                server, analyser = playground.held(visitor)
+                servers.append(server)
+                analysers.append(analyser)
+                both.append(server + analyser)
+            house = Memory(playground.process.pid).resident
+            visitor = visitors[0]
+            for _ in range(self.call_count):
+                self.clocked(kept, lambda: playground.shown(visitor, "Erledigt", "reused"))
+            for mark in range(self.change_count):
+                label = f"Fertig {mark}"
+                text = Playground.labelled(seed, label)
+                self.clocked(saved, lambda: (playground.save(visitor, text), playground.shown(visitor, label, "fresh")))
+            worn = sum(playground.held(visitor))
+            for index, visitor in enumerate(visitors):
+                visitors[index] = self.clocked(again, lambda: playground.reset(visitor))
+                self.clocked(after, lambda: playground.shown(visitors[index], "Erledigt", "fresh"))
+        folder = self.site({Playground.FILE: seed})
+        with Server(self.NEWER, folder, self.port, self.CACHE) as server:
+            Playground.check(*Call.made(self.port, "GET", "/"), "Erledigt", "fresh")
+            for _ in range(self.call_count):
+                self.clocked(direct, lambda: Playground.check(*Call.made(self.port, "GET", "/"), "Erledigt", "reused"))
+            for mark in range(self.change_count):
+                label = f"Fertig {mark}"
+                text = Playground.labelled(seed, label)
+                self.clocked(edited, lambda: ((folder / Playground.FILE).write_text(text), Playground.check(*Call.made(self.port, "GET", "/"), label, "fresh")))
+        foreign = others.stop() / (time.monotonic() - began)
+        shutil.rmtree(folder)
+        shutil.rmtree(home)
+        times = (
+            ("the start of a session", opened),
+            ("the first preview of a session", first),
+            ("an unchanged preview", kept),
+            ("a save until the preview shows it", saved),
+            ("a reset: the session ends and a new one starts", again),
+            ("the first preview after a reset", after),
+            ("the same page from serve: an unchanged GET", direct),
+            ("the same page from serve: a save on the disk and the GET", edited),
+        )
+        memory = (
+            ("the server of a session after its first preview", servers),
+            ("the analysis process of a session after its first preview", analysers),
+            ("both processes of a session after its first preview", both),
+            (f"both processes of a session after {self.change_count} saves", [worn]),
+            (f"the playground itself with {seats} sessions", [house]),
+        )
+        text = [
+            f"machine: {self.described()}",
+            f"measured: target/release/rusterpret of {self.stand()}",
+            f"a playground for {seats} sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk",
+            f"{seats} sessions are started one after another and stay; one of them is then asked {self.call_count} times and saved {self.change_count} times, each save a new label of the button; then every session is reset",
+            "every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request",
+            "median: the sorted sample at index n // 2; p95: the sorted sample at index round(0.95 x (n - 1))",
+            "",
+            "times",
+            "| measurement | page | lines | samples | median ms | p95 ms | highest ms |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+            *(self.row(label, "/", lines, samples) for label, samples in times),
+            "",
+            "resident memory",
+            "| measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+            *(self.row(label, "/", lines, samples) for label, samples in memory),
+        ]
+        (self.results / f"{name}.txt").write_text("\n".join(text) + "\n")
+        self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
+
     @staticmethod
     def described():
         if platform.system() == "Darwin":
@@ -922,8 +1104,11 @@ class Measurement:
     def origin(self):
         if self.published:
             return f"rusterpret {self.published} from crates.io, examples and toolchain file from tag v{self.published} (commit {self.git('rev-list', '-n', '1', f'v{self.published}')})"
+        return f"{self.stand()}, built with cargo install --path"
+
+    def stand(self):
         changed = ", with uncommitted changes" if self.git("status", "--porcelain") else ""
-        return f"the checkout at commit {self.git('rev-parse', 'HEAD')}{changed}, built with cargo install --path"
+        return f"the checkout at commit {self.git('rev-parse', 'HEAD')}{changed}"
 
     def channel(self):
         found = re.search(r'channel\s*=\s*"([^"]+)"', self.measured_text("rust-toolchain.toml"))

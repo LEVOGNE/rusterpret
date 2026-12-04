@@ -98,7 +98,7 @@ $ cargo test
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
-| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, and times the same call through the browser's way, the HTTP API and MCP |
+| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, and times the sessions of a playground and reads their memory |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
@@ -281,7 +281,7 @@ all other processes during a run, so that a run on a machine in use is recognise
 
 ```console
 $ cargo install rusterpret@0.1.0 --root <folder of the older version>
-$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> benchmarks written older_written reread starts pause endurance pages long interface
+$ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> benchmarks written older_written reread starts pause endurance pages long interface playground
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
@@ -308,6 +308,7 @@ the last lines of its standard output and standard error.
 | `pages` | a folder of 24 pages, asked once and edited twice, with the anonymous memory of the analysis process and of the server after every page, for both programs | 1 minute |
 | `long` | 100,000 preparations with four clients on four pages for the new program and 20,000 for the older one, with the memory of the process tree after every 4,000 | 22 minutes |
 | `interface` | three runs, each with one page of 8 lines and one of 196 lines, asked for 2,000 times and changed 200 times through four ways: as a browser does, through the HTTP API, through MCP over HTTP and through MCP over standard input | 3 minutes |
+| `playground` | three runs. Each starts a playground for 15 sessions without a border, with its previews at the next port, starts the 15 sessions one after another and asks each for its first preview, reads the resident memory of the two processes of every session and of the playground, asks one session 2,000 times and saves its page 200 times, each save a new label of the button, and resets every session. Then it serves the same page with `serve` and asks and saves it as often, as the measure the playground is compared with. Every answer is checked for the label it has to show and for whether this request prepared it. This phase needs the port after the given one as well | not timed yet |
 | `install` | a fresh installation, three times. Every step is timed on its own: the official installer of rustup into an empty home (with `--rustup present` the rustup of the machine is used and not timed), the toolchain that `rust-toolchain.toml` names into an empty `RUSTUP_HOME`, `cargo install` of the checkout into an empty `CARGO_HOME` and an empty target folder (with `--published <version>` that version from crates.io, and the examples and the toolchain file from its tag), the first start with an empty cache folder, of which the preparation of the standard library is the time from the line that announces it to the line that announces the server, and the first request after it. Then, for `examples/calculator.rs` and for the page and module of `examples/vorgaenge`: 15 starts with the prepared library, each followed by one request, 2,000 unchanged requests, and 200 changes, each a new value, timed from before the save and from after it. The environment of every step and of the server is cleaned of `RUSTUP_`, `CARGO_`, `RUSTERPRET_` and `RUST` variables. Every answer is checked for its status, its version, how it was prepared and its body, and kept as a line of `install-<run>-raw.tsv`. A wrong answer ends the phase with an error. This phase alone builds nothing and needs no older program | 5 minutes |
 | `report` | reads the results folder and prints, for every row, the lowest and the highest value of the runs. The tables of `BENCHMARKS.md` are these lines |
 
