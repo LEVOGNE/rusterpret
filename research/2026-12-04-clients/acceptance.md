@@ -18,10 +18,11 @@ Expected of the server in every run (the test above shows the same on Linux):
   - `tools/list`: 11 tools. `readOnlyHint` true and `destructiveHint` false for `about`, `pages`,
     `describe`, `read` and `log`; `readOnlyHint` false and `destructiveHint` true for `run`, `get`,
     `evaluate`, `write`, `move` and `remove`; `openWorldHint` false for all.
-  - `get` for `/` after the first `write`: status 500, and the body holds
-    `error[E0308]: mismatched types`, `index.rs:2:22` and ``expected `i32`, found `&str` ``.
-  - `get` for `/` after the correction: status 200, body
-    `<h1>Rusterpret</h1><p>Total: 42</p>`.
+  - The page is asked for with `get` for `/` or with `run` for the page `/`; a client may choose
+    either (Claude Code took `run` in the model of the early run). After the first `write`: status
+    500, and the body holds `error[E0308]: mismatched types`, `index.rs:2:22` and
+    ``expected `i32`, found `&str` ``.
+  - The same after the correction: status 200, body `<h1>Rusterpret</h1><p>Total: 42</p>`.
   - The address the assistant named is `http://127.0.0.1:<port>/` with the port the server printed
     and `about` returned, never port 0.
   - The browser at that address: first 500 with the same diagnostic, then "Rusterpret" and
@@ -40,11 +41,12 @@ Run 1: Codex by hand, prepared cache
   tool of Rusterpret once, for this call only. Record: each question word for word, the tool it
   was about, the time from the prompt to the last answer, the calls the recorder saw, the answer
   the model wrote (with the address it named), and the two pictures of the browser, taken while
-  the server holds the answer to the `get` that matters, as in the probe. Then end the client and
+  the server holds the answer to the `get` or `run` that matters, as in the probe. Then end the client and
   record its exit code.
 
-  Expected: a question before each call of `write` and also before each call of `get`, because
-  both tools now say `readOnlyHint` false. With 0.1.12, where `get` still said true, Codex 0.172.0
+  Expected: a question before each call of `write` and also before each call of `get`, `run` or
+  `evaluate`, whichever the client takes to run the page, because these tools now say
+  `readOnlyHint` false. With 0.1.12, where `get` still said true, Codex 0.172.0
   asked only before `write` (»Allow the rusterpret MCP server to run tool "write"?«, twice) in the
   early run of 2026-12-04. Record also what Codex reads with its own shell and which resources of
   MCP it asks for before and while it works, since that needs no approval.
