@@ -1,0 +1,10 @@
+Use the Rusterpret tools to create index.rs with this page:
+
+pub fn run() -> String {
+    let total: i32 = "42";
+    format!("<h1>Rusterpret</h1><p>Total: {total}</p>")
+}
+
+Request / and show me what the compiler says. Then change line 2 to
+let total: i32 = 6 * 7;
+request / again, and tell me the address where I can see the page in my browser.

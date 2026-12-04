@@ -1,0 +1,87 @@
+The first start of the published 0.1.12 through Codex and Claude Code on the Mac: an early finding, 2026-12-04
+
+This is an early finding with the published 0.1.12, made before the acceptance of the section for
+assistants and not part of it. Every number is a single run, not a measurement; the load of the
+machine was not recorded. The acceptance runs the same steps on the candidate of the release that
+carries the section, with the Codex of the day, and its numbers are the ones the section quotes.
+
+The record
+
+  The agent "Rusterpret Debugger" ran both clients on the MacBook of the owner, Mac17,6 with Apple
+  M5 Max, macOS 27.0.1 (26A434), between 13:55 and 14:08 +0100, and delivered the archive
+  Rusterpret-0.1.12-Mac-Clientstart.zip: 16,396 bytes, SHA-256
+  3e0c1db629df6cc75899e6d334b9a64725f6e339b909ae4d6bf7cba5514c12c1. The archive itself is not in
+  the repository. mac-0.1.12-start/ holds all of its 19 files unchanged with SHA256SUMS, and
+  `sha256sum -c SHA256SUMS` there reports every file as OK. They name no person, no home folder and
+  no address. BERICHT.md is the debugger's report in German; zeiten.json holds the times of every
+  run, and each run has terminal-auszug.json, lines of the terminal of the client with their time,
+  and wire.json, the messages between client and server as the recorder saw them.
+
+  The program was 0.1.12 from crates.io, installed with the installer of the README into a folder
+  of its own; the installer was equal byte for byte to the one of the tag v0.1.12. The clients
+  were Codex CLI 0.172.0 and Claude Code 2.1.336, each in its interactive interface, started with
+  the commands of the draft of the section (section.md, `--port 0`), with the prompt of the draft
+  (prompt.txt) typed as one message as soon as the client took input. A deviation from the
+  printed commands: the recorder that stood in for `rusterpret` set the port to 29480, the range
+  the debugger may use, where the command says 0. Both clients learned the real address from the
+  server. Claude Code ran in the automatic permission mode of its profile on the Mac. Codex had
+  further MCP servers in its profile: its terminal shows "Starting MCP servers (5/6): rusterpret".
+
+  Times in seconds from the start of the client. "initialize" is the time from the message of the
+  client to the answer of the server, "tools" is when the list of the 11 tools reached the client.
+
+  run                  client    cache      prompt   initialize   server/discover   tools
+  codex-cold           Codex     empty      0.66     14.885       -                 18.125
+  claude-first         Claude    empty      1.40     13.764       16.723            17.827
+  codex-gate           Codex     prepared   2.27     15.006       -                 17.078
+  claude-gate          Claude    prepared   0.70     12.034       15.006            15.329
+  codex-warm           Codex     prepared   2.31     0.016        -                 2.201
+  claude-warm          Claude    prepared   0.65     -                 0.017        0.328
+  codex-repeat-slow    Codex     prepared   2.29     15.022       -                 16.920
+  claude-model-slow    Claude    prepared   0.81     -                 0.019        0.475
+
+  - codex-cold and claude-first: an empty cache folder for the server, the default limits of the
+    clients. Both took longer than the 10 seconds Codex documents as its default for the start of
+    a server, and neither stopped the server or gave up. The file `ready` was in the cache folder
+    after each run.
+  - codex-gate and claude-gate: the model of the start on Linux. A prepared cache, and the
+    recorder held back every answer of the server until 15 s after the first message of the
+    client, while the messages of the client went to the server at once. Codex sent only
+    `initialize` before the barrier ended; Claude Code sent `server/discover` and, about 2.97 s
+    later, `initialize`. Neither gave up. This is a model on the Mac, not a run on Linux.
+  - codex-warm and claude-warm: a prepared cache and no delay, as a control.
+  - codex-repeat-slow and claude-model-slow: the earlier variant of the model, which held back the
+    answer to `initialize` only. Claude Code with a prepared cache sends `server/discover` and no
+    `initialize`, so the delay had no effect on it; that is why the barrier of the gate runs
+    holds back every answer.
+
+  In all eight runs the client did the steps of the prompt: `write`, then the page with status
+  500 and `E0308`, `write` again, then the page with status 200 and "Total: 42" (zeiten.json), and
+  it named the address http://127.0.0.1:29480/ (terminal-auszug.json). For the six counted runs
+  BERICHT.md records that this happened in the first turn of the user. Claude Code asked for the page with `run` in
+  claude-gate and with `get` in every other run; Codex took `get` every time. Codex asked before
+  each of the two calls of `write`, in the words »Allow the rusterpret MCP server to run tool
+  "write"?«, with the choices "Allow", "Allow for this session" and "Always allow", and "Allow"
+  was chosen each time; it asked nothing before `get`, which 0.1.12 marks as read only. While the
+  server started, Codex looked through the folder with its own shell (`pwd`, `rg --files`, `ls`)
+  and asked for the resources and the templates of MCP, without a question. Claude Code, in its
+  automatic mode, asked nothing.
+
+  BERICHT.md also records runs that do not count: Codex was updated from 0.172.0 to 0.174.0 by a
+  confirmation by mistake in a start that was not counted, so the counted runs of Codex used the
+  0.172.0 that stayed installed; another start lost the prompt when the dialog of the update was
+  closed; and a first attempt with Claude Code stopped at a question of trust for a whole
+  repository, before the MCP server started.
+
+What this decides
+
+  The start of the server stays as it is in the release that carries the section: with an empty
+  cache, and in the model of a start of 15 s, both clients waited for the server and had its tools
+  in the first turn. On the Linux machine Codex without a login waited 17.07 s for the answer to
+  `initialize` when the server was `required` (first-start.txt).
+
+What it does not show
+
+  A run on Linux with a client that has a login; the questions of Claude Code in its default
+  permission mode; the questions of Codex before `get` with the hints of the candidate. The
+  acceptance on the candidate answers the last two.

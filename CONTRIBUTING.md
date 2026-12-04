@@ -1558,7 +1558,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   On the Linux machine Codex without a login got the 11 tools from the published 0.1.12 with an
   empty cache after 17.07 s when the server was `required`, and without that option it ended
   before the preparation did (`research/2026-12-04-clients/first-start.txt`, one observation under
-  load). What a model sees in its first turn while the server prepares is open.
+  load). On the Mac the published 0.1.12 took 14.9 s with Codex 0.172.0 and 13.8 s with Claude
+  Code 2.1.336 to answer `initialize` with an empty cache, and in a model that held back every
+  answer for 15 s neither client gave up; both had the tools in the first turn and did the steps
+  of the prompt (`research/2026-12-04-clients/mac-0.1.12-start.txt`, single runs). So the start of
+  the server stays as it is in this release. Codex asked before `write` and not before `get`,
+  which 0.1.12 still marked as read only; Claude Code in its automatic mode asked nothing.
 - **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
   Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For

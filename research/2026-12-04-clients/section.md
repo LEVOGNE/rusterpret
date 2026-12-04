@@ -55,6 +55,10 @@ request / again, and tell me the address where I can see the page in my browser.
 [What ran, from the record of the acceptance: the versions of both clients, the machine, what each
 client asked before a call, the diagnostic `E0308` for `index.rs:2:22`, the browser with 500 and
 then with "Total: 42", and how long the first start took with an empty cache. The sentence about
-approvals says that the client asks before the tools of Rusterpret that change files or run a page,
-as recorded, and claims nothing about what the client reads otherwise: Codex looks through the
-folder with its own shell while the server starts, without asking.]
+approvals says only what was recorded, for each client apart: Codex asked before every tool of
+Rusterpret that changes files or runs a page (twice before `write`, twice before `get` with
+0.174.0); whether Claude Code asks depends on the permission mode its user set, in the default mode
+as run 2b recorded it, and in its automatic mode it asked nothing. No sentence tells the reader to
+approve writes as if a question were sure to come. It claims nothing about what a client reads
+otherwise: Codex looks through the folder with its own shell while the server starts, without
+asking.]

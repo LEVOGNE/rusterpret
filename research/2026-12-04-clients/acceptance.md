@@ -57,12 +57,25 @@ Run 1: Codex by hand, prepared cache
 
 Run 2: Claude Code by hand, prepared cache
 
-  The same with the second command of `section.md`:
+  The steps of run 1 with the second command of `section.md`:
 
     claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
 
-  Record also what the client shows about the server at its start (a question to approve the
-  server, `/mcp`), before the prompt is sent.
+  Whether Claude Code asks before a tool depends on its permission mode, which the user sets. In
+  the profile of the Mac it showed "auto mode on" in the acceptance of 2026-12-04 and ran `write`,
+  `get` and `about` without a question. So this run expects no particular question. Record: the
+  permission mode the client shows, what it shows about the server at its start (a question to
+  approve the server, `/mcp`) before the prompt is sent, every question word for word with the
+  tool it was about, and every call of a tool of Rusterpret that ran without a question.
+
+Run 2b: Claude Code in its default permission mode
+
+  As run 2, with one option after the printed command, recorded as a deviation from it:
+
+    claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}' --permission-mode default
+
+  Record the same as in run 2. This run says what Claude Code asks in its default mode; the
+  section quotes it as such.
 
 Run 3: the first start with an empty cache, each client with its default limits
 
