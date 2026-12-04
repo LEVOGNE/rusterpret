@@ -10,6 +10,356 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.12 (2026-12-04)
+
+0.1.12 wendet die Regel von 0.1.11, dass ein Pfad dort verwendet wird, wo er geprüft wurde, auf
+alles andere an, was einen Pfad prüft: die Operationen der Schnittstelle für Programme, die Dateien
+lesen, schreiben, verschieben und entfernen, die Auslieferung einer Datei, die Quelle einer Seite
+und die Dateien, aus denen eine Seite kompiliert wird, solange die Schnittstelle eingeschaltet ist.
+Mit dem Code von 0.1.11 führte ein Ordner, der zwischen der Prüfung und der Verwendung gegen einen
+symbolischen Link getauscht wurde, jede der 15 Operationen eines neuen Tests aus dem ausgelieferten
+Ordner hinaus, über jeden der drei Wege der Schnittstelle: 13 änderten Dateien außerhalb, und 2
+antworteten mit einer Datei von außerhalb. Eine ausgelieferte Datei, die Quelle einer Seite, eine
+Datei, die eine Seite einbindet, die Antwort von `get` und die Größe, die `describe` angibt, folgten
+einem solchen Tausch ebenfalls. Da jetzt jedes Lesen eines geprüften Pfads gebunden ist, darf eine
+Seite wieder symbolische Links anlegen und verschieben, solange die Schnittstelle eingeschaltet ist,
+was 0.1.9 bis 0.1.11 mit 501 ablehnten. Eine Datei ohne Endung nimmt einem Programm gleichen Namens
+nicht mehr die Adresse. Dieser Abschnitt hält außerdem fest, dass das veröffentlichte 0.1.11 die
+Prüfung auf dem MacBook bestanden hat. 0.1.12 wurde unter Linux entwickelt und getestet
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### 0.1.11 auf einem Mac, nach seiner Veröffentlichung
+
+Der Agent „Rusterpret Debugger“ prüfte das veröffentlichte 0.1.11, den Tag `v0.1.11` auf `29e7cb9`,
+am 2026-12-04 ab etwa 01:33 mit den Schritten 1 bis 4 unter „Checking a Mac by hand“ in
+`CONTRIBUTING.md`, auf dem MacBook des Inhabers, das als Modell `Mac17,6` ausgab, macOS 27.0.1
+(Build `26A434`) auf `arm64`, Apple M5 Max, und mit der festgelegten Toolchain
+(`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
+
+- **Drei frische Installationen von crates.io** mit `measure.py` und der Phase `install`: rustup
+  brauchte 0.8, 1.2 und 0.9 Sekunden, die Toolchain 13.1, 10.7 und 12.9 Sekunden, `cargo install`
+  10.5, 9.4 und 9.7 Sekunden. Der erste Start mit leerem Cache-Ordner dauerte 8.22, 11.11 und 8.08
+  Sekunden, die erste Anfrage danach 156.05, 161.39 und 156.13 ms. Alle 13,299 Antworten, 4,433 pro
+  Lauf, hatten den erwarteten Status, den erwarteten Body, die erwartete Version und den erwarteten
+  Zustand der Vorbereitung. Der Load Average des Mac blieb in jedem Lauf über 0.9: 4.62, 5.05 und
+  8.05 nach den längsten Wartevorgängen.
+- **Der Installer, wie ein Nutzer ihn ausführt**, vom Tag geladen und Byte für Byte gleich
+  `install.sh`, installierte 0.1.11 in 27.641 Sekunden in ein leeres Home-Verzeichnis. Der Server gab
+  `rusterpret 0.1.11 serving hello.rs` aus, die Seite antwortete `42`, und nachdem `6 * 7` zu
+  `6 * 8` geändert wurde, antwortete sie `48`, 11.3 ms nach der Änderung.
+- **Die Tests:** `cargo test -- --skip swapped --skip climbs` endete mit diesem Ergebnis: 86
+  bestanden, keiner fehlgeschlagen, der Benchmark und die Messung `endurance` ignoriert, und die
+  vier Tests, die einen Ordner tauschen, während ein Aufruf läuft, wie vereinbart ausgelassen, weil
+  der Agent sie nicht ausführt. Die Tests dauerten 83.61 Sekunden. Die Umgebung des Agenten hielt
+  die Ports der Server in einem ihm zugewiesenen Bereich; die Quellen und die Tests des Tags waren
+  unverändert.
+- **Das Beispiel zum Speichern:** Beide `POST`s für A-101 antworteten mit 303 und
+  `Location: /vorgaenge?erledigt=A-101`, die Datei enthielt A-101 einmal, und nach einem Neustart
+  zeigte die Liste den Vorgang als erledigt. Mit dem Ordner `.daten` auf `555` antwortete der `POST`
+  für A-102 mit 500 und `Permission denied (os error 13)`, und die sechs Bytes der Datei blieben
+  unverändert.
+
+Die Prüfung fand einen Fehler in der Anleitung: Sie erwartete drei Zeilen in jeder Tabelle von
+`install.txt`, und die Tabelle der Anfragen hat in jedem Lauf eine Zeile für jede der beiden
+Beispielseiten, sechs insgesamt. `CONTRIBUTING.md` sagt das jetzt. Nicht ausgeführt: der Benchmark
+gegen 0.1.10 auf einem ruhigen Mac, der fünfte Schritt, den der Inhaber freigibt, und die vier
+Tests, die einen Ordner tauschen, die der Prüfung des Inhabers von Hand überlassen bleiben.
+
+### Die Operationen der Schnittstelle verwenden einen Pfad dort, wo sie ihn geprüft haben
+
+Die Schnittstelle für Programme liest, schreibt, verschiebt und entfernt Dateien mit ihren
+Operationen `read`, `write`, `move` und `remove`, über die HTTP-API, MCP über HTTP und MCP über die
+Standardeingabe gleichermaßen. Bis 0.1.11 prüfte jede von ihnen ihren Pfad, indem sie den Teil davon
+auflöste, der existiert, und sah, dass er innerhalb des ausgelieferten Ordners liegt und keinen Teil
+hat, der mit einem Punkt beginnt, und gab dann denselben Pfad an das System, das ihm erneut folgte.
+Jetzt nehmen sie den Gang der Aufrufe einer Seite, `Walk` in `src/main.rs`, von einem offenen
+Deskriptor des ausgelieferten Ordners aus:
+
+- `read` und `write` durchlaufen den ganzen Pfad. Ein Link auf dem Weg oder an seinem Ende wird vom
+  Gang gelesen, und die Datei wird relativ zu dem offenen Ordner geöffnet, der ihren letzten Namen
+  enthält, mit `O_NOFOLLOW` und `O_NONBLOCK`, sodass eine Named Pipe, die in diesem Moment dorthin
+  gelegt wird, die Anfrage nicht aufhält. Nur eine reguläre Datei wird gelesen.
+- `write` legt fehlende Ordner einzeln an: Jeder wird durchlaufen und geprüft und in dem offenen
+  Ordner darüber angelegt. Einem Ordner auf dem Pfad, der ein Link auf einen Ordner ist, wird
+  gefolgt, wie bisher, und eine Datei an der Stelle eines Ordners beendet die Operation mit dem
+  Fehler, den `fs::create_dir_all` liefert, `File exists` für den Ordner der Datei und
+  `Not a directory` darüber, wie in 0.1.11.
+- Ein Pfad, der einen Link passiert, der ins Leere führt, wird mit 403 abgelehnt, wie in 0.1.11, wo
+  die Prüfung einen solchen Link nicht auflösen konnte: `write` legt das fehlende Ziel eines Links
+  nicht an, und `read`, `move` und `remove` lehnen einen solchen Pfad ab, bevor sie sagen, dass eine
+  Datei fehlt. Der neue Pfad von `move` wird ebenfalls mit 403 abgelehnt, wenn er ein Link zu einem
+  Namen ist, der mit einem Punkt beginnt, oder ein Link aus dem Ordner hinaus, bevor die Quelle
+  angesehen wird, wie in 0.1.11.
+- `move` und `remove` durchlaufen den Ordner, der den letzten Namen enthält, und verwenden den Namen
+  relativ zu ihm. Sie folgen nie einem Link am Ende eines Pfads: `remove` löscht einen Link und nicht
+  das, wohin er führt, und `move` lehnt einen Link ab, wie bisher.
+- Was abgelehnt wurde, bleibt mit 403 abgelehnt: ein Pfad, der den Ordner verlässt, ein Name, der mit
+  einem Punkt beginnt, ein Link, der nach außen oder zu einem solchen Namen führt, und jede Datei
+  außer der ausgelieferten, wenn eine einzelne Datei ausgeliefert wird. Ein Pfad mit einer Datei an
+  der Stelle eines Ordners ist für `read`, `move` und `remove` eine fehlende Datei (404), wie bisher,
+  und die Reihenfolge, in der `move` seine beiden Pfade ansieht, ist die von 0.1.11.
+
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
+zeigt es. Er führt 15 Operationen auf Pfaden unterhalb von `tor` aus, über jeden der drei Wege: das
+Lesen einer Datei und eines Links auf sie, das Schreiben einer vorhandenen Datei, einer neuen Datei,
+einer Datei in einem neuen Ordner und einer Datei in einem Ordner, das Verschieben einer Datei in
+einen Ordner, eines Ordners, einer Datei in einen neuen Ordner, einer Datei in den ausgelieferten
+Ordner und einer Datei aus dem ausgelieferten Ordner nach `tor`, und das Entfernen einer Datei, eines
+Links, eines leeren Ordners und einer Datei in einem Ordner. Ist `RUSTERPRET_GATE` gesetzt, kündigt
+jede Operation jeden Pfad an, den sie geprüft hat, und wartet, bevor sie ihn verwendet. Der Test
+führt jede Operation einmal ohne Tausch aus und dann einmal für jede Ankündigung, und in diesem
+Moment schiebt er `tor` weg und setzt an seine Stelle einen Link auf einen Ordner außerhalb der
+Website, der dieselben Namen mit anderem Inhalt enthält. Er prüft zuerst den Zustand: den Ordner
+außerhalb mit den Namen, Modi, Inhalten und Zeiten aller seiner Einträge vorher und nachher, und den
+Link. Dann prüft er die Antwort: Nach der letzten Prüfung ist sie die Antwort ohne Tausch, und die
+Website, mit dem weggeschobenen Ordner an der Stelle von `tor`, enthält, was die Operation ohne
+Tausch hinterlässt; nach einer früheren Prüfung trifft ein späterer Pfad der Operation auf den Link
+und wird mit 403 abgelehnt. Wird sie abgelehnt, enthält der ausgelieferte Ordner, was er vorher
+enthielt, außer den leeren Ordnern, die die Operation vor dem Tausch auf ihrem Pfad angelegt hat.
+Er gibt in jedem Lauf die Ereignisse, beide Zustände und die Antwort aus, und dass der Tausch an der
+Prüfung kam, für die er gedacht war. Von 153 Tauschvorgängen wurden 99 an einem späteren Pfad
+abgelehnt, und 54 wurden dort verwendet, wo sie geprüft wurden, und außerhalb änderte sich nichts.
+Ohne Tausch antworten die drei Wege gleich, und ein `read` ändert nichts.
+
+Derselbe Test gegen den Code von 0.1.11, dem nur die Ankündigung am Ende seiner Prüfung hinzugefügt
+wurde (`research/2026-12-04-interface`), ergab über jeden der drei Wege dieses Ergebnis:
+
+| Operationen | Nach einem Tausch, mit dem Code von 0.1.11 |
+| --- | --- |
+| `read` einer Datei und eines Links auf sie | antwortete mit dem Inhalt der Datei außerhalb |
+| `write` einer vorhandenen Datei, einer neuen Datei, einer Datei in einem neuen Ordner und einer Datei in einem Ordner | schrieb die Dateien außerhalb und legte dort den neuen Ordner an |
+| `move` einer Datei in einen Ordner, eines Ordners und einer Datei in einen neuen Ordner | verschob die Einträge des Ordners außerhalb innerhalb dieses Ordners |
+| `move` einer Datei in den ausgelieferten Ordner und einer Datei des ausgelieferten Ordners nach `tor` | verschob die Datei außerhalb in den ausgelieferten Ordner und die Datei des ausgelieferten Ordners hinaus |
+| `remove` einer Datei, eines Links, eines leeren Ordners und einer Datei in einem Ordner | entfernte sie außerhalb |
+
+Unter Linux wurde der Weg eines Systems ohne gebundenen Pfad erneut mit einem Build erzwungen, der
+nach `/proc/self/fdX` und `/.volX` suchte: Außerhalb änderte sich in 150 Tauschvorgängen nichts, und
+das Lesen über einen Link endete mit 500 und der Meldung, dass das Dateisystem keine Datei relativ zu
+einem offenen Ordner benennt, weil der Gang dort keinen Link lesen kann.
+
+Die ersten beiden Kandidaten dieser Version, `b63f9d5` und `e1760f1`, beantworteten neun Fälle ohne
+jeden Tausch anders als 0.1.11, was die unabhängige Prüfung fand (siehe „Überprüfung von 0.1.12“).
+Eine Tabelle von 15 Ablehnungen in `api_is_closed_without_its_switch_its_token_and_its_own_origin`
+fragt jetzt jede davon ab, erwartet die Antwort von 0.1.11 und prüft, dass der Ordner danach
+unverändert ist, mit Namen, Modi, Inhalten und Zeiten: Links, die ins Leere führen, am Ende und in
+der Mitte eines Pfads, ein Link, der auf einen versteckten Namen verschoben wird, eine fehlende und
+eine vorhandene Datei, verschoben auf einen Link, der ins Leere führt, und auf einen Link auf eine
+versteckte Datei, und eine Datei an der Stelle eines Ordners für jede Operation. Dieselbe Tabelle
+besteht mit 0.1.11 und scheitert mit beiden Kandidaten.
+
+### Jedes Lesen eines geprüften Pfads
+
+Drei weitere Stellen prüften einen Pfad und verwendeten ihn später, und keine davon war in der
+offenen Arbeit von 0.1.11 genannt:
+
+- **Die Auslieferung einer Datei.** Eine Adresse wird zum kanonischen Pfad einer Datei innerhalb des
+  ausgelieferten Ordners aufgelöst, und die Datei wurde dann über diesen Pfad geöffnet. Jetzt wird
+  sie vom ausgelieferten Ordner aus Ordner für Ordner mit `O_NOFOLLOW` geöffnet, und nur eine
+  reguläre Datei wird ausgeliefert. Eine Datei, deren Pfad sich dazwischen geändert hat, wird mit
+  404 beantwortet. Die Größe, die `describe` für eine Datei angibt, wird auf dieselbe Weise aus dem
+  offenen Ordner gelesen, der sie enthält, ohne die Datei zu öffnen, sodass eine Datei, die nicht
+  gelesen werden darf, trotzdem ihre Größe hat; eine Datei, die nicht mehr da ist, antwortet mit
+  404, wo 0.1.11 0 Bytes angab.
+- **Die Quelle einer Seite,** die der Server bei jeder Anfrage liest, um zu sehen, ob sie sich
+  geändert hat, wird auf dieselbe Weise gelesen.
+- **Die Dateien, aus denen eine Seite kompiliert wird, solange die Schnittstelle eingeschaltet
+  ist.** Der Compiler fragt nach jedem Modul und jeder eingebundenen Datei, und jede wurde darauf
+  geprüft, dass sie innerhalb des ausgelieferten Ordners liegt, und dann über ihren Pfad gelesen.
+  Jetzt wird der Pfad ab `/` durchlaufen und betritt den ausgelieferten Ordner über dessen offenen
+  Deskriptor, wenn er ihn erreicht, wie es der absolute Pfad einer Seite tut, und die Datei wird
+  relativ zum offenen Ordner gelesen. Die Quellen der Standardbibliothek werden wie bisher gelesen.
+  Ohne die Schnittstelle wird eine Seite aus den Dateien kompiliert, die sie nennt, so wie
+  geschrieben, wie bisher.
+
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+hält jede davon im Moment zwischen der Prüfung und der Verwendung an: Der Server kündigt
+`read <path>` an, bevor er eine ausgelieferte Datei oder die Quelle einer Seite liest, wenn
+`RUSTERPRET_GATE_READS` gesetzt ist, und der Compiler kündigt die Pfade des Gangs an. Fünf Anfragen,
+jede bei jeder Ankündigung getauscht: `/tor/datei.txt`, die Seite `/tor/seite`, eine Seite, die
+`tor/datei.txt` einbindet, und `get` und `describe` von `/tor/datei.txt` über die Schnittstelle. In
+6 Tauschvorgängen wurde nichts beantwortet, was außerhalb liegt: Die Datei wurde nicht gefunden
+(404, auch innerhalb der Antwort von `get`), die Seite konnte nicht gelesen werden (500), die Seite,
+die die Datei einbindet, kompilierte nicht, wenn der Tausch kam, bevor der Compiler sie las, und
+zeigte die Datei innerhalb, wenn er danach kam, und `describe` antwortete mit 404. Der Test verlangt
+jede Ankündigung, die er erwartet, und die genaue Antwort nach jedem Tausch. Mit dem Code von 0.1.11
+und denselben Ankündigungen antworteten 5 der 6 mit dem, was außerhalb liegt: die Datei, die Seite
+außerhalb lief, die eingebundene Datei, die Antwort von `get` und ihre Größe.
+
+Einige Pfade werden weiterhin über ihre Namen gelesen, und keiner davon gibt einer Seite oder einem
+Programm eine Datei des Nutzers: die Quellen der Standardbibliothek, die außerhalb des ausgelieferten
+Ordners liegen, wo keine Seite sie ändern kann; die Quellen, aus denen eine Seite vorbereitet wurde,
+die bei jeder Anfrage erneut gelesen werden, nur um zu sehen, ob sie sich geändert haben; die Namen,
+die `pages` auflistet, von denen jeder gegen den ausgelieferten Ordner geprüft wird, bevor er gezeigt
+wird; und der ausgelieferte Ordner selbst, den jede Anfrage über seinen kanonischen Pfad öffnet, da
+das, was über ihm liegt, außer Reichweite einer Seite ist.
+
+Wer könnte einen solchen Tausch vornehmen? Ein anderes Programm des Nutzers kann es, aber es erreicht
+die Dateien ohnehin. Eine Seite könnte es auch, ohne die Schnittstelle: In 0.1.11 konnte eine Seite
+einen Link `pub` auf `x/../..` anlegen, während `x` nicht existierte, was erlaubt war, weil sich das
+Ziel eines Links, der ins Leere führt, nicht beurteilen lässt, und dann den Ordner `x` anlegen,
+wonach der Link zu dem Ordner über dem ausgelieferten führte. Eine Anfrage nach `/pub/geheim.txt`,
+die geprüft wurde, bevor die Seite das tat, lieferte dann die Datei `geheim.txt` über dem
+ausgelieferten Ordner aus. `research/2026-12-04-interface/held.py` hält diese Anfrage am Gate an:
+0.1.11 antwortete mit der Datei außerhalb, 0.1.12 mit 404. Ohne die Schnittstelle darf die Quelle
+einer Seite beim Kompilieren jede Datei lesen, das gab einer Seite also nichts, was sie nicht
+ohnehin erreichen konnte. Mit eingeschalteter Schnittstelle konnten Seiten in 0.1.11 keine Links
+anlegen, und diese Regel hielt sie davon ab.
+
+### Links einer Seite, solange die Schnittstelle eingeschaltet ist
+
+0.1.9 lehnte `symlink` und das Umbenennen eines Links mit 501 ab, solange die Schnittstelle
+eingeschaltet ist, weil ein Link einer Seite einen geprüften Pfad aus dem Ordner hinausführen lassen
+könnte, bevor er verwendet wird. Jede Stelle, die einen Pfad prüft, verwendet ihn jetzt dort, wo sie
+ihn geprüft hat: die Aufrufe einer Seite, die Operationen der Schnittstelle, die Auslieferung einer
+Datei, die Quelle einer Seite und der Compiler. Deshalb hebt 0.1.12 die Regel auf. Eine Seite legt
+Links an und verschiebt sie wie nativ. Ein Link zu einem Namen, der mit einem Punkt beginnt, oder
+aus dem Ordner hinaus wird weiterhin abgelehnt, wenn er angelegt wird, weil sein Ziel dann
+durchlaufen wird, und jede spätere Verwendung durchläuft es erneut, auch bei einem Link, der ins
+Leere führte, als er angelegt wurde. Wird eine einzelne Datei ausgeliefert, kann eine Seite
+überhaupt keinen Link anlegen, weil sie keinen anderen Namen erreicht.
+
+`a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+stellt den Fall des Abschnitts oben mit eingeschalteter Schnittstelle nach: Eine Anfrage nach
+`/pub/geheim.txt` und dieselbe über `get` der Schnittstelle werden nach ihrer Prüfung angehalten,
+eine Seite schiebt `pub` weg, legt den Link `pub` auf `x/../..` und den Ordner `x` an und antwortet
+`Ok(()) Ok(()) Ok(())` wie nativ. Der Test liest die Datei über dem ausgelieferten Ordner über den
+Link, und die angehaltenen Anfragen antworten mit 404. `read` der Schnittstelle lehnt den Pfad mit
+403 ab. `a_page_reaches_no_hidden_file_while_the_interface_is_on` legt Links an und verschiebt sie
+mit eingeschalteter Schnittstelle und lehnt einen Link auf `.env` ab. Der Test von 24 Aufrufen mit
+einem Ordner, der zwischen der Prüfung und der Verwendung getauscht wird, führt den Aufruf, der
+einen Link anlegt, jetzt mit `--api` wie die anderen aus, bei jedem Tausch mit dem nativen Programm
+verglichen.
+
+### Eine Datei ohne Endung und ein Programm gleichen Namens
+
+Eine Adresse, die eine Datei genau benennt, wurde von dieser Datei beantwortet, bevor nach einem
+Programm gleichen Namens gesucht wurde. Eine Seite, die ihre Daten in einer Datei `doppelt` neben
+`doppelt.rs` hielt, verlor ihre Adresse `/doppelt` an diese Datei, wie ein Test von 0.1.9 fand.
+Jetzt antwortet ein Programm unter seiner Adresse auch dann, wenn eine Datei ohne Endung denselben
+Namen hat, so wie wenn eine `.html`-Datei ihn hat. Die Antwort nennt die Datei in
+`X-Rusterpret-Hidden`, das Log sagt, dass das Programm Vorrang hat, `pages` listet die Datei ohne
+Adresse und mit `hidden_by` auf, und `describe` nennt sie in `hides`. Die Datei hat keine andere
+Adresse, ein Browser bekommt sie also nicht, solange das Programm da ist; die Schnittstelle liest sie
+weiterhin. Eine Datei, deren Name einen Punkt enthält, ist nicht betroffen: `/about.html` und
+`/notes.txt` liefern die Datei wie bisher aus.
+
+Der Grund ist die Adresse der Seite: Sie ist `/doppelt`, weil die Seite `doppelt.rs` ist, und eine
+Datei, die die Seite selbst schreiben darf, soll ihr diese Adresse nicht stillschweigend wegnehmen,
+und ebenso wenig sollen die Daten einer Seite einen Browser erreichen, der nach der Seite fragt.
+
+### Tests
+
+93 Tests, drei mehr als in 0.1.11:
+
+- `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+  `a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+  und `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  sind oben beschrieben.
+
+Geändert: `api_is_closed_without_its_switch_its_token_and_its_own_origin` fragt die 15 oben
+beschriebenen Ablehnungen ab und die Größe einer Datei mit Modus 000 über `describe`, die er mit
+ihrem Grund auslässt, wenn die Tests mit den Rechten von root laufen;
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` erwartet, dass Links angelegt und
+verschoben werden; der Test von 24 Aufrufen mit einem Ordner, der zwischen der Prüfung und der
+Verwendung getauscht wird, vergleicht den Aufruf, der einen Link anlegt, auch mit `--api` mit dem
+nativen Programm; `folder_serves_pages_files_and_programs` legt eine Datei `calc` neben `calc.rs`,
+und `pages_lists_what_answers_and_follows_no_link_to_a_folder` erwartet, dass `/README`
+`README.rs` ausführt. Die Analyseprozesse eines Servers mit eingeschalteter Schnittstelle, die mit
+einer leeren Umgebung starten, behalten `RUSTERPRET_GATE` und `RUSTERPRET_GATE_READS`, damit ein
+Test sie anhalten kann.
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.12
+
+- 93 Tests in `tests/acceptance.rs`, alle unter Linux. Davon starten 92 das echte Programm und
+  sprechen mit ihm über HTTP oder über seine Standardeingabe, einer hält die sechs Sprachen und den
+  Installer synchron.
+- Unabhängige Prüfung des ersten Kandidaten `b63f9d5` durch den Agenten „Rusterpret Debugger“ auf
+  dem Linux-Rechner, über HTTP und durch Lesen des Codes, gegen `8aa9c5d`, dessen Code der von
+  0.1.11 ist: zwei falsche Erfolge ohne jeden Tausch, `describe` einer Datei mit Modus 000 mit 0
+  Bytes statt 4 und `write` über einen Link auf eine fehlende Datei, das diese Datei anlegte, wo
+  0.1.11 mit 403 ablehnte, sowie fünf Antworten mit einem anderen Status: ein Link, der auf einen
+  versteckten Namen verschoben wird (aus 400 wurde 403), eine fehlende Datei, verschoben auf einen
+  Link, der ins Leere führt (aus 403 wurde 404), eine vorhandene, darauf verschoben (aus 403 wurde
+  400), das Lesen eines Links, der ins Leere führt (aus 403 wurde 404), und eine Datei an der Stelle
+  eines Ordners für `read`, `move` und `remove` (aus 404 wurde 500). Alle sieben antworten jetzt wie
+  in 0.1.11. Der Agent durchsuchte den Code nach Stellen, die einen Pfad prüfen und ihn noch über
+  seinen Namen verwenden, die der Abschnitt oben aufführt, und fand, dass die drei neuen Tests den
+  ausgelieferten Ordner nach einer Ablehnung nicht verglichen, nicht die genaue Antwort nach einem
+  Tausch verlangten und im Test eines Links, den eine Seite anlegt, den Ordner außerhalb nicht
+  verglichen; alle drei tun es jetzt. Der Agent führte die Tests, die einen Ordner tauschen, nicht
+  aus, weil die Ports, die er verwenden darf, die freien Ports nicht enthalten, die die Tests nehmen.
+- Delta-Prüfung des zweiten Kandidaten `e1760f1` durch denselben Agenten: Beide falschen Erfolge und
+  die fünf Status antworten wie in 0.1.11, ebenso die 22 Fälle seiner ersten Matrix und die
+  Beispiele. Er fand zwei weitere Antworten von `move`, die ohne Tausch abwichen: Auf einen Link auf
+  eine versteckte Datei lieferte eine vorhandene Datei 400 und eine fehlende 404, wo 0.1.11 den
+  neuen Pfad mit 403 ablehnte. Sie antworten jetzt wie in 0.1.11. Er fand außerdem, dass der Test
+  der Lesevorgänge nicht verlangte, dass der Tausch bei dem Lesen kam, für das er gedacht war; beide
+  Tests, die tauschen, verlangen es jetzt.
+- Jeder neue Fall wurde gegen den Code ausgeführt, den er korrigiert: die Operationen der
+  Schnittstelle gegen den Code von 0.1.11, dem nur die Ankündigung hinzugefügt wurde, wo alle 15
+  Operationen über jeden der drei Wege nach außerhalb reichten; die Lesevorgänge gegen den Code von
+  0.1.11 mit denselben Ankündigungen, wo 5 von 6 mit dem antworteten, was außerhalb liegt; die
+  Seite, die einen Link anlegt, während eine Auslieferung angehalten ist, ohne die Schnittstelle
+  gegen 0.1.11, das die Datei außerhalb auslieferte; und der Weg eines Systems ohne gebundenen Pfad,
+  erzwungen in einem Build, der nach Pfaden suchte, die es nicht gibt.
+- @MACCOMMIT@
+- @FULLCOMMIT@
+- Die Messungen liefen mit `measure.py`, wie oben beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen
+  Code ausgeführt und lieferte das Ergebnis, das die Tabelle nennt. Eine Zeile wurde nicht
+  wiederholt: das Öffnen einer Seite im Browser, weil der Browser dieser Maschine keine lokalen
+  Adressen öffnen darf.
+
+### In 0.1.12 noch nicht unterstützt
+
+Alles, was für 0.1.11 aufgeführt ist, gilt weiterhin. Dazu kommt:
+
+- **Eine Datei, deren Pfad sich zwischen der Prüfung und der Auslieferung geändert hat,** wird mit
+  404 beantwortet, auch wenn der neue Pfad zu einer Datei innerhalb des ausgelieferten Ordners
+  führt.
+- **`move` kann eine Datei ersetzen,** die zwischen der Prüfung und dem Umbenennen an seinem neuen
+  Pfad erscheint, weil die Standardbibliothek kein Umbenennen hat, das sich weigert, eine Datei zu
+  ersetzen. Die ersetzte Datei liegt innerhalb des ausgelieferten Ordners. 0.1.11 tat dasselbe.
+- **Auf einem Dateisystem ohne gebundenen Pfad** liest und schreibt die Schnittstelle nicht über
+  einen Link und antwortet mit 500, wo 0.1.11 das tat.
+- **Die Tests, die einen Ordner tauschen, während ein Aufruf läuft,** vier von 0.1.11 und die drei
+  neuen, sind nicht auf einem Mac gelaufen.
+
+### Fehler in 0.1.12 und was sie gelehrt haben
+
+- **Eine Stelle einer Art wurde korrigiert, nach den anderen wurde nicht gesucht.** 0.1.11 band die
+  Aufrufe einer Seite und nannte die Operationen der Schnittstelle als offene Arbeit. Die
+  Auslieferung einer Datei, die Quelle einer Seite und der Compiler prüften auf dieselbe Weise einen
+  Pfad und verwendeten ihn später, und niemand hatte sie genannt. Sie kamen ans Licht, als die
+  Entscheidung über Links fragte, welche lesenden Stellen ein Link einer Seite hinausführen könnte.
+  Regel: Wenn eine Art von Fehler korrigiert wird, wird im Code nach jeder Stelle derselben Form
+  gesucht, hier nach jeder Prüfung eines Pfads, auf die eine Verwendung desselben Pfads folgt, und
+  jede wird korrigiert oder als offene Arbeit genannt.
+- **Eine Regel, die eine schwache Prüfung schützte, verbarg sie.** Die 501 für Links, solange die
+  Schnittstelle eingeschaltet ist, hielt Seiten davon ab, drei Stellen auszunutzen, die einen Pfad
+  prüften und später verwendeten, und diese Stellen blieben, wie sie waren. Regel: Eine
+  Einschränkung, die eine schwache Prüfung schützt, wird zusammen mit der Prüfung aufgeschrieben,
+  die sie schützt, als offene Arbeit an dieser Prüfung.
+- **Eine Prüfung, die nicht beurteilen kann, was es noch nicht gibt.** Ein Link, dessen Ziel nicht
+  existiert, wird erlaubt, wenn er angelegt wird, und ein später angelegter Ordner kann ihn
+  hinausführen lassen. Nur die Verwendung eines Pfads lässt sich beurteilen. Regel: Eine Grenze wird
+  bei jeder Verwendung geprüft, über das Objekt, das verwendet wird.
+- **Ein neuer Weg, gegen Angriffe geprüft, nicht gegen die alten Antworten.** Die ersten beiden
+  Kandidaten bestanden jeden Test, der einen Ordner tauscht, und beantworteten trotzdem neun
+  gewöhnliche Fälle anders als 0.1.11: Links, die ins Leere oder zu einer versteckten Datei führen,
+  eine Datei an der Stelle eines Ordners, eine Datei, die nicht gelesen werden darf. Die Prüfung über
+  den Pfad hatte diese Antworten als Nebenwirkung geliefert, und niemand hatte sie aufgeschrieben.
+  Regel: Wenn die Art ersetzt wird, wie ein Pfad aufgelöst wird, werden die Antworten der vorigen
+  Version für die Randfälle eines Pfads als Tabelle genommen und vor den Angriffstests verglichen,
+  und ein Test einer Ablehnung prüft auch, dass sich nichts geändert hat.
+- **Eine erwartete Ausgabe, beschrieben statt kopiert.** Die Schritte für einen Mac erwarteten drei
+  Zeilen in jeder Tabelle von `install.txt`. Die Tabelle der Anfragen hat zwei Zeilen pro Lauf.
+  Regel: Die erwartete Ausgabe in einer Anleitung wird aus einem echten Lauf übernommen.
+
 ## 0.1.11 (2026-12-04)
 
 0.1.11 schließt die Lücke zwischen der Prüfung eines Pfads und seiner Verwendung. Bis 0.1.10 prüfte

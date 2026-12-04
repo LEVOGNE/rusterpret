@@ -30,8 +30,8 @@ was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
 The agent "Rusterpret Debugger" checked the published 0.1.11, the tag `v0.1.11` at `29e7cb9`, on
 2026-12-04 from about 01:33 with the steps 1 to 4 under "Checking a Mac by hand" in
 `CONTRIBUTING.md`, on the MacBook of the owner that printed `Mac17,6` as its model, macOS 27.0.1
-(build `26A434`) on `arm64`, Apple M5 Max, and the pinned toolchain (`rustc 1.102.0-nightly
-5f4effd57`, LLVM 23.1.5).
+(build `26A434`) on `arm64`, Apple M5 Max, and the pinned toolchain
+(`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
 
 - **Three fresh installations from crates.io** with `measure.py` and the phase `install`: rustup
   took 0.8, 1.2 and 0.9 seconds, the toolchain 13.1, 10.7 and 12.9 seconds, `cargo install` 10.5,
@@ -230,7 +230,7 @@ reach a browser that asks for the page.
   and `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
   are described above.
 
-Changed: `api_is_closed_without_its_switch_its_token_and_its_own_origin` asks the 13 refusals
+Changed: `api_is_closed_without_its_switch_its_token_and_its_own_origin` asks the 15 refusals
 described above and the size of a file of mode 000 through `describe`, which it leaves out with its
 reason when the tests run with the rights of root; `a_page_reaches_no_hidden_file_while_the_interface_is_on`
 expects links to be made and moved; the test of 24 calls with a folder swapped between the check and the use compares the call

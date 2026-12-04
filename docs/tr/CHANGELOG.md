@@ -10,6 +10,333 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.12 (2026-12-04)
+
+0.1.12, 0.1.11'in bir yolun denetlendiği yerde kullanılması kuralını, bir yolu denetleyen diğer her
+şeye uygular: programlar için arayüzün dosyaları okuyan, yazan, taşıyan ve silen işlemlerine, bir
+dosyanın teslim edilmesine, bir sayfanın kaynağına ve arayüz açıkken bir sayfanın derlendiği
+dosyalara. 0.1.11'in koduyla, denetim ile kullanım arasında sembolik bir bağlantıyla değiştirilen
+bir klasör, yeni bir testin 15 işleminin her birini, arayüzün üç yolunun her biri üzerinden, sunulan
+klasörün dışına götürdü: 13'ü dışarıdaki dosyaları değiştirdi, 2'si dışarıdaki bir dosyayla yanıt
+verdi. Teslim edilen bir dosya, bir sayfanın kaynağı, bir sayfanın dahil ettiği bir dosya, `get`
+yanıtı ve `describe` işleminin verdiği boyut da böyle bir değiştirmeyi izledi. Denetlenmiş bir yolu
+okuyan her yer artık bağlı olduğundan, arayüz açıkken bir sayfa yeniden sembolik bağlantılar
+oluşturup taşıyabilir; 0.1.9 ila 0.1.11 bunu 501 ile reddediyordu. Uzantısı olmayan bir dosya artık
+aynı adlı bir programın adresini almaz. Bu bölüm ayrıca yayımlanan 0.1.11'in MacBook'taki denetimi
+geçtiğini kaydeder. 0.1.12 Linux üzerinde geliştirildi ve test edildi
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Yayımlandıktan sonra bir Mac'te 0.1.11
+
+"Rusterpret Debugger" ajanı yayımlanan 0.1.11'i, yani `29e7cb9` üzerindeki `v0.1.11` etiketini,
+2026-12-04 tarihinde yaklaşık 01:33'ten itibaren `CONTRIBUTING.md` içindeki "Checking a Mac by
+hand" bölümünün 1 ila 4 numaralı adımlarıyla denetledi; proje sahibine ait, modeli olarak
+`Mac17,6` ve `arm64` üzerinde macOS 27.0.1 (derleme `26A434`) yazdıran Apple M5 Max'li MacBook'ta
+ve sabitlenmiş toolchain ile (`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
+
+- **crates.io'dan sıfırdan üç kurulum**, `measure.py` ve `install` aşamasıyla: rustup 0.8, 1.2 ve
+  0.9 saniye, toolchain 13.1, 10.7 ve 12.9 saniye, `cargo install` 10.5, 9.4 ve 9.7 saniye sürdü.
+  Boş bir önbellek klasörüyle ilk başlatma 8.22, 11.11 ve 8.08 saniye, ondan sonraki ilk istek
+  156.05, 161.39 ve 156.13 ms sürdü. Çalıştırma başına 4,433 olmak üzere 13,299 yanıtın hepsi
+  beklenen durum kodunu, gövdeyi, sürümü ve hazırlık durumunu taşıyordu. Mac'in yük ortalaması her
+  çalıştırmada 0.9'un üzerinde kaldı: en uzun beklemelerden sonra 4.62, 5.05 ve 8.05.
+- **Bir kullanıcının çalıştırdığı gibi kurucu**, etiketten alınmış ve `install.sh` ile bayt bayt
+  aynı, 0.1.11'i boş bir ana dizine 27.641 saniyede kurdu. Sunucu
+  `rusterpret 0.1.11 serving hello.rs` yazdırdı, sayfa `42` yanıtını verdi; `6 * 7` ifadesi
+  `6 * 8` olarak değiştirildikten sonra da değişiklikten 11.3 ms sonra `48` yanıtını verdi.
+- **Testler:** `cargo test -- --skip swapped --skip climbs` 86 test geçmiş olarak sona erdi, hiçbiri
+  başarısız olmadı; benchmark ve `endurance` ölçümü yok sayıldı, bir çağrı çalışırken bir klasörü
+  değiştiren dört test de, kararlaştırıldığı gibi, dışarıda bırakıldı, çünkü ajan onları
+  çalıştırmıyor. Testler 83.61 saniye sürdü. Ajanın çalışma düzeneği (harness) sunucuların
+  portlarını kendisine ayrılmış bir aralıkta tuttu; etiketin kaynağı ve testleri değişmedi.
+- **Saklama örneği:** A-101 için iki `POST` isteğinin ikisi de `Location: /vorgaenge?erledigt=A-101`
+  ile 303 yanıtını verdi, dosya A-101 değerini bir kez içeriyordu ve yeniden başlatmadan sonra liste
+  onu tamamlanmış olarak gösterdi. `.daten` klasörü `555` iken A-102 için `POST` isteği
+  `Permission denied (os error 13)` ile 500 yanıtını verdi ve dosyanın altı baytı değişmeden kaldı.
+
+Denetim talimatlarda bir hata buldu: talimatlar `install.txt` dosyasının her tablosunda üç satır
+bekliyordu; isteklerin tablosunda ise her çalıştırmada iki örnek sayfanın her biri için birer satır,
+toplamda altı satır vardır. `CONTRIBUTING.md` artık bunu söylüyor. Çalıştırılmayanlar: sakin bir
+Mac'te 0.1.10'a karşı benchmark, yani proje sahibinin serbest bıraktığı beşinci adım, ve bir
+klasörü değiştiren dört test; bunlar proje sahibinin elle yapacağı denetime bırakıldı.
+
+### Arayüzün işlemleri bir yolu denetledikleri yerde kullanır
+
+Programlar için arayüz dosyaları `read`, `write`, `move` ve `remove` işlemleriyle okur, yazar,
+taşır ve siler; HTTP API'si, HTTP üzerinden MCP ve standart girdi üzerinden MCP üzerinden aynı
+şekilde. 0.1.11'e kadar bunların her biri yolunu, var olan kısmını çözümleyip onun sunulan klasörün
+içinde durduğunu ve hiçbir parçasının nokta ile başlamadığını görerek denetliyor, ardından aynı yolu
+sisteme veriyordu; sistem de onu yeniden izliyordu. Artık sunulan klasörün açık bir tanımlayıcısından
+başlayarak bir sayfanın çağrılarının yürüyüşünü, yani `src/main.rs` içindeki `Walk` yapısını
+kullanırlar:
+
+- `read` ve `write` yolun tamamını yürür. Yol üzerindeki ya da sonundaki bir bağlantıyı yürüyüş
+  okur; dosya da son adını tutan açık klasöre göreli olarak, `O_NOFOLLOW` ve `O_NONBLOCK` ile açılır;
+  böylece o anda oraya konan adlandırılmış bir kanal (named pipe) isteği bekletmez. Yalnızca sıradan
+  bir dosya okunur.
+- `write` eksik klasörleri birer birer oluşturur: her biri yürünür, denetlenir ve üstündeki açık
+  klasörde oluşturulur. Yol üzerinde bir klasöre giden bağlantı olan bir klasör eskisi gibi izlenir;
+  bir klasörün yerindeki bir dosya ise işlemi `fs::create_dir_all` işleminin verdiği hatayla
+  sonlandırır: yazılacak dosyanın klasörü için `File exists`, onun daha yukarısı için
+  `Not a directory`, 0.1.11'de olduğu gibi.
+- Hiçbir yere götürmeyen bir bağlantının üzerinden geçen bir yol, denetimin böyle bir bağlantıyı
+  çözümleyemediği 0.1.11'de olduğu gibi, 403 ile reddedilir: `write` bir bağlantının eksik hedefini
+  oluşturmaz; `read`, `move` ve `remove` de böyle bir yolu, bir dosyanın eksik olduğunu söylemeden
+  önce reddeder. `move` işleminin yeni yolu, adı nokta ile başlayan bir ada ya da klasörün dışına
+  giden bir bağlantı olduğunda da, kaynağa bakılmadan önce, 0.1.11'de olduğu gibi 403 ile reddedilir.
+- `move` ve `remove` son adı tutan klasörü yürür ve adı ona göreli olarak kullanır. Bir yolun
+  sonundaki bir bağlantıyı asla izlemezler: `remove` bir bağlantıyı siler, götürdüğü yeri silmez;
+  `move` ise eskisi gibi bir bağlantıyı reddeder.
+- Reddedilen, 403 ile reddedilmeye devam eder: klasörden çıkan bir yol, nokta ile başlayan bir ad,
+  dışarıya ya da böyle bir ada götüren bir bağlantı ve tek bir dosya sunulduğunda sunulan dosya
+  dışındaki her dosya. Bir klasörün yerinde bir dosya bulunan bir yol, `read`, `move` ve `remove`
+  için eskisi gibi eksik bir dosyadır (404); `move` işleminin iki yoluna bakma sırası da 0.1.11'inkidir.
+
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
+bunu gösterir. `tor` altındaki yollar üzerinde, üç yolun her biri üzerinden 15 işlem çalıştırır: bir
+dosyayı ve ona giden bir bağlantıyı okuma; var olan bir dosyayı, yeni bir dosyayı, yeni bir
+klasördeki bir dosyayı ve bir klasördeki bir dosyayı yazma; bir dosyayı bir klasöre, bir klasörü,
+bir dosyayı yeni bir klasöre, bir dosyayı sunulan klasöre ve sunulan klasördeki bir dosyayı `tor`
+içine taşıma; bir dosyayı, bir bağlantıyı, boş bir klasörü ve bir klasördeki bir dosyayı silme.
+`RUSTERPRET_GATE` ayarlıyken her işlem denetlediği her yolu duyurur ve onu kullanmadan önce bekler.
+Test her işlemi önce bir kez değiştirme olmadan, ardından her duyuru için bir kez çalıştırır ve o
+anda `tor` klasörünü kenara taşıyıp yerine, sitenin dışında duran ve aynı adları başka içeriklerle
+tutan bir klasöre giden bir bağlantı koyar. Önce durumu denetler: dışarıdaki klasörü, tüm
+girdilerinin adları, kipleri, içerikleri ve zamanlarıyla öncesinde ve sonrasında, bir de bağlantıyı.
+Ardından yanıtı denetler: son denetimden sonra yanıt, değiştirme olmadan verilen yanıttır ve site,
+kenara taşınan klasör `tor` yerinde sayıldığında, işlemin değiştirme olmadan bıraktığını tutar; daha
+önceki bir denetimden sonra ise işlemin sonraki bir yolu bağlantıyla karşılaşır ve 403 ile
+reddedilir. Reddedildiğinde sunulan klasör, işlemin değiştirmeden önce yolunda oluşturduğu boş
+klasörler dışında, önceden tuttuğunu tutar. Test her çalıştırmada olayları, iki durumu ve yanıtı,
+bir de değiştirmenin hedeflendiği denetimde geldiğini yazdırır. 153 değiştirmeden 99'u sonraki bir
+yolda reddedildi, 54'ü denetlendiği yerde kullanıldı ve dışarıda hiçbir şey değişmedi. Değiştirme
+olmadan üç yol aynı yanıtı verir ve bir `read` hiçbir şeyi değiştirmez.
+
+Aynı test, denetiminin sonuna yalnızca duyuru eklenmiş 0.1.11 koduna karşı
+(`research/2026-12-04-interface`), üç yolun her biri üzerinden şu sonucu verdi:
+
+| İşlemler | Bir değiştirmeden sonra, 0.1.11'in koduyla |
+| --- | --- |
+| bir dosyanın ve ona giden bir bağlantının `read` işlemi | dışarıdaki dosyanın içeriğiyle yanıt verdi |
+| var olan bir dosyanın, yeni bir dosyanın, yeni bir klasördeki bir dosyanın ve bir klasördeki bir dosyanın `write` işlemi | dışarıdaki dosyaları yazdı ve yeni klasörü orada oluşturdu |
+| bir dosyanın bir klasöre, bir klasörün ve bir dosyanın yeni bir klasöre `move` işlemi | dışarıdaki klasörün girdilerini onun içinde taşıdı |
+| bir dosyanın sunulan klasöre ve sunulan klasördeki bir dosyanın `tor` içine `move` işlemi | dışarıdaki dosyayı sunulan klasöre, sunulan klasördeki dosyayı da dışarı taşıdı |
+| bir dosyanın, bir bağlantının, boş bir klasörün ve bir klasördeki bir dosyanın `remove` işlemi | onları dışarıda sildi |
+
+Linux'ta, bağlı bir yolun bulunmadığı bir sistemde izlenen yol, `/proc/self/fdX` ve `/.volX` arayan
+bir derlemeyle yeniden zorlandı: 150 değiştirmede dışarıda hiçbir şey değişmedi; bir bağlantı
+üzerinden okuma ise 500 ve dosya sisteminin hiçbir dosyayı açık bir klasöre göreli olarak
+adlandırmadığını söyleyen mesajla sona erdi, çünkü yürüyüş orada bir bağlantıyı okuyamaz.
+
+Bu sürümün ilk iki aday sürümü, `b63f9d5` ve `e1760f1`, hiçbir değiştirme olmadan dokuz durumu
+0.1.11'den farklı yanıtladı; bunu bağımsız denetim buldu (bkz. "0.1.12'nin doğrulanması").
+`api_is_closed_without_its_switch_its_token_and_its_own_origin` içindeki 15 retlik bir tablo artık
+bunların her birini 0.1.11'in yanıtıyla sorar ve ardından klasörün adlar, kipler, içerikler ve
+zamanlarla değişmeden kaldığını denetler: bir yolun sonunda ve ortasında hiçbir yere götürmeyen
+bağlantılar, gizli bir ada taşınan bir bağlantı, hiçbir yere götürmeyen bir bağlantının ve gizli bir
+dosyaya giden bir bağlantının üzerine taşınan eksik bir dosya ve var olan bir dosya, ve her işlem
+için bir klasörün yerindeki bir dosya. Aynı tablo 0.1.11 ile geçer, iki aday sürümle de başarısız
+olur.
+
+### Denetlenmiş bir yolun her okunuşu
+
+Üç yer daha bir yolu denetleyip onu daha sonra kullanıyordu ve bunların hiçbirinin adı 0.1.11'in
+"Open work" listesinde geçmiyordu:
+
+- **Bir dosyanın teslim edilmesi.** Bir adres, sunulan klasörün içindeki bir dosyanın kanonik yoluna
+  çözümlenir; dosya ardından o yolla açılıyordu. Artık sunulan klasörden başlayarak klasör klasör
+  `O_NOFOLLOW` ile açılır ve yalnızca sıradan bir dosya teslim edilir. Yolu arada değişen bir dosya
+  404 ile yanıtlanır. `describe` işleminin bir dosya için verdiği boyut da aynı şekilde, dosya
+  açılmadan, onu tutan açık klasörden okunur; böylece okunmasına izin verilmeyen bir dosyanın da
+  boyutu olur; artık orada olmayan bir dosya ise, 0.1.11'in 0 bayt verdiği yerde, 404 ile yanıt
+  verir.
+- **Bir sayfanın kaynağı** da aynı şekilde okunur; sunucu onu, değişip değişmediğini görmek için
+  her istekte okur.
+- **Arayüz açıkken bir sayfanın derlendiği dosyalar.** Derleyici her modülü ve dahil edilen her
+  dosyayı ister; her birinin sunulan klasörün içinde durduğu denetleniyor, ardından yoluyla
+  okunuyordu. Artık yol `/` konumundan başlayarak yürünür ve bir sayfanın mutlak yolunun yaptığı
+  gibi, sunulan klasöre ulaştığında onun açık tanımlayıcısı üzerinden içine girer; dosya da açık
+  klasöre göreli olarak okunur. Standart kütüphanenin kaynakları eskisi gibi okunur. Arayüz olmadan
+  bir sayfa, eskisi gibi, adlandırdığı dosyalardan yazıldıkları hâliyle derlenir.
+
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+bunların her birini denetim ile kullanım arasındaki anda bekletir: `RUSTERPRET_GATE_READS`
+ayarlıyken sunucu, teslim edilen bir dosyayı ya da bir sayfanın kaynağını okumadan önce
+`read <path>` duyurur; derleyici de yürüyüşün yollarını duyurur. Her biri her duyuruda değiştirilen
+beş istek: `/tor/datei.txt`, `/tor/seite` sayfası, `tor/datei.txt` dosyasını dahil eden bir sayfa
+ve arayüz üzerinden `/tor/datei.txt` için `get` ve `describe`. 6 değiştirmede dışarıda duran hiçbir
+şeyle yanıt verilmedi: dosya bulunamadı (404, `get` yanıtının içinde de), sayfa okunamadı (500),
+dosyayı dahil eden sayfa, değiştirme derleyici onu okumadan önce geldiğinde derlenmedi, sonra
+geldiğinde içerideki dosyayı gösterdi; `describe` de 404 ile yanıt verdi. Test beklediği her
+duyuruyu ve her değiştirmeden sonra tam yanıtı şart koşar. 0.1.11'in koduyla ve aynı duyurularla
+6 değiştirmeden 5'i dışarıda duranla yanıt verdi: dosya, çalışan dışarıdaki sayfa, dahil edilen
+dosya, `get` yanıtı ve dosyanın boyutu.
+
+Bazı yollar hâlâ adlarıyla okunur ve bunların hiçbiri kullanıcının bir dosyasını bir sayfaya ya da
+bir programa vermez: hiçbir sayfanın değiştiremeyeceği yerde, sunulan klasörün dışında duran
+standart kütüphanenin kaynakları; bir sayfanın hazırlandığı ve yalnızca değişip değişmediklerini
+görmek için her istekte yeniden okunan kaynaklar; `pages` işleminin listelediği ve her biri
+gösterilmeden önce sunulan klasöre karşı denetlenen adlar; ve her isteğin kanonik yoluyla açtığı
+sunulan klasörün kendisi, çünkü onun üstünde duran şey bir sayfanın erişiminin dışındadır.
+
+Böyle bir değiştirmeyi kim yapabilirdi? Kullanıcının başka bir programı yapabilir, ama o dosyalara
+zaten ulaşır. Bir sayfa da, arayüz olmadan, yapabilirdi: 0.1.11'de bir sayfa, `x` yokken `x/../..`
+hedefine giden bir `pub` bağlantısı oluşturabiliyordu; hiçbir yere götürmeyen bir bağlantının hedefi
+değerlendirilemediği için buna izin veriliyordu; ardından `x` klasörünü oluşturabiliyordu ve bundan
+sonra bağlantı sunulan klasörün üstündeki klasöre götürüyordu. Sayfa bunu yapmadan önce denetlenmiş
+bir `/pub/geheim.txt` isteği ardından sunulan klasörün üstündeki `geheim.txt` dosyasını teslim etti.
+`research/2026-12-04-interface/held.py` bu isteği kapıda bekletir: 0.1.11 dışarıdaki dosyayla,
+0.1.12 404 ile yanıt verdi. Arayüz olmadan bir sayfanın kaynağı derleme zamanında her dosyayı
+okuyabilir; bu yüzden bu, bir sayfaya zaten ulaşamayacağı hiçbir şey vermedi. Arayüz açıkken
+sayfalar 0.1.11'de bağlantı oluşturamıyordu ve onları bundan alıkoyan da bu kuraldı.
+
+### Arayüz açıkken bir sayfanın bağlantıları
+
+0.1.9, arayüz açıkken `symlink` çağrısını ve bir bağlantının yeniden adlandırılmasını 501 ile
+reddediyordu, çünkü bir sayfanın bağlantısı, denetlenmiş bir yolun kullanılmadan önce klasörün
+dışına götürmesine yol açabilirdi. Bir yolu denetleyen her yer artık onu denetlediği yerde kullanır:
+bir sayfanın çağrıları, arayüzün işlemleri, bir dosyanın teslim edilmesi, bir sayfanın kaynağı ve
+derleyici. Bu yüzden 0.1.12 bu kuralı kaldırır. Bir sayfa bağlantıları native olarak olduğu gibi
+oluşturur ve taşır. Adı nokta ile başlayan bir ada ya da klasörün dışına giden bir bağlantı,
+oluşturulurken hâlâ reddedilir, çünkü hedefi o anda yürünür; sonraki her kullanım da onu yeniden
+yürür, oluşturulduğunda hiçbir yere götürmeyen bir bağlantıyı da. Tek bir dosya sunulduğunda bir
+sayfa hiç bağlantı oluşturamaz, çünkü başka hiçbir ada ulaşmaz.
+
+`a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`,
+yukarıdaki bölümün durumunu arayüz açıkken kurar: bir `/pub/geheim.txt` isteği ve arayüzün `get`
+işlemi üzerinden aynısı denetimlerinden sonra bekletilir; bir sayfa `pub` klasörünü kenara taşır,
+`x/../..` hedefine giden `pub` bağlantısını ve `x` klasörünü oluşturur ve native olarak olduğu gibi
+`Ok(()) Ok(()) Ok(())` yanıtını verir. Test, sunulan klasörün üstündeki dosyayı bağlantı üzerinden
+okur; bekletilen istekler ise 404 ile yanıt verir. Arayüzün `read` işlemi yolu 403 ile reddeder.
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` arayüz açıkken bağlantılar oluşturur ve
+taşır, `.env` dosyasına giden bir bağlantıyı da reddeder. Denetim ile kullanım arasında bir
+klasörün değiştirildiği 24 çağrılık test, bağlantı oluşturan çağrıyı artık `--api` ile de diğerleri
+gibi çalıştırır ve her değiştirmede native programla karşılaştırır.
+
+### Uzantısı olmayan bir dosya ve aynı adlı bir program
+
+Bir dosyayı tam olarak adlandıran bir adres, aynı adlı bir programa bakılmadan önce o dosya
+tarafından yanıtlanıyordu. Verilerini `doppelt.rs` dosyasının yanındaki bir `doppelt` dosyasında
+tutan bir sayfa, 0.1.9'un bir testinin bulduğu gibi, `/doppelt` adresini o dosyaya kaptırdı. Artık
+bir program, bir `.html` dosyası aynı ada sahip olduğunda olduğu gibi, uzantısı olmayan bir dosya
+aynı ada sahip olduğunda da kendi adresinde yanıt verir. Yanıt dosyayı `X-Rusterpret-Hidden`
+başlığında belirtir, günlük programın öncelikli olduğunu söyler, `pages` dosyayı adressiz ve
+`hidden_by` ile listeler, `describe` de onu `hides` içinde adlandırır. Dosyanın başka bir adresi
+yoktur, bu yüzden program oradayken bir tarayıcı onu almaz; arayüz onu yine okur. Adında nokta
+bulunan bir dosya etkilenmez: `/about.html` ve `/notes.txt` dosyayı eskisi gibi teslim eder.
+
+Gerekçe sayfanın adresidir: sayfa `doppelt.rs` olduğu için adresi `/doppelt` olur; sayfanın
+kendisinin yazabileceği bir dosya bu adresi sessizce elinden almamalı, bir sayfanın verileri de
+sayfayı isteyen bir tarayıcıya ulaşmamalıdır.
+
+### Testler
+
+93 test, 0.1.11'dekinden üç fazla:
+
+- `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+  `a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+  ve `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  yukarıda anlatılmıştır.
+
+Değişti: `api_is_closed_without_its_switch_its_token_and_its_own_origin`, yukarıda anlatılan 15
+reddi ve `describe` üzerinden kipi 000 olan bir dosyanın boyutunu sorar; testler root hakları ile
+çalıştığında bu sonuncusunu nedeniyle birlikte dışarıda bırakır;
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` bağlantıların oluşturulmasını ve
+taşınmasını bekler; denetim ile kullanım arasında bir klasörün değiştirildiği 24 çağrılık test,
+bağlantı oluşturan çağrıyı `--api` ile de native programla karşılaştırır;
+`folder_serves_pages_files_and_programs`, `calc.rs` dosyasının yanına bir `calc` dosyası koyar ve
+`pages_lists_what_answers_and_follows_no_link_to_a_folder`, `/README` adresinin `README.rs`
+dosyasını çalıştırmasını bekler. Arayüzü açık bir sunucunun boş bir ortamla başlayan analiz
+süreçleri, bir testin onları bekletebilmesi için `RUSTERPRET_GATE` ve `RUSTERPRET_GATE_READS`
+değişkenlerini korur.
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.12'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 93 test var, hepsi Linux'ta. Bunların 92'si gerçek programı başlatır ve
+  onunla HTTP üzerinden ya da standart girdisi üzerinden konuşur, biri altı dili ve kurulum betiğini
+  eşgüdümlü tutar.
+- "Rusterpret Debugger" ajanının ilk aday sürüm `b63f9d5` üzerinde, Linux makinesinde, HTTP
+  üzerinden ve kodu okuyarak, kodu 0.1.11'inki olan `8aa9c5d` commit'ine karşı yaptığı bağımsız
+  denetim: hiçbir değiştirme olmadan iki yanlış başarı, yani kipi 000 olan bir dosya için 4 yerine 0
+  bayt veren `describe` ve eksik bir dosyaya giden bir bağlantı üzerinden, 0.1.11'in 403 ile
+  reddettiği yerde o dosyayı oluşturan `write`; bir de başka bir durum koduyla beş yanıt: gizli bir
+  ada taşınan bir bağlantı (400, 403 oldu), hiçbir yere götürmeyen bir bağlantının üzerine taşınan
+  eksik bir dosya (403, 404 oldu), onun üzerine taşınan var olan bir dosya (403, 400 oldu), hiçbir
+  yere götürmeyen bir bağlantının okunması (403, 404 oldu) ve `read`, `move` ve `remove` için bir
+  klasörün yerindeki bir dosya (404, 500 oldu). Yedisi de artık 0.1.11'deki gibi yanıt verir. Ajan
+  kodu, bir yolu hâlâ denetleyip adıyla kullanan yerler için okudu; bunları yukarıdaki bölüm
+  listeler. Ayrıca üç yeni testin bir retten sonra sunulan klasörü karşılaştırmadığını, bir
+  değiştirmeden sonra tam yanıtı şart koşmadığını ve bir sayfanın oluşturduğu bir bağlantının
+  testinde dışarıdaki klasörü karşılaştırmadığını buldu; üçü de artık bunu yapıyor. Ajan bir klasörü
+  değiştiren testleri çalıştırmadı, çünkü kullanabileceği portlar testlerin aldığı boş portları
+  içermiyor.
+- Aynı ajanın ikinci aday sürüm `e1760f1` üzerinde yaptığı fark denetimi (delta): iki yanlış başarı
+  ve beş durum kodu 0.1.11'deki gibi yanıt verir; ilk matrisinin 22 durumu ve örnekler de öyle.
+  Değiştirme olmadan farklı olan iki `move` yanıtı daha buldu: gizli bir dosyaya giden bir bağlantının
+  üzerine taşınan var olan bir dosya 400, eksik bir dosya 404 verdi; 0.1.11 ise yeni yolu 403 ile
+  reddediyordu. Bunlar artık 0.1.11'deki gibi yanıt verir. Ayrıca okumaların testinin, değiştirmenin
+  hedeflendiği okumada gelmesini şart koşmadığını buldu; değiştirme yapan iki test de artık bunu
+  şart koşuyor.
+- Her yeni durum, düzelttiği koda karşı çalıştırıldı: arayüzün işlemleri yalnızca duyuru eklenmiş
+  0.1.11 koduna karşı çalıştı ve orada 15 işlemin hepsi üç yolun her biri üzerinden dışarıya ulaştı;
+  okumalar aynı duyurularla 0.1.11 koduna karşı çalıştı ve orada 6 değiştirmeden 5'i dışarıda
+  duranla yanıt verdi; bir teslim bekletilirken bağlantı oluşturan sayfa, arayüz olmadan 0.1.11'e
+  karşı çalıştı ve orada dışarıdaki dosya teslim edildi; bağlı bir yolun bulunmadığı bir sistemde
+  izlenen yol da var olmayan yolları arayan bir derlemede zorlandı.
+- @MACCOMMIT@
+- @FULLCOMMIT@
+- Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
+  tablonun belirttiği sonucu verdi. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak,
+  çünkü o makinenin tarayıcısının yerel adresleri açmasına izin verilmiyor.
+
+### 0.1.12'de henüz desteklenmeyenler
+
+0.1.11 için listelenen her şey hâlâ geçerli. Ek olarak:
+
+- **Yolu denetim ile teslim arasında değişen bir dosya**, yeni yol sunulan klasörün içindeki bir
+  dosyaya götürdüğünde de 404 ile yanıtlanır.
+- **`move`, denetim ile yeniden adlandırma arasında yeni yolunda beliren bir dosyanın üzerine
+  yazabilir**, çünkü standart kütüphanede bir dosyanın üzerine yazmayı reddeden bir yeniden
+  adlandırma yoktur. Üzerine yazılan dosya sunulan klasörün içinde durur. 0.1.11 de aynısını
+  yapıyordu.
+- **Bağlı bir yolu olmayan bir dosya sisteminde** arayüz, 0.1.11'in okuyup yazdığı yerde, bir
+  bağlantı üzerinden okumaz ve yazmaz ve 500 ile yanıt verir.
+- **Bir çağrı çalışırken bir klasörü değiştiren testler**, 0.1.11'in dördü ve üç yeni test, bir
+  Mac'te çalışmadı.
+
+### 0.1.12'deki hatalar ve öğrettikleri
+
+- **Bir türün tek bir yeri düzeltildi, diğerleri aranmadı.** 0.1.11 bir sayfanın çağrılarını bağladı
+  ve arayüzün işlemlerini açık iş olarak adlandırdı. Bir dosyanın teslim edilmesi, bir sayfanın
+  kaynağı ve derleyici de bir yolu aynı şekilde denetleyip daha sonra kullanıyordu ve kimse onları
+  adlandırmamıştı. Bağlantılarla ilgili karar, bir sayfanın bir bağlantısının hangi okuyucuları
+  dışarı götürebileceğini sorduğunda ortaya çıktılar. Kural: bir hata türü düzeltildiğinde, aynı
+  biçimdeki her yer kodda aranır, burada ardından aynı yolun kullanıldığı her yol denetimi, ve her
+  biri düzeltilir ya da açık iş olarak adlandırılır.
+- **Zayıf bir denetimi koruyan bir kural onu gizledi.** Arayüz açıkken bağlantılar için verilen 501,
+  sayfaların bir yolu denetleyip daha sonra kullanan üç yeri istismar etmesini engelledi ve bu yerler
+  olduğu gibi kaldı. Kural: zayıf bir denetimi koruyan bir kısıtlama, koruduğu denetimle birlikte, o
+  denetim üzerinde açık iş olarak yazılır.
+- **Henüz var olmayanı değerlendiremeyen bir denetim.** Hedefi var olmayan bir bağlantıya
+  oluşturulurken izin verilir ve daha sonra oluşturulan bir klasör onu dışarı götürebilir. Yalnızca
+  bir yolun kullanımı değerlendirilebilir. Kural: bir sınır her kullanımda, kullanılan nesne
+  üzerinden denetlenir.
+- **Saldırılara karşı denetlenen ama eski yanıtlara karşı denetlenmeyen yeni bir yöntem.** İlk iki
+  aday sürüm bir klasörü değiştiren her testi geçti ve yine de dokuz sıradan durumu 0.1.11'den farklı
+  yanıtladı: hiçbir yere ya da gizli bir dosyaya götüren bağlantılar, bir klasörün yerindeki bir
+  dosya, okunmasına izin verilmeyen bir dosya. Yolla yapılan denetim bu yanıtları bir yan etki
+  olarak vermişti ve kimse onları yazmamıştı. Kural: bir yolun çözümlenme biçimi değiştirildiğinde,
+  önceki sürümün bir yolun uç durumları için verdiği yanıtlar bir tablo olarak alınır ve saldırı
+  testlerinden önce karşılaştırılır; bir reddin testi de hiçbir şeyin değişmediğini denetler.
+- **Kopyalanmak yerine tarif edilen bir beklenen çıktı.** Bir Mac için adımlar `install.txt`
+  dosyasının her tablosunda üç satır bekliyordu. İsteklerin tablosunda çalıştırma başına iki satır
+  vardır. Kural: talimatlardaki beklenen çıktı gerçek bir çalıştırmadan alınır.
+
 ## 0.1.11 (2026-12-04)
 
 0.1.11, bir yolun denetimi ile kullanımı arasındaki boşluğu kapatır. 0.1.10'a kadar bir sayfanın yol

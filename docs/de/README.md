@@ -51,10 +51,10 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.11
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
 ```
 
-Rusterpret 0.1.11 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.12 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -63,10 +63,12 @@ auf demselben MacBook hat sich das veröffentlichte 0.1.8 mit demselben Installe
 erste Seite und ihre Änderung ausgeliefert und alle 80 Tests bestanden. Der Code und die Tests von
 0.1.9 haben auf demselben MacBook alle 84 Tests bestanden, nachdem 0.1.9 veröffentlicht war, und
 das veröffentlichte 0.1.10 hat dort seine Installation, seine erste Seite und ihre Änderung, alle 88
-Tests und das Beispiel zum Speichern bestanden. Bevor 0.1.11 veröffentlicht wurde, hat sein Code
-dort 86 seiner 90 Tests bestanden, als der Kandidat `9e42947`; der Agent ließ die vier Tests aus,
-die einen Ordner tauschen, während ein Aufruf läuft, deshalb sind sie nicht auf einem Mac gelaufen.
-0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+Tests und das Beispiel zum Speichern bestanden. Das veröffentlichte 0.1.11 hat dort seine
+Installation, seine erste Seite und ihre Änderung, 86 seiner 90 Tests und das Beispiel zum Speichern
+bestanden; der Agent ließ die vier Tests aus, die einen Ordner tauschen, während ein Aufruf läuft,
+deshalb sind sie nicht auf einem Mac gelaufen. Bevor 0.1.12 veröffentlicht wurde, hat sein Code dort
+@MACPASSED@ bestanden, als der Kandidat `@MACCOMMIT@`. 0.0.1 wurde unter macOS auf Apple Silicon
+getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -82,7 +84,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.11 serving hello.rs
+rusterpret 0.1.12 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -225,6 +227,10 @@ und lade neu.
 - Gibt es `about.rs` und `about.html` zugleich, antwortet unter `/about` das Programm. Die Antwort
   nennt die verdeckte Datei in `X-Rusterpret-Hidden`, und das Serverlog sagt, welche Datei Vorrang
   hat. Die Datei selbst wird weiterhin unter `/about.html` ausgeliefert.
+- Eine Datei ohne Endung nimmt einem Programm gleichen Namens die Adresse nicht: Gibt es `about.rs`
+  und eine Datei `about` zugleich, antwortet unter `/about` das Programm, und die Antwort und das Log
+  nennen `about` auf dieselbe Weise. Diese Datei hat keine andere Adresse, ein Browser bekommt sie
+  also nicht, solange das Programm da ist. Die Schnittstelle für Programme liest sie weiterhin.
 - Jede Seite wird für sich vorbereitet und zwischengespeichert. `?x=` funktioniert auf jeder Seite,
   deren `run` `x` erwartet.
 - `.rs`-Dateien werden nie als Dateien ausgeliefert, auch nicht als `/index.rs`. Dateien und Ordner,
@@ -472,15 +478,16 @@ Link, der hinausführt. Die Grenze hält auch, während sich die Ordner auf eine
 Pfad wird von einem offenen Deskriptor des ausgelieferten Ordners aus durchlaufen, Ordner für Ordner,
 und relativ zu dem offenen Ordner verwendet, der seinen letzten Namen enthält, sodass ein Ordner, der
 während eines Aufrufs gegen einen Link anderswohin getauscht wird, den Aufruf nicht hinausführen
-kann. Der Server liefert keine Datei aus, deren Pfad einen Teil hat, der mit einem Punkt beginnt,
-Daten in einem Ordner wie `.daten` kann ein Browser also nicht abrufen.
+kann. Der Server liest eine Datei, die er ausliefert, und die Quelle einer Seite auf dieselbe Weise,
+sodass auch ein Link, den eine Seite anlegt, nachdem der Server eine Adresse geprüft hat, die Antwort
+nicht hinausführen kann. Der Server liefert keine Datei aus, deren Pfad einen Teil hat, der mit einem
+Punkt beginnt, Daten in einem Ordner wie `.daten` kann ein Browser also nicht abrufen.
 
 Solange die Schnittstelle für Programme eingeschaltet ist, erreicht eine Seite nur die Dateien, die
 die Schnittstelle erreicht: nur die ausgelieferte Datei, wenn der Server eine einzelne Datei
 ausliefert, und sonst keinen Pfad mit einem Teil, der mit einem Punkt beginnt. Andere Pfade werden
 dann mit 501 beantwortet, ebenso das Auflisten eines Ordners, der einen solchen Namen enthält, wenn
-`fs::read_dir` ihn erreicht, und eine Seite kann keinen symbolischen Link anlegen oder verschieben
-(siehe
+`fs::read_dir` ihn erreicht, und ein Link zu einem solchen Namen (siehe
 [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist)).
 `examples/ablage` speichert mit `rusterpret serve`. Eine Seite, die auch über die Schnittstelle
 speichern soll, hält ihre Daten in einem Ordner ohne Punkt, den der Server auch an einen Browser
@@ -499,7 +506,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.11. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.12. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -533,15 +540,19 @@ das native Ergebnis, wenn ein Ordner getauscht wird. 0.1.11 verwendet jeden Pfad
 wo er geprüft wurde, über offene Ordner, sodass ein Ordner, der während eines Aufrufs gegen einen
 Link getauscht wird, den Aufruf nicht aus dem ausgelieferten Ordner hinausführen kann, was mit 0.1.10
 bei 20 von 22 Aufrufen gelang. Es lässt eine Seite ihren Arbeitsordner wechseln und die Zeiten einer
-Datei setzen. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste
-dessen, was es noch nicht ausführen kann, steht weiter unten.
+Datei setzen. 0.1.12 tut dasselbe für die Operationen der Schnittstelle für Programme, für die
+Dateien, die der Server ausliefert, für die Quelle einer Seite und für die Dateien, aus denen eine
+Seite kompiliert wird, solange die Schnittstelle eingeschaltet ist, sodass eine Seite wieder Links
+anlegen und verschieben darf, solange die Schnittstelle eingeschaltet ist. Es ist weiterhin ein
+Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
+kann, steht weiter unten.
 
-## Was 0.1.11 ausführen kann
+## Was 0.1.12 ausführen kann
 
-Rusterpret 0.1.11 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.12 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.1.11 unterstützt |
+| Bereich | In 0.1.12 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -549,7 +560,7 @@ sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
-| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links, `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11 |
+| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links, `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
 | Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
@@ -731,7 +742,11 @@ Abgelehnt werden ein Pfad, der den Ordner verlässt, ein Name, der mit einem Pun
 Link, der nach außen oder zu einem solchen Namen führt. Liefert Rusterpret statt eines Ordners eine
 einzelne Datei aus, kann nur diese Datei gelesen und geschrieben werden. `pages` und `describe` nennen
 Dateien so, wie `read` sie annimmt. `pages` betritt keinen Ordner, der ein Link ist. Von einem Link
-löscht `remove` den Link selbst und nie das, wohin er führt, und `move` verschiebt keine Links.
+löscht `remove` den Link selbst und nie das, wohin er führt, und `move` verschiebt keine Links. Jede
+Operation durchläuft ihren Pfad von einem offenen Deskriptor des ausgelieferten Ordners aus und
+verwendet den letzten Namen relativ zu dem offenen Ordner, der ihn enthält, wie die Aufrufe einer
+Seite, sodass ein Ordner, der zwischen der Prüfung eines Pfads und seiner Verwendung gegen einen Link
+getauscht wird, keine Operation hinausführen kann.
 
 Eine Antwort enthält höchstens 1,048,576 Bytes eines Bodys, einer Datei und dessen, was eine Seite
 ausgegeben hat. Ein längerer Body wird abgeschnitten, und `truncated` sagt das, eine längere Datei
@@ -808,7 +823,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.11 serving /home/you/site
+rusterpret 0.1.12 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -877,10 +892,9 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
 - Eine laufende Seite erreicht mit `std::fs` nur dieselben Dateien: nur die ausgelieferte Datei, wenn
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und
-  ebenso ein Auflisten, das einen solchen Namen erreicht.
-- Eine laufende Seite kann keinen symbolischen Link anlegen und keinen verschieben, weil ein eigener
-  Link einen geprüften Pfad aus dem Ordner hinausführen lassen könnte, bevor er verwendet wird. Links,
-  die du angelegt hast, bleiben und werden jedes Mal geprüft, wenn eine Seite sie verwendet.
+  ebenso ein Auflisten, das einen solchen Namen erreicht, und ein Link zu einem solchen Namen. Eine
+  Seite legt Links an und verschiebt sie wie nativ, weil jeder Pfad, den der Server, die
+  Schnittstelle und der Compiler prüfen, dort verwendet wird, wo er geprüft wurde.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -923,7 +937,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.11: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.10 und der Code von 0.1.11 vor seiner Veröffentlichung: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.12: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11 und der Code von 0.1.12 vor seiner Veröffentlichung: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -944,7 +958,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.11
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.12
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen Port,
 und jedes `curl` fragte diesen Port ab:
@@ -978,14 +992,16 @@ und jedes `curl` fragte diesen Port ab:
 | eine Seite, die eine Datei kopiert, ihren Ordner auflistet und nach ihrem Arbeitsordner fragt | die Zahl der kopierten Bytes, die sortierten Namen des Ordners und der ausgelieferte Ordner als Arbeitsordner |
 | eine Seite, die ihren Arbeitsordner wechselt, dort eine Datei liest und deren Änderungszeit setzt | `true`, der Inhalt der Datei und die Zeit, die sie gesetzt hat |
 | eine Seite, die `../outside.txt` liest | Status 501 und `which lies outside the served folder` |
+| ein Ordner mit `about.rs` und einer Datei `about`, danach `curl -i http://127.0.0.1:8787/about` | das Programm antwortet, mit `X-Rusterpret-Hidden: about` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, danach die vier `curl`-Zeilen des Abschnitts „Die HTTP-API“ | die dort gezeigten Antworten: die Beschreibung von `/double`, `42` für `x=21`, die neue Datei `triple.rs` und `42` von `/triple?x=14` |
 | die erste dieser `curl`-Zeilen, einmal ohne das Token und einmal mit dem Token und `Origin: http://example.com` | Status 401 und Status 403 |
+| mit `--api` eine Seite, die einen symbolischen Link auf eine Datei des Ordners anlegt und ihn verschiebt | `Ok(())` für beides, und die Datei, gelesen über den verschobenen Link |
 | `rusterpret mcp <copy of examples/site>`, befragt vom offiziellen TypeScript-Client für MCP | elf Tools, drei Prompts, die Dateien des Ordners als Ressourcen und `42` vom Tool `run` für `/double` mit `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, danach `curl 'http://127.0.0.1:8787/double?x=21'`, während der Client verbunden ist | `42`, und das Tool `about` nennt diese Adresse |
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
-| `cargo test` | 90 Tests bestanden |
+| `cargo test` | 93 Tests bestanden |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, was jeden Test mit der Standardbibliothek von macOS auf Apple Silicon ausführt, unter Linux interpretiert | jeder Test bestanden, außer einem, der Vektorcode von x86_64 vergleicht und absichtlich ausgelassen wird |
-| `uv run --no-project measure.py <results> <program of 0.1.10> <port> benchmarks starts pause pages interface install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, die Prüfung mit dem Referenzclient, vertiefter Zufallslauf, drei Minuten Fuzzing für jedes der vier Ziele und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -1022,7 +1038,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.11
+## Bekannte Grenzen von 0.1.12
 
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
@@ -1031,16 +1047,19 @@ Compilers sind englisch.
   ohne dessen Hinweis zu Backtraces.
 - Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners, und solange die
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Jeder Pfad
-  wird über offene Ordner verwendet, sodass ein Ordner, der während eines Aufrufs gegen einen Link
-  getauscht wird, den Aufruf nicht hinausführen kann. Auf einem Dateisystem, das eine Datei nicht
+  wird über offene Ordner verwendet, von den Aufrufen einer Seite, von den Operationen der
+  Schnittstelle, von der Auslieferung einer Datei und vom Compiler, solange die Schnittstelle
+  eingeschaltet ist, sodass ein Ordner, der zwischen der Prüfung eines Pfads und seiner Verwendung
+  gegen einen Link getauscht wird, ihn nicht hinausführen kann. Eine Datei, deren Pfad sich in diesem
+  Moment geändert hat, wird nicht ausgeliefert (404). Auf einem Dateisystem, das eine Datei nicht
   relativ zu einem offenen Ordner benennen kann (kein `/proc/self/fd` und kein `/.vol`), enden eine
   Änderung der Rechte, das Anlegen eines Ordners mit einem Modus, Links und ein Pfad über einen Link
-  mit 501. Ein Ordner, den ein anderes Programm aus dem ausgelieferten Ordner verschiebt, während
-  eine Seite darin arbeitet, bleibt für diese Anfrage über Namen unterhalb davon nutzbar, wie nativ,
-  aber eine Seite kann nicht aus ihm hinaufgehen. Der Eigentümer einer Datei lässt sich noch nicht
-  ändern. Dateizugriffe unter macOS wurden auf einem Mac mit dem Beispiel zum Speichern und den
-  Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11; die vier Tests, die einen
-  Ordner tauschen, während ein Aufruf läuft, sind nicht auf einem Mac gelaufen.
+  mit 501, und die Schnittstelle liest und schreibt dort nicht über einen Link. Ein Ordner, den ein
+  anderes Programm aus dem ausgelieferten Ordner verschiebt, während eine Seite darin arbeitet, bleibt
+  für diese Anfrage über Namen unterhalb davon nutzbar, wie nativ, aber eine Seite kann nicht aus ihm
+  hinaufgehen. Der Eigentümer einer Datei lässt sich noch nicht ändern. Dateizugriffe unter macOS
+  wurden auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.11 geprüft; die
+  Tests, die einen Ordner tauschen, während ein Aufruf läuft, sind nicht auf einem Mac gelaufen.
 - Eine Anfrage, die auf eine Dateisperre wartet, versucht es alle 1 bis 16 ms erneut. Sie kann
   eine freigegebene Sperre also bis zu 16 ms später bekommen als ein natives Programm, und ihr Warten
   erscheint nicht in `/proc/locks`. Nach 30 Sekunden, oder `--lock-limit`, endet sie mit einem
