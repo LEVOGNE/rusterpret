@@ -104,7 +104,7 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.14
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
 ```
 
 Rusterpret 0.1.14 is tested on Linux on x86_64. Its tests also run with the standard library of

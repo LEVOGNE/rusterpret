@@ -108,7 +108,7 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.14
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
 ```
 
 Rusterpret 0.1.14 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la

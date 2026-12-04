@@ -109,7 +109,7 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.14
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
 ```
 
 Rusterpret 0.1.14 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
