@@ -56,8 +56,8 @@ request / again, and tell me the address where I can see the page in my browser.
 client asked before a call, the diagnostic `E0308` for `index.rs:2:22`, the browser with 500 and
 then with "Total: 42", and how long the first start took with an empty cache. The sentence about
 approvals says only what was recorded, for each client apart, without a rule for both: Codex
-0.174.0 asked by the hints of the tools, twice before `write` and twice before `get` (whether it
-asked before `about` is to be read in the record of run 1); Claude Code 2.1.336 asks according to
+0.174.0 asked before every tool of Rusterpret that changes files or runs a page, twice before
+`write` and twice before `get`, and not before `about`, which only reads (run 1); Claude Code 2.1.336 asks according to
 the permission mode its user set: in the default mode ("manual mode on", run 2b) it asked
 "Do you want to proceed?" before every call of a tool of Rusterpret, `about` included, which only
 reads, and in its automatic mode (run 2) it asked nothing. No sentence tells the reader to

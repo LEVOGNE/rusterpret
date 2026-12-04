@@ -1746,6 +1746,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   prepared state of the page it belongs to, so that a warning about replaced source is never
   given as current. The diagnostics of a page that does not compile, one text today, take the
   same form. What the browser shows of a warning is not decided.
+- **An agent learns which types the parameters of a page may have only from a 501.** `run` and
+  `post` take integers, `bool`, `&str` and `Option<&str>` (`Lowering::ENTRY`). An entry point with
+  another type, such as `String`, is a finding of the preparation that names these types and the
+  rest of the rule (`Frontend::unsupported` with `Frontend::SCOPE`), and the page answers 501. Before
+  that no answer names them: not the instructions of the MCP server (`Mcp::INSTRUCTIONS`), not the
+  prompt `new-page`, not the descriptions of `describe`, `run` and `write`, and not the skill of the
+  plugin (`claude-plugin/skills/preview-rust-page/SKILL.md`), which say only that the parameters
+  are the query parameters of the address. In the acceptance of 2026-12-04 Claude Code with the
+  plugin wrote a first page whose parameter type was not supported, got the 501, and corrected the
+  page itself (`research/2026-12-04-clients/`). By the priority of 2026-12-04 an agent should learn
+  the rule before it writes a page. To be decided: where it is said, once, so that the instructions,
+  the prompt and the skill cannot drift apart from `Lowering::ENTRY`.
 - **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
   is a second run of the compiler front end in a process of its own, with the arguments, the
   root, the target and the library of the page, and what it costs in time, processor and memory
