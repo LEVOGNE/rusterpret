@@ -1756,8 +1756,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   are the query parameters of the address. In the acceptance of 2026-12-04 Claude Code with the
   plugin wrote a first page whose parameter type was not supported, got the 501, and corrected the
   page itself (`research/2026-12-04-clients/`). By the priority of 2026-12-04 an agent should learn
-  the rule before it writes a page. To be decided: where it is said, once, so that the instructions,
-  the prompt and the skill cannot drift apart from `Lowering::ENTRY`.
+  the rule before it writes a page. Decided on 2026-12-04: the rule is said by the server, in the
+  instructions of MCP, the prompt `new-page` and the descriptions of `describe` and `run`, made
+  from `Lowering::ENTRY` or bound to it by a test, and accepted through all three ways in a release
+  of its own. The skill of the plugin does not repeat it, because it reaches Claude Code with the
+  plugin only, and a second text next to `Lowering::ENTRY` is the drift this is meant to prevent.
 - **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
   is a second run of the compiler front end in a process of its own, with the arguments, the
   root, the target and the library of the page, and what it costs in time, processor and memory
