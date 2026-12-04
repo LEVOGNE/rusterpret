@@ -1,0 +1,27 @@
+Twelve runs of cargo test --test acceptance on 506b90e, one after the other, 2026-12-04 18:14 to 18:27, without added load.
+
+run 1 at 18:14:19, load average: 3,36, 2,54, 2,03
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.75s
+run 2 at 18:15:24, load average: 3,73, 2,98, 2,23
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 65.63s
+run 3 at 18:16:29, load average: 5,29, 4,12, 2,71
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 63.88s
+run 4 at 18:17:33, load average: 4,28, 4,24, 2,86
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.58s
+run 5 at 18:18:38, load average: 5,17, 4,89, 3,20
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.05s
+run 6 at 18:19:42, load average: 5,06, 5,26, 3,47
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 65.18s
+run 7 at 18:20:47, load average: 4,07, 5,14, 3,56
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.72s
+run 8 at 18:21:52, load average: 3,72, 5,05, 3,65
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.14s
+run 9 at 18:22:56, load average: 3,53, 4,95, 3,72
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 65.09s
+run 10 at 18:24:01, load average: 3,66, 4,95, 3,82
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 63.79s
+run 11 at 18:25:05, load average: 3,60, 4,91, 3,89
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 65.00s
+run 12 at 18:26:10, load average: 3,34, 4,77, 3,93
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.62s
+done at 18:27:15

@@ -1,0 +1,28 @@
+Stress runs of a_session_ends_at_its_longest_lifetime on 2026-12-04, 18:55 to 18:59, Ryzen 9 3950X, 32 threads, debug build of src/ at 8101763.
+The old test is the binary of 506b90e. The new test in rounds 1 to 3 is its first version, which accepts the
+end of the session as the answer of a first preview that took the whole lifetime but does not yet bound the
+time of the end; in round 4 it is the version of the commit that carries this file.
+Script: lifetime-load.sh <loops> <pairs> <round>, which runs lifetime-stress.sh. Only a failed test prints its details.
+
+round 1: 16 pairs of the old and the new test, all at once; added load: none
+  old: 16 passed, 0 failed of 16
+  new: 16 passed, 0 failed of 16
+
+round 2: 16 pairs of the old and the new test, all at once; added load: 64 shell loops of 40 s
+  old: 0 passed, 16 failed of 16
+  new: 16 passed, 0 failed of 16
+       16 assertion `left == right` failed: the first preview, <time> after the session was asked for: the session has ended: its process is gone. Start a new session.
+  <time> of the failed old tests: 2.019191785s to 2.033080185s
+
+round 3: 24 pairs of the old and the new test, all at once; added load: 64 shell loops of 40 s
+  old: 0 passed, 24 failed of 24
+  new: 24 passed, 0 failed of 24
+       24 assertion `left == right` failed: the first preview, <time> after the session was asked for: the session has ended: its process is gone. Start a new session.
+  <time> of the failed old tests: 2.014087847s to 2.039058718s
+
+round 4: 24 pairs of the old and the new test, all at once; added load: 64 shell loops of 40 s
+  old: 0 passed, 24 failed of 24
+  new: 24 passed, 0 failed of 24
+       24 assertion `left == right` failed: the first preview, <time> after the session was asked for: the session has ended: its process is gone. Start a new session.
+  <time> of the failed old tests: 2.012125294s to 2.04382232s
+

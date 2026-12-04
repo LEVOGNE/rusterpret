@@ -10,8 +10,8 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -304,6 +304,7 @@ struct Live {
     directory: PathBuf,
     file: PathBuf,
     log: Mutex<Receiver<String>>,
+    record: Arc<Mutex<Vec<String>>>,
 }
 
 impl Live {
@@ -617,6 +618,7 @@ impl Live {
             .expect("rusterpret must start");
         let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let mut address = String::new();
+        let mut started = Vec::new();
         while address.is_empty() {
             let mut line = String::new();
             assert!(
@@ -626,10 +628,16 @@ impl Live {
             if let Some(rest) = line.trim().strip_prefix("http://") {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
+            started.push(line.trim_end().to_owned());
         }
         let (sender, receiver) = mpsc::channel();
+        let record = Arc::new(Mutex::new(started));
+        let kept = Arc::clone(&record);
         thread::spawn(move || {
             for line in output.lines().map_while(Result::ok) {
+                kept.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line.clone());
                 let _ = sender.send(line);
             }
         });
@@ -639,7 +647,15 @@ impl Live {
             directory,
             file,
             log: Mutex::new(receiver),
+            record,
         }
+    }
+
+    fn told(&self) -> String {
+        self.record
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .join("\n")
     }
 
     fn logged(&self, expected: &str) -> String {
@@ -864,6 +880,13 @@ impl Drop for Live {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if thread::panicking() {
+            eprintln!(
+                "the log of the server at {}:\n{}",
+                self.address,
+                self.told()
+            );
+        }
         let _ = fs::remove_dir_all(&self.directory);
     }
 }
@@ -10149,12 +10172,31 @@ fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
 
 #[test]
 fn a_session_ends_at_its_longest_lifetime() {
+    let (life, margin) = (Duration::from_secs(2), Duration::from_millis(1500));
     let booth = Booth::start("playground-lifetime", &["--lifetime", "2"]);
+    let opened = Instant::now();
     let visitor = booth.open();
-    assert_eq!(booth.show(&visitor, "/").status, 200);
+    let seated = Instant::now();
+    let first = booth.show(&visitor, "/");
+    let took = opened.elapsed();
     booth
         .live
         .logged("ended after 2 s, the longest a session lasts");
+    let (asked, lasted) = (opened.elapsed(), seated.elapsed());
+    assert!(
+        asked >= life && lasted <= life + margin,
+        "the session ended {asked:?} after it was asked for and {lasted:?} after it opened"
+    );
+    let answer = (first.status, first.body.as_str());
+    let shown = answer.0 == 200 && answer.1.contains("Erledigt");
+    let cut = answer.0 == 500 && answer.1.contains("the session has ended:");
+    let late = answer == (404, "This preview has ended together with its session.");
+    assert!(
+        shown || took >= life && (cut || late),
+        "the first preview, {took:?} after the session was asked for: {} {}",
+        answer.0,
+        answer.1
+    );
     let gone = booth.post(Booth::PAGES, &visitor.token, "");
     assert_eq!(gone.status, 401, "{}", gone.body);
     assert_eq!(booth.show(&visitor, "/").status, 404);

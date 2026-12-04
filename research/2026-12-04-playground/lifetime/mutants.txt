@@ -1,0 +1,20 @@
+The new test and the test of 506b90e against two servers built for this check, each changed in Playground::due and Playground::rest so that a session ends at half or at twice its lifetime; src/ was restored after each (lifetime-mutants.py).
+
+ends at half the lifetime: built, src/main.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+  new run 1: the session ended 1.006444738s after it was asked for and 998.836964ms after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.02s
+  new run 2: the session ended 1.006277832s after it was asked for and 998.601748ms after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.02s
+  new run 3: the session ended 1.005523662s after it was asked for and 997.892968ms after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.02s
+  old 506b90e run 1: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.04s
+  old 506b90e run 2: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.04s
+  old 506b90e run 3: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.04s
+ends at half the lifetime: src restored, diff empty
+ends at twice the lifetime: built, src/main.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+  new run 1: the session ended 4.006022319s after it was asked for and 3.998553856s after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.02s
+  new run 2: the session ended 4.005502151s after it was asked for and 3.998054529s after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.02s
+  new run 3: the session ended 4.006073514s after it was asked for and 3.998755853s after it opened | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.02s
+  old 506b90e run 1: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.04s
+  old 506b90e run 2: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.04s
+  old 506b90e run 3: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 4.04s
+ends at twice the lifetime: src restored, diff empty
