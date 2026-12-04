@@ -162,3 +162,35 @@ The third visit, on d8a8cfd
 
   The corrections, their tests and what these tests did on the code of d8a8cfd are in the
   changelog of the next version and in corrections-with-d8a8cfd.txt.
+
+The check of the corrections, on aa1e014
+
+  The debugger checked aa1e0144e35a5afec9b44a8257faca0b2b8e9d2c, the three corrections above, on
+  the same Mac with the same Chromium, release build and debug build from one fresh checkout, and
+  delivered the archive Rusterpret-Playground-aa1e014-Mac-Delta.zip: 428,439 bytes, SHA-256
+  3c066abd3f1aa66556d75bd9b3bbb43a275060590b0aa6ce8a69136beb78ac45. It is not in the repository.
+  mac/aa1e014/ holds all its 26 files and SHA256SUMS unchanged, and `sha256sum -c SHA256SUMS`
+  there reports every file as OK. BERICHT.md is the report in German.
+
+  Run: 19 of 19 checks of the visit and both tests of the history. A whole form of 65,537 bytes
+  sent to the own preview answered 413 with the policy that holds `sandbox`, with two ports and
+  with one address, and the preview answered 200 again afterwards; the application answered a
+  body of 4,194,305 bytes with 413 and its strict policy; `GET /` at the port of the previews
+  answered 404 with `sandbox` (logs/http-split.json, logs/http-joined.json). With
+  `--lifetime 20 --idle 120` and a read about every 750 ms the first 401 came after 20,743 ms and
+  named all four reasons a session ends, the old preview answered 404 with "This preview has
+  ended together with its session.", Cmd+S took the draft into a new session, and the notice was
+  "The session had ended. A new one runs your code, and what the page had stored is gone."
+  (limits/result.json, limits/02-lifetime.png). The test of the page in Node passed its 40 checks
+  against the debug build. The suite of aa1e014 on the Mac: 94 passed, 0 failed, 4 ignored, which
+  are the benchmark, the endurance run and the two tests of a session behind a machine, and the
+  same 10 left out by name (review/ausgelassene-tests.txt). The new test
+  `a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached` ran there and passed.
+
+  Shown in a model: watchdog-model.rs holds `Playground::rest` of aa1e014 word for word. With 10 s
+  without use, a call limit of 2 s and a call that begins after 1 s, the keeper is due to wake
+  after 2 s, before the deadline at 3 s (logs/watchdog.txt); the model of d8a8cfd woke it after
+  10 s.
+
+  Open on the Mac: a real virtual machine, the end of a call that hangs in a machine, and the 10
+  tests left out.

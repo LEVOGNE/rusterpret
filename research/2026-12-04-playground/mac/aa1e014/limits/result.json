@@ -1,0 +1,142 @@
+{
+  "serverOptions": {
+    "idle": 120,
+    "lifetime": 20,
+    "sessions": 1
+  },
+  "busy": {
+    "http": 503,
+    "kind": "busy",
+    "message": "All 1 sessions of this playground are in use. A session ends after 120 s without use, so try again in a while.",
+    "toast": "All 1 sessions of this playground are in use. A session ends after 120 s without use, so try again in a while.\n×",
+    "state": "No session"
+  },
+  "trace": [
+    {
+      "ms": 418,
+      "status": 200
+    },
+    {
+      "ms": 1172,
+      "status": 200
+    },
+    {
+      "ms": 1925,
+      "status": 200
+    },
+    {
+      "ms": 2676,
+      "status": 200
+    },
+    {
+      "ms": 3429,
+      "status": 200
+    },
+    {
+      "ms": 4182,
+      "status": 200
+    },
+    {
+      "ms": 4935,
+      "status": 200
+    },
+    {
+      "ms": 5688,
+      "status": 200
+    },
+    {
+      "ms": 6440,
+      "status": 200
+    },
+    {
+      "ms": 7197,
+      "status": 200
+    },
+    {
+      "ms": 7949,
+      "status": 200
+    },
+    {
+      "ms": 8702,
+      "status": 200
+    },
+    {
+      "ms": 9456,
+      "status": 200
+    },
+    {
+      "ms": 10209,
+      "status": 200
+    },
+    {
+      "ms": 10962,
+      "status": 200
+    },
+    {
+      "ms": 11713,
+      "status": 200
+    },
+    {
+      "ms": 12465,
+      "status": 200
+    },
+    {
+      "ms": 13217,
+      "status": 200
+    },
+    {
+      "ms": 13970,
+      "status": 200
+    },
+    {
+      "ms": 14723,
+      "status": 200
+    },
+    {
+      "ms": 15476,
+      "status": 200
+    },
+    {
+      "ms": 16229,
+      "status": 200
+    },
+    {
+      "ms": 16982,
+      "status": 200
+    },
+    {
+      "ms": 17734,
+      "status": 200
+    },
+    {
+      "ms": 18486,
+      "status": 200
+    },
+    {
+      "ms": 19238,
+      "status": 200
+    },
+    {
+      "ms": 19990,
+      "status": 200
+    },
+    {
+      "ms": 20743,
+      "status": 401,
+      "message": "{\"error\":{\"kind\":\"unauthorized\",\"message\":\"This session does not exist or has ended. A session ends when it is reset, when it was not used for a while, at its longest lifetime and when a call to it takes too long.\"}}"
+    }
+  ],
+  "previousPreviewText": "This preview has ended together with its session.",
+  "previousPreviewStatus": 404,
+  "originalTokenExpired": true,
+  "newSession": true,
+  "newPreview": true,
+  "sourcePreserved": true,
+  "buttons": 3,
+  "notice": "The session had ended. A new one runs your code, and what the page had stored is gone.\n×",
+  "state": "Saved",
+  "serverReason": [
+    "session [key] ended after 20 s, the longest a session lasts"
+  ],
+  "noticeAttributesEndToInactivity": false
+}
