@@ -1347,7 +1347,6 @@ enum Mishap {
     Forever(String),
     Stalled(String, u64),
     Replaced(String),
-    Linked(String),
     Unbound(PathBuf),
 }
 
@@ -1892,6 +1891,7 @@ impl Files {
     const MOST: usize = 1021;
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
+    const EXISTS: i32 = 17;
     const NO_FOLDER: i32 = 20;
     const IS_FOLDER: i32 = 21;
     const LOOP: i32 = if cfg!(target_vendor = "apple") {
@@ -2073,6 +2073,126 @@ impl Files {
 
     fn named(&self, at: i32, path: &[u8]) -> Result<Reach, Mishap> {
         self.reach(at, path, Self::SLASH_FOLLOWS && path.ends_with(b"/"))
+    }
+
+    fn parent(&self, path: &[u8]) -> Result<Reach, Mishap> {
+        let shown = String::from_utf8_lossy(path).into_owned();
+        let (folder, within, name) = match path.iter().rposition(|byte| *byte == b'/') {
+            None => (self.root()?, self.folder.clone(), path),
+            Some(at) => {
+                let inner = [&path[..at], b"/."].concat();
+                let reached = Walk::new(self, &inner, true, shown.clone())
+                    .run(Way::Outside(self.folder.clone()))?;
+                (reached.folder, reached.within, &path[at + 1..])
+            }
+        };
+        let reach = Reach::at(folder, within, Self::bytes(name).as_os_str().to_owned());
+        if !self.admitted(&reach) {
+            return Err(Mishap::Hidden(shown));
+        }
+        Gate::pass("checked", &shown);
+        Ok(reach)
+    }
+
+    fn dangles(&self, path: &[u8]) -> bool {
+        let here = self.platform.here;
+        let ends = path.iter().enumerate().filter(|(_, byte)| **byte == b'/');
+        let mut ends = ends.map(|(end, _)| end).chain([path.len()]);
+        ends.any(|end| {
+            let Ok(reach) = self.reach(here, &path[..end], false) else {
+                return false;
+            };
+            reach.linked()
+                && match self.reach(here, &path[..end], true) {
+                    Ok(followed) => Self::missing(&followed),
+                    Err(Mishap::Code(_)) => true,
+                    Err(_) => false,
+                }
+        })
+    }
+
+    fn barred(&self, path: &[u8]) -> bool {
+        let reached = self.reach(self.platform.here, path, false);
+        matches!(reached, Err(Mishap::Outside(_) | Mishap::Hidden(_))) || self.dangles(path)
+    }
+
+    fn made(&self, path: &[u8]) -> Result<(), Mishap> {
+        let here = self.platform.here;
+        let ends: Vec<usize> = path
+            .iter()
+            .enumerate()
+            .filter(|(_, byte)| **byte == b'/')
+            .map(|(end, _)| end)
+            .collect();
+        for (index, &end) in ends.iter().enumerate() {
+            let blocked = match index + 1 == ends.len() {
+                true => Mishap::Code(Self::EXISTS),
+                false => Mishap::Code(Self::NO_FOLDER),
+            };
+            let reach = self.reach(here, &path[..end], false)?;
+            match reach.folder.symlink_metadata(&reach.name) {
+                Ok(data) if data.is_dir() => {}
+                Ok(data) if data.is_symlink() => {
+                    let followed = self.reach(here, &path[..end], true)?;
+                    let found = followed.folder.symlink_metadata(&followed.name);
+                    if !found.is_ok_and(|data| data.is_dir()) {
+                        return Err(blocked);
+                    }
+                }
+                Ok(_) => return Err(blocked),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    match reach.folder.create_dir(&reach.name) {
+                        Err(error) if error.kind() != io::ErrorKind::AlreadyExists => {
+                            return Err(Self::failed(error));
+                        }
+                        _ => {}
+                    }
+                }
+                Err(error) => return Err(Self::failed(error)),
+            }
+        }
+        Ok(())
+    }
+
+    fn holder(folder: &Path, file: &Path) -> io::Result<(fs::Dir, std::ffi::OsString)> {
+        let unknown = || io::Error::from(io::ErrorKind::NotFound);
+        let inner = file.strip_prefix(folder).map_err(|_| unknown())?;
+        Gate::read(inner);
+        let mut parts: Vec<&std::ffi::OsStr> = inner.iter().collect();
+        let name = parts.pop().ok_or_else(unknown)?.to_owned();
+        let mut at = fs::Dir::open_with(folder, &Self::searched())?;
+        for part in parts {
+            at = at.open_dir_with(part, &Self::searched())?;
+        }
+        Ok((at, name))
+    }
+
+    fn bound(folder: &Path, file: &Path) -> io::Result<fs::File> {
+        let (at, name) = Self::holder(folder, file)?;
+        at.open_file_with(&name, &Self::unfollowed(false))
+    }
+
+    fn stat(folder: &Path, file: &Path) -> io::Result<fs::Metadata> {
+        let (at, name) = Self::holder(folder, file)?;
+        at.symlink_metadata(&name)
+    }
+
+    fn text(folder: &Path, file: &Path) -> io::Result<String> {
+        let mut text = String::new();
+        Self::bound(folder, file)?.read_to_string(&mut text)?;
+        Ok(text)
+    }
+
+    fn unfollowed(write: bool) -> fs::OpenOptions {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut options = fs::OpenOptions::new();
+        options
+            .read(!write)
+            .write(write)
+            .create(write)
+            .truncate(write)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock);
+        options
     }
 
     fn missing(reach: &Reach) -> bool {
@@ -2478,9 +2598,6 @@ impl Files {
 
     fn rename(&self, from: &[u8], to: &[u8]) -> Result<u64, Mishap> {
         let mut source = self.named(self.platform.here, from)?;
-        if source.linked() && self.walled.is_some() {
-            return Err(Mishap::Linked(String::from_utf8_lossy(from).into_owned()));
-        }
         let target = self.named(self.platform.here, to)?;
         let plain = source
             .folder
@@ -2837,9 +2954,6 @@ impl Files {
     }
 
     fn make_link(&self, target: &[u8], path: &[u8]) -> Result<u64, Mishap> {
-        if self.walled.is_some() {
-            return Err(Mishap::Linked(String::from_utf8_lossy(path).into_owned()));
-        }
         let reach = self.named(self.platform.here, path)?;
         if !target.is_empty() {
             let shown = self.shown(&reach.within.join(Self::bytes(target)));
@@ -3771,9 +3885,6 @@ impl<'p> Machine<'p> {
                 "the program waited {} for a lock of the file {path:?}, the longest a request waits for one (`{}`)",
                 Limits::seconds(seconds),
                 Limits::LOCK
-            ))),
-            Err(Mishap::Linked(path)) => Err(Fault::Unsupported(format!(
-                "a symbolic link {path:?} made or moved by a page while the interface for programs is on, where a link of the page could make a path that was checked lead out of the served folder before it is used"
             ))),
             Err(Mishap::Unbound(place)) => Err(Fault::Unsupported(format!(
                 "a call on the file {:?} on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use",
@@ -8971,21 +9082,52 @@ impl Snapshot {
         Ok(plain)
     }
 
-    fn real(&self, path: &Path) -> io::Result<PathBuf> {
+    fn reached<T>(
+        &self,
+        path: &Path,
+        bound: impl Fn(&Reach) -> Result<T, Mishap>,
+        unbound: impl Fn(&Path) -> io::Result<T>,
+    ) -> io::Result<(PathBuf, io::Result<T>)> {
         let real = self.root.join(path);
         let Some(within) = &self.within else {
-            return Ok(real);
+            let found = unbound(&real);
+            return Ok((real, found));
         };
         let plain = Self::plain(&real)?;
-        if Site::holds(within, &plain) || self.shipped(&plain) {
-            Ok(plain)
-        } else {
-            self.sources.refuse(&plain);
-            Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                Self::OUTSIDE,
-            ))
+        if self.shipped(&plain) {
+            let found = unbound(&plain);
+            return Ok((plain, found));
         }
+        let journal = Arc::new(Journal::new(false));
+        let files = Files::new(within, Some(None), journal, "", Duration::ZERO);
+        let walked = plain.as_os_str().as_encoded_bytes();
+        match files.followed(files.platform.here, walked, true, bound) {
+            Ok(found) => Ok((plain, Ok(found))),
+            Err(Mishap::Code(code)) => Ok((plain, Err(io::Error::from_raw_os_error(code)))),
+            Err(_) => {
+                self.sources.refuse(&plain);
+                Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    Self::OUTSIDE,
+                ))
+            }
+        }
+    }
+
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        let options = Files::unfollowed(false);
+        let opened = |reach: &Reach| {
+            let mut opened = reach
+                .folder
+                .open_file_with(&reach.name, &options)
+                .map_err(Files::failed)?;
+            let mut bytes = Vec::new();
+            opened.read_to_end(&mut bytes).map_err(Files::failed)?;
+            Ok(bytes)
+        };
+        let (real, found) = self.reached(path, opened, |real| fs::read(real))?;
+        self.sources.note(&real, found.as_deref().ok());
+        found
     }
 
     fn shipped(&self, plain: &Path) -> bool {
@@ -9000,10 +9142,14 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return true;
         }
-        let Ok(real) = self.real(path) else {
+        let file = |reach: &Reach| {
+            let found = reach.folder.symlink_metadata(&reach.name);
+            Ok(found.is_ok_and(|data| data.is_file()))
+        };
+        let Ok((real, found)) = self.reached(path, file, |real| Ok(real.is_file())) else {
             return false;
         };
-        let exists = real.is_file();
+        let exists = found.unwrap_or(false);
         if !exists {
             self.sources.note(&real, None);
         }
@@ -9014,17 +9160,11 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return Ok(self.source.clone());
         }
-        let real = self.real(path)?;
-        let found = fs::read(&real);
-        self.sources.note(&real, found.as_deref().ok());
-        String::from_utf8(found?).map_err(io::Error::other)
+        String::from_utf8(self.read(path)?).map_err(io::Error::other)
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
-        let real = self.real(path)?;
-        let found = fs::read(&real);
-        self.sources.note(&real, found.as_deref().ok());
-        Ok(Arc::from(found?))
+        Ok(Arc::from(self.read(path)?))
     }
 
     fn current_directory(&self) -> io::Result<PathBuf> {
@@ -9113,6 +9253,13 @@ struct Gate;
 
 impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
+    const READS: &'static str = "RUSTERPRET_GATE_READS";
+
+    fn read(path: &Path) {
+        if std::env::var_os(Self::READS).is_some() {
+            Self::pass("read", &path.display().to_string());
+        }
+    }
 
     fn pass(kind: &str, path: &str) {
         let Ok(address) = std::env::var(Self::SETTING) else {
@@ -9331,8 +9478,10 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            if let Some(target) = std::env::var_os("RUSTERPRET_TARGET") {
-                command.env("RUSTERPRET_TARGET", target);
+            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS] {
+                if let Some(value) = std::env::var_os(kept) {
+                    command.env(kept, value);
+                }
             }
         }
         let mut child = command
@@ -9819,7 +9968,7 @@ impl Workshop {
         let pending = loop {
             let (pending, fresh) = {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
-                let source = fs::read_to_string(&page.file)?;
+                let source = Files::text(page.border(), &page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
                     current.source == source && Sources::unchanged(&current.sources, page.border())
                 }) {
@@ -9922,15 +10071,17 @@ enum Page {
 }
 
 impl Page {
-    fn answer(self, path: &str) -> Result<Response, Script> {
+    fn answer(self, path: &str, folder: &Path) -> Result<Response, Script> {
         match self {
             Page::Script(script) => Err(script),
             Page::File(file) => Ok(
-                match fs::File::open(&file)
-                    .and_then(|opened| opened.metadata().map(|data| (opened, data.len())))
+                match Files::bound(folder, &file)
+                    .and_then(|opened| opened.metadata().map(|data| (opened, data)))
                 {
-                    Ok((opened, length)) => Response::open(MediaType::of(&file), opened, length),
-                    Err(_) => Response::text(Status::NotFound, format!("Not found: {path}")),
+                    Ok((opened, data)) if data.is_file() => {
+                        Response::open(MediaType::of(&file), opened, data.len())
+                    }
+                    _ => Response::text(Status::NotFound, format!("Not found: {path}")),
                 },
             ),
             Page::Moved(location) => Ok(Response::text(
@@ -10012,6 +10163,14 @@ impl Site {
             ));
         }
         if let Some(file) = self.inside(&relative) {
+            if !last.contains('.')
+                && let Page::Script(script) = self.entry(&relative, path)
+            {
+                return Page::Script(Script {
+                    hidden: Some(relative.display().to_string()),
+                    ..script
+                });
+            }
             return Self::file(file, path);
         }
         let folder = format!("/{}/", path.trim_start_matches('/'));
@@ -10085,26 +10244,6 @@ impl Site {
         plain
             .then(|| self.root.join(segments.iter().collect::<PathBuf>()))
             .ok_or_else(|| Self::denied(file))
-    }
-
-    fn place(&self, file: &str) -> Result<PathBuf, Refusal> {
-        let path = self.named(file)?;
-        Self::holds(&self.root, &path)
-            .then_some(path)
-            .ok_or_else(|| Self::denied(file))
-    }
-
-    fn link(&self, file: &str) -> Result<Option<PathBuf>, Refusal> {
-        let path = self.named(file)?;
-        let link = fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink());
-        let within = path
-            .parent()
-            .is_some_and(|folder| Self::holds(&self.root, folder));
-        match (link, within) {
-            (false, _) => Ok(None),
-            (true, true) => Ok(Some(path)),
-            (true, false) => Err(Self::denied(file)),
-        }
     }
 
     fn holds(reach: &Path, path: &Path) -> bool {
@@ -10965,7 +11104,7 @@ impl Fuzz {
             ),
             Page::Missing(_) => {}
         }
-        if let Ok(response) = page.answer(path) {
+        if let Ok(response) = page.answer(path, site.folder()) {
             let head = response.head();
             let lines = head.strip_suffix("\r\n\r\n").expect("end of the head");
             assert!(
@@ -11866,7 +12005,8 @@ impl Control<'_> {
             }
         };
         let beside = |stem: &str| [folder, &[format!("{stem}.rs")]].concat();
-        let program = stem(".html").filter(|stem| {
+        let bare = (!last.contains('.')).then(|| last.clone());
+        let program = stem(".html").or(bare).filter(|stem| {
             site.inside(&beside(stem).iter().collect::<PathBuf>())
                 .is_some()
         });
@@ -11974,15 +12114,16 @@ impl Control<'_> {
             Page::Script(script) => script,
             Page::File(file) => {
                 let shown = file.strip_prefix(&site.root).unwrap_or(&file);
+                let data = Files::stat(site.folder(), &file)
+                    .ok()
+                    .filter(fs::Metadata::is_file)
+                    .ok_or_else(|| Refusal::Missing(format!("Not found: {path}")))?;
                 return Ok(Json::object([
                     ("page", Json::text(path)),
                     ("kind", Json::text("file")),
                     ("file", Json::text(shown.display().to_string())),
                     ("content_type", Json::text(MediaType::of(&file))),
-                    (
-                        "bytes",
-                        Json::whole(fs::metadata(&file).map_or(0, |data| data.len())),
-                    ),
+                    ("bytes", Json::whole(data.len())),
                 ]));
             }
             Page::Moved(location) => {
@@ -12183,12 +12324,59 @@ impl Control<'_> {
         Self::shown(response)
     }
 
+    fn files(&self, file: &str) -> Result<Files, Refusal> {
+        self.server.site.named(file)?;
+        Ok(self.server.files(true, Access::PREFIX))
+    }
+
+    fn absent(files: &Files, file: &str) -> Refusal {
+        match files.dangles(file.as_bytes()) {
+            true => Site::denied(file),
+            false => Refusal::Missing(format!("there is no file {file}")),
+        }
+    }
+
+    fn refused(file: &str, doing: &str, mishap: Mishap) -> Refusal {
+        match mishap {
+            Mishap::Outside(_) | Mishap::Hidden(_) => Site::denied(file),
+            Mishap::Code(Files::MISSING | Files::NO_FOLDER) => {
+                Refusal::Missing(format!("there is no file {file}"))
+            }
+            Mishap::Code(code) => Refusal::Failed(format!(
+                "{file} cannot be {doing}: {}",
+                io::Error::from_raw_os_error(code)
+            )),
+            Mishap::Unbound(_) => Refusal::Failed(format!(
+                "{file} cannot be {doing} on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`)"
+            )),
+            _ => Refusal::Failed(format!("{file} cannot be {doing}")),
+        }
+    }
+
     fn read(&self, file: &str) -> Result<Json, Refusal> {
-        let path = self.server.site.place(file)?;
-        let data = fs::metadata(&path)
-            .ok()
-            .filter(fs::Metadata::is_file)
-            .ok_or_else(|| Refusal::Missing(format!("there is no file {file}")))?;
+        let files = self.files(file)?;
+        let options = Files::unfollowed(false);
+        let (opened, data) = files
+            .followed(files.platform.here, file.as_bytes(), true, |reach| {
+                match reach.folder.symlink_metadata(&reach.name) {
+                    Ok(data) if data.is_symlink() => return Err(Mishap::Code(Files::LOOP)),
+                    Ok(data) if data.is_file() => {}
+                    _ => return Err(Mishap::Code(Files::MISSING)),
+                }
+                let opened = reach
+                    .folder
+                    .open_file_with(&reach.name, &options)
+                    .map_err(Files::failed)?;
+                let data = opened.metadata().map_err(Files::failed)?;
+                Ok((opened, data))
+            })
+            .map_err(|mishap| match mishap {
+                Mishap::Code(Files::MISSING | Files::NO_FOLDER) => Self::absent(&files, file),
+                other => Self::refused(file, "read", other),
+            })?;
+        if !data.is_file() {
+            return Err(Refusal::Missing(format!("there is no file {file}")));
+        }
         if data.len() > Self::LIMIT as u64 {
             return Err(Refusal::Invalid(format!(
                 "{file} has {} bytes, and `read` returns at most {}",
@@ -12196,7 +12384,10 @@ impl Control<'_> {
                 Self::LIMIT
             )));
         }
-        let content = fs::read(&path)
+        let mut content = Vec::new();
+        opened
+            .take(Self::LIMIT as u64)
+            .read_to_end(&mut content)
             .map_err(|error| Refusal::Failed(format!("{file} cannot be read: {error}")))?;
         let bytes = content.len();
         let (encoding, text) = Self::told(content, false);
@@ -12231,14 +12422,30 @@ impl Control<'_> {
                 Self::LIMIT
             )));
         }
-        let path = self.server.site.place(file)?;
-        let created = !path.exists();
-        let failed =
-            |error: io::Error| Refusal::Failed(format!("{file} cannot be written: {error}"));
-        if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder).map_err(failed)?;
+        let files = self.files(file)?;
+        if files.dangles(file.as_bytes()) {
+            return Err(Site::denied(file));
         }
-        fs::write(&path, content).map_err(failed)?;
+        let refused = |mishap| match mishap {
+            Mishap::Code(code) => Refusal::Failed(format!(
+                "{file} cannot be written: {}",
+                io::Error::from_raw_os_error(code)
+            )),
+            other => Self::refused(file, "written", other),
+        };
+        files.made(file.as_bytes()).map_err(refused)?;
+        let options = Files::unfollowed(true);
+        let created = files
+            .followed(files.platform.here, file.as_bytes(), true, |reach| {
+                let created = Files::missing(reach);
+                let mut opened = reach
+                    .folder
+                    .open_file_with(&reach.name, &options)
+                    .map_err(Files::failed)?;
+                opened.write_all(content).map_err(Files::failed)?;
+                Ok(created)
+            })
+            .map_err(refused)?;
         self.server.journal.note(format!(
             "wrote {file} ({} bytes{})",
             content.len(),
@@ -12252,30 +12459,63 @@ impl Control<'_> {
     }
 
     fn moved(&self, from: &str, to: &str) -> Result<Json, Refusal> {
-        let site = &self.server.site;
-        if site.link(from)?.is_some() {
+        let files = self.files(from)?;
+        let failed =
+            |error: io::Error| Refusal::Failed(format!("{from} cannot be moved to {to}: {error}"));
+        let source = match files.parent(from.as_bytes()) {
+            Ok(source) => Some(source),
+            Err(Mishap::Code(_)) if files.dangles(from.as_bytes()) => {
+                return Err(Site::denied(from));
+            }
+            Err(Mishap::Code(Files::MISSING | Files::NO_FOLDER)) => None,
+            Err(Mishap::Code(code)) => return Err(failed(io::Error::from_raw_os_error(code))),
+            Err(mishap) => return Err(Self::refused(from, "moved", mishap)),
+        };
+        let found = source
+            .as_ref()
+            .and_then(|source| source.folder.symlink_metadata(&source.name).ok());
+        if found.as_ref().is_some_and(fs::Metadata::is_symlink) {
             return Err(Refusal::Invalid(format!(
                 "{from} is a link, and `move` moves no links: where a link leads depends on where it lies"
             )));
         }
-        let (source, target) = (site.place(from)?, site.place(to)?);
-        if fs::symlink_metadata(&source).is_err() {
-            return Err(Refusal::Missing(format!("there is no file {from}")));
+        self.server.site.named(to)?;
+        if files.barred(to.as_bytes()) {
+            return Err(Site::denied(to));
         }
-        if fs::symlink_metadata(&target).is_ok() {
+        let target = match files.parent(to.as_bytes()) {
+            Ok(target) => Some(target),
+            Err(Mishap::Code(_)) => None,
+            Err(mishap) => return Err(Self::refused(to, "moved", mishap)),
+        };
+        let (Some(source), Some(_)) = (source, found) else {
+            return Err(Refusal::Missing(format!("there is no file {from}")));
+        };
+        if let Some(target) = &target
+            && target.folder.symlink_metadata(&target.name).is_ok()
+        {
             return Err(Refusal::Invalid(format!(
                 "{to} exists already, and `move` replaces nothing"
             )));
         }
-        if target.starts_with(&source) {
+        if Path::new(to).starts_with(from) {
             return Err(Refusal::Invalid(format!("{to} lies inside {from}")));
         }
-        let failed =
-            |error: io::Error| Refusal::Failed(format!("{from} cannot be moved to {to}: {error}"));
-        if let Some(folder) = target.parent() {
-            fs::create_dir_all(folder).map_err(failed)?;
-        }
-        fs::rename(&source, &target).map_err(failed)?;
+        let refused = |mishap| match mishap {
+            Mishap::Code(code) => failed(io::Error::from_raw_os_error(code)),
+            other => Self::refused(to, "moved", other),
+        };
+        let target = match target {
+            Some(target) => target,
+            None => {
+                files.made(to.as_bytes()).map_err(refused)?;
+                files.parent(to.as_bytes()).map_err(refused)?
+            }
+        };
+        source
+            .folder
+            .rename(&source.name, &target.folder, &target.name)
+            .map_err(failed)?;
         self.server.workshop.tidy();
         self.server.journal.note(format!("moved {from} to {to}"));
         Ok(Json::object([
@@ -12286,24 +12526,31 @@ impl Control<'_> {
     }
 
     fn remove(&self, file: &str) -> Result<Json, Refusal> {
-        let site = &self.server.site;
-        let path = match site.link(file)? {
-            Some(link) => link,
-            None => site.place(file)?,
-        };
-        let data = fs::symlink_metadata(&path)
+        let files = self.files(file)?;
+        let reach = files
+            .parent(file.as_bytes())
+            .map_err(|mishap| match mishap {
+                Mishap::Code(Files::MISSING | Files::NO_FOLDER) => Self::absent(&files, file),
+                other => Self::refused(file, "removed", other),
+            })?;
+        let data = reach
+            .folder
+            .symlink_metadata(&reach.name)
             .map_err(|_| Refusal::Missing(format!("there is no file {file}")))?;
         let failed =
             |error: io::Error| Refusal::Failed(format!("{file} cannot be removed: {error}"));
         if data.is_dir() {
-            fs::remove_dir(&path).map_err(|error| match error.kind() {
-                io::ErrorKind::DirectoryNotEmpty => {
-                    Refusal::Invalid(format!("the folder {file} is not empty"))
-                }
-                _ => failed(error),
-            })?;
+            reach
+                .folder
+                .remove_dir(&reach.name)
+                .map_err(|error| match error.kind() {
+                    io::ErrorKind::DirectoryNotEmpty => {
+                        Refusal::Invalid(format!("the folder {file} is not empty"))
+                    }
+                    _ => failed(error),
+                })?;
         } else {
-            fs::remove_file(&path).map_err(failed)?;
+            reach.folder.remove_file(&reach.name).map_err(failed)?;
         }
         self.server.workshop.tidy();
         self.server.journal.note(format!("removed {file}"));
@@ -13411,6 +13658,17 @@ impl Server {
         self.served(request, path, query, posted)
     }
 
+    fn files(&self, walled: bool, address: &str) -> Files {
+        let walled = walled.then(|| self.site.single.is_some().then(|| self.site.root.clone()));
+        Files::new(
+            self.site.folder(),
+            walled,
+            Arc::clone(&self.journal),
+            address,
+            self.limits.lock,
+        )
+    }
+
     fn served(&self, request: &Request, path: &str, query: &str, posted: bool) -> Response {
         let page = self.site.page(path, query);
         if posted && matches!(page, Page::File(_) | Page::Moved(_)) {
@@ -13420,7 +13678,7 @@ impl Server {
             )
             .header("Allow", "GET");
         }
-        match page.answer(path) {
+        match page.answer(path, self.site.folder()) {
             Ok(response) => response,
             Err(script) => self.script(request, &script),
         }
@@ -13567,15 +13825,8 @@ impl Server {
                 }
             }
         }
-        let walled = (!self.workshop.workers.within.is_empty())
-            .then(|| self.site.single.is_some().then(|| self.site.root.clone()));
-        let files = Files::new(
-            self.site.folder(),
-            walled,
-            Arc::clone(&self.journal),
-            request.route().0,
-            self.limits.lock,
-        );
+        let walled = !self.workshop.workers.within.is_empty();
+        let files = self.files(walled, request.route().0);
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
                 let response = match run.answer {
