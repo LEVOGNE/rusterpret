@@ -57,6 +57,39 @@ publica.
   pasa. Regla: donde un proceso lee una tubería alimentada desde un socket, los bytes se pasan
   con `read` y `write`, o el proceso recibe el socket mismo, como hace el primer proceso de un
   huésped.
+- **Una respuesta que no llevaba las cabeceras de su puerta.** Toda respuesta de una vista previa
+  lleva una `Content-Security-Policy` con `sandbox`, y el playground la ponía donde responde a una
+  petición. Una petición que el servidor no puede leer, como un formulario de más de 64 KiB, una
+  cabecera demasiado grande o mal formada, o una petición que no llega a tiempo, se responde antes,
+  donde se lee la conexión, y esa respuesta salía con la política que todo servidor da a sus
+  propios textos, sin `sandbox`. Un visitante veía un marco bloqueado en lugar del 413. El agente
+  «Rusterpret Debugger» lo encontró con un formulario de 65.537 bytes, en las dos puertas y con
+  `--one-address`. Regla: lo que se promete para toda respuesta de una puerta se pone donde la
+  puerta responde, también para una respuesta que llega antes de que se pudiera leer la petición,
+  y una prueba envía cada clase de petición ilegible a cada puerta.
+- **Un aviso nombraba una razón que la página no conocía.** Cuando un guardado encontraba
+  terminada su sesión, la página decía que la sesión llevaba un rato sin usarse. La página solo
+  sabe que la sesión ya no está. También puede haber alcanzado su vida más larga o haber terminado
+  por una llamada que tardó demasiado. El agente «Rusterpret Debugger» lo vio con `--lifetime 20` y
+  una lectura cada 750 ms. El playground conoce la razón y la escribe en su registro. Regla: una
+  página dice lo que sabe. El aviso dice ahora que la sesión había terminado, y las dos respuestas
+  del servidor que solo nombraban un reinicio y el tiempo sin uso nombran todas las razones o
+  ninguna.
+- **Un vigilante dormía más allá de un plazo que surgió mientras dormía.** El vigilante de las
+  sesiones dormía hasta el plazo más temprano que conocía: el fin del tiempo sin uso, la vida más
+  larga o el límite de llamada de una llamada en curso. Una llamada que empezaba después de que se
+  durmiera ponía un plazo anterior a su despertar, y nada lo despertaba; con los valores por
+  defecto, una llamada colgada se veía así tras hasta 600 segundos y no tras 120. La prueba de la
+  máquina tenía un tiempo sin uso más corto que el límite de llamada, y eso ocultaba el error. El
+  agente «Rusterpret Debugger» lo encontró en el código y en un modelo de los tiempos. Regla: un
+  vigilante duerme como mucho hasta el plazo más temprano que puede surgir mientras duerme, para
+  este el límite de llamada, y una prueba de un límite demuestra una cota superior, con un evento
+  que ordena sus pasos en lugar de una espera.
+- **Una prueba que volvía pronto contaba como superada.** La prueba de una sesión detrás de una
+  máquina volvía antes de su primera aserción en todo sistema que no fuera Linux, y la ejecución
+  del agente «Rusterpret Debugger» en macOS la contó como superada. Regla: una prueba que no puede
+  ejecutarse en un sistema se marca allí como ignorada, con su razón, para que los números digan
+  lo que se ejecutó.
 
 ## 0.1.12 (2026-12-04)
 

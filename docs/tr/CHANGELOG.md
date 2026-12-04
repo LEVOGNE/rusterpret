@@ -55,6 +55,35 @@ Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandı�
   gösteriyor (`research/2026-12-04-playground/splice/`). `read` ve `write` döngüsüyle test
   geçiyor. Kural: bir sürecin bir soketten beslenen bir boruyu okuduğu yerde baytlar `read` ve
   `write` ile aktarılır ya da süreç soketin kendisini alır; bir konuğun ilk süreci böyle yapar.
+- **Kapısının başlıklarını taşımayan bir yanıt.** Bir önizlemenin her yanıtı `sandbox` içeren
+  bir `Content-Security-Policy` taşır ve playground bunu bir isteği yanıtladığı yerde koyuyordu.
+  Sunucunun okuyamadığı bir istek, örneğin 64 KiB'tan büyük bir form, fazla büyük ya da bozuk bir
+  başlık veya zamanında gelmeyen bir istek, daha önce, bağlantının okunduğu yerde yanıtlanır ve bu
+  yanıt, her sunucunun kendi metinlerine verdiği politikayla, `sandbox` olmadan gidiyordu. Bir
+  ziyaretçi 413 yerine engellenmiş bir çerçeve gördü. "Rusterpret Debugger" ajanı bunu 65.537
+  baytlık bir formla, iki kapıda da ve `--one-address` ile buldu. Kural: bir kapının her yanıtı
+  için söz verilen şey, kapının yanıt verdiği yerde konur; istek okunamadan önce gelen bir yanıt
+  için de. Bir test, okunamayan her tür isteği her kapıya gönderir.
+- **Bir bildirim, sayfanın bilmediği bir nedeni söylüyordu.** Bir kaydetme oturumunu sona ermiş
+  bulduğunda sayfa, oturumun bir süredir kullanılmadığını söylüyordu. Sayfa yalnızca oturumun
+  artık olmadığını öğrenir. Oturum en uzun ömrüne de ulaşmış ya da fazla uzun süren bir çağrıyla
+  sona ermiş olabilir. "Rusterpret Debugger" ajanı bunu `--lifetime 20` ve her 750 ms'de bir
+  okumayla gördü. Playground nedeni bilir ve günlüğüne yazar. Kural: bir sayfa bildiğini söyler.
+  Bildirim artık oturumun sona ermiş olduğunu söylüyor; sunucunun yalnızca bir sıfırlamayı ve
+  kullanılmayan süreyi söyleyen iki yanıtı ise ya her nedeni ya da hiçbirini söylüyor.
+- **Bir bekçi, uyurken doğan bir son tarihin ötesine uyudu.** Oturumların bekçisi bildiği en
+  erken son tarihe kadar uyuyordu: kullanılmayan sürenin sonu, en uzun ömür ya da süren bir
+  çağrının çağrı sınırı. Bekçi uykuya daldıktan sonra başlayan bir çağrı, uyanmasından önce bir
+  son tarih koyuyordu ve onu hiçbir şey uyandırmıyordu; varsayılan değerlerle takılan bir çağrı bu
+  yüzden 120 saniye yerine 600 saniyeye kadar sonra fark ediliyordu. Makinenin testinde
+  kullanılmayan süre çağrı sınırından kısaydı ve bu, hatayı gizledi. "Rusterpret Debugger" ajanı
+  hatayı kodda ve zamanların bir modelinde buldu. Kural: bir bekçi en fazla, uyurken doğabilecek
+  en erken son tarihe kadar uyur; bu bekçi için bu, çağrı sınırıdır. Bir sınırın testi, bekleme
+  yerine adımlarını sıraya koyan bir olayla bir üst sınır kanıtlar.
+- **Erken dönen bir test geçmiş sayıldı.** Bir makinenin arkasındaki oturumun testi, Linux
+  dışındaki her sistemde ilk doğrulamasından önce dönüyordu ve "Rusterpret Debugger" ajanının
+  macOS'taki çalıştırması onu geçmiş saydı. Kural: bir sistemde çalışamayan bir test orada
+  nedeniyle birlikte yok sayılmış olarak işaretlenir; böylece sayılar neyin çalıştığını söyler.
 
 ## 0.1.12 (2026-12-04)
 

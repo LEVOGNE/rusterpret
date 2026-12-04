@@ -1,0 +1,116 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 25 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <test-folder>/sessions/rusterpret-playground-29496
+http://127.0.0.1:29496/
+previews at http://127.0.0.1:29497/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+GET / -> 200 OK
+GET / -> 200 OK
+GET /styles.css -> 200 OK
+GET /app.js -> 200 OK
+GET /manifest.webmanifest -> 200 OK
+GET /favicon.svg -> 200 OK
+GET /favicon.svg -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-1] opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+prepared index.rs version 1 in 263 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+wrote index.rs (3489 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 2 in 14 ms (diagnostic)
+POST /.rusterpret/api/describe -> 200 OK
+wrote index.rs (3487 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 3 in 17 ms (ready, 1320 library functions kept, 0 translated, 0 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+POST / -> 303 See Other Location=/ X-Rusterpret-Steps=6734 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+POST /.rusterpret/preview/[session-1]/ -> 303 See Other Location=/.rusterpret/preview/[session-1]/ X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=6734
+GET / -> 200 OK X-Rusterpret-Steps=11932 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11932
+wrote index.rs (3491 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 4 in 13 ms (ready, 1320 library functions kept, 0 translated, 0 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=11933 X-Rusterpret-Version=4 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=4 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11933
+GET / -> 200 OK
+GET /styles.css -> 200 OK
+GET /app.js -> 200 OK
+GET /manifest.webmanifest -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+GET /favicon.svg -> 200 OK
+GET /favicon.svg -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=11933 X-Rusterpret-Version=4 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=4 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11933
+GET / -> 200 OK
+GET /app.js -> 200 OK
+GET /styles.css -> 200 OK
+GET /manifest.webmanifest -> 200 OK
+GET /favicon.svg -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-2] opened, 2 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+prepared index.rs version 1 in 47 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/api/read?file=index.rs -> 403 Forbidden
+GET /.rusterpret/api/read?file=index.rs -> 403 Forbidden X-Rusterpret-Asked=playground.invalid
+GET /.rusterpret/preview/[session-1]/ -> 404 Not Found
+GET / -> 404 Not Found
+session [session-1] was reset
+wrote index.rs (3487 bytes, new)
+session [session-3] opened, 2 of 8 in use
+POST /.rusterpret/playground/reset -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+prepared index.rs version 1 in 64 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-3]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+GET /.rusterpret/api/read?file=index.rs -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/preview/[session-1]/ -> 404 Not Found
+POST / -> 303 See Other Location=/ X-Rusterpret-Steps=6782 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/preview/[session-3]/ -> 303 See Other Location=/.rusterpret/preview/[session-3]/ X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=6782
+GET / -> 200 OK X-Rusterpret-Steps=11935 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-3]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11935
+GET / -> 200 OK
+GET /styles.css -> 200 OK
+GET /app.js -> 200 OK
+GET /manifest.webmanifest -> 200 OK
+GET /favicon.svg -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-4] opened, 3 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+prepared index.rs version 1 in 54 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-4]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+POST / -> 303 See Other Location=/ X-Rusterpret-Steps=6782 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/preview/[session-4]/ -> 303 See Other Location=/.rusterpret/preview/[session-4]/ X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=6782
+GET / -> 200 OK X-Rusterpret-Steps=11935 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-4]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11935
+session [session-2] ended after 25 s without use
+session [session-3] ended after 25 s without use
+session [session-4] ended after 25 s without use
+GET /.rusterpret/api/read?file=index.rs -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/preview/[session-4]/ -> 404 Not Found
+POST /.rusterpret/api/write -> 401 Unauthorized WWW-Authenticate=Bearer
+wrote index.rs (3487 bytes, new)
+session [session-5] opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3489 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 1 in 65 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-5]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855

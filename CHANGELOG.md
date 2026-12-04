@@ -52,6 +52,35 @@ This section grows while the work goes on, and the version gets its number when 
   (`research/2026-12-04-playground/splice/`). With a loop of `read` and `write` the test passes.
   Rule: where a process reads a pipe that is fed from a socket, the bytes are passed with `read`
   and `write`, or the process gets the socket itself, as the first process of a guest does it.
+- **An answer that did not carry the headers of its door.** Every answer of a preview carries a
+  `Content-Security-Policy` with `sandbox`, and the playground set it where it answers a request.
+  A request the server cannot read, such as a form of more than 64 KiB, a head that is too large
+  or malformed, or one that does not arrive in time, is answered earlier, where the connection is
+  read, and that answer left with the policy every server gives its own texts, without `sandbox`.
+  A visitor saw a blocked frame instead of the 413. The agent "Rusterpret Debugger" found it with a
+  form of 65,537 bytes, at both doors and with `--one-address`. Rule: what is promised for every
+  answer of a door is set where the door answers, also for an answer that comes before the request
+  could be read, and a test sends every kind of request that cannot be read to every door.
+- **A notice named a reason the page did not know.** When a save found its session ended, the
+  page said that the session had not been used for a while. The page learns only that the session
+  is gone. It may also have reached its longest lifetime or been ended by a call that took too
+  long. The agent "Rusterpret Debugger" saw it with `--lifetime 20` and a read every 750 ms. The
+  playground knows the reason and writes it into its log. Rule: a page says what it knows. The
+  notice now says that the session had ended, and the two answers of the server that named only a
+  reset and the time without use name every reason or none.
+- **A keeper slept past a deadline that arose while it slept.** The keeper of the sessions slept
+  until the earliest deadline it knew: the end of the time without use, the longest lifetime, or
+  the call limit of a call that was running. A call that began after it went to sleep set a
+  deadline before its wake, and nothing woke it, so with the defaults a call that hangs was seen
+  after up to 600 seconds and not after 120. The test of the machine had a time without use
+  shorter than the call limit, which hid it. The agent "Rusterpret Debugger" found it in the code
+  and in a model of the times. Rule: a keeper sleeps at most until the earliest deadline that can
+  arise while it sleeps, which for this one is the call limit, and a test of a limit proves an
+  upper bound, with an event that orders its steps instead of a wait.
+- **A test that returned early counted as passed.** The test of a session behind a machine
+  returned before its first assertion on every system but Linux, and the run of the agent
+  "Rusterpret Debugger" on macOS counted it as passed. Rule: a test that cannot run on a system is
+  marked as ignored there, with its reason, so that the numbers say what ran.
 
 ## 0.1.12 (2026-12-04)
 

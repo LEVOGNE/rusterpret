@@ -371,12 +371,13 @@ class Check {
 
 class Stand {
   static IDLE = 2;
+  static LIFE = 3;
 
-  constructor(program, cache) {
+  constructor(program, cache, limits) {
     this.folder = fs.mkdtempSync(path.join(os.tmpdir(), 'rusterpret-page-'));
     this.lines = [];
     this.waiting = [];
-    this.child = spawn(program, ['playground', '--port', '0', '--one-address', '--idle', String(Stand.IDLE)], { env: { ...process.env, RUSTERPRET_CACHE: cache, TMPDIR: this.folder }, stdio: ['ignore', 'pipe', 'ignore'] });
+    this.child = spawn(program, ['playground', '--port', '0', '--one-address', ...limits], { env: { ...process.env, RUSTERPRET_CACHE: cache, TMPDIR: this.folder }, stdio: ['ignore', 'pipe', 'ignore'] });
     let rest = '';
     this.child.stdout.on('data', (chunk) => {
       const parts = (rest + chunk).split('\n');
@@ -425,6 +426,7 @@ class Stand {
 class Run {
   static LABEL = 'const KNOPF: &str = "Erledigt";';
   static RENAMED = 'const KNOPF: &str = "Abhaken";';
+  static NOTICE = 'The session had ended. A new one runs your code, and what the page had stored is gone.';
 
   static async all(page, stand, check) {
     await page.started;
@@ -495,9 +497,25 @@ class Run {
     page.past.back();
     await new Promise((resolve) => setTimeout(resolve, 20));
     check.same(page.frame.shown, third.preview, 'a step back in the history does not bring the ended preview back');
-    check.that(page.notices.some((notice) => notice.includes('The session had ended')), 'the visitor is told that the session had ended', page.notices.join(' // '));
+    check.same(page.notices.join(' // '), Run.NOTICE, 'after the idle end the visitor is told that the session had ended, and no reason the page does not know');
     const taken = await page.shows();
     check.that(taken.includes('>Abhaken</button>') && !taken.includes(': erledigt'), 'the session that took over runs the code of the visitor', taken);
+  }
+
+  static async lasting(page, stand, check) {
+    await page.started;
+    const first = page.session;
+    check.same(page.state.textContent, 'Ready', 'the page with a short lifetime is ready after its start');
+    await stand.logged(`ended after ${Stand.LIFE} s, the longest a session lasts`);
+    page.type((text) => text.replace(Run.LABEL, Run.RENAMED));
+    await page.click(page.save);
+    await page.settled();
+    const next = page.session;
+    check.that(next.session !== first.session && next.preview !== first.preview, 'a save after the longest lifetime starts another session');
+    check.same(page.state.textContent, 'Saved', 'the save after the longest lifetime is named');
+    check.same(page.notices.join(' // '), Run.NOTICE, 'after the longest lifetime the visitor is told that the session had ended, and no reason the page does not know');
+    const taken = await page.shows();
+    check.that(taken.includes('>Abhaken</button>'), 'the session that took over after the longest lifetime runs the code of the visitor', taken);
   }
 
   static async main() {
@@ -506,20 +524,22 @@ class Run {
       console.error('usage: node page.mjs <rusterpret program> <cache folder> [script of the page]');
       process.exit(2);
     }
-    const script = other || path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/playground/app.js');
-    const stand = new Stand(program, cache);
+    const script = fs.readFileSync(other || path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/playground/app.js'), 'utf8');
+    const idle = new Stand(program, cache, ['--idle', String(Stand.IDLE)]);
+    const lasting = new Stand(program, cache, ['--idle', '60', '--lifetime', String(Stand.LIFE)]);
     const check = new Check();
     let code = 0;
     try {
-      const page = new Page(await stand.origin(), fs.readFileSync(script, 'utf8'));
-      await Run.all(page, stand, check);
+      await Run.all(new Page(await idle.origin(), script), idle, check);
+      await Run.lasting(new Page(await lasting.origin(), script), lasting, check);
     } catch (error) {
       check.failed.push(`the run ended after ${check.count} checks: ${error.message}`);
     } finally {
       for (const failure of check.failed) console.error(`failed: ${failure}`);
       code = check.failed.length === 0 ? 0 : 1;
       console.log(`${check.count} checks of the page, ${check.failed.length} failed`);
-      stand.end();
+      idle.end();
+      lasting.end();
     }
     process.exit(code);
   }

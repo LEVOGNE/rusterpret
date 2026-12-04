@@ -59,6 +59,39 @@ publication.
   de `read` et `write`, le test réussit. Règle : là où un processus lit un tube alimenté depuis
   un socket, les octets sont transmis avec `read` et `write`, ou bien le processus reçoit le
   socket lui-même, comme le fait le premier processus d'un invité.
+- **Une réponse qui ne portait pas les en-têtes de sa porte.** Toute réponse d'un aperçu porte
+  une `Content-Security-Policy` avec `sandbox`, et le playground la posait là où il répond à une
+  requête. Une requête que le serveur ne peut pas lire, comme un formulaire de plus de 64 Kio, un
+  en-tête trop grand ou mal formé, ou une requête qui n'arrive pas à temps, reçoit sa réponse plus
+  tôt, là où la connexion est lue, et cette réponse partait avec la politique que tout serveur
+  donne à ses propres textes, sans `sandbox`. Un visiteur voyait un cadre bloqué au lieu du 413.
+  L'agent « Rusterpret Debugger » l'a trouvé avec un formulaire de 65 537 octets, aux deux portes
+  et avec `--one-address`. Règle : ce qui est promis pour toute réponse d'une porte est posé là où
+  la porte répond, aussi pour une réponse qui vient avant que la requête ait pu être lue, et un
+  test envoie chaque sorte de requête illisible à chaque porte.
+- **Un avis nommait une raison que la page ne connaissait pas.** Quand un enregistrement trouvait
+  sa session terminée, la page disait que la session n'avait pas servi depuis un moment. La page
+  apprend seulement que la session n'est plus là. Elle peut aussi avoir atteint sa durée de vie la
+  plus longue ou avoir été terminée par un appel qui a pris trop de temps. L'agent « Rusterpret
+  Debugger » l'a vu avec `--lifetime 20` et une lecture toutes les 750 ms. Le playground connaît
+  la raison et l'écrit dans son journal. Règle : une page dit ce qu'elle sait. L'avis dit
+  maintenant que la session était terminée, et les deux réponses du serveur qui ne nommaient
+  qu'une réinitialisation et le temps sans usage nomment toutes les raisons ou aucune.
+- **Un gardien dormait au-delà d'une échéance née pendant son sommeil.** Le gardien des sessions
+  dormait jusqu'à la première échéance qu'il connaissait : la fin du temps sans usage, la durée de
+  vie la plus longue, ou la limite d'appel d'un appel en cours. Un appel qui commençait après qu'il
+  s'était endormi posait une échéance avant son réveil, et rien ne le réveillait ; avec les
+  valeurs par défaut, un appel bloqué n'était donc vu qu'au bout de 600 secondes au plus, et non
+  de 120. Le test de la machine avait un temps sans usage plus court que la limite d'appel, ce qui
+  cachait l'erreur. L'agent « Rusterpret Debugger » l'a trouvée dans le code et dans un modèle des
+  temps. Règle : un gardien dort au plus jusqu'à la première échéance qui peut naître pendant son
+  sommeil, ici la limite d'appel, et un test d'une limite prouve une borne supérieure, avec un
+  événement qui ordonne ses étapes au lieu d'une attente.
+- **Un test qui revenait tôt comptait comme réussi.** Le test d'une session derrière une machine
+  revenait avant sa première assertion sur tout système autre que Linux, et l'exécution de l'agent
+  « Rusterpret Debugger » sur macOS l'a compté comme réussi. Règle : un test qui ne peut pas
+  s'exécuter sur un système y est marqué comme ignoré, avec sa raison, pour que les nombres disent
+  ce qui a tourné.
 
 ## 0.1.12 (2026-12-04)
 

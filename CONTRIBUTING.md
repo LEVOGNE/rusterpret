@@ -194,7 +194,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Tests | `tests/acceptance.rs`, 93 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
-| Page of the playground | `tests/playground/page.mjs`, 35 checks of one run: the start, a save, a diagnostic, the tab key, a reset that is cancelled and one that is confirmed, a save after the session ended when idle, and after each the address the frame shows and the number of entries in the history of the tab. Node is not part of the repository, so the area runs only where it is installed. The Linux machine has no browser: what a browser does with the page is seen only in a visit, so far by the debugger on a Mac |
+| Page of the playground | `tests/playground/page.mjs`, 40 checks in two playgrounds: the start, a save, a diagnostic, the tab key, a reset that is cancelled and one that is confirmed, a save after the session ended when idle, and after each the address the frame shows and the number of entries in the history of the tab; then, in a playground with a lifetime of 3 seconds, a save after the session reached it. After both ends the notice has to be the one text that names no reason. Node is not part of the repository, so the area runs only where it is installed. The Linux machine has no browser: what a browser does with the page is seen only in a visit, so far by the debugger on a Mac |
 | `unsafe` | none |
 | Own synchronisation | the cache of prepared pages and the pool of analysis processes: `Mutex`, `Condvar` and `Arc` from the standard library, and for the limit of a preparation a scoped thread with a channel. A wait for a file lock tries again after a pause of 1 to 16 ms until its limit. No atomics, no lock-free code |
 | Persistence | since 0.1.6 a page keeps files below the served folder with `std::fs`, in its own format. The server keeps no data of pages itself. The cache folder holds what the program prepared for itself: the standard library, and since 0.1.1 the translated library functions an analysis process starts with, which are read back at every start |
@@ -940,9 +940,14 @@ and a fixed case as well.
     gesture that closes a dialog, which the page had from the files it started from, is gone.
   - **A preview is named by a key of its own,** not by the token:
     `/.rusterpret/preview/<key>/<address of the page>`. The playground asks the session with `get`,
-    and with `run` and `form` for a form. Every answer below that prefix carries
+    and with `run` and `form` for a form. Every answer of the door of the previews carries
     `Content-Security-Policy: sandbox allow-forms allow-scripts`, so the browser gives the
-    document an origin of its own, whichever address it was loaded from.
+    document an origin of its own, whichever address it was loaded from. That holds for an answer
+    to a request the server could not read as well (a form of more than 64 KiB, a head that is too
+    large, malformed or late), which is made where the connection is read: it goes through
+    `Playground::unread`, which knows the door. At one address the door is decided by the path, as
+    far as the request line arrived (`Request::aimed`), so a path below the prefix gets the
+    sandbox and every other path the policies of the application.
   - **Two origins, or one address.** By default the previews are served on a second port, a
     second origin, and the port of the application answers no preview and the port of the
     previews nothing else. `--one-address` serves both on one port, for a place that gives a port
@@ -963,7 +968,11 @@ and a fixed case as well.
     (`--lifetime`, 3,600 seconds, also while it is used) and when a call to it takes longer than
     `--call-limit` (120 seconds, which is more than an analysis and a wait for a lock may take
     together). To end a session the playground kills its process and closes its connection
-    itself, so a session that keeps its end open cannot keep a request waiting. The folders of
+    itself, so a session that keeps its end open cannot keep a request waiting. One keeper
+    thread ends sessions. It sleeps until the earliest deadline it knows and never longer than the
+    call limit, because a call that begins while it sleeps sets a deadline no earlier than that
+    and wakes nobody. The page that finds its session ended says so and names no reason: it only
+    sees 401, and the reason is in the log of the playground. The folders of
     the sessions lie in one folder in the temporary folder, named after the port, which the
     playground empties when it starts.
   - **The only border that has run is `Border::Local`, which is none:** a session is a process of
@@ -1574,8 +1583,15 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - **Other browsers.** The Linux machine has no browser. The debugger visited the first model
     on a Mac with Chromium 158, found the error with the history, and visited the corrected
     commit `fba5524` again: all 19 checks and both tests of the history passed
-    (`research/2026-12-04-playground/probe.txt`). Firefox and Safari were not tried, and the
-    owner has not looked at the page yet.
+    (`research/2026-12-04-playground/probe.txt`). On `d8a8cfd` the same visit passed again, and
+    the page with the style sheet cut down was compared with `fba5524` in twelve pairs of pictures.
+    That check found three errors, which are corrected with a test each (the changelog of the next
+    version, `research/2026-12-04-playground/corrections-with-d8a8cfd.txt`); the corrected commit
+    goes back for a check of these changes. On the Mac the suite ran without ten tests the
+    debugger leaves out by name: the seven that swap a folder while a call runs and three that
+    try to read outside the served folder or the session of another visitor, among them the
+    attacks of a visitor (`research/2026-12-04-playground/mac/d8a8cfd/review/ausgelassene-tests.txt`).
+    Firefox and Safari were not tried, and the owner has not looked at the page yet.
   - **The example in the preview looks as the browser draws a page without styles.** It is the
     output of the page of the visitor, not the surface of the playground. Whether the example
     brings a style sheet of its own is for the owner to decide.

@@ -113,3 +113,52 @@ The second visit, on fba5524
 
   So the first model is accepted by a visitor for Chromium 158 on macOS. Firefox and Safari are
   open. On the Linux machine no browser has seen the page.
+
+The third visit, on d8a8cfd
+
+  The debugger checked d8a8cfd4acf64db4a21ea8e94e0978aa67f786c8, the first model with the style
+  sheet cut down and main with 0.1.12 merged, on the same Mac with the same Chromium, in two
+  rounds, and delivered the archive Rusterpret-Playground-d8a8cfd-Mac-Pruefung.zip: 2,954,283
+  bytes, SHA-256 6fb1017ea9d8c4cfa041c828c82aee91a40fb5d0dbdc274a482ea3bd45ed8735, 78 files and
+  SHA256SUMS. It is not in the repository. mac/d8a8cfd/ holds its 38 files without pictures and
+  four of its 40 pictures unchanged, with SHA256SUMS: limits/01-busy.png, limits/02-lifetime.png,
+  looks/candidate/wide-light-ready.png and looks/candidate/narrow-dark-toast.png. `sha256sum -c
+  SHA256SUMS` there reports the 36 others as missing and every file that is there as OK.
+  BERICHT.md is the report in German; what it says is below.
+
+  Run in the browser: 19 of 19 checks of the visit and both tests of the history passed again.
+  Twelve pairs of pictures against fba5524, light and dark, 1600 x 900 and 390 x 844, at the
+  start, with the dialog of the reset and with a notice: the six narrow pairs are equal to the
+  pixel, and the wide pairs differ only in the header, where the name moved from x=160 to x=32
+  (looks/pixelvergleich.json). With `--sessions 1` a second tab got 503 with the kind `busy` and
+  a readable notice. Through the editor of one session a type error, a page that returns what is
+  not supported and a panic answered 500 `diagnostic`, 501 `unsupported` and 500 `runtime`, and
+  after the correction the session answered 42 again, while a second session answered 77 all
+  along. The interface of a server without the playground gave the same 18 answers to the same
+  JSON-RPC messages as a build of the tag v0.1.12, for a folder and for one file
+  (review/desk-comparison.json). The suite of d8a8cfd on the Mac: 94 passed, 0 failed, 2 ignored,
+  and 10 left out by name, the seven tests that swap a folder while a call runs and three that
+  try to read outside the served folder or the session of another visitor, among them
+  `a_page_of_a_visitor_reaches_nothing_outside_its_session` (review/ausgelassene-tests.txt). The
+  test of a session behind a machine counted as passed there although it returns before its first
+  assertion on macOS. The test of the page in Node passed its 35 checks.
+
+  Three findings, each reproduced:
+
+  - A form of 65,537 bytes sent to the own preview answered 413, as it should, with
+    `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and without `sandbox`,
+    at both doors and with `--one-address` (http/single-address.json, http/result.json). The next
+    ordinary request to the same preview answered 200 with `sandbox`. An answer to a request the
+    server could not read was sent as it was made, without the headers of the door it came to.
+  - With `--lifetime 20 --idle 120` and a read about every 750 ms, the last 200 came after
+    19,907 ms and the first 401 after 20,659 ms; Cmd+S took the draft into a new session; and the
+    notice said that the session had ended because it was not used for a while
+    (limits/result.json, limits/02-lifetime.png). The log of the server named the longest
+    lifetime.
+  - From the code and a model of the times, without a call that hangs: a call that begins after
+    the keeper of the sessions went to sleep for the time without use is not seen by it until it
+    wakes, so `--call-limit` was no upper bound (review/watchdog-model.rs, .txt: a wake at 10 s,
+    a call at 1 s with a limit of 2 s).
+
+  The corrections, their tests and what these tests did on the code of d8a8cfd are in the
+  changelog of the next version and in corrections-with-d8a8cfd.txt.
