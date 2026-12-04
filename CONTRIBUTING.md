@@ -1000,6 +1000,61 @@ Rules of this plan:
   aimed at fitting parts of the engine, agreed beforehand with the debugger, and the property it
   checked is recorded.
 
+### Order of 2026-12-04: the Mac tests, then the first external crate
+
+On 2026-12-04 the owner set the order of the next work: first the four tests of 0.1.11 that have
+not run on a Mac, then the first external crate as the goal of the product. The reason the owner gave: for the
+examples the fast reload is well proven by now, and the larger gain lies in running more of the
+Rust that developers already write. The owner judged from the published changelog and the
+measurements of the project, without a run of 0.1.11 of the owner's own.
+
+**The four tests** belong to step 3 under [Checking a Mac by hand](#checking-a-mac-by-hand). The
+agent "Rusterpret Debugger" leaves them out of the suite, because it does not reproduce a swap of
+a path during a running access to a file:
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened`,
+`remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened`,
+`a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` and
+`a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it`. With these four
+left out, the agent ran the steps 1 to 4 for the published 0.1.11 on the MacBook on 2026-12-04:
+86 tests passed, none failed and 2 were ignored. Step 5, the benchmark, is an open item of its
+own. In a checkout of `v0.1.11` the four run with
+
+```console
+$ cargo test -- swapped climbs --nocapture 2>&1 | tee ~/rusterpret-results/swaps.txt
+```
+
+They are done when a run on a Mac is recorded with this output. The agent evaluates such a record
+and does not make the run.
+
+**The first external crate.** The proof the owner asks for: a small project with a `Cargo.toml`, a
+`Cargo.lock` and one ordinary library as a dependency. The developer changes their page, reloads
+it and gets the result of a call of that library. As an acceptance over the real HTTP server, in
+the steps the debugger put it into:
+
+1. The project holds a `Cargo.toml`, a `Cargo.lock` and a page. Its dependency is an ordinary
+   library from outside the project, in the version the lockfile names.
+2. `rusterpret serve` is started once on the project. A request for the page answers 200 with the
+   first expected value, and that value is the result of a call of the library from the page.
+3. The page is changed and saved. The next request to the same running server, without a restart,
+   answers 200 with the second expected value, which again comes from a call of the library.
+
+What the rules of this document add: the case names the package, its version, the lockfile, the
+features, the edition, the target, the toolchain, the entry point and the expected behaviour (see
+[What "all crates" means in a test](#what-all-crates-means-in-a-test)). Both expected values come
+from the same project run natively with cargo, not from a calculation by hand. The code of the
+library runs in the interpreter, from its MIR. No request generates machine code, links or starts
+cargo. What cargo does for the dependency is a preparation of its own, and its cost is measured and
+reported apart from the two requests.
+
+Where this stands in the plan: it is the beginning of the row 0.3.x of the table above, taken
+before the row 0.2.x. The rows themselves are unchanged: the local library, the fresh installation
+from the guide, the edit of a local library and the reuse of prepared results stay with 0.3.x. The
+releases that carry it take the next patch numbers of 0.1.x (see [Version model](#version-model)),
+and a silent semantic error still comes first. The developer reads "ordinary" as a published
+library written in Rust without a build script, a procedural macro or foreign code. Which library
+it is has not been chosen. State on 2026-12-04: nothing of it exists. Rusterpret reads no manifest
+and no lockfile of a project, and a page can use no crate other than the standard library.
+
 ### Series of 2026-11-28, replaced on 2026-11-30
 
 | Series | What the user can do afterwards | Proof before the next series |
@@ -1156,6 +1211,19 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **The order the owner set on 2026-12-04: the four tests on a Mac, then the first external
+  crate** (see
+  [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
+  the tests a run on a Mac with its output is missing. For the crate, to be answered before code
+  is written: which library and which two inputs; where the page lies in a project with a
+  `Cargo.toml`, so that cargo builds the same file for the native reference; how the sources the
+  lockfile names reach the machine, and what a server without the network does; how the dependency
+  is prepared so that its MIR is there and no machine code is made (the standard library is
+  prepared with `cargo check` and `-Zalways-encode-mir` into `.rmeta` files, which is the first
+  way to try, and it is prepared with `--cfg miri`, which a dependency must not see unasked); how
+  an analysis process is told about the crate, its edition and its features; and what a change of
+  `Cargo.toml`, of `Cargo.lock` or of the page prepares again, with the first request after each
+  measured.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the
