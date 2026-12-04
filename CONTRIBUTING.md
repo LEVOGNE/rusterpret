@@ -1586,8 +1586,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     (`research/2026-12-04-playground/probe.txt`). On `d8a8cfd` the same visit passed again, and
     the page with the style sheet cut down was compared with `fba5524` in twelve pairs of pictures.
     That check found three errors, which are corrected with a test each (the changelog of the next
-    version, `research/2026-12-04-playground/corrections-with-d8a8cfd.txt`); the corrected commit
-    goes back for a check of these changes. On the Mac the suite ran without ten tests the
+    version, `research/2026-12-04-playground/corrections-with-d8a8cfd.txt`). The corrected commit
+    `aa1e014` passed the check of these changes in Chromium 158 and in the suite on the Mac
+    (`research/2026-12-04-playground/probe.txt`). On the Mac the suite ran without ten tests the
     debugger leaves out by name: the seven that swap a folder while a call runs and three that
     try to read outside the served folder or the session of another visitor, among them the
     attacks of a visitor (`research/2026-12-04-playground/mac/d8a8cfd/review/ausgelassene-tests.txt`).
