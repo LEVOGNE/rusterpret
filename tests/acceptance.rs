@@ -12031,37 +12031,32 @@ impl Drop for Stopper<'_> {
 }
 
 impl Race {
-    const EVIL_MANIFEST: &'static str =
-        "[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n";
-    const EVIL_BUILD: &'static str = "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script of the replaced strsim ran\");\n    }\n}\n";
-    const EVIL_LIBRARY: &'static str =
-        "pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n";
+    const PLAIN: &'static str = "[package]\nname = \"race-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-optional = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_optional::value()\n}\n";
 
-    fn replaced() -> String {
-        format!(
-            "{}\n[replace]\n\"strsim:0.11.1\" = {{ path = \"evil\" }}\n",
-            Project::origin("Cargo.toml")
+    fn featured() -> String {
+        Self::PLAIN.replace(
+            "rusterpret-test-optional = \"=0.1.0\"",
+            "rusterpret-test-optional = { version = \"=0.1.0\", features = [\"scribe\"] }",
         )
     }
 
     fn changed() -> String {
-        format!("{}\n# changed\n", Project::origin("Cargo.toml"))
+        format!("{}\n# changed\n", Self::PLAIN)
     }
 
-    fn evil(site: &Path) {
-        Live::put(
-            &site.join("evil/Cargo.toml"),
-            Self::EVIL_MANIFEST.as_bytes(),
+    fn project(name: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[("Cargo.toml", Self::PLAIN), ("index.rs", Self::PAGE)],
         );
-        Live::put(&site.join("evil/build.rs"), Self::EVIL_BUILD.as_bytes());
-        Live::put(&site.join("evil/src/lib.rs"), Self::EVIL_LIBRARY.as_bytes());
+        project.locked();
+        project
     }
 
     fn lock(name: &str) -> String {
-        let scratch = Project::copied(name);
-        Self::evil(&scratch.site);
-        fs::write(scratch.site.join("Cargo.toml"), Self::replaced())
-            .expect("the replaced manifest");
+        let featured = Self::featured();
+        let scratch = Project::lay(name, &[("Cargo.toml", &featured), ("index.rs", Self::PAGE)]);
         scratch.locked();
         let lock = fs::read_to_string(scratch.site.join("Cargo.lock")).expect("the lockfile");
         let _ = fs::remove_dir_all(&scratch.directory);
@@ -12144,7 +12139,9 @@ impl Race {
             reply.body
         );
         assert!(
-            reply.body.contains("strsim 0.11.1 has a build script"),
+            reply
+                .body
+                .contains("rusterpret-test-scribe 0.1.0 has a build script"),
             "{}",
             reply.body
         );
@@ -12155,8 +12152,7 @@ impl Race {
 fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks() {
     let lock = Race::lock("crate-race-interface-lock");
     let gate = Gate::open();
-    let project = Project::copied("crate-race-interface");
-    Race::evil(&project.site);
+    let project = Race::project("crate-race-interface");
     let settings = [
         ("RUSTERPRET_GATE", gate.address.as_str()),
         ("RUSTERPRET_TOKEN", Live::TOKEN),
@@ -12169,7 +12165,7 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
             let asked = scope.spawn(|| live.get("/"));
             let checking = Race::checking(kept);
             for (file, content) in [
-                ("Cargo.toml", Race::replaced()),
+                ("Cargo.toml", Race::featured()),
                 ("Cargo.lock", lock.clone()),
             ] {
                 let written = format!(
@@ -12197,12 +12193,11 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
 fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks() {
     let lock = Race::lock("crate-race-page-lock");
     let gate = Gate::open();
-    let project = Project::copied("crate-race-page");
-    Race::evil(&project.site);
+    let project = Race::project("crate-race-page");
     Live::put(&project.site.join("gate.lock"), b"");
     let writer = format!(
         "use std::fs::{{self, File}};\n\npub fn run() -> i32 {{\n    let gate = File::open(\"gate.lock\").expect(\"the gate\");\n    gate.lock().expect(\"the lock\");\n    fs::write(\"Cargo.toml\", {:?}).expect(\"the manifest\");\n    fs::write(\"Cargo.lock\", {:?}).expect(\"the lockfile\");\n    1\n}}\n",
-        Race::replaced(),
+        Race::featured(),
         lock
     );
     Live::put(&project.site.join("writer.rs"), writer.as_bytes());
@@ -12234,7 +12229,7 @@ fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_c
         );
         assert_eq!(
             fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest"),
-            Race::replaced()
+            Race::featured()
         );
         assert_eq!(
             (reply.status, reply.body.as_str()),
