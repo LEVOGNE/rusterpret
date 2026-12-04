@@ -1461,11 +1461,65 @@ html[data-form="tv"] :focus-visible {
   pointer-events: none;
 }
 
-.form-actions {
+.workbench {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  grid-auto-rows: minmax(18rem, 1fr);
+  gap: 1px;
+  background: var(--color-border);
+}
+
+.pane {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+.pane__title {
+  flex: none;
+  padding: var(--space-2) var(--page-gutter);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  color: var(--color-text-muted);
+}
+
+.editor,
+.diagnostic {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: var(--space-4) var(--page-gutter);
+  border: 0;
+  font: var(--weight-regular) var(--text-sm) / var(--leading-normal) var(--font-mono);
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  cursor: text;
+}
+
+.editor {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.editor:read-only {
+  color: var(--color-text-muted);
+}
+
+.diagnostic {
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+}
+
+.preview {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
 }
 
 @media (pointer: coarse) {

@@ -1,17 +1,15 @@
 {
-  "id": "/",
-  "name": "Projekt",
-  "short_name": "Projekt",
-  "lang": "de",
-  "start_url": "/",
-  "scope": "/",
+  "id": "./",
+  "name": "Rusterpret Playground",
+  "short_name": "Rusterpret",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
-    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

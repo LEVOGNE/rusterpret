@@ -77,7 +77,8 @@ $ cargo test
 
 | Path | Content |
 | --- | --- |
-| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), command line |
+| `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), the playground with its sessions, command line |
+| `src/playground/` | the page of the playground: `index.html`, `styles.css`, `app.js`, the icon and the manifest. They are compiled into the program, so they are part of the published crate |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
@@ -89,6 +90,7 @@ $ cargo test
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
+| `examples/playground/` | the example a session of the playground starts with: one page, `index.rs`, that lists three cases, marks one as done with a form and keeps the done cases in `daten/erledigt.txt`. It links only relatively, because a preview lies below a prefix |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -101,8 +103,10 @@ $ cargo test
 
 - **One file per concern.** The program is one file, the tests are one file. Structure comes from
   types (`Machine`, `Lowering`, `Scope`, `Frontend`, `Workers`, `Workshop`, `Site`, `MediaType`,
-  `Request`, `Response`, `Json`, `Control`, `Access`, `Mcp`, `Server`, `Library`, `Cli`), not from
-  files. No utility modules, no helper folders.
+  `Request`, `Response`, `Json`, `Control`, `Access`, `Mcp`, `Server`, `Border`, `Line`, `Session`,
+  `Playground`, `Library`, `Cli`), not from files. No utility modules, no helper folders. The page
+  of the playground is three files of its own kind in `src/playground/`, one each for markup,
+  style and script, and its script consists of classes only.
 - **Everything belongs to a type.** No free functions except `main` and the test functions the test
   framework requires.
 - **No comments in the code.** Names and structure carry the meaning.
@@ -889,6 +893,55 @@ and a fixed case as well.
 - Every version brings measurements of its own: only numbers that were measured, with the machine, its
   load, the number of runs, the median and the 95th percentile, also when they are worse than before.
   Nothing is claimed that no test or recorded run shows.
+- The playground (`rusterpret playground`, begun on 2026-12-04, see
+  [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders))
+  is a further command of the one program. What is decided so far:
+  - **A session is a process of its own that speaks MCP over standard input:** `rusterpret mcp`
+    over a folder of its own, started by the playground, which calls its operations with
+    `tools/call`. The other choice was a server with a port and a token for every session. Standard
+    input needs no port and no token, the session ends when the playground does, because its input
+    closes, and what crosses the border is one pair of byte streams, which a child process and a
+    connection over vsock both are. A session answers one call at a time.
+  - **The playground builds every answer itself.** Of a session it takes data: the result of an
+    operation. It passes on the status, the body, a media type from the list `MediaType::NAMED`
+    and seven headers by name (`Playground::PASSED`), a `Location` only when it is a path on the
+    session. A session that was taken over can therefore not send a header or a script to the
+    origin of the application.
+  - **A visitor is a token in a header.** `POST /.rusterpret/playground/session` opens a session
+    and returns its token, `POST /.rusterpret/playground/reset` ends it and opens a fresh one. The
+    page keeps the token in the session storage of its tab and sends it as
+    `Authorization: Bearer`. There is no cookie, so no request can carry the session without
+    knowing it, and a second tab is a second visitor.
+  - **The operations of a session are the interface that exists.** With the token,
+    `/.rusterpret/api/<operation>` of the playground answers as the HTTP API of a server does,
+    with the same arguments, results and kinds of errors, and the page of the playground itself
+    uses `read`, `write` and `describe` that way.
+  - **A preview is named by a key of its own,** not by the token:
+    `/.rusterpret/preview/<key>/<address of the page>`. The playground asks the session with `get`,
+    and with `run` and `form` for a form. Every answer below that prefix carries
+    `Content-Security-Policy: sandbox allow-forms allow-scripts`, so the browser gives the
+    document an origin of its own, whichever address it was loaded from.
+  - **Two origins, or one address.** By default the previews are served on a second port, a
+    second origin, and the port of the application answers no preview and the port of the
+    previews nothing else. `--one-address` serves both on one port, for a place that gives a port
+    one address only, such as a tunnel or a proxy. Then only the sandbox keeps a preview apart from
+    the application, and the playground says so when it starts.
+  - **A page in a preview links relatively.** The preview lies below a prefix, so `href="/x"`
+    leaves it. The playground rewrites a `Location` the page answers with, and nothing in a body.
+    A host name for every session would let a page link as it likes. It needs a wildcard name and
+    certificate, so it is decided together with the host.
+  - **Which requests the application answers.** `Host` has to be `127.0.0.1` or `localhost` with
+    the port, or a name given with `--host`. A request that changes something or uses a session
+    must also name no foreign `Origin`: none, one of these names, or any origin when the browser
+    itself says the request is same-origin (`Sec-Fetch-Site: same-origin`), which is what a
+    proxy that rewrites `Host` leaves of the visitor's address. A preview is answered by its key
+    alone, because a sandboxed document has no origin to name.
+  - **Limits so far:** the number of sessions (`--sessions`, 8) and the end of a session after a
+    time without a request (`--idle`, 600 seconds). The folders of the sessions lie in one folder
+    in the temporary folder, named after the port, which the playground empties when it starts.
+  - **The only border so far is `Border::Local`, which is none:** a session is a process of the
+    user who started the playground. The playground binds to `127.0.0.1` and has no option for
+    another address.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -1402,12 +1455,27 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
-  Nothing of it exists yet. Open, in this order: the smallest model that runs locally without a
-  border, shown to the owner; its tests and the acceptance through the interface; the border
-  with the attacks as tests; the independent check and the release. A virtual machine cannot be
-  started on the Linux machine until the user of the agents may open `/dev/kvm`, so the proof of
-  the border waits for that or for another Linux machine with KVM. Not decided: the host, which
-  is the owner's decision once the border is proven.
+  The smallest model runs on the branch `playground`: the command, the sessions, the page with the
+  editor, the preview and the diagnostic, the reset and the end when idle (see
+  [Decisions so far](#decisions-so-far)). Open, in this order:
+  - **Nobody has seen the page in a browser.** The Linux machine has none. What ran there: every
+    request of the page by hand over HTTP, and the script of the page in Node against a stand-in
+    for the document and the real server. The owner and the debugger look at it.
+  - **Tests** for the sessions, and the acceptance through the HTTP API and both ways of MCP. A
+    session is not reached through MCP over HTTP yet.
+  - **The border.** A virtual machine cannot be started on the Linux machine until the user of the
+    agents may open `/dev/kvm`, so the proof of the border waits for that or for another Linux
+    machine with KVM. Until then a session has no limit of memory and none of processor time
+    beyond those of a request and of an analysis, no longest lifetime, and a call to a session
+    that never returned would keep its request waiting.
+  - **What the page leaves out:** only `index.rs` can be edited, an indentation with the tab key
+    is not undone by the browser's undo in every browser, and the page has no icon for an
+    installed application.
+  - **What the server leaves out:** the files of the page are sent with `Cache-Control: no-store`
+    and without compression, and a `Location` is rewritten as a path from the root, which a proxy
+    that puts the playground below a path of its own would break.
+  - The independent check and the release, and the host, which is the owner's decision once the
+    border is proven.
 - **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
   Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For

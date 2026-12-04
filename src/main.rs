@@ -10493,7 +10493,6 @@ struct Response {
     stream: Option<(fs::File, u64)>,
     headers: Vec<(&'static str, String)>,
     printed: Vec<u8>,
-    policy: Option<String>,
 }
 
 impl Response {
@@ -10503,6 +10502,7 @@ impl Response {
         Connection: close\r\n";
     const PAGE_POLICY: &'static str = "default-src 'self'; frame-ancestors 'none'";
     const STRICT_POLICY: &'static str = "default-src 'none'; frame-ancestors 'none'";
+    const POLICY: &'static str = "Content-Security-Policy";
 
     fn text(status: Status, body: impl Into<String>) -> Response {
         Response {
@@ -10512,7 +10512,6 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
-            policy: None,
         }
     }
 
@@ -10524,7 +10523,6 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
-            policy: None,
         }
     }
 
@@ -10553,21 +10551,26 @@ impl Response {
             stream: Some((file, length)),
             headers: Vec::new(),
             printed: Vec::new(),
-            policy: None,
         }
     }
 
     fn policy(&self) -> &str {
-        match &self.policy {
-            Some(policy) => policy,
+        let own = self.headers.iter().find(|(name, _)| *name == Self::POLICY);
+        match own {
+            Some((_, policy)) => policy,
             None if self.media == MediaType::HTML => Self::PAGE_POLICY,
             None => Self::STRICT_POLICY,
         }
     }
 
-    fn guarded(mut self, policy: impl Into<String>) -> Response {
-        self.policy = Some(policy.into());
-        self
+    fn guarded(self, policy: impl Into<String>) -> Response {
+        self.header(Self::POLICY, policy)
+    }
+
+    fn sent(&self) -> impl Iterator<Item = &(&'static str, String)> {
+        self.headers
+            .iter()
+            .filter(|(name, _)| *name != Self::POLICY)
     }
 
     fn header(mut self, name: &'static str, value: impl Into<String>) -> Response {
@@ -10582,7 +10585,7 @@ impl Response {
 
     fn summary(&self) -> String {
         let mut summary = String::from(self.status.line());
-        for (name, value) in &self.headers {
+        for (name, value) in self.sent() {
             let _ = write!(summary, " {name}={value}");
         }
         summary
@@ -10590,16 +10593,17 @@ impl Response {
 
     fn head(&self) -> String {
         let mut head = format!(
-            "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Security-Policy: {}\r\n{}Content-Length: {}\r\n",
+            "HTTP/1.1 {}\r\nContent-Type: {}\r\n{}: {}\r\n{}Content-Length: {}\r\n",
             self.status.line(),
             self.media,
+            Self::POLICY,
             self.policy(),
             Self::FIXED_HEADERS,
             self.stream
                 .as_ref()
                 .map_or(self.body.len() as u64, |(_, length)| *length)
         );
-        for (name, value) in &self.headers {
+        for (name, value) in self.sent() {
             let _ = write!(head, "{name}: {value}\r\n");
         }
         head.push_str("\r\n");
@@ -12713,7 +12717,8 @@ impl Access {
     }
 
     fn refusal(&self, request: &Request) -> Option<Response> {
-        let refused = |status, kind: &str, message: &str| Some(Self::refused(status, kind, message));
+        let refused =
+            |status, kind: &str, message: &str| Some(Self::refused(status, kind, message));
         if !Self::addressed(&self.hosts, request) {
             return refused(
                 Status::Forbidden,
@@ -14039,10 +14044,7 @@ impl Line {
     fn ask(&mut self, name: &str, given: &Json) -> Result<Result<Json, Refusal>, String> {
         self.asked += 1;
         let asked = Json::whole(self.asked);
-        let call = Json::object([
-            ("name", Json::text(name)),
-            ("arguments", given.clone()),
-        ]);
+        let call = Json::object([("name", Json::text(name)), ("arguments", given.clone())]);
         let message = Json::object([
             ("jsonrpc", Json::text("2.0")),
             ("id", asked.clone()),
@@ -14159,7 +14161,6 @@ impl Playground {
     const STYLE: &'static str = include_str!("playground/styles.css");
     const SCRIPT: &'static str = include_str!("playground/app.js");
     const ICON: &'static str = include_str!("playground/favicon.svg");
-    const BADGE: &'static [u8] = include_bytes!("playground/app-icon.png");
     const MANIFEST: &'static str = include_str!("playground/manifest.webmanifest");
     const SEED: &'static str = include_str!("../examples/playground/index.rs");
     const FILE: &'static str = "index.rs";
@@ -14218,7 +14219,9 @@ impl Playground {
                         .filter(|seconds| (1..=Self::LONGEST).contains(seconds))?;
                     chosen.idle = Duration::from_secs(seconds);
                 }
-                "--host" if !value.is_empty() && value.chars().all(|sign| sign.is_ascii_graphic()) => {
+                "--host"
+                    if !value.is_empty() && value.chars().all(|sign| sign.is_ascii_graphic()) =>
+                {
                     chosen.hosts.push((*value).to_owned());
                 }
                 _ => return None,
@@ -14235,7 +14238,9 @@ impl Playground {
         let bound = |port: u16| {
             Server::bind(port)
                 .and_then(|listener| Ok((listener.local_addr()?.port(), listener)))
-                .inspect_err(|error| eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}"))
+                .inspect_err(|error| {
+                    eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}")
+                })
         };
         let Ok((port, listener)) = bound(chosen.port) else {
             return ExitCode::FAILURE;
@@ -14251,10 +14256,13 @@ impl Playground {
             eprintln!("rusterpret: {message}");
             return ExitCode::FAILURE;
         }
-        let home = std::env::temp_dir().join(format!("rusterpret-playground-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("rusterpret-playground-{port}"));
         let _ = fs::remove_dir_all(&home);
         if let Err(error) = fs::create_dir_all(&home) {
-            eprintln!("rusterpret: cannot keep sessions in {}: {error}", home.display());
+            eprintln!(
+                "rusterpret: cannot keep sessions in {}: {error}",
+                home.display()
+            );
             return ExitCode::FAILURE;
         }
         let mut hosts = Access::hosts(port).to_vec();
@@ -14431,21 +14439,20 @@ impl Playground {
                 ),
             );
         }
-        let asset = |media, body: &[u8]| Response::file(media, body.to_vec());
+        let asset = |media, body: &str| Response::file(media, body.as_bytes().to_vec());
         let named = |name: &str| MediaType::of(Path::new(name));
         match path {
-            "/" | "/styles.css" | "/app.js" | "/favicon.svg" | "/app-icon.png" | "/manifest.webmanifest"
+            "/" | "/styles.css" | "/app.js" | "/favicon.svg" | "/manifest.webmanifest"
                 if request.method != "GET" =>
             {
                 Response::text(Status::MethodNotAllowed, "Only GET is supported here.")
                     .header("Allow", "GET")
             }
-            "/" => asset(MediaType::HTML, Self::PAGE.as_bytes()).guarded(self.frame()),
-            "/styles.css" => asset(named(path), Self::STYLE.as_bytes()),
-            "/app.js" => asset(named(path), Self::SCRIPT.as_bytes()),
-            "/favicon.svg" => asset(named(path), Self::ICON.as_bytes()),
-            "/app-icon.png" => asset(named(path), Self::BADGE),
-            "/manifest.webmanifest" => asset(named(path), Self::MANIFEST.as_bytes()),
+            "/" => asset(MediaType::HTML, Self::PAGE).guarded(self.frame()),
+            "/styles.css" => asset(named(path), Self::STYLE),
+            "/app.js" => asset(named(path), Self::SCRIPT),
+            "/favicon.svg" => asset(named(path), Self::ICON),
+            "/manifest.webmanifest" => asset(named(path), Self::MANIFEST),
             _ if path == Self::OPEN || path == Self::RESET || path.starts_with(Self::API) => {
                 self.managed(request, path, query)
             }
@@ -14470,7 +14477,7 @@ impl Playground {
             false => self
                 .hosts
                 .iter()
-                .map(|host| format!("http://{host} https://{host}"))
+                .map(|host| format!("http://{host}"))
                 .collect::<Vec<String>>()
                 .join(" "),
         };
@@ -14611,9 +14618,8 @@ impl Playground {
     fn keep(&self) {
         let mut seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            let (stale, fresh): (Vec<_>, Vec<_>) = seats
-                .drain(..)
-                .partition(|seat| seat.rested() >= self.idle);
+            let (stale, fresh): (Vec<_>, Vec<_>) =
+                seats.drain(..).partition(|seat| seat.rested() >= self.idle);
             *seats = fresh;
             if !stale.is_empty() {
                 drop(seats);
