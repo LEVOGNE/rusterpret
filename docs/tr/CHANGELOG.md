@@ -14,7 +14,214 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 Sonraki sürüm playground'u getiriyor: `rusterpret playground`, `index.rs` için bir düzenleyici, bir
 önizleme ve derleyicinin tanısını içeren bir sayfa sunar ve her ziyaretçiye kendi oturumunu verir.
-Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandığında alır.
+Proje sahibi bunu 2026-12-04'te, açık olan diğer tüm siparişlerden önce, bir bağlantının ulaştığı
+bir playground olarak sipariş etti. Bu sürüm, o siparişin bugün doğru olduğu gösterilebilen
+kısmıdır: playground, onu başlatan kişinin makinesinde. Yalnızca `127.0.0.1` üzerinde dinler,
+işletim sistemi hiçbir oturumu diğerinden ayırmaz ve **herkese açık bir playground da, bir bağlantı
+da yoktur**. Her oturum için bir sanal makine yazıldı ve hiç çalışmadı, çünkü Linux test makinesi
+sanal makine başlatamıyor. Sürüm, numarasını yayımlandığında alır. Linux'ta geliştirildi ve test
+edildi (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Playground
+
+```console
+$ rusterpret playground
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Bu adresteki sayfada solda `index.rs` kaynağı, sağda önizleme vardır. **Save** ya da Ctrl+S
+(Mac'te Cmd+S) dosyayı yazar ve önizlemeyi yeniden yükler. Derlenmeyen, Rusterpret'ın
+çalıştıramadığı bir şeye ulaşan ya da çalışma zamanında başarısız olan bir sayfa, önizlemenin
+yerinde, dört başlıktan birinin altında sunucunun verdiği yanıtı gösterir. **Reset** bir kez sorar,
+sonra oturumu sona erdirir ve yeni bir oturum başlatır. Sona ermiş bir oturum bir sonraki
+kaydetmede, ziyaretçinin ekranındaki kaynakla değiştirilir ve sayfa, oturumun sona ermiş olduğunu
+ve kaydedilmiş olanın gittiğini söyler. Bir neden söylemez, çünkü yalnızca oturumun artık olmadığını
+öğrenir; nedeni playground kendi günlüğüne yazar.
+
+Bir oturumun başladığı sayfa `examples/playground/index.rs` dosyasıdır: her biri bir form
+üzerinden onu tamamlanmış olarak işaretleyen bir düğmeye sahip, oturumun bir dosyasında tutulan üç
+iş. Düğmenin etiketi sayfanın bir sabitidir. Bir test ve README, 2026-12-04 siparişini bununla
+adım adım izler: bir oturumda kapatılan bir iş, etiket değiştirilip kaydedildiğinde kapalı kalır ve
+ikinci bir ziyaretçi hiçbir şey kapatılmamış olarak başlar.
+
+Sayfa, proje sahibinin her projesinin başladığı dosyalardan kurulmuştur ve dışarıdan hiçbir şey
+getirmez: ne bir kütüphane, ne bir yazı tipi, ne de başka bir makineye bir istek. Betiği ve stil
+sayfası bu sayfanın kullandığı kadarına indirildi.
+
+### Bir oturum kendi başına bir Rusterpret'tır
+
+- **Bir oturum bir süreçtir: kendi klasörü üzerinde `rusterpret mcp`.** Playground onu başlatır ve
+  işlemlerini standart girdi ve çıktısı üzerinden `tools/call` ile çağırır. Diğer seçenek, her
+  oturum için bir portu ve bir token'ı olan bir sunucuydu. Standart girdi ikisine de ihtiyaç duymaz,
+  oturum playground sona erdiğinde sona erer, çünkü girdisi kapanır, ve playground'dan bir oturuma
+  geçen şey bir çift bayt akışıdır. Bir alt süreç böyle bir çifttir, bir sanal makineye giden bir
+  bağlantı da öyle; bu yüzden aynı kod ikisiyle de konuşur. Bir oturum aynı anda bir çağrıyı
+  yanıtlar.
+- **Playground her yanıtı kendisi kurar.** Bir oturumdan veri alır, bir işlemin sonucunu, asla
+  hazır bir yanıt almaz. Durumu, gövdeyi, yalnızca sunucunun kendisinin kullandığı listede bulunan
+  bir medya türünü ve adıyla yedi başlığı iletir: `Location`, `Allow` ve beş `X-Rusterpret-`
+  başlığı. Bir `Location`, yalnızca oturum üzerinde bir yolsa, önüne önizlemenin öneki konarak
+  iletilir. Birinin ele geçirdiği bir oturum bu yüzden düzenleyicinin adresine kendi seçtiği bir
+  başlığı ya da bir betiği gönderemez.
+- **Bir ziyaretçi, bir başlıktaki bir token'dır.** `POST /.rusterpret/playground/session` bir
+  oturum açar ve sistemin rastgelelik kaynağından 16 bayt olan token'ını döndürür;
+  `POST /.rusterpret/playground/reset` onu sona erdirir ve yeni bir oturum açar. Sayfa token'ı
+  sekmesinin oturum depolamasında tutar ve `Authorization: Bearer` olarak gönderir. Çerez yoktur,
+  bu yüzden hiçbir istek bir oturumu onu bilmeden taşımaz ve ikinci bir sekme ikinci bir
+  ziyaretçidir.
+- **Bir oturumun işlemleri, var olan arayüzdür.** Token ile `/.rusterpret/api/<operation>`, bir
+  sunucunun HTTP API'si gibi, aynı on bir işlemle, argümanlarla, sonuçlarla ve hata türleriyle
+  yanıt verir; `/.rusterpret/mcp` de oturum için HTTP üzerinden MCP konuşur. Playground'un sayfası
+  `read`, `write` ve `describe` işlemlerini bu yoldan kullanır ve kendine ait bir girişi yoktur.
+  Programın içinde MCP sunucusu artık bir sunucu tutmuyor: bir işlemi yanıtlayan ve sunulan klasörü
+  adlandıran bir şey tutuyor; bir sunucu da bir oturum da böyle birer şeydir.
+
+### Önizleme
+
+- **Bir önizleme, token ile değil, kendine ait bir anahtarla adlandırılır:**
+  `/.rusterpret/preview/<key>/<address of the page>`. Bir önizlemenin adresini bir günlükte ya da
+  bir `Referer` içinde gören kişi oturuma sahip olmaz. Playground'un günlüğü bir anahtarın dört
+  karakterini gösterir.
+- **Bir önizlemenin her yanıtı sandbox içindedir.** Yanıt
+  `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'` ve düzenleyiciyi
+  adlandıran bir `frame-ancestors` taşır; sayfanın çerçevesinde de aynı `sandbox` vardır. Tarayıcı
+  böyle bir belgeye, hangi adresten gelirse gelsin, kendine ait bir köken verir; bu yüzden bir
+  ziyaretçinin sayfasındaki betik, token'ın bulunduğu düzenleyicinin depolamasını okuyamaz.
+  Önizlemelerin portunun her yanıtı bunu taşır; önizlemelerin dışındaki bir 404 ve okunamayan bir
+  isteğe verilen yanıt da, örneğin 64 KiB'tan büyük bir form (413) ya da fazla büyük bir başlık
+  (431). Tek adreste ise istek satırı ulaştığı ölçüde `/.rusterpret/preview/` altındaki bir yol bunu
+  alır.
+- **İki köken ya da tek adres.** Varsayılan olarak önizlemeler ikinci bir porttan, ikinci bir
+  kökenden gelir: düzenleyicinin portu hiçbir önizlemeyi yanıtlamaz, önizlemelerin portu da başka
+  hiçbir şeyi yanıtlamaz. `--one-address` ikisini tek bir portta sunar; bu, yalnızca tek port sunan
+  bir yer içindir. O zaman bir önizlemeyi düzenleyiciden yalnızca sandbox ayırır ve playground
+  bunu başlarken söyler.
+- **Bir önizlemedeki sayfa göreli bağlantı verir.** Önizleme bir önekin altında durur, bu yüzden
+  `href="/x"` onun dışına çıkar ve 404 alır. Playground bir `Location` değerini yeniden yazar,
+  gövdede ise hiçbir şeyi. Her oturum için bir ana makine adı, bir sayfanın dilediği gibi bağlantı
+  vermesine izin verirdi. Bu bir joker ad ve sertifika gerektirir ve bir barındırıcıyla birlikte
+  kararlaştırılır.
+
+### Kime ve ne kadar süre yanıt verilir
+
+- **Playground `127.0.0.1` üzerinde dinler ve başka bir adres için seçeneği yoktur.** `Host`,
+  portuyla birlikte `127.0.0.1` ya da `localhost` olmalı veya aynı makinedeki bir proxy için
+  düşünülmüş, `--host` ile verilmiş bir ad olmalıdır. Başka bir ad 403 ve `--host` seçeneğini anan
+  bir cümle alır.
+- **Bir oturumu açan, sıfırlayan ya da kullanan bir istek yabancı bir köken adlandırmaz:** hiç
+  `Origin` yok, bilinen adlardan biri ya da tarayıcının kendisi isteğin aynı kökenden olduğunu
+  söylediğinde (`Sec-Fetch-Site: same-origin`) herhangi bir köken; `Host` başlığını yeniden yazan
+  bir proxy'nin ziyaretçinin yazdığı adresten geriye bıraktığı budur. `cross-site` ve `same-site`
+  reddedilir. Bir önizleme yalnızca anahtarıyla yanıtlanır, çünkü sandbox içindeki bir belgenin
+  adlandıracak bir kökeni yoktur.
+- **Sınırlar:** aynı anda 8 oturum (`--sessions`); bunların ötesindeki bir ziyaretçi `busy`
+  türüyle 503 alır. Bir oturum 600 saniye kullanılmadığında (`--idle`), her durumda 3,600 saniye
+  sonra (`--lifetime`) ve kendisine yapılan bir çağrı 120 saniyeden uzun sürdüğünde
+  (`--call-limit`) sona erer; bu süre, bir analizin ve bir kilit beklemesinin birlikte
+  sürebileceğinden fazladır. Bir oturumu sona erdirmek için playground sürecini öldürür, ona olan
+  bağlantıyı kendisi kapatır ve klasörünü siler; bu yüzden kendi ucunu açık tutan bir oturum bir
+  isteği bekletemez. Oturumları tek bir iş parçacığı sona erdirir. Bu iş parçacığı bildiği en
+  erken son tarihe kadar ve asla çağrı sınırından uzun olmamak üzere uyur; böylece o uyurken
+  başlayan bir çağrı kendi son tarihinde sona erdirilir.
+- **Bir oturumun içinde bir isteğin ve bir analizin sınırları geçerlidir,** arayüzü açık her
+  Rusterpret'ta olduğu gibi: bir çalışma için 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB yığın ve
+  64 MiB heap, bir analiz için 30 saniye, yalnızca oturum klasörünün altındaki dosyalar, derleyici
+  için boş bir ortam. Bir test, ikinci bir ziyaretçi ve dışarıda bir dosya varken bir ziyaretçinin
+  sayfasına dışarı çıkmaya yönelik on bir girişim yazar: dışarıdaki bir dosya ve komşunun kaynağı,
+  her biri derleme ve çalışma zamanında, dışarıdaki bir modül, dışarı çıkan bir bağlantı, derleme ve
+  çalışma zamanında ortam, giden bir bağlantı, sonu olmayan bir döngü ve sonu olmayan bellek. On
+  tanesi, `--api` ile çalışan bir sunucuda aldıkları durum ve hata türüyle yanıtlanır,
+  `option_env!("HOME")` hiçbir şey bulmaz; ardından iki oturum da dokunulmamış örneği gösterir ve
+  dışarıdaki dosya değişmemiştir.
+
+### Yazılmış ve çalışmamış sınır
+
+Sipariş, bir bağlantının arkasındaki bir playground'un neye ihtiyaç duyduğunu adlandırır: işletim
+sistemi tarafından yalıtım, hazırlanmış ve salt okunur bir çalışma ortamı, bellekte bir oturum,
+sınırlı kaynaklar ve giden ağın olmaması. Yukarıdaki denetimler bunların hiçbiri değildir. Senin
+için sayfa yazan bir programın, ona göstermediğin şeyi okuyamaması için yapıldılar; yorumlayıcıdaki
+ya da derleyicinin ön ucundaki bir hata, playground'u başlatan kullanıcının haklarıyla işleyen bir
+hata olurdu. Bir sayfanın analizi süre bakımından sınırlıdır, başka hiçbir bakımdan değil.
+
+Bu yüzden ikinci bir sınır yazıldı. `--machine`, `--kernel` ve `--image` ile, ayrıca `--memory` ve
+`--processors` ile, her oturum bir sanal makinedir: playground Firecracker için çekirdeği, salt
+okunur kök aygıt olarak görüntüyü, belleğin boyutunu, işlemci sayısını, bir vsock aygıtını ve hiç
+ağ aygıtı içermeyen bir plan yazar, her oturum için `--no-api` ve bu planla bir Firecracker başlatır
+ve makinenin Unix soketine bağlanıp `CONNECT 1024` göndererek oturuma ulaşır. Arayüzü Firecracker
+1.18.0 belgelerinde okundu, bellekten yazılmadı. Konukta 79 satırlık bir ilk süreç (`guest/`;
+`vsock` ve `nix` crate'lerini kullanan kendine ait bir paket, çünkü standart kütüphanede ne vsock
+soketi ne de `mount` var) `/proc` ile her biri 64 MiB olan iki bellek içi dosya sistemini bağlar,
+tek bağlantıyı bekler ve onu, hakları olmayan bir kullanıcı olarak, `rusterpret mcp` sürecine
+standart girdi ve çıktısı olarak verir. Oturum sona erdiğinde makineyi sona erdirir. `guest/image.py` görüntüyü
+programdan, onun bağlandığı kütüphanelerden, standart kütüphanenin kaynaklarından ve hazırlanmış
+kütüphaneden oluşturur: 167 MB'lık bir squashfs içinde 559 MB dosya, 12 saniyede oluşturuldu.
+
+**Bunların hiçbiri bir sanal makinede çalışmadı.** Ajanların Linux test makinesinde çalıştığı
+kullanıcı `/dev/kvm` açamaz. Çalışanlar: ilk süreç derlendi, görüntü oluşturuldu ve listelendi; bir
+test de playground'u Firecracker'ın yerine geçen bir nesneyle, yalnızca canlı kalan bir betikle
+başlatır, bu sırada test Firecracker'ın dinleyeceği yerde dinler, `OK` yanıtını verir ve baytları
+gerçek bir oturuma iletir. Bu, planın, bağlantının ve bir oturumun sonunun birbirine uyduğunu
+gösterir. Firecracker'ın belgelerinin söylediğini yaptığını, konuğun açıldığını, bir makinenin neye
+mal olduğunu ya da onun tek bir saldırıyı bile durdurduğunu göstermez.
+`research/2026-12-04-playground/border.txt`, indirilen her dosyayı sağlama toplamıyla, neyin
+okunduğunu ve neyin denetlenmediğini içerir.
+
+### Testler
+
+106 test, 0.1.12'dekinden on üç fazla:
+
+- `a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page` siparişi adım
+  adım izler: formla kapatılan bir iş, düğmenin değiştirilen etiketi, hâlâ kapalı olan iş,
+  dokunulmamış sayfayla ikinci bir ziyaretçi. Örneğin işlevleri teste de derlenir ve yerel olarak
+  aynı yanıtı verir.
+- `the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction`.
+- `a_reset_ends_a_session_and_starts_a_fresh_one`,
+  `a_session_ends_when_it_was_not_used_for_the_idle_time`, `a_session_ends_at_its_longest_lifetime`
+  ve `the_playground_takes_no_more_sessions_than_it_was_started_for`.
+- `the_playground_keeps_the_application_and_the_previews_apart` ve
+  `a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them`: hangi portun neyi
+  yanıtladığı, her tür yanıtın başlıkları, reddedilen adlar ve kökenler.
+- `an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp`.
+- `a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached`: sunucunun okuyamadığı
+  40 istek, iki portta ve tek adreste; her biri durumu ve `Content-Security-Policy` başlığının
+  tamamı bakımından denetlenir.
+- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`
+  ve `a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer`,
+  yukarıda anlatılan yerine geçen nesneyle. Linux dışındaki her sistemde yok sayılırlar. İkincisi,
+  60 saniyelik bir kullanılmama süresi ve 2 saniyelik bir çağrı sınırıyla iki oturuma yanıt vermeyi
+  bırakan bir konuk verir ve her oturumun çağrı sınırı ile ondan 1.5 saniye sonrası arasında sona
+  ermesini ister; bir kez bir oturumun ilk çağrısı için, bir kez de oturumları sona erdiren iş
+  parçacığı uykuya daldıktan sonra başlayan bir çağrı için.
+- `a_page_of_a_visitor_reaches_nothing_outside_its_session`, yukarıda anlatılan on bir girişim.
+
+`command_line_rejects_bad_invocations` playground'un seçeneklerini aldı. Test denetiminin yeni bir
+alanı olan `playground-page`, sayfanın betiğini Node içinde gerçek bir playground'a ve sekmenin
+geçmişindeki kayıtları sayan, belgenin yerine geçen bir nesneye karşı, ayrıca 3 saniyelik ömre sahip
+ikinci bir playground'da çalıştırır: 40 denetim. İlk modelin betiğiyle o zamanki 35 denetimden 9'u,
+`d8a8cfd` betiğiyle ise bir oturumun sonundan sonraki bildirimin metnini denetleyen 2'si başarısız
+olur; aşağıdaki hatalarda anlatıldığı gibi. İki alan daha konuğun paketinin biçimini ve lint'ini
+denetler.
+
+### Sonraki sürümde henüz desteklenmeyenler
+
+0.1.12 için listelenen her şey hâlâ geçerli. Ek olarak:
+
+- **Başkaları için bir playground.** İşletim sisteminin hiçbir sınırı çalışmadı, bu yüzden herkese
+  açık bir playground yok ve program `127.0.0.1` dışında bir adreste dinleyemez.
+- **Bir sanal makinedeki oturum** yukarıda anlatıldığı gibi yazıldı ve denetlenmedi. Hiçbir yerde
+  çalıştırılmayan bir şey daha: analizin sonsuz bellek ya da süre kullanmasına yol açan kaynak kod,
+  çünkü bir sınır olmadan bunları makinenin kendisinden alırdı. Ana makinede işlemci süresi için bir
+  sınır ve haklar gerektiren Firecracker jailer'ı eksik.
+- **Tarayıcılar.** Sayfa macOS üzerinde Chromium 158'de açıldı. Firefox ve Safari onu göstermedi.
+- **Düzenleyici**, tek dosya olan `index.rs` için vurgulamasız bir metin alanıdır. Sekme tuşuyla
+  yapılan bir girinti, tarayıcının geri alma işlemiyle her tarayıcıda geri alınmaz.
+- **Bir önizlemede kökten bağlantı veren bir sayfa** önizlemeden çıkar.
+- **Zorla sonlandırılan bir playground**, oturumlarının klasörlerini aynı portta bir sonraki
+  başlayana kadar geride bırakır. Oturumların kendisi sona erer, çünkü girdileri kapanır.
+- **`about` bir oturuma klasörünün yolunu söyler**, playground'un makinesindeki yolu.
 
 ### Sonraki sürümdeki hatalar ve öğrettikleri
 
@@ -60,7 +267,7 @@ Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandı�
   Sunucunun okuyamadığı bir istek, örneğin 64 KiB'tan büyük bir form, fazla büyük ya da bozuk bir
   başlık veya zamanında gelmeyen bir istek, daha önce, bağlantının okunduğu yerde yanıtlanır ve bu
   yanıt, her sunucunun kendi metinlerine verdiği politikayla, `sandbox` olmadan gidiyordu. Bir
-  ziyaretçi 413 yerine engellenmiş bir çerçeve gördü. "Rusterpret Debugger" ajanı bunu 65.537
+  ziyaretçi 413 yerine engellenmiş bir çerçeve gördü. "Rusterpret Debugger" ajanı bunu 65,537
   baytlık bir formla, iki kapıda da ve `--one-address` ile buldu. Kural: bir kapının her yanıtı
   için söz verilen şey, kapının yanıt verdiği yerde konur; istek okunamadan önce gelen bir yanıt
   için de. Bir test, okunamayan her tür isteği her kapıya gönderir.
