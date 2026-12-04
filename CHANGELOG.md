@@ -31,8 +31,8 @@ This section grows while the work goes on, and the version gets its number when 
   a fresh frame for every address, a dialog adds no entry, and the stand-in for the document
   counts the entries of the history, so the test fails with the script as it was. What a page
   does with the history, the focus or a frame is seen in a browser before it is shown to anybody.
-  Only Chromium was tried. Firefox and Safari are open, and so is what a browser does with the
-  entries a page left in a frame that was replaced.
+  The corrected page passed the same visit in Chromium 158 on macOS, also with steps back
+  over the entries a form had left in a frame that was replaced. Firefox and Safari are open.
 - **A session that worked counted as idle.** The time without use was counted from the start of
   the last call to a session. A call that ran longer than that time, an analysis for example,
   would have ended its own session. It was found when a test with an idle time of one second was

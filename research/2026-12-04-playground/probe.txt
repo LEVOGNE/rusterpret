@@ -88,5 +88,22 @@ The correction and its test
   shows what a browser does, and the corrected commit goes back to the debugger for that. The
   model counts entries. It does not show what a browser does with the entries a visitor's page
   left in a frame that was replaced: a form in the preview (POST, 303, GET) still adds entries,
-  and after a reset they belong to a frame that is gone. Only Chromium 158 was tried. Firefox
-  and Safari are open.
+  and after a reset they belong to a frame that is gone.
+
+The second visit, on fba5524
+
+  The debugger visited the corrected commit fba5524 with the same Chromium 158.0.8127.108 on the
+  same Mac, as reported to the developer on 2026-12-04; its archive is not in the repository
+  yet. All 19 checks of the visit passed, and both tests of the history. After a confirmed
+  reset the frame still showed the new session 1.2 seconds after the dialog had closed, and
+  A-102 could be marked as done in it. With `--idle 25` the old session answered 401 and 404,
+  and the change that was not saved went into the new session with the notice. With `--idle 8`
+  and 9.5 seconds without a request, a save and one step back left the preview of the session
+  that took over, with its three changed buttons, and the address that had ended was not asked
+  for. The form for A-101 raised the index of the history of Chromium from 2 to 3, and the
+  reset left it at 3. Three steps back showed the new list with three open cases, then the
+  page before the playground, then the empty tab, and the old preview was neither asked for nor
+  loaded.
+
+  So the first model is accepted by a visitor for Chromium 158 on macOS. Firefox and Safari are
+  open. On the Linux machine no browser has seen the page.

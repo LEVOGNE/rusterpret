@@ -34,8 +34,9 @@ ihre Nummer bei der Veröffentlichung.
   legt keinen Eintrag an, und der Ersatz für das Dokument zählt die Einträge der Historie, sodass
   der Test mit dem Skript im alten Stand fehlschlägt. Was eine Seite mit der Historie, dem Fokus
   oder einem Rahmen tut, wird in einem Browser angesehen, bevor sie jemandem gezeigt wird.
-  Ausprobiert wurde nur Chromium. Firefox und Safari sind offen, ebenso, was ein Browser mit den
-  Einträgen tut, die eine Seite in einem ersetzten Rahmen hinterlassen hat.
+  Die korrigierte Seite bestand denselben Besuch in Chromium 158 auf macOS, auch mit Schritten
+  zurück über die Einträge, die ein Formular in einem ersetzten Rahmen hinterlassen hatte. Firefox
+  und Safari sind offen.
 - **Eine arbeitende Sitzung galt als untätig.** Die Zeit ohne Nutzung wurde ab dem Beginn des
   letzten Aufrufs einer Sitzung gezählt. Ein Aufruf, der länger lief als diese Zeit, zum Beispiel
   eine Analyse, hätte seine eigene Sitzung beendet. Gefunden wurde das, als ein Test mit einer

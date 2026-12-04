@@ -1538,12 +1538,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   The smallest model runs on the branch `playground`: the command, the sessions, the page with the
   editor, the preview and the diagnostic, the reset and the end when idle (see
   [Decisions so far](#decisions-so-far)). Open, in this order:
-  - **A browser on the corrected page.** The Linux machine has no browser. The debugger visited
-    the first model on a Mac with Chromium 158: 18 of 19 checks passed, and the one that failed
-    and a step back after an idle end showed the error with the history
-    (`research/2026-12-04-playground/probe.txt`). The corrected page was run in Node only, so the
-    debugger visits it again. The owner has not looked at the page yet. Other browsers than
-    Chromium were not tried.
+  - **Other browsers.** The Linux machine has no browser. The debugger visited the first model
+    on a Mac with Chromium 158, found the error with the history, and visited the corrected
+    commit `fba5524` again: all 19 checks and both tests of the history passed
+    (`research/2026-12-04-playground/probe.txt`). Firefox and Safari were not tried, and the
+    owner has not looked at the page yet.
   - **The example in the preview looks as the browser draws a page without styles.** It is the
     output of the page of the visitor, not the surface of the playground. Whether the example
     brings a style sheet of its own is for the owner to decide.

@@ -35,9 +35,9 @@ publication.
   neuf pour chaque adresse, une boîte de dialogue n'ajoute aucune entrée, et le substitut du
   document compte les entrées de l'historique, de sorte que le test échoue avec le script tel
   qu'il était. Ce qu'une page fait de l'historique, du focus ou d'un cadre se regarde dans un
-  navigateur avant de la montrer à qui que ce soit. Seul Chromium a été essayé. Firefox et Safari
-  restent ouverts, de même que ce qu'un navigateur fait des entrées qu'une page a laissées dans
-  un cadre remplacé.
+  navigateur avant de la montrer à qui que ce soit. La page corrigée a réussi la même visite
+  dans Chromium 158 sous macOS, y compris des pas en arrière sur les entrées qu'un formulaire
+  avait laissées dans un cadre remplacé. Firefox et Safari restent ouverts.
 - **Une session au travail comptait comme inactive.** Le temps sans utilisation était compté à
   partir du début du dernier appel à une session. Un appel plus long que ce temps, une analyse par
   exemple, aurait mis fin à sa propre session. Cela a été trouvé en écrivant un test avec un temps
