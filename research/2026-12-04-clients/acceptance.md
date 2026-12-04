@@ -74,10 +74,15 @@ Run 3: the first start with an empty cache, each client with its default limits
 
 Run 4: a model of Linux, both clients
 
-  Prepared cache. The recorder holds back the answer to `initialize` for 15 s and passes
-  everything else on at once. Default limits, commands of `section.md`, the prompt sent as soon as
-  the client accepts input. Record the same as in run 3. In the documents this is a model, not a
-  run on Linux.
+  Prepared cache. One barrier of 15 s that starts with the first message of the client: the
+  recorder holds back every answer of the server until 15 s after that first message, whatever the
+  message was (`initialize`, `server/discover` of the revision 2026-07-28, a later `initialize` a
+  client falls back to, `tools/list` and any other), and passes the held answers on in their order
+  when the barrier ends. Messages of the client go to the server at once. This is how a server that
+  prepares the standard library for 15 s looks to a client, because the server answers nothing
+  before the preparation ends. Default limits, commands of `section.md`, the prompt sent as soon as
+  the client accepts input. Record the same as in run 3, and which messages the client sent before
+  the barrier ended. In the documents this is a model, not a run on Linux.
 
 Run 5: the plugin for Claude Code, from the folder of the candidate
 
