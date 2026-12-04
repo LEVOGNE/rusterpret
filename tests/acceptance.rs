@@ -11416,6 +11416,7 @@ impl Project {
             .args(["--port", "0"])
             .args(options)
             .env("CARGO_HOME", &self.home)
+            .env("HOME", &self.directory)
             .env(Self::MARKED, &self.mark)
             .envs(settings.iter().copied());
         Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
