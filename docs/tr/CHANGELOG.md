@@ -10,6 +10,194 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.14 (2026-12-04)
+
+0.1.14, README'nin en başına asistanlar için bir bölüm koyar: Codex'i ya da Claude Code'u
+Rusterpret'i MCP sunucusu olarak kullanarak başlatan komutlar, tür hatası olan bir sayfa oluşturup
+onu düzelten bir prompt ve iki istemcinin tam bu komutlar ve bu prompt ile bir Mac'te ne yaptığı.
+Resmî MCP Registry için bir kayıt ve Claude Code için bir eklenti getirir; ayrıca bunlar üzerinde
+çalışırken bulunan, programlar için arayüzün iki hatasını düzeltir: 0.1.2'den 0.1.13'e kadar MCP,
+bir sayfayı çalıştıran araçları yalnızca okuyan araçlar olarak tanımlıyordu ve arayüzü açık bir
+sunucu bir sayfa ya da dosya isteğini herhangi bir host adı altında yanıtlıyordu. 0.1.14, Linux'ta
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) 0.1.13'ün üzerine geliştirildi ve test edildi; istemciler
+sahibin MacBook'unda, bu sürümün kodunun 0.1.13'ün playground'u ona birleştirilmeden önceki hâliyle
+çalıştı.
+
+### Asistanlar için bir bölüm
+
+README, "Codex veya Claude Code ile kullanmak" ile başlar. Her istemci için bir komut basar,
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+bu komutlar sunucuyu istemciye bir oturum için verir ve yapılandırmasına hiçbir şey yazmaz; ayrıca
+bir prompt basar: `index.rs` dosyasını satır 2'de `let total: i32 = "42";` olacak şekilde yaz, `/`
+adresini iste, tanılama mesajını göster, satırı `6 * 7` olarak değiştir, yeniden iste ve tarayıcı
+için adresi söyle. Port 0'dır, yani sistem boş bir port seçer ve asistan adresi `about` aracından
+alır. Sabit bir port bir kullanıcının makinesinde dolu olabilir; o zaman sunucu başlamaz.
+
+Bir test, `the_steps_of_the_section_for_assistants_run_through_every_way`, prompt'un adımlarını
+standart girdi üzerinden MCP, HTTP üzerinden MCP ve HTTP API ile, her durumdan sonra HTTP üzerinden
+bir istekle yürütür ve son yanıtı yerel olarak derlenmiş sayfayla karşılaştırır. Bir başkası,
+`the_commands_of_the_section_start_the_server_on_a_free_port`, iki komutu sabit tutar, sunucuyu
+onların argümanlarıyla başlatır ve altı README'nin onları aynı biçimde bastığını denetler.
+
+### Bir Mac'te Codex ve Claude Code
+
+"Rusterpret Debugger" ajanı komutları ve prompt'u MacBook'ta (Mac17,6, Apple M5 Max, macOS 27.0.1)
+elle, Codex CLI 0.174.0 ve Claude Code 2.1.336'nın etkileşimli arayüzünde, adayın bir derlemesiyle
+çalıştırdı (`research/2026-12-04-clients/mac-acceptance.txt`). Programın yerinde duran kaydedici
+portu 29480 olarak ayarladı, çünkü makine bu çalıştırmaya yalnızca sabit bir port aralığı tanıyordu.
+Her istemci `index.rs` dosyasını yazdı, `index.rs:2:22` konumunda `error[E0308]: mismatched types`
+ile 500 aldı, satır 2'yi değiştirdi, 200 aldı ve adresi söyledi; Chromium orada önce tanılama
+mesajını, sonra "Total: 42" metnini gösterdi.
+
+İstemcilerin sorduğu şeyler farklıdır ve bölüm bunu her biri için ayrı söyler:
+
+- Codex, `write` ve `get` çağrılarının her birinden önce "Allow the rusterpret MCP server to run
+  tool "write"?" diye sordu, `about` öncesinde sormadı. Sunucu başlarken klasörü kendi kabuğuyla,
+  sormadan taradı.
+- Claude Code, kullanıcısının ayarladığı izin moduna göre sorar. Otomatik modunda hiçbir şey
+  sormadı. Bu çalıştırma için basılan komuta eklenen `--permission-mode default` ile beş çağrının
+  her birinden önce, `about` dâhil, "Do you want to proceed?" diye sordu.
+
+Boş bir önbellek klasörüyle araçlar istemcinin başlamasından 14.9 s sonra Codex'e, 12.1 s sonra
+Claude Code'a ulaştı ve iki istemci de onları bekledi. İki istemci de `server/discover` ile açar ve
+yanıt gelmediğinde ayrıca `initialize` gönderir. Codex 0.174.0 ardından sunucunun ilk sürecini
+sonlandırdı ve ikinci bir süreç başlattı; bu süreç, birincinin hazırladığı kütüphaneyi hazır buldu.
+Sunucunun her yanıtını, Linux'ta hazırlığın sürdüğü kadar, 15 s geri tutan bir modelde iki istemci
+de bekledi ve Codex araçları ikinci sürecinden aldı. Linux'ta henüz hiçbir istemci çalışmadı.
+
+Yayımlanmış 0.1.12, Codex 0.172.0 ve Claude Code 2.1.336 ile yapılan erken bir çalıştırma, boş
+önbellekle aynı beklemeyi göstermişti (`research/2026-12-04-clients/mac-0.1.12-start.txt`). Bu
+yüzden sunucunun başlatılması olduğu gibi kalır: standart kütüphane hazırlanmadan önce hiçbir şeye
+yanıt vermez.
+
+Bir çalışma kopyasından `--scope local` ile kurulan eklenti, Claude Code'a 11 aracı verdi. "Create a
+page that greets a visitor by the name in the address" isteğine Claude Code
+`pub fn run(name: Option<String>) -> String` yazdı, bir parametrenin sahip olabileceği türleri
+adlandıran bulguyla 501 aldı, parametreyi `Option<&str>` olarak değiştirdi ve adresi söyledi;
+Chromium orada "Hallo, Lena!" gösterdi. Sonrasında profil, öncekiyle aynı eklentileri ve
+marketplace'leri listeledi.
+
+Adayın Mac'teki testleri: 87 geçti, hiçbiri başarısız olmadı, 2 yok sayıldı ve 11 dışarıda
+bırakıldı: bir çağrı ya da okuma sürerken bir klasörü değiştiren yedi test, arayüz açıkken bir
+sayfanın sunulan klasörün sınırını aşmaya çalıştığı iki test ve sunucuyu sistemin seçtiği bir portta
+başlatan, o makinenin izin vermediği iki test.
+
+### Bir sayfayı çalıştıran araçlar dosyaları değiştirebilir
+
+Bir sayfa sıradan Rust'tır ve sunulan klasörde dosya yazabilir, taşıyabilir ve silebilir. 0.1.2'den
+0.1.13'e kadar MCP, bir sayfayı çalıştıran `run`, `get` ve `evaluate` araçlarını `readOnlyHint` true
+ve `destructiveHint` false ile işaretliyordu, çünkü ipuçları işlemin kendisinin dosyaları değiştirip
+değiştirmediğinden çıkarılıyordu. Bir istemci bir kişiye sorup sormayacağına bu ipuçlarına göre
+karar verir: 0.1.12 ile Codex `get` aracını sormadan çalıştırdı. Bu üç araç artık `readOnlyHint`
+false ve `destructiveHint` true der ve `GET /.rusterpret/api` onları `runs_pages` ile listeler. HTTP
+API'sindeki bir işlemin `GET` kabul edip etmediği hâlâ kendisinin ne yaptığına bağlıdır
+(`changes_files`); yani bir betik için hiçbir şey değişmez. Her araç `openWorldHint` false der,
+çünkü bir sayfa başka hiçbir bilgisayara ulaşamaz: `TcpStream`, `UdpSocket` ve bir adın çözümlenmesi
+isteği 501 ile bitirir. `tools_say_that_running_a_page_can_change_files`, `get` üzerinden bir dosya
+yazıp silen bir sayfayı, üç ağ çağrısının 501 yanıtını ve ipuçlarını MCP'nin iki yolu üzerinden ve
+HTTP API'sinin listesinde gösterir.
+
+### Arayüzü açık bir sunucu yalnızca kendi adlarına yanıt verir
+
+0.1.13'e kadar bir isteğin gönderildiği adı yalnızca arayüz ve formlar denetliyordu. Bir sayfa ya da
+adı nokta ile başlamayan herhangi bir dosya için bir `GET`, `Host` başlığındaki her ad altında
+yanıtlanıyordu (`research/2026-12-04-clients/tower/expose/result.txt`). Bir asistanın ya da
+eklentinin bir portla başlattığı sunucu, kimsenin yayımlamayı seçmediği bir klasörü sunar; kendi adı
+`127.0.0.1` adresine götürülecek şekilde ayarlanmış bir web sayfası da o adı gönderir. Artık arayüzü
+açık bir sunucu, `--api` ya da `rusterpret mcp --port` ile, ağdan gelen bir isteği ancak `Host`
+başlığı sunucunun portuyla birlikte `127.0.0.1` ya da `localhost` ise veya `--host` ile verilmiş bir
+adsa yanıtlar; ad, playground'un yaptığı gibi başlığın tamamıyla karşılaştırılır. Diğer her istek,
+sorduğu adla ve buna izin verecek seçenekle birlikte 403 alır. Bir tarayıcıya karşı denenmedi.
+Arayüz olmadan `rusterpret serve` eskisi gibi her ada yanıt verir, çünkü orada bir geliştirici kendi
+sitesini, bir tünel üzerinden de, sunar. Arayüzün kendisi `--host` ile de hâlâ yalnızca `127.0.0.1`
+ve `localhost` adlarına yanıt verir. İşlemler sayfalara ağ olmadan ulaşır ve etkilenmez.
+`a_server_with_the_interface_answers_only_its_own_names` bunu bir dosya ve bir sayfa için, `--host`
+ile ve olmadan, `rusterpret mcp --port` üzerinden ve `--api` ile gösterir; ayrıca `serve`
+davranışının değişmediğini de gösterir.
+
+### MCP Registry için bir kayıt
+
+Kök klasördeki `server.json`, Rusterpret'in resmî MCP Registry için kaydıdır,
+`io.github.LEVOGNE/rusterpret`: crates.io'da `cargo` türünde, `rusterpret mcp <folder> --port 0`
+başlatan bir paket. Registry, kaydı crate'e crates.io'nun gösterdiği README'deki
+`mcp-name: io.github.LEVOGNE/rusterpret` satırıyla bağlar; README bu satırı artık altı dilde taşır.
+Registry'nin kaynak kodunda `0a04a16` commit'inde okunan denetimi, adın hemen ardından hiçbir harf,
+rakam, `.`, `_`, `/` ya da `-` gelmemesini ister; bu yüzden satır kendi başına kod olarak durur.
+Port iki konumsal argümandır, çünkü şema adlandırılmış bir argümanı `--flag={value}` olarak tanımlar
+ve `rusterpret` `--port=8787` kabul etmez. `server.json`, adını verdiği 2025-12-11 şemasına karşı
+`jsonschema` 4.25.1 ile ve Registry'nin `mcp-publisher validate` 1.8.21 aracıyla denetlendi: hata
+yok. `registry_entry_and_plugin_stay_in_step`, adını, iki sürümü, paketi, depoyu ve altı README'deki
+satırı `Cargo.toml` ile uyumlu tutar ve sunucuyu tam olarak onun argümanlarıyla başlatır. Hiçbir şey
+gönderilmedi: bir kayıt yayımlanmış bir sürümü tanımlar ve Registry'de oturumu sahip açar.
+
+### Claude Code için bir eklenti
+
+`claude-plugin/`, Claude Code ve Anthropic'in dizini için bir eklenti içerir;
+`.claude-plugin/marketplace.json` da depoyu onun için bir marketplace yapar. Eklenti, Claude Code'un
+çalıştığı klasör üzerinde `--port 0` ile `rusterpret mcp` başlatır, hiçbir şey sormaz ve bir
+asistanı `about`, `pages`, `write` ve `get` üzerinden yönlendiren bir skill içerir. Hiçbir program
+içermez, bu yüzden `rusterpret` `PATH` üzerinde olmalıdır. Anthropic'in dizini yerel bir sunucuyu
+yalnızca böyle bir eklentinin içinde, bir GitHub deposunun bir klasöründen okunmuş olarak kabul
+eder. `claude plugin validate`, eklenti ve marketplace için Linux'ta Claude Code 2.1.332 ve Mac'te
+2.1.336 ile geçti. Aynı test eklentinin adını, sürümünü, deposunu ve lisansını `Cargo.toml` ile
+uyumlu tutar ve sunucuyu onun argümanlarıyla başlatır. OpenAI için hiçbir şey yapılmadı: masaüstü
+için bir eklenti programın paketin içinde olmasını ister ve Rusterpret'in taşınabilen bir programı
+yoktur.
+
+### Testler
+
+111 test, 0.1.13'tekinden beş fazla: yukarıda adı geçen beş test.
+`command_line_rejects_bad_invocations` ayrıca `--host` seçeneğini arayüz olmadan, değersiz, boş ve
+bir boşlukla denetler. Bölümün sayfası `tests/programs/total.rs` dosyasıdır ve test programına yerel
+olarak derlenir.
+
+### 0.1.14'te henüz desteklenmeyenler
+
+0.1.13 için listelenen her şey geçerliliğini korur. Ayrıca:
+
+- **Bir ajan, bir parametrenin sahip olabileceği türleri ancak bir 501'den öğrenir.** MCP'nin
+  yönergeleri, `new-page` prompt'u ve araçların açıklamaları onları adlandırmaz.
+- **Başka bir sürecin hazırlığını bekleyen bir başlatma sınırsız bekler** ve kilidi alana kadar
+  log'una hiçbir şey yazmaz.
+- **Linux'ta henüz hiçbir istemci çalışmadı;** orada hazırlık yaklaşık 15 s sürer ve Mac'te Codex
+  0.174.0 ilk sürecini `initialize` mesajından 2.7 s sonra sonlandırdı.
+- **Eklenti GitHub'dan ya da Cowork'te kurulmadı** ve hiçbir dizine bir şey gönderilmedi.
+- **Bir Mac'te** yukarıdaki on bir test çalışmadı ve macOS'un seçtiği bir port denenmedi.
+
+### 0.1.14'teki hatalar ve öğrettikleri
+
+- **Bir ipucu işlemi tanımladı, neye yol açtığını değil.** 0.1.2'den beri `readOnlyHint`, kendisi
+  hiçbir dosya yazmayan her işlem için true idi; yazabilen bir sayfayı çalıştıran `run`, `get` ve
+  `evaluate` için de. Bir istemci ipucuna göre karar verip `get` aracını bir kişiye sormadan
+  çalıştırana kadar hiçbir şey bunu göstermedi. Kural: bir istemci için ipucu, çalıştırdığı kod
+  dâhil, bir çağrının neye yol açabileceğini söyler ve gerçek bir istemciyle denetlenir.
+- **Adın denetimi arayüzü ve formları korudu, gerisini korumadı.** Arayüz 0.1.2 ile geldiğinden
+  beri, arayüzü açık bir sunucunun sıradan istekleri her ad altında yanıtlandı. Bu, Registry ve
+  eklenti için varsayılan bir port düşünüldüğünde ortaya çıktı: bir varsayılan, klasörü porta ulaşan
+  herkese açardı. Kural: bir varsayılan kimsenin seçmediği bir şeyi açmadan önce, ona kimin, hangi
+  adla ve her giriş yolundan ulaşabileceği denetlenir.
+- **Bir istemci hakkında, istemci çalışmadan önce yazılmış bir cümle.** Bölümün ilk taslağı
+  okuyucudan, sorulduğunda yazma işlemlerine izin vermesini istiyordu. Claude Code otomatik modunda
+  hiçbir şey sormadı. Kural: bir istemcinin ne yaptığı yalnızca o istemcinin kaydedilmiş bir
+  çalıştırmasından, çalıştığı modda ve her istemci için ayrı yazılır.
+- **Başkaları için basılan bir komutta sabit bir port.** Taslak 8787 kullanıyordu; bu port dolu
+  olabilir ve kabul testinin makinesi ona izin vermiyordu. Kural: başkaları için basılan bir komut
+  makinenin hiçbir sabit kaynağını almaz.
+- **Yavaş bir başlangıcın tek bir mesajı geri tutan modeli.** İlk model yalnızca `initialize`
+  yanıtını geciktiriyordu; Claude Code ise `server/discover` ile açar, bu yüzden hiçbir gecikme
+  görmedi. Kural: yavaş bir sunucunun modeli, istemcinin ilk mesajından itibaren her yanıtı,
+  istemcinin başlattığı her süreç üzerinde geri tutar.
+- **Kullanımdaki bir profilden alınan kayıtlar o profili taşır.** Kabul testinin dosyaları sahibin
+  Claude Code profilinden geliyordu ve profilin kendi yönergeleri asistanın yanıtında, sayfanın
+  kaynağında ve HTML'inde ve resminde görünüyordu. Adlar ve yollar için yapılan bir arama bunu
+  bulmadı. Kural: kullanımdaki bir profilden alınan bir kayıt, depoya girmeden önce yalnızca adlar
+  için aranmaz, gösterdiği şey için okunur.
+
 ## 0.1.13 (2026-12-04)
 
 0.1.13 playground'u getiriyor: `rusterpret playground`, `index.rs` için bir düzenleyici, bir

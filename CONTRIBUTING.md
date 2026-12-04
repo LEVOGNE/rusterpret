@@ -664,7 +664,7 @@ and a fixed case as well.
 - An array of messages carries 16 at most, and only messages of the revisions that have arrays.
 - The hints of a tool say what a call can lead to, not only what the operation itself does.
   `run`, `get` and `evaluate` run a page, and a page can write, move and delete files in the
-  served folder. From 0.1.2 to 0.1.12 MCP marked them `readOnlyHint` true, derived from the
+  served folder. From 0.1.2 to 0.1.13 MCP marked them `readOnlyHint` true, derived from the
   operation alone, and in the probe of 2026-12-04 Codex ran `get` without an approval and refused
   `write` because it needed one. Now they carry `readOnlyHint` false and `destructiveHint` true, `Operation::runs`
   says it in the code, and `GET /.rusterpret/api` lists it as `runs_pages`. Whether an operation
@@ -675,7 +675,7 @@ and a fixed case as well.
   network, for a page and for a file too, has to name `127.0.0.1` or `localhost` with the port of
   the server in its header `Host`, or a name given with `--host`, which is compared with the whole
   header as the playground compares it. Otherwise it gets 403 with the name it asked for. Until
-  0.1.12 only the interface and forms checked the name, and a `GET` for any file without a dot was
+  0.1.13 only the interface and forms checked the name, and a `GET` for any file without a dot was
   answered under any name. A server that an assistant or a plugin starts with a port serves a folder
   nobody chose to publish, and a web page whose own name was made to lead to `127.0.0.1` sends its
   own name. No browser was run against it. `rusterpret serve` without the interface answers every
