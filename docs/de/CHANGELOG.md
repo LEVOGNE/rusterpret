@@ -218,6 +218,42 @@ mit dem Skript von `d8a8cfd` die 2, die den Text des Hinweises nach dem Ende ein
 wie unten bei den Fehlern beschrieben. Zwei weitere Bereiche prüfen Format und Lint des Pakets des
 Gastes.
 
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 gemessen, nach demselben
+Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.12, auf dem Commit `aa1e014`, dessen Code der
+veröffentlichte Code ist, abgesehen von der Versionsnummer, in zwei Durchgängen: von 14:08 bis
+15:27, während ein anderes Projekt der Maschine mit einer Last bis 54 baute und testete, und von
+15:40 bis 16:15, bei einer Last von 0.4 bis 3.5, für die vier Phasen, deren erste Läufe keinen
+Vergleich trugen. Der Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen
+abwechselnd gegen `rusterpret` 0.1.12, wie von crates.io installiert. Die Zahlen stehen mit ihrer
+Methode und beiden Durchgängen in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe beider
+Durchgänge liegt in `research/2026-12-04-playground/measure/`.
+
+- **Der Playground:** Eine Sitzung startet in etwa 8 ms, und ihre erste Vorschau, die die Seite in
+  einem frischen Analyseprozess der Sitzung vorbereitet, dauert 71 bis 74 ms. Eine unveränderte
+  Vorschau dauert im Median 0.51 ms, 0.12 bis 0.13 ms mehr als dieselbe Seite von `serve`, und ein
+  Speichern, bis die Vorschau es zeigt, 24.2 bis 29.5 ms, 0.6 bis 2.3 ms mehr als ein Speichern und
+  ein `GET` von `serve` im selben Lauf. Eine Sitzung hält nach ihrer ersten Vorschau 128 MiB in
+  ihren beiden Prozessen und nach 200 Speichervorgängen 142 MiB, also brauchen die 8 Sitzungen, die
+  ein Playground standardmäßig hält, etwa 1.0 GiB.
+- **Seiten antworten wie in 0.1.12.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.12;
+  in einem Lauf von 0.1.13, mit 0.75 Prozessoren anderer Prozesse, lagen drei Zeilen nach einer
+  Änderung höher. `examples/vorgaenge`, `collections.rs` und `integers.rs` lagen mit denselben
+  Schritten in jedem Lauf niedriger, dem wurde nicht nachgegangen. Die vier Wege der Schnittstelle
+  lagen innerhalb der Bereiche des Abschnitts von 0.1.12 oder darunter.
+- **Eine frische Installation unter Linux** dauerte 52.2 bis 62.2 Sekunden einmaliger Einrichtung,
+  gegenüber 44.9 und 47.5 Sekunden bei 0.1.12 in zwei seiner Läufe, mit 25.0 bis 30.1 s für die
+  Toolchain und 16.6 bis 16.9 s für den ersten Start. Die ersten Starts des zweiten Durchgangs,
+  abwechselnd mit 0.1.12, überlappen: 13.85 bis 14.62 s gegenüber 14.41 bis 14.77 s.
+- **Das Programm ist 13.9 Prozent größer:** 1,727,504 Bytes gegenüber 1,516,368 Bytes von 0.1.12
+  wie installiert. Die Dateien der Seite des Playgrounds und ihres Beispiels machen 58,721 Bytes
+  davon aus.
+- **Im ersten Durchgang dauerte die erste Anfrage nach einer Änderung der kleinen Seite der
+  Schnittstelle im Median 22.7 bis 33.2 ms** statt etwa 7 ms, in allen drei Läufen und auf allen
+  vier Wegen. Nebeneinander brauchten beide Programme 7.0 bis 7.6 ms, und der zweite Durchgang
+  ergab 6.8 bis 7.6 ms. Was den ersten Durchgang langsamer machte, wurde nicht gefunden.
+
 ### In 0.1.13 noch nicht unterstützt
 
 Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
