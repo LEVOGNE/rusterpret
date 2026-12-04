@@ -706,9 +706,9 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 | `about` | sürüm, toolchain, neyin sunulduğu, bir tarayıcının siteye hangi adresten ulaştığı, bir isteğin sınırları, kaç sayfanın hazırlanmış olarak tutulduğu | hayır |
 | `pages` | klasörün her dosyası ve varsa onun için yanıt veren adres | hayır |
 | `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
-| `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi; ya da `form` ile bu alanları `POST` kullanarak bir form olarak gönderir ve buna sayfanın `pub fn post` fonksiyonu yanıt verir | hayır |
-| `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | hayır |
-| `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır; `form` ile ise metnin `pub fn post` fonksiyonunu çalıştırır | hayır |
+| `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi; ya da `form` ile bu alanları `POST` kullanarak bir form olarak gönderir ve buna sayfanın `pub fn post` fonksiyonu yanıt verir | çalıştırdığı sayfa üzerinden |
+| `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | çalıştırdığı sayfa üzerinden |
+| `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır; `form` ile ise metnin `pub fn post` fonksiyonunu çalıştırır | çalıştırdığı sayfa üzerinden |
 | `read` | bir dosyanın içeriği, Rust kaynakları dâhil | hayır |
 | `write` | bir dosyayı metinden ya da base64'ten oluşturur veya yenisiyle değiştirir, ona giden yoldaki klasörleri de oluşturur | evet |
 | `move` | bir dosyayı ya da klasörü taşır veya yeniden adlandırır. Hiçbir şeyin üzerine yazmaz: yeni yol boş olmak zorundadır | evet |
@@ -719,6 +719,13 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 `body`, ayrıca `printed` içinde sayfanın standart çıktıya ve standart hataya yazdıkları. Derlenmeyen
 bir sayfa başarısız bir işlem değildir. Tarayıcıdaki gibi, 500 durum kodunu ve `body` içinde tanılama
 mesajını taşıyan bir yanıttır.
+
+Bir sayfa sıradan Rust'tır ve sunulan klasörde dosya yazabilir, taşıyabilir ve silebilir; bu yüzden
+sayfa çalıştıran `run`, `get` ve `evaluate` da dosyaları değiştirebilir. MCP bunları `write`, `move`
+ve `remove` gibi bir şeyi değiştirebilen araçlar olarak işaretler (`readOnlyHint` false,
+`destructiveHint` true) ve `GET /.rusterpret/api` bunları `runs_pages` ile listeler. Bir sayfa başka
+hiçbir bilgisayara ulaşamaz: bir soket ve bir adın çözümlenmesi isteği 501 ile bitirir, çünkü
+yorumlayıcı bu çağrıları çalıştırmaz. Bu yüzden her araç `openWorldHint` false der.
 
 Bir dosya, sunulan klasörün içindeki yoluyla adlandırılır, örneğin `blog/post.rs`. Klasörden çıkan bir
 yol, nokta ile başlayan bir ad ve dışarıya ya da böyle bir ada götüren bir bağlantı reddedilir.
@@ -797,6 +804,11 @@ araç sonucudur. Bilinmeyen bir araç ve bozuk biçimli bir istek ise protokol h
 Rusterpret bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir. Örnekleme
 (sampling), bilgi isteme (elicitation), tamamlama (completion) ve görevler (tasks) yoktur.
 
+Resmî MCP Registry, bir kaydı bir crate'e o crate'in README dosyasındaki bir satırla bağlar.
+Rusterpret için satır şudur:
+
+`mcp-name: io.github.LEVOGNE/rusterpret`
+
 ### HTTP API'si
 
 API, sen açana kadar kapalıdır:
@@ -811,8 +823,9 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 `RUSTERPRET_TOKEN` yoksa Rusterpret her başlatılışta, sistemin rastgele kaynağından aldığı 16 baytla
 yeni bir token üretir ve onu o satırda yazdırır.
 
-Hiçbir şeyi değiştirmeyen bir işlem, bir sorguyla `GET` ya da bir JSON nesnesiyle `POST` kabul eder.
-Dosyaları değiştiren bir işlem yalnızca `POST` kabul eder:
+Kendisi hiçbir dosya yazmayan, taşımayan ya da silmeyen bir işlem, `run`, `get` ve `evaluate` dâhil,
+bir sorguyla `GET` ya da bir JSON nesnesiyle `POST` kabul eder. Dosyaları kendisi değiştiren bir
+işlem yalnızca `POST` kabul eder:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
@@ -849,6 +862,15 @@ token'ı taşıyorsa, sunucunun portuyla birlikte `127.0.0.1` ya da `localhost` 
 ve başka bir köken belirtmiyorsa yanıtlar. Bu yüzden tarayıcında açık olan bir web sayfası, aynı
 bilgisayarda çalıştığı hâlde onu çağıramaz.
 
+Arayüz açıkken, `--api` ile ya da `rusterpret mcp --port` ile, sunucu bir sayfayı ve bir dosyayı da
+ancak istek sunucunun portuyla birlikte `127.0.0.1` ya da `localhost` adresine gönderilmişse
+yanıtlar. `Host` başlığında başka bir ad belirten istek 403 ve sorduğu adı alır. Bu, kendi adı
+`127.0.0.1` adresine götürülecek şekilde ayarlanmış bir web sayfasını hedefler: onun istekleri hâlâ
+o adı taşır. Bir tarayıcıya karşı denenmedi. `--host <name>`, isteğin `Host` başlığını yazdığı
+biçimde tam olarak yazılmış bir ad ekler, örneğin `--host dev.example:8787`. Arayüzün kendisi hâlâ
+yalnızca `127.0.0.1` ve `localhost` adlarına yanıt verir. Arayüz olmadan `rusterpret serve` eskisi
+gibi her ada yanıt verir; böylece kendi sitenin önündeki bir tünel ya da proxy çalışmaya devam eder.
+
 Token'a sahip olan herkes sunulan klasörün içindeki dosyaları yazabilir ve silebilir, klasörün
 dışındaki hiçbir şeye dokunamaz. Rusterpret kendi ürettiği token'ı log'una yazdırır; bu yüzden o log'u
 kendine sakla ya da `RUSTERPRET_TOKEN` değişkenini ayarla.
@@ -882,8 +904,8 @@ derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta il
 ## Komut satırı
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 ```
 
 Klasör veya dosya verilmezse geçerli klasör sunulur.
@@ -896,6 +918,9 @@ dinlemez. `--port` ile siteyi bir tarayıcıya da sunar.
 
 `--api`, `/.rusterpret/` altında HTTP API'sini ve HTTP üzerinden MCP'yi açar, bkz.
 [MCP ve API](#mcp-ve-api).
+
+`--host`, arayüz açıkken sunucunun yanıt verdiği bir ad ekler, bkz.
+[Ona kim erişebilir](#ona-kim-erişebilir).
 
 `--analysis-limit`, boş bir analiz sürecini bekleme süresi dâhil, tek bir hazırlığın sürebileceği
 süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'dur.

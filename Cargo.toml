@@ -23,6 +23,10 @@ include = [
     "/CONTRIBUTING.md",
     "/LICENSE-MIT",
     "/LICENSE-APACHE",
+    "/server.json",
+    "/claude-plugin",
+    "/.claude-plugin",
+    "!/claude-plugin/icon.png",
     "!/docs/logo.png",
     "!.DS_Store",
 ]

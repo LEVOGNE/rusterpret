@@ -1,0 +1,46 @@
+What `rusterpret mcp <folder> --port <port>` answers to a browser, 2026-12-04, 12:40 +0100
+
+The published 0.1.12, installed as a user installs it, on the Linux machine, load average 3.9 to
+5.3 from other work. Served folder: notes.txt, .env, sub/.hidden.txt and page.rs:
+
+  pub fn run() -> i32 {
+      1
+  }
+
+  pub fn post(id: &str) -> i32 {
+      std::fs::write("made.txt", id).map(|_| 2).unwrap_or(3)
+  }
+
+Requests over HTTP to 127.0.0.1:21246, the header Host as named, in this order:
+
+  request                                        status  body                made.txt after it
+  GET /notes.txt                                 200     offen               -
+  GET /.env                                      404     Not found: /.env    -
+  GET /sub/.hidden.txt                           404     Not found: ...      -
+  GET /page                                      200     1                   -
+  GET /notes.txt, Host: evil.example             200     offen               -
+  GET /page, Host: evil.example:21246            200     1                   -
+  POST /page, Origin: http://evil.example        403     A page takes a form only from its own address ...   -
+  POST /page, Sec-Fetch-Site: cross-site         403     the same            -
+  POST /page, Origin: http://127.0.0.1:21246     200     2                   eigen
+
+The log of the server:
+
+  rusterpret 0.1.12 serving <site>
+  http://127.0.0.1:21246/
+  GET /notes.txt -> 200 OK
+  GET /.env -> 404 Not Found
+  GET /sub/.hidden.txt -> 404 Not Found
+  prepared page.rs version 1 in 1061 ms (ready, 973 library functions kept, 60 translated, 1033 sent)
+  GET /page -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  GET /notes.txt -> 200 OK
+  GET /page -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+  POST /page -> 403 Forbidden
+  POST /page -> 403 Forbidden
+  POST /page -> 200 OK X-Rusterpret-Steps=954 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+What it shows: a name that starts with a dot is not delivered, and a form from another origin is
+refused. A GET is answered whatever the header Host names, for a file and for a page.
+
+What it does not show: that a page in a browser can read these answers. That would take a name
+that is made to resolve to 127.0.0.1 after the page was loaded, and no browser was run.

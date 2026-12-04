@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-93 tests, about 30 seconds. 92 of them start the real server as a separate process on a free port and
+97 tests, about 30 seconds. 96 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -90,6 +90,9 @@ $ cargo test
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link. `research/2026-12-04-request-reads/` holds the calls of the system per request of 0.1.11 and 0.1.12, counted with `strace`, the comparisons side by side of the measurement of 0.1.12 and its report |
+| `server.json` | the entry of Rusterpret for the official MCP Registry: name, the crate on crates.io with its version, and the arguments that start the MCP server |
+| `claude-plugin/` | the plugin for Claude Code and Anthropic's directory: its manifest, the MCP server it starts, a skill and its README. `icon.png` is a copy of `docs/logo.png` and, like it, not in the published crate |
+| `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -643,6 +646,50 @@ and a fixed case as well.
 - A page that asked for a file it may not read is prepared again by every request, so that the
   refusal ends when the file can be read. The diagnostic names the files that were not read.
 - An array of messages carries 16 at most, and only messages of the revisions that have arrays.
+- The hints of a tool say what a call can lead to, not only what the operation itself does.
+  `run`, `get` and `evaluate` run a page, and a page can write, move and delete files in the
+  served folder. From 0.1.2 to 0.1.12 MCP marked them `readOnlyHint` true, derived from the
+  operation alone, and in the probe of 2026-12-04 Codex ran `get` without an approval and refused
+  `write` because it needed one. Now they carry `readOnlyHint` false and `destructiveHint` true, `Operation::runs`
+  says it in the code, and `GET /.rusterpret/api` lists it as `runs_pages`. Whether an operation
+  takes `GET` in the HTTP API still depends on what it does itself (`changes_files`). Every tool
+  says `openWorldHint` false, because a page reaches no other computer: a socket and the lookup of
+  a name end the request with 501, which a test shows over MCP.
+- While the interface is on (`--api`, or `rusterpret mcp` with `--port`), every request from the
+  network, for a page and for a file too, has to name `127.0.0.1` or `localhost` with the port of
+  the server in its header `Host`, or a name given with `--host`, which is compared with the whole
+  header as the playground compares it. Otherwise it gets 403 with the name it asked for. Until
+  0.1.12 only the interface and forms checked the name, and a `GET` for any file without a dot was
+  answered under any name. A server that an assistant or a plugin starts with a port serves a folder
+  nobody chose to publish, and a web page whose own name was made to lead to `127.0.0.1` sends its
+  own name. No browser was run against it. `rusterpret serve` without the interface answers every
+  name as before, because there a developer serves their own site, also through a tunnel or a
+  proxy with another name. The interface itself answers `127.0.0.1` and `localhost` only, also
+  with `--host`. The operations reach pages through `Server::reply` and not through the network,
+  so the check does not touch them.
+- The entry for the MCP Registry is `server.json` in the root, with the name
+  `io.github.LEVOGNE/rusterpret`. It names the crate on crates.io and its version, and a test keeps
+  the name, both versions, the package, the repository and the licence in step with `Cargo.toml`,
+  and the line `mcp-name: io.github.LEVOGNE/rusterpret` in all six READMEs. The registry finds that
+  line in the README crates.io renders, and only when no letter, digit, `.`, `_`, `/` or `-`
+  follows the name (`internal/validators/registries/mcpname.go` of the registry at commit
+  `0a04a16`), so it stands as code on a line of its own. The port is two positional arguments with
+  `0` as default, because the schema describes a named argument as `--flag={value}` and
+  `rusterpret` does not take `--port=8787`. The file was checked against the schema it names
+  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. The test starts the server
+  with exactly the arguments of the entry.
+- The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
+  the root makes the repository a marketplace, so that `claude plugin marketplace add
+  LEVOGNE/rusterpret` installs it. Anthropic's directory reads a plugin from a folder of a GitHub
+  repository, and it takes a local server only inside a plugin, not as a desktop extension (pages
+  of Anthropic read on 2026-12-04). The plugin starts `rusterpret mcp` over
+  `${CLAUDE_PROJECT_DIR}` with `--port 0` and asks the user nothing, because Cowork does not ask
+  for a value and leaves out a server whose option has no default. It carries no program: it
+  expects `rusterpret` on the `PATH`. The test keeps its name, version, repository and licence in
+  step with `Cargo.toml`, checks that its README has the 40 words the directory needs, and starts
+  the server with its arguments.
+- The files of the registry and the plugin are in the published crate, because the tests in the
+  crate read them. `claude-plugin/icon.png` is not, like `docs/logo.png`.
 - Code that takes input from a program is read by a second reviewer who attacks the built program,
   before it is published. For 0.1.2 that found a hidden file that could be read through
   `include_str!`, in a border the author had just written and tested.
@@ -1485,6 +1532,29 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   in six languages, `server.json` with its test and the line `mcp-name:` in the README; and
   after the release the entry in the registry and the two plugins. For OpenAI a runtime that
   can be moved is missing.
+  The plan on the branch `assistants`, step by step:
+  1. Done on the branch: `server.json`, the plugin for Claude Code with the marketplace, the line
+     `mcp-name:` in six languages, and the tests that keep them in step and start the server with
+     their arguments. Two corrections the work found: the hints of `run`, `get` and `evaluate`,
+     and the name a request has to use while the interface is on (see
+     [Decisions so far](#decisions-so-far)), with the README in six languages. A test runs the
+     steps of the section through MCP over standard input, MCP over HTTP and the HTTP API, with a
+     request over HTTP after each state.
+  2. The candidate goes to the debugger with `research/2026-12-04-clients/acceptance.md`: both
+     clients by hand with the commands and the prompt of the draft
+     (`research/2026-12-04-clients/section.md`), the first start with an empty cache and the
+     limits of each client, a start whose answer to `initialize` is held back 15 seconds as a
+     model of Linux, Codex without options, and the plugin installed from the folder.
+  3. After the acceptance: the section at the top of the README with the versions, the machine and
+     what each client asked, in six languages, the changelog with the lessons, the measurement
+     with the phase `interface`, `full`, the release.
+  4. After the release: the documents for the registry, so that the owner only logs in with the
+     device code, and the submission of the plugin. What was submitted, what was accepted and what
+     only the owner can do are recorded apart. OpenAI: nothing is built.
+  On the Linux machine Codex without a login got the 11 tools from the published 0.1.12 with an
+  empty cache after 17.07 s when the server was `required`, and without that option it ended
+  before the preparation did (`research/2026-12-04-clients/first-start.txt`, one observation under
+  load). What a model sees in its first turn while the server prepares is open.
 - **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
   Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For

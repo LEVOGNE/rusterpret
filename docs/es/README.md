@@ -712,9 +712,9 @@ el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mism
 | `about` | versión, toolchain, qué se sirve, dónde encuentra un navegador el sitio, los límites de una petición, cuántas páginas se mantienen preparadas | no |
 | `pages` | cada archivo de la carpeta con la dirección que responde por él, si la hay | no |
 | `describe` | prepara una página como lo haría una petición: los parámetros de `run` con sus tipos de Rust, qué devuelve, los parámetros de `post` para una página que acepta un formulario, los archivos a partir de los que se construyó, o el diagnóstico del compilador | no |
-| `run` | ejecuta una página con valores con nombre, exactamente igual que una petición `GET` con esos parámetros, o con `form` envía esos campos como formulario con `POST`, al que responde `pub fn post` de la página | no |
-| `get` | responde a cualquier dirección como se le responde a un navegador, tanto páginas como archivos | no |
-| `evaluate` | analiza y ejecuta un texto fuente con `pub fn run` sin escribir ningún archivo, o con `form` su `pub fn post` | no |
+| `run` | ejecuta una página con valores con nombre, exactamente igual que una petición `GET` con esos parámetros, o con `form` envía esos campos como formulario con `POST`, al que responde `pub fn post` de la página | a través de la página que ejecuta |
+| `get` | responde a cualquier dirección como se le responde a un navegador, tanto páginas como archivos | a través de la página que ejecuta |
+| `evaluate` | analiza y ejecuta un texto fuente con `pub fn run` sin escribir ningún archivo, o con `form` su `pub fn post` | a través de la página que ejecuta |
 | `read` | el contenido de un archivo, incluidos los fuentes de Rust | no |
 | `write` | crea o reemplaza un archivo, a partir de texto o de base64, y las carpetas que llevan hasta él | sí |
 | `move` | mueve o renombra un archivo o una carpeta. No se reemplaza nada: la ruta nueva debe estar libre | sí |
@@ -725,6 +725,13 @@ el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mism
 `body`, y en `printed` lo que la página escribió en la salida estándar y en la salida de error
 estándar. Una página que no compila no es una operación fallida. Es una respuesta con el estado 500 y
 el diagnóstico en `body`, como en el navegador.
+
+Una página es Rust corriente y puede escribir, mover y borrar archivos en la carpeta servida, así que
+`run`, `get` y `evaluate`, que ejecutan páginas, también pueden cambiar archivos. MCP las marca, igual
+que `write`, `move` y `remove`, como herramientas que pueden cambiar algo (`readOnlyHint` false,
+`destructiveHint` true), y `GET /.rusterpret/api` las lista con `runs_pages`. Una página no llega a
+ningún otro ordenador: un socket y la resolución de un nombre terminan la petición con 501, porque el
+intérprete no ejecuta esas llamadas. Por eso todas las herramientas dicen `openWorldHint` false.
 
 Un archivo se nombra por su ruta dentro de la carpeta servida, por ejemplo `blog/post.rs`. Se rechazan
 una ruta que sale de la carpeta, un nombre que empieza por un punto y un enlace que lleva fuera o a un
@@ -805,6 +812,11 @@ protocolo.
 Rusterpret no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve a
 preguntar. No hay muestreo, elicitación, autocompletado ni tareas.
 
+El MCP Registry oficial vincula una entrada con un crate mediante una línea en el README de ese
+crate. Esta es la línea de Rusterpret:
+
+`mcp-name: io.github.LEVOGNE/rusterpret`
+
 ### La API HTTP
 
 La API está desactivada hasta que la activas:
@@ -819,8 +831,9 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 Sin `RUSTERPRET_TOKEN`, Rusterpret crea un token nuevo en cada arranque, 16 bytes de la fuente de
 aleatoriedad del sistema, y lo imprime en esa línea.
 
-Una operación que no cambia nada acepta `GET` con una consulta o `POST` con un objeto JSON. Una
-operación que cambia archivos solo acepta `POST`:
+Una operación que no escribe, mueve ni borra ningún archivo por sí misma acepta `GET` con una
+consulta o `POST` con un objeto JSON, también `run`, `get` y `evaluate`. Una operación que cambia
+archivos por sí misma solo acepta `POST`:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
@@ -857,6 +870,16 @@ petición cuando lleva el token, va dirigida a `127.0.0.1` o a `localhost` con e
 y no nombra ningún otro origen. Por eso una página web abierta en tu navegador no puede llamarla,
 aunque se ejecute en la misma máquina.
 
+Mientras la interfaz está activa, con `--api` o con `rusterpret mcp --port`, el servidor responde
+también a una página y a un archivo solo cuando la petición va dirigida a `127.0.0.1` o a `localhost`
+con el puerto del servidor. Una petición que nombra otro host en su cabecera `Host` recibe 403 y el
+nombre por el que preguntó. Esto apunta a una página web cuyo propio nombre se hizo llevar a
+`127.0.0.1`: sus peticiones siguen llevando ese nombre. No se probó contra un navegador.
+`--host <name>` añade un nombre, escrito exactamente como la petición escribe la cabecera `Host`, por
+ejemplo `--host dev.example:8787`. La interfaz misma sigue respondiendo solo a `127.0.0.1` y a
+`localhost`. Sin la interfaz, `rusterpret serve` responde como antes a cualquier nombre, para que un
+túnel o un proxy delante de tu propio sitio siga funcionando.
+
 Quien tiene el token puede escribir y borrar archivos dentro de la carpeta servida, y nada fuera de
 ella. Rusterpret imprime en su log un token que ha creado él mismo, así que guarda ese log para ti, o
 define `RUSTERPRET_TOKEN`.
@@ -892,8 +915,8 @@ modo, porque el intérprete todavía no ejecuta esa llamada.
 ## Línea de comandos
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 ```
 
 Sin carpeta ni archivo se sirve la carpeta actual.
@@ -906,6 +929,9 @@ puerto. Con `--port` sirve además el sitio a un navegador.
 
 `--api` activa la API HTTP y MCP sobre HTTP bajo `/.rusterpret/`, consulta
 [MCP y API](#mcp-y-api).
+
+`--host` añade un nombre bajo el que responde el servidor mientras la interfaz está activa, consulta
+[Quién puede acceder a ella](#quién-puede-acceder-a-ella).
 
 `--analysis-limit` es el tiempo que puede durar una preparación, incluida la espera a un proceso de
 análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.

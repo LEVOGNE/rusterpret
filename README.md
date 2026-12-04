@@ -689,9 +689,9 @@ There are two ways in, and both offer the same eleven operations:
 | `about` | version, toolchain, what is served, where a browser reaches the site, the limits of a request, how many pages are held prepared | no |
 | `pages` | every file of the folder with the address that answers for it, if one does | no |
 | `describe` | prepares a page as a request would: the parameters of `run` with their Rust types, what it returns, the parameters of `post` for a page that takes a form, the files it was built from, or the compiler's diagnostic | no |
-| `run` | runs a page with named values, exactly as a `GET` request with these parameters does, or with `form` sends these fields as a form with `POST`, which `pub fn post` of the page answers | no |
-| `get` | answers any address as a browser gets it, pages and files alike | no |
-| `evaluate` | analyses and runs a source text with `pub fn run` without writing a file, or with `form` its `pub fn post` | no |
+| `run` | runs a page with named values, exactly as a `GET` request with these parameters does, or with `form` sends these fields as a form with `POST`, which `pub fn post` of the page answers | through the page it runs |
+| `get` | answers any address as a browser gets it, pages and files alike | through the page it runs |
+| `evaluate` | analyses and runs a source text with `pub fn run` without writing a file, or with `form` its `pub fn post` | through the page it runs |
 | `read` | the content of a file, Rust sources included | no |
 | `write` | creates or replaces a file, from text or from base64, and the folders on the way to it | yes |
 | `move` | moves or renames a file or a folder. Nothing is replaced: the new path must be free | yes |
@@ -702,6 +702,13 @@ There are two ways in, and both offer the same eleven operations:
 `body`, and in `printed` what the page wrote to standard output and standard error. A page that
 does not compile is not a failed operation. It is an answer with status 500 and the diagnostic in
 `body`, as in the browser.
+
+A page is ordinary Rust and can write, move and delete files in the served folder, so `run`, `get`
+and `evaluate`, which run pages, can change files too. MCP marks them, like `write`, `move` and
+`remove`, as tools that can change something (`readOnlyHint` false, `destructiveHint` true), and
+`GET /.rusterpret/api` lists them with `runs_pages`. A page reaches no other computer: a socket and
+the lookup of a name end the request with 501, because the interpreter does not run these calls. So
+every tool says `openWorldHint` false.
 
 A file is named by its path inside the served folder, for example `blog/post.rs`. Refused are a
 path that leaves the folder, a name that starts with a dot, and a link that leads outside or to
@@ -777,6 +784,11 @@ An operation that is refused, for example a path outside the folder, is a tool r
 Rusterpret does not send notifications. A client learns of a changed file when it asks again.
 Sampling, elicitation, completion and tasks are not there.
 
+The official MCP Registry ties an entry to a crate by a line in the README of that crate. This is
+the line for Rusterpret:
+
+`mcp-name: io.github.LEVOGNE/rusterpret`
+
 ### The HTTP API
 
 The API is off until you switch it on:
@@ -791,8 +803,9 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 Without `RUSTERPRET_TOKEN` Rusterpret makes a new token at every start, 16 bytes from the random
 source of the system, and prints it in that line.
 
-An operation that changes nothing takes `GET` with a query or `POST` with a JSON object. An
-operation that changes files takes `POST` only:
+An operation that writes, moves or removes no file itself takes `GET` with a query or `POST` with
+a JSON object, `run`, `get` and `evaluate` included. An operation that changes files itself takes
+`POST` only:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
@@ -829,6 +842,15 @@ only when it carries the token, is addressed to `127.0.0.1` or `localhost` with 
 server, and names no other origin. A web page that is open in your browser can therefore not call it, although it runs on the
 same computer.
 
+While the interface is on, with `--api` or with `rusterpret mcp --port`, the server answers a page
+and a file as well only when the request is addressed to `127.0.0.1` or `localhost` with the port of
+the server. A request that names another host in its header `Host` gets 403 and the name it asked
+for. This is meant for a web page whose own name was made to lead to `127.0.0.1`: its requests still
+carry that name. No browser was run against it. `--host <name>` adds a name, written exactly as the
+request writes the header `Host`, for example `--host dev.example:8787`. The interface itself still
+answers `127.0.0.1` and `localhost` only. Without the interface, `rusterpret serve` answers every
+name as before, so that a tunnel or a proxy in front of your own site keeps working.
+
 Whoever has the token can write and delete files inside the served folder, and nothing outside it.
 Rusterpret prints a token it made itself into its log, so keep that log to yourself, or set
 `RUSTERPRET_TOKEN`.
@@ -863,8 +885,8 @@ interpreter does not run that call yet.
 ## Command line
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 ```
 
 Without a folder or file the current folder is served.
@@ -877,6 +899,9 @@ Without a folder or file the current folder is served.
 
 `--api` switches on the HTTP API and MCP over HTTP below `/.rusterpret/`, see
 [MCP and API](#mcp-and-api).
+
+`--host` adds a name under which the server answers while the interface is on, see
+[Who can reach it](#who-can-reach-it).
 
 `--analysis-limit` is the time one preparation may take, the wait for a free analysis process
 included, in whole seconds from 1 to 3600. The default is 30.

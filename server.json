@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LEVOGNE/rusterpret",
+  "title": "Rusterpret",
+  "description": "Write local Rust pages, read the compiler's diagnostics and run each change without a build step.",
+  "repository": {
+    "url": "https://github.com/LEVOGNE/rusterpret",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/LEVOGNE/rusterpret#install",
+  "version": "0.1.12",
+  "packages": [
+    {
+      "registryType": "cargo",
+      "registryBaseUrl": "https://crates.io",
+      "identifier": "rusterpret",
+      "version": "0.1.12",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "valueHint": "site_folder",
+          "description": "Absolute path of the folder with the Rust pages this server may read, write and run.",
+          "format": "filepath",
+          "isRequired": true
+        },
+        {
+          "type": "positional",
+          "value": "--port"
+        },
+        {
+          "type": "positional",
+          "valueHint": "preview_port",
+          "description": "Port on 127.0.0.1 where a browser sees the site. With 0 the system picks a free port, and the tool `about` returns the address.",
+          "format": "number",
+          "default": "0",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

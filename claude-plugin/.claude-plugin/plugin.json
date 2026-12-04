@@ -1,0 +1,20 @@
+{
+  "name": "rusterpret",
+  "displayName": "Rusterpret",
+  "version": "0.1.12",
+  "description": "Write Rust pages for a local site, read the compiler's diagnostics and run each change without a build step.",
+  "author": {
+    "name": "LEVOGNE",
+    "url": "https://github.com/LEVOGNE"
+  },
+  "homepage": "https://github.com/LEVOGNE/rusterpret",
+  "repository": "https://github.com/LEVOGNE/rusterpret",
+  "license": "MIT OR Apache-2.0",
+  "icon": "./icon.png",
+  "documentationUrl": "https://github.com/LEVOGNE/rusterpret#mcp-and-api",
+  "supportUrl": "https://github.com/LEVOGNE/rusterpret/issues",
+  "network": {
+    "hosts": []
+  },
+  "keywords": ["rust", "mcp", "web-development"]
+}

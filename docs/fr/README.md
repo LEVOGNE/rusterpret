@@ -725,9 +725,9 @@ deux offrent les mêmes onze opérations :
 | `about` | version, toolchain, ce qui est servi, où un navigateur atteint le site, les limites d'une requête, combien de pages sont gardées préparées | non |
 | `pages` | chaque fichier du dossier avec l'adresse qui répond pour lui, s'il y en a une | non |
 | `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les paramètres de `post` pour une page qui accepte un formulaire, les fichiers à partir desquels elle a été construite, ou le diagnostic du compilateur | non |
-| `run` | exécute une page avec des valeurs nommées, exactement comme le fait une requête `GET` avec ces paramètres, ou, avec `form`, envoie ces champs comme formulaire avec `POST`, auquel répond la `pub fn post` de la page | non |
-| `get` | donne la réponse de n'importe quelle adresse telle qu'un navigateur la reçoit, page ou fichier | non |
-| `evaluate` | analyse et exécute un texte source avec `pub fn run` sans écrire de fichier, ou, avec `form`, sa `pub fn post` | non |
+| `run` | exécute une page avec des valeurs nommées, exactement comme le fait une requête `GET` avec ces paramètres, ou, avec `form`, envoie ces champs comme formulaire avec `POST`, auquel répond la `pub fn post` de la page | par la page qu'elle exécute |
+| `get` | donne la réponse de n'importe quelle adresse telle qu'un navigateur la reçoit, page ou fichier | par la page qu'elle exécute |
+| `evaluate` | analyse et exécute un texte source avec `pub fn run` sans écrire de fichier, ou, avec `form`, sa `pub fn post` | par la page qu'elle exécute |
 | `read` | le contenu d'un fichier, sources Rust comprises | non |
 | `write` | crée ou remplace un fichier, à partir de texte ou de base64, ainsi que les dossiers qui y mènent | oui |
 | `move` | déplace ou renomme un fichier ou un dossier. Rien n'est remplacé : le nouveau chemin doit être libre | oui |
@@ -738,6 +738,14 @@ deux offrent les mêmes onze opérations :
 et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
 standard. Une page qui ne compile pas n'est pas une opération échouée. C'est une réponse avec le
 statut 500 et le diagnostic dans `body`, comme dans le navigateur.
+
+Une page est du Rust ordinaire et peut écrire, déplacer et supprimer des fichiers dans le dossier
+servi, si bien que `run`, `get` et `evaluate`, qui exécutent des pages, peuvent aussi modifier des
+fichiers. MCP les marque, comme `write`, `move` et `remove`, comme des outils qui peuvent modifier
+quelque chose (`readOnlyHint` false, `destructiveHint` true), et `GET /.rusterpret/api` les liste avec
+`runs_pages`. Une page n'atteint aucun autre ordinateur : un socket et la résolution d'un nom
+terminent la requête par 501, car l'interpréteur n'exécute pas ces appels. C'est pourquoi chaque
+outil indique `openWorldHint` false.
 
 Un fichier est désigné par son chemin à l'intérieur du dossier servi, par exemple `blog/post.rs`.
 Sont refusés un chemin qui sort du dossier, un nom qui commence par un point, et un lien qui mène
@@ -817,6 +825,11 @@ Une opération refusée, par exemple pour un chemin hors du dossier, est un rés
 Rusterpret n'envoie pas de notifications. Un client apprend qu'un fichier a changé quand il redemande.
 L'échantillonnage, l'élicitation, la complétion et les tâches sont absents.
 
+Le MCP Registry officiel relie une entrée à une crate par une ligne dans le README de cette crate.
+Voici la ligne de Rusterpret :
+
+`mcp-name: io.github.LEVOGNE/rusterpret`
+
 ### L'API HTTP
 
 L'API est désactivée tant que vous ne l'activez pas :
@@ -831,8 +844,9 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 Sans `RUSTERPRET_TOKEN`, Rusterpret crée un nouveau jeton à chaque démarrage, 16 octets tirés de la
 source d'aléa du système, et l'affiche dans cette ligne.
 
-Une opération qui ne modifie rien accepte `GET` avec une chaîne de requête ou `POST` avec un objet
-JSON. Une opération qui modifie des fichiers n'accepte que `POST` :
+Une opération qui n'écrit, ne déplace ni ne supprime elle-même aucun fichier accepte `GET` avec une
+chaîne de requête ou `POST` avec un objet JSON, `run`, `get` et `evaluate` compris. Une opération qui
+modifie elle-même des fichiers n'accepte que `POST` :
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
@@ -868,6 +882,16 @@ Le serveur n'écoute que sur `127.0.0.1`, avec ou sans `--api`. L'interface ne r
 que si elle porte le jeton, s'adresse à `127.0.0.1` ou à `localhost` avec le port du serveur, et ne
 nomme aucune autre origine. Une page web ouverte dans votre navigateur ne peut donc pas l'appeler,
 bien qu'elle s'exécute sur le même ordinateur.
+
+Tant que l'interface est active, avec `--api` ou avec `rusterpret mcp --port`, le serveur ne répond
+aussi à une page et à un fichier que si la requête s'adresse à `127.0.0.1` ou à `localhost` avec le
+port du serveur. Une requête qui nomme un autre hôte dans son en-tête `Host` reçoit 403 et le nom
+qu'elle a demandé. Cela vise une page web dont le propre nom a été amené à mener à `127.0.0.1` : ses
+requêtes portent toujours ce nom. Aucun navigateur n'a été essayé contre cela. `--host <name>` ajoute
+un nom, écrit exactement comme la requête écrit l'en-tête `Host`, par exemple
+`--host dev.example:8787`. L'interface elle-même ne répond toujours qu'à `127.0.0.1` et à
+`localhost`. Sans l'interface, `rusterpret serve` répond comme avant à tous les noms, pour qu'un
+tunnel ou un proxy devant votre propre site continue de fonctionner.
 
 Quiconque a le jeton peut écrire et supprimer des fichiers à l'intérieur du dossier servi, et rien en
 dehors. Rusterpret écrit dans son journal le jeton qu'il a créé lui-même : gardez donc ce journal
@@ -906,8 +930,8 @@ cet appel.
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 ```
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
@@ -919,6 +943,9 @@ Sans dossier ni fichier, c'est le dossier courant qui est servi.
 Avec `--port`, il sert aussi le site à un navigateur.
 
 `--api` active l'API HTTP et MCP sur HTTP sous `/.rusterpret/`, voir [MCP et API](#mcp-et-api).
+
+`--host` ajoute un nom sous lequel le serveur répond tant que l'interface est active, voir
+[Qui peut l'atteindre](#qui-peut-latteindre).
 
 `--analysis-limit` est le temps que peut durer une préparation, attente d'un processus d'analyse
 libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30.

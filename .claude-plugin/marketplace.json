@@ -1,0 +1,14 @@
+{
+  "name": "rusterpret",
+  "description": "The plugin that connects Claude to a local Rusterpret server.",
+  "owner": {
+    "name": "LEVOGNE"
+  },
+  "plugins": [
+    {
+      "name": "rusterpret",
+      "source": "./claude-plugin",
+      "description": "Write Rust pages for a local site, read the compiler's diagnostics and run each change without a build step."
+    }
+  ]
+}
