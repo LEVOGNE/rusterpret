@@ -166,6 +166,46 @@ pas.
 avec une espace. La page de la section est `tests/programs/total.rs`, compilée nativement dans le
 programme de test.
 
+- **Le test de la durée de vie la plus longue d'une session** a échoué dans une des six exécutions
+  de `cargo test` dans un clone neuf de la 0.1.13 publiée. Avec 64 boucles de shell à côté, le
+  premier aperçu d'une session d'une durée de vie de 2 secondes a pris plus de 2 secondes, et la
+  session s'est terminée pendant celui-ci, comme il se doit, avec 500 et « the session has ended ».
+  Ainsi, le test de la 0.1.13 a échoué 64 fois sur 64, et le nouveau a réussi 64 fois sur 64, dont
+  24 dans sa forme finale. Le test n'accepte plus cette réponse, ou le 404 d'un aperçu terminé, que
+  si l'aperçu a pris toute la durée de vie, et il borne la fin des deux côtés : pas avant 2 secondes
+  après la demande de la session, et pas plus tard que 3.5 secondes après son ouverture. Contre deux
+  serveurs construits pour la vérification, qui terminent une session à la moitié et au double de sa
+  durée de vie, le test de la 0.1.13 a réussi 6 exécutions sur 6 et le nouveau en a échoué 6 sur 6.
+  Un test qui échoue affiche maintenant tout le journal du serveur qu'il a lancé. `src/` est
+  inchangé (`research/2026-12-04-playground/lifetime/`).
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py` le 2026-12-04 de 18:27 à
+18:55, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.13, sur le commit
+`9311720`, dont le programme est celui qui est publié à part le numéro de version, avec une charge
+de 0.40 à 2.30 et 0.02 à 0.06 processeurs d'autres processus dans les exécutions conservées. Le
+benchmark, les premiers démarrages et les phases `pause` et `pages` ont tourné en alternance contre
+`rusterpret` 0.1.13 installé depuis crates.io. Les chiffres sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode, et la sortie brute dans
+`research/2026-12-04-clients/measure/`.
+
+- **Les pages répondent comme dans la 0.1.13.** Chaque ligne du benchmark a chevauché la plage de la
+  0.1.13 sauf `fib(27)`, plus bas de 0.02 à 0.28 ms ; `waiting.rs` et `details.rs` ont répondu plus
+  vite dans chaque exécution avec les mêmes pas. L'interpréteur n'a pas changé, et pourquoi n'a pas
+  été examiné.
+- **Les quatre voies de l'interface, avec la comparaison de l'en-tête `Host` :** la première requête
+  après une modification a pris de 6.66 à 7.49 ms pour la petite page et de 36.46 à 37.78 ms pour la
+  grande, chaque ligne chevauchant la plage de la 0.1.13 ou restant en dessous. Pour une page
+  inchangée, la première de trois exécutions était plus haute pour un `GET` et pour MCP sur HTTP, de
+  jusqu'à 0.066 ms en médiane.
+- **Une installation neuve sous Linux** a pris de 43.9 à 44.7 secondes d'installation unique, contre
+  52.2 à 62.2 secondes pour la 0.1.13 sur une machine occupée, et le premier démarrage de 13.9 à
+  14.4 s. Les premiers démarrages en alternance avec la 0.1.13 se chevauchent : de 14.32 à 14.89 s
+  contre 14.61 à 14.77 s.
+- **Le programme est plus grand de 6,432 octets,** 1,733,920 octets contre 1,727,488 octets de la
+  0.1.13 installée.
+
 ### Pas encore pris en charge dans la 0.1.14
 
 Tout ce qui est listé pour la 0.1.13 reste valable. En plus :
@@ -212,6 +252,13 @@ Tout ce qui est listé pour la 0.1.13 reste valable. En plus :
   réponse de l'assistant, dans le source et le HTML de la page et dans son image. Une recherche de
   noms et de chemins ne l'a pas trouvé. Règle : un enregistrement d'un profil en usage est lu pour
   ce qu'il montre, pas seulement fouillé à la recherche de noms, avant d'entrer dans le dépôt.
+- **Un test d'une limite de temps qui vérifiait seulement que la limite était atteinte.** Le test de
+  la durée de vie la plus longue d'une session attendait la ligne indiquant que la session avait
+  pris fin et vérifiait qu'elle avait disparu. Il ne vérifiait pas quand elle prenait fin, si bien
+  que des serveurs qui terminaient une session à la moitié ou au double de sa durée de vie le
+  réussissaient, et il attendait le premier aperçu dans la durée de vie, ce qu'une machine occupée
+  n'accorde pas. Règle : un test d'une limite de temps borne le moment de l'événement des deux
+  côtés, et accepte chaque réponse que la limite permet pendant qu'elle court.
 
 ## 0.1.13 (2026-12-04)
 

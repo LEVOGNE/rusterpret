@@ -150,6 +150,18 @@ package, and a program of Rusterpret that can be moved does not exist.
 also checks `--host` without the interface, without a value, empty and with a space. The page of the
 section is `tests/programs/total.rs`, compiled natively into the test program.
 
+- **The test of the longest lifetime of a session** failed in one of six runs of `cargo test` in a
+  fresh clone of the published 0.1.13. With 64 shell loops running beside it, the first preview of a
+  session with a lifetime of 2 seconds took longer than 2 seconds, and the session ended during it,
+  as it should, with 500 and "the session has ended". In that way the test of 0.1.13 failed 64 of 64
+  times, and the new one passed 64 of 64, 24 of them in its final form. The test now accepts that
+  answer, or the 404 of an ended preview, only when the preview took the whole lifetime, and it
+  bounds the end on both sides: not before 2 seconds after the session was asked for, and not later
+  than 3.5 seconds after it opened. Against two servers built for the check, which end a session at
+  half and at twice its lifetime, the test of 0.1.13 passed 6 of 6 runs and the new one failed 6 of
+  6. A test that fails now prints the whole log of the server it started. `src/` is unchanged
+  (`research/2026-12-04-playground/lifetime/`).
+
 ### Measured
 
 The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04 from 18:27 to
@@ -215,6 +227,12 @@ Everything listed for 0.1.13 still applies. In addition:
   assistant, in the source and the HTML of the page and in its picture. A search for names and paths
   did not find that. Rule: a record from a profile in use is read for what it shows, not only
   searched for names, before it goes into the repository.
+- **A test of a time limit that checked only that the limit was reached.** The test of the longest
+  lifetime of a session waited for the line that the session had ended and checked that it was gone.
+  It did not check when it ended, so servers that ended a session at half or at twice its lifetime
+  passed it, and it expected the first preview within the lifetime, which a busy machine does not
+  grant. Rule: a test of a time limit bounds the moment of the event on both sides, and accepts
+  every answer that the limit allows while it runs.
 
 ## 0.1.13 (2026-12-04)
 

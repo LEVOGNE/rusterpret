@@ -161,6 +161,44 @@ Rusterpret que se pueda mover.
 con un espacio. La página de la sección es `tests/programs/total.rs`, compilada de forma nativa en
 el programa de pruebas.
 
+- **La prueba de la vida más larga de una sesión** falló en una de seis ejecuciones de `cargo test`
+  en un clon nuevo de la 0.1.13 publicada. Con 64 bucles de shell al lado, la primera vista previa
+  de una sesión con una vida de 2 segundos tardó más de 2 segundos, y la sesión terminó durante
+  ella, como debe, con 500 y «the session has ended». Así la prueba de la 0.1.13 falló 64 de 64
+  veces, y la nueva pasó 64 de 64, 24 de ellas en su forma final. La prueba acepta ahora esa
+  respuesta, o el 404 de una vista previa terminada, solo cuando la vista previa tardó toda la vida,
+  y acota el final por ambos lados: no antes de 2 segundos después de pedir la sesión, y no más
+  tarde de 3.5 segundos después de que se abriera. Contra dos servidores construidos para la
+  comprobación, que terminan una sesión a la mitad y al doble de su vida, la prueba de la 0.1.13
+  pasó 6 de 6 ejecuciones y la nueva falló 6 de 6. Una prueba que falla imprime ahora todo el log
+  del servidor que arrancó. `src/` no cambió (`research/2026-12-04-playground/lifetime/`).
+
+### Medido
+
+Los números se midieron en la máquina de pruebas Linux con `measure.py` el 2026-12-04 de 18:27 a
+18:55, después del mismo arranque de la máquina que los números de la 0.1.1 a la 0.1.13, en el
+commit `9311720`, cuyo programa es el publicado salvo el número de versión, con una carga de 0.40 a
+2.30 y de 0.02 a 0.06 procesadores de otros procesos en las ejecuciones conservadas. El benchmark,
+los primeros arranques y las fases `pause` y `pages` se ejecutaron alternando con `rusterpret`
+0.1.13 instalado desde crates.io. Los números están en [`BENCHMARKS.md`](BENCHMARKS.md) con su
+método, y la salida sin procesar en `research/2026-12-04-clients/measure/`.
+
+- **Las páginas responden como en la 0.1.13.** Cada línea del benchmark se solapó con el rango de la
+  0.1.13 excepto `fib(27)`, que quedó de 0.02 a 0.28 ms más bajo; `waiting.rs` y `details.rs`
+  respondieron más rápido en cada ejecución con los mismos pasos. El intérprete no cambió, y el
+  porqué no se investigó.
+- **Las cuatro vías de la interfaz, con la comparación de la cabecera `Host`:** la primera petición
+  después de un cambio tardó de 6.66 a 7.49 ms para la página pequeña y de 36.46 a 37.78 ms para la
+  grande, y cada línea se solapó con el rango de la 0.1.13 o quedó por debajo. Para una página sin
+  cambios, la primera de tres ejecuciones quedó más alta para un `GET` y para MCP sobre HTTP, hasta
+  0.066 ms de mediana.
+- **Una instalación nueva en Linux** tardó de 43.9 a 44.7 segundos de instalación única, frente a
+  52.2 a 62.2 segundos de la 0.1.13 en una máquina ocupada, y el primer arranque de 13.9 a 14.4 s.
+  Los primeros arranques alternados con la 0.1.13 se solapan: de 14.32 a 14.89 s frente a 14.61 a
+  14.77 s.
+- **El programa es 6,432 bytes más grande,** 1,733,920 bytes frente a 1,727,488 bytes de la 0.1.13
+  instalada.
+
 ### Todavía no admitido en la 0.1.14
 
 Todo lo enumerado para la 0.1.13 sigue vigente. Además:
@@ -206,6 +244,12 @@ Todo lo enumerado para la 0.1.13 sigue vigente. Además:
   asistente, en el código fuente y el HTML de la página y en su imagen. Una búsqueda de nombres y
   rutas no lo encontró. Regla: un registro de un perfil en uso se lee por lo que muestra, y no solo
   se busca en él por nombres, antes de que entre en el repositorio.
+- **Una prueba de un límite de tiempo que solo comprobaba que se alcanzaba el límite.** La prueba de
+  la vida más larga de una sesión esperaba la línea de que la sesión había terminado y comprobaba
+  que ya no estaba. No comprobaba cuándo terminaba, así que la pasaban servidores que terminaban una
+  sesión a la mitad o al doble de su vida, y esperaba la primera vista previa dentro de la vida, lo
+  que una máquina ocupada no concede. Regla: una prueba de un límite de tiempo acota el momento del
+  evento por ambos lados y acepta cada respuesta que el límite permite mientras corre.
 
 ## 0.1.13 (2026-12-04)
 

@@ -156,6 +156,41 @@ yoktur.
 bir boşlukla denetler. Bölümün sayfası `tests/programs/total.rs` dosyasıdır ve test programına yerel
 olarak derlenir.
 
+- **Bir oturumun en uzun ömrünün testi,** yayımlanmış 0.1.13'ün yeni bir klonunda `cargo test`'in
+  altı çalıştırmasından birinde başarısız oldu. Yanında 64 kabuk döngüsü çalışırken, 2 saniyelik
+  ömrü olan bir oturumun ilk önizlemesi 2 saniyeden uzun sürdü ve oturum, olması gerektiği gibi, bu
+  sırada 500 ve "the session has ended" ile sona erdi. Bu şekilde 0.1.13'ün testi 64 kezin 64'ünde
+  başarısız oldu, yenisi 64 kezin 64'ünde geçti, bunların 24'ü son biçimindeydi. Test bu yanıtı ya
+  da sona ermiş bir önizlemenin 404'ünü artık yalnızca önizleme ömrün tamamını aldıysa kabul eder ve
+  sonu iki taraftan sınırlar: oturum istendikten sonraki 2 saniyeden önce değil, açıldıktan sonraki
+  3.5 saniyeden geç değil. Denetim için yapılmış, bir oturumu ömrünün yarısında ve iki katında
+  sonlandıran iki sunucuya karşı 0.1.13'ün testi 6 çalıştırmanın 6'sında geçti, yenisi 6
+  çalıştırmanın 6'sında başarısız oldu. Başarısız olan bir test artık başlattığı sunucunun log'unun
+  tamamını yazdırır.
+  `src/` değişmedi (`research/2026-12-04-playground/lifetime/`).
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-04 tarihinde 18:27 ila 18:55 arasında,
+0.1.1'den 0.1.13'e kadarki sayılarla makinenin aynı başlatılmasından sonra, programı sürüm numarası
+dışında yayımlanan program olan `9311720` commit'inde, 0.40 ila 2.30 arası bir yükte ve tutulan
+çalıştırmalarda başka süreçlerin 0.02 ila 0.06 arası işlemcisiyle ölçüldü. Benchmark, ilk
+başlatmalar ve `pause` ile `pages` aşamaları crates.io'dan kurulan `rusterpret` 0.1.13'e karşı
+dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham çıktı
+`research/2026-12-04-clients/measure/` içindedir.
+
+- **Sayfalar 0.1.13'teki gibi yanıt verir.** Benchmark'ın her satırı 0.1.13'ün aralığıyla örtüştü,
+  yalnızca `fib(27)` 0.02 ila 0.28 ms daha düşük kaldı; `waiting.rs` ve `details.rs` her
+  çalıştırmada aynı adımlarla daha hızlı yanıt verdi. Yorumlayıcı değişmedi ve nedeni incelenmedi.
+- **`Host` başlığının karşılaştırmasıyla arayüzün dört yolu:** bir değişiklikten sonraki ilk istek
+  küçük sayfa için 6.66 ila 7.49 ms, büyük sayfa için 36.46 ila 37.78 ms sürdü ve her satır
+  0.1.13'ün aralığıyla örtüştü ya da onun altında kaldı. Değişmemiş bir sayfa için üç çalıştırmanın
+  ilki bir `GET` ve HTTP üzerinden MCP için medyanda 0.066 ms'ye kadar daha yüksekti.
+- **Linux'ta sıfırdan bir kurulum** tek seferlik kurulum için 43.9 ila 44.7 saniye sürdü, yoğun bir
+  makinedeki 0.1.13'ün 52.2 ila 62.2 saniyesine karşı; ilk başlatma 13.9 ila 14.4 s sürdü. 0.1.13
+  ile dönüşümlü yapılan ilk başlatmalar örtüşür: 14.61 ila 14.77 s yerine 14.32 ila 14.89 s.
+- **Program 6,432 bayt daha büyüktür,** kurulu 0.1.13'ün 1,727,488 baytına karşı 1,733,920 bayt.
+
 ### 0.1.14'te henüz desteklenmeyenler
 
 0.1.13 için listelenen her şey geçerliliğini korur. Ayrıca:
@@ -197,6 +232,12 @@ olarak derlenir.
   kaynağında ve HTML'inde ve resminde görünüyordu. Adlar ve yollar için yapılan bir arama bunu
   bulmadı. Kural: kullanımdaki bir profilden alınan bir kayıt, depoya girmeden önce yalnızca adlar
   için aranmaz, gösterdiği şey için okunur.
+- **Yalnızca sınıra ulaşıldığını denetleyen bir zaman sınırı testi.** Bir oturumun en uzun ömrünün
+  testi, oturumun sona erdiğini bildiren satırı bekliyor ve oturumun gittiğini denetliyordu. Ne
+  zaman sona erdiğini denetlemiyordu; bu yüzden bir oturumu ömrünün yarısında ya da iki katında
+  sonlandıran sunucular testi geçti; üstelik ilk önizlemeyi ömür içinde bekliyordu, ki yoğun bir
+  makine bunu sağlamaz. Kural: bir zaman sınırı testi olayın anını iki taraftan sınırlar ve sınır
+  işlerken sınırın izin verdiği her yanıtı kabul eder.
 
 ## 0.1.13 (2026-12-04)
 

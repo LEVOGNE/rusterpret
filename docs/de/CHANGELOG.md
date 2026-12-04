@@ -166,6 +166,47 @@ Rusterpret, das sich verschieben lässt, gibt es nicht.
 prüft außerdem `--host` ohne Schnittstelle, ohne Wert, leer und mit einem Leerzeichen. Die Seite des
 Abschnitts ist `tests/programs/total.rs`, nativ in das Testprogramm kompiliert.
 
+- **Der Test der längsten Lebensdauer einer Sitzung** schlug in einem von sechs Läufen von
+  `cargo test` in einem frischen Klon des veröffentlichten 0.1.13 fehl. Mit 64 Shell-Schleifen
+  daneben dauerte die erste Vorschau einer Sitzung mit einer Lebensdauer von 2 Sekunden länger als 2
+  Sekunden, und die Sitzung endete währenddessen, wie vorgesehen, mit 500 und „the session has
+  ended“. So schlug der Test von 0.1.13 64 von 64 Mal fehl, und der neue bestand 64 von 64, 24 davon
+  in seiner endgültigen Form. Der Test nimmt diese Antwort, oder die 404 einer beendeten Vorschau,
+  jetzt nur an, wenn die Vorschau die ganze Lebensdauer gebraucht hat, und er begrenzt das Ende auf
+  beiden Seiten: nicht vor 2 Sekunden, nachdem die Sitzung angefordert wurde, und nicht später als
+  3.5 Sekunden, nachdem sie sich öffnete. Gegen zwei für die Prüfung gebaute Server, die eine
+  Sitzung bei der Hälfte und beim Doppelten ihrer Lebensdauer beenden, bestand der Test von 0.1.13 6
+  von 6 Läufen, und der neue schlug 6 von 6 fehl. Ein Test, der fehlschlägt, gibt jetzt das ganze
+  Log des Servers aus, den er gestartet hat. `src/` ist unverändert
+  (`research/2026-12-04-playground/lifetime/`).
+
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 von 18:27 bis 18:55
+gemessen, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.13, auf dem Commit
+`9311720`, dessen Programm das veröffentlichte ist, abgesehen von der Versionsnummer, bei einer Last
+von 0.40 bis 2.30, mit 0.02 bis 0.06 Prozessoren anderer Prozesse in den behaltenen Läufen. Der
+Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.13, wie von crates.io installiert. Die Zahlen stehen mit ihrer Methode in
+[`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
+`research/2026-12-04-clients/measure/`.
+
+- **Seiten antworten wie in 0.1.13.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.13
+  außer `fib(27)`, das 0.02 bis 0.28 ms niedriger lag; `waiting.rs` und `details.rs` antworteten in
+  jedem Lauf mit denselben Schritten schneller. Der Interpreter hat sich nicht geändert, und warum,
+  wurde nicht untersucht.
+- **Die vier Wege der Schnittstelle, mit dem Vergleich der Kopfzeile `Host`:** Die erste Anfrage
+  nach einer Änderung dauerte 6.66 bis 7.49 ms für die kleine Seite und 36.46 bis 37.78 ms für die
+  große, und jede Zeile überlappte den Bereich von 0.1.13 oder lag darunter. Für eine unveränderte
+  Seite lag der erste von drei Läufen für ein `GET` und für MCP über HTTP höher, im Median um bis zu
+  0.066 ms.
+- **Eine frische Installation unter Linux** dauerte 43.9 bis 44.7 Sekunden einmaliger Einrichtung,
+  gegenüber 52.2 bis 62.2 Sekunden für 0.1.13 auf einer beschäftigten Maschine, und der erste Start
+  13.9 bis 14.4 s. Die ersten Starts abwechselnd mit 0.1.13 überlappen sich: 14.32 bis 14.89 s
+  gegenüber 14.61 bis 14.77 s.
+- **Das Programm ist 6,432 Bytes größer,** 1,733,920 Bytes gegenüber 1,727,488 Bytes von 0.1.13 wie
+  installiert.
+
 ### In 0.1.14 noch nicht unterstützt
 
 Alles, was für 0.1.13 aufgeführt ist, gilt weiterhin. Dazu kommt:
@@ -212,6 +253,13 @@ Alles, was für 0.1.13 aufgeführt ist, gilt weiterhin. Dazu kommt:
   Antwort des Assistenten, im Quelltext und im HTML der Seite und in ihrem Bild. Eine Suche nach
   Namen und Pfaden fand das nicht. Regel: Eine Aufzeichnung aus einem benutzten Profil wird darauf
   gelesen, was sie zeigt, nicht nur nach Namen durchsucht, bevor sie ins Repository kommt.
+- **Ein Test eines Zeitlimits, der nur prüfte, dass das Limit erreicht wurde.** Der Test der
+  längsten Lebensdauer einer Sitzung wartete auf die Zeile, dass die Sitzung geendet hatte, und
+  prüfte, dass sie weg war. Er prüfte nicht, wann sie endete, also bestanden ihn Server, die eine
+  Sitzung bei der Hälfte oder beim Doppelten ihrer Lebensdauer beendeten, und er erwartete die erste
+  Vorschau innerhalb der Lebensdauer, was eine beschäftigte Maschine nicht gewährt. Regel: Ein Test
+  eines Zeitlimits begrenzt den Zeitpunkt des Ereignisses auf beiden Seiten und nimmt jede Antwort
+  an, die das Limit erlaubt, während es läuft.
 
 ## 0.1.13 (2026-12-04)
 
