@@ -12805,22 +12805,160 @@ impl Project {
 }
 
 #[test]
-fn while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start() {
+fn while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start()
+ {
     let project = Project::copied("crate-cache-inside");
-    for inner in ["cache", ".cache/rusterpret"] {
-        let cache = project.site.join(inner);
-        let (code, error) = Project::unstarted(&project.site, &cache);
+    for inner in ["cache/rusterpret", "work/.cache/x"] {
+        let (code, error) = Project::unstarted(&project.site, &project.site.join(inner));
         assert_eq!(code, Some(2), "{inner}: {error}");
         assert!(
             error.contains("lies inside the served folder"),
             "{inner}: {error}"
         );
+        let first = inner.split('/').next().expect("a first name");
         assert!(
-            !cache.exists(),
+            !project.site.join(first).exists(),
             "{inner}: the cache folder was made inside the served folder"
         );
     }
     let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach()
+ {
+    let project = Project::copied("crate-cache-dot");
+    let cache = project.cache_below(&project.site.join(".cache"));
+    let prepared = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .next()
+        .expect("the prepared standard library")
+        .file_name();
+    let kept = format!(".cache/cache/{}/ready", prepared.to_string_lossy());
+    let shown = cache.display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", shown.as_str()),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+    for (operation, arguments) in [
+        ("read", format!("{{\"file\":\"{kept}\"}}")),
+        (
+            "write",
+            String::from("{\"file\":\".cache/cache/planted.txt\",\"content\":\"planted\"}"),
+        ),
+        ("remove", format!("{{\"file\":\"{kept}\"}}")),
+        (
+            "move",
+            String::from("{\"from\":\".cache\",\"to\":\"moved\"}"),
+        ),
+        (
+            "move",
+            String::from("{\"from\":\"index.rs\",\"to\":\".cache/cache/index.rs\"}"),
+        ),
+    ] {
+        let answer = live.api(operation, &arguments);
+        assert_eq!(
+            answer.status, 403,
+            "{operation} {arguments}: {}",
+            answer.body
+        );
+    }
+    assert!(project.site.join(&kept).is_file(), "{kept} is gone");
+    assert!(!cache.join("planted.txt").exists(), "a file was planted");
+    assert!(
+        !cache.join("index.rs").exists(),
+        "a page was moved into the cache"
+    );
+    assert!(!project.site.join("moved").exists(), "the cache was moved");
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+}
+
+#[test]
+fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves() {
+    let project = Project::copied("crate-cache-resolved");
+    let site = &project.site;
+    let outside = project.directory.join("outside");
+    fs::create_dir_all(site.join("visible")).expect("a visible folder");
+    fs::create_dir_all(site.join(".deep")).expect("a folder with a dot");
+    fs::create_dir_all(&outside).expect("a folder outside");
+    std::os::unix::fs::symlink(site.join("visible"), site.join(".linked")).expect("a link");
+    std::os::unix::fs::symlink(&outside, site.join(".outer")).expect("a link");
+    std::os::unix::fs::symlink(site.join("visible/store"), site.join(".deep/rusterpret"))
+        .expect("a link to nothing yet");
+    let refused = |inner: &str, said: &str, unmade: &[&str]| {
+        let (code, error) = Project::unstarted(site, &site.join(inner));
+        assert_eq!(code, Some(2), "{inner}: {error}");
+        assert!(error.contains(said), "{inner}: {error}");
+        for name in unmade {
+            assert!(
+                fs::symlink_metadata(site.join(name)).is_err(),
+                "{inner}: {name} was made"
+            );
+        }
+    };
+    refused(
+        "projects/.cache/rusterpret",
+        "lies inside the served folder",
+        &["projects"],
+    );
+    refused(
+        ".linked/rusterpret",
+        "lies inside the served folder",
+        &["visible/rusterpret"],
+    );
+    refused(
+        ".cache/../visible/rusterpret",
+        "cannot be told before it exists",
+        &[".cache", "visible/rusterpret"],
+    );
+    refused("", "lies inside the cache folder", &[]);
+    refused(
+        ".x/../visible/.cache/rusterpret",
+        "cannot be told before it exists",
+        &[".x", "visible/.cache"],
+    );
+    refused(
+        ".deep/rusterpret",
+        "cannot be told before it exists",
+        &["visible/store"],
+    );
+    fs::create_dir(site.join("visible/store")).expect("the target of the link");
+    refused(".deep/rusterpret", "lies inside the served folder", &[]);
+    assert_eq!(
+        fs::read_dir(site.join("visible/store"))
+            .expect("the target of the link")
+            .count(),
+        0,
+        "the cache was made in the visible folder"
+    );
+    let cache = project.cache_below(&outside);
+    let through = site.join(".outer/cache").display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", through.as_str()),
+        ],
+    );
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+    assert!(
+        fs::read_dir(&cache)
+            .expect("the cache folder outside")
+            .flatten()
+            .any(|entry| entry.path().join("crates").is_dir()),
+        "the dependencies were not prepared in the folder outside"
+    );
 }
 
 #[test]

@@ -16337,39 +16337,50 @@ impl Library {
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
-    fn resolved(path: &Path) -> PathBuf {
-        let plain = Snapshot::plain(path).unwrap_or_else(|_| path.to_path_buf());
-        let mut rest = Vec::new();
-        let mut base = plain.as_path();
-        loop {
-            if let Ok(real) = fs::canonicalize(base) {
-                return rest.iter().rev().fold(real, |whole, part| whole.join(part));
-            }
-            match (base.parent(), base.file_name()) {
-                (Some(parent), Some(name)) => {
-                    rest.push(name.to_owned());
-                    base = parent;
-                }
-                _ => return plain,
-            }
-        }
+    fn resolved(path: &Path) -> Option<PathBuf> {
+        let whole = std::path::absolute(path).ok()?;
+        let parts: Vec<std::path::Component<'_>> = whole.components().collect();
+        let (real, rest) = (1..=parts.len()).rev().find_map(|kept| {
+            let base: PathBuf = parts[..kept].iter().collect();
+            fs::canonicalize(base)
+                .ok()
+                .map(|real| (real, &parts[kept..]))
+        })?;
+        let plain = rest
+            .iter()
+            .all(|part| matches!(part, std::path::Component::Normal(_)));
+        let unseen = rest.first().is_none_or(|first| {
+            fs::symlink_metadata(real.join(first))
+                .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+        });
+        (plain && unseen).then(|| rest.iter().fold(real, |whole, part| whole.join(part)))
     }
 
     fn crossed(home: &Path, folder: &Path) -> Option<String> {
-        let (cache, served) = (Self::resolved(home), Self::resolved(folder));
-        match (cache.starts_with(&served), served.starts_with(&cache)) {
-            (true, _) => Some(format!(
-                "the cache folder {} lies inside the served folder {}",
-                home.display(),
-                folder.display()
-            )),
-            (false, true) => Some(format!(
+        let Some(cache) = Self::resolved(home) else {
+            return Some(format!(
+                "where the cache folder {} ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet",
+                home.display()
+            ));
+        };
+        let served = Self::resolved(folder).unwrap_or_else(|| folder.to_path_buf());
+        if served.starts_with(&cache) {
+            return Some(format!(
                 "the served folder {} lies inside the cache folder {}",
                 folder.display(),
                 home.display()
-            )),
-            (false, false) => None,
+            ));
         }
+        let first = cache.strip_prefix(&served).ok()?.components().next()?;
+        let name = first.as_os_str();
+        (!name.as_encoded_bytes().starts_with(b".")).then(|| {
+            format!(
+                "the cache folder {} lies inside the served folder {} below {}, a name that does not start with a dot",
+                home.display(),
+                folder.display(),
+                name.display()
+            )
+        })
     }
 
     fn home() -> Option<PathBuf> {
@@ -16605,12 +16616,15 @@ impl Cli {
         });
         let journal = Arc::new(Journal::new(served));
         let guarded = options.api || !served;
-        let crossed = Library::home()
-            .filter(|_| guarded)
-            .and_then(|home| Library::crossed(&home, site.folder()));
+        let crossed = Library::home().filter(|_| guarded).and_then(|home| {
+            Library::crossed(&home, site.folder()).or_else(|| {
+                let _ = fs::create_dir_all(&home);
+                Library::crossed(&home, site.folder())
+            })
+        });
         if let Some(crossed) = crossed {
             eprintln!(
-                "rusterpret: {crossed}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder apart from the served folder."
+                "rusterpret: {crossed}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
             );
             return ExitCode::from(2);
         }

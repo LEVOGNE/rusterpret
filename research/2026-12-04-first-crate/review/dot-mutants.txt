@@ -1,0 +1,55 @@
+checkout /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate, tests: cargo test --test acceptance -- cache_folder
+
+every cache inside the served folder refused, also below a first name with a dot: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  FAILED while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  1 of 6 failed
+
+`..` after a folder that does not exist yet is joined as it is written: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 6 failed
+
+a link on the way that leads to nothing yet is not looked at: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 6 failed
+
+no second comparison after the cache folder is made: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  0 of 6 failed
+
+the served folder inside the cache folder is not looked at: built
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  FAILED while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  2 of 6 failed
+
+the code as committed: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  0 of 6 failed
