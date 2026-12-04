@@ -260,7 +260,10 @@ passes, and the raw output of both passes is in `research/2026-12-04-playground/
     form of 65,537 bytes answered 413 with the sandbox at both doors and at one address, the notice
     without a reason after the longest lifetime, the keeper in a model of the times, the test of the
     page in Node with 40 checks, and the suite: 94 passed, 0 failed, 4 ignored, the same 10 left out.
-  - `6a6f779`, the release candidate, whose code is the published code: @MAC@
+  - `6a6f779`, the release candidate, whose code is the published code: not checked on the Mac,
+    because the machine of the check was not available before the publication. The last state
+    checked there is `aa1e014` above, whose code differs only in the version number; the test of
+    the documents ran in `full` on Linux.
 - `uv run --no-project testctl.py full` passed on an isolated copy of commit `6a6f779`, whose
   code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
   program, of the fuzz package and of the package of the guest, the 106 tests, the same tests with

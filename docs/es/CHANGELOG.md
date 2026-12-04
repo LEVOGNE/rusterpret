@@ -274,7 +274,10 @@ en `research/2026-12-04-playground/measure/`.
     una sola dirección, el aviso sin razón tras la vida más larga, el vigilante en un modelo de los
     tiempos, la prueba de la página en Node con 40 comprobaciones, y la suite: 94 superadas,
     0 fallidas, 4 ignoradas, las mismas 10 dejadas fuera.
-  - `6a6f779`, el candidato de la versión, cuyo código es el código publicado: @MAC@
+  - `6a6f779`, el candidato de la versión, cuyo código es el código publicado: no comprobado en el
+    Mac, porque la máquina de la comprobación no estaba disponible antes de la publicación. El
+    último estado comprobado allí es `aa1e014`, arriba, cuyo código solo se diferencia en el número
+    de versión; la prueba de los documentos se ejecutó en `full` en Linux.
 - `uv run --no-project testctl.py full` se superó en una copia aislada del commit `6a6f779`, cuyo
   código es el código publicado, con `RUSTERPRET_REFERENCE` definido. Ejecutado: formato y lint del
   programa, del paquete de fuzzing y del paquete del invitado, las 106 pruebas, las mismas pruebas

@@ -279,7 +279,10 @@ et la sortie brute des deux passages est dans `research/2026-12-04-playground/me
     une seule adresse, l'avis sans raison après la durée de vie la plus longue, le gardien dans un
     modèle des temps, le test de la page dans Node avec 40 vérifications, et la suite : 94 réussis,
     0 échoué, 4 ignorés, les mêmes 10 laissés de côté.
-  - `6a6f779`, la version candidate, dont le code est le code publié : @MAC@
+  - `6a6f779`, la version candidate, dont le code est le code publié : non vérifiée sur le Mac,
+    parce que la machine de vérification n'était pas disponible avant la publication. Le dernier état
+    vérifié là-bas est `aa1e014` ci-dessus, dont le code ne diffère que par le numéro de version ;
+    le test des documents a tourné dans `full` sous Linux.
 - `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `6a6f779`, dont le
   code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : le format et le lint du
   programme, du paquet de fuzzing et du paquet de l'invité, les 106 tests, les mêmes tests avec la

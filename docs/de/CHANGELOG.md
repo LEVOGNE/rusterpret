@@ -286,7 +286,10 @@ Durchgänge liegt in `research/2026-12-04-playground/measure/`.
     beantwortet, der Hinweis ohne Grund nach der längsten Lebensdauer, der Wächter in einem Modell
     der Zeiten, der Test der Seite in Node mit 40 Prüfungen und die Suite: 94 bestanden,
     0 fehlgeschlagen, 4 ignoriert, dieselben 10 ausgelassen.
-  - `6a6f779`, der Release-Kandidat, dessen Code der veröffentlichte Code ist: @MAC@
+  - `6a6f779`, der Release-Kandidat, dessen Code der veröffentlichte Code ist: auf dem Mac nicht
+    geprüft, weil der Prüfrechner vor der Veröffentlichung nicht verfügbar war. Der zuletzt dort
+    geprüfte Stand ist `aa1e014` oben, dessen Code sich nur in der Versionsnummer unterscheidet;
+    der Test der Dokumente lief in `full` unter Linux.
 - `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie von Commit `6a6f779`,
   dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
   Format und Lint des Programms, des Fuzz-Pakets und des Pakets des Gastes, die 106 Tests, dieselben

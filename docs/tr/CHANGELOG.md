@@ -266,7 +266,10 @@ içindedir, iki turun ham çıktısı ise `research/2026-12-04-playground/measur
     adreste sandbox ile 413 yanıtı alan 65,537 baytlık bir form, en uzun ömürden sonra nedensiz
     bildirim, zamanların bir modelinde bekçi, 40 denetimli Node sayfa testi ve test takımı: 94
     geçti, 0 başarısız, 4 yok sayıldı, aynı 10 test dışarıda bırakıldı.
-  - Kodu yayımlanan kod olan sürüm adayı `6a6f779`: @MAC@
+  - Kodu yayımlanan kod olan sürüm adayı `6a6f779`: Mac'te denetlenmedi, çünkü denetim
+    makinesi yayından önce kullanılabilir değildi. Orada en son denetlenen durum yukarıdaki
+    `aa1e014`'tür ve kodu yalnızca sürüm numarasında farklıdır; belgelerin testi Linux'ta `full`
+    içinde çalıştı.
 - `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `6a6f779` commit'inin yalıtılmış
   bir kopyasında, `RUSTERPRET_REFERENCE` ayarlı olarak geçti. Çalıştırılanlar: programın, fuzz
   paketinin ve konuğun paketinin biçim ve lint denetimi, 106 test, macOS'in standart kütüphanesi
