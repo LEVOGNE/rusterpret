@@ -232,6 +232,52 @@ passes, and the raw output of both passes is in `research/2026-12-04-playground/
   ways. Side by side both programs took 7.0 to 7.6 ms, and the second pass gave 6.8 to 7.6 ms. What
   made the first pass slower was not found.
 
+### Verification of 0.1.13
+
+- 106 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run. 105 of them start the real program and talk to
+  it over HTTP, over its standard input or through a playground, one keeps the six languages and the
+  installer in step.
+- Every new test was run against the code it corrects: the test of the page in Node with the script
+  of the first model `b2edcb2`, where 9 of its 35 checks failed, and with the script of `d8a8cfd`,
+  where the 2 checks of the notice failed; the test of the requests that cannot be read and the test
+  of a call that hangs against the code of `d8a8cfd`, where both failed, the second in 4 of 4 runs
+  (`research/2026-12-04-playground/corrections-with-d8a8cfd.txt`).
+- Independent checks by the agent "Rusterpret Debugger" on the MacBook with Apple M5 Max and
+  macOS 27.0.1, with Chromium 158.0.8127.108, from outside as a visitor and by reading the code
+  (`research/2026-12-04-playground/probe.txt` and `mac/`):
+  - `b2edcb2`, the first model: 18 of 19 checks of a visitor passed; the frame returned to an ended
+    preview after a reset and after a step back (the first mistake below).
+  - `fba5524`, the correction: 19 of 19 checks and both tests of the history passed.
+  - `d8a8cfd`, the first candidate: 19 of 19 checks and both tests of the history, twelve pairs of
+    pictures against `fba5524`, the limits as a visitor, three kinds of errors of a page through the
+    editor, and the 18 answers of the interface of a server equal to those of `v0.1.12`. The suite:
+    94 passed, 0 failed, 2 ignored, and 10 left out by name, which the agent does not run: the seven
+    that swap a folder while a call or a read runs and three that try to read outside the served
+    folder or the session of another visitor, among them the attacks of a visitor. It found the
+    three errors below that `aa1e014` corrects.
+  - `aa1e014`, the check of these corrections: 19 of 19 checks and both tests of the history, a
+    form of 65,537 bytes answered 413 with the sandbox at both doors and at one address, the notice
+    without a reason after the longest lifetime, the keeper in a model of the times, the test of the
+    page in Node with 40 checks, and the suite: 94 passed, 0 failed, 4 ignored, the same 10 left out.
+  - `6a6f779`, the release candidate, whose code is the published code: @MAC@
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `6a6f779`, whose
+  code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
+  program, of the fuzz package and of the package of the guest, the 106 tests, the same tests with
+  the standard library of macOS interpreted on Linux (105 passed, one left out with its reason),
+  the test of the page in Node (40 checks), the check with the official TypeScript client for MCP
+  (33 checks over each transport), the deep random run with the new seed 1796398725 and 20,000
+  rounds, three minutes of fuzzing for each of the four targets (nothing found in that budget) and
+  `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri and Loom, because the
+  script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`. Incomplete: nothing. No
+  schedule is set up, and the run says so.
+- The measurements ran with `measure.py`, in two passes, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code and
+  gave the result the table names, the 13 lines of the playground among them. Not repeated: opening
+  a page in a browser on the Linux machine, which has no browser for it.
+- Not run: a session in a virtual machine, on no machine, and on the Mac the 10 tests named above,
+  which ran on Linux.
+
 ### Not supported yet in 0.1.13
 
 Everything listed for 0.1.12 still applies. In addition:
