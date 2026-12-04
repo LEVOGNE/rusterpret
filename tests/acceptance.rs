@@ -11557,10 +11557,7 @@ fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_an
     );
     project.locked();
     let live = project.serve(&[], &[]);
-    project.refused(
-        &live,
-        "outside 0.1.0 is a path dependency outside the served folder",
-    );
+    project.refused(&live, "a path dependency leads outside the served folder");
     project.control();
 }
 
@@ -12212,7 +12209,26 @@ impl Project {
         fs::write(self.site.join("Cargo.toml"), text).expect("the manifest");
     }
 
-    fn diagnosed(live: &Live, case: &str, expected: &str) -> Reply {
+    fn said(&self) -> String {
+        let site = self.site.display().to_string();
+        let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path().join("crates"))
+            .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
+            .map(|entry| entry.path().join("message-of-cargo.txt"))
+            .filter_map(|file| {
+                let changed = fs::metadata(&file).and_then(|data| data.modified()).ok()?;
+                let text = fs::read_to_string(&file).ok()?;
+                text.contains(&site).then_some((changed, text))
+            })
+            .collect();
+        found.sort();
+        found.pop().map(|(_, text)| text).unwrap_or_default()
+    }
+
+    fn diagnosed(&self, live: &Live, case: &str, expected: &str) -> Reply {
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
@@ -12220,11 +12236,18 @@ impl Project {
             "{case}\n{}",
             reply.body
         );
-        assert!(reply.body.contains(expected), "{case}\n{}", reply.body);
+        let guarded = reply
+            .body
+            .contains("While the interface for programs is on, the message of cargo");
+        let said = if guarded {
+            self.said()
+        } else {
+            reply.body.clone()
+        };
+        assert!(said.contains(expected), "{case}\n{}\n{said}", reply.body);
         assert!(
-            !reply.body.contains("codegen backend"),
-            "{case}: rustc tried to load a codegen backend\n{}",
-            reply.body
+            !said.contains("codegen backend"),
+            "{case}: rustc tried to load a codegen backend\n{said}"
         );
         reply
     }
@@ -12258,7 +12281,7 @@ fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
     let live = project.serve(&["--api"], &Project::TOKEN);
     for spelling in spellings {
         project.manifest(&format!("{spelling}\n\n{tail}"));
-        Project::diagnosed(
+        project.diagnosed(
             &live,
             spelling,
             "the feature `codegen-backend` is not in the list of allowed features: []",
@@ -12296,7 +12319,7 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
             "{}\n[profile.dev]\n{key} = {value}\n",
             Project::origin("Cargo.toml")
         ));
-        Project::diagnosed(&live, key, expected);
+        project.diagnosed(&live, key, expected);
         project.loaded(key);
     }
 }
@@ -12337,7 +12360,7 @@ fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_r
         "{}\n[profile.dev]\ncodegen-backend = {backend}\n",
         Project::origin("Cargo.toml")
     ));
-    Project::diagnosed(
+    guarded.diagnosed(
         &live,
         "CARGO_UNSTABLE_CODEGEN_BACKEND",
         "feature `codegen-backend` is required",
@@ -12379,7 +12402,7 @@ fn a_dependency_from_git_named_by_an_escaped_key_reaches_no_network() {
         ],
     );
     let live = project.serve(&["--api"], &Project::TOKEN);
-    Project::diagnosed(&live, "git", "--frozen");
+    project.diagnosed(&live, "git", "--frozen");
     watched.untouched(&live);
     let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
     watched.reached(&fetched);
@@ -12413,7 +12436,7 @@ fn a_dependency_from_another_registry_reaches_no_network() {
             ],
         );
         let live = project.serve(&["--api"], &Project::TOKEN);
-        Project::diagnosed(&live, &address, "--frozen");
+        project.diagnosed(&live, &address, "--frozen");
         watched.untouched(&live);
         let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
         watched.reached(&fetched);
@@ -12428,7 +12451,7 @@ fn a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_nam
     fs::remove_file(project.home.join("config.toml")).expect("an empty cargo home");
     Live::put(&project.site.join("about.html"), b"<p>about</p>\n");
     let live = project.serve(&[], &[("CARGO_HTTP_PROXY", proxy.as_str())]);
-    let reply = Project::diagnosed(&live, "an empty cargo home", "cargo fetch");
+    let reply = project.diagnosed(&live, "an empty cargo home", "cargo fetch");
     assert!(reply.body.contains("--frozen"), "{}", reply.body);
     watched.untouched(&live);
     assert_eq!(live.get("/about.html").status, 200);
@@ -12819,4 +12842,73 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
         reply.body
     );
     assert!(live.told().contains(&shown), "{}", live.told());
+}
+
+#[test]
+fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log()
+ {
+    let secret = "SECRET-VALUE-123";
+    let open = |name: &str, options: &[&str]| {
+        let project = Project::copied(name);
+        let elsewhere = project.directory.join("elsewhere");
+        Live::put(
+            &elsewhere.join("Cargo.toml"),
+            format!("secret line = \"{secret}\"\nbroken\n").as_bytes(),
+        );
+        project.manifest(&format!(
+            "{}\nelsewhere = {{ path = {:?} }}\n",
+            Project::origin("Cargo.toml"),
+            elsewhere.display().to_string()
+        ));
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        (project, live, reply)
+    };
+    let (plain, plain_live, shown) = open("crate-quoted-plain", &[]);
+    assert!(
+        shown.body.contains(secret),
+        "the control: without the interface the message of cargo is the answer\n{}",
+        shown.body
+    );
+    drop(plain_live);
+    drop(plain);
+    let (project, live, reply) = open("crate-quoted-interface", &["--api"]);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(secret), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a manifest that the project names cannot be read"),
+        "{}",
+        reply.body
+    );
+    let logged = live.api("log", "{}");
+    assert_eq!(logged.status, 200, "{}", logged.body);
+    assert!(!logged.body.contains(secret), "{}", logged.body);
+    assert!(!live.told().contains(secret), "{}", live.told());
+    let kept = fs::read_dir(Live::CACHE)
+        .expect("the cache of the tests")
+        .flatten()
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(env!("CARGO_PKG_VERSION"))
+        })
+        .map(|entry| entry.path().join("crates"))
+        .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
+        .map(|entry| entry.path().join("message-of-cargo.txt"))
+        .filter_map(|file| fs::read_to_string(file).ok())
+        .any(|message| {
+            message.contains(secret) && message.contains(&project.site.display().to_string())
+        });
+    assert!(
+        kept,
+        "the developer finds the message of cargo in the cache folder"
+    );
 }

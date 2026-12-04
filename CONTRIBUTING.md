@@ -1134,14 +1134,27 @@ and a fixed case as well.
     When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the answer says that
     the cache folder lies inside a Cargo project, because cargo may take the copy as a member of
     that workspace. While the interface is on, an answer names the cache folder, the copy and the
-    cargo home by `<cache>`, `<copy>` and `<cargo-home>`, and the log keeps the full message.
+    cargo home by `<cache>`, `<copy>` and `<cargo-home>`. While the interface is on, the message of
+    cargo reaches neither the answer nor the log, which the operation `log` gives out: cargo reads
+    the `Cargo.toml` of every path a path dependency or `package.workspace` names before Rusterpret
+    can refuse it, and when that file is not valid TOML its message quotes a line of it, which let a
+    program read a line of any file named `Cargo.toml` the user may read. The answer and the log
+    name the kind of the failure (a lockfile that does not fit, an unstable feature of cargo, a
+    source missing offline, a manifest that cannot be read, a workspace around the copy), the advice
+    and the file in the cache folder that holds the message (`message-of-cargo.txt`). A refusal of a
+    path dependency outside the served folder names no package, because its name and version come
+    from that outside file. A page without a `Cargo.toml` was never open this way: the compiler sees
+    no file outside the folder while the interface is on
+    (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**
     (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
     source, a dependency from git that the cargo home already holds is served; without the refusals
     of the graph of `cargo metadata`, `cargo check --unit-graph` alone refuses a build script, a
     procedural macro and git with 501 and no native code runs; a `build-std` of a configuration
     never reaches the plan of units, because cargo itself refuses the `cargo-features` of the
-    manifest of the standard library under `-Zallow-features=`.
+    manifest of the standard library under `-Zallow-features=`. So `cargo check --unit-graph` is a
+    second layer under the graph of `cargo metadata`, as the linker is under both; no case was found
+    that only the plan of units sees.
   - Build scripts and procedural macros come later as a step of their own, named as native
     execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
     is answered as not supported there.
@@ -1937,11 +1950,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   (`auto_gc`) in the cargo home, which runs as with the developer's own cargo. Not watched: files
   that a configuration of cargo takes in with `include`; a change of one of them does not prepare
   the dependencies again until a watched file changes or the server starts.
-  Found while checking the paths from cargo and not changed yet: cargo reads the `Cargo.toml` of
-  every path that a path dependency or `package.workspace` names before Rusterpret refuses the path,
-  and when such a file is not valid TOML, the message of cargo shows a line of it, and that message
-  reaches the answer. While the interface is on, a program can so read one line of any file named
-  `Cargo.toml` that the user of the server may read. The decision is the coordinator's.
   Not checked yet: anything of this on a Mac.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:

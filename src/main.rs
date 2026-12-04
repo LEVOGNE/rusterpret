@@ -10330,8 +10330,8 @@ impl Graph {
                 None if inside => findings.push(format!(
                     "{name} is a path dependency, and a local library is not supported yet"
                 )),
-                None => findings.push(format!(
-                    "{name} is a path dependency outside the served folder"
+                None => findings.push(String::from(
+                    "a path dependency leads outside the served folder",
                 )),
                 Some(source) if !Self::CRATES_IO.contains(&source) => {
                     findings.push(format!(
@@ -10420,6 +10420,7 @@ impl Crates {
     ];
     const UNTARGETED: &'static str = "no-target-specifications";
     const STAND_IN: &'static str = "src/lib.rs";
+    const MESSAGE: &'static str = "message-of-cargo.txt";
     const UNLINKED: &'static str = "/nonexistent/rusterpret-links-no-native-code";
     const OFFLINE: &'static str = "Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once.";
     const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
@@ -10677,13 +10678,7 @@ impl Crates {
         };
         let built = match (&built.trouble, &self.root) {
             (Some((trouble, report)), Some(root)) if self.bare => {
-                let shown = self.masked(root, report);
-                if shown != *report {
-                    self.journal.note(format!(
-                        "the answer about the dependencies of {label} names the cache, the copy and the cargo home by placeholders; in full:\n{report}"
-                    ));
-                }
-                Built::failed(built.mark, *trouble, shown)
+                Built::failed(built.mark, *trouble, self.masked(root, report))
             }
             _ => built,
         };
@@ -10799,7 +10794,7 @@ impl Crates {
             let shown = root.display().to_string();
             return Err((
                 Trouble::Diagnostic,
-                self.failure("config get", &shown, &output),
+                self.failure("config get", &shown, place, "", &output),
             ));
         }
         let table = std::str::from_utf8(&output.stdout)
@@ -10859,7 +10854,7 @@ impl Crates {
         if !output.status.success() {
             return Err((
                 Trouble::Diagnostic,
-                self.failure("check --unit-graph", copied, &output),
+                self.failure("check --unit-graph", copied, place, "", &output),
             ));
         }
         let Some(plan) = std::str::from_utf8(&output.stdout)
@@ -10910,13 +10905,73 @@ impl Crates {
         }
     }
 
-    fn failure(&self, step: &str, shown: &str, output: &std::process::Output) -> String {
+    fn kind(message: &str) -> (&'static str, &'static str) {
+        let has = |part: &str| message.contains(part);
+        if has("cannot update the lock file") {
+            (
+                "Cargo.lock does not fit Cargo.toml",
+                "Run cargo generate-lockfile or cargo build in the folder of the project once.",
+            )
+        } else if has("not in the list of allowed features") || has("` is required") {
+            (
+                "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
+                "Remove cargo-features and the settings that need them from Cargo.toml.",
+            )
+        } else if has("--frozen") || has("--offline") || has("attempting to make an HTTP request") {
+            (
+                "a source is missing from the cargo home, and cargo runs offline",
+                Self::OFFLINE,
+            )
+        } else if has("believes it's in a workspace") {
+            (
+                "cargo takes the copy of Cargo.toml for a member of a workspace",
+                "Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
+            )
+        } else if has("failed to parse manifest") || has("failed to read") || has("failed to load")
+        {
+            (
+                "a manifest that the project names cannot be read",
+                "Check the paths and the syntax of Cargo.toml.",
+            )
+        } else {
+            ("cargo ended with an error", "")
+        }
+    }
+
+    fn failure(
+        &self,
+        step: &str,
+        shown: &str,
+        place: &Path,
+        rendered: &str,
+        output: &std::process::Output,
+    ) -> String {
+        let error = String::from_utf8_lossy(&output.stderr);
+        let message = format!("{rendered}{}", error.trim_end());
+        let head = format!(
+            "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
+            output.status
+        );
+        if !self.bare {
+            return format!("{head} {} {}\n\n{message}\n", Self::OFFLINE, Self::AGAIN);
+        }
+        let (kind, advice) = Self::kind(&message);
+        let file = place.join(Self::MESSAGE);
+        let kept = fs::create_dir_all(place)
+            .and_then(|()| fs::write(&file, format!("{head}\n\n{message}\n")));
+        let whereabouts = match kept {
+            Ok(()) => format!("in {} on the machine of the server", file.display()),
+            Err(failure) => format!(
+                "nowhere, because {} could not be written: {failure}",
+                file.display()
+            ),
+        };
+        self.journal.note(format!(
+            "{head} Kind: {kind}. The message of cargo is {whereabouts}."
+        ));
         format!(
-            "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared. {} {}\n\n{}\n",
-            output.status,
-            Self::OFFLINE,
-            Self::AGAIN,
-            String::from_utf8_lossy(&output.stderr).trim_end()
+            "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
+            Self::AGAIN
         )
     }
 
@@ -10948,7 +11003,7 @@ impl Crates {
         if !output.status.success() {
             return Err((
                 Trouble::Diagnostic,
-                self.failure("metadata", &shown, &output),
+                self.failure("metadata", &shown, place, "", &output),
             ));
         }
         std::str::from_utf8(&output.stdout)
@@ -11099,11 +11154,7 @@ impl Crates {
                 }
             }
             if !output.status.success() {
-                let mut report = self.failure("check", &shown, &output);
-                report.insert_str(
-                    report.find("\n\n").map_or(report.len(), |at| at + 2),
-                    &messages,
-                );
+                let report = self.failure("check", &shown, &place, &messages, &output);
                 return failed(Trouble::Diagnostic, report);
             }
             let mut folders: Vec<String> = Vec::new();

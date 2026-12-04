@@ -87,7 +87,12 @@ setting that is not true or false, such as `build-std`. The sources in cargo `ed
 
 Without the interface, Rusterpret trusts the configuration and the environment of the developer as
 their own `cargo build` does. With the interface, it guards against what a program or a page can
-write: the files without a dot in the served folder.
+write: the files without a dot in the served folder. Then the message of cargo reaches neither the
+answer nor the log that the interface gives out, because cargo quotes the files it reads, and a path
+dependency can make it read a `Cargo.toml` outside the served folder; the answer names the kind of
+the failure, the advice and the file in the cache folder that holds the message. The server does not
+start when its cache folder lies inside the served folder, and an answer names the cache, the copy
+and the cargo home by placeholders.
 
 ### The playground and one file
 
@@ -197,6 +202,11 @@ Everything listed for 0.1.14 still applies. In addition:
   empty file at the fixed path `src/lib.rs`, and every path written into it is checked to be made of
   plain names. Rule: a path that comes from the output of a tool that read the agent's files is
   treated as the agent's input, never written to or read from without a check that keeps it inside.
+- **A message of a tool quotes what the tool read.** The first rebuild passed the message of cargo
+  on into the answer and the log, and cargo reads the `Cargo.toml` of a path dependency before
+  Rusterpret can refuse the path; a manifest written through the interface so showed a line of a
+  file outside the served folder. Rule: while the interface is on, the output of a tool that read
+  paths the agent chose goes to a file of the developer, and the answer names its kind.
 - **A measurement started on a candidate under review.** The measurement of 0.1.15 began before the
   review, and the rebuild of the code made it void after eight minutes. Rule: the measurement of a
   version starts after the review of its code.

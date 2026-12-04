@@ -615,8 +615,12 @@ which can still set `[env]`, `[patch]`, `[source]`, `paths`, `include` and `buil
 interface is on, it guards against what a program that drives it or a page can write, which is the
 files without a dot in the served folder: they can write `Cargo.toml`, but no `.cargo` folder, cargo
 gets no environment but `PATH`, `HOME` and `TMPDIR`, and a setting of `[unstable]` that is not true
-or false is refused. A session of the playground prepares no dependencies and answers a `Cargo.toml`
-as not supported there. A server that serves one file reads no `Cargo.toml`.
+or false is refused. The message of cargo then reaches neither the answer nor the log of the
+interface, because cargo quotes the files it reads, also a `Cargo.toml` outside the served folder
+that a path dependency names; the answer names the kind of the failure and the file in the cache
+folder where you find the message. The server does not start with `--api` when its cache folder lies
+inside the served folder. A session of the playground prepares no dependencies and answers a
+`Cargo.toml` as not supported there. A server that serves one file reads no `Cargo.toml`.
 
 ## The idea
 
