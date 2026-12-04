@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="0.1.13"
+version="0.1.14"
 toolchain="nightly-2026-11-14"
 path_before="$PATH"
 PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
