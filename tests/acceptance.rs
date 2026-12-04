@@ -12358,7 +12358,7 @@ fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_r
 }
 
 #[test]
-fn a_dependency_from_git_in_any_spelling_reaches_no_network() {
+fn a_dependency_from_git_named_by_an_escaped_key_reaches_no_network() {
     let watched = Watched::open();
     let port = watched.port;
     let manifest = format!(
@@ -12657,4 +12657,157 @@ fn a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy() {
         reply.body,
         live.told()
     );
+}
+
+impl Project {
+    fn configured(&self, more: &str) {
+        let config = self.home.join("config.toml");
+        let mut text = fs::read_to_string(&config).expect("the configuration of the test");
+        text.push_str(more);
+        fs::write(&config, text).expect("the configuration of the test");
+    }
+
+    fn mirrored(from: &Path, to: &Path) {
+        fs::create_dir_all(to).expect("a folder of the mirror");
+        for entry in fs::read_dir(from).expect("a folder of the cache") {
+            let entry = entry.expect("an entry of the cache");
+            let target = to.join(entry.file_name());
+            if entry.file_type().expect("its type").is_dir() {
+                Self::mirrored(&entry.path(), &target);
+            } else {
+                fs::hard_link(entry.path(), &target).expect("a link of a file of the cache");
+            }
+        }
+    }
+
+    fn cache_below(&self, folder: &Path) -> PathBuf {
+        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
+        let prepared = fs::read_dir(Live::CACHE)
+            .expect("the cache of the tests")
+            .flatten()
+            .find(|entry| entry.file_name().to_string_lossy().starts_with(&version))
+            .expect("the standard library prepared for this version");
+        let cache = folder.join("cache");
+        Self::mirrored(&prepared.path(), &cache.join(prepared.file_name()));
+        cache
+    }
+}
+
+#[test]
+fn a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source() {
+    let watched = Watched::open();
+    let address = format!("http://127.0.0.1:{}/strsim.git", watched.port);
+    let project = Project::copied("crate-git-held");
+    project.configured(&format!(
+        "\n[source.remote]\ngit = {address:?}\nreplace-with = \"vendored\"\n"
+    ));
+    project.manifest(&format!(
+        "[package]\nname = \"crate-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstrsim = {{ git = {address:?} }}\n"
+    ));
+    let lock = format!(
+        "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"strsim\",\n]\n\n[[package]]\nname = \"strsim\"\nversion = \"0.11.1\"\nsource = \"git+{address}#0123456789abcdef0123456789abcdef01234567\"\nchecksum = \"7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f\"\n"
+    );
+    fs::write(project.site.join("Cargo.lock"), lock).expect("the lockfile");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains(&format!("strsim 0.11.1 comes from git+{address}")),
+        "{}",
+        reply.body
+    );
+    watched.untouched(&live);
+}
+
+#[test]
+fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built() {
+    let project = Project::copied("crate-build-std-plain");
+    project.configured("\n[unstable]\nbuild-std = [\"core\"]\n");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains("is not in the list of allowed features"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        !live.told().contains("(ready"),
+        "the dependencies were prepared with a standard library built from source\n{}",
+        live.told()
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start() {
+    let project = Project::copied("crate-cache-inside");
+    let cache = project.site.join("cache");
+    let output = Live::server()
+        .current_dir(&project.site)
+        .args(["--port", "0", "--api"])
+        .env("RUSTERPRET_TOKEN", Live::TOKEN)
+        .env("RUSTERPRET_CACHE", &cache)
+        .stdin(Stdio::null())
+        .output()
+        .expect("rusterpret runs");
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(error.contains("lies inside the served folder"), "{error}");
+    assert!(
+        !cache.exists(),
+        "the cache folder was made inside the served folder"
+    );
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
+    let project = Project::copied("crate-cache-workspace");
+    let above = project.directory.join("workspace");
+    Live::put(&above.join("Cargo.toml"), b"[workspace]\n");
+    let cache = project.cache_below(&above);
+    let shown = cache.display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", shown.as_str()),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("Set RUSTERPRET_CACHE"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("<copy>"), "{}", reply.body);
+    assert!(!reply.body.contains(&shown), "{}", reply.body);
+    assert!(
+        !reply.body.contains(&project.home.display().to_string()),
+        "{}",
+        reply.body
+    );
+    assert!(live.told().contains(&shown), "{}", live.told());
 }

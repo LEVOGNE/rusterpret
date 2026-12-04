@@ -10600,6 +10600,56 @@ impl Crates {
         }
     }
 
+    fn place(&self, root: &Path) -> PathBuf {
+        self.library
+            .parent()
+            .unwrap_or(&self.library)
+            .join("crates")
+            .join(format!(
+                "{:016x}",
+                Sources::mark(root.as_os_str().as_encoded_bytes())
+            ))
+    }
+
+    fn masked(&self, root: &Path, report: &str) -> String {
+        let spellings = |path: &Path| {
+            let mut found = vec![path.display().to_string()];
+            if let Ok(real) = fs::canonicalize(path) {
+                found.push(real.display().to_string());
+            }
+            found.retain(|spelling| spelling.len() > 1);
+            found
+        };
+        let mut text = report.to_owned();
+        for copies in spellings(&self.place(root).join("manifests")) {
+            let prefix = format!("{copies}/");
+            while let Some(at) = text.find(&prefix) {
+                let rest = &text[at + prefix.len()..];
+                let name = rest
+                    .find(|character: char| {
+                        character == '/' || character.is_whitespace() || "`'\")".contains(character)
+                    })
+                    .unwrap_or(rest.len());
+                text.replace_range(at..at + prefix.len() + name, "<copy>");
+            }
+        }
+        let cache = Library::home().unwrap_or_default();
+        let mut places: Vec<(String, &str)> = spellings(&cache)
+            .into_iter()
+            .map(|spelling| (spelling, "<cache>"))
+            .chain(
+                spellings(&self.home)
+                    .into_iter()
+                    .map(|spelling| (spelling, "<cargo-home>")),
+            )
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        for (spelling, placeholder) in places {
+            text = text.replace(&spelling, placeholder);
+        }
+        text
+    }
+
     fn run(&self, serial: u64) {
         let started = Instant::now();
         let label = self
@@ -10624,6 +10674,18 @@ impl Crates {
                     })
             }
             _ => Built::plain(),
+        };
+        let built = match (&built.trouble, &self.root) {
+            (Some((trouble, report)), Some(root)) if self.bare => {
+                let shown = self.masked(root, report);
+                if shown != *report {
+                    self.journal.note(format!(
+                        "the answer about the dependencies of {label} names the cache, the copy and the cargo home by placeholders; in full:\n{report}"
+                    ));
+                }
+                Built::failed(built.mark, *trouble, shown)
+            }
+            _ => built,
         };
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         let own = yard
@@ -10919,15 +10981,7 @@ impl Crates {
                 ),
             );
         };
-        let place = self
-            .library
-            .parent()
-            .unwrap_or(&self.library)
-            .join("crates")
-            .join(format!(
-                "{:016x}",
-                Sources::mark(root.as_os_str().as_encoded_bytes())
-            ));
+        let place = self.place(root);
         if self.bare
             && let Err((trouble, report)) = self.configured(root, &place, serial)
         {
@@ -10962,7 +11016,21 @@ impl Crates {
         let copied = inner.join(Self::MANIFEST);
         let metadata = match self.metadata(root, &place, &copied, serial) {
             Ok(metadata) => metadata,
-            Err((trouble, report)) => return failed(trouble, report),
+            Err((trouble, mut report)) => {
+                let above = inner
+                    .ancestors()
+                    .skip(1)
+                    .map(|folder| folder.join(Self::MANIFEST))
+                    .find(|manifest| manifest.is_file());
+                if let Some(above) = above {
+                    let _ = write!(
+                        report,
+                        "\nrusterpret: the private copy of Cargo.toml lies in the cache folder, below {}, and cargo may take the copy as a member of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.\n",
+                        above.display()
+                    );
+                }
+                return failed(trouble, report);
+            }
         };
         let graph = match Graph::read(&metadata, &inner, root) {
             Ok(graph) => graph,
@@ -16192,6 +16260,28 @@ impl Library {
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
+    fn resolved(path: &Path) -> PathBuf {
+        let plain = Snapshot::plain(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut rest = Vec::new();
+        let mut base = plain.as_path();
+        loop {
+            if let Ok(real) = fs::canonicalize(base) {
+                return rest.iter().rev().fold(real, |whole, part| whole.join(part));
+            }
+            match (base.parent(), base.file_name()) {
+                (Some(parent), Some(name)) => {
+                    rest.push(name.to_owned());
+                    base = parent;
+                }
+                _ => return plain,
+            }
+        }
+    }
+
+    fn inside(home: &Path, folder: &Path) -> bool {
+        Self::resolved(home).starts_with(Self::resolved(folder))
+    }
+
     fn home() -> Option<PathBuf> {
         let named = |name: &str| {
             std::env::var_os(name)
@@ -16424,6 +16514,17 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
+        let guarded = options.api || !served;
+        if let Some(home) =
+            Library::home().filter(|home| guarded && Library::inside(home, site.folder()))
+        {
+            eprintln!(
+                "rusterpret: the cache folder {} lies inside the served folder {}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside it.",
+                home.display(),
+                site.folder().display()
+            );
+            return ExitCode::from(2);
+        }
         let library = match Library::prepare(&journal) {
             Ok(library) => library,
             Err(message) => {
