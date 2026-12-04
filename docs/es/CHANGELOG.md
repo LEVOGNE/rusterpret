@@ -295,6 +295,20 @@ en `research/2026-12-04-playground/measure/`.
 - No ejecutado: una sesión en una máquina virtual, en ninguna máquina, y en el Mac las 10 pruebas
   nombradas arriba, que se ejecutaron en Linux.
 
+### Publicación de la 0.1.13
+
+Publicado el 2026-12-04: el commit `f11be59` con la etiqueta `v0.1.13` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.13 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux:
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.13 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 10.4 segundos y la compilación 9.1 segundos. El primer arranque del comando instalado tardó 14.8 segundos hasta que se imprimió la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. También sirvió `examples/vorgaenge/` desde un clon nuevo: A-101 y A-103 para `/vorgaenge?status=offen`. El comando instalado tiene 1,727,488 bytes, 256 más que la compilación en el checkout. Esto no se investigó.
+- El playground del comando instalado, con dos puertos y la caché de ese primer arranque: su página respondió 200. Una sesión nueva mostró en su vista previa el ejemplo con el botón `Erledigt`, y su respuesta llevaba `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015`; el registro indicó 76 ms para la primera preparación de la página en la sesión. Tras un guardado por la interfaz de la sesión que cambió la etiqueta del botón a `Abhaken`, la vista previa mostró `Abhaken`. Tras un guardado con un error de tipos respondió 500 con `error[E0308]: mismatched types`, y de nuevo 200 tras el guardado que lo corrigió. Una segunda sesión mostró `Erledigt`. Un reinicio dio a la sesión un token nuevo, y su vista previa anterior respondió 404.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.12, lo reemplazó por la 0.1.13 en 9.5 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección a los 14.5 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.12 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con el código fuente de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.1.13. 31.7 segundos en total, 9.4 segundos de compilación. El instalador de rustup avisó de nuevo de que el directorio personal no era el del usuario, y siguió adelante. Una bash nueva en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 14.7 segundos, y `hello.rs` respondió `42` y luego `48`.
+- Un clon nuevo del repositorio, en `f11be59` con la etiqueta `v0.1.13`, no pasó `cargo test` en su primera ejecución: 105 superadas, 1 fallida, 2 ignoradas, en 80.6 segundos. La prueba que falló, `a_session_ends_at_its_longest_lifetime`, inicia un playground cuyas sesiones duran 2 segundos y espera que la primera vista previa de una sesión responda 200 dentro de ese tiempo; respondió otra cosa. No se sabe qué respondió, porque la prueba borra su carpeta con el registro y el script de esta comprobación solo conservó las líneas que nombraban el fallo. Después, la misma prueba pasó sola 5 de 5 veces, y la suite completa pasó otras 5 de 5 veces con 106 superadas y 2 ignoradas, en 64.3 a 64.5 segundos. En la compilación en modo debug que usa `cargo test`, la primera preparación de la página de una sesión tardó de 408 a 571 ms en un playground iniciado solo. La prueba es lo primero en la 0.1.14.
+
+Aparte del almacén propio de cargo para los crates descargados, en la máquina no se cambió nada fuera de los directorios de esta comprobación.
+
 ### Todavía no admitido en la 0.1.13
 
 Todo lo que figura para la 0.1.12 sigue valiendo. Además:
@@ -387,6 +401,19 @@ Todo lo que figura para la 0.1.12 sigue valiendo. Además:
   del agente «Rusterpret Debugger» en macOS la contó como superada. Regla: una prueba que no puede
   ejecutarse en un sistema se marca allí como ignorada, con su razón, para que los números digan
   lo que se ejecutó.
+- **Una prueba que necesita que un paso termine antes de un tiempo fijo mientras la suite se ejecuta
+  a su lado.** `a_session_ends_at_its_longest_lifetime` da a una sesión 2 segundos y espera su
+  primera vista previa dentro de ese tiempo. Sola, esa vista previa se prepara en 0.4 a 0.6
+  segundos en la compilación en modo debug, pero `cargo test` ejecuta a la vez tantas pruebas como
+  hilos tiene la máquina, 32 aquí, y casi todas inician servidores y análisis. En una de seis
+  ejecuciones en un clon nuevo de la 0.1.13 publicada, la vista previa no respondió 200. Regla: una
+  prueba que necesita que un paso termine antes de un límite de tiempo mide ese paso bajo la carga
+  de la suite completa, o toma el límite de un evento en lugar del reloj.
+- **Una comprobación tras la publicación que conservó una línea de un fallo.** El script que
+  ejecutó `cargo test` en el clon nuevo pasó su salida por un filtro para las líneas del resultado,
+  y la prueba borra su carpeta con el registro de su playground, así que se perdió lo que respondió
+  la vista previa cuando la prueba falló. Regla: una comprobación conserva en un archivo la salida
+  completa de cada ejecución, y una prueba que falla muestra el registro del servidor que inició.
 
 ## 0.1.12 (2026-12-04)
 

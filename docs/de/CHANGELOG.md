@@ -309,6 +309,20 @@ Durchgänge liegt in `research/2026-12-04-playground/measure/`.
 - Nicht ausgeführt: eine Sitzung in einer virtuellen Maschine, auf keinem Rechner, und auf dem Mac
   die 10 oben genannten Tests, die unter Linux liefen.
 
+### Veröffentlichung von 0.1.13
+
+Veröffentlicht am 2026-12-04: der Commit `f11be59` mit dem Tag `v0.1.13` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.13 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.13 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 10.4 Sekunden, der Build 9.1 Sekunden. Der erste Start des installierten Befehls dauerte 14.8 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,727,488 Bytes, 256 mehr als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Der Playground des installierten Befehls, mit zwei Ports und dem Cache dieses ersten Starts: Seine Seite antwortete mit 200. Eine neue Sitzung zeigte in ihrer Vorschau das Beispiel mit dem Knopf `Erledigt`, und deren Antwort trug `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015`; das Protokoll nannte 76 ms für die erste Vorbereitung der Seite in der Sitzung. Nach einem Speichern über die Schnittstelle der Sitzung, das die Beschriftung zu `Abhaken` änderte, zeigte die Vorschau `Abhaken`. Nach einem Speichern mit einem Typfehler antwortete sie mit 500 und `error[E0308]: mismatched types`, und nach dem Speichern, das ihn korrigierte, wieder mit 200. Eine zweite Sitzung zeigte `Erledigt`. Ein Zurücksetzen gab der Sitzung ein neues Token, und ihre alte Vorschau antwortete mit 404.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.12 enthielt, ersetzte es in 9.5 Sekunden durch 0.1.13. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 14.5 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.12 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.13. 31.7 Sekunden insgesamt, 9.4 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 14.7 Sekunden dauerte, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `f11be59` mit dem Tag `v0.1.13`, bestand `cargo test` in seinem ersten Lauf nicht: 105 bestanden, 1 gescheitert, 2 ignoriert, in 80.6 Sekunden. Der gescheiterte Test, `a_session_ends_at_its_longest_lifetime`, startet einen Playground, dessen Sitzungen 2 Sekunden dauern, und erwartet, dass die erste Vorschau einer Sitzung innerhalb dieser Zeit mit 200 antwortet; sie antwortete anders. Was sie antwortete, ist nicht bekannt, weil der Test seinen Ordner mit dem Protokoll entfernt und das Skript dieser Prüfung nur die Zeilen behielt, die das Scheitern nannten. Derselbe Test bestand danach allein 5 von 5 Malen, und die ganze Suite bestand 5 weitere von 5 Malen mit 106 bestandenen und 2 ignorierten Tests, in 64.3 bis 64.5 Sekunden. Im Debug-Build, den `cargo test` verwendet, dauerte die erste Vorbereitung der Seite einer Sitzung in einem allein gestarteten Playground 408 bis 571 ms. Der Test kommt in 0.1.14 als Erstes.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert.
+
 ### In 0.1.13 noch nicht unterstützt
 
 Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
@@ -406,6 +420,20 @@ Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
   des Agenten „Rusterpret Debugger“ auf macOS zählte ihn als bestanden. Regel: Ein Test, der auf
   einem System nicht laufen kann, wird dort als ignoriert markiert, mit seinem Grund, damit die
   Zahlen sagen, was lief.
+- **Ein Test, der einen Schritt vor einer festen Zeit beendet braucht, während die Suite neben ihm
+  läuft.** `a_session_ends_at_its_longest_lifetime` gibt einer Sitzung 2 Sekunden und erwartet ihre
+  erste Vorschau innerhalb dieser Zeit. Allein wird diese Vorschau im Debug-Build in 0.4 bis 0.6
+  Sekunden vorbereitet, aber `cargo test` führt so viele Tests gleichzeitig aus, wie der Rechner
+  Threads hat, hier 32, und fast alle starten Server und Analysen. In einem von sechs Läufen in
+  einem frischen Klon des veröffentlichten 0.1.13 antwortete die Vorschau nicht mit 200. Regel: Ein
+  Test, der einen Schritt vor einer Zeitgrenze beendet braucht, misst diesen Schritt unter der Last
+  der ganzen Suite oder nimmt die Grenze von einem Ereignis statt von der Uhr.
+- **Eine Prüfung nach der Veröffentlichung, die eine Zeile eines Scheiterns behielt.** Das Skript,
+  das `cargo test` im frischen Klon ausführte, leitete die Ausgabe durch einen Filter für die
+  Zeilen des Ergebnisses, und der Test entfernt seinen Ordner mit dem Protokoll seines Playgrounds,
+  deshalb ist verloren, was die Vorschau antwortete, als der Test scheiterte. Regel: Eine Prüfung
+  behält die ganze Ausgabe jedes Laufs in einer Datei, und ein Test, der scheitert, zeigt das
+  Protokoll des Servers, den er gestartet hat.
 
 ## 0.1.12 (2026-12-04)
 

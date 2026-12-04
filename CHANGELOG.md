@@ -281,6 +281,20 @@ passes, and the raw output of both passes is in `research/2026-12-04-playground/
 - Not run: a session in a virtual machine, on no machine, and on the Mac the 10 tests named above,
   which ran on Linux.
 
+### Publication of 0.1.13
+
+Published on 2026-12-04: the commit `f11be59` with the tag `v0.1.13` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.13 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.13 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 10.4 seconds, the build 9.1 seconds. The first start of the installed command took 14.8 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. It also served `examples/vorgaenge/` from a fresh clone: A-101 and A-103 for `/vorgaenge?status=offen`. The installed command has 1,727,488 bytes, 256 more than the build in the checkout. That was not looked into.
+- The playground of the installed command, with two ports and the cache of that first start: its page answered 200. A new session showed the example with the button `Erledigt` in its preview, whose answer carried `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015`, and the log named 76 ms for the first preparation of the page in the session. After a save over the interface of the session that changed the label to `Abhaken`, the preview showed `Abhaken`. After a save with a type error it answered 500 with `error[E0308]: mismatched types`, and 200 again after the save that corrected it. A second session showed `Erledigt`. A reset gave the session a new token, and its old preview answered 404.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.12, replaced it with 0.1.13 in 9.5 seconds. The first start after it prepared the standard library again and printed its address after 14.5 seconds, and it served `hello.rs` with `42`. The folder of 0.1.12 stayed in the cache folder next to the new one, with 101 MB and 101 MB.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.13. 31.7 seconds in total, 9.4 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 14.7 seconds, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `f11be59` with the tag `v0.1.13`, failed `cargo test` in its first run: 105 passed, 1 failed, 2 ignored, in 80.6 seconds. The test that failed, `a_session_ends_at_its_longest_lifetime`, starts a playground whose sessions last 2 seconds and expects the first preview of a session to answer 200 within them; it answered otherwise. What it answered is not known, because the test removes its folder with the log and the script of this check kept only the lines that named the failure. The same test then passed alone 5 times out of 5, and the whole suite passed 5 more times out of 5 with 106 passed and 2 ignored, in 64.3 to 64.5 seconds. In the debug build that `cargo test` uses, the first preparation of the page of a session took 408 to 571 ms in a playground started alone. The test comes first in 0.1.14.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Not supported yet in 0.1.13
 
 Everything listed for 0.1.12 still applies. In addition:
@@ -364,6 +378,19 @@ Everything listed for 0.1.12 still applies. In addition:
   returned before its first assertion on every system but Linux, and the run of the agent
   "Rusterpret Debugger" on macOS counted it as passed. Rule: a test that cannot run on a system is
   marked as ignored there, with its reason, so that the numbers say what ran.
+- **A test that needs a step to end before a fixed time while the suite runs beside it.**
+  `a_session_ends_at_its_longest_lifetime` gives a session 2 seconds and expects its first preview
+  within them. Alone that preview is prepared in 0.4 to 0.6 seconds in the debug build, but
+  `cargo test` runs as many tests at once as the machine has threads, 32 here, and nearly all of
+  them start servers and analyses. In one of six runs in a fresh clone of the published 0.1.13 the
+  preview did not answer 200. Rule: a test that needs a step to end before a limit of time
+  measures that step under the load of the whole suite, or takes the limit from an event instead
+  of the clock.
+- **A check after the publication that kept one line of a failure.** The script that ran
+  `cargo test` in the fresh clone passed its output through a filter for the lines of the result,
+  and the test removes its folder with the log of its playground, so what the preview answered
+  when the test failed is lost. Rule: a check keeps the whole output of every run in a file, and a
+  test that fails shows the log of the server it started.
 
 ## 0.1.12 (2026-12-04)
 

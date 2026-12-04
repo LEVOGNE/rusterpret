@@ -287,6 +287,20 @@ içindedir, iki turun ham çıktısı ise `research/2026-12-04-playground/measur
 - Çalıştırılmayan: hiçbir makinede bir sanal makinedeki oturum, Mac'te ise yukarıda adı geçen ve
   Linux'ta çalışan 10 test.
 
+### 0.1.13'ün yayını
+
+2026-12-04 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.13` etiketli `f11be59` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.13 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı:
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.13'ü crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 10.4 saniye, derleme 9.1 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 14.8 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Yeni bir klondaki `examples/vorgaenge/` klasörünü de sundu: `/vorgaenge?status=offen` için A-101 ve A-103. Kurulan komut 1,727,488 bayttır, checkout içindeki derlemeden 256 bayt fazla. Bu konu incelenmedi.
+- Kurulan komutun playground'u, iki portla ve o ilk başlatmanın önbelleğiyle: sayfası 200 yanıtını verdi. Yeni bir oturum önizlemesinde `Erledigt` düğmeli örneği gösterdi; yanıtı `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015` taşıyordu ve günlük, sayfanın oturumdaki ilk hazırlanması için 76 ms yazdı. Oturumun arayüzü üzerinden düğmenin etiketini `Abhaken` olarak değiştiren bir kaydetmeden sonra önizleme `Abhaken` gösterdi. Tür hatası içeren bir kaydetmeden sonra `error[E0308]: mismatched types` ile 500 yanıtını verdi, hatayı düzelten kaydetmeden sonra yine 200. İkinci bir oturum `Erledigt` gösterdi. Bir sıfırlama oturuma yeni bir token verdi ve eski önizlemesi 404 yanıtını verdi.
+- Bir güncelleme: `rusterpret` 0.1.12'yi içeren bir dizin için çalıştırılan aynı satır, onu 9.5 saniyede 0.1.13 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 14.5 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.12'nin klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ana dizin ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup 1.29.3 sürümünü, ardından rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını da içeren araç zincirini (1.5 GB), sonra `rusterpret` 0.1.13'ü kurdu. Toplam 31.7 saniye, derleme 9.4 saniye. rustup'ın kurucusu ana dizinin kullanıcının ana dizini olmadığını yine bildirdi ve devam etti. O ana dizinde açılan yeni bir bash `rusterpret` komutunu buldu; komutun ilk başlatılışı 14.7 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.13` etiketli `f11be59` commit'indeki yeni bir klonu ilk çalıştırmasında `cargo test`'i geçemedi: 105 geçti, 1 başarısız oldu, 2'si yok sayıldı, 80.6 saniyede. Başarısız olan test, `a_session_ends_at_its_longest_lifetime`, oturumları 2 saniye süren bir playground başlatır ve bir oturumun ilk önizlemesinin bu süre içinde 200 yanıtını vermesini bekler; önizleme başka bir yanıt verdi. Ne yanıt verdiği bilinmiyor, çünkü test klasörünü günlüğüyle birlikte siler ve bu denetimin betiği yalnızca başarısızlığı adlandıran satırları tuttu. Aynı test ardından tek başına 5 denemenin 5'inde geçti ve tüm takım 5 ek denemenin 5'inde de, 106 geçen ve 2 yok sayılan testle, 64.3 ila 64.5 saniyede geçti. `cargo test`'in kullandığı debug derlemesinde, bir oturumun sayfasının ilk hazırlanması tek başına başlatılan bir playground'da 408 ila 571 ms sürdü. Test 0.1.14'te ilk sırada gelir.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi.
+
 ### 0.1.13'te henüz desteklenmeyenler
 
 0.1.12 için listelenen her şey hâlâ geçerli. Ek olarak:
@@ -373,6 +387,19 @@ içindedir, iki turun ham çıktısı ise `research/2026-12-04-playground/measur
   dışındaki her sistemde ilk doğrulamasından önce dönüyordu ve "Rusterpret Debugger" ajanının
   macOS'taki çalıştırması onu geçmiş saydı. Kural: bir sistemde çalışamayan bir test orada
   nedeniyle birlikte yok sayılmış olarak işaretlenir; böylece sayılar neyin çalıştığını söyler.
+- **Takım yanında çalışırken bir adımın sabit bir süreden önce bitmesine ihtiyaç duyan bir test.**
+  `a_session_ends_at_its_longest_lifetime` bir oturuma 2 saniye verir ve ilk önizlemesini bu süre
+  içinde bekler. Tek başına bu önizleme debug derlemesinde 0.4 ila 0.6 saniyede hazırlanır, ama
+  `cargo test` makinenin iş parçacığı sayısı kadar testi aynı anda çalıştırır, burada 32, ve
+  neredeyse hepsi sunucular ve analizler başlatır. Yayımlanan 0.1.13'ün yeni bir klonundaki altı
+  çalıştırmanın birinde önizleme 200 yanıtını vermedi. Kural: bir adımın bir zaman sınırından önce
+  bitmesine ihtiyaç duyan bir test, o adımı tüm takımın yükü altında ölçer ya da sınırı saatten
+  değil bir olaydan alır.
+- **Yayından sonra bir başarısızlığın tek satırını tutan bir denetim.** Yeni klonda `cargo test`
+  çalıştıran betik çıktısını sonuç satırları için bir süzgeçten geçirdi ve test, playground'unun
+  günlüğüyle birlikte klasörünü siler; bu yüzden test başarısız olduğunda önizlemenin ne yanıt
+  verdiği kayboldu. Kural: bir denetim her çalıştırmanın tüm çıktısını bir dosyada tutar ve
+  başarısız olan bir test başlattığı sunucunun günlüğünü gösterir.
 
 ## 0.1.12 (2026-12-04)
 
