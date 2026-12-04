@@ -93,7 +93,7 @@ $ cargo test
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
 | `examples/playground/` | the example a session of the playground starts with: one page, `index.rs`, that lists three cases, marks one as done with a form and keeps the done cases in `daten/erledigt.txt`. It links only relatively, because a preview lies below a prefix |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link |
-| `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, and the output of the page test with the script as it was |
+| `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -1551,7 +1551,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     agents may open `/dev/kvm`, so the proof of the border waits for that or for another Linux
     machine with KVM. Until then a session has no limit of memory and none of processor time
     beyond those of a request and of an analysis, no longest lifetime, and a call to a session
-    that never returned would keep its request waiting.
+    that never returned would keep its request waiting. The plan is in
+    `research/2026-12-04-playground/border.txt`: one Firecracker 1.18.0 per session, a read-only
+    image, no network device, a first process of the guest that passes one vsock connection to
+    `rusterpret mcp`. Nothing of it is written or run yet, and the crate for the first process
+    of the guest is not chosen.
+  - **The style sheet of the page carries more than the page uses.** It is the one of the files
+    the page started from, with the rules for tables, fields, cards and other parts the page
+    does not have. They and the tokens only they use are to be removed.
   - **What the page leaves out:** only `index.rs` can be edited, an indentation with the tab key
     is not undone by the browser's undo in every browser, and the page has no icon for an
     installed application.
