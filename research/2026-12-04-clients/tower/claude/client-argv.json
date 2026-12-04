@@ -1,0 +1,19 @@
+[
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\":{\"rusterpret\":{\"command\":\"rusterpret\",\"args\":[\"mcp\",\".\",\"--port\",\"21242\"]}}}",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__rusterpret__write",
+  "mcp__rusterpret__get",
+  "mcp__rusterpret__log",
+  "--no-session-persistence",
+  "--verbose",
+  "--output-format",
+  "stream-json",
+  "--",
+  "Exercise the real local MCP server named rusterpret using its tools only. Use the client tool search / discovery mechanism to load the deferred rusterpret MCP tools first, then use its write tool to create index.rs in the served folder with this exact source:\npub fn run() -> String {\n    let total: i32 = \"42\";\n    format!(\"<h1>Rusterpret</h1><p>Total: {total}</p>\")\n}\nUse its get tool with address \"/\" and read the actual compiler diagnostic before fixing the page. Then use its write tool to change only the assignment to let total: i32 = 6 * 7;. Use its get tool on \"/\" again, and its log tool to collect the server log for this demonstration. Report the compiler error and the actual final status and body. Use any built-in tool-search mechanism (including tool search or listing the functions namespace) for discovery; use only Rusterpret tools for the actual file edits and requests. If the Rusterpret tools are unavailable, report that."
+]

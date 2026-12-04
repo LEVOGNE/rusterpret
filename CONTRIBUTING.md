@@ -1056,7 +1056,9 @@ of `run` carries the status and the headers a browser gets, among them `X-Ruster
 the counter of the prepared content. `describe` returns the same counter as `version`, the kind
 of trouble as `state` and the diagnostic as `report`. Missing for the loop: the warnings of a
 page the compiler accepted reach no operation, a diagnostic is one text without its places as
-data, and no assistant product has driven the server.
+data, and no assistant product has driven the server. Later on the same day two did, with a
+build of the candidate of 0.1.12 on a Mac (see
+[Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
 
 ### Playground of 2026-12-04: a session behind a link, before the other open orders
 
@@ -1149,6 +1151,68 @@ Firecracker nor Cloud Hypervisor, QEMU, bubblewrap, Podman or gVisor is installe
 daemon is not reachable, and unprivileged user namespaces are refused. Landlock and seccomp are in
 the kernel. The developer asked the owner for access to `/dev/kvm`. Until it is there, what
 needs no start of a virtual machine is prepared, and what stays unchecked is listed.
+
+### Assistants of 2026-12-04: the section of the README, the runs of real clients, the submissions
+
+On 2026-12-04, before the playground was drawn in front of it, the owner ordered a section for
+assistants at the top of the README and the entry of Rusterpret in the directories for MCP
+servers. The order reached the developer through the agent "Rusterpret Debugger". These are its
+words as relayed by the debugger, in the original, with the omission as it is marked:
+
+> Ganz oben in die README den Abschnitt „Use with Codex or Claude Code“ mit beiden Startbefehlen
+> und einem echten Durchlauf je Client: Seite anlegen, echten Rust-Typfehler sehen, korrigieren,
+> Ergebnis im Browser. Hinzu kommen Aufbereitung und Einreichung in die offizielle MCP Registry
+> sowie die passenden lokalen Einreichungswege für OpenAI und Anthropic (Desktop-Plugin bzw.
+> Claude Desktop Extension). […] Produktangaben und externe Veröffentlichung sollen zum
+> freigegebenen Stand gehören.
+
+In English: at the very top of the README the section "Use with Codex or Claude Code", with the
+command that starts each of the two and one real run for each client: create a page, see a real
+type error of Rust, correct it, and see the result in the browser. To this come the preparation
+and the submission to the official MCP Registry, and the local ways of submission that fit for
+OpenAI and for Anthropic, a desktop plugin and a Claude Desktop Extension. What is said about the
+product and what is published outside belong to the released state.
+
+What the developer takes from it for the plan is the developer's reading, not the owner's words:
+
+- **Its place in the order** is after the playground and before the first external crate (see
+  [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
+  The release that carries the section takes the patch number that is next when it is published.
+- **The section says what ran.** It stands at the top of the README in all six languages, in a
+  release. It prints the commands and the prompt that were run, and it names the versions of the
+  clients and the machine. It is accepted by a run of exactly these commands and this prompt with
+  both clients on the candidate of that release, with a browser that shows the diagnostic and
+  then the result.
+- **The registry needs a release.** The official MCP Registry takes a package of the type
+  `cargo` from crates.io and looks for the line `mcp-name: io.github.LEVOGNE/rusterpret` as
+  visible text in the README crates.io shows for the published crate. No version published so
+  far has it. The release that carries the section carries this line and a `server.json`, and a
+  test keeps the name and the version of `server.json` in step with `Cargo.toml`. The entry is
+  published after the crate. A published version of an entry cannot be changed, so the entry
+  goes through the same care as a version on crates.io. The login at the registry is the
+  owner's, with a device code. The token that pushes to the repository is not sent there.
+- **A directory gets what its rules take on the day.** On 2026-12-04 the debugger read that
+  Anthropic no longer takes standalone desktop extensions into its directory and that a local
+  server is submitted as a plugin bundle, and that OpenAI takes a plugin for the desktop only
+  from an approved organisation, with the program inside the package. A program of Rusterpret
+  that can be moved does not exist: `build.rs` binds it to the libraries of the toolchain it
+  was built with.
+- **Nothing is submitted before the release it describes is published.** What was submitted,
+  what was accepted and what only the owner can do are recorded apart.
+
+State on 2026-12-04 (`research/2026-12-04-clients/probe.txt`): on the MacBook of the owner the
+debugger ran Codex CLI 0.172.0 and Claude Code 2.1.336 against a build of the candidate of the
+code of 0.1.12 (3f7f65c). Each client created `index.rs` through the tool `write`, got `E0308`
+for line 2 through `get`, corrected the line and got 200, and a browser showed first the
+diagnostic with 500 and then `Total: 42`. The clients ran without a person, with the options
+for that, and with another prompt than the draft of the section prints; with Codex two earlier
+attempts failed, one without the tools and one at the approval of `write`. On the Linux machine
+neither client has a login and no browser is installed: Claude Code 2.1.332 started the server,
+listed the 11 tools and stopped with "Not logged in". The calls both clients had made on the
+Mac, replayed there, got the same answers, with 1,137 steps where macOS counts 1,175. A first
+start with an empty cache answered `initialize` after 14.90 s, a single reading. The drafts of
+the section, of `server.json` and of two plugins are records of the probe and no part of the
+program. Nothing was submitted.
 
 ### Version model
 
@@ -1476,6 +1540,19 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     that puts the playground below a path of its own would break.
   - The independent check and the release, and the host, which is the owner's decision once the
     border is proven.
+- **The section of the README for assistants, the runs of real clients and the submissions**
+  (see
+  [Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
+  It follows the playground. The probe of 2026-12-04 (`research/2026-12-04-clients/probe.txt`)
+  showed both clients driving a candidate of 0.1.12 on a Mac. Open: a run of each client on
+  Linux, which needs a login of the client and a browser on the Linux machine; a run of each
+  client started by hand, with the commands and the prompt the section prints, on the candidate
+  of the release that carries it; the first start through a client with the limits it has by
+  default, because an empty cache makes `initialize` wait about 15 seconds; Codex without the
+  options of the probe, which tools it finds and what it asks a person to approve; the section
+  in six languages, `server.json` with its test and the line `mcp-name:` in the README; and
+  after the release the entry in the registry and the two plugins. For OpenAI a runtime that
+  can be moved is missing.
 - **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
   Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For

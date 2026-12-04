@@ -1,0 +1,12 @@
+rusterpret 0.1.12 serving <site>
+http://127.0.0.1:29483/
+GET / -> 404 Not Found
+wrote index.rs (110 bytes, new)
+prepared index.rs version 1 in 17 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+wrote index.rs (111 bytes)
+prepared index.rs version 2 in 27 ms (ready, 1077 library functions kept, 11 translated, 1088 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1175 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET / -> 200 OK X-Rusterpret-Steps=1175 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+GET /favicon.ico -> 404 Not Found

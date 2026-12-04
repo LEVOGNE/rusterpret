@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LEVOGNE/rusterpret",
+  "title": "Rusterpret",
+  "description": "Create local Rust pages, read compiler diagnostics and preview a change without restarting.",
+  "repository": {"url": "https://github.com/LEVOGNE/rusterpret", "source": "github"},
+  "version": "0.0.0-draft.1",
+  "packages": [{
+    "registryType": "cargo",
+    "registryBaseUrl": "https://crates.io",
+    "identifier": "rusterpret",
+    "version": "0.0.0-draft.1",
+    "transport": {"type": "stdio"},
+    "packageArguments": [
+      {"type": "positional", "value": "mcp"},
+      {"type": "positional", "valueHint": "site_folder", "isRequired": true, "description": "Absolute path to the folder containing the Rust pages you want this server to edit and run."},
+      {"type": "named", "name": "--port", "format": "number", "isRequired": false, "description": "Optional loopback port for a browser preview, for example 8787."}
+    ]
+  }]
+}
