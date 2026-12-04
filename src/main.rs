@@ -18,11 +18,13 @@ use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, TryLockError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -10324,6 +10326,37 @@ impl MediaType {
     const HTML: &'static str = "text/html; charset=utf-8";
     const JSON: &'static str = "application/json";
 
+    const NAMED: [&'static str; 21] = [
+        "html",
+        "css",
+        "js",
+        "json",
+        "webmanifest",
+        "txt",
+        "xml",
+        "svg",
+        "png",
+        "jpg",
+        "gif",
+        "webp",
+        "avif",
+        "ico",
+        "wasm",
+        "woff",
+        "woff2",
+        "pdf",
+        "mp4",
+        "webm",
+        "mp3",
+    ];
+
+    fn named(media: &str) -> Option<&'static str> {
+        Self::NAMED
+            .iter()
+            .map(|extension| Self::of(Path::new(extension).with_extension(extension).as_path()))
+            .find(|known| *known == media)
+    }
+
     fn of(file: &Path) -> &'static str {
         let extension = file
             .extension()
@@ -10440,6 +10473,19 @@ impl Status {
             .and_then(|number| number.parse().ok())
             .unwrap_or(500)
     }
+
+    fn of(code: u16) -> Option<Status> {
+        let fixed = [
+            Status::MethodNotAllowed,
+            Status::RequestTimeout,
+            Status::HeaderTooLarge,
+            Status::NotImplemented,
+            Status::Unauthorized,
+            Status::PayloadTooLarge,
+            Status::UnsupportedMediaType,
+        ];
+        Self::page(code).or_else(|| fixed.into_iter().find(|status| status.number() == code))
+    }
 }
 
 struct Response {
@@ -10458,6 +10504,7 @@ impl Response {
         Connection: close\r\n";
     const PAGE_POLICY: &'static str = "default-src 'self'; frame-ancestors 'none'";
     const STRICT_POLICY: &'static str = "default-src 'none'; frame-ancestors 'none'";
+    const POLICY: &'static str = "Content-Security-Policy";
 
     fn text(status: Status, body: impl Into<String>) -> Response {
         Response {
@@ -10509,12 +10556,23 @@ impl Response {
         }
     }
 
-    fn policy(&self) -> &'static str {
-        if self.media == MediaType::HTML {
-            Self::PAGE_POLICY
-        } else {
-            Self::STRICT_POLICY
+    fn policy(&self) -> &str {
+        let own = self.headers.iter().find(|(name, _)| *name == Self::POLICY);
+        match own {
+            Some((_, policy)) => policy,
+            None if self.media == MediaType::HTML => Self::PAGE_POLICY,
+            None => Self::STRICT_POLICY,
         }
+    }
+
+    fn guarded(self, policy: impl Into<String>) -> Response {
+        self.header(Self::POLICY, policy)
+    }
+
+    fn sent(&self) -> impl Iterator<Item = &(&'static str, String)> {
+        self.headers
+            .iter()
+            .filter(|(name, _)| *name != Self::POLICY)
     }
 
     fn header(mut self, name: &'static str, value: impl Into<String>) -> Response {
@@ -10529,7 +10587,7 @@ impl Response {
 
     fn summary(&self) -> String {
         let mut summary = String::from(self.status.line());
-        for (name, value) in &self.headers {
+        for (name, value) in self.sent() {
             let _ = write!(summary, " {name}={value}");
         }
         summary
@@ -10537,16 +10595,17 @@ impl Response {
 
     fn head(&self) -> String {
         let mut head = format!(
-            "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Security-Policy: {}\r\n{}Content-Length: {}\r\n",
+            "HTTP/1.1 {}\r\nContent-Type: {}\r\n{}: {}\r\n{}Content-Length: {}\r\n",
             self.status.line(),
             self.media,
+            Self::POLICY,
             self.policy(),
             Self::FIXED_HEADERS,
             self.stream
                 .as_ref()
                 .map_or(self.body.len() as u64, |(_, length)| *length)
         );
-        for (name, value) in &self.headers {
+        for (name, value) in self.sent() {
             let _ = write!(head, "{name}: {value}\r\n");
         }
         head.push_str("\r\n");
@@ -10624,11 +10683,13 @@ impl Request {
         }
     }
 
-    fn read(stream: &mut TcpStream) -> Result<(Request, Vec<u8>), Option<Response>> {
-        let mut head = Vec::new();
+    fn read(
+        stream: &mut TcpStream,
+        head: &mut Vec<u8>,
+    ) -> Result<(Request, Vec<u8>), Option<Response>> {
         let end = loop {
             let scanned = head.len().saturating_sub(3);
-            Self::more(stream, &mut head)?;
+            Self::more(stream, head)?;
             let found = head[scanned..]
                 .windows(4)
                 .position(|window| window == b"\r\n\r\n");
@@ -10649,6 +10710,15 @@ impl Request {
             ))
         })?;
         Ok((request, head.split_off(end)))
+    }
+
+    fn aimed(head: &[u8]) -> String {
+        let line = head
+            .split(|byte| matches!(byte, b'\r' | b'\n'))
+            .next()
+            .unwrap_or_default();
+        let target = line.split(|byte| *byte == b' ').nth(1).unwrap_or_default();
+        String::from_utf8_lossy(target).into_owned()
     }
 
     fn fill(
@@ -10923,7 +10993,7 @@ impl Fuzz {
         let before = server.journal.lines(None, 0).0;
         if let Some((reply, error)) = std::str::from_utf8(data)
             .ok()
-            .and_then(|text| Mcp { server }.line(text))
+            .and_then(|text| Mcp { desk: server }.line(text))
         {
             let written = reply.render();
             assert!(
@@ -11633,6 +11703,27 @@ impl Refusal {
     fn response(&self) -> Response {
         Response::json(self.status(), &self.json())
     }
+
+    fn answer(result: Result<Json, Refusal>) -> Response {
+        match result {
+            Ok(result) => Response::json(Status::Ok, &result),
+            Err(refusal) => refusal.response(),
+        }
+    }
+
+    fn told(error: &Json) -> Refusal {
+        let message = error
+            .get("message")
+            .and_then(Json::as_text)
+            .unwrap_or("the session gave no reason")
+            .to_owned();
+        match error.get("kind").and_then(Json::as_text) {
+            Some("invalid") => Refusal::Invalid(message),
+            Some("missing") => Refusal::Missing(message),
+            Some("denied") => Refusal::Denied(message),
+            _ => Refusal::Failed(message),
+        }
+    }
 }
 
 struct Arguments<'a>(&'a [(String, Json)]);
@@ -11890,7 +11981,7 @@ impl Control<'_> {
             .find(|operation| operation.name == name)
     }
 
-    fn index(&self) -> Json {
+    fn index() -> Json {
         Json::object([
             ("name", Json::text("rusterpret")),
             ("version", Json::text(env!("CARGO_PKG_VERSION"))),
@@ -12657,11 +12748,8 @@ impl Access {
     }
 
     fn refusal(&self, request: &Request) -> Option<Response> {
-        let refused = |status, kind: &str, message: &str| {
-            let error =
-                Json::object([("kind", Json::text(kind)), ("message", Json::text(message))]);
-            Some(Response::json(status, &Json::object([("error", error)])))
-        };
+        let refused =
+            |status, kind: &str, message: &str| Some(Self::refused(status, kind, message));
         if !Self::addressed(&self.hosts, request) {
             return refused(
                 Status::Forbidden,
@@ -12682,6 +12770,15 @@ impl Access {
             )
             .map(|response| response.header("WWW-Authenticate", "Bearer"));
         }
+        Self::misshaped(request)
+    }
+
+    fn refused(status: Status, kind: &str, message: &str) -> Response {
+        let error = Json::object([("kind", Json::text(kind)), ("message", Json::text(message))]);
+        Response::json(status, &Json::object([("error", error)]))
+    }
+
+    fn misshaped(request: &Request) -> Option<Response> {
         let json = request
             .header("content-type")
             .ok()
@@ -12695,17 +12792,19 @@ impl Access {
         match request.method.as_str() {
             "GET" => None,
             "POST" if json || request.body.is_empty() => None,
-            "POST" => refused(
+            "POST" => Some(Self::refused(
                 Status::UnsupportedMediaType,
                 "invalid",
                 "The body of a POST request must be JSON: Content-Type: application/json.",
+            )),
+            _ => Some(
+                Self::refused(
+                    Status::MethodNotAllowed,
+                    "invalid",
+                    "Only GET and POST are supported.",
+                )
+                .header("Allow", "GET, POST"),
             ),
-            _ => refused(
-                Status::MethodNotAllowed,
-                "invalid",
-                "Only GET and POST are supported.",
-            )
-            .map(|response| response.header("Allow", "GET, POST")),
         }
     }
 }
@@ -12871,8 +12970,24 @@ impl Rpc {
     }
 }
 
+trait Desk {
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal>;
+
+    fn place(&self) -> (PathBuf, bool);
+}
+
+impl Desk for Server {
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
+        Control { server: self }.call(name, given)
+    }
+
+    fn place(&self) -> (PathBuf, bool) {
+        (self.site.root.clone(), self.site.single.is_some())
+    }
+}
+
 struct Mcp<'a> {
-    server: &'a Server,
+    desk: &'a dyn Desk,
 }
 
 impl Mcp<'_> {
@@ -12893,7 +13008,7 @@ impl Mcp<'_> {
 
     fn serve(server: &Server) -> ExitCode {
         server.workshop.workers.warm();
-        let mcp = Mcp { server };
+        let mcp = Mcp { desk: server };
         let limit = Request::BODY_LIMIT as u64 + 1;
         let mut input = io::stdin().lock();
         let mut out = io::stdout().lock();
@@ -13247,10 +13362,7 @@ impl Mcp<'_> {
                 ));
             }
         };
-        let control = Control {
-            server: self.server,
-        };
-        let (text, structured) = match control.call(name, given) {
+        let (text, structured) = match self.desk.call(name, given) {
             Ok(result) => (result.render(), Some(result)),
             Err(refusal) => (refusal.json().render(), None),
         };
@@ -13270,10 +13382,9 @@ impl Mcp<'_> {
     }
 
     fn located(&self, file: &str) -> String {
-        let site = &self.server.site;
-        let path = match site.single {
-            Some(_) => site.root.clone(),
-            None => site.root.join(file),
+        let path = match self.desk.place() {
+            (root, true) => root,
+            (root, false) => root.join(file),
         };
         let segments: Vec<String> = path
             .components()
@@ -13296,7 +13407,7 @@ impl Mcp<'_> {
     }
 
     fn templates(&self) -> Vec<Json> {
-        if self.server.site.single.is_some() {
+        if self.desk.place().1 {
             return Vec::new();
         }
         vec![Json::object([
@@ -13316,11 +13427,9 @@ impl Mcp<'_> {
     }
 
     fn resources(&self) -> Vec<Json> {
-        let control = Control {
-            server: self.server,
-        };
-        let listed = control.pages();
-        let Some(Json::List(pages)) = listed.get("pages") else {
+        let listed = self.desk.call("pages", &Json::Object(Vec::new()));
+        let Some(Json::List(pages)) = listed.as_ref().ok().and_then(|listed| listed.get("pages"))
+        else {
             return Vec::new();
         };
         pages
@@ -13349,24 +13458,20 @@ impl Mcp<'_> {
             data: Some(Json::object([("uri", Json::text(uri))])),
             ..Rpc::new(code, "Resource not found")
         };
-        let site = &self.server.site;
         let base = self.located("");
-        let file = match site.single {
-            Some(_) if uri == base => site
-                .root
+        let file = match self.desk.place() {
+            (root, true) if uri == base => root
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned()),
-            Some(_) => None,
-            None => uri
+            (_, true) => None,
+            (_, false) => uri
                 .strip_prefix(base.trim_end_matches('/'))
                 .and_then(|rest| rest.strip_prefix('/'))
                 .and_then(|rest| Request::decode(rest, false)),
         };
         let file = file.ok_or_else(missing)?;
-        let control = Control {
-            server: self.server,
-        };
-        let read = match control.read(&file) {
+        let asked = Json::object([("file", Json::text(file.clone()))]);
+        let read = match self.desk.call("read", &asked) {
             Ok(read) => read,
             Err(Refusal::Failed(message)) => return Err(Rpc::new(Rpc::INTERNAL, message)),
             Err(_) => return Err(missing()),
@@ -13537,7 +13642,8 @@ impl Server {
         }
     }
 
-    fn listen(self: &Arc<Self>, listener: &TcpListener) {
+    fn accept(listener: &TcpListener, handle: impl Fn(TcpStream) + Send + Sync + 'static) {
+        let handle = Arc::new(handle);
         for connection in listener.incoming() {
             let stream = match connection {
                 Ok(stream) => stream,
@@ -13546,14 +13652,35 @@ impl Server {
                     continue;
                 }
             };
-            let server = Arc::clone(self);
-            if let Err(error) = thread::Builder::new().spawn(move || server.handle(stream)) {
+            let handle = Arc::clone(&handle);
+            if let Err(error) = thread::Builder::new().spawn(move || handle(stream)) {
                 eprintln!("connection not handled: {error}");
             }
         }
     }
 
-    fn handle(&self, mut stream: TcpStream) {
+    fn listen(self: &Arc<Self>, listener: &TcpListener) {
+        let server = Arc::clone(self);
+        Self::accept(listener, move |stream| server.handle(stream));
+    }
+
+    fn handle(&self, stream: TcpStream) {
+        Self::attend(
+            stream,
+            &self.journal,
+            |request| self.awaited(request),
+            |request| self.arrived(request),
+            |_, response| response,
+        );
+    }
+
+    fn attend(
+        mut stream: TcpStream,
+        journal: &Journal,
+        awaited: impl Fn(&Request) -> Option<usize>,
+        reply: impl Fn(&Request) -> Response,
+        unread: impl Fn(&str, Response) -> Response,
+    ) {
         let timeouts = stream
             .set_read_timeout(Some(Self::PATIENCE))
             .and_then(|()| stream.set_write_timeout(Some(Self::PATIENCE)));
@@ -13561,17 +13688,18 @@ impl Server {
             eprintln!("connection dropped: {error}");
             return;
         }
-        let read = Request::read(&mut stream).and_then(|(mut request, rest)| {
-            if let Some(limit) = self.awaited(&request) {
+        let mut head = Vec::new();
+        let read = Request::read(&mut stream, &mut head).and_then(|(mut request, rest)| {
+            if let Some(limit) = awaited(&request) {
                 request.fill(&mut stream, rest, limit)?;
             }
             Ok(request)
         });
         let response = match read {
-            Ok(request) => self.arrived(&request),
+            Ok(request) => reply(&request),
             Err(Some(response)) => {
-                self.journal
-                    .note(format!("unreadable request -> {}", response.summary()));
+                let response = unread(&Request::aimed(&head), response);
+                journal.note(format!("unreadable request -> {}", response.summary()));
                 response
             }
             Err(None) => return,
@@ -13768,21 +13896,19 @@ impl Server {
     fn interface(&self, request: &Request, rest: &str, query: &str) -> Response {
         let control = Control { server: self };
         if rest == "mcp" {
-            return Mcp { server: self }.http(request);
+            return Mcp { desk: self }.http(request);
         }
         if rest == "api" {
-            return Response::json(Status::Ok, &control.index());
+            return Response::json(Status::Ok, &Control::index());
         }
         let Some(operation) = rest.strip_prefix("api/").and_then(Control::operation) else {
             return Refusal::Missing(format!("there is nothing at {}{rest}", Access::PREFIX))
                 .response();
         };
-        let result = Self::given(operation, request, query)
-            .and_then(|given| control.call(operation.name, &given));
-        match result {
-            Ok(result) => Response::json(Status::Ok, &result),
-            Err(refusal) => refusal.response(),
-        }
+        Refusal::answer(
+            Self::given(operation, request, query)
+                .and_then(|given| control.call(operation.name, &given)),
+        )
     }
 
     fn script(&self, request: &Request, script: &Script) -> Response {
@@ -13929,6 +14055,1077 @@ impl Server {
             && location
                 .chars()
                 .all(|character| character.is_ascii_graphic())
+    }
+}
+
+struct Hull {
+    program: PathBuf,
+    kernel: PathBuf,
+    image: PathBuf,
+    memory: u64,
+    processors: u64,
+}
+
+impl Hull {
+    const PORT: u32 = 1024;
+    const SOCKET: &'static str = "session.sock";
+    const PLAN: &'static str = "machine.json";
+    const START: &'static str =
+        "reboot=k panic=1 pci=off ro quiet 8250.nr_uarts=0 init=/sbin/rusterpret-guest";
+    const MEMORY: u64 = 1024;
+    const LARGEST: u64 = 65_536;
+    const PROCESSORS: u64 = 1;
+    const MOST: u64 = 32;
+    const PATIENCE: Duration = Duration::from_secs(30);
+    const GREETING: Duration = Duration::from_secs(5);
+    const PAUSE: Duration = Duration::from_millis(20);
+
+    fn plan(&self) -> Json {
+        let shown = |path: &Path| Json::text(path.display().to_string());
+        let start = Json::object([
+            ("kernel_image_path", shown(&self.kernel)),
+            ("boot_args", Json::text(Self::START)),
+        ]);
+        let runtime = Json::object([
+            ("drive_id", Json::text("runtime")),
+            ("path_on_host", shown(&self.image)),
+            ("is_root_device", Json::Flag(true)),
+            ("is_read_only", Json::Flag(true)),
+        ]);
+        let size = Json::object([
+            ("vcpu_count", Json::whole(self.processors)),
+            ("mem_size_mib", Json::whole(self.memory)),
+            ("smt", Json::Flag(false)),
+        ]);
+        let reach = Json::object([
+            ("guest_cid", Json::whole(3)),
+            ("uds_path", Json::text(Self::SOCKET)),
+        ]);
+        Json::object([
+            ("boot-source", start),
+            ("drives", Json::List(vec![runtime])),
+            ("machine-config", size),
+            ("network-interfaces", Json::List(Vec::new())),
+            ("vsock", reach),
+        ])
+    }
+
+    fn start(&self, folder: &Path) -> io::Result<(Plug, Line)> {
+        fs::write(folder.join(Self::PLAN), self.plan().render())?;
+        let mut process = Command::new(&self.program)
+            .args(["--no-api", "--config-file", Self::PLAN])
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let reached = Self::reached(folder, &mut process)
+            .and_then(|(input, output)| Ok((input.try_clone()?, input, output)));
+        match reached {
+            Ok((link, input, output)) => Ok((
+                Plug {
+                    process,
+                    link: Some(link),
+                },
+                Line {
+                    input: Box::new(input),
+                    output: Box::new(BufReader::new(output)),
+                    asked: 0,
+                },
+            )),
+            Err(error) => {
+                let _ = process.kill();
+                let _ = process.wait();
+                Err(error)
+            }
+        }
+    }
+
+    fn reached(folder: &Path, process: &mut Child) -> io::Result<(UnixStream, UnixStream)> {
+        let held = fs::File::open(folder)?;
+        let socket = format!("/proc/self/fd/{}/{}", held.as_raw_fd(), Self::SOCKET);
+        let patience = Instant::now() + Self::PATIENCE;
+        loop {
+            if let Some(status) = process.try_wait()? {
+                return Err(io::Error::other(format!(
+                    "the virtual machine ended before a session answered ({status})"
+                )));
+            }
+            if let Ok(greeted) = Self::greeted(&socket) {
+                return Ok(greeted);
+            }
+            if Instant::now() >= patience {
+                return Err(io::Error::other(format!(
+                    "no session answered in the virtual machine within {} s",
+                    Self::PATIENCE.as_secs()
+                )));
+            }
+            thread::sleep(Self::PAUSE);
+        }
+    }
+
+    fn greeted(socket: &str) -> io::Result<(UnixStream, UnixStream)> {
+        let mut stream = UnixStream::connect(socket)?;
+        stream.set_read_timeout(Some(Self::GREETING))?;
+        stream.write_all(format!("CONNECT {}\n", Self::PORT).as_bytes())?;
+        let mut answer = Vec::new();
+        let mut byte = [0u8; 1];
+        while answer.len() < 32 && !answer.ends_with(b"\n") && stream.read(&mut byte)? == 1 {
+            answer.push(byte[0]);
+        }
+        if !answer.starts_with(b"OK ") || !answer.ends_with(b"\n") {
+            return Err(io::Error::other("nothing listens in the virtual machine"));
+        }
+        stream.set_read_timeout(None)?;
+        let other = stream.try_clone()?;
+        Ok((stream, other))
+    }
+}
+
+enum Border {
+    Local,
+    Machine(Hull),
+}
+
+impl Border {
+    fn name(&self) -> &'static str {
+        match self {
+            Border::Local => "none",
+            Border::Machine(_) => "machine",
+        }
+    }
+
+    fn open(&self, folder: &Path) -> io::Result<(Plug, Line)> {
+        match self {
+            Border::Local => {
+                let mut process = Command::new(std::env::current_exe()?)
+                    .arg("mcp")
+                    .arg(folder)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::inherit())
+                    .spawn()?;
+                let Some((input, output)) = process.stdin.take().zip(process.stdout.take()) else {
+                    let _ = process.kill();
+                    let _ = process.wait();
+                    return Err(io::Error::other("the session has no input and no output"));
+                };
+                Ok((
+                    Plug {
+                        process,
+                        link: None,
+                    },
+                    Line {
+                        input: Box::new(input),
+                        output: Box::new(BufReader::new(output)),
+                        asked: 0,
+                    },
+                ))
+            }
+            Border::Machine(hull) => hull.start(folder),
+        }
+    }
+}
+
+struct Plug {
+    process: Child,
+    link: Option<UnixStream>,
+}
+
+impl Plug {
+    fn pull(&mut self) {
+        let _ = self.process.kill();
+        let _ = self.process.wait();
+        if let Some(link) = &self.link {
+            let _ = link.shutdown(Shutdown::Both);
+        }
+    }
+}
+
+struct Line {
+    input: Box<dyn Write + Send>,
+    output: Box<dyn BufRead + Send>,
+    asked: u64,
+}
+
+impl Line {
+    const LONGEST: u64 = 16 * 1024 * 1024;
+
+    fn ask(&mut self, name: &str, given: &Json) -> Result<Result<Json, Refusal>, String> {
+        self.asked += 1;
+        let asked = Json::whole(self.asked);
+        let call = Json::object([("name", Json::text(name)), ("arguments", given.clone())]);
+        let message = Json::object([
+            ("jsonrpc", Json::text("2.0")),
+            ("id", asked.clone()),
+            ("method", Json::text("tools/call")),
+            ("params", call),
+        ]);
+        let mut text = message.render();
+        text.push('\n');
+        self.input
+            .write_all(text.as_bytes())
+            .and_then(|()| self.input.flush())
+            .map_err(|error| format!("it takes no input ({error})"))?;
+        let mut line = Vec::new();
+        let read = (&mut self.output)
+            .take(Self::LONGEST)
+            .read_until(b'\n', &mut line)
+            .map_err(|error| format!("it gives no output ({error})"))?;
+        if read == 0 {
+            return Err(String::from("its process is gone"));
+        }
+        if !line.ends_with(b"\n") {
+            return Err(String::from("its answer was cut off or too long"));
+        }
+        let unread = || String::from("its answer cannot be read");
+        let reply = std::str::from_utf8(&line)
+            .ok()
+            .and_then(Json::parse)
+            .filter(|reply| reply.get("id") == Some(&asked))
+            .ok_or_else(unread)?;
+        let result = reply.get("result").ok_or_else(unread)?;
+        if let (Some(Json::Flag(false)), Some(content)) =
+            (result.get("isError"), result.get("structuredContent"))
+        {
+            return Ok(Ok(content.clone()));
+        }
+        let told = match result.get("content") {
+            Some(Json::List(parts)) => parts.first(),
+            _ => None,
+        };
+        told.and_then(|part| part.get("text"))
+            .and_then(Json::as_text)
+            .and_then(Json::parse)
+            .as_ref()
+            .and_then(|told| told.get("error"))
+            .map(|error| Err(Refusal::told(error)))
+            .ok_or_else(unread)
+    }
+}
+
+struct Session {
+    token: String,
+    key: String,
+    folder: PathBuf,
+    plug: Mutex<Plug>,
+    line: Mutex<Line>,
+    born: Instant,
+    used: Mutex<Instant>,
+    asked: Mutex<Option<Instant>>,
+}
+
+impl Desk for Session {
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
+        let mut line = self.line.lock().unwrap_or_else(PoisonError::into_inner);
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+        let answer = line.ask(name, given);
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        answer.unwrap_or_else(|reason| {
+            self.stop();
+            Err(Refusal::Failed(format!(
+                "the session has ended: {reason}. Start a new session."
+            )))
+        })
+    }
+
+    fn place(&self) -> (PathBuf, bool) {
+        let about = self.call("about", &Json::Object(Vec::new()));
+        let serving = about
+            .as_ref()
+            .ok()
+            .and_then(|about| about.get("serving"))
+            .and_then(Json::as_text);
+        (PathBuf::from(serving.unwrap_or("/")), false)
+    }
+}
+
+impl Session {
+    fn rested(&self) -> Duration {
+        if matches!(self.line.try_lock(), Err(TryLockError::WouldBlock)) {
+            return Duration::ZERO;
+        }
+        self.used
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .elapsed()
+    }
+
+    fn waited(&self) -> Duration {
+        self.asked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .map_or(Duration::ZERO, |asked| asked.elapsed())
+    }
+
+    fn stop(&self) {
+        self.plug
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .pull();
+    }
+
+    fn end(&self) {
+        self.stop();
+        let _ = fs::remove_dir_all(&self.folder);
+    }
+}
+
+struct Chosen {
+    port: u16,
+    preview: Option<u16>,
+    most: usize,
+    idle: Duration,
+    hosts: Vec<String>,
+    hull: Option<Hull>,
+    life: Duration,
+    patience: Duration,
+}
+
+struct Playground {
+    border: Border,
+    seats: Mutex<Vec<Arc<Session>>>,
+    changed: Condvar,
+    most: usize,
+    idle: Duration,
+    life: Duration,
+    patience: Duration,
+    home: PathBuf,
+    hosts: Vec<String>,
+    port: u16,
+    preview: u16,
+    journal: Arc<Journal>,
+}
+
+impl Playground {
+    const PAGE: &'static str = include_str!("playground/index.html");
+    const STYLE: &'static str = include_str!("playground/styles.css");
+    const SCRIPT: &'static str = include_str!("playground/app.js");
+    const ICON: &'static str = include_str!("playground/favicon.svg");
+    const MANIFEST: &'static str = include_str!("playground/manifest.webmanifest");
+    const SEED: &'static str = include_str!("../examples/playground/index.rs");
+    const FILE: &'static str = "index.rs";
+    const PREVIEW: &'static str = "/.rusterpret/preview/";
+    const OPEN: &'static str = "/.rusterpret/playground/session";
+    const RESET: &'static str = "/.rusterpret/playground/reset";
+    const API: &'static str = "/.rusterpret/api";
+    const MCP: &'static str = "/.rusterpret/mcp";
+    const SEATS: usize = 8;
+    const MOST: usize = 1_000;
+    const IDLE: u64 = 600;
+    const LIFE: u64 = 3_600;
+    const PATIENCE: u64 = 120;
+    const LONGEST: u64 = 86_400;
+    const SHOWN: usize = 4;
+    const NAME: usize = 200;
+    const PASSED: [&'static str; 7] = [
+        "Location",
+        "Allow",
+        "X-Rusterpret-Version",
+        "X-Rusterpret-Prepared",
+        "X-Rusterpret-Error",
+        "X-Rusterpret-Steps",
+        "X-Rusterpret-Hidden",
+    ];
+
+    fn chosen(rest: &[&str]) -> Option<Chosen> {
+        let mut chosen = Chosen {
+            port: Server::PORT,
+            preview: Some(0),
+            most: Self::SEATS,
+            idle: Duration::from_secs(Self::IDLE),
+            hosts: Vec::new(),
+            hull: None,
+            life: Duration::from_secs(Self::LIFE),
+            patience: Duration::from_secs(Self::PATIENCE),
+        };
+        let mut parts: [Option<PathBuf>; 3] = [None, None, None];
+        let (mut memory, mut processors) = (Hull::MEMORY, Hull::PROCESSORS);
+        let (mut shared, mut apart) = (false, false);
+        let mut rest = rest.iter();
+        while let Some(name) = rest.next() {
+            if *name == "--one-address" {
+                shared = true;
+                chosen.preview = None;
+                continue;
+            }
+            let value = rest.next()?;
+            match *name {
+                "--port" => chosen.port = value.parse().ok()?,
+                "--preview-port" => {
+                    apart = true;
+                    chosen.preview = Some(value.parse().ok()?);
+                }
+                "--sessions" => {
+                    chosen.most = value
+                        .parse()
+                        .ok()
+                        .filter(|most| (1..=Self::MOST).contains(most))?;
+                }
+                "--idle" | "--lifetime" | "--call-limit" => {
+                    let seconds = value
+                        .parse()
+                        .ok()
+                        .filter(|seconds| (1..=Self::LONGEST).contains(seconds))?;
+                    let limit = Duration::from_secs(seconds);
+                    match *name {
+                        "--idle" => chosen.idle = limit,
+                        "--lifetime" => chosen.life = limit,
+                        _ => chosen.patience = limit,
+                    }
+                }
+                "--host"
+                    if !value.is_empty() && value.chars().all(|sign| sign.is_ascii_graphic()) =>
+                {
+                    chosen.hosts.push((*value).to_owned());
+                }
+                "--machine" => parts[0] = Some(PathBuf::from(value)),
+                "--kernel" => parts[1] = Some(PathBuf::from(value)),
+                "--image" => parts[2] = Some(PathBuf::from(value)),
+                "--memory" => {
+                    memory = value
+                        .parse()
+                        .ok()
+                        .filter(|memory| (128..=Hull::LARGEST).contains(memory))?;
+                }
+                "--processors" => {
+                    processors = value
+                        .parse()
+                        .ok()
+                        .filter(|processors| (1..=Hull::MOST).contains(processors))?;
+                }
+                _ => return None,
+            }
+        }
+        chosen.hull = match parts {
+            [Some(program), Some(kernel), Some(image)] => Some(Hull {
+                program,
+                kernel,
+                image,
+                memory,
+                processors,
+            }),
+            [None, None, None] => None,
+            _ => return None,
+        };
+        (!(shared && apart)).then_some(chosen)
+    }
+
+    fn border(hull: Option<Hull>) -> Result<Border, String> {
+        let Some(hull) = hull else {
+            return Ok(Border::Local);
+        };
+        if !cfg!(target_os = "linux") {
+            return Err(String::from(
+                "a virtual machine for a session needs Linux with KVM",
+            ));
+        }
+        let found = |path: &Path| {
+            fs::canonicalize(path)
+                .ok()
+                .filter(|path| path.is_file())
+                .ok_or_else(|| format!("{} is not a file", path.display()))
+        };
+        Ok(Border::Machine(Hull {
+            program: found(&hull.program)?,
+            kernel: found(&hull.kernel)?,
+            image: found(&hull.image)?,
+            ..hull
+        }))
+    }
+
+    fn run(rest: &[&str]) -> ExitCode {
+        let Some(chosen) = Self::chosen(rest) else {
+            eprintln!("{}", Cli::USAGE);
+            return ExitCode::from(2);
+        };
+        let bound = |port: u16| {
+            Server::bind(port)
+                .and_then(|listener| Ok((listener.local_addr()?.port(), listener)))
+                .inspect_err(|error| {
+                    eprintln!("rusterpret: cannot serve on 127.0.0.1:{port}: {error}")
+                })
+        };
+        let Ok((port, listener)) = bound(chosen.port) else {
+            return ExitCode::FAILURE;
+        };
+        let other = match chosen.preview.map(bound) {
+            None => None,
+            Some(Ok(bound)) => Some(bound),
+            Some(Err(_)) => return ExitCode::FAILURE,
+        };
+        let preview = other.as_ref().map_or(port, |(preview, _)| *preview);
+        let journal = Arc::new(Journal::new(true));
+        if let Err(message) = Library::prepare(&journal) {
+            eprintln!("rusterpret: {message}");
+            return ExitCode::FAILURE;
+        }
+        let home = std::env::temp_dir().join(format!("rusterpret-playground-{port}"));
+        let _ = fs::remove_dir_all(&home);
+        if let Err(error) = fs::create_dir_all(&home) {
+            eprintln!(
+                "rusterpret: cannot keep sessions in {}: {error}",
+                home.display()
+            );
+            return ExitCode::FAILURE;
+        }
+        let mut hosts = Access::hosts(port).to_vec();
+        hosts.extend(chosen.hosts);
+        let border = match Self::border(chosen.hull) {
+            Ok(border) => border,
+            Err(message) => {
+                eprintln!("rusterpret: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let playground = Arc::new(Playground {
+            border,
+            seats: Mutex::default(),
+            changed: Condvar::new(),
+            most: chosen.most,
+            idle: chosen.idle,
+            life: chosen.life,
+            patience: chosen.patience,
+            home,
+            hosts,
+            port,
+            preview,
+            journal,
+        });
+        playground.announce();
+        Tether::hold();
+        let keeper = Arc::clone(&playground);
+        let kept = thread::Builder::new().spawn(move || keeper.keep());
+        let shown = other.map(|(preview, other)| {
+            let playground = Arc::clone(&playground);
+            thread::Builder::new().spawn(move || {
+                Server::accept(&other, move |stream| playground.handle(stream, preview));
+            })
+        });
+        if let Some(error) = kept.err().or(shown.and_then(Result::err)) {
+            eprintln!("rusterpret: the playground cannot start: {error}");
+            return ExitCode::FAILURE;
+        }
+        Server::accept(&listener, move |stream| playground.handle(stream, port));
+        ExitCode::SUCCESS
+    }
+
+    fn announce(&self) {
+        let journal = &self.journal;
+        journal.note(format!(
+            "rusterpret {} playground, at most {} sessions, each ends after {} s without use, after {} s at the latest and when a call to it takes longer than {} s, kept in {}",
+            env!("CARGO_PKG_VERSION"),
+            self.most,
+            self.idle.as_secs(),
+            self.life.as_secs(),
+            self.patience.as_secs(),
+            self.home.display()
+        ));
+        journal.note(format!("http://127.0.0.1:{}/", self.port));
+        if self.preview == self.port {
+            journal.note("previews at the same address: only the sandbox of the browser keeps a preview apart from the application");
+        } else {
+            journal.note(format!(
+                "previews at http://127.0.0.1:{}{}",
+                self.preview,
+                Self::PREVIEW
+            ));
+        }
+        match &self.border {
+            Border::Local => journal.note(
+                "isolation: none. Every session is a process of this user, so this is for development only",
+            ),
+            Border::Machine(hull) => journal.note(format!(
+                "isolation: a virtual machine for every session, started by {} with the kernel {} and the read-only image {}, {} MiB, {} processors, no network device",
+                hull.program.display(),
+                hull.kernel.display(),
+                hull.image.display(),
+                hull.memory,
+                hull.processors
+            )),
+        }
+    }
+
+    fn handle(&self, stream: TcpStream, door: u16) {
+        Server::attend(
+            stream,
+            &self.journal,
+            |request| self.awaited(request, door),
+            |request| self.reply(request, door),
+            |target, response| self.unread(door, target, response),
+        );
+    }
+
+    fn previewed(&self, door: u16, path: &str) -> bool {
+        door == self.preview && (self.preview != self.port || path.starts_with(Self::PREVIEW))
+    }
+
+    fn unread(&self, door: u16, target: &str, response: Response) -> Response {
+        match self.previewed(door, target) {
+            true => response.guarded(self.shield()),
+            false => response,
+        }
+    }
+
+    fn short(key: &str) -> String {
+        key.chars().take(Self::SHOWN).collect()
+    }
+
+    fn veiled(text: &str) -> String {
+        let mut parts = text.split(Self::PREVIEW);
+        let mut veiled = String::from(parts.next().unwrap_or_default());
+        for part in parts {
+            let (key, rest) = part.split_once('/').unwrap_or((part, ""));
+            veiled.push_str(Self::PREVIEW);
+            veiled.push_str(&Self::short(key));
+            veiled.push_str("…/");
+            veiled.push_str(rest);
+        }
+        veiled
+    }
+
+    fn reply(&self, request: &Request, door: u16) -> Response {
+        let response = self.respond(request, door);
+        self.journal.note(Self::veiled(&format!(
+            "{} -> {}",
+            request.summary(),
+            response.summary()
+        )));
+        response
+    }
+
+    fn named(&self, request: &Request) -> bool {
+        matches!(request.header("host"), Ok(Some(host)) if self.hosts.iter().any(|known| known == host))
+    }
+
+    fn own(&self, request: &Request) -> bool {
+        let fetched = request.header("sec-fetch-site");
+        let origin = match request.header("origin") {
+            Ok(None) => true,
+            Ok(Some(origin)) => {
+                fetched == Ok(Some("same-origin"))
+                    || origin.split_once("://").is_some_and(|(scheme, host)| {
+                        matches!(scheme, "http" | "https")
+                            && self.hosts.iter().any(|known| known == host)
+                    })
+            }
+            Err(()) => false,
+        };
+        let apart = matches!(fetched, Ok(Some("cross-site" | "same-site")) | Err(()));
+        self.named(request) && origin && !apart
+    }
+
+    fn seated(&self, known: impl Fn(&Session) -> bool) -> Option<Arc<Session>> {
+        let seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
+        seats.iter().find(|seat| known(seat)).cloned()
+    }
+
+    fn bearer(&self, request: &Request) -> Option<Arc<Session>> {
+        let token = request
+            .header("authorization")
+            .ok()
+            .flatten()
+            .and_then(|value| value.strip_prefix("Bearer "))?;
+        self.seated(|seat| Access::same(token, &seat.token))
+    }
+
+    fn keyed(&self, key: &str) -> Option<Arc<Session>> {
+        self.seated(|seat| Access::same(key, &seat.key))
+    }
+
+    fn awaited(&self, request: &Request, door: u16) -> Option<usize> {
+        if request.method != "POST" {
+            return None;
+        }
+        let path = request.route().0;
+        if let Some(rest) = path.strip_prefix(Self::PREVIEW) {
+            let known = door == self.preview
+                && rest
+                    .split_once('/')
+                    .is_some_and(|(key, _)| self.keyed(key).is_some());
+            return (known && request.form()).then_some(Request::FORM_LIMIT);
+        }
+        let known = door == self.port
+            && self.own(request)
+            && (path == Self::OPEN || self.bearer(request).is_some());
+        known.then_some(Request::BODY_LIMIT)
+    }
+
+    fn absent() -> Response {
+        Response::text(Status::NotFound, "Not found.")
+    }
+
+    fn respond(&self, request: &Request, door: u16) -> Response {
+        let (path, query) = request.route();
+        if self.previewed(door, path) {
+            let shown = match path.strip_prefix(Self::PREVIEW) {
+                Some(rest) => self.shown(request, rest, query),
+                None => Self::absent(),
+            };
+            return shown.guarded(self.shield());
+        }
+        if path.starts_with(Self::PREVIEW) {
+            return Self::absent();
+        }
+        if !self.named(request) {
+            let asked: String = match request.header("host") {
+                Ok(Some(host)) => host.chars().take(Self::NAME).collect(),
+                _ => String::from("no single name"),
+            };
+            return Response::text(
+                Status::Forbidden,
+                format!(
+                    "This playground answers at http://127.0.0.1:{}/ only, and this request asked for {asked}. To reach it under that name, start it with --host {asked}.",
+                    self.port
+                ),
+            )
+            .header("X-Rusterpret-Asked", asked);
+        }
+        let asset = |media, body: &str| Response::file(media, body.as_bytes().to_vec());
+        let named = |name: &str| MediaType::of(Path::new(name));
+        match path {
+            "/" | "/styles.css" | "/app.js" | "/favicon.svg" | "/manifest.webmanifest"
+                if request.method != "GET" =>
+            {
+                Response::text(Status::MethodNotAllowed, "Only GET is supported here.")
+                    .header("Allow", "GET")
+            }
+            "/" => asset(MediaType::HTML, Self::PAGE).guarded(self.frame()),
+            "/styles.css" => asset(named(path), Self::STYLE),
+            "/app.js" => asset(named(path), Self::SCRIPT),
+            "/favicon.svg" => asset(named(path), Self::ICON),
+            "/manifest.webmanifest" => asset(named(path), Self::MANIFEST),
+            _ if [Self::OPEN, Self::RESET, Self::MCP].contains(&path)
+                || path.starts_with(Self::API) =>
+            {
+                self.managed(request, path, query)
+            }
+            _ => Self::absent(),
+        }
+    }
+
+    fn frame(&self) -> String {
+        let framed = match self.preview == self.port {
+            true => String::from("'self'"),
+            false => format!(
+                "http://127.0.0.1:{} http://localhost:{}",
+                self.preview, self.preview
+            ),
+        };
+        format!("default-src 'self'; frame-src {framed}; frame-ancestors 'none'")
+    }
+
+    fn shield(&self) -> String {
+        let framing = match self.preview == self.port {
+            true => String::from("'self'"),
+            false => self
+                .hosts
+                .iter()
+                .map(|host| format!("http://{host}"))
+                .collect::<Vec<String>>()
+                .join(" "),
+        };
+        format!("sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors {framing}")
+    }
+
+    fn managed(&self, request: &Request, path: &str, query: &str) -> Response {
+        if !self.own(request) {
+            return Access::refused(
+                Status::Forbidden,
+                "denied",
+                "This playground answers only requests that come from its own page or from no page at all.",
+            );
+        }
+        let posted = request.method == "POST";
+        let unposted = || {
+            Access::refused(
+                Status::MethodNotAllowed,
+                "invalid",
+                "Only POST is supported here.",
+            )
+            .header("Allow", "POST")
+        };
+        if path == Self::OPEN {
+            return match posted {
+                true => self.open(request),
+                false => unposted(),
+            };
+        }
+        let Some(session) = self.bearer(request) else {
+            return Access::refused(
+                Status::Unauthorized,
+                "unauthorized",
+                "This session does not exist or has ended. A session ends when it is reset, when it was not used for a while, at its longest lifetime and when a call to it takes too long.",
+            )
+            .header("WWW-Authenticate", "Bearer");
+        };
+        if path == Self::RESET {
+            if !posted {
+                return unposted();
+            }
+            self.close(&session, "was reset");
+            return self.open(request);
+        }
+        if let Some(refusal) = Access::misshaped(request) {
+            return refusal;
+        }
+        if path == Self::MCP {
+            return Mcp {
+                desk: session.as_ref(),
+            }
+            .http(request);
+        }
+        let rest = &path[Self::API.len()..];
+        if rest.is_empty() {
+            return Response::json(Status::Ok, &Control::index());
+        }
+        let Some(operation) = rest.strip_prefix('/').and_then(Control::operation) else {
+            return Refusal::Missing(format!("there is nothing at {path}")).response();
+        };
+        Refusal::answer(
+            Server::given(operation, request, query)
+                .and_then(|given| session.call(operation.name, &given)),
+        )
+    }
+
+    fn open(&self, request: &Request) -> Response {
+        let (token, key) = (Access::random(), Access::random());
+        let folder = self.home.join(&key);
+        let mut seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
+        if seats.len() >= self.most {
+            return Access::refused(
+                Status::ServiceUnavailable,
+                "busy",
+                &format!(
+                    "All {} sessions of this playground are in use. A session ends after {} s without use, so try again in a while.",
+                    self.most,
+                    self.idle.as_secs()
+                ),
+            );
+        }
+        let (plug, line) = match fs::create_dir_all(&folder)
+            .and_then(|()| self.border.open(&folder))
+        {
+            Ok(opened) => opened,
+            Err(error) => {
+                let _ = fs::remove_dir_all(&folder);
+                return Refusal::Failed(format!("the session cannot start: {error}")).response();
+            }
+        };
+        let session = Arc::new(Session {
+            token,
+            key,
+            folder,
+            plug: Mutex::new(plug),
+            line: Mutex::new(line),
+            born: Instant::now(),
+            used: Mutex::new(Instant::now()),
+            asked: Mutex::default(),
+        });
+        seats.push(Arc::clone(&session));
+        let used = seats.len();
+        drop(seats);
+        self.changed.notify_all();
+        let seed = Json::object([
+            ("file", Json::text(Self::FILE)),
+            ("content", Json::text(Self::SEED)),
+        ]);
+        if let Err(refusal) = session.call("write", &seed) {
+            self.close(&session, "did not start");
+            return refusal.response();
+        }
+        self.journal.note(format!(
+            "session {}… opened, {used} of {} in use",
+            Self::short(&session.key),
+            self.most
+        ));
+        Response::json(
+            Status::Ok,
+            &Json::object([
+                ("session", Json::text(session.token.clone())),
+                ("preview", Json::text(self.address(request, &session.key))),
+                ("file", Json::text(Self::FILE)),
+                ("idle_seconds", Json::whole(self.idle.as_secs())),
+                ("isolation", Json::text(self.border.name())),
+            ]),
+        )
+    }
+
+    fn address(&self, request: &Request, key: &str) -> String {
+        if self.preview == self.port {
+            return format!("{}{key}/", &Self::PREVIEW[1..]);
+        }
+        let host = request.header("host").ok().flatten().unwrap_or_default();
+        let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
+        format!("http://{name}:{}{}{key}/", self.preview, Self::PREVIEW)
+    }
+
+    fn close(&self, session: &Arc<Session>, why: &str) {
+        self.seats
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|seat| !Arc::ptr_eq(seat, session));
+        session.end();
+        self.journal
+            .note(format!("session {}… {why}", Self::short(&session.key)));
+    }
+
+    fn due(&self, seat: &Session) -> Option<String> {
+        if seat.waited() >= self.patience {
+            return Some(format!(
+                "because a call to it took longer than {} s",
+                self.patience.as_secs()
+            ));
+        }
+        if seat.born.elapsed() >= self.life {
+            return Some(format!(
+                "after {} s, the longest a session lasts",
+                self.life.as_secs()
+            ));
+        }
+        (seat.rested() >= self.idle).then(|| format!("after {} s without use", self.idle.as_secs()))
+    }
+
+    fn rest(&self, seat: &Session) -> Duration {
+        self.idle
+            .saturating_sub(seat.rested())
+            .min(self.patience.saturating_sub(seat.waited()))
+            .min(self.life.saturating_sub(seat.born.elapsed()))
+    }
+
+    fn keep(&self) {
+        let mut seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            let mut stale = Vec::new();
+            seats.retain(|seat| match self.due(seat) {
+                Some(why) => {
+                    stale.push((Arc::clone(seat), why));
+                    false
+                }
+                None => true,
+            });
+            if !stale.is_empty() {
+                drop(seats);
+                for (seat, why) in stale {
+                    seat.end();
+                    self.journal
+                        .note(format!("session {}… ended {why}", Self::short(&seat.key)));
+                }
+                seats = self.seats.lock().unwrap_or_else(PoisonError::into_inner);
+                continue;
+            }
+            let next = seats.iter().map(|seat| self.rest(seat)).min();
+            seats = match next {
+                Some(wait) => {
+                    self.changed
+                        .wait_timeout(seats, wait.max(Duration::from_millis(10)))
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .0
+                }
+                None => self
+                    .changed
+                    .wait(seats)
+                    .unwrap_or_else(PoisonError::into_inner),
+            };
+        }
+    }
+
+    fn fields(request: &Request) -> Result<Json, Response> {
+        if !request.form() {
+            return Err(Response::text(
+                Status::UnsupportedMediaType,
+                format!("A form is sent as {}.", Request::FORM),
+            ));
+        }
+        let unread = || Response::text(Status::BadRequest, "The form cannot be read.");
+        let body = std::str::from_utf8(&request.body).map_err(|_| unread())?;
+        let mut members = Vec::new();
+        for pair in body.split('&').filter(|pair| !pair.is_empty()) {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            let (name, value) = Request::decode(name, true)
+                .zip(Request::decode(value, true))
+                .ok_or_else(unread)?;
+            members.push((name, Json::Text(value)));
+        }
+        Ok(Json::Object(members))
+    }
+
+    fn shown(&self, request: &Request, rest: &str, query: &str) -> Response {
+        let Some((key, inner)) = rest.split_once('/') else {
+            return Self::absent();
+        };
+        let Some(session) = self.keyed(key) else {
+            return Response::text(
+                Status::NotFound,
+                "This preview has ended together with its session.",
+            );
+        };
+        let page = format!("/{inner}");
+        let result = match request.method.as_str() {
+            "GET" => {
+                let address = match query.is_empty() {
+                    true => page,
+                    false => format!("{page}?{query}"),
+                };
+                session.call("get", &Json::object([("address", Json::text(address))]))
+            }
+            "POST" => match Self::fields(request) {
+                Ok(form) => session.call(
+                    "run",
+                    &Json::object([("page", Json::text(page)), ("form", form)]),
+                ),
+                Err(response) => return response,
+            },
+            _ => {
+                return Response::text(
+                    Status::MethodNotAllowed,
+                    "Only GET and POST are supported.",
+                )
+                .header("Allow", "GET, POST");
+            }
+        };
+        match result {
+            Ok(answer) => Self::passed(&answer, &format!("{}{key}", Self::PREVIEW)),
+            Err(refusal) => Response::text(refusal.status(), refusal.message()),
+        }
+    }
+
+    fn passed(answer: &Json, mount: &str) -> Response {
+        let text = |name: &str| answer.get(name).and_then(Json::as_text);
+        let status = answer
+            .get("status")
+            .and_then(Json::as_whole)
+            .and_then(|code| u16::try_from(code).ok())
+            .and_then(Status::of);
+        let body = match text("encoding") {
+            Some("base64") => text("body").and_then(Base64::decode),
+            _ => text("body").map(|body| body.as_bytes().to_vec()),
+        };
+        let (Some(status), Some(body)) = (status, body) else {
+            return Response::text(
+                Status::InternalServerError,
+                "The session answered in a form this playground cannot show.",
+            );
+        };
+        let media = text("content_type")
+            .and_then(MediaType::named)
+            .unwrap_or("application/octet-stream");
+        let mut response = Response::file(media, body).status(status);
+        let headers = answer.get("headers");
+        for name in Self::PASSED {
+            let value = headers
+                .and_then(|headers| headers.get(name))
+                .and_then(Json::as_text);
+            match value {
+                Some(value) if name != "Location" => response = response.header(name, value),
+                Some(value) if Server::local(value) => {
+                    response = response.header(name, format!("{mount}{value}"));
+                }
+                _ => {}
+            }
+        }
+        response
     }
 }
 
@@ -14098,7 +15295,7 @@ struct Options {
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
@@ -14149,6 +15346,9 @@ impl Cli {
             && *flag == Worker::FLAG
         {
             return Frontend::work(library);
+        }
+        if let ["playground", rest @ ..] = arguments.as_slice() {
+            return Playground::run(rest);
         }
         let (served, rest) = match arguments.as_slice() {
             ["serve", rest @ ..] => (true, rest),

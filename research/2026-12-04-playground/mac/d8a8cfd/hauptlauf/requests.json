@@ -1,0 +1,482 @@
+[
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'self'; frame-src http://127.0.0.1:29497 http://localhost:29497; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/styles.css",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/app.js",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/manifest.webmanifest",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/playground/session",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/read",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/write",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/write",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "POST",
+    "status": 303,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/write",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'self'; frame-src http://127.0.0.1:29497 http://localhost:29497; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/styles.css",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/app.js",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/manifest.webmanifest",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/read",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'self'; frame-src http://127.0.0.1:29497 http://localhost:29497; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/styles.css",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/app.js",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/manifest.webmanifest",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/playground/session",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/read",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "B",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/playground/reset",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/read",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "POST",
+    "status": 303,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "A",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'self'; frame-src http://127.0.0.1:29497 http://localhost:29497; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/styles.css",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/app.js",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/manifest.webmanifest",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/favicon.svg",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/playground/session",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/read",
+    "method": "GET",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "POST",
+    "status": 303,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/write",
+    "method": "POST",
+    "status": 401,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/playground/session",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/write",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29496",
+    "path": "/.rusterpret/api/describe",
+    "method": "POST",
+    "status": 200,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  {
+    "tab": "Idle",
+    "origin": "http://127.0.0.1:29497",
+    "path": "/.rusterpret/preview/[session]/",
+    "method": "GET",
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+  }
+]

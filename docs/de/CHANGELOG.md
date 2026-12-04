@@ -10,6 +10,431 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.13 (2026-12-04)
+
+0.1.13 bringt den Playground: `rusterpret playground` liefert eine Seite mit einem
+Editor für `index.rs`, einer Vorschau und der Diagnose des Compilers aus und gibt jedem Besucher
+eine eigene Sitzung. Der Besitzer hat ihn am 2026-12-04 vor jedem anderen offenen Auftrag bestellt,
+als Playground, den ein Link erreicht. Diese Version ist der Teil dieses Auftrags, der sich heute
+als wahr zeigen lässt: der Playground auf dem Rechner der Person, die ihn startet. Er lauscht nur
+auf `127.0.0.1`, das Betriebssystem hält keine Sitzung von einer anderen getrennt, und **es gibt
+keinen öffentlichen Playground und keinen Link**. Eine virtuelle Maschine für jede Sitzung ist
+geschrieben und ist nie gelaufen, weil die Linux-Testmaschine keine starten kann. Sie wurde auf Linux entwickelt und getestet
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### Der Playground
+
+```console
+$ rusterpret playground
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Die Seite unter dieser Adresse hat links die Quelle von `index.rs` und rechts die Vorschau.
+**Save**, oder Ctrl+S (Cmd+S auf einem Mac), schreibt die Datei und lädt die Vorschau neu. Eine
+Seite, die nicht kompiliert, die etwas erreicht, das Rusterpret nicht ausführen kann, oder die zur
+Laufzeit scheitert, zeigt anstelle der Vorschau, was der Server geantwortet hat, unter einer von
+vier Überschriften. **Reset** fragt einmal und beendet dann die Sitzung und startet eine frische.
+Eine Sitzung, die geendet hatte, wird beim nächsten Speichern ersetzt, mit der Quelle, die der
+Besucher auf dem Bildschirm hat, und die Seite sagt, dass die Sitzung geendet hatte und dass das
+Gespeicherte fort ist. Sie nennt keinen Grund, weil sie nur erfährt, dass die Sitzung fort ist;
+der Playground schreibt den Grund in sein Log.
+
+Die Seite, mit der eine Sitzung beginnt, ist `examples/playground/index.rs`: drei Vorgänge, je mit
+einem Knopf, der den Vorgang über ein Formular als erledigt markiert, festgehalten in einer Datei
+der Sitzung. Die Beschriftung des Knopfes ist eine Konstante der Seite. Ein Test und die README
+gehen damit den Auftrag vom 2026-12-04 durch: Ein Vorgang, der in einer Sitzung abgeschlossen
+wurde, bleibt abgeschlossen, wenn die Beschriftung geändert und gespeichert wird, und ein zweiter
+Besucher beginnt, ohne dass etwas abgeschlossen ist.
+
+Die Seite ist aus den Dateien gebaut, mit denen jedes Projekt des Besitzers beginnt, und bringt
+nichts von außen mit: keine Bibliothek, keine Schrift, keine Anfrage an einen anderen Rechner. Ihr
+Skript und ihr Stylesheet wurden auf das gekürzt, was diese Seite benutzt.
+
+### Eine Sitzung ist ein eigenes Rusterpret
+
+- **Eine Sitzung ist ein Prozess: `rusterpret mcp` über einem eigenen Ordner.** Der Playground
+  startet ihn und ruft seine Operationen mit `tools/call` über seine Standardeingabe und
+  Standardausgabe auf. Die andere Wahl war ein Server mit einem Port und einem Token für jede
+  Sitzung. Die Standardeingabe braucht beides nicht, die Sitzung endet, wenn der Playground endet,
+  weil sich ihre Eingabe schließt, und was vom Playground zu einer Sitzung geht, ist ein Paar von
+  Bytefolgen. Ein Kindprozess ist ein solches Paar, eine Verbindung in eine virtuelle Maschine
+  ebenso, also spricht derselbe Code mit beiden. Eine Sitzung beantwortet einen Aufruf nach dem
+  anderen.
+- **Der Playground baut jede Antwort selbst.** Von einer Sitzung nimmt er Daten, das Ergebnis
+  einer Operation, und nie eine fertige Antwort. Er gibt den Status weiter, den Body, einen
+  Medientyp nur, wenn er einer aus der Liste ist, die der Server selbst verwendet, und sieben
+  Kopfzeilen beim Namen: `Location`, `Allow` und die fünf Kopfzeilen `X-Rusterpret-`. Ein
+  `Location` wird nur weitergegeben, wenn es ein Pfad auf der Sitzung ist, mit dem Präfix der
+  Vorschau davor. Eine Sitzung, die jemand übernommen hat, kann deshalb keine Kopfzeile ihrer Wahl
+  und kein Skript an die Adresse des Editors schicken.
+- **Ein Besucher ist ein Token in einer Kopfzeile.** `POST /.rusterpret/playground/session`
+  öffnet eine Sitzung und gibt ihr Token zurück, 16 Bytes aus der Zufallsquelle des Systems, und
+  `POST /.rusterpret/playground/reset` beendet sie und öffnet eine frische. Die Seite hält das
+  Token im Sitzungsspeicher ihres Tabs und schickt es als `Authorization: Bearer`. Es gibt kein
+  Cookie, also trägt keine Anfrage eine Sitzung, ohne sie zu kennen, und ein zweiter Tab ist ein
+  zweiter Besucher.
+- **Die Operationen einer Sitzung sind die Schnittstelle, die es gibt.** Mit dem Token antwortet
+  `/.rusterpret/api/<operation>` wie die HTTP-API eines Servers, mit denselben elf Operationen,
+  Argumenten, Ergebnissen und Arten von Fehlern, und `/.rusterpret/mcp` spricht MCP über HTTP für
+  die Sitzung. Die Seite des Playgrounds benutzt `read`, `write` und `describe` auf diesem Weg und
+  hat keinen eigenen Zugang. Im Programm hält der MCP-Server keinen Server mehr: Er hält etwas, das
+  eine Operation beantwortet und den ausgelieferten Ordner nennt, und ein Server und eine Sitzung
+  sind je eines davon.
+
+### Die Vorschau
+
+- **Eine Vorschau wird mit einem eigenen Schlüssel benannt,** nicht mit dem Token:
+  `/.rusterpret/preview/<key>/<address of the page>`. Wer die Adresse einer Vorschau sieht, in
+  einem Log oder in einem `Referer`, hat die Sitzung nicht. Das Log des Playgrounds zeigt vier
+  Zeichen eines Schlüssels.
+- **Jede Antwort einer Vorschau steht in einer Sandbox.** Sie trägt
+  `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'` und ein
+  `frame-ancestors`, das den Editor nennt, und der Rahmen der Seite hat dieselbe `sandbox`. Der
+  Browser gibt einem solchen Dokument einen eigenen Ursprung, gleich von welcher Adresse es kam,
+  also kann das Skript der Seite eines Besuchers den Speicher des Editors nicht lesen, in dem das
+  Token liegt. Jede Antwort des Ports der Vorschauen trägt sie, auch eine 404 außerhalb der
+  Vorschauen und die Antwort auf eine Anfrage, die nicht gelesen werden konnte, etwa ein Formular
+  von mehr als 64 KiB (413) oder ein zu großer Kopf (431). An einer Adresse bekommt sie ein Pfad
+  unterhalb von `/.rusterpret/preview/`, soweit die Anfragezeile angekommen ist.
+- **Zwei Ursprünge oder eine Adresse.** Standardmäßig kommen die Vorschauen von einem zweiten
+  Port, einem zweiten Ursprung: Der Port des Editors beantwortet keine Vorschau, und der Port der
+  Vorschauen beantwortet nichts anderes. `--one-address` liefert beides an einem Port aus, für
+  einen Ort, der nur einen Port bietet. Dann hält nur die Sandbox eine Vorschau vom Editor
+  getrennt, und der Playground sagt das beim Start.
+- **Eine Seite in einer Vorschau verlinkt relativ.** Die Vorschau liegt unterhalb eines Präfixes,
+  also verlässt `href="/x"` sie und bekommt 404. Der Playground schreibt ein `Location` um und
+  nichts in einem Body. Ein Hostname für jede Sitzung ließe eine Seite verlinken, wie sie will.
+  Das braucht einen Wildcard-Namen und ein Wildcard-Zertifikat und wird zusammen mit einem Host
+  entschieden.
+
+### Wer beantwortet wird, und wie lange
+
+- **Der Playground lauscht auf `127.0.0.1` und hat keine Option für eine andere Adresse.** `Host`
+  muss `127.0.0.1` oder `localhost` mit dem Port sein oder ein mit `--host` gegebener Name, der
+  für einen Proxy auf demselben Rechner gedacht ist. Ein anderer Name bekommt 403 und einen Satz,
+  der `--host` nennt.
+- **Eine Anfrage, die eine Sitzung öffnet, zurücksetzt oder benutzt, nennt keinen fremden
+  Ursprung:** kein `Origin`, einen der bekannten Namen, oder irgendeinen Ursprung, wenn der Browser
+  selbst sagt, dass die Anfrage vom selben Ursprung kommt (`Sec-Fetch-Site: same-origin`), was ein
+  Proxy, der `Host` umschreibt, von der Adresse übrig lässt, die der Besucher eingegeben hat.
+  `cross-site` und `same-site` werden abgewiesen. Eine Vorschau wird allein über ihren Schlüssel
+  beantwortet, weil ein Dokument in einer Sandbox keinen Ursprung hat, den es nennen könnte.
+- **Grenzen:** 8 Sitzungen gleichzeitig (`--sessions`), und ein Besucher darüber hinaus bekommt
+  503 mit der Art `busy`. Eine Sitzung endet nach 600 Sekunden ohne Nutzung (`--idle`), nach
+  3,600 Sekunden in jedem Fall (`--lifetime`) und wenn ein Aufruf an sie länger als 120 Sekunden
+  dauert (`--call-limit`), was mehr ist, als eine Analyse und das Warten auf eine Sperre zusammen
+  dauern dürfen. Um eine Sitzung zu beenden, tötet der Playground ihren Prozess, schließt die
+  Verbindung zu ihr selbst und löscht ihren Ordner, also kann eine Sitzung, die ihr Ende offen
+  hält, keine Anfrage warten lassen. Ein Faden beendet die Sitzungen. Er schläft bis zur frühesten
+  Frist, die er kennt, und nie länger als die Aufrufgrenze, also wird ein Aufruf, der beginnt,
+  während er schläft, zu seiner eigenen Frist beendet.
+- **In einer Sitzung gelten die Grenzen einer Anfrage und einer Analyse,** wie in jedem
+  Rusterpret mit eingeschalteter Schnittstelle: 100,000,000 Schritte, 1,000 verschachtelte
+  Aufrufe, 4 MiB Stack und 64 MiB Heap für einen Lauf, 30 Sekunden für eine Analyse, Dateien nur
+  unterhalb des Ordners der Sitzung, eine leere Umgebung für den Compiler. Ein Test schreibt elf
+  Versuche, hinauszukommen, in die Seite eines Besuchers, während ein zweiter Besucher und eine
+  Datei außerhalb existieren: eine Datei außerhalb und die Quelle des Nachbarn, je zur
+  Kompilierzeit und zur Laufzeit, ein Modul außerhalb, ein Link, der hinausführt, die Umgebung zur
+  Kompilierzeit und zur Laufzeit, eine ausgehende Verbindung, eine Schleife ohne Ende und Speicher
+  ohne Ende. Zehn werden mit dem Status und der Art von Fehler beantwortet, die sie in einem Server
+  mit `--api` haben, `option_env!("HOME")` findet nichts, und danach zeigen beide Sitzungen das
+  unberührte Beispiel, und die Datei außerhalb ist unverändert.
+
+### Die Grenze, die geschrieben ist und nicht gelaufen ist
+
+Der Auftrag nennt, was ein Playground hinter einem Link braucht: Isolation durch das
+Betriebssystem, eine vorbereitete und schreibgeschützte Laufzeit, eine Sitzung im Speicher,
+begrenzte Ressourcen und kein ausgehendes Netz. Die Prüfungen oben sind nichts davon. Sie wurden
+gemacht, damit ein Programm, das Seiten für dich schreibt, nicht lesen kann, was du ihm nicht
+gezeigt hast, und ein Fehler im Interpreter oder im Compiler-Frontend wäre ein Fehler mit den
+Rechten des Benutzers, der den Playground gestartet hat. Die Analyse einer Seite ist in der Zeit
+begrenzt und in nichts anderem.
+
+Deshalb ist eine zweite Grenze geschrieben. Mit `--machine`, `--kernel` und `--image`, und
+`--memory` und `--processors`, ist jede Sitzung eine virtuelle Maschine: Der Playground schreibt
+einen Plan für Firecracker mit dem Kernel, dem Abbild als schreibgeschütztem Wurzelgerät, der
+Größe des Speichers, der Zahl der Prozessoren, einem vsock-Gerät und keinem Netzwerkgerät,
+startet ein Firecracker je Sitzung mit `--no-api` und diesem Plan und erreicht die Sitzung, indem
+er sich mit dem Unix-Socket der Maschine verbindet und `CONNECT 1024` sendet. Seine Schnittstelle
+wurde in den Dokumenten von Firecracker 1.18.0 gelesen und nicht aus dem Gedächtnis geschrieben.
+Im Gast hängt ein erster Prozess von 79 Zeilen (`guest/`, ein eigenes Paket mit den Crates
+`vsock` und `nix`, weil die Standardbibliothek keinen vsock-Socket und kein `mount` hat) `/proc`
+und zwei Dateisysteme im Speicher von je 64 MiB ein, wartet auf die eine Verbindung und gibt sie
+`rusterpret mcp` als Standardeingabe und Standardausgabe, als Benutzer ohne Rechte. Wenn die
+Sitzung endet, beendet er die Maschine. `guest/image.py` baut das Abbild aus dem Programm, den
+Bibliotheken, gegen die es gelinkt ist, den Quellen der Standardbibliothek und der vorbereiteten
+Bibliothek: 559 MB Dateien in einem squashfs von 167 MB, gebaut in 12 Sekunden.
+
+**Nichts davon ist in einer virtuellen Maschine gelaufen.** Der Benutzer, als der die Agenten auf
+der Linux-Testmaschine arbeiten, darf `/dev/kvm` nicht öffnen. Was lief: Der erste Prozess wurde
+gebaut, das Abbild wurde gebaut und aufgelistet, und ein Test startet den Playground mit einem
+Stellvertreter für Firecracker, einem Skript, das nur am Leben bleibt, während der Test dort
+lauscht, wo Firecracker es täte, `OK` antwortet und die Bytes an eine echte Sitzung weitergibt.
+Das zeigt, dass der Plan, die Verbindung und das Ende einer Sitzung zusammenpassen. Es zeigt
+nicht, dass Firecracker tut, was seine Dokumente sagen, dass der Gast bootet, was eine Maschine
+kostet oder dass auch nur ein Angriff von ihr aufgehalten wird.
+`research/2026-12-04-playground/border.txt` enthält jede abgerufene Datei mit ihrer Prüfsumme,
+was gelesen wurde und was ungeprüft ist.
+
+### Tests
+
+106 Tests, dreizehn mehr als in 0.1.12:
+
+- `a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page` geht den
+  Auftrag durch: ein Vorgang, mit dem Formular abgeschlossen, die Beschriftung des Knopfes
+  geändert, der Vorgang weiterhin abgeschlossen, ein zweiter Besucher mit der unberührten Seite.
+  Die Funktionen des Beispiels werden auch in den Test kompiliert und antworten nativ gleich.
+- `the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction`.
+- `a_reset_ends_a_session_and_starts_a_fresh_one`,
+  `a_session_ends_when_it_was_not_used_for_the_idle_time`, `a_session_ends_at_its_longest_lifetime`
+  und `the_playground_takes_no_more_sessions_than_it_was_started_for`.
+- `the_playground_keeps_the_application_and_the_previews_apart` und
+  `a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them`: welcher Port was
+  beantwortet, die Kopfzeilen jeder Art von Antwort, die Namen und Ursprünge, die abgewiesen
+  werden.
+- `an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp`.
+- `a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached`: 40 Anfragen, die der
+  Server nicht lesen kann, an beiden Ports und an einer Adresse, jede auf ihren Status und ihre
+  ganze `Content-Security-Policy` geprüft.
+- `a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket`
+  und `a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer`,
+  mit dem oben beschriebenen Stellvertreter. Sie werden auf jedem System außer Linux ignoriert.
+  Der zweite gibt zwei Sitzungen einen Gast, der aufhört zu antworten, mit einer Zeit ohne Nutzung
+  von 60 Sekunden und einer Aufrufgrenze von 2 Sekunden, und verlangt, dass jede Sitzung zwischen
+  der Aufrufgrenze und 1.5 Sekunden danach endet, einmal für den ersten Aufruf einer Sitzung und
+  einmal für einen Aufruf, der beginnt, nachdem sich der Faden, der Sitzungen beendet, schlafen
+  gelegt hat.
+- `a_page_of_a_visitor_reaches_nothing_outside_its_session`, die elf oben beschriebenen Versuche.
+
+`command_line_rejects_bad_invocations` hat die Optionen des Playgrounds bekommen. Ein neuer
+Bereich der Teststeuerung, `playground-page`, lässt das Skript der Seite in Node gegen einen
+echten Playground und einen Stellvertreter für das Dokument laufen, der die Einträge im Verlauf
+des Tabs zählt, und in einem zweiten Playground mit einer Lebensdauer von 3 Sekunden: 40
+Prüfungen. Mit dem Skript des ersten Modells scheitern 9 der 35 Prüfungen, die es damals gab, und
+mit dem Skript von `d8a8cfd` die 2, die den Text des Hinweises nach dem Ende einer Sitzung prüfen,
+wie unten bei den Fehlern beschrieben. Zwei weitere Bereiche prüfen Format und Lint des Pakets des
+Gastes.
+
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 gemessen, nach demselben
+Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.12, auf dem Commit `aa1e014`, dessen Code der
+veröffentlichte Code ist, abgesehen von der Versionsnummer, in zwei Durchgängen: von 14:08 bis
+15:27, während ein anderes Projekt der Maschine mit einer Last bis 54 baute und testete, und von
+15:40 bis 16:15, bei einer Last von 0.4 bis 3.5, für die vier Phasen, deren erste Läufe keinen
+Vergleich trugen. Der Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen
+abwechselnd gegen `rusterpret` 0.1.12, wie von crates.io installiert. Die Zahlen stehen mit ihrer
+Methode und beiden Durchgängen in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe beider
+Durchgänge liegt in `research/2026-12-04-playground/measure/`.
+
+- **Der Playground:** Eine Sitzung startet in etwa 8 ms, und ihre erste Vorschau, die die Seite in
+  einem frischen Analyseprozess der Sitzung vorbereitet, dauert 71 bis 74 ms. Eine unveränderte
+  Vorschau dauert im Median 0.51 ms, 0.12 bis 0.13 ms mehr als dieselbe Seite von `serve`, und ein
+  Speichern, bis die Vorschau es zeigt, 24.2 bis 29.5 ms, 0.6 bis 2.3 ms mehr als ein Speichern und
+  ein `GET` von `serve` im selben Lauf. Eine Sitzung hält nach ihrer ersten Vorschau 128 MiB in
+  ihren beiden Prozessen und nach 200 Speichervorgängen 142 MiB, also brauchen die 8 Sitzungen, die
+  ein Playground standardmäßig hält, etwa 1.0 GiB.
+- **Seiten antworten wie in 0.1.12.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.12;
+  in einem Lauf von 0.1.13, mit 0.75 Prozessoren anderer Prozesse, lagen drei Zeilen nach einer
+  Änderung höher. `examples/vorgaenge`, `collections.rs` und `integers.rs` lagen mit denselben
+  Schritten in jedem Lauf niedriger, dem wurde nicht nachgegangen. Die vier Wege der Schnittstelle
+  lagen innerhalb der Bereiche des Abschnitts von 0.1.12 oder darunter.
+- **Eine frische Installation unter Linux** dauerte 52.2 bis 62.2 Sekunden einmaliger Einrichtung,
+  gegenüber 44.9 und 47.5 Sekunden bei 0.1.12 in zwei seiner Läufe, mit 25.0 bis 30.1 s für die
+  Toolchain und 16.6 bis 16.9 s für den ersten Start. Die ersten Starts des zweiten Durchgangs,
+  abwechselnd mit 0.1.12, überlappen: 13.85 bis 14.62 s gegenüber 14.41 bis 14.77 s.
+- **Das Programm ist 13.9 Prozent größer:** 1,727,504 Bytes gegenüber 1,516,368 Bytes von 0.1.12
+  wie installiert. Die Dateien der Seite des Playgrounds und ihres Beispiels machen 58,721 Bytes
+  davon aus.
+- **Im ersten Durchgang dauerte die erste Anfrage nach einer Änderung der kleinen Seite der
+  Schnittstelle im Median 22.7 bis 33.2 ms** statt etwa 7 ms, in allen drei Läufen und auf allen
+  vier Wegen. Nebeneinander brauchten beide Programme 7.0 bis 7.6 ms, und der zweite Durchgang
+  ergab 6.8 bis 7.6 ms. Was den ersten Durchgang langsamer machte, wurde nicht gefunden.
+
+### Überprüfung von 0.1.13
+
+- 106 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und die
+  `measure.py` ausführt: der Benchmark und der Dauerlauf. Davon starten 105 das echte Programm und
+  sprechen mit ihm über HTTP, über seine Standardeingabe oder über einen Playground, einer hält die
+  sechs Sprachen und den Installer synchron.
+- Jeder neue Test lief gegen den Code, den er korrigiert: der Test der Seite in Node mit dem Skript
+  des ersten Modells `b2edcb2`, bei dem 9 seiner 35 Prüfungen scheiterten, und mit dem Skript von
+  `d8a8cfd`, bei dem die 2 Prüfungen des Hinweises scheiterten; der Test der Anfragen, die nicht
+  gelesen werden können, und der Test eines hängenden Aufrufs gegen den Code von `d8a8cfd`, wo
+  beide scheiterten, der zweite in 4 von 4 Läufen
+  (`research/2026-12-04-playground/corrections-with-d8a8cfd.txt`).
+- Unabhängige Prüfungen durch den Agenten „Rusterpret Debugger“ auf dem MacBook mit Apple M5 Max
+  und macOS 27.0.1, mit Chromium 158.0.8127.108, von außen als Besucher und durch Lesen des Codes
+  (`research/2026-12-04-playground/probe.txt` und `mac/`):
+  - `b2edcb2`, das erste Modell: 18 von 19 Prüfungen eines Besuchers bestanden; der Rahmen kehrte
+    nach einem Zurücksetzen und nach einem Schritt zurück zu einer beendeten Vorschau zurück (der
+    erste Fehler unten).
+  - `fba5524`, die Korrektur: 19 von 19 Prüfungen und beide Tests des Verlaufs bestanden.
+  - `d8a8cfd`, der erste Kandidat: 19 von 19 Prüfungen und beide Tests des Verlaufs, zwölf
+    Bildpaare gegen `fba5524`, die Grenzen als Besucher, drei Arten von Fehlern einer Seite über den
+    Editor, und die 18 Antworten der Schnittstelle eines Servers gleich denen von `v0.1.12`. Die
+    Suite: 94 bestanden, 0 fehlgeschlagen, 2 ignoriert und 10 namentlich ausgelassen, die der Agent
+    nicht ausführt: die sieben, die einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft,
+    und drei, die außerhalb des ausgelieferten Ordners oder in der Sitzung eines anderen Besuchers
+    zu lesen versuchen, darunter die Angriffe eines Besuchers. Er fand die drei Fehler unten, die
+    `aa1e014` korrigiert.
+  - `aa1e014`, die Prüfung dieser Korrekturen: 19 von 19 Prüfungen und beide Tests des Verlaufs,
+    ein Formular von 65,537 Bytes mit 413 und der Sandbox an beiden Türen und an einer Adresse
+    beantwortet, der Hinweis ohne Grund nach der längsten Lebensdauer, der Wächter in einem Modell
+    der Zeiten, der Test der Seite in Node mit 40 Prüfungen und die Suite: 94 bestanden,
+    0 fehlgeschlagen, 4 ignoriert, dieselben 10 ausgelassen.
+  - `6a6f779`, der Release-Kandidat, dessen Code der veröffentlichte Code ist: auf dem Mac nicht
+    geprüft, weil der Prüfrechner vor der Veröffentlichung nicht verfügbar war. Der zuletzt dort
+    geprüfte Stand ist `aa1e014` oben, dessen Code sich nur in der Versionsnummer unterscheidet;
+    der Test der Dokumente lief in `full` unter Linux.
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie von Commit `6a6f779`,
+  dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
+  Format und Lint des Programms, des Fuzz-Pakets und des Pakets des Gastes, die 106 Tests, dieselben
+  Tests mit der Standardbibliothek von macOS, unter Linux interpretiert (105 bestanden, einer mit
+  seinem Grund ausgelassen), der Test der Seite in Node (40 Prüfungen), die Prüfung mit dem
+  offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden Transport), der tiefe Zufallslauf
+  mit dem neuen Seed 1796398725 und 20,000 Runden, drei Minuten Fuzzing für jedes der vier Ziele
+  (in diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen:
+  nichts. Übersprungen: Miri und Loom, weil das Skript kein `unsafe`, keine Atomics und keine
+  `UnsafeCell` in `src/` fand. Unvollständig: nichts. Kein Zeitplan ist eingerichtet, und der Lauf
+  sagt das.
+- Die Messungen liefen mit `measure.py`, in zwei Durchgängen, wie oben beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief auf dem
+  endgültigen Code und gab das Ergebnis, das die Tabelle nennt, darunter die 13 Zeilen des
+  Playgrounds. Nicht wiederholt: das Öffnen einer Seite in einem Browser auf dem Linux-Rechner, der
+  dafür keinen Browser hat.
+- Nicht ausgeführt: eine Sitzung in einer virtuellen Maschine, auf keinem Rechner, und auf dem Mac
+  die 10 oben genannten Tests, die unter Linux liefen.
+
+### Veröffentlichung von 0.1.13
+
+Veröffentlicht am 2026-12-04: der Commit `f11be59` mit dem Tag `v0.1.13` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.13 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux:
+
+- Der Einzeiler aus der README, von GitHub geladen, installierte `rusterpret` 0.1.13 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 10.4 Sekunden, der Build 9.1 Sekunden. Der erste Start des installierten Befehls dauerte 14.8 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er für ein neues `hello.rs` `42` und nach der Änderung von `6 * 7` zu `6 * 8` `48`. Er lieferte auch `examples/vorgaenge/` aus einem frischen Klon: A-101 und A-103 für `/vorgaenge?status=offen`. Der installierte Befehl hat 1,727,488 Bytes, 256 mehr als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Der Playground des installierten Befehls, mit zwei Ports und dem Cache dieses ersten Starts: Seine Seite antwortete mit 200. Eine neue Sitzung zeigte in ihrer Vorschau das Beispiel mit dem Knopf `Erledigt`, und deren Antwort trug `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015`; das Protokoll nannte 76 ms für die erste Vorbereitung der Seite in der Sitzung. Nach einem Speichern über die Schnittstelle der Sitzung, das die Beschriftung zu `Abhaken` änderte, zeigte die Vorschau `Abhaken`. Nach einem Speichern mit einem Typfehler antwortete sie mit 500 und `error[E0308]: mismatched types`, und nach dem Speichern, das ihn korrigierte, wieder mit 200. Eine zweite Sitzung zeigte `Erledigt`. Ein Zurücksetzen gab der Sitzung ein neues Token, und ihre alte Vorschau antwortete mit 404.
+- Ein Update: Dieselbe Zeile, ausgeführt für ein Verzeichnis, das `rusterpret` 0.1.12 enthielt, ersetzte es in 9.5 Sekunden durch 0.1.13. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab nach 14.5 Sekunden seine Adresse aus, und er lieferte für `hello.rs` `42`. Der Ordner von 0.1.12 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Standard-Toolchain machte, dann `rusterpret` 0.1.13. 31.7 Sekunden insgesamt, 9.4 Sekunden für den Build. Der Installer von rustup meldete erneut, dass das Home-Verzeichnis nicht das des Nutzers war, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 14.7 Sekunden dauerte, und `hello.rs` antwortete `42`, danach `48`.
+- Ein frischer Klon des Repositorys, auf `f11be59` mit dem Tag `v0.1.13`, bestand `cargo test` in seinem ersten Lauf nicht: 105 bestanden, 1 gescheitert, 2 ignoriert, in 80.6 Sekunden. Der gescheiterte Test, `a_session_ends_at_its_longest_lifetime`, startet einen Playground, dessen Sitzungen 2 Sekunden dauern, und erwartet, dass die erste Vorschau einer Sitzung innerhalb dieser Zeit mit 200 antwortet; sie antwortete anders. Was sie antwortete, ist nicht bekannt, weil der Test seinen Ordner mit dem Protokoll entfernt und das Skript dieser Prüfung nur die Zeilen behielt, die das Scheitern nannten. Derselbe Test bestand danach allein 5 von 5 Malen, und die ganze Suite bestand 5 weitere von 5 Malen mit 106 bestandenen und 2 ignorierten Tests, in 64.3 bis 64.5 Sekunden. Im Debug-Build, den `cargo test` verwendet, dauerte die erste Vorbereitung der Seite einer Sitzung in einem allein gestarteten Playground 408 bis 571 ms. Der Test kommt in 0.1.14 als Erstes.
+
+Abgesehen von cargos eigener Ablage heruntergeladener Crates wurde außerhalb der Verzeichnisse dieser Prüfung auf dem Rechner nichts verändert.
+
+### In 0.1.13 noch nicht unterstützt
+
+Alles, was für 0.1.12 aufgeführt ist, gilt weiterhin. Dazu kommt:
+
+- **Ein Playground für andere.** Keine Grenze des Betriebssystems ist gelaufen, also gibt es keinen
+  öffentlichen Playground, und das Programm kann auf keiner anderen Adresse als `127.0.0.1`
+  lauschen.
+- **Eine Sitzung in einer virtuellen Maschine** ist geschrieben und nicht geprüft, wie oben
+  beschrieben. Nirgends gelaufen ist auch: Quelltext, der die Analyse Speicher oder Zeit ohne Ende
+  verbrauchen lässt, weil er sie ohne Grenze dem Rechner selbst nehmen würde. Eine Grenze der
+  Prozessorzeit auf dem Host und der Jailer von Firecracker, der Rechte braucht, fehlen.
+- **Browser.** Die Seite wurde in Chromium 158 auf macOS geöffnet. Firefox und Safari haben sie
+  nicht gezeigt.
+- **Der Editor** ist ein Textfeld für die eine Datei `index.rs`, ohne Hervorhebung. Eine
+  Einrückung mit der Tab-Taste nimmt das Rückgängigmachen des Browsers nicht in jedem Browser
+  zurück.
+- **Eine Seite in einer Vorschau, die ab der Wurzel verlinkt,** verlässt die Vorschau.
+- **Ein Playground, der hart beendet wird,** lässt die Ordner seiner Sitzungen zurück, bis der
+  nächste am selben Port startet. Die Sitzungen selbst enden, weil sich ihre Eingabe schließt.
+- **`about` nennt einer Sitzung den Pfad ihres Ordners** auf dem Rechner des Playgrounds.
+
+### Fehler in 0.1.13 und was sie gelehrt haben
+
+- **Ein Dialog und ein Rahmen teilten sich die Historie des Tabs.** Die Seite des Playgrounds
+  schloss einen Dialog, indem sie in der Historie einen Schritt zurückging; so lässt die Seite, von
+  der sie ausgegangen ist, die Zurück-Geste einen Dialog schließen. Eine neue Vorschau zeigte sie,
+  indem sie ihrem Rahmen eine neue Adresse gab. Ein Rahmen, der navigiert wird, legt einen Eintrag
+  in der Historie seines Tabs an. Nach einem Reset nahm der Schritt zurück des Dialogs diesen
+  Eintrag statt des eigenen, und der Rahmen kehrte zu der Vorschau zurück, die gerade geendet
+  hatte. Nachdem eine Sitzung im Leerlauf geendet hatte, tat die Zurück-Taste des Browsers
+  dasselbe. Die Linux-Maschine hat keinen Browser, deshalb war die Seite über HTTP geprüft worden
+  und dadurch, dass ihr Skript in Node gegen einen Ersatz für das Dokument lief, und dieser Ersatz
+  hatte keine Historie. Der Agent „Rusterpret Debugger“ fand beides beim ersten Besuch in Chromium
+  auf einem Mac. Regel: Eine Seite, die einen Rahmen mit fremden Dokumenten hält, baut nichts auf
+  die Historie des Tabs. Eine Vorschau bekommt für jede Adresse einen frischen Rahmen, ein Dialog
+  legt keinen Eintrag an, und der Ersatz für das Dokument zählt die Einträge der Historie, sodass
+  der Test mit dem Skript im alten Stand fehlschlägt. Was eine Seite mit der Historie, dem Fokus
+  oder einem Rahmen tut, wird in einem Browser angesehen, bevor sie jemandem gezeigt wird.
+  Die korrigierte Seite bestand denselben Besuch in Chromium 158 auf macOS, auch mit Schritten
+  zurück über die Einträge, die ein Formular in einem ersetzten Rahmen hinterlassen hatte. Firefox
+  und Safari sind offen.
+- **Eine arbeitende Sitzung galt als untätig.** Die Zeit ohne Nutzung wurde ab dem Beginn des
+  letzten Aufrufs einer Sitzung gezählt. Ein Aufruf, der länger lief als diese Zeit, zum Beispiel
+  eine Analyse, hätte seine eigene Sitzung beendet. Gefunden wurde das, als ein Test mit einer
+  Leerlaufzeit von einer Sekunde geschrieben wurde, bevor ein Lauf es zeigte. Regel: Eine Zeit
+  ohne Nutzung beginnt, wenn die Arbeit endet, und was arbeitet, ist nicht untätig.
+- **Ein Test wartete auf Fäden, die nicht enden konnten.** Ein Test der zweiten Grenze reichte
+  Bytes zwischen einem Socket und einer Sitzung in zwei Fäden innerhalb von `thread::scope`
+  weiter. Als eine Zusicherung fehlschlug, wartete der Scope auf diese Fäden, die auf das andere
+  Ende warteten, und der Lauf hing, statt fehlzuschlagen. Er hielt die Linux-Maschine zehn
+  Minuten lang kurz vor der Messung eines anderen Threads fest und wurde von Hand beendet.
+  Regel: Ein Faden, der erst endet, wenn die andere Seite endet, wird nicht in einem Scope
+  gestartet, dessen Zusicherungen fehlschlagen können, und ein neuer Test, der Prozesse startet,
+  läuft zuerst allein und mit einer Zeitgrenze.
+- **`std::io::copy` zwischen einem Socket und einer Pipe.** Derselbe Test hing aus einem zweiten
+  Grund. `std::io::copy` aus einem Unix-Socket in eine Pipe benutzt unter Linux `splice`, und auf
+  der Linux-Maschine (Kernel 7.0.0-44) bekam der Prozess, der die Pipe las, nichts, solange die
+  Kopie auf mehr aus dem Socket wartete: Er saß in nicht unterbrechbarem Schlaf, was ein Programm
+  von 60 Zeilen zeigt (`research/2026-12-04-playground/splice/`). Mit einer Schleife aus `read`
+  und `write` besteht der Test. Regel: Wo ein Prozess eine Pipe liest, die aus einem Socket
+  gespeist wird, werden die Bytes mit `read` und `write` weitergereicht, oder der Prozess bekommt
+  den Socket selbst, wie es der erste Prozess eines Gasts tut.
+- **Eine Antwort trug nicht die Kopfzeilen ihrer Tür.** Jede Antwort einer Vorschau trägt eine
+  `Content-Security-Policy` mit `sandbox`, und der Playground setzte sie dort, wo er eine Anfrage
+  beantwortet. Eine Anfrage, die der Server nicht lesen kann, etwa ein Formular von mehr als
+  64 KiB, ein zu großer oder fehlerhafter Kopf oder eine Anfrage, die nicht rechtzeitig ankommt,
+  wird früher beantwortet, dort, wo die Verbindung gelesen wird, und diese Antwort ging mit der
+  Richtlinie hinaus, die jeder Server seinen eigenen Texten gibt, ohne `sandbox`. Ein Besucher sah
+  einen blockierten Rahmen statt der 413. Der Agent „Rusterpret Debugger“ fand das mit einem
+  Formular von 65,537 Bytes, an beiden Türen und mit `--one-address`. Regel: Was für jede Antwort
+  einer Tür zugesagt ist, wird dort gesetzt, wo die Tür antwortet, auch für eine Antwort, die
+  kommt, bevor die Anfrage gelesen werden konnte, und ein Test schickt jede Art unlesbarer Anfrage
+  an jede Tür.
+- **Ein Hinweis nannte einen Grund, den die Seite nicht kannte.** Wenn ein Speichern seine Sitzung
+  beendet vorfand, sagte die Seite, die Sitzung sei eine Weile nicht benutzt worden. Die Seite
+  erfährt nur, dass die Sitzung fort ist. Sie kann auch ihre längste Lebensdauer erreicht haben
+  oder von einem Aufruf beendet worden sein, der zu lange dauerte. Der Agent „Rusterpret Debugger“
+  sah das mit `--lifetime 20` und einem Lesezugriff alle 750 ms. Der Playground kennt den Grund
+  und schreibt ihn in sein Protokoll. Regel: Eine Seite sagt, was sie weiß. Der Hinweis sagt
+  jetzt, dass die Sitzung beendet war, und die zwei Antworten des Servers, die nur ein
+  Zurücksetzen und die Zeit ohne Nutzung nannten, nennen jeden Grund oder keinen.
+- **Ein Wächter schlief über eine Frist hinweg, die entstand, während er schlief.** Der Wächter
+  der Sitzungen schlief bis zur frühesten Frist, die er kannte: dem Ende der Zeit ohne Nutzung,
+  der längsten Lebensdauer oder der Aufrufgrenze eines laufenden Aufrufs. Ein Aufruf, der begann,
+  nachdem er sich schlafen gelegt hatte, setzte eine Frist vor sein Aufwachen, und nichts weckte
+  ihn. Mit den Standardwerten wurde ein hängender Aufruf so erst nach bis zu 600 Sekunden bemerkt
+  und nicht nach 120. Der Test der Maschine hatte eine Zeit ohne Nutzung, die kürzer war als die
+  Aufrufgrenze, und das verbarg den Fehler. Der Agent „Rusterpret Debugger“ fand ihn im Code und in
+  einem Modell der Zeiten. Regel: Ein Wächter schläft höchstens bis zur frühesten Frist, die
+  entstehen kann, während er schläft, bei diesem also bis zur Aufrufgrenze, und ein Test einer
+  Grenze belegt eine obere Schranke, mit einem Ereignis, das seine Schritte ordnet, statt mit
+  einer Wartezeit.
+- **Ein Test, der früh zurückkehrte, galt als bestanden.** Der Test einer Sitzung hinter einer
+  Maschine kehrte auf jedem System außer Linux vor seiner ersten Zusicherung zurück, und der Lauf
+  des Agenten „Rusterpret Debugger“ auf macOS zählte ihn als bestanden. Regel: Ein Test, der auf
+  einem System nicht laufen kann, wird dort als ignoriert markiert, mit seinem Grund, damit die
+  Zahlen sagen, was lief.
+- **Ein Test, der einen Schritt vor einer festen Zeit beendet braucht, während die Suite neben ihm
+  läuft.** `a_session_ends_at_its_longest_lifetime` gibt einer Sitzung 2 Sekunden und erwartet ihre
+  erste Vorschau innerhalb dieser Zeit. Allein wird diese Vorschau im Debug-Build in 0.4 bis 0.6
+  Sekunden vorbereitet, aber `cargo test` führt so viele Tests gleichzeitig aus, wie der Rechner
+  Threads hat, hier 32, und fast alle starten Server und Analysen. In einem von sechs Läufen in
+  einem frischen Klon des veröffentlichten 0.1.13 antwortete die Vorschau nicht mit 200. Regel: Ein
+  Test, der einen Schritt vor einer Zeitgrenze beendet braucht, misst diesen Schritt unter der Last
+  der ganzen Suite oder nimmt die Grenze von einem Ereignis statt von der Uhr.
+- **Eine Prüfung nach der Veröffentlichung, die eine Zeile eines Scheiterns behielt.** Das Skript,
+  das `cargo test` im frischen Klon ausführte, leitete die Ausgabe durch einen Filter für die
+  Zeilen des Ergebnisses, und der Test entfernt seinen Ordner mit dem Protokoll seines Playgrounds,
+  deshalb ist verloren, was die Vorschau antwortete, als der Test scheiterte. Regel: Eine Prüfung
+  behält die ganze Ausgabe jedes Laufs in einer Datei, und ein Test, der scheitert, zeigt das
+  Protokoll des Servers, den er gestartet hat.
+
 ## 0.1.12 (2026-12-04)
 
 0.1.12 wendet die Regel von 0.1.11, dass ein Pfad dort verwendet wird, wo er geprüft wurde, auf

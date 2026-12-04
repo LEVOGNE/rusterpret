@@ -1,0 +1,108 @@
+[
+  {
+    "kind": "navigation",
+    "action": "start",
+    "frame": "top",
+    "document": "starting-page"
+  },
+  {
+    "kind": "navigation",
+    "action": "open playground",
+    "frame": "top",
+    "document": "editor"
+  },
+  {
+    "kind": "navigation",
+    "action": "open playground",
+    "frame": "iframe",
+    "document": "blank"
+  },
+  {
+    "kind": "request",
+    "action": "open playground",
+    "method": "GET",
+    "document": "old-preview"
+  },
+  {
+    "kind": "response",
+    "action": "open playground",
+    "method": "GET",
+    "status": 200,
+    "document": "old-preview"
+  },
+  {
+    "kind": "navigation",
+    "action": "open playground",
+    "frame": "iframe",
+    "document": "old-preview"
+  },
+  {
+    "kind": "request",
+    "action": "submit A-101",
+    "method": "POST",
+    "document": "old-preview"
+  },
+  {
+    "kind": "response",
+    "action": "submit A-101",
+    "method": "POST",
+    "status": 303,
+    "document": "old-preview"
+  },
+  {
+    "kind": "request",
+    "action": "submit A-101",
+    "method": "GET",
+    "document": "old-preview"
+  },
+  {
+    "kind": "response",
+    "action": "submit A-101",
+    "method": "GET",
+    "status": 200,
+    "document": "old-preview"
+  },
+  {
+    "kind": "navigation",
+    "action": "submit A-101",
+    "frame": "iframe",
+    "document": "old-preview"
+  },
+  {
+    "kind": "request",
+    "action": "reset",
+    "method": "GET",
+    "document": "new-preview"
+  },
+  {
+    "kind": "response",
+    "action": "reset",
+    "method": "GET",
+    "status": 200,
+    "document": "new-preview"
+  },
+  {
+    "kind": "navigation",
+    "action": "reset",
+    "frame": "iframe",
+    "document": "new-preview"
+  },
+  {
+    "kind": "navigation",
+    "action": "back 1",
+    "frame": "top",
+    "document": "editor"
+  },
+  {
+    "kind": "navigation",
+    "action": "back 2",
+    "frame": "top",
+    "document": "starting-page"
+  },
+  {
+    "kind": "navigation",
+    "action": "back 3",
+    "frame": "top",
+    "document": "blank"
+  }
+]

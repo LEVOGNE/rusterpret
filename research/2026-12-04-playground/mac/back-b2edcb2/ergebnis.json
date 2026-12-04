@@ -1,0 +1,59 @@
+{
+  "commit": "b2edcb23ec858c3cec896f646e62a8e3d329a8eb",
+  "idleSeconds": 8,
+  "waitedSeconds": 9.5,
+  "command": "Chromium browser Back via Playwright page.goBack",
+  "backReturn": "TimeoutError",
+  "before": {
+    "top": "editor",
+    "frame": "replacement-preview",
+    "rows": [
+      "A-101 Angebot prüfen: offen\nNach Pause",
+      "A-102 Rechnung senden: offen\nNach Pause",
+      "A-103 Termin bestätigen: offen\nNach Pause"
+    ]
+  },
+  "after": {
+    "top": "editor",
+    "frame": "expired-preview",
+    "text": "This preview has ended. Its session was reset or was not used for a while.",
+    "responses": [
+      {
+        "document": "expired-preview",
+        "status": 404,
+        "method": "GET"
+      }
+    ]
+  },
+  "navigation": [
+    {
+      "frame": "top",
+      "document": "starting-page"
+    },
+    {
+      "frame": "top",
+      "document": "editor"
+    },
+    {
+      "frame": "preview",
+      "document": "blank"
+    },
+    {
+      "frame": "preview",
+      "document": "expired-preview"
+    },
+    {
+      "frame": "preview",
+      "document": "expired-preview"
+    },
+    {
+      "frame": "preview",
+      "document": "replacement-preview"
+    },
+    {
+      "frame": "preview",
+      "document": "expired-preview"
+    }
+  ],
+  "passed": false
+}

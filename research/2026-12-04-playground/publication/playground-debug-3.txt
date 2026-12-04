@@ -1,0 +1,57 @@
+until the playground is ready: .033399632 s
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <tmp>/pg-debug-3/rusterpret-playground-20015
+http://127.0.0.1:20015/
+previews at http://127.0.0.1:20016/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+page: 200 text/html; charset=utf-8
+session opened, preview at http://127.0.0.1:20016/.rusterpret/preview/<key>/
+first preview: 200 in 0.003682 s (second request)
+Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:20015 http://localhost:20015
+<button type="submit">Erledigt</button>
+<button type="submit">Erledigt</button>
+save renamed: {"file":"index.rs","bytes":3485,"created":false}
+preview after the save: 200
+<button type="submit">Abhaken</button>
+<button type="submit">Abhaken</button>
+save a type error: {"file":"index.rs","bytes":3477,"created":false}
+preview with the error: 500
+error[E0308]: mismatched types
+save the fix: {"file":"index.rs","bytes":3485,"created":false}
+preview after the fix: 200
+<button type="submit">Abhaken</button>
+second session: 200
+<button type="submit">Erledigt</button>
+reset: new token differs: yes; old preview now: 404
+log:
+prepared index.rs version 1 in 409 ms (ready, 973 library functions kept, 250 translated, 1223 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/<key>…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10817
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/<key>…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10817
+POST /.rusterpret/api/read -> 200 OK
+wrote index.rs (3485 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 2 in 34 ms (ready, 1223 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10816 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/<key>…/ -> 200 OK X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10816
+wrote index.rs (3477 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 3 in 18 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/<key>…/ -> 500 Internal Server Error X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh X-Rusterpret-Error=diagnostic
+wrote index.rs (3485 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 4 in 29 ms (ready, 1223 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10816 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/<key>…/ -> 200 OK X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10816
+wrote index.rs (3487 bytes, new)
+session cca9… opened, 2 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+prepared index.rs version 1 in 415 ms (ready, 973 library functions kept, 250 translated, 1223 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/<key>…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10817
+session 3d11… was reset
+wrote index.rs (3487 bytes, new)
+session 6f2a… opened, 2 of 8 in use
+POST /.rusterpret/playground/reset -> 200 OK
+GET /.rusterpret/preview/<key>…/ -> 404 Not Found

@@ -4,6 +4,9 @@ use std::fs;
 use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -141,6 +144,10 @@ mod vorgaenge;
 #[allow(dead_code)]
 #[path = "../examples/ablage/vorgaenge.rs"]
 mod ablage;
+
+#[allow(dead_code)]
+#[path = "../examples/playground/index.rs"]
+mod playground;
 
 struct Reply {
     status: u16,
@@ -643,6 +650,18 @@ impl Live {
                 .unwrap_or_else(|_| panic!("the server never logged `{expected}`"));
             if line.contains(expected) {
                 return line;
+            }
+        }
+    }
+
+    fn logged_by(&self, expected: &str, deadline: Instant) -> Option<String> {
+        let log = self.log.lock().expect("log");
+        loop {
+            let left = deadline.checked_duration_since(Instant::now())?;
+            match log.recv_timeout(left) {
+                Ok(line) if line.contains(expected) => return Some(line),
+                Ok(_) => {}
+                Err(_) => return None,
             }
         }
     }
@@ -5625,6 +5644,37 @@ fn command_line_rejects_bad_invocations() {
         &["serve", "x.rs", "--api", "--host", ""],
         &["serve", "x.rs", "--api", "--host", "two words"],
         &["mcp", "x.rs", "--host", "example.test"],
+        &["playground", "folder"],
+        &["playground", "--port"],
+        &["playground", "--sessions", "0"],
+        &["playground", "--idle", "0"],
+        &["playground", "--lifetime", "0"],
+        &["playground", "--call-limit", "soon"],
+        &["playground", "--host", ""],
+        &["playground", "--one-address", "--preview-port", "1"],
+        &["playground", "--machine", "firecracker"],
+        &[
+            "playground",
+            "--machine",
+            "a",
+            "--kernel",
+            "b",
+            "--image",
+            "c",
+            "--memory",
+            "64",
+        ],
+        &[
+            "playground",
+            "--machine",
+            "a",
+            "--kernel",
+            "b",
+            "--image",
+            "c",
+            "--processors",
+            "0",
+        ],
     ] {
         let output = Command::new(Live::BINARY)
             .args(arguments)
@@ -9666,6 +9716,1054 @@ fn the_steps_of_the_section_for_assistants_run_through_every_way() {
     Section::shown(status, &body, "api");
     let seen = Section::browsed(&live.address);
     Section::shown(seen.status, &seen.body, "api, browser");
+}
+
+struct Visitor {
+    token: String,
+    mount: String,
+}
+
+struct Booth {
+    live: Live,
+    door: String,
+    home: PathBuf,
+}
+
+impl Booth {
+    const SEED: &'static str = include_str!("../examples/playground/index.rs");
+    const PREFIX: &'static str = "/.rusterpret/preview/";
+    const OPEN: &'static str = "/.rusterpret/playground/session";
+    const RESET: &'static str = "/.rusterpret/playground/reset";
+    const PAGES: &'static str = "/.rusterpret/api/pages";
+    const LABEL: &'static str = "const KNOPF: &str = \"Erledigt\";";
+    const RENAMED: &'static str = "const KNOPF: &str = \"Abhaken\";";
+    const ROOT: &'static str = "{\"page\":\"/\"}";
+
+    fn start(name: &str, options: &[&str]) -> Booth {
+        let directory = Live::directory(name);
+        let mut command = Live::server();
+        command
+            .arg("playground")
+            .args(["--port", "0"])
+            .args(options)
+            .env("TMPDIR", &directory);
+        let file = directory.join("index.rs");
+        let live = Live::launch(command, directory, file);
+        let announced = live.logged("previews at");
+        let door = match announced.split_once("previews at http://") {
+            Some((_, rest)) => rest.split('/').next().expect("address").to_owned(),
+            None => live.address.clone(),
+        };
+        let port = live.address.rsplit(':').next().expect("port");
+        let home = live.directory.join(format!("rusterpret-playground-{port}"));
+        Booth { live, door, home }
+    }
+
+    fn post(&self, path: &str, token: &str, body: &str) -> Reply {
+        let bearer = format!("Bearer {token}");
+        let mut headers = vec![
+            ("Host", self.live.address.as_str()),
+            ("Content-Type", "application/json"),
+        ];
+        if !token.is_empty() {
+            headers.push(("Authorization", &bearer));
+        }
+        self.live.post(path, &headers, body.as_bytes())
+    }
+
+    fn seated(reply: &Reply) -> Visitor {
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let answer = Parsed::parse(&reply.body);
+        let preview = answer.get("preview").text();
+        let start = preview
+            .find(&Self::PREFIX[1..])
+            .expect("the address of a preview");
+        Visitor {
+            token: answer.get("session").text().to_owned(),
+            mount: format!("/{}", preview[start..].trim_end_matches('/')),
+        }
+    }
+
+    fn open(&self) -> Visitor {
+        Self::seated(&self.post(Self::OPEN, "", ""))
+    }
+
+    fn reset(&self, visitor: &Visitor) -> Visitor {
+        Self::seated(&self.post(Self::RESET, &visitor.token, ""))
+    }
+
+    fn api(&self, visitor: &Visitor, operation: &str, arguments: &str) -> Parsed {
+        let path = format!("/.rusterpret/api/{operation}");
+        let reply = self.post(&path, &visitor.token, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    }
+
+    fn write(&self, visitor: &Visitor, source: &str) {
+        let arguments = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(source)
+        );
+        self.api(visitor, "write", &arguments);
+    }
+
+    fn asked(&self, method: &str, path: &str, headers: &str, body: &str) -> Reply {
+        let raw = format!(
+            "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n{headers}Content-Length: {}\r\n\r\n{body}",
+            self.door,
+            body.len()
+        );
+        Live::exchange(&self.door, raw.as_bytes())
+    }
+
+    fn show(&self, visitor: &Visitor, address: &str) -> Reply {
+        self.asked("GET", &format!("{}{address}", visitor.mount), "", "")
+    }
+
+    fn press(&self, visitor: &Visitor, address: &str, form: &str) -> Reply {
+        let headers = format!("Origin: null\r\nContent-Type: {}\r\n", Live::FORM_TYPE);
+        self.asked(
+            "POST",
+            &format!("{}{address}", visitor.mount),
+            &headers,
+            form,
+        )
+    }
+
+    fn sessions(&self) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&self.home)
+            .expect("the folder of the sessions")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn ports(&self) -> (&str, &str) {
+        let app = self.live.address.rsplit(':').next().expect("port");
+        (app, self.door.rsplit(':').next().expect("port"))
+    }
+
+    fn stand(name: &str) -> (PathBuf, [PathBuf; 4]) {
+        let stand = Live::directory(name);
+        let parts = ["machine.sh", "told", "kernel", "image"].map(|part| stand.join(part));
+        let [program, told, kernel, image] = &parts;
+        let made = Command::new("mkfifo")
+            .arg(told)
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let script = format!("#!/bin/sh\npwd > '{}'\nexec sleep 60\n", told.display());
+        fs::write(program, script).expect("the stand-in for the machine");
+        fs::set_permissions(program, fs::Permissions::from_mode(0o755)).expect("permissions");
+        fs::write(kernel, "kernel").expect("kernel");
+        fs::write(image, "image").expect("image");
+        (stand, parts)
+    }
+
+    fn sent(address: &str, raw: String) -> Receiver<Reply> {
+        let (told, reply) = mpsc::channel();
+        let address = address.to_owned();
+        thread::spawn(move || {
+            let _ = told.send(Live::exchange(&address, raw.as_bytes()));
+        });
+        reply
+    }
+
+    fn hanging(stream: UnixStream, answers: usize) -> Receiver<Instant> {
+        let (heard, events) = mpsc::channel();
+        thread::spawn(move || {
+            let (mut back, mut line) = (stream, String::new());
+            let Ok(input) = back.try_clone() else {
+                return;
+            };
+            let mut input = BufReader::new(input);
+            for _ in 0..answers {
+                line.clear();
+                if input.read_line(&mut line).unwrap_or(0) == 0 {
+                    return;
+                }
+                let Parsed::Number(id) = Parsed::parse(line.trim_end()).get("id").clone() else {
+                    return;
+                };
+                let answer = format!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"isError\":false,\"structuredContent\":{{\"file\":\"index.rs\"}}}}}}\n"
+                );
+                if back.write_all(answer.as_bytes()).is_err() {
+                    return;
+                }
+            }
+            line.clear();
+            if input.read_line(&mut line).unwrap_or(0) == 0 {
+                return;
+            }
+            let _ = heard.send(Instant::now());
+            line.clear();
+            let _ = input.read_line(&mut line);
+            let _ = heard.send(Instant::now());
+        });
+        events
+    }
+
+    fn machine(told: &Path) -> PathBuf {
+        PathBuf::from(fs::read_to_string(told).expect("the machine starts").trim())
+    }
+
+    fn greeted(folder: &Path) -> UnixStream {
+        let held = fs::File::open(folder).expect("the folder of the machine");
+        let socket = format!("/proc/self/fd/{}/session.sock", held.as_raw_fd());
+        let listener = UnixListener::bind(&socket).expect("the socket of the machine");
+        let (mut stream, _) = listener.accept().expect("the playground connects");
+        let mut asked = Vec::new();
+        let mut byte = [0u8; 1];
+        while !asked.ends_with(b"\n") {
+            assert_eq!(stream.read(&mut byte).expect("the request"), 1);
+            asked.push(byte[0]);
+        }
+        assert_eq!(asked, b"CONNECT 1024\n");
+        stream.write_all(b"OK 1073741824\n").expect("the answer");
+        stream
+    }
+
+    fn passed(from: &mut impl Read, to: &mut impl Write) {
+        let mut bytes = [0u8; 8192];
+        loop {
+            match from.read(&mut bytes) {
+                Ok(count) if count > 0 && to.write_all(&bytes[..count]).is_ok() => {}
+                _ => return,
+            }
+        }
+    }
+
+    fn relabelled(body: &str) -> String {
+        body.replace(">Erledigt</button>", ">Abhaken</button>")
+    }
+
+    fn delivered(address: &str, raw: &[u8], cut: bool) -> Reply {
+        let mut stream = TcpStream::connect(address).expect("connection to the playground");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(60)))
+            .expect("read timeout");
+        let _ = stream.write_all(raw);
+        if cut {
+            let _ = stream.shutdown(Shutdown::Write);
+        }
+        let mut bytes = Vec::new();
+        let _ = stream.read_to_end(&mut bytes);
+        Reply::parse(&bytes)
+    }
+
+    fn unreadable(
+        address: &str,
+        target: &str,
+        limit: Option<usize>,
+    ) -> Vec<(&'static str, Vec<u8>, bool, u16)> {
+        let head = format!("GET {target} HTTP/1.1\r\nHost: {address}\r\n");
+        let mut cases = vec![
+            (
+                "a request line that cannot be read",
+                format!("GET {target} HTTP/9.9\r\nHost: {address}\r\n\r\n").into_bytes(),
+                false,
+                400,
+            ),
+            (
+                "a head that ends too early",
+                head.clone().into_bytes(),
+                true,
+                400,
+            ),
+            (
+                "a head that does not arrive in time",
+                head.clone().into_bytes(),
+                false,
+                408,
+            ),
+            (
+                "a head that is too large",
+                format!("{head}X-Padding: {}\r\n\r\n", "a".repeat(20_000)).into_bytes(),
+                false,
+                431,
+            ),
+        ];
+        if let Some(limit) = limit {
+            let form = |length: &str, body: &str| {
+                format!(
+                    "POST {target} HTTP/1.1\r\nHost: {address}\r\nContent-Type: {}\r\nContent-Length: {length}\r\n\r\n{body}",
+                    Live::FORM_TYPE
+                )
+                .into_bytes()
+            };
+            cases.extend([
+                ("a length that is no number", form("many", ""), false, 400),
+                (
+                    "a body that is too large",
+                    form(&(limit + 1).to_string(), ""),
+                    false,
+                    413,
+                ),
+                ("a body that ends too early", form("10", "id="), true, 400),
+                (
+                    "a body that does not arrive in time",
+                    form("10", "id="),
+                    false,
+                    408,
+                ),
+            ]);
+        }
+        cases
+    }
+
+    fn untouched(&self) -> String {
+        playground::liste(&self.home.join("none")).body
+    }
+}
+
+#[test]
+fn a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page() {
+    let booth = Booth::start("playground-session", &[]);
+    let native = booth.live.directory.join("native");
+    let read = "{\"file\":\"index.rs\"}";
+    let first = booth.open();
+    let fresh = playground::liste(&native);
+    let shown = booth.show(&first, "/");
+    assert_eq!(
+        (shown.status, shown.header("content-type")),
+        (fresh.status, Live::HTML),
+        "{}",
+        shown.body
+    );
+    assert_eq!(shown.body, fresh.body);
+    let done = playground::abschliessen(&native, "A-101");
+    let pressed = booth.press(&first, "/", "id=A-101");
+    assert_eq!(pressed.status, done.status, "{}", pressed.body);
+    assert_eq!(
+        pressed.header("location"),
+        format!("{}{}", first.mount, done.location.expect("a location"))
+    );
+    let kept = playground::liste(&native);
+    assert_ne!(kept.body, fresh.body);
+    assert_eq!(booth.show(&first, "/").body, kept.body);
+    assert_eq!(
+        booth.api(&first, "read", read).get("content").text(),
+        Booth::SEED
+    );
+    let renamed = Booth::SEED.replace(Booth::LABEL, Booth::RENAMED);
+    assert_ne!(renamed, Booth::SEED);
+    booth.write(&first, &renamed);
+    let described = booth.api(&first, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let changed = booth.show(&first, "/");
+    assert_eq!(changed.body, Booth::relabelled(&kept.body));
+    assert_eq!(changed.body.matches(">Abhaken</button>").count(), 2);
+    assert!(
+        changed
+            .body
+            .contains("<strong>A-101</strong> Angebot prüfen: erledigt"),
+        "{}",
+        changed.body
+    );
+    let second = booth.open();
+    assert_ne!(second.token, first.token);
+    assert_ne!(second.mount, first.mount);
+    assert_eq!(booth.show(&second, "/").body, fresh.body);
+    assert_eq!(
+        booth.api(&second, "read", read).get("content").text(),
+        Booth::SEED
+    );
+    assert_eq!(booth.show(&first, "/").body, changed.body);
+}
+
+#[test]
+fn the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction() {
+    let booth = Booth::start("playground-diagnostic", &[]);
+    let visitor = booth.open();
+    let broken = Booth::SEED.replace("status: 303,", "status: \"303\",");
+    assert_ne!(broken, Booth::SEED);
+    booth.write(&visitor, &broken);
+    let described = booth.api(&visitor, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let report = described.get("report").text();
+    assert!(
+        report.contains("error[E0308]: mismatched types") && report.contains("--> index.rs:"),
+        "{report}"
+    );
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        shown.body
+    );
+    assert_eq!(shown.body, report);
+    booth.write(&visitor, Booth::SEED);
+    let described = booth.api(&visitor, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 200, "{}", shown.body);
+    assert_eq!(shown.body, booth.untouched());
+}
+
+#[test]
+fn a_reset_ends_a_session_and_starts_a_fresh_one() {
+    let booth = Booth::start("playground-reset", &[]);
+    let first = booth.open();
+    assert_eq!(booth.press(&first, "/", "id=A-102").status, 303);
+    assert_ne!(booth.show(&first, "/").body, booth.untouched());
+    let before = booth.sessions();
+    assert_eq!(before.len(), 1, "{before:?}");
+    assert_eq!(booth.live.analysers().len(), 1);
+    let second = booth.reset(&first);
+    assert_ne!(second.token, first.token);
+    assert_ne!(second.mount, first.mount);
+    let gone = booth.post(Booth::PAGES, &first.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert!(
+        gone.body.contains("\"kind\":\"unauthorized\""),
+        "{}",
+        gone.body
+    );
+    assert_eq!(booth.post(Booth::RESET, &first.token, "").status, 401);
+    assert_eq!(booth.show(&first, "/").status, 404);
+    assert_eq!(booth.show(&second, "/").body, booth.untouched());
+    let after = booth.sessions();
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert_ne!(after, before);
+    assert_eq!(booth.live.analysers().len(), 1);
+}
+
+#[test]
+fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
+    let booth = Booth::start("playground-idle", &["--idle", "2"]);
+    let visitor = booth.open();
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+    booth.live.logged("ended after 2 s without use");
+    let gone = booth.post(Booth::PAGES, &visitor.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert_eq!(booth.show(&visitor, "/").status, 404);
+    assert!(booth.sessions().is_empty());
+    assert!(booth.live.analysers().is_empty());
+    let next = booth.open();
+    assert_eq!(booth.show(&next, "/").body, booth.untouched());
+}
+
+#[test]
+fn a_session_ends_at_its_longest_lifetime() {
+    let booth = Booth::start("playground-lifetime", &["--lifetime", "2"]);
+    let visitor = booth.open();
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+    booth
+        .live
+        .logged("ended after 2 s, the longest a session lasts");
+    let gone = booth.post(Booth::PAGES, &visitor.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert_eq!(booth.show(&visitor, "/").status, 404);
+    assert!(booth.sessions().is_empty());
+    assert!(booth.live.analysers().is_empty());
+}
+
+#[test]
+fn the_playground_takes_no_more_sessions_than_it_was_started_for() {
+    let booth = Booth::start("playground-full", &["--sessions", "1"]);
+    let first = booth.open();
+    let refused = booth.post(Booth::OPEN, "", "");
+    assert_eq!(refused.status, 503, "{}", refused.body);
+    assert!(
+        refused.body.contains("\"kind\":\"busy\""),
+        "{}",
+        refused.body
+    );
+    let second = booth.reset(&first);
+    assert_eq!(booth.post(Booth::OPEN, "", "").status, 503);
+    assert_eq!(booth.show(&second, "/").status, 200);
+    assert_eq!(booth.sessions().len(), 1);
+}
+
+#[test]
+fn the_playground_keeps_the_application_and_the_previews_apart() {
+    let booth = Booth::start("playground-apart", &[]);
+    let (port, shown) = booth.ports();
+    assert_ne!(port, shown);
+    let visitor = booth.open();
+    let page = booth.live.get("/");
+    assert_eq!(page.status, 200, "{}", page.body);
+    assert_eq!(
+        page.header("content-security-policy"),
+        format!(
+            "default-src 'self'; frame-src http://127.0.0.1:{shown} http://localhost:{shown}; frame-ancestors 'none'"
+        )
+    );
+    assert_eq!(
+        booth.live.get(&format!("{}/", visitor.mount)).status,
+        404,
+        "the door of the application shows no preview"
+    );
+    for path in ["/", "/app.js", Booth::OPEN, Booth::PAGES] {
+        let reply = booth.asked("GET", path, "", "");
+        assert_eq!(reply.status, 404, "{path} at the door of the previews");
+        let reply = booth.asked("POST", path, "", "");
+        assert_eq!(reply.status, 404, "{path} at the door of the previews");
+    }
+    let policy = format!(
+        "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:{port} http://localhost:{port}"
+    );
+    let nobody = Visitor {
+        token: String::new(),
+        mount: format!("{}{}", Booth::PREFIX, "0".repeat(32)),
+    };
+    let named = Visitor {
+        token: String::new(),
+        mount: format!("{}{}", Booth::PREFIX, visitor.token),
+    };
+    let root = format!("{}/", visitor.mount);
+    let json = "Content-Type: application/json\r\n";
+    let answers = [
+        ("the page", booth.show(&visitor, "/"), 200),
+        ("a form", booth.press(&visitor, "/", "id=A-101"), 303),
+        ("no such page", booth.show(&visitor, "/missing"), 404),
+        ("no such session", booth.show(&nobody, "/"), 404),
+        ("a token as a key", booth.show(&named, "/"), 404),
+        ("another method", booth.asked("PUT", &root, "", ""), 405),
+        ("no form", booth.asked("POST", &root, json, "{}"), 415),
+    ];
+    for (case, reply, status) in answers {
+        assert_eq!(reply.status, status, "{case}: {}", reply.body);
+        assert_eq!(reply.header("content-security-policy"), policy, "{case}");
+        assert_eq!(reply.header("set-cookie"), "", "{case}");
+    }
+    let key = visitor.mount.rsplit('/').next().expect("key");
+    assert_eq!(booth.post(Booth::PAGES, key, "").status, 401);
+    let app = booth.live.address.as_str();
+    let own = format!("http://{app}");
+    let open = |headers: &[(&str, &str)]| booth.live.post(Booth::OPEN, headers, b"");
+    let other = open(&[("Host", "playground.example")]);
+    assert_eq!(other.status, 403, "{}", other.body);
+    assert_eq!(other.header("x-rusterpret-asked"), "playground.example");
+    let foreign = open(&[("Host", app), ("Origin", "https://attacker.example")]);
+    assert_eq!(foreign.status, 403, "{}", foreign.body);
+    assert!(
+        foreign.body.contains("\"kind\":\"denied\""),
+        "{}",
+        foreign.body
+    );
+    let crossed = open(&[
+        ("Host", app),
+        ("Origin", &own),
+        ("Sec-Fetch-Site", "cross-site"),
+    ]);
+    assert_eq!(crossed.status, 403, "{}", crossed.body);
+    let same = open(&[
+        ("Host", app),
+        ("Origin", &own),
+        ("Sec-Fetch-Site", "same-origin"),
+    ]);
+    assert_eq!(same.status, 200, "{}", same.body);
+    let tunnelled = open(&[
+        ("Host", app),
+        ("Origin", "https://tunnel.example"),
+        ("Sec-Fetch-Site", "same-origin"),
+    ]);
+    assert_eq!(tunnelled.status, 200, "{}", tunnelled.body);
+}
+
+#[test]
+fn a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them() {
+    let booth = Booth::start("playground-one", &["--one-address"]);
+    assert_eq!(booth.door, booth.live.address);
+    let opened = booth.post(Booth::OPEN, "", "");
+    let answer = Parsed::parse(&opened.body);
+    assert!(
+        answer
+            .get("preview")
+            .text()
+            .starts_with(&Booth::PREFIX[1..]),
+        "{}",
+        opened.body
+    );
+    let visitor = Booth::seated(&opened);
+    assert_eq!(
+        booth.live.get("/").header("content-security-policy"),
+        "default-src 'self'; frame-src 'self'; frame-ancestors 'none'"
+    );
+    let policy = "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'";
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 200, "{}", shown.body);
+    assert_eq!(shown.body, booth.untouched());
+    assert_eq!(shown.header("content-security-policy"), policy);
+    let pressed = booth.press(&visitor, "/", "id=A-103");
+    assert_eq!(pressed.status, 303, "{}", pressed.body);
+    assert_eq!(pressed.header("content-security-policy"), policy);
+    assert_eq!(pressed.header("location"), format!("{}/", visitor.mount));
+    assert_ne!(booth.show(&visitor, "/").body, booth.untouched());
+}
+
+#[test]
+fn a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached() {
+    let apart = Booth::start("playground-unread", &[]);
+    let joined = Booth::start("playground-unread-one", &["--one-address"]);
+    let (seen, shared) = (apart.open(), joined.open());
+    let port = apart.ports().0;
+    let shield = format!(
+        "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:{port} http://localhost:{port}"
+    );
+    let sandboxed = "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'";
+    let strict = "default-src 'none'; frame-ancestors 'none'";
+    let (form, body) = (64 * 1024, 4 * 1024 * 1024);
+    let doors = [
+        (
+            "the door of the previews, a preview",
+            apart.door.as_str(),
+            format!("{}/", seen.mount),
+            shield.as_str(),
+            Some(form),
+        ),
+        (
+            "the door of the previews, another path",
+            apart.door.as_str(),
+            String::from("/"),
+            shield.as_str(),
+            None,
+        ),
+        (
+            "the door of the application",
+            apart.live.address.as_str(),
+            String::from(Booth::OPEN),
+            strict,
+            Some(body),
+        ),
+        (
+            "the door of the application, the path of a preview",
+            apart.live.address.as_str(),
+            format!("{}/", seen.mount),
+            strict,
+            None,
+        ),
+        (
+            "one address, a preview",
+            joined.live.address.as_str(),
+            format!("{}/", shared.mount),
+            sandboxed,
+            Some(form),
+        ),
+        (
+            "one address, the application",
+            joined.live.address.as_str(),
+            String::from(Booth::OPEN),
+            strict,
+            Some(body),
+        ),
+    ];
+    let started = Instant::now();
+    let replies = thread::scope(|scope| {
+        let mut running = Vec::new();
+        for (door, address, target, policy, limit) in &doors {
+            let address: &str = address;
+            for (case, raw, cut, status) in Booth::unreadable(address, target, *limit) {
+                let exchange = scope.spawn(move || Booth::delivered(address, &raw, cut));
+                running.push((format!("{door}: {case}"), status, *policy, exchange));
+            }
+        }
+        running
+            .into_iter()
+            .map(|(label, status, policy, exchange)| {
+                (label, status, policy, exchange.join().expect("an exchange"))
+            })
+            .collect::<Vec<_>>()
+    });
+    assert!(
+        started.elapsed() < Duration::from_secs(30),
+        "the exchanges took {:?}",
+        started.elapsed()
+    );
+    assert_eq!(replies.len(), 40);
+    for (label, status, policy, reply) in replies {
+        assert_eq!(
+            (reply.status, reply.header("content-security-policy")),
+            (status, policy),
+            "{label}: {}",
+            reply.body
+        );
+    }
+    assert_eq!(apart.show(&seen, "/").body, apart.untouched());
+    assert_eq!(joined.show(&shared, "/").body, joined.untouched());
+}
+
+#[test]
+fn an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp() {
+    let booth = Booth::start("playground-agent", &[]);
+    let native = booth.live.directory.join("native");
+    let renamed = Booth::SEED.replace(Booth::LABEL, Booth::RENAMED);
+    let write = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&renamed)
+    );
+    let root = "{\"address\":\"/\"}";
+    let steps = [
+        ("write", write.as_str()),
+        ("describe", Booth::ROOT),
+        ("get", root),
+        ("run", "{\"page\":\"/\",\"form\":{\"id\":\"A-103\"}}"),
+        ("get", root),
+    ];
+    let before = Booth::relabelled(&playground::liste(&native).body);
+    let done = playground::abschliessen(&native, "A-103");
+    let after = Booth::relabelled(&playground::liste(&native).body);
+    assert_ne!(before, after);
+    let (direct, spoken) = (booth.open(), booth.open());
+    let mut pipe = Pipe::open("playground-agent-pipe", &[("index.rs", Booth::SEED)]);
+    let mut ways = [Vec::new(), Vec::new(), Vec::new()];
+    for (id, (tool, arguments)) in (1..).zip(steps) {
+        let call = Wire::call(id, tool, arguments, false);
+        ways[0].push(booth.api(&direct, tool, arguments));
+        let reply = booth.post("/.rusterpret/mcp", &spoken.token, &call);
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        ways[1].push(Parsed::parse(&Wire::returned(&reply.body)));
+        ways[2].push(Parsed::parse(&Wire::returned(&pipe.ask(&call))));
+    }
+    let names = ["the HTTP API", "MCP over HTTP", "MCP over standard input"];
+    for (way, results) in names.iter().zip(&ways) {
+        assert_eq!(results[1].get("state").text(), "ready", "{way}");
+        assert_eq!(results[2].get("body").text(), before, "{way}");
+        assert_eq!(
+            results[3].get("status"),
+            &Parsed::Number(done.status.to_string()),
+            "{way}"
+        );
+        assert_eq!(
+            results[3].get("headers").get("Location").text(),
+            done.location.as_deref().expect("a location"),
+            "{way}"
+        );
+        assert_eq!(results[4].get("body").text(), after, "{way}");
+    }
+    let listed = booth.post(
+        "/.rusterpret/mcp",
+        &spoken.token,
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/list\"}",
+    );
+    assert_eq!(listed.status, 200, "{}", listed.body);
+    assert!(listed.body.contains("/index.rs\""), "{}", listed.body);
+    let unknown = booth.post(
+        "/.rusterpret/mcp",
+        "",
+        &Wire::call(10, "pages", "{}", false),
+    );
+    assert_eq!(unknown.status, 401, "{}", unknown.body);
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "a session behind a machine names its socket through /proc/self/fd"
+)]
+fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket()
+ {
+    let (stand, [program, told, kernel, image]) = Booth::stand("playground-machine-stand");
+    let work = stand.join("work");
+    fs::create_dir(&work).expect("the folder of the session");
+    let shown = |path: &Path| path.display().to_string();
+    let options = [
+        "--idle",
+        "2",
+        "--call-limit",
+        "5",
+        "--machine",
+        &shown(&program),
+        "--kernel",
+        &shown(&kernel),
+        "--image",
+        &shown(&image),
+        "--memory",
+        "256",
+        "--processors",
+        "2",
+    ];
+    let booth = Booth::start("playground-machine", &options);
+    thread::scope(|scope| {
+        let opening = scope.spawn(|| booth.open());
+        let folder = Booth::machine(&told);
+        assert_eq!(folder.parent(), Some(booth.home.as_path()));
+        let plan = Parsed::parse(&fs::read_to_string(folder.join("machine.json")).expect("plan"));
+        assert!(
+            plan.get("network-interfaces").items().is_empty(),
+            "{plan:?}"
+        );
+        let [drive] = plan.get("drives").items() else {
+            panic!("one drive: {plan:?}");
+        };
+        assert_eq!(drive.get("path_on_host").text(), shown(&image));
+        assert_eq!(drive.get("is_root_device"), &Parsed::Flag(true));
+        assert_eq!(drive.get("is_read_only"), &Parsed::Flag(true));
+        let size = plan.get("machine-config");
+        assert_eq!(
+            size.get("mem_size_mib"),
+            &Parsed::Number(String::from("256"))
+        );
+        assert_eq!(size.get("vcpu_count"), &Parsed::Number(String::from("2")));
+        let start = plan.get("boot-source");
+        assert_eq!(start.get("kernel_image_path").text(), shown(&kernel));
+        let arguments = start.get("boot_args").text();
+        for wanted in ["8250.nr_uarts=0", " ro ", "init=/sbin/rusterpret-guest"] {
+            assert!(arguments.contains(wanted), "{wanted} in {arguments}");
+        }
+        assert_eq!(plan.get("vsock").get("uds_path").text(), "session.sock");
+        let mut stream = Booth::greeted(&folder);
+        let mut guest = Live::server()
+            .arg("mcp")
+            .arg(&work)
+            .env("RUSTERPRET_CACHE", Live::CACHE)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the session in the place of the guest");
+        let (mut input, mut output) = (guest.stdin.take(), guest.stdout.take());
+        let mut back = stream.try_clone().expect("the second half");
+        thread::spawn(move || {
+            if let Some(input) = input.as_mut() {
+                Booth::passed(&mut stream, input);
+            }
+            drop(input.take());
+        });
+        thread::spawn(move || {
+            if let Some(output) = output.as_mut() {
+                Booth::passed(output, &mut back);
+            }
+        });
+        let visitor = opening.join().expect("a session opens");
+        assert_eq!(booth.show(&visitor, "/").body, booth.untouched());
+        assert_eq!(booth.press(&visitor, "/", "id=A-102").status, 303);
+        assert_ne!(booth.show(&visitor, "/").body, booth.untouched());
+        assert!(work.join("index.rs").is_file());
+        assert!(!folder.join("index.rs").exists());
+        assert_eq!(booth.live.analysers().len(), 1);
+        booth.live.logged("ended after 2 s without use");
+        assert!(booth.live.analysers().is_empty());
+        assert!(!folder.exists());
+        assert!(
+            guest
+                .wait()
+                .expect("the session ends with its connection")
+                .success()
+        );
+        let stalled = scope.spawn(|| booth.post(Booth::OPEN, "", ""));
+        let folder = Booth::machine(&told);
+        let silent = Booth::greeted(&folder);
+        let refused = stalled.join().expect("an answer");
+        assert_eq!(refused.status, 500, "{}", refused.body);
+        assert!(
+            refused.body.contains("\"kind\":\"failed\"")
+                && refused.body.contains("the session has ended"),
+            "{}",
+            refused.body
+        );
+        booth
+            .live
+            .logged("ended because a call to it took longer than 5 s");
+        assert!(booth.live.analysers().is_empty());
+        assert!(!folder.exists());
+        assert!(booth.sessions().is_empty());
+        drop(silent);
+    });
+    let _ = fs::remove_dir_all(stand);
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "a session behind a machine names its socket through /proc/self/fd"
+)]
+fn a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer() {
+    let (stand, [program, told, kernel, image]) = Booth::stand("playground-hang-stand");
+    let shown = |path: &Path| path.display().to_string();
+    let options = [
+        "--idle",
+        "60",
+        "--call-limit",
+        "2",
+        "--machine",
+        &shown(&program),
+        "--kernel",
+        &shown(&kernel),
+        "--image",
+        &shown(&image),
+    ];
+    let booth = Booth::start("playground-hang", &options);
+    let (limit, margin) = (Duration::from_secs(2), Duration::from_millis(1500));
+    let ended = "ended because a call to it took longer than 2 s";
+    let app = booth.live.address.as_str();
+    let open = format!(
+        "POST {} HTTP/1.1\r\nHost: {app}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+        Booth::OPEN
+    );
+    let opening = Booth::sent(app, open.clone());
+    let calls = Booth::hanging(Booth::greeted(&Booth::machine(&told)), 1);
+    let opened = opening
+        .recv_timeout(Gate::PATIENCE)
+        .expect("the first session opens");
+    let visitor = Booth::seated(&opened);
+    let stalled = Booth::sent(app, open);
+    let first = Booth::hanging(Booth::greeted(&Booth::machine(&told)), 0);
+    for (case, events, call) in [
+        ("the first call of a session", first, None),
+        ("a call after the keeper slept", calls, Some(&visitor)),
+    ] {
+        let answer = call.map(|visitor| {
+            let address = format!(
+                "GET {}/ HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+                visitor.mount, booth.door
+            );
+            Booth::sent(&booth.door, address)
+        });
+        let began = events
+            .recv_timeout(Gate::PATIENCE)
+            .unwrap_or_else(|_| panic!("{case}: the call reaches the machine"));
+        let noted = booth.live.logged_by(ended, began + limit + margin);
+        let taken = began.elapsed();
+        assert!(
+            noted.is_some(),
+            "{case}: the session had not ended {taken:?} after the call reached the machine, with a call limit of {limit:?}"
+        );
+        assert!(
+            taken + Duration::from_millis(100) >= limit,
+            "{case}: the session ended {taken:?} after the call"
+        );
+        assert!(
+            events.recv_timeout(Gate::PATIENCE).is_ok(),
+            "{case}: the connection to the machine is closed"
+        );
+        let refused = match answer {
+            Some(answer) => answer.recv_timeout(Gate::PATIENCE),
+            None => stalled.recv_timeout(Gate::PATIENCE),
+        }
+        .expect("an answer");
+        assert_eq!(refused.status, 500, "{case}: {}", refused.body);
+    }
+    assert!(booth.sessions().is_empty());
+    let _ = fs::remove_dir_all(stand);
+}
+
+#[test]
+fn a_page_of_a_visitor_reaches_nothing_outside_its_session() {
+    let booth = Booth::start("playground-attacks", &[]);
+    let (visitor, other) = (booth.open(), booth.open());
+    let secret = booth.live.directory.join("secret.txt");
+    fs::write(&secret, "kept outside").expect("a file outside every session");
+    let outside = format!("{:?}", secret.display().to_string());
+    let key = other.mount.rsplit('/').next().expect("key");
+    let beside = format!("{:?}", format!("../{key}/index.rs"));
+    let read = |path: &str| {
+        format!(
+            "pub fn run() -> String {{\n    std::fs::read_to_string({path}).unwrap_or_default()\n}}\n"
+        )
+    };
+    let included = |path: &str| {
+        format!("pub fn run() -> String {{\n    include_str!({path}).to_owned()\n}}\n")
+    };
+    let cases = [
+        (
+            "a file outside at compile time",
+            included(&outside),
+            500,
+            "diagnostic",
+        ),
+        (
+            "the source of a neighbour at compile time",
+            included(&beside),
+            500,
+            "diagnostic",
+        ),
+        (
+            "a module outside",
+            format!("#[path = {outside}]\nmod taken;\n\npub fn run() -> i32 {{\n    1\n}}\n"),
+            500,
+            "diagnostic",
+        ),
+        (
+            "a file outside at run time",
+            read(&outside),
+            501,
+            "unsupported",
+        ),
+        (
+            "the source of a neighbour at run time",
+            read(&beside),
+            501,
+            "unsupported",
+        ),
+        (
+            "a link that leads out",
+            format!(
+                "pub fn run() -> String {{\n    let _ = std::os::unix::fs::symlink({outside}, \"way\");\n    std::fs::read_to_string(\"way\").unwrap_or_default()\n}}\n"
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "the environment at run time",
+            String::from(
+                "pub fn run() -> String {\n    std::env::var(\"HOME\").unwrap_or_default()\n}\n",
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "an outgoing connection",
+            String::from(
+                "pub fn run() -> String {\n    match std::net::TcpStream::connect(\"127.0.0.1:9\") {\n        Ok(_) => String::from(\"connected\"),\n        Err(error) => error.to_string(),\n    }\n}\n",
+            ),
+            501,
+            "unsupported",
+        ),
+        (
+            "a loop without an end",
+            String::from(
+                "pub fn run() -> u64 {\n    let mut count = 0u64;\n    loop {\n        count = count.wrapping_add(1);\n    }\n}\n",
+            ),
+            500,
+            "runtime",
+        ),
+        (
+            "memory without an end",
+            String::from(
+                "pub fn run() -> usize {\n    let mut kept = Vec::new();\n    loop {\n        kept.push(vec![1u8; 1 << 20]);\n    }\n}\n",
+            ),
+            500,
+            "runtime",
+        ),
+    ];
+    for (case, source, status, kind) in cases {
+        booth.write(&visitor, &source);
+        let shown = booth.show(&visitor, "/");
+        assert_eq!(
+            (shown.status, shown.header("x-rusterpret-error")),
+            (status, kind),
+            "{case}: {}",
+            shown.body
+        );
+        assert!(
+            !shown.body.contains("kept outside"),
+            "{case}: {}",
+            shown.body
+        );
+        assert!(
+            !shown.body.contains("const KNOPF"),
+            "{case}: {}",
+            shown.body
+        );
+    }
+    let unset = "pub fn run() -> String {\n    option_env!(\"HOME\").unwrap_or(\"nothing\").to_owned()\n}\n";
+    booth.write(&visitor, unset);
+    let shown = booth.show(&visitor, "/");
+    assert_eq!((shown.status, shown.body.as_str()), (200, "nothing"));
+    booth.write(&visitor, Booth::SEED);
+    assert_eq!(booth.show(&visitor, "/").body, booth.untouched());
+    assert_eq!(booth.show(&other, "/").body, booth.untouched());
+    assert_eq!(
+        fs::read_to_string(&secret).expect("the file outside"),
+        "kept outside"
+    );
+    assert_eq!(booth.sessions().len(), 2);
 }
 
 struct Samples(Vec<Duration>);

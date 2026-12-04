@@ -71,7 +71,9 @@ yeniden başlamaz ve arada hiçbir şey derlenmez. Bu tür dosyalardan oluşan b
 sitesidir: sıradan dosyaların yanında, HTML ile yanıt veren ve Rust ile yazılmış sayfalar.
 
 Elle yaptığını bir program da yapabilir: Rusterpret'ın asistanlar için bir MCP sunucusu, betikler için
-de bir HTTP API'si vardır, bkz. [MCP ve API](#mcp-ve-api).
+de bir HTTP API'si vardır, bkz. [MCP ve API](#mcp-ve-api). `rusterpret playground` ise tarayıcıda bir
+düzenleyiciyi ve bir sayfanın önizlemesini yan yana koyar, bkz.
+[Tarayıcıda bir playground](#tarayıcıda-bir-playground).
 
 ## Kurulum
 
@@ -103,10 +105,10 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.13
 ```
 
-Rusterpret 0.1.12, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.13, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -119,7 +121,11 @@ değişikliğini, 90 testinden 86'sını ve saklama örneğini geçti; ajan, bir
 klasörü değiştiren dört testi dışarıda bıraktı, bu yüzden bu testler bir Mac'te çalışmadı. 0.1.12
 yayımlanmadan önce kodu, `714fb6c` aday sürümü olarak orada 93 testinden 86 tanesini
 geçti; bir çağrı ya da bir okuma çalışırken bir klasörü değiştiren yedi test aynı şekilde dışarıda
-bırakıldı. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+bırakıldı. 0.1.13 yayımlanmadan önce kodu, `aa1e014` aday sürümü olarak orada 106 testinden 94
+tanesini geçti; ajan aynı yedi testi ve sunulan klasörün dışından ya da başka bir ziyaretçinin
+oturumundan okumaya çalışan üç testi dışarıda bıraktı, bir sanal makinenin arkasındaki oturumun iki
+testi ise yalnızca Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi.
+0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -135,7 +141,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.12 serving hello.rs
+rusterpret 0.1.13 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -551,7 +557,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.12 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.13 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -587,15 +593,17 @@ değiştirme 22 çağrının 20'sini dışarı çıkarıyordu. Bir sayfanın ça
 bir dosyanın zamanlarını ayarlamasını sağlar. 0.1.12 aynısını programlar için arayüzün işlemlerinde,
 sunucunun teslim ettiği dosyalarda, bir sayfanın kaynağında ve arayüz açıkken bir sayfanın
 derlendiği dosyalarda yapar; böylece arayüz açıkken bir sayfa yeniden bağlantılar oluşturup
-taşıyabilir. Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi
+taşıyabilir. 0.1.13 bir playground ekler: tarayıcıda bir sayfanın düzenleyicisi ve önizlemesi,
+her sekme için kendi oturumuyla, onu çalıştıran makinede. Hâlâ tek bir makine için bir geliştirme
+aracıdır ve henüz çalıştıramadıklarının listesi
 aşağıdadır.
 
-## 0.1.12 neleri çalıştırabilir
+## 0.1.13 neleri çalıştırabilir
 
-Rusterpret 0.1.12 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.13 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.12'de desteklenenler |
+| Alan | 0.1.13'te desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -885,7 +893,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.12 serving /home/you/site
+rusterpret 0.1.13 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -971,11 +979,96 @@ Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona v
 derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta ile başlayanlara da ulaşır.
 Çalışan bir sayfa hiçbir modda ortama ulaşamaz, çünkü yorumlayıcı bu çağrıyı henüz çalıştırmıyor.
 
+## Tarayıcıda bir playground
+
+`rusterpret playground` bir düzenleyici ve bir önizleme sunar: solda `index.rs`, sağda sayfanın
+verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenmeyen bir sayfa,
+önizlemenin yerine derleyicinin tanısını gösterir. Tarayıcı yalnızca bunu gösterir. Derleyicinin
+ön ucu ve yorumlayıcı, `serve` komutunda olduğu gibi, komutu çalıştıran makinede çalışır.
+
+```console
+$ rusterpret playground
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Adresi açan her sekme kendi oturumunu alır: içinde yeni bir `index.rs` dosyası bulunan bir klasör
+ve yalnızca bu klasörü sunan bir Rusterpret. Bir oturumun başladığı sayfa, her biri bir düğmeye
+sahip üç işten oluşan bir listedir:
+
+- Bir işin yanındaki "Erledigt" düğmesine bas. Sayfa bunu oturumunun bir dosyasına kaydeder.
+- `const KNOPF: &str = "Erledigt";` satırını başka bir etiketle değiştir ve kaydet. Düğmeler yeni
+  etiketi taşır ve kapattığın iş kapalı kalır. Oturum devam etti, yalnızca sayfası yeni.
+- Adresi ikinci bir sekmede aç. Bu sekme değiştirilmemiş sayfayla başlar ve ilk sekmeden hiçbir
+  şey görmez.
+- **Reset** oturumu sona erdirir ve yeni bir oturum başlatır.
+
+Bir oturum, 600 saniye kullanılmadığında, en geç 3,600 saniye sonra ve kendisine yapılan bir çağrı
+120 saniyeden uzun sürdüğünde kendiliğinden sona erer; klasörü de onunla birlikte silinir.
+Playground aynı anda 8 oturum tutar ve dokuzuncu bir ziyaretçiye daha sonra gelmesini söyler. Bir
+oturum ilk önizlemesinden sonra iki sürecinde yaklaşık 128 MiB bellek kullanır, bu yüzden 8 oturum
+yaklaşık 1 GiB kullanır; sayılar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+Önizlemeler ikinci bir porttan gelir; böylece tarayıcı için düzenlediğin sayfanın kökeni (origin),
+onu çevreleyen düzenleyicininkinden farklıdır ve bir önizlemenin her yanıtı `sandbox` içeren bir
+`Content-Security-Policy` taşır. Bir sayfa orada `/` altında değil, `/.rusterpret/preview/<key>/`
+altında yaşar; bu yüzden kendi adreslerine, örnekteki `<form method="post">` gibi, göreli
+bağlantı verir. Bir sayfanın yanıtında verdiği `Location`, bu önekle iletilir.
+
+Bir program bir oturuma, `--api` ile çalışan bir sunucuya ulaştığı gibi ulaşır: `/.rusterpret/api/`
+altında aynı on bir işlem ve `/.rusterpret/mcp` altında MCP; token olarak oturum kullanılır:
+
+```console
+$ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
+{"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
+$ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+$ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
+  <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+```
+
+Oturum ve bir önizlemenin anahtarı her biri 32 onaltılık basamaktan oluşur ve burada
+kısaltılmıştır.
+
+### Bir oturumu neyin ayırdığı, neyin ayırmadığı
+
+Bir playground'u başka birine göstermeden önce bunu oku.
+
+0.1.13 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
+tutan, Rusterpret'ın kendisidir; bunu
+[arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
+kendi klasörünün dosyalarından ve boş bir ortamla derlenir, çalışan bir sayfa da klasörünün
+altındaki dosyalara ulaşır; ne ortama, ne bir sokete, ne de başka bir sürece ulaşır. Bir test, bir
+ziyaretçinin sayfasına bu türden on bir girişim yazar; aralarında derleme ve çalışma zamanında
+dışarıdaki bir dosya, komşu oturumun kaynağı, dışarı çıkan bir bağlantı, giden bir bağlantı ve
+sonu olmayan bir döngüyle bir bellek ayırma vardır. Test, hiçbirinin dışarıdan bir şey
+alamadığını, komşunun ve dışarıdaki dosyanın dokunulmadan kaldığını denetler.
+
+Bu denetimler, senin için sayfa yazan bir program için yapıldı. Bir yabancıya karşı bir sınır
+değildirler. Yorumlayıcıdaki ya da derleyicideki bir hata, senin kullanıcının haklarıyla işleyen
+bir hata olurdu; bir sayfanın çalışması adım ve bellek bakımından sınırlıyken, analizi yalnızca süre
+bakımından sınırlıdır. Bu yüzden playground yalnızca `127.0.0.1` üzerinde dinler, yalnızca
+portuyla birlikte `127.0.0.1` ya da `localhost` adresine veya `--host` ile verilen bir ada yönelik
+istekleri yanıtlar ve **herkese açık bir playground da, ona giden bir bağlantı da yoktur**.
+
+İkinci bir sınır yazıldı ve hiç çalışmadı. `--machine`, `--kernel` ve `--image` ile her oturum,
+Firecracker tarafından ağ aygıtı olmadan, çalışma ortamının salt okunur bir görüntüsüyle ve
+klasörü bellekte olacak şekilde başlatılan kendi sanal makinesidir. Linux test makinesi sanal
+makine başlatamaz; bu yüzden yalnızca başlatma, Firecracker'ın yerine geçen bir nesneye karşı
+denetlendi. Makinenin açılıp açılmadığı, neye mal olduğu ve dayanıp dayanmadığı açık; bkz.
+[Bilinen sınırlar](#0113-sürümünün-bilinen-sınırları).
+
 ## Komut satırı
 
 ```
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
 Klasör veya dosya verilmezse geçerli klasör sunulur.
@@ -998,6 +1091,32 @@ süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'
 `--lock-limit`, bir isteğin bir dosya kilidini bekleyebileceği süredir; 1 ile 3600 arasında tam
 saniye olarak verilir. Varsayılan değer 30'dur.
 
+`playground`, [Tarayıcıda bir playground](#tarayıcıda-bir-playground) bölümündeki düzenleyiciyi
+`--port` üzerinde sunar ve klasör almaz: her oturum, sistemin geçici klasörünün altında kendi
+klasörünü alır; aynı porttaki önceki bir playground'un klasörleri başlangıçta silinir.
+
+`--preview-port`, önizlemelerin geldiği porttur. Verilmezse sistem boş bir port seçer ve
+Rusterpret onu yazdırır. `--one-address` ise önizlemeleri düzenleyicinin portunda sunar; bu,
+yalnızca tek bir port sunan bir yer içindir. O zaman bir önizlemeyi düzenleyiciden yalnızca
+tarayıcının sandbox'ı ayırır ve günlük bunu söyler.
+
+`--sessions`, aynı andaki oturum sayısıdır; 1 ile 1000 arasındadır. Varsayılan değer 8'dir.
+`--idle`, kullanılmayan bir oturumun sona erdiği süre, `--lifetime` her durumda sona erdiği süre,
+`--call-limit` ise bir oturuma yapılan bir çağrının, oturum sonlandırılmadan önce sürebileceği
+süredir; her biri 1 ile 86400 arasında tam saniye olarak verilir. Varsayılan değerler 600, 3600 ve
+120'dir.
+
+`--host`, playground'un yanıt verdiği bir adres daha adlandırır; örneğin adı ileten bir proxy'nin
+arkasında `play.example:8080`. Birkaç kez verilebilir. Playground yine de yalnızca `127.0.0.1`
+üzerinde dinler.
+
+`--machine`, `--kernel` ve `--image` her oturumu bir sanal makinede başlatır: Firecracker
+programı, konuğun çekirdeği ve çalışma ortamını içeren görüntü; KVM'li Linux'ta. `--memory` bir
+makinenin MiB cinsinden belleğidir, 128 ile 65536 arasında, varsayılanı 1024; `--processors` ise
+işlemci sayısıdır, 1 ile 32 arasında, varsayılanı 1. Bu seçenekler hiçbir zaman gerçek bir makine
+başlatmadı; bkz.
+[Bir oturumu neyin ayırdığı, neyin ayırmadığı](#bir-oturumu-neyin-ayırdığı-neyin-ayırmadığı).
+
 ## Ayrıntılı gereksinimler
 
 Rusterpret derleyicinin iç yapısını kullanır, bu yüzden üç ek bileşen içeren, tam olarak belirli tek
@@ -1010,7 +1129,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.12: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11 ve yayımlanmadan önce 0.1.12'nin kodu: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.13: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11 ve yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1030,20 +1149,20 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.12'nin son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.13'ün son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen
 her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 7.87 s, 1,520,104 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 8.66 s, 1,727,232 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde, her başlatma sakin bir makine beklendikten sonra, 14.6 ila 14.8 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümün ikinci turunda 13.9 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1070,9 +1189,22 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
 | adresi tarayıcıda açmak, dosyayı düzenlemek, sayfayı yenilemek | 0.0.1'den beri tekrarlanmadı, çünkü test makinesinin tarayıcısının yerel adresleri açmasına izin verilmiyor. En son 0.0.1 ile bir Mac'te çalıştırıldı |
-| `cargo test` | 93 test geçti |
+| `rusterpret playground`, ardından "Tarayıcıda bir playground" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: önizlemesiyle bir oturum, sayfasının açıklaması, önizlemenin adresiyle `303`, ve A-102 tamamlanmış olarak |
+| bu oturumda API üzerinden `read` ve `write`, `"Erledigt"` yerine `"Abhaken"` yazılarak, ardından önizlemenin `GET` ile alınması | iki "Abhaken" düğmesi, hiç "Erledigt" yok, ve A-102 hâlâ tamamlanmış |
+| `/.rusterpret/playground/session` adresine ikinci bir `POST`, ardından önizlemesinin `GET` ile alınması | üç "Erledigt" düğmesi ve tamamlanmış iş yok |
+| ilk oturumla `POST /.rusterpret/playground/reset` | eski önizleme 404, eski oturum 401 yanıtını verir, yeni önizleme üç "Erledigt" düğmesi gösterir ve tamamlanmış iş yoktur |
+| bir oturuma yazılmış, tür hatası içeren bir sayfa, ardından önizlemenin `GET` ile alınması | `X-Rusterpret-Error: diagnostic` ile 500 ve `error[E0308]: mismatched types` |
+| önizlemelerin portunda `GET /` ve `GET /about`, ve düzenleyicinin portunda istenen bir önizleme | her biri 404 |
+| `Origin: http://example.com` ile ve `Host: example.com` ile `/.rusterpret/playground/session` adresine `POST` | her biri 403 |
+| `rusterpret playground --sessions 1`, ardından iki oturum | ikincisi `busy` türüyle 503 yanıtını verir |
+| `rusterpret playground --idle 2`, bir oturum ve önizlemesi, hemen ve 3.5 saniye sonra | 200, ardından 404 |
+| `rusterpret playground --one-address`, bir oturum ve önizlemesi | önizleme göreli adres `.rusterpret/preview/<key>/` olur ve yanıtı `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` taşır |
+| sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
+| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı bu sürümün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti |
+| bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
+| `cargo test` | 106 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | x86_64 vektör kodunu karşılaştıran ve bilerek dışarıda bırakılan bir test dışında her test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, 15 oturumlu üç playground'u ve sıfırdan bir kurulumu üç kez çalıştırır, ardından `benchmarks starts pause interface` aşamalarını daha sakin bir zamanda bir kez daha | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1110,7 +1242,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.12 sürümünün bilinen sınırları
+## 0.1.13 sürümünün bilinen sınırları
 
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
@@ -1162,8 +1294,22 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   Sunucu, MCP'nin resmî TypeScript istemcisiyle denetlendi; hiçbir asistanla denetlenmedi.
 - Arayüz bir sunucuyu başlatamaz ve durduramaz. Bir sayfaya gövdeyi yalnızca form olarak, `run` ve
   `evaluate` ile gönderir; tıpkı bir tarayıcının yaptığı gibi.
-- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 37 ms sürer. Sunucunun
-  başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 27 ms
+- Playground oturumlarını arayüzün denetimleriyle ayırır, işletim sisteminden hiçbir şeyle değil.
+  Kendi makinen içindir ve yalnızca `127.0.0.1` üzerinde dinler. Her oturum için bir sanal makine
+  yazıldı: seçenekler, konuğun ilk süreci ve görüntüyü oluşturan bir betik. Bunların hiçbiri bir
+  makinede çalışmadı, çünkü Linux test makinesinin `/dev/kvm` erişimi yok: ne açılış, ne sınırlar,
+  ne de ona karşı tek bir saldırı. Bir oturumdan çıkmaya yönelik on bir girişimin testi yalnızca
+  Linux'ta çalıştı. Zorla sonlandırılan bir playground, oturumlarının klasörlerini o portta bir
+  sonraki başlayana kadar geride bırakır ve `about` bir oturuma klasörünün makinedeki yolunu
+  söyler.
+- Playground'un sayfası tek bir tarayıcıda, macOS üzerinde Chromium 158'de açıldı. Firefox ve
+  Safari onu göstermedi. Düzenleyici, tek dosya olan `index.rs` için vurgulamasız ve
+  tamamlamasız basit bir metin alanıdır; 1 MiB'tan büyük bir dosya kabul edilmez. Önizlemedeki
+  sayfa, örneğin olduğu hâlidir, kendi stilleri yoktur.
+- Bir önizlemedeki sayfa `/.rusterpret/preview/<key>/` altında yaşar. `href="/about"` gibi kökten
+  bir adres veren bir bağlantı ya da form önizlemeden çıkar ve 404 alır.
+- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 38 ms sürer. Sunucunun
+  başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 28 ms
   sürer. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.

@@ -1,0 +1,7 @@
+run 4 at 17:59:51, load average: 1,88, 2,65, 1,64
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.31s
+run 5 at 18:00:56, load average: 3,11, 3,11, 1,88
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.33s
+run 6 at 18:02:00, load average: 3,22, 3,34, 2,06
+test result: ok. 106 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 64.45s
+done at 18:03:05

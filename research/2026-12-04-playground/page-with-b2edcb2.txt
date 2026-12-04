@@ -1,0 +1,10 @@
+failed: a save leaves no entry in the history of the tab: 1 instead of 0
+failed: a diagnostic leaves no entry in the history of the tab: 1 instead of 0
+failed: the frame shows the new preview after the reset: ".rusterpret/preview/116167845c15c1050c606ed445a97a5e/" instead of ".rusterpret/preview/1a7638c4a986b492501f44c96c56dfda/"
+failed: a reset leaves no entry in the history of the tab: 2 instead of 1
+failed: the frame still shows the new preview after a step back in the history: ".rusterpret/preview/116167845c15c1050c606ed445a97a5e/" instead of ".rusterpret/preview/1a7638c4a986b492501f44c96c56dfda/"
+failed: the new session starts with the example: 404 This preview has ended. Its session was reset or was not used for a while.
+failed: a preview that changes its address leaves no entry in the history of the tab: 2 instead of 1
+failed: a step back in the history does not bring the ended preview back: ".rusterpret/preview/116167845c15c1050c606ed445a97a5e/" instead of ".rusterpret/preview/71790e9016fe322a518b206b7e5597cf/"
+failed: the session that took over runs the code of the visitor: 404 This preview has ended. Its session was reset or was not used for a while.
+35 checks of the page, 9 failed

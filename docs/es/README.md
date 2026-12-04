@@ -71,7 +71,9 @@ reinicia y no hay ninguna compilación de por medio. Una carpeta con archivos as
 páginas escritas en Rust que responden con HTML, junto a archivos normales.
 
 Lo que haces a mano también lo puede hacer un programa: Rusterpret tiene un servidor MCP para
-asistentes y una API HTTP para scripts, consulta [MCP y API](#mcp-y-api).
+asistentes y una API HTTP para scripts, consulta [MCP y API](#mcp-y-api). Y `rusterpret playground`
+pone un editor y una vista previa de una página uno junto a otro en el navegador, consulta
+[Un playground en el navegador](#un-playground-en-el-navegador).
 
 ## Instalación
 
@@ -106,10 +108,10 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.13
 ```
 
-Rusterpret 0.1.12 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.13 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -122,8 +124,12 @@ primera página y su cambio, 86 de sus 90 pruebas y el ejemplo de guardado; el a
 cuatro pruebas que sustituyen una carpeta mientras se ejecuta una llamada, así que no se han
 ejecutado en un Mac. Antes de que se publicara la 0.1.12, su código pasó allí 86 de sus 93
 pruebas como el candidato `714fb6c`, con las siete pruebas que sustituyen una carpeta mientras
-se ejecuta una llamada o una lectura dejadas fuera de la misma manera. La 0.0.1 se probó en macOS
-con Apple Silicon. Windows todavía no se admite.
+se ejecuta una llamada o una lectura dejadas fuera de la misma manera. Antes de que se publicara
+la 0.1.13, su código pasó allí 94 de sus 106 pruebas como el candidato `aa1e014`: el agente dejó
+fuera las mismas siete pruebas y tres que intentan leer fuera de la carpeta servida o la sesión de
+otro visitante, y las dos pruebas de una sesión detrás de una máquina virtual solo se ejecutan en
+Linux. La página del playground se comprobó allí en Chromium 158. La 0.0.1 se probó en macOS con
+Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 
@@ -139,7 +145,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.12 serving hello.rs
+rusterpret 0.1.13 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -554,7 +560,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.12. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.13. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -590,14 +596,15 @@ llamadas. Permite que una página cambie su carpeta de trabajo y fije las marcas
 archivo. La 0.1.12 hace lo mismo para las operaciones de la interfaz para programas, para los
 archivos que entrega el servidor, para el código fuente de una página y para los archivos a partir
 de los que se compila una página mientras la interfaz está activa, de modo que una página puede
-volver a crear y mover enlaces mientras la interfaz está activa. Sigue siendo una herramienta de
-desarrollo para una sola máquina, y la lista de lo que todavía no puede ejecutar está más abajo.
+volver a crear y mover enlaces mientras la interfaz está activa. La 0.1.13 añade un playground:
+un editor y una vista previa de una página en el navegador, con una sesión propia para cada
+pestaña, en la máquina que lo ejecuta. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.12
+## Qué puede ejecutar la 0.1.13
 
-Rusterpret 0.1.12 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
+Rusterpret 0.1.13 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que declara.
 
-| Área | Admitido en la 0.1.12 |
+| Área | Admitido en la 0.1.13 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -893,7 +900,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.12 serving /home/you/site
+rusterpret 0.1.13 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -982,11 +989,98 @@ entorno que le diste, y una página en ejecución alcanza todos los archivos den
 también uno cuyo nombre empieza por un punto. Una página en ejecución no alcanza el entorno en ningún
 modo, porque el intérprete todavía no ejecuta esa llamada.
 
+## Un playground en el navegador
+
+`rusterpret playground` sirve un editor y una vista previa: a la izquierda `index.rs`, a la derecha
+lo que responde la página. **Save** escribe el archivo y vuelve a cargar la vista previa, y una
+página que no compila muestra el diagnóstico del compilador en lugar de la vista previa. El
+navegador solo muestra esto. El front end del compilador y el intérprete trabajan en la máquina que
+ejecuta el comando, como con `serve`.
+
+```console
+$ rusterpret playground
+rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Cada pestaña que abre la dirección recibe una sesión propia: una carpeta con un `index.rs` nuevo, y
+un Rusterpret que sirve esa carpeta y nada más. La página con la que empieza una sesión es una
+lista de tres casos, cada uno con un botón:
+
+- Pulsa «Erledigt» junto a un caso. La página lo guarda en un archivo de su sesión.
+- Cambia `const KNOPF: &str = "Erledigt";` por otra etiqueta y guarda. Los botones llevan la
+  etiqueta nueva, y el caso que cerraste sigue cerrado. La sesión continuó; solo su página es
+  nueva.
+- Abre la dirección en una segunda pestaña. Empieza con la página intacta y no ve nada de la
+  primera.
+- **Reset** termina la sesión e inicia una nueva.
+
+Una sesión termina sola tras 600 segundos sin uso, tras 3,600 segundos como mucho, y cuando una
+llamada a ella tarda más de 120 segundos, y su carpeta se borra con ella. El playground mantiene 8
+sesiones a la vez y pide a un noveno visitante que vuelva más tarde. Una sesión ocupa unos 128 MiB
+de memoria en sus dos procesos tras su primera vista previa, así que 8 sesiones ocupan alrededor de
+1 GiB; las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+Las vistas previas vienen de un segundo puerto, así que para el navegador la página que editas
+tiene otro origen que el editor que la rodea, y cada respuesta de una vista previa lleva una
+`Content-Security-Policy` con `sandbox`. Allí una página vive bajo `/.rusterpret/preview/<key>/` y
+no en `/`, así que enlaza sus propias direcciones de forma relativa, como hace el ejemplo con
+`<form method="post">`. Un `Location` con el que responde una página se transmite con ese prefijo.
+
+Un programa llega a una sesión igual que llega a un servidor con `--api`: las mismas once
+operaciones bajo `/.rusterpret/api/`, y MCP en `/.rusterpret/mcp`, con la sesión como token:
+
+```console
+$ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
+{"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
+$ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+$ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
+  <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+```
+
+La sesión y la clave de una vista previa tienen 32 dígitos hexadecimales cada una y aquí aparecen
+acortadas.
+
+### Qué separa una sesión y qué no
+
+Lee esto antes de mostrar un playground a otra persona.
+
+En la 0.1.13 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
+sesión es el propio Rusterpret, con las comprobaciones de
+[la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
+solo a partir de los archivos de su carpeta y con un entorno vacío, y una página en ejecución
+alcanza los archivos bajo su carpeta y ni el entorno ni un socket ni otro proceso. Una prueba
+escribe once intentos de este tipo en la página de un visitante, entre ellos un archivo de fuera
+en tiempo de compilación y en tiempo de ejecución, el código fuente de la sesión vecina, un enlace
+que lleva fuera, una conexión saliente, un bucle y una reserva de memoria sin fin, y comprueba que
+ninguno obtiene nada de fuera y que la vecina y el archivo de fuera quedan intactos.
+
+Estas comprobaciones se hicieron para un programa que escribe páginas por ti. No son una frontera
+contra un extraño. Un error en el intérprete o en el compilador sería un error con los derechos de
+tu usuario, y mientras que la ejecución de una página está limitada en pasos y en memoria, su
+análisis solo está limitado en tiempo. Por eso el playground escucha solo en `127.0.0.1`, responde
+solo a peticiones dirigidas a `127.0.0.1` o `localhost` con su puerto o a un nombre dado con
+`--host`, y **no hay ningún playground público ni ningún enlace a uno**.
+
+Hay una segunda frontera escrita que nunca se ha ejecutado. Con `--machine`, `--kernel` e
+`--image` cada sesión es una máquina virtual propia, iniciada por Firecracker sin dispositivo de
+red, con una imagen de solo lectura del entorno de ejecución y con su carpeta en memoria. La
+máquina de pruebas con Linux no puede iniciar máquinas virtuales, así que solo se comprobó el
+inicio, contra un sustituto de Firecracker. Si la máquina arranca, cuánto cuesta y si aguanta
+sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0113).
+
 ## Línea de comandos
 
 ```
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
 Sin carpeta ni archivo se sirve la carpeta actual.
@@ -1009,6 +1103,31 @@ análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.
 `--lock-limit` es el tiempo que una petición espera un bloqueo de archivo, en segundos enteros de 1
 a 3600. El valor por defecto es 30.
 
+`playground` sirve el editor de [Un playground en el navegador](#un-playground-en-el-navegador) en
+`--port` y no recibe ninguna carpeta: cada sesión recibe una propia bajo la carpeta temporal del
+sistema, y las carpetas de un playground anterior en el mismo puerto se borran al iniciar.
+
+`--preview-port` es el puerto del que vienen las vistas previas. Sin él, el sistema elige uno libre
+y Rusterpret lo muestra. `--one-address` sirve en cambio las vistas previas en el puerto del
+editor, para un lugar que ofrece un solo puerto. Entonces solo el sandbox del navegador mantiene
+una vista previa separada del editor, y el log lo dice.
+
+`--sessions` es el número de sesiones a la vez, de 1 a 1000. El valor por defecto es 8. `--idle`
+es el tiempo tras el cual termina una sesión que no se usó, `--lifetime` el tiempo tras el cual
+termina en cualquier caso, y `--call-limit` el tiempo que puede tardar una llamada a una sesión
+antes de que la sesión se termine, cada uno en segundos enteros de 1 a 86400. Los valores por
+defecto son 600, 3600 y 120.
+
+`--host` nombra una dirección más a la que responde el playground, por ejemplo
+`play.example:8080` detrás de un proxy que transmite el nombre. Puede darse varias veces. El
+playground sigue escuchando solo en `127.0.0.1`.
+
+`--machine`, `--kernel` e `--image` inician cada sesión en una máquina virtual: el programa
+Firecracker, el kernel del invitado y la imagen con el entorno de ejecución, en Linux con KVM.
+`--memory` es la memoria de una máquina en MiB de 128 a 65536, 1024 por defecto, y `--processors`
+su número de procesadores de 1 a 32, 1 por defecto. Estas opciones nunca han iniciado una máquina
+real, consulta [Qué separa una sesión y qué no](#qué-separa-una-sesión-y-qué-no).
+
 ## Requisitos en detalle
 
 Rusterpret usa partes internas del compilador, así que necesita una toolchain nightly exacta con tres
@@ -1021,7 +1140,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.12: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, y el código de la 0.1.12 antes de su publicación: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.13: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, y el código de la 0.1.12 y de la 0.1.13 antes de su publicación: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1044,20 +1163,20 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código final
-de la 0.1.12, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
+de la 0.1.13, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
 que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó
 ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 7.87 s desde un directorio target limpio, binario de 1,520,104 bytes |
+| `cargo build --release` | 8.66 s desde un directorio target limpio, binario de 1,727,232 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.6 a 14.8 s en la medición, cada arranque tras esperar una máquina en reposo, y en 14.9 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 13.9 a 14.6 s en la segunda pasada de la medición, y en 14.9 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1084,9 +1203,22 @@ ese puerto:
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | abrir la dirección en un navegador, editar el archivo, recargar | no se ha repetido desde la 0.0.1, porque el navegador de la máquina de pruebas no puede abrir direcciones locales. Última ejecución con la 0.0.1 en un Mac |
-| `cargo test` | 93 pruebas superadas |
+| `rusterpret playground` y después las cuatro líneas de `curl` de la sección «Un playground en el navegador» | las respuestas que se muestran allí: una sesión con su vista previa, la descripción de su página, `303` con la dirección de la vista previa, y A-102 como hecho |
+| en esa sesión `read` y `write` a través de la API, con `"Erledigt"` cambiado a `"Abhaken"`, y después `GET` de la vista previa | dos botones «Abhaken», ninguno «Erledigt», y A-102 sigue hecho |
+| un segundo `POST` a `/.rusterpret/playground/session` y después `GET` de su vista previa | tres botones «Erledigt» y ningún caso hecho |
+| `POST /.rusterpret/playground/reset` con la primera sesión | la vista previa antigua responde 404 y la sesión antigua 401, y la vista previa nueva muestra tres botones «Erledigt» y ningún caso hecho |
+| una página con un error de tipos escrita en una sesión y después `GET` de la vista previa | 500 con `X-Rusterpret-Error: diagnostic` y `error[E0308]: mismatched types` |
+| `GET /` y `GET /about` en el puerto de las vistas previas, y una vista previa pedida en el puerto del editor | 404 cada una |
+| `POST` a `/.rusterpret/playground/session` con `Origin: http://example.com`, y con `Host: example.com` | 403 cada una |
+| `rusterpret playground --sessions 1` y después dos sesiones | la segunda responde 503 con el tipo `busy` |
+| `rusterpret playground --idle 2`, una sesión, y su vista previa enseguida y tras 3.5 segundos | 200, y después 404 |
+| `rusterpret playground --one-address`, una sesión y su vista previa | la vista previa es la dirección relativa `.rusterpret/preview/<key>/`, y su respuesta lleva `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
+| `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
+| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de esta versión, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador |
+| una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
+| `cargo test` | 106 pruebas superadas, 2 ignoradas: el benchmark y la ejecución de resistencia |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo una, que compara código vectorial de x86_64 y se omite a propósito |
-| `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces, tres playgrounds de 15 sesiones y una instalación nueva tres veces, y las fases `benchmarks starts pause interface` una vez más en un momento más tranquilo | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -1124,7 +1256,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.12
+## Límites conocidos de la 0.1.13
 
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
@@ -1176,9 +1308,24 @@ están en inglés.
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript y con ningún asistente.
 - La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
   formulario, con `run` y `evaluate`, como hace un navegador.
-- La primera petición tras una edición tarda de 6 a 37 ms en la máquina de pruebas con Linux, según
+- El playground mantiene sus sesiones separadas con las comprobaciones de la interfaz y con nada
+  del sistema operativo. Es para tu propia máquina, y escucha solo en `127.0.0.1`. Hay escrita una
+  máquina virtual para cada sesión: las opciones, el primer proceso del invitado y un script que
+  construye la imagen. Nada de ello se ha ejecutado en una máquina, porque la máquina de pruebas
+  con Linux no tiene acceso a `/dev/kvm`: ni el arranque, ni los límites, ni un solo ataque contra
+  ella. La prueba de los once intentos de salir de una sesión solo se ejecutó en Linux. Un
+  playground al que se mata deja las carpetas de sus sesiones hasta que el siguiente se inicia en
+  ese puerto, y `about` le dice a una sesión la ruta de su carpeta en la máquina.
+- La página del playground se abrió en un navegador, Chromium 158 en macOS. Firefox y Safari no la
+  han mostrado. El editor es un campo de texto sencillo para el único archivo `index.rs`, sin
+  resaltado ni autocompletado, y no se acepta un archivo de más de 1 MiB. La página de la vista
+  previa es el ejemplo tal cual, sin estilos propios.
+- Una página en una vista previa vive bajo `/.rusterpret/preview/<key>/`. Un enlace o un
+  formulario que nombra una dirección desde la raíz, como `href="/about"`, sale de la vista previa
+  y recibe 404.
+- La primera petición tras una edición tarda de 6 a 38 ms en la máquina de pruebas con Linux, según
   la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 36 ms,
-  y una que llega 0.2 segundos más tarde, 27 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
+  y una que llega 0.2 segundos más tarde, 28 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la

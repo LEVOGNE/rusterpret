@@ -1,0 +1,406 @@
+[
+  {
+    "name": "wide-light-ready",
+    "layout": "wide",
+    "theme": "light",
+    "step": "ready",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": null,
+    "toast": "",
+    "width": 1600
+  },
+  {
+    "name": "wide-light-dialog",
+    "layout": "wide",
+    "theme": "light",
+    "step": "dialog",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": {
+      "x": 600,
+      "y": 320,
+      "width": 400,
+      "height": 260
+    },
+    "toast": "",
+    "width": 1600
+  },
+  {
+    "name": "wide-light-toast",
+    "layout": "wide",
+    "theme": "light",
+    "step": "toast",
+    "editorState": "Saved",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": null,
+    "toast": "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.\n×",
+    "width": 1600
+  },
+  {
+    "name": "wide-dark-ready",
+    "layout": "wide",
+    "theme": "dark",
+    "step": "ready",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": null,
+    "toast": "",
+    "width": 1600
+  },
+  {
+    "name": "wide-dark-dialog",
+    "layout": "wide",
+    "theme": "dark",
+    "step": "dialog",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": {
+      "x": 600,
+      "y": 320,
+      "width": 400,
+      "height": 260
+    },
+    "toast": "",
+    "width": 1600
+  },
+  {
+    "name": "wide-dark-toast",
+    "layout": "wide",
+    "theme": "dark",
+    "step": "toast",
+    "editorState": "Saved",
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 56
+    },
+    "brand": {
+      "x": 160,
+      "y": 17.5,
+      "width": 171.21875,
+      "height": 20
+    },
+    "preview": {
+      "x": 800.5,
+      "y": 89.25,
+      "width": 799.5,
+      "height": 810.75
+    },
+    "dialog": null,
+    "toast": "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.\n×",
+    "width": 1600
+  },
+  {
+    "name": "narrow-light-ready",
+    "layout": "narrow",
+    "theme": "light",
+    "step": "ready",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.21875,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": null,
+    "toast": "",
+    "width": 390
+  },
+  {
+    "name": "narrow-light-dialog",
+    "layout": "narrow",
+    "theme": "light",
+    "step": "dialog",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.21875,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": {
+      "x": 16,
+      "y": 0,
+      "width": 358,
+      "height": 844
+    },
+    "toast": "",
+    "width": 390
+  },
+  {
+    "name": "narrow-light-toast",
+    "layout": "narrow",
+    "theme": "light",
+    "step": "toast",
+    "editorState": "Saved",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.484375,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": null,
+    "toast": "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.\n×",
+    "width": 390
+  },
+  {
+    "name": "narrow-dark-ready",
+    "layout": "narrow",
+    "theme": "dark",
+    "step": "ready",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.21875,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": null,
+    "toast": "",
+    "width": 390
+  },
+  {
+    "name": "narrow-dark-dialog",
+    "layout": "narrow",
+    "theme": "dark",
+    "step": "dialog",
+    "editorState": "Ready",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.21875,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": {
+      "x": 16,
+      "y": 0,
+      "width": 358,
+      "height": 844
+    },
+    "toast": "",
+    "width": 390
+  },
+  {
+    "name": "narrow-dark-toast",
+    "layout": "narrow",
+    "theme": "dark",
+    "step": "toast",
+    "editorState": "Saved",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 56
+    },
+    "brand": {
+      "x": 16,
+      "y": 7.5,
+      "width": 169.484375,
+      "height": 40
+    },
+    "preview": {
+      "x": 0,
+      "y": 483.75,
+      "width": 390,
+      "height": 360.25
+    },
+    "dialog": null,
+    "toast": "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.\n×",
+    "width": 390
+  }
+]
