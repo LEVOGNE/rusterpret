@@ -573,11 +573,11 @@ Change `"cafe"` to `"Kanu"`, save and reload: `3`. `cargo run` of the same proje
 It runs `cargo metadata` and `cargo check` of the toolchain of Rusterpret, against the standard
 library it prepared, so that the compiler keeps the MIR of every function of a dependency. Nothing
 is linked and no code of a dependency runs: the interpreter runs their MIR as it runs the page's.
-Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or `cargo
-fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page answers
-500 with the message of cargo and the advice to run `cargo fetch` in the project once. Rusterpret
-never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the `target`
-folder of the project.
+Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or
+`cargo fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page
+answers 500 with the message of cargo and the advice to run `cargo fetch` in the project once.
+Rusterpret never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the
+`target` folder of the project.
 
 **A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
 configuration file of cargo prepares the dependencies again, and the next request waits for that, up
@@ -619,9 +619,11 @@ or false is refused. The message of cargo then reaches neither the answer nor th
 interface, because cargo quotes the files it reads, also a `Cargo.toml` outside the served folder
 that a path dependency names; the answer names the kind of the failure and the file in the cache
 folder where you find the message. With `--api` or `rusterpret mcp` the server does not start when
-its cache folder lies inside the served folder or the served folder inside the cache folder; set
-`RUSTERPRET_CACHE` then. A session of the playground prepares no dependencies and answers a
-`Cargo.toml` as not supported there. A server that serves one file reads no `Cargo.toml`.
+the served folder lies inside its cache folder, or its cache folder inside the served folder below a
+first name without a dot; below a first name with a dot, as `.cache` when you serve your home
+folder, the cache stays out of reach of the interface and of a page. Set `RUSTERPRET_CACHE` then. A
+session of the playground prepares no dependencies and answers a `Cargo.toml` as not supported
+there. A server that serves one file reads no `Cargo.toml`.
 
 ## The idea
 
@@ -1392,14 +1394,13 @@ English.
 - A project may depend only on crates from crates.io without a build script, without a procedural
   macro and without `#![feature]`, which cargo forbids them because Rusterpret starts it with
   `-Zallow-features=`. A local library, a crate from git or from another registry and a workspace
-  with members are refused. Cargo runs offline: what is not in the cargo home is fetched with `cargo
-  fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
+  with members are refused. Cargo runs offline: what is not in the cargo home is fetched with
+  `cargo fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no
-  `Cargo.toml`. With the interface on, the server does not start when the cache folder and the
-  served folder lie inside one another, also when the cache folder lies below a name with a dot,
-  which the interface does not reach, as `~/.cache/rusterpret` does when the home folder itself is
-  served. What cargo checked stays in the cache folder, in a folder for each project. None of this
-  has run on a Mac.
+  `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside
+  the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
+  when the home folder itself is served; `RUSTERPRET_CACHE` names another folder then. What cargo
+  checked stays in the cache folder, in a folder for each project. None of this has run on a Mac.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older

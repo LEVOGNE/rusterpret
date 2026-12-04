@@ -11,6 +11,271 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.15 (2026-12-04)
+
+La 0.1.15 exécute des pages qui appellent une bibliothèque de crates.io. Un dossier servi avec un
+`Cargo.toml` et un `Cargo.lock` est un projet : cargo prépare ses dépendances avec leur MIR, hors
+ligne et sans rien exécuter de leur code, et l'interpréteur les exécute comme il exécute la page. La
+page du projet du débogueur appelle `strsim` 0.11.1, répond `1`, et `3` après une modification,
+comme le même projet en natif, sans redémarrage. Une revue indépendante du premier candidat a trouvé
+cinq façons de contourner ses vérifications, dont deux par l'écriture de `Cargo.toml` et de
+`Cargo.lock` ; les vérifications de texte ont disparu, et ce qui est construit est désormais ce que
+cargo lui-même planifie. Deux autres tours de la revue ont lu les corrections et ont trouvé que la
+première d'entre elles écrivait hors du dossier de cache. La 0.1.15 a été développée et testée sous
+Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sur la base de la 0.1.14.
+
+### Une bibliothèque de crates.io
+
+La commande du propriétaire du 2026-12-04 nommait le test : un projet avec un `Cargo.toml`, un
+`Cargo.lock` et une bibliothèque ordinaire, servi une fois, une page qui appelle la bibliothèque,
+une modification, un rechargement, et la deuxième valeur de la bibliothèque sans redémarrage. Le
+projet est celui du débogueur, dans `research/2026-12-04-first-crate/project/`, inchangé. Sa page
+renvoie `strsim::hamming("café", "cafe")` en `i32`, `1`, et après la modification
+`strsim::hamming("café", "Kanu")`, `3`. Un test exécute le même projet en natif avec `cargo run` et
+compare, par HTTP, par l'API HTTP, par MCP sur HTTP et par MCP sur l'entrée standard (`write` et
+`run`).
+
+- **Quand le serveur démarre sur un projet,** il prépare les dépendances après avoir ouvert le port
+  et avant d'afficher son adresse, comme il prépare la bibliothèque standard. La première requête ne
+  les attend pas.
+- **Ce que fait cargo :** `cargo metadata`, `cargo check --unit-graph` et `cargo check` de la
+  toolchain de Rusterpret, avec `-Zalways-encode-mir` et `--sysroot` de la bibliothèque standard
+  préparée, pour que le `.rmeta` de chaque dépendance porte le MIR de ses fonctions. Une page est
+  analysée avec `--extern` pour chaque dépendance directe, `-L dependency=` pour les leurs,
+  l'édition de son paquet et ses features. L'interpréteur traite les fonctions d'une dépendance
+  comme des fonctions de bibliothèque, les garde pour la préparation suivante comme celles de la
+  bibliothèque standard et exécute leur MIR tel quel : le profil dev les compile avec
+  `mir-opt-level` 1 sans inlining, la forme d'une page, avec les vérifications de débordement d'un
+  `cargo run` natif.
+- **Une modification d'une page ne prépare que la page ;** cargo ne s'exécute pas. Une modification
+  de `Cargo.toml`, de `Cargo.lock` ou d'un fichier de configuration de cargo prépare de nouveau les
+  dépendances, et la requête suivante les attend dans la limite d'une analyse (`--analysis-limit`) ;
+  à la limite, elle reçoit un 503 avec la raison, et la préparation continue pour une requête
+  ultérieure. Un `Cargo.toml` supprimé refait du dossier un dossier sans dépendances. Une
+  préparation qui a échoué est conservée jusqu'à ce que l'un de ces fichiers change ou que le
+  serveur démarre, et son message le dit.
+- **`describe`** nomme l'état des dépendances (`none`, `preparing`, `ready` ou le type de problème)
+  et leurs paquets.
+- **Hors ligne.** Chaque appel de cargo tourne avec `--frozen`. Rusterpret ne télécharge rien ; une
+  source qui manque dans le dossier de cargo reçoit 500 et le conseil d'exécuter `cargo fetch`.
+
+### Ce qui décide de ce qui est construit
+
+Cargo ne tourne que sur une copie privée exactement du `Cargo.toml` et du `Cargo.lock` que
+Rusterpret a lus, dans son dossier de cache, sans autre fichier qu'un `src/lib.rs` vide à un chemin
+fixe, et le résultat est conservé sous une marque de ces octets. Pour un projet, un seul cargo
+tourne au plus ; un état plus récent arrête le groupe de processus d'une exécution plus ancienne.
+Avant `cargo check`, `cargo check --unit-graph` sur la même copie énumère chaque unité qu'il
+construirait, sans en construire aucune, et Rusterpret refuse avec 501 :
+
+- une unité qui exécute un script de build, une macro procédurale et toute unité construite pour la
+  machine elle-même, parce que `cargo check` les exécuterait en natif ;
+- une source autre que crates.io : git, un autre registre, une dépendance de chemin, y compris à
+  l'intérieur du dossier servi, et un paquet que `[patch]` ou `[replace]` prend dans un dossier ;
+- un projet à l'intérieur du workspace d'un dossier parent et un workspace avec d'autres membres.
+
+Chaque appel commence par `-Zallow-features=`, de sorte que cargo refuse chaque `cargo-features`
+d'un manifeste quelle que soit son écriture et passe la liste vide à rustc, et met à false avec
+`--config` treize champs de `[unstable]`, dont `codegen-backend`, `profile-rustflags`, `host-config`
+et `target-applies-to-host`, qu'une configuration pourrait sinon activer : un profil pourrait faire
+charger à rustc une bibliothèque de code natif alors qu'il ne fait que vérifier, et un hôte pourrait
+recevoir un autre éditeur de liens. `RUSTC_WRAPPER` et `RUSTC_WORKSPACE_WRAPPER` sont vides,
+`RUST_TARGET_PATH` nomme un dossier vide de Rusterpret, et l'éditeur de liens de l'hôte est un
+programme qui n'existe pas, de sorte qu'aucun script de build et aucune macro procédurale ne peut
+être lié même si une vérification en laissait passer un. Tant que l'interface est active, cargo ne
+reçoit pas d'autre environnement que `PATH`, `HOME` et `TMPDIR`, et `cargo config get unstable`
+refuse un réglage qui n'est ni vrai ni faux, comme `build-std`. Les sources dans cargo `ede6cefea`
+et rustc `5f4effd57` pour chacun de ces points se trouvent dans `CONTRIBUTING.md`, sous « Decisions
+so far ».
+
+Sans l'interface, Rusterpret fait confiance à la configuration et à l'environnement du développeur
+comme le fait son propre `cargo build`. Avec l'interface, il protège contre ce que peut écrire un
+programme ou une page : les fichiers sans point du dossier servi. Le message de cargo n'atteint
+alors ni la réponse ni le journal que fournit l'interface, parce que cargo cite les fichiers qu'il
+lit, et une dépendance de chemin peut lui faire lire un `Cargo.toml` hors du dossier servi ; la
+réponse nomme le type d'échec, le conseil et le fichier du dossier de cache qui contient le message.
+Le serveur ne démarre pas quand le dossier servi se trouve dans le dossier de cache, ou le dossier
+de cache dans le dossier servi sous un premier nom sans point ; sous un premier nom avec point,
+comme `~/.cache/rusterpret` quand on sert son dossier personnel, ni l'interface ni une page ne
+l'atteignent. La règle vaut pour le chemin avec ses liens résolus ; quand un lien sur le chemin ne
+mène encore nulle part ou que `..` suit un dossier qui n'existe pas encore, le serveur ne démarre
+pas, et une fois le dossier de cache créé, il compare de nouveau. Une réponse et le journal de
+l'interface nomment le cache, la copie et le dossier de cargo par des marqueurs, et un refus ne
+nomme aucun paquet dont la source est un chemin hors du dossier servi. Le type d'un échec dit encore
+à un programme si un chemin qu'il a choisi contient un `Cargo.toml` que cargo peut lire, un qu'il ne
+peut pas lire, ou aucun.
+
+### Le playground et un seul fichier
+
+Une session du playground ne prépare pas de dépendances, parce que cargo tournerait sur la machine
+du playground, et répond à un `Cargo.toml` avec 501. Un serveur qui sert un seul fichier ne lit
+aucun `Cargo.toml`. L'invité de la machine virtuelle d'une session fixe la même marque de session
+(`RUSTERPRET_SESSION`).
+
+### Documents
+
+Le README arabe marque désormais la direction autour de `mcp-name: io.github.LEVOGNE/rusterpret`,
+comme autour de tout autre code en ligne. Une ligne du changelog anglais de la 0.1.14 commençait par
+un nombre et un point, et la vérification des traductions la comptait comme un élément de liste ;
+elle est désormais coupée autrement.
+
+### Tests
+
+@TESTS@ tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
+`strsim` 0.11.1 de crates.io inchangé et cinq paquets des tests comme source de répertoire de cargo
+dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
+
+- l'acceptation par HTTP et par l'interface, chacune contre `cargo run` du même projet ;
+- un script de build, une macro procédurale, une dépendance de chemin hors du dossier et dans le
+  dossier et un patch par un dossier, chacun refusé, et chacun avec un contrôle dans lequel cargo
+  lui-même exécute le script de build ou la macro et écrit un fichier ;
+- cinq écritures de `cargo-features`, et la table `[unstable]` d'un dossier de cargo qui active un
+  backend ou `rustflags`, chacune sans que rustc charge quoi que ce soit, avec un contrôle dans
+  lequel cargo fait tenter à rustc de charger le fichier ;
+- git par une clé échappée et deux autres registres, chacun contre un serveur de remplacement
+  qu'aucune connexion n'atteint, avec un contrôle dans lequel `cargo metadata` sans `--frozen`
+  l'atteint ; une dépendance de git que le dossier de cargo contient déjà, refusée par sa source ;
+  une source qui manque dans le dossier de cargo ;
+- l'environnement de cargo tant que l'interface est active, un wrapper de rustc dans une
+  configuration, `build-std` d'une configuration avec l'interface active et inactive, un workspace
+  d'un dossier parent de deux façons ;
+- un `Cargo.toml` créé, modifié et supprimé sans redémarrage, le 503 à la limite, une erreur dans le
+  code d'une dépendance, la source d'une dépendance dans un diagnostic tant que l'interface est
+  active, et une session du playground ;
+- la marque d'une préparation, et deux courses dans lesquelles l'interface ou une page en cours
+  d'exécution écrit un manifeste pendant que cargo attend à une porte avant `cargo check`, avec une
+  feature qui ferait venir une dépendance avec un script de build ; et `cargo check` avec l'éditeur
+  de liens que lui donne Rusterpret, qui n'exécute aucun script de build ;
+- un manifeste dont les cibles nomment des chemins hors du dossier servi, qui n'y modifie aucun
+  fichier ; le dossier de cache dans le dossier servi, où le serveur avec l'interface active ne
+  démarre que sous un premier nom avec point, que l'interface n'atteint alors pas, aussi dans les
+  cas de démarrage de la revue avec des liens, `..` et un lien qui ne mène nulle part, et le dossier
+  servi dans le dossier de cache, où il ne démarre pas ; le dossier de cache sous un workspace, avec
+  les marqueurs de la réponse ; et une dépendance de chemin dont le `Cargo.toml` extérieur n'est pas
+  du TOML valide, dont la ligne n'atteint ni la réponse ni le journal tant que l'interface est
+  active ; et une dépendance de chemin extérieure avec un script de build, dont aucun refus ne nomme
+  le nom et la version.
+
+Dix des nouveaux tests échouent contre le programme de `ca998c4`, le premier candidat que la revue a
+lu, chacun sur sa constatation (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`)
+; le test des chemins des cibles vide le fichier extérieur avec le programme de `d5ff16a`, et le
+test du message de cargo montre la ligne extérieure avec le programme de `27971df`. Les compilations
+auxquelles il manque une couche font échouer leur test : sans la copie et l'éditeur de liens
+ensemble, le script de build de la course s'exécute, et sans les refus du graphe de
+`cargo metadata`, le plan d'unités refuse toujours un script de build, une macro procédurale et git
+(`review/race-mutants-*.txt`, `review/layers-*.txt`). Les trois tests des dernières corrections
+échouent de la même façon sans les leurs.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py` le 2026-12-04 de 21:49 à
+22:30, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.14, sur le commit
+`cf1472e`, dont le programme est celui qui est publié à part la vérification au démarrage du dossier
+de cache de `eba339b`, avec une charge de 0.07 à 3.26 et de 0.02 à 0.09 processeurs d'autres
+processus dans les exécutions conservées. Le benchmark, les premiers démarrages et les phases
+`pause` et `pages` ont tourné en alternance contre `rusterpret` 0.1.14 tel qu'installé depuis
+crates.io. Les chiffres se trouvent dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode, et la
+sortie brute dans `research/2026-12-04-first-crate/measurement/`.
+
+- **Un projet avec `strsim` :** une modification de la page a pris de 7.03 à 7.08 ms de
+  l'enregistrement à la réponse, comme dans un dossier sans `Cargo.toml`. Un démarrage suivant sur
+  le projet a pris de 265 à 279 ms jusqu'à l'adresse, dont 257 à 261 ms pour la préparation des
+  dépendances, et une modification de `Cargo.toml` de 262 à 265 ms jusqu'à la réponse.
+- **Les pages répondent comme dans la 0.1.14.** Chaque ligne du benchmark a chevauché la plage de la
+  0.1.14 sauf `fib(27)` en Rust natif ; dans la troisième exécution de la 0.1.15, `fib(27)` et la
+  limite de pas étaient plus hauts, ce qui n'a pas été examiné. `collections.rs` a répondu plus haut
+  dans chaque exécution, de 1.056 à 1.065 ms contre 1.045 à 1.055 ms, avec les mêmes pas.
+- **Les quatre voies de l'interface :** la première requête après une modification a chevauché la
+  plage de la 0.1.14 sur chaque ligne. Pour une page inchangée, l'API HTTP et MCP sur HTTP étaient
+  de 0.003 à 0.007 ms plus hauts pour la grande page.
+- **Le playground,** mesuré pour la première fois depuis la 0.1.13 : une session a démarré en 7.7 à
+  8.4 ms et son premier aperçu a pris de 72.4 à 73.4 ms, comme dans la 0.1.13.
+- **Une installation neuve sous Linux** a pris de 42.9 à 44.3 secondes d'installation unique, contre
+  43.9 à 44.7 secondes pour la 0.1.14, et le premier démarrage de 14.3 à 14.6 s. Les premiers
+  démarrages en alternance avec la 0.1.14 se chevauchent : de 14.64 à 14.83 s contre 14.03 à 14.71
+  s.
+- **Le programme est plus grand de 130,216 octets,** 1,864,200 octets contre 1,733,984 octets de la
+  0.1.14 telle qu'installée, 7.5 pour cent ; avec la vérification au démarrage, le programme publié
+  a 1,867,544 octets.
+- **La vérification du port de `measure.py` a arrêté la phase `crates` deux fois :** un serveur
+  arrêté et attendu peut laisser son port lié pendant moins d'une milliseconde. Les phases `crates`
+  et `install` ont tourné à travers une enveloppe dont la vérification attend jusqu'à 2 secondes, et
+  `measure.py` fait de même depuis `e1536ad`.
+
+### Vérification de la 0.1.15
+
+@VERIFICATION@
+
+### Pas encore pris en charge dans la 0.1.15
+
+Tout ce qui est listé pour la 0.1.14 reste valable. En plus :
+
+- **Une dépendance avec un script de build ou une macro procédurale.** En exécuter un est une
+  exécution native et viendra comme une étape à part.
+- **Une bibliothèque locale, un crate de git ou d'un autre registre,** et un workspace avec des
+  membres.
+- **`#![feature]` dans une dépendance,** que rustc refuse, parce que cargo lui passe la liste vide
+  de `-Zallow-features=`.
+- **Télécharger.** Rusterpret exécute cargo hors ligne ; `cargo fetch` vous revient.
+- **Le dossier de cache dans le dossier servi sous un premier nom sans point tant que l'interface
+  est active,** comme `~/Library/Caches/rusterpret` sur macOS quand on sert son dossier personnel :
+  le serveur ne démarre pas, et `RUSTERPRET_CACHE` nomme un autre dossier.
+- **Un projet sur un Mac.** Rien du premier crate externe n'y a tourné.
+
+### Erreurs de la 0.1.15 et leurs enseignements
+
+- **Une vérification du texte d'un fichier au lieu de la vérification de l'outil qui le lit.** Le
+  premier candidat cherchait des lignes commençant par `cargo-features` ou nommant `git`. Cargo lit
+  aussi une marque d'ordre des octets, une clé entre guillemets et une clé échappée, et la revue a
+  contourné les deux vérifications. Règle : une décision de sécurité repose sur ce que l'outil
+  lui-même rapporte ou impose, ici `-Zallow-features=`, `--frozen` et le plan de
+  `cargo check --unit-graph`, jamais sur une lecture faite à la main de son format d'entrée.
+- **Une protection contre le réseau qui agit après le réseau.** `--locked` compare le fichier de
+  verrouillage après que cargo a résolu, et `cargo metadata` téléchargeait auparavant une source de
+  git et l'index d'un autre registre. Règle : une protection contre le réseau est l'interrupteur qui
+  garde cargo hors ligne, et son test écoute la connexion.
+- **Ce qui était vérifié et ce qui était construit étaient lus à des moments différents.** Le graphe
+  venait de `cargo metadata`, et `cargo check` relisait `Cargo.toml` et `Cargo.lock` ; un manifeste
+  écrit entre-temps par l'interface ou par une page en cours d'exécution aurait été construit sans
+  vérification. Le résultat était aussi conservé sous une marque d'autres octets que ceux avec
+  lesquels il avait été construit. Règle : ce qui est vérifié et ce qui est utilisé sont les mêmes
+  octets, lus une fois, et la clé d'un résultat conservé est prise exactement de ces octets.
+- **Un interrupteur s'est vu attribuer plus de portée qu'il n'en a.** Le plan attendait que
+  `-Zallow-features=` arrête aussi `[unstable]` d'une configuration ; la source montre que cargo lit
+  cette table entière et ne vérifie que la ligne de commande et les manifestes. Règle : avant de
+  nommer un interrupteur comme protection, on lit sa portée dans la source, et ce qu'il n'atteint
+  pas est fermé ou nommé.
+- **Un test d'une course qui ne pouvait pas échouer.** Le premier test de la course utilisait
+  `[replace]`, et sans aucune protection cargo s'arrêtait avec un panic à lui avant de construire
+  quoi que ce soit, de sorte que le test ne prouvait rien ; un test avec l'interface active perdait
+  en outre sa preuve, parce que le script de build rendait compte par une variable de
+  l'environnement que l'interface retire. Règle : un test d'une protection ne compte qu'après qu'une
+  compilation sans la protection l'a fait échouer avec l'effet contre lequel elle protège, et sa
+  preuve survit à l'environnement de la protection.
+- **Un chemin de la sortie d'un outil est une entrée de l'agent.** La reconstruction `d5ff16a`
+  plaçait dans la copie des remplaçants vides pour les cibles du paquet, aux chemins que nommait
+  `cargo metadata`. Cargo garde un `..` initial dans le chemin d'une cible, de sorte qu'un manifeste
+  écrit par l'interface avec `[[bin]] path = "../../…"` faisait vider ou créer par Rusterpret
+  n'importe quel fichier que l'utilisateur du serveur peut écrire ; la revue l'a trouvé avec un cas.
+  La copie ne contient plus que `Cargo.toml`, `Cargo.lock` et un fichier vide au chemin fixe
+  `src/lib.rs`, et chaque chemin écrit dedans est vérifié pour être formé de noms simples. Règle :
+  un chemin qui vient de la sortie d'un outil ayant lu les fichiers de l'agent est traité comme une
+  entrée de l'agent, et n'est jamais écrit ni lu sans une vérification qui le garde à l'intérieur.
+- **Le message d'un outil cite ce que l'outil a lu.** La première reconstruction passait le message
+  de cargo à la réponse et au journal, et cargo lit le `Cargo.toml` d'une dépendance de chemin avant
+  que Rusterpret puisse refuser le chemin ; un manifeste écrit par l'interface montrait ainsi une
+  ligne d'un fichier hors du dossier servi. Règle : tant que l'interface est active, la sortie d'un
+  outil qui a lu des chemins choisis par l'agent va dans un fichier du développeur, et la réponse en
+  nomme le type.
+- **Un refus nommait ce qu'il refusait.** Le refus d'un script de build nommait le paquet, y compris
+  quand le paquet venait d'un chemin hors du dossier servi ; un programme qui avait deviné un nom et
+  une version dans `Cargo.lock` les voyait confirmés. Règle : un refus ne nomme que ce que le
+  demandeur peut savoir, et la source d'une chose est vérifiée avant de dire quoi que ce soit
+  d'autre à son sujet.
+- **Une mesure commencée sur un candidat en revue.** La mesure de la 0.1.15 a commencé avant la
+  revue, et la reconstruction du code l'a rendue caduque au bout de huit minutes. Règle : la mesure
+  d'une version commence après la revue de son code.
+
 ## 0.1.14 (2026-12-04)
 
 La 0.1.14 place en tête du README une section pour les assistants : les commandes qui lancent Codex

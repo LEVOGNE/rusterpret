@@ -27,10 +27,11 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.14
 The order of the owner from 2026-12-04 named the proof: a project with a `Cargo.toml`, a
 `Cargo.lock` and one ordinary library, served once, a page that calls the library, an edit, a
 reload, and the second value from the library without a restart. The project is the debugger's, in
-`research/2026-12-04-first-crate/project/`, unchanged. Its page returns `strsim::hamming("café",
-"cafe")` as an `i32`, `1`, and after the edit `strsim::hamming("café", "Kanu")`, `3`. A test runs
-the same project natively with `cargo run` and compares, over HTTP, over the HTTP API, over MCP over
-HTTP and over MCP over standard input (`write` and `run`).
+`research/2026-12-04-first-crate/project/`, unchanged. Its page returns
+`strsim::hamming("café", "cafe")` as an `i32`, `1`, and after the edit
+`strsim::hamming("café", "Kanu")`, `3`. A test runs the same project natively with `cargo run` and
+compares, over HTTP, over the HTTP API, over MCP over HTTP and over MCP over standard input (`write`
+and `run`).
 
 - **When the server starts on a project**, it prepares the dependencies after it opens the port and
   before it prints its address, as it prepares the standard library. The first request does not wait
@@ -86,8 +87,12 @@ write: the files without a dot in the served folder. Then the message of cargo r
 answer nor the log that the interface gives out, because cargo quotes the files it reads, and a path
 dependency can make it read a `Cargo.toml` outside the served folder; the answer names the kind of
 the failure, the advice and the file in the cache folder that holds the message. The server does not
-start when its cache folder lies inside the served folder or the served folder inside the cache
-folder. An answer and the log of the interface name the cache, the copy and the cargo home by
+start when the served folder lies inside the cache folder, or the cache folder inside the served
+folder below a first name without a dot; below a first name with a dot, as `~/.cache/rusterpret`
+when the home folder is served, neither the interface nor a page reaches it. The rule holds for the
+path with its links resolved; where a link on the way leads to nothing yet or `..` follows a folder
+that does not exist yet, the server does not start, and once the cache folder is made it compares
+again. An answer and the log of the interface name the cache, the copy and the cargo home by
 placeholders, and a refusal names no package whose source is a path outside the served folder. The
 kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
 read, one it cannot read, or none.
@@ -98,6 +103,12 @@ A session of the playground prepares no dependencies, because cargo would run on
 playground, and answers a `Cargo.toml` with 501. A server that serves one file reads no
 `Cargo.toml`. The guest of a virtual machine of a session sets the same mark of a session
 (`RUSTERPRET_SESSION`).
+
+### Documents
+
+The Arabic README now marks the direction around `mcp-name: io.github.LEVOGNE/rusterpret`, as around
+every other inline code. A line of the English changelog of 0.1.14 began with a number and a full
+stop, and the check of the translations counted it as a list item; it is wrapped differently now.
 
 ### Tests
 
@@ -127,11 +138,13 @@ from crates.io unchanged and five packages of the tests as a directory source of
   dependency with a build script; and `cargo check` with the linker Rusterpret gives it, which runs
   no build script;
 - a manifest whose targets name paths outside the served folder, which changes no file there; the
-  cache folder inside the served folder and the served folder inside the cache folder, where the
-  server does not start with the interface on; the cache folder below a workspace, with the
-  placeholders of the answer; and a path dependency whose `Cargo.toml` outside is not valid TOML,
-  whose line reaches neither the answer nor the log while the interface is on; and a path dependency
-  outside with a build script, whose name and version no refusal names.
+  cache folder inside the served folder, where the server with the interface on starts only below a
+  first name with a dot, which the interface then does not reach, also in the start cases of the
+  review with links, `..` and a link to nothing yet, and the served folder inside the cache folder,
+  where it does not start; the cache folder below a workspace, with the placeholders of the answer;
+  and a path dependency whose `Cargo.toml` outside is not valid TOML, whose line reaches neither the
+  answer nor the log while the interface is on; and a path dependency outside with a build script,
+  whose name and version no refusal names.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -144,7 +157,36 @@ tests of the last corrections fail in the same way without theirs.
 
 ### Measured
 
-@MEASURED@
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04 from 21:49 to
+22:30, after the same start of the machine as the numbers of 0.1.1 to 0.1.14, on the commit
+`cf1472e`, whose program is the published one apart from the start check of the cache folder of
+`eba339b`, at a load of 0.07 to 3.26, with 0.02 to 0.09 processors of other processes in the kept
+runs. The benchmark, the first starts and the phases `pause` and `pages` ran in turn against
+`rusterpret` 0.1.14 as installed from crates.io. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md)
+with their method, and the raw output is in `research/2026-12-04-first-crate/measurement/`.
+
+- **A project with `strsim`:** a change of the page took 7.03 to 7.08 ms from the save to the
+  answer, as on a folder without a `Cargo.toml`. A later start on the project took 265 to 279 ms
+  until the address, 257 to 261 ms of it the preparation of the dependencies, and a change of
+  `Cargo.toml` 262 to 265 ms until the answer.
+- **Pages answer as in 0.1.14.** Every line of the benchmark overlapped the range of 0.1.14 apart
+  from `fib(27)` in native Rust; in the third run of 0.1.15 `fib(27)` and the step limit lay higher,
+  which was not looked into. `collections.rs` answered higher in every run, 1.056 to 1.065 ms
+  against 1.045 to 1.055 ms, with the same steps.
+- **The four ways of the interface:** the first request after a change overlapped the range of
+  0.1.14 on every line. For an unchanged page the HTTP API and MCP over HTTP lay 0.003 to 0.007 ms
+  higher for the large page.
+- **The playground,** measured for the first time since 0.1.13: a session started in 7.7 to 8.4 ms
+  and its first preview took 72.4 to 73.4 ms, as in 0.1.13.
+- **A fresh installation on Linux** took 42.9 to 44.3 seconds of one-time setup, against 43.9 to
+  44.7 seconds for 0.1.14, and the first start 14.3 to 14.6 s. The first starts in turn with 0.1.14
+  overlap: 14.64 to 14.83 s against 14.03 to 14.71 s.
+- **The program is 130,216 bytes larger,** 1,864,200 bytes against 1,733,984 bytes of 0.1.14 as
+  installed, 7.5 percent; with the start check the published program has 1,867,544 bytes.
+- **The check of the port of `measure.py` stopped the phase `crates` twice:** a server that was
+  killed and waited for can leave its port bound for less than a millisecond. The phases `crates`
+  and `install` ran through a wrapper whose check waits up to 2 seconds, and `measure.py` does the
+  same since `e1536ad`.
 
 ### Verification of 0.1.15
 
@@ -160,9 +202,9 @@ Everything listed for 0.1.14 still applies. In addition:
 - **`#![feature]` in a dependency,** which rustc refuses, because cargo passes the empty list of
   `-Zallow-features=` on to it.
 - **Downloading.** Rusterpret runs cargo offline; `cargo fetch` is yours.
-- **The cache folder inside the served folder while the interface is on,** also below a name with a
-  dot that the interface does not reach: the server does not start, so `rusterpret mcp` in the home
-  folder itself needs `RUSTERPRET_CACHE`.
+- **The cache folder inside the served folder below a first name without a dot while the interface
+  is on,** as `~/Library/Caches/rusterpret` on macOS when the home folder is served: the server does
+  not start, and `RUSTERPRET_CACHE` names another folder.
 - **A project on a Mac.** None of the first external crate has run there.
 
 ### Mistakes and what they taught in 0.1.15
@@ -176,12 +218,12 @@ Everything listed for 0.1.14 still applies. In addition:
   after cargo resolved, and `cargo metadata` fetched a source from git and the index of another
   registry before it. Rule: a guard against the network is the switch that keeps cargo offline, and
   its test listens for the connection.
-- **What was checked and what was built were read at different times.** The graph came from `cargo
-  metadata`, and `cargo check` read `Cargo.toml` and `Cargo.lock` again; a manifest written in
-  between by the interface or by a running page would have been built unchecked. The result was also
-  kept under a mark of other bytes than the ones it was built from. Rule: what is checked and what
-  is used are the same bytes, read once, and the key of a kept result is taken from exactly those
-  bytes.
+- **What was checked and what was built were read at different times.** The graph came from
+  `cargo metadata`, and `cargo check` read `Cargo.toml` and `Cargo.lock` again; a manifest written
+  in between by the interface or by a running page would have been built unchecked. The result was
+  also kept under a mark of other bytes than the ones it was built from. Rule: what is checked and
+  what is used are the same bytes, read once, and the key of a kept result is taken from exactly
+  those bytes.
 - **A switch was taken to reach further than it does.** The plan expected `-Zallow-features=` to
   stop `[unstable]` of a configuration as well; the source shows that cargo reads that table as a
   whole and checks only the command line and the manifests. Rule: before a switch is named as a
@@ -361,8 +403,8 @@ section is `tests/programs/total.rs`, compiled natively into the test program.
   answer, or the 404 of an ended preview, only when the preview took the whole lifetime, and it
   bounds the end on both sides: not before 2 seconds after the session was asked for, and not later
   than 3.5 seconds after it opened. Against two servers built for the check, which end a session at
-  half and at twice its lifetime, the test of 0.1.13 passed 6 of 6 runs and the new one failed 6 of
-  6. A test that fails now prints the whole log of the server it started. `src/` is unchanged
+  half and at twice its lifetime, the test of 0.1.13 passed 6 of 6 runs and the new one failed
+  6 of 6. A test that fails now prints the whole log of the server it started. `src/` is unchanged
   (`research/2026-12-04-playground/lifetime/`).
 
 ### Measured

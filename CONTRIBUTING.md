@@ -296,16 +296,17 @@ $ uv run --no-project measure.py <results> <folder of the older version>/bin/rus
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
-The results folder is outside the checkout. Before every run a phase waits for a load average
-below 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did
-not reach it, and then measures anyway. It prints a line before the wait, with the threshold, the
-load and the longest wait, and one after it, with how long it waited and whether the threshold was
+The results folder is outside the checkout. Before every run a phase waits for a load average below
+0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
+reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
+and the longest wait, and one after it, with how long it waited and whether the threshold was
 reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. Every phase writes
 what it did to `log.txt` there and keeps its raw output next to it. A run during which other
 processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
-kept. Before its first phase and before every server it starts, `measure.py` checks that the port
-is free, and a server that ends before it prints its address is reported with its exit code and
-the last lines of its standard output and standard error.
+kept. Before its first phase and before every server it starts, `measure.py` checks that the port is
+free, waiting up to 2 seconds for a server it stopped to release it, and a server that ends before
+it prints its address is reported with its exit code and the last lines of its standard output and
+standard error.
 
 | Phase | What it does | Time on the Linux machine |
 | --- | --- | --- |
@@ -1132,26 +1133,39 @@ and a fixed case as well.
   - **The cache and the answers.** While the interface is on, the server does not start when its
     cache folder lies inside the served folder or the served folder inside the cache folder, where a
     program could change the copy or a `.rmeta`. The comparison takes the paths with their links
-    resolved and is strict: a cache below a name with a dot, which the interface does not reach, is
-    refused as well. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
-    answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
-    as a member of that workspace. While the interface is on, an answer and the log that the
-    operation `log` gives out name the cache folder, the copy and the cargo home by `<cache>`,
-    `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths (`Journal::parted`).
-    While the interface is on, the message of cargo reaches neither the answer nor the log, which
-    the operation `log` gives out: cargo reads the `Cargo.toml` of every path a path dependency or
-    `package.workspace` names before Rusterpret can refuse it, and when that file is not valid TOML
-    its message quotes a line of it, which let a program read a line of any file named `Cargo.toml`
-    the user may read. The answer and the log name the kind of the failure (a lockfile that does not
-    fit, an unstable feature of cargo, a source missing offline, a manifest that cannot be read, a
-    workspace around the copy), the advice and the file in the cache folder that holds the message
-    (`message-of-cargo.txt`). A refusal names no package whose source is a path outside the served
-    folder, also not its build script, its procedural macro or the members of a workspace, because
-    the name and the version come from that outside file; the source of a package is checked before
-    its targets. What stays is an oracle, and it is named in the README: the kind of the failure
-    tells a program whether a path it chose holds a `Cargo.toml` cargo can read, one it cannot read,
-    or none. A page without a `Cargo.toml` was never open this way: the compiler sees no file
-    outside the folder while the interface is on
+    resolved. One exception, decided by the coordinator on 2026-12-04, because the plugin starts
+    `rusterpret mcp` in the folder of the project and Claude Code may be opened in the home folder:
+    a cache folder inside the served folder is taken when the first name below the served folder
+    starts with a dot, as `~/.cache/rusterpret` when `~` is served. Neither the interface nor a page
+    reaches a path with such a name (`Files::admitted`, and `move`), and no folder without a dot
+    lies before it that a program could move away and replace. The first name is that of the path
+    with its links resolved (`Library::resolved`): a link `.linked` to a visible folder is refused,
+    and so is `.cache/../visible`. Where a link on the way leads to nothing yet, or `..` follows a
+    folder that does not exist yet, where the cache folder ends cannot be told before it exists, and
+    the start is refused before anything is made. Once the check passes, the start makes the cache
+    folder and compares again (both decided by the coordinator on 2026-12-04 at 22:05). No test
+    fails without the second comparison, which guards only against a change between the check and
+    the making; no part of the path of the cache can be written by the interface or a page. A cache
+    below `work/.cache` and `~/Library/Caches/rusterpret` on macOS stay refused, and so does the
+    served folder inside the cache folder. When cargo fails on the copy and a folder above it holds
+    a `Cargo.toml`, the answer says that the cache folder lies inside a Cargo project, because cargo
+    may take the copy as a member of that workspace. While the interface is on, an answer and the
+    log that the operation `log` gives out name the cache folder, the copy and the cargo home by
+    `<cache>`, `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths
+    (`Journal::parted`). While the interface is on, the message of cargo reaches neither the answer
+    nor the log, which the operation `log` gives out: cargo reads the `Cargo.toml` of every path a
+    path dependency or `package.workspace` names before Rusterpret can refuse it, and when that file
+    is not valid TOML its message quotes a line of it, which let a program read a line of any file
+    named `Cargo.toml` the user may read. The answer and the log name the kind of the failure (a
+    lockfile that does not fit, an unstable feature of cargo, a source missing offline, a manifest
+    that cannot be read, a workspace around the copy), the advice and the file in the cache folder
+    that holds the message (`message-of-cargo.txt`). A refusal names no package whose source is a
+    path outside the served folder, also not its build script, its procedural macro or the members
+    of a workspace, because the name and the version come from that outside file; the source of a
+    package is checked before its targets. What stays is an oracle, and it is named in the README:
+    the kind of the failure tells a program whether a path it chose holds a `Cargo.toml` cargo can
+    read, one it cannot read, or none. A page without a `Cargo.toml` was never open this way: the
+    compiler sees no file outside the folder while the interface is on
     (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**
     (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
@@ -1580,8 +1594,8 @@ natively `1`. The edit replaces it with `index-two.rs`, which changes only the s
 `strsim::hamming("café", "Kanu")`, natively `3`. Both values were run natively on the Mac and on the
 Linux machine on 2026-12-04. The probe and the outputs of the debugger's run are in the same
 folder. State on
-2026-12-04: Rusterpret reads no manifest and no lockfile of a project, and a page can use no crate
-other than the standard library.
+2026-12-04 in the evening: 0.1.15 runs this acceptance, see its changelog and
+[Decisions so far](#decisions-so-far).
 
 ### Series of 2026-11-28, replaced on 2026-11-30
 
@@ -1949,14 +1963,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      message says. strsim does not enter the published crate (`cargo package --list`).
   7. Measured apart with the phase `crates` of `measure.py`: the first start on the project and
      later starts with their preparation of the dependencies, unchanged requests, and the first
-     request after a change of the page and after a change of `Cargo.toml`. It runs after the review
-     of the final code.
+     request after a change of the page and after a change of `Cargo.toml`. Done on 2026-12-04 after
+     the review of the final code (`BENCHMARKS.md`, 0.1.15), through a wrapper around `measure.py`
+     whose check of the port waits up to 2 seconds; `measure.py` does the same since `e1536ad`.
   Read in the source and not run, from the second review: when a newer state stops an older run of
   cargo, `Crates::stop` sends the signal to a process group by its number, which the system may have
   given to another group if the older run had just ended; and the collection of garbage of cargo
   (`auto_gc`) in the cargo home, which runs as with the developer's own cargo. Not watched: files
   that a configuration of cargo takes in with `include`; a change of one of them does not prepare
   the dependencies again until a watched file changes or the server starts.
+  When the second comparison of the cache folder with the served folder refuses the start, the
+  empty folders the start made for the cache stay where they are.
   For the check on a Mac: the comparison of the cache folder with the served folder compares
   resolved paths byte for byte, and a file system that does not tell upper from lower case may hold
   the same folder under two spellings where a part of the path does not exist yet. Whether the
