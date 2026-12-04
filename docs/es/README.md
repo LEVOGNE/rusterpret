@@ -6,6 +6,61 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · **Español** · [Français](../fr/README.md) · [Türkçe](../tr/README.md) · [العربية](../ar/README.md)
 
+## Usar con Codex o Claude Code
+
+Un asistente puede escribir una página en Rust con Rusterpret, leer lo que el compilador dice de
+ella, corregirla y ejecutarla, mientras tú ves el resultado en tu navegador.
+[Instala Rusterpret](#instalación) primero. Después abre un terminal en una carpeta vacía e inicia
+uno de los dos clientes con Rusterpret como su servidor MCP para esta carpeta:
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+```
+
+```console
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+Los dos comandos dan al cliente el servidor solo para esta sesión; `codex mcp add` y
+`claude mcp add` lo escribirían en la configuración del cliente. El servidor vive lo que dura la
+sesión, y sirve la carpeta también a tu navegador, en un puerto libre de `127.0.0.1` que elige el
+sistema. El asistente recibe la dirección de Rusterpret y te la dice. Dale este prompt:
+
+```text
+Use the Rusterpret tools to create index.rs with this page:
+
+pub fn run() -> String {
+    let total: i32 = "42";
+    format!("<h1>Rusterpret</h1><p>Total: {total}</p>")
+}
+
+Request / and show me what the compiler says. Then change line 2 to
+let total: i32 = 6 * 7;
+request / again, and tell me the address where I can see the page in my browser.
+```
+
+Esto se ejecutó el 2026-12-04 en un MacBook con Apple M5 Max y macOS 27.0.1, con el código de esta
+versión, en la interfaz interactiva de Codex CLI 0.174.0 y de Claude Code 2.1.336. Cada cliente
+escribió `index.rs`, recibió el estado 500 con `error[E0308]: mismatched types` en
+`index.rs:2:22`, cambió la línea 2, recibió el estado 200 y nombró la dirección. Un navegador
+mostró allí el diagnóstico y después "Total: 42". El puerto fue 29480 y no uno elegido por el
+sistema, porque el agente que lo ejecutó solo puede usar sus propios puertos en esa máquina.
+
+Codex preguntó antes de cada llamada a una herramienta que cambia archivos o ejecuta una página,
+aquí `write` y `get` ("Allow the rusterpret MCP server to run tool "write"?"), y no antes de
+`about`, que solo lee. Mientras arrancaba el servidor, recorrió la carpeta con su propia shell sin
+preguntar. Claude Code pregunta según el modo de permisos que configures: en su modo por defecto
+preguntó "Do you want to proceed?" antes de cada llamada a una herramienta de Rusterpret, también
+antes de `about`, y en su modo automático no preguntó nada.
+
+El primer arranque prepara la biblioteca estándar, una vez. Con la carpeta de caché vacía, las
+herramientas llegaron a Codex 14.9 s y a Claude Code 12.1 s después del arranque del cliente en ese
+MacBook, y los dos clientes las esperaron. Codex 0.174.0 arrancó el servidor una segunda vez
+mientras esperaba, y el segundo proceso encontró la biblioteca que el primero había preparado. En
+Linux la preparación tarda unos 15 s, y allí todavía no se ha ejecutado ningún cliente. Cómo se
+ejecutaron los clientes está en
+[`research/2026-12-04-clients/`](../../research/2026-12-04-clients/mac-acceptance.txt).
+
 **Guarda. Recarga. Mira.** Rust normal que responde en el navegador en cuanto guardas el archivo.
 
 Rusterpret es un intérprete de Rust con su propio servidor HTTP. Escribes un archivo `.rs` normal, lo
@@ -784,6 +839,21 @@ esta versión:
 ```console
 $ claude mcp add rusterpret -- rusterpret mcp /path/to/site
 ```
+
+El repositorio es también un marketplace para Claude Code. Su plugin arranca `rusterpret mcp` sobre
+la carpeta en la que trabaja Claude Code, con un puerto que elige el sistema:
+
+```console
+$ claude plugin marketplace add LEVOGNE/rusterpret
+$ claude plugin install rusterpret@rusterpret
+```
+
+El plugin no contiene ningún programa, así que `rusterpret` tiene que estar en el `PATH`. El
+2026-12-04, Claude Code 2.1.336 lo instaló en el MacBook con estos dos comandos, con una copia de
+trabajo de esta versión en lugar de `LEVOGNE/rusterpret`. Instalado con `--scope local` para una
+carpeta, listó sus 11 herramientas en `/mcp` y creó una página a través de él. Desde GitHub todavía
+no se ha instalado. La página respondió primero con 501, porque su parámetro era un
+`Option<String>`, y el asistente lo corrigió a `Option<&str>` a partir del mensaje.
 
 En este modo nada escucha en un puerto y no hay token: solo el programa que inició Rusterpret puede
 hablar con él. El log va a la salida de error estándar.

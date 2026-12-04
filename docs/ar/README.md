@@ -6,6 +6,39 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · [Türkçe](../tr/README.md) · **العربية**
 
+## الاستخدام مع Codex أو Claude Code
+
+يستطيع مساعد أن يكتب صفحة Rust مع Rusterpret، وأن يقرأ ما يقوله المصرّف عنها، وأن يصحّحها ويشغّلها، بينما تشاهد أنت النتيجة في متصفّحك. [ثبّت Rusterpret](#التثبيت) أولا. ثم افتح طرفية في مجلد فارغ وشغّل أحد العميلين مع Rusterpret خادمَ MCP له لهذا المجلد:
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+```
+
+```console
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+يعطي الأمران العميلَ الخادم لهذه الجلسة فقط، أما ‎`codex mcp add`‎ و‎`claude mcp add`‎ فيكتبانه في إعدادات العميل. يعيش الخادم ما دامت الجلسة، ويقدّم المجلد لمتصفّحك أيضا، على منفذ حرّ من ‎`127.0.0.1`‎ يختاره النظام. ويحصل المساعد على العنوان من Rusterpret ويخبرك به. أعطه هذا الطلب (prompt):
+
+```text
+Use the Rusterpret tools to create index.rs with this page:
+
+pub fn run() -> String {
+    let total: i32 = "42";
+    format!("<h1>Rusterpret</h1><p>Total: {total}</p>")
+}
+
+Request / and show me what the compiler says. Then change line 2 to
+let total: i32 = 6 * 7;
+request / again, and tell me the address where I can see the page in my browser.
+```
+
+جرى هذا في 2026-12-04 على MacBook بمعالج Apple M5 Max ونظام macOS 27.0.1، بشيفرة هذا الإصدار، في الواجهة التفاعلية لـ Codex CLI 0.174.0 ولـ Claude Code 2.1.336. كتب كل عميل ‎`index.rs`‎، وتلقى الحالة 500 مع ‎`error[E0308]: mismatched types`‎ عند ‎`index.rs:2:22`‎، وغيّر السطر 2، وتلقى الحالة 200 وذكر العنوان. وعرض متصفّح هناك رسالة التشخيص ثم "Total: 42". كان المنفذ 29480 لا منفذا اختاره النظام، لأن الوكيل الذي أجرى ذلك لا يجوز له أن يستخدم على ذلك الجهاز إلا منافذه الخاصة.
+
+سأل Codex قبل كل استدعاء لأداة تغيّر الملفات أو تشغّل صفحة، وهي هنا ‎`write`‎ و‎`get`‎ ("Allow the rusterpret MCP server to run tool "write"?")، ولم يسأل قبل ‎`about`‎ الذي يقرأ فقط. وفي أثناء بدء الخادم تصفّح المجلد بصدفته (shell) الخاصة دون أن يسأل. أما Claude Code فيسأل بحسب وضع الأذونات الذي تضبطه: في وضعه الافتراضي سأل "Do you want to proceed?" قبل كل استدعاء لأداة من أدوات Rusterpret، ومنها ‎`about`‎، وفي وضعه التلقائي لم يسأل شيئا.
+
+يحضّر البدء الأول المكتبة القياسية، مرة واحدة. ومع مجلد الذاكرة المخبئية فارغا وصلت الأدوات إلى Codex بعد 14.9 s وإلى Claude Code بعد 12.1 s من بدء العميل على ذلك الـ MacBook، وانتظرها العميلان كلاهما. وبدأ Codex 0.174.0 الخادم مرة ثانية في أثناء انتظاره، فوجد العملية الثانية المكتبة التي حضّرتها الأولى. وعلى Linux يستغرق التحضير نحو 15 s، ولم يعمل هناك أي عميل بعد. وطريقة تشغيل العميلين موجودة في [‎`research/2026-12-04-clients/`‎](../../research/2026-12-04-clients/mac-acceptance.txt).
+
 **احفظ. أعد التحميل. شاهد.** شيفرة Rust عادية تردّ في المتصفّح لحظة حفظ الملف.
 
 مشروع Rusterpret مفسّر للغة Rust له خادم HTTP خاص به. تكتب ملف ‎`.rs`‎ عاديا وتحفظه ثم تفتح عنوانا. يترك Rusterpret الواجهة الأمامية الحقيقية لمصرّف Rust تحلّل الملف نحويا وتفحص أنواعه واستعاراته، ثم ينفّذ النتيجة بنفسه ويرسل الردّ. غيّر الملف وأعد التحميل، فتردّ الشيفرة الجديدة. لا يُعاد تشغيل عملية الخادم أبدا، ولا يُبنى شيء في الأثناء. والمجلد الذي يضم مثل هذه الملفات هو موقع ويب: صفحات مكتوبة بلغة Rust تردّ بـ HTML، إلى جانب ملفات عادية.
@@ -520,6 +553,15 @@ $ rusterpret mcp ./site
 ```console
 $ claude mcp add rusterpret -- rusterpret mcp /path/to/site
 ```
+
+المستودع أيضا سوق (marketplace) لـ Claude Code. وتشغّل إضافته ‎`rusterpret mcp`‎ على المجلد الذي يعمل فيه Claude Code، بمنفذ يختاره النظام:
+
+```console
+$ claude plugin marketplace add LEVOGNE/rusterpret
+$ claude plugin install rusterpret@rusterpret
+```
+
+لا تحتوي الإضافة على أي برنامج، ولذلك يجب أن يكون ‎`rusterpret`‎ في ‎`PATH`‎. في 2026-12-04 ثبّتها Claude Code 2.1.336 على الـ MacBook بهذين الأمرين، مع نسخة عمل من هذا الإصدار بدلا من ‎`LEVOGNE/rusterpret`‎. وبعد تثبيتها مع ‎`--scope local`‎ لمجلد واحد سردت أدواتها الـ 11 في ‎`/mcp`‎ وأنشأ من خلالها صفحة. ولم تُثبَّت من GitHub بعد. وردّت الصفحة أولا بـ 501، لأن معاملها كان ‎`Option<String>`‎، فصحّحه المساعد إلى ‎`Option<&str>`‎ بناء على الرسالة.
 
 في هذا الوضع لا يستمع شيء على منفذ ولا يوجد رمز وصول: البرنامج الذي شغّل Rusterpret هو وحده الذي يستطيع أن يخاطبه. ويذهب السجل إلى الخطأ القياسي.
 

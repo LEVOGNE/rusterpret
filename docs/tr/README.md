@@ -6,6 +6,61 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · **Türkçe** · [العربية](../ar/README.md)
 
+## Codex veya Claude Code ile kullanmak
+
+Bir asistan Rusterpret ile bir Rust sayfası yazabilir, derleyicinin onun hakkında söylediğini
+okuyabilir, sayfayı düzeltip çalıştırabilir; sen de sonucu tarayıcında izlersin. Önce
+[Rusterpret'i kur](#kurulum). Sonra boş bir klasörde bir terminal aç ve iki istemciden birini,
+Rusterpret bu klasör için MCP sunucusu olacak şekilde başlat:
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+```
+
+```console
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+İki komut da sunucuyu istemciye yalnızca bu oturum için verir; `codex mcp add` ve
+`claude mcp add` onu istemcinin yapılandırmasına yazardı. Sunucu oturum sürdükçe yaşar ve klasörü
+tarayıcına da sunar; bunu `127.0.0.1` üzerinde sistemin seçtiği boş bir portta yapar. Asistan
+adresi Rusterpret'ten alır ve sana söyler. Ona şu prompt'u ver:
+
+```text
+Use the Rusterpret tools to create index.rs with this page:
+
+pub fn run() -> String {
+    let total: i32 = "42";
+    format!("<h1>Rusterpret</h1><p>Total: {total}</p>")
+}
+
+Request / and show me what the compiler says. Then change line 2 to
+let total: i32 = 6 * 7;
+request / again, and tell me the address where I can see the page in my browser.
+```
+
+Bu, 2026-12-04 tarihinde Apple M5 Max ve macOS 27.0.1 olan bir MacBook'ta, bu sürümün koduyla,
+Codex CLI 0.174.0 ve Claude Code 2.1.336'nın etkileşimli arayüzünde çalıştı. Her istemci
+`index.rs` dosyasını yazdı, `index.rs:2:22` konumunda `error[E0308]: mismatched types` ile 500
+durumunu aldı, 2. satırı değiştirdi, 200 durumunu aldı ve adresi söyledi. Oradaki bir tarayıcı önce
+tanılama mesajını, sonra "Total: 42" metnini gösterdi. Port, sistemin seçtiği bir port değil
+29480 idi, çünkü bunu çalıştıran ajan o makinede yalnızca kendi portlarını kullanabilir.
+
+Codex, dosyaları değiştiren ya da bir sayfa çalıştıran bir aracın her çağrısından önce sordu; burada
+`write` ve `get` ("Allow the rusterpret MCP server to run tool "write"?"), yalnızca okuyan
+`about` öncesinde ise sormadı. Sunucu başlarken klasörü kendi kabuğuyla sormadan taradı. Claude
+Code, senin ayarladığın izin moduna göre sorar: varsayılan modunda Rusterpret'in bir aracının her
+çağrısından önce, `about` dâhil, "Do you want to proceed?" diye sordu; otomatik modunda ise hiçbir
+şey sormadı.
+
+İlk başlatma standart kütüphaneyi bir kez hazırlar. Boş bir önbellek klasörüyle araçlar o MacBook'ta
+istemcinin başlamasından 14.9 s sonra Codex'e, 12.1 s sonra Claude Code'a ulaştı ve iki istemci de
+onları bekledi. Codex 0.174.0 beklerken sunucuyu ikinci kez başlattı ve ikinci süreç, birincinin
+hazırladığı kütüphaneyi hazır buldu. Linux'ta hazırlık yaklaşık 15 s sürer ve orada henüz hiçbir
+istemci çalışmadı. İstemcilerin nasıl çalıştırıldığı
+[`research/2026-12-04-clients/`](../../research/2026-12-04-clients/mac-acceptance.txt)
+içinde yer alır.
+
 **Kaydet. Yenile. Gör.** Dosyayı kaydettiğin anda tarayıcıda yanıt veren düz Rust.
 
 Rusterpret, kendi HTTP sunucusu olan bir Rust yorumlayıcısıdır. Sıradan bir `.rs` dosyası yazarsın,
@@ -777,6 +832,21 @@ sürüm için çalıştırılmadı:
 ```console
 $ claude mcp add rusterpret -- rusterpret mcp /path/to/site
 ```
+
+Depo aynı zamanda Claude Code için bir marketplace'tir. Eklentisi, Claude Code'un çalıştığı klasör
+üzerinde, sistemin seçtiği bir portla `rusterpret mcp` başlatır:
+
+```console
+$ claude plugin marketplace add LEVOGNE/rusterpret
+$ claude plugin install rusterpret@rusterpret
+```
+
+Eklenti hiçbir program içermez, bu yüzden `rusterpret` `PATH` üzerinde olmalıdır. 2026-12-04
+tarihinde MacBook'taki Claude Code 2.1.336 onu bu iki komutla, `LEVOGNE/rusterpret` yerine bu
+sürümün bir çalışma kopyasıyla kurdu. Bir klasör için `--scope local` ile kurulduğunda 11 aracını
+`/mcp` içinde listeledi ve onun üzerinden bir sayfa oluşturdu. GitHub'dan henüz kurulmadı. Sayfa
+önce 501 ile yanıt verdi, çünkü parametresi bir `Option<String>` idi; asistan onu mesaja bakarak
+`Option<&str>` olarak düzeltti.
 
 Bu modda hiçbir şey bir portta dinlemez ve token yoktur: Rusterpret ile yalnızca onu başlatan program
 konuşabilir. Log standart hataya gider.
