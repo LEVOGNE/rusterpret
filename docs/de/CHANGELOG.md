@@ -10,6 +10,36 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Nächste Version (nicht veröffentlicht)
+
+Die nächste Version bringt den Playground: `rusterpret playground` liefert eine Seite mit einem
+Editor für `index.rs`, einer Vorschau und der Diagnose des Compilers aus und gibt jedem Besucher
+eine eigene Sitzung. Dieser Abschnitt wächst, während die Arbeit läuft, und die Version bekommt
+ihre Nummer bei der Veröffentlichung.
+
+### Fehler in der nächsten Version und was sie gelehrt haben
+
+- **Ein Dialog und ein Rahmen teilten sich die Historie des Tabs.** Die Seite des Playgrounds
+  schloss einen Dialog, indem sie in der Historie einen Schritt zurückging; so lässt die Seite, von
+  der sie ausgegangen ist, die Zurück-Geste einen Dialog schließen. Eine neue Vorschau zeigte sie,
+  indem sie ihrem Rahmen eine neue Adresse gab. Ein Rahmen, der navigiert wird, legt einen Eintrag
+  in der Historie seines Tabs an. Nach einem Reset nahm der Schritt zurück des Dialogs diesen
+  Eintrag statt des eigenen, und der Rahmen kehrte zu der Vorschau zurück, die gerade geendet
+  hatte. Nachdem eine Sitzung im Leerlauf geendet hatte, tat die Zurück-Taste des Browsers
+  dasselbe. Die Linux-Maschine hat keinen Browser, deshalb war die Seite über HTTP geprüft worden
+  und dadurch, dass ihr Skript in Node gegen einen Ersatz für das Dokument lief, und dieser Ersatz
+  hatte keine Historie. Der Agent „Rusterpret Debugger“ fand beides beim ersten Besuch in Chromium
+  auf einem Mac. Regel: Eine Seite, die einen Rahmen mit fremden Dokumenten hält, baut nichts auf
+  die Historie des Tabs. Eine Vorschau bekommt für jede Adresse einen frischen Rahmen, ein Dialog
+  legt keinen Eintrag an, und der Ersatz für das Dokument zählt die Einträge der Historie, sodass
+  der Test mit dem Skript im alten Stand fehlschlägt. Was eine Seite mit der Historie, dem Fokus
+  oder einem Rahmen tut, wird in einem Browser angesehen, bevor sie jemandem gezeigt wird.
+- **Eine arbeitende Sitzung galt als untätig.** Die Zeit ohne Nutzung wurde ab dem Beginn des
+  letzten Aufrufs einer Sitzung gezählt. Ein Aufruf, der länger lief als diese Zeit, zum Beispiel
+  eine Analyse, hätte seine eigene Sitzung beendet. Gefunden wurde das, als ein Test mit einer
+  Leerlaufzeit von einer Sekunde geschrieben wurde, bevor ein Lauf es zeigte. Regel: Eine Zeit
+  ohne Nutzung beginnt, wenn die Arbeit endet, und was arbeitet, ist nicht untätig.
+
 ## 0.1.12 (2026-12-04)
 
 0.1.12 wendet die Regel von 0.1.11, dass ein Pfad dort verwendet wird, wo er geprüft wurde, auf

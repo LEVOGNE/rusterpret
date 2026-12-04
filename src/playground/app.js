@@ -310,60 +310,6 @@ class Compat {
   }
 }
 
-class BackGesture {
-  static stack = [];
-  static armed = false;
-  static leaving = false;
-  static bound = false;
-
-  static bind() {
-    if (BackGesture.bound) return;
-    BackGesture.bound = true;
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.addEventListener('popstate', () => BackGesture.onPop());
-  }
-
-  static push(onBack) {
-    BackGesture.bind();
-    const entry = { onBack };
-    BackGesture.stack.push(entry);
-    BackGesture.sync();
-    return entry;
-  }
-
-  static release(entry) {
-    const index = BackGesture.stack.indexOf(entry);
-    if (index === -1) return;
-    BackGesture.stack.splice(index, 1);
-    BackGesture.sync();
-  }
-
-  static sync() {
-    if (BackGesture.leaving) return;
-    if (BackGesture.stack.length && !BackGesture.armed) {
-      history.pushState({ layer: true }, '');
-      BackGesture.armed = true;
-    } else if (!BackGesture.stack.length && BackGesture.armed) {
-      BackGesture.leaving = true;
-      history.back();
-    }
-  }
-
-  static onPop() {
-    if (BackGesture.leaving) {
-      BackGesture.leaving = false;
-      BackGesture.armed = false;
-      BackGesture.sync();
-      return;
-    }
-    if (!BackGesture.armed) return;
-    BackGesture.armed = false;
-    const entry = BackGesture.stack.pop();
-    if (entry) entry.onBack();
-    BackGesture.sync();
-  }
-}
-
 class Env {
   static localHosts = new Set(['', 'localhost', '127.0.0.1', '::1', '[::1]']);
   static privateHost = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.(local|localhost|test)$/;
@@ -707,7 +653,6 @@ class Modal extends Layer {
     this.dialog = null;
     this.opener = null;
     this.pending = null;
-    this.back = null;
   }
 
   get isOpen() {
@@ -744,7 +689,6 @@ class Modal extends Layer {
       this.closeNow();
       return null;
     }
-    this.back = BackGesture.push(cancel);
     Animate.show(dialog, { duration: '--dur-slow', scale: 0.98 });
     const target = focus || dialog.querySelector('[data-action="modal-ok"]');
     if (target instanceof HTMLElement) target.focus({ preventScroll: true });
@@ -758,8 +702,6 @@ class Modal extends Layer {
     const pending = this.pending;
     this.pending = null;
     if (pending) pending();
-    if (this.back) BackGesture.release(this.back);
-    this.back = null;
     Animate.stop(dialog);
     if (dialog.open) dialog.close();
     dialog.remove();
@@ -991,16 +933,29 @@ class Preview {
     this.panel = panel;
   }
 
+  swap(address) {
+    const kept = (name) => this.frame.getAttribute(name);
+    const next = Dom.el('iframe', {
+      class: this.frame.className,
+      dataset: { role: this.frame.dataset.role },
+      'aria-labelledby': kept('aria-labelledby'),
+      sandbox: kept('sandbox'),
+      referrerpolicy: kept('referrerpolicy'),
+      hidden: address === null,
+      src: address
+    });
+    this.frame.replaceWith(next);
+    this.frame = next;
+  }
+
   show(address) {
     this.panel.hidden = true;
     this.panel.textContent = '';
-    this.frame.hidden = false;
-    this.frame.src = address;
+    this.swap(address);
   }
 
   report(text) {
-    this.frame.hidden = true;
-    this.frame.removeAttribute('src');
+    this.swap(null);
     this.panel.textContent = text;
     Animate.show(this.panel, { duration: '--dur-fast' });
   }

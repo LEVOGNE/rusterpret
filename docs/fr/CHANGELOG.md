@@ -11,6 +11,37 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Prochaine version (non publiée)
+
+La prochaine version apporte le playground : `rusterpret playground` sert une page avec un éditeur
+pour `index.rs`, un aperçu et le diagnostic du compilateur, et donne à chaque visiteur une session
+à lui. Cette section grandit pendant que le travail avance, et la version reçoit son numéro à sa
+publication.
+
+### Erreurs de la prochaine version et leurs enseignements
+
+- **Une boîte de dialogue et un cadre partageaient l'historique de l'onglet.** La page du
+  playground fermait une boîte de dialogue en reculant d'un pas dans l'historique, ce qui est la
+  façon dont la page dont elle est partie laisse le geste de retour fermer une boîte de dialogue,
+  et elle affichait un nouvel aperçu en donnant une nouvelle adresse à son cadre. Un cadre qui
+  navigue ajoute une entrée à l'historique de son onglet. Après une réinitialisation, le pas en
+  arrière de la boîte de dialogue prenait cette entrée au lieu de la sienne, et le cadre revenait
+  à l'aperçu qui venait de se terminer. Après la fin d'une session pour inactivité, le bouton de
+  retour du navigateur faisait de même. La machine Linux n'a pas de navigateur : la page avait donc
+  été vérifiée en HTTP et en exécutant son script dans Node contre un substitut du document, et ce
+  substitut n'avait pas d'historique. L'agent « Rusterpret Debugger » a trouvé les deux dans
+  Chromium sur un Mac à la première visite. Règle : une page qui contient un cadre avec des
+  documents d'autrui ne construit rien sur l'historique de l'onglet. Un aperçu reçoit un cadre
+  neuf pour chaque adresse, une boîte de dialogue n'ajoute aucune entrée, et le substitut du
+  document compte les entrées de l'historique, de sorte que le test échoue avec le script tel
+  qu'il était. Ce qu'une page fait de l'historique, du focus ou d'un cadre se regarde dans un
+  navigateur avant de la montrer à qui que ce soit.
+- **Une session au travail comptait comme inactive.** Le temps sans utilisation était compté à
+  partir du début du dernier appel à une session. Un appel plus long que ce temps, une analyse par
+  exemple, aurait mis fin à sa propre session. Cela a été trouvé en écrivant un test avec un temps
+  d'inactivité d'une seconde, avant qu'une exécution ne le montre. Règle : un temps sans
+  utilisation commence quand le travail se termine, et ce qui travaille n'est pas inactif.
+
 ## 0.1.12 (2026-12-04)
 
 La 0.1.12 applique la règle de la 0.1.11, selon laquelle un chemin est utilisé là où il a été

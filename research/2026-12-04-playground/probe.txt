@@ -1,0 +1,88 @@
+A visitor in a browser on the first model of the playground: what was found, 2026-12-04
+
+The program in every run below is a build of commit b2edcb23ec858c3cec896f646e62a8e3d329a8eb of
+the branch `playground`, which prints "rusterpret 0.1.12": the first model of the playground,
+without a border, every session a process of the user who started it. Nothing here is an
+acceptance. The visit found one error with two faces, and this folder holds what showed it and the
+test that keeps it.
+
+The archives
+
+  The agent "Rusterpret Debugger" built the commit on the MacBook of the owner that prints Mac17,6
+  as its model, arm64, macOS 27.0.1 (build 26A434), visited it with Chromium 158.0.8127.108 and
+  delivered two archives. They are not in the repository:
+
+    Besuchertest.zip   683,660 bytes   SHA-256 bf8bbf20ecfe15b728f739a965df83786098e9495f41b3165f1d713605cdb39d
+    Zuruecktest.zip    250,439 bytes   SHA-256 549302149a70bd6c860d8a539e7ef37796dbe6306cb1c70d26d4e5cd1f1a242c
+
+  mac/visitor-b2edcb2/ holds the first without six pictures of states that passed (01 to 05 and
+  07, about 650 KB together), so `sha256sum -c SHA256SUMS` there reports these six as missing and
+  the nine other files as OK. mac/back-b2edcb2/ holds the second complete, and every file is equal
+  to its line. No file names a home folder or a person. The keys and tokens of the sessions are
+  replaced by placeholders, and the folder of the build is written as <test-folder>. BERICHT.md
+  and NACHTRAG.md are the reports of the debugger in German; what they say is below.
+
+The visit (mac/visitor-b2edcb2/)
+
+  A release build, started with a port for the application and one for the previews, 29484 and
+  29485, `--idle 25`, a cache of its own that was empty at first and a temporary folder of its
+  own. The window showed 1376 x 900 pixels. checks.json holds 19 checks of the third complete run,
+  requests.json 58 answers with parts of their heads, logs/server.local.log the log of the server
+  over all three runs. 18 checks passed:
+
+    the page is ready, `index.rs` is left of the preview, the list is fresh and comes from the
+    second origin; the tab key inserts four spaces; Cmd+S with a type error shows the compiler's
+    E0308 at index.rs:109:21; Save brings the page back; the form marks A-101 as done; a changed
+    label shows on the other buttons and A-101 stays done; a reload keeps the session, the source
+    and the data; a second tab starts fresh, with a key and a session of its own; a read through
+    the interface answers 200 with the token, 401 without it and 403 for a foreign origin and for
+    an unknown host; the address of a preview at the port of the application and the page of the
+    application at the port of the previews answer 404; Reset asks first; a reset that is
+    cancelled keeps code and data; a confirmed reset gives the example and a fresh list, the old
+    token answers 401 and the old preview 404; the dialog closes; a session ends 26.5 seconds
+    after its last request with a limit of 25, Cmd+S then opens a new session with the source
+    that was not saved yet, all three cases open, and a notice says so; the 13 answers of a
+    preview the browser saw, among them 303 and 404, carry the policy with `sandbox`.
+
+  One failed, "After the dialog closes the new preview remains usable": after a confirmed reset
+  the new preview answered 200, and when the dialog had closed, the frame showed the preview of
+  the session that had just ended, 404, "This preview has ended. Its session was reset or was not
+  used for a while.", while the page said "Ready". The attribute `src` of the frame named the new
+  preview, the document in it was the old one: old, new, old. 06-settled-reset.png is that state.
+  The first two runs stopped there, the third went on in another tab.
+
+The step back (mac/back-b2edcb2/)
+
+  The same build with `--idle 8`. A starting page, then the playground in the same tab; A-101
+  marked as done; the label changed to "Nach Pause"; 9.5 seconds without a request; Cmd+S. The
+  session that took over showed three open cases with the new label and the notice. One step back
+  in the browser (Playwright, `page.goBack`): the application stayed in the tab, and the frame
+  loaded the preview of the session that had ended, 404. ergebnis.json has the order of the
+  documents in the frame: blank, expired, expired, replacement, expired. The two pictures are
+  before and after the step.
+
+The cause, read in src/playground/app.js of b2edcb2
+
+  `Modal.confirm` answered a confirmation at once and closed the dialog after it. Closing gave
+  back an entry of the history that the dialog had added when it opened (`BackGesture`, from the
+  page the playground started from, where the back gesture closes a dialog that way), with
+  `history.back()`, after the dialog had faded out. Meanwhile `App.reset` had gone on and
+  `Preview.show` had given the frame the new address. A frame that is navigated adds an entry to
+  the history of its tab, so the step back took the navigation of the frame and not the entry of
+  the dialog. The second face needs no dialog: every new address of the frame was an entry, and
+  the back button of the browser returned to it.
+
+The correction and its test
+
+  A preview gets a fresh frame for every address (`Preview.swap`): the first document of a new
+  frame adds no entry. A dialog adds no entry to the history, and `BackGesture` is gone from the
+  page. tests/playground/page.mjs runs the script of the page in Node against a stand-in for the
+  document that counts the entries of the history of the tab, takes a step back the way a browser
+  does, and holds the fading of a dialog until the page has gone on, which is the order the
+  browser showed. With the script of b2edcb2 it fails 9 of its 35 checks, among them "the frame
+  shows the new preview after the reset" and "a step back in the history does not bring the ended
+  preview back" (page-with-b2edcb2.txt, run on the Linux machine with a debug build). With the
+  corrected script all 35 pass.
+
+  The stand-in is a model. The Linux machine has no browser, so only the visit of the debugger
+  shows what a browser does, and the corrected commit goes back to the debugger for that.

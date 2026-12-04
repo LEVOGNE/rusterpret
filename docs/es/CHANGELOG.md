@@ -11,6 +11,36 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Próxima versión (sin publicar)
+
+La próxima versión trae el playground: `rusterpret playground` sirve una página con un editor para
+`index.rs`, una vista previa y el diagnóstico del compilador, y da a cada visitante una sesión
+propia. Esta sección crece mientras avanza el trabajo, y la versión recibe su número cuando se
+publica.
+
+### Errores cometidos en la próxima versión y lo que enseñaron
+
+- **Un diálogo y un marco compartían el historial de la pestaña.** La página del playground cerraba
+  un diálogo retrocediendo un paso en el historial, que es como la página de la que partió deja que
+  el gesto de retroceso cierre un diálogo, y mostraba una vista previa nueva dando a su marco una
+  dirección nueva. Un marco que navega añade una entrada al historial de su pestaña. Tras un
+  reinicio, el paso atrás del diálogo tomaba esa entrada en lugar de la suya, y el marco volvía a
+  la vista previa que acababa de terminar. Después de que una sesión terminara por inactividad, el
+  botón de retroceso del navegador hacía lo mismo. La máquina con Linux no tiene navegador, así que
+  la página se había comprobado por HTTP y ejecutando su script en Node contra un sustituto del
+  documento, y ese sustituto no tenía historial. El agente «Rusterpret Debugger» encontró ambas
+  cosas en Chromium en un Mac en la primera visita. Regla: una página que contiene un marco con
+  documentos ajenos no construye nada sobre el historial de la pestaña. Una vista previa recibe un
+  marco nuevo para cada dirección, un diálogo no añade ninguna entrada, y el sustituto del
+  documento cuenta las entradas del historial, de modo que la prueba falla con el script tal como
+  estaba. Lo que una página hace con el historial, el foco o un marco se ve en un navegador antes
+  de mostrarla a nadie.
+- **Una sesión que trabajaba contaba como inactiva.** El tiempo sin uso se contaba desde el
+  comienzo de la última llamada a una sesión. Una llamada que durase más que ese tiempo, un
+  análisis por ejemplo, habría terminado su propia sesión. Se encontró al escribir una prueba con
+  un tiempo de inactividad de un segundo, antes de que una ejecución lo mostrara. Regla: un tiempo
+  sin uso empieza cuando termina el trabajo, y lo que está trabajando no está inactivo.
+
 ## 0.1.12 (2026-12-04)
 
 La 0.1.12 aplica la regla de la 0.1.11, que una ruta se usa donde se comprobó, a todo lo demás que

@@ -1,5 +1,6 @@
 use std::fs;
 use std::io;
+use std::path::Path;
 
 const KNOPF: &str = "Erledigt";
 
@@ -53,29 +54,29 @@ impl Antwort {
 
 impl Ablage {
     const ORDNER: &'static str = "daten";
-    const LISTE: &'static str = "daten/erledigt.txt";
+    const LISTE: &'static str = "erledigt.txt";
 
-    fn erledigte() -> io::Result<Vec<String>> {
-        match fs::read_to_string(Self::LISTE) {
+    fn erledigte(ordner: &Path) -> io::Result<Vec<String>> {
+        match fs::read_to_string(ordner.join(Self::LISTE)) {
             Ok(text) => Ok(text.lines().map(String::from).collect()),
             Err(fehler) if fehler.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
             Err(fehler) => Err(fehler),
         }
     }
 
-    fn erledigen(id: &str) -> io::Result<()> {
-        let mut ids = Self::erledigte()?;
+    fn erledigen(ordner: &Path, id: &str) -> io::Result<()> {
+        let mut ids = Self::erledigte(ordner)?;
         if ids.iter().any(|vorhanden| vorhanden == id) {
             return Ok(());
         }
         ids.push(id.to_owned());
-        fs::create_dir_all(Self::ORDNER)?;
-        fs::write(Self::LISTE, ids.join("\n") + "\n")
+        fs::create_dir_all(ordner)?;
+        fs::write(ordner.join(Self::LISTE), ids.join("\n") + "\n")
     }
 }
 
-pub fn run() -> Antwort {
-    let ids = match Ablage::erledigte() {
+pub fn liste(ordner: &Path) -> Antwort {
+    let ids = match Ablage::erledigte(ordner) {
         Ok(ids) => ids,
         Err(fehler) => return Antwort::fehler(500, "Vorgänge nicht lesbar", &fehler.to_string()),
     };
@@ -100,11 +101,11 @@ pub fn run() -> Antwort {
     Antwort::seite(200, &inhalt)
 }
 
-pub fn post(id: &str) -> Antwort {
+pub fn abschliessen(ordner: &Path, id: &str) -> Antwort {
     if !VORGAENGE.iter().any(|vorgang| vorgang.id == id) {
         return Antwort::fehler(400, "Unbekannter Vorgang", id);
     }
-    match Ablage::erledigen(id) {
+    match Ablage::erledigen(ordner, id) {
         Ok(()) => Antwort {
             status: 303,
             location: Some(String::from("/")),
@@ -112,4 +113,12 @@ pub fn post(id: &str) -> Antwort {
         },
         Err(fehler) => Antwort::fehler(500, "Nicht gespeichert", &fehler.to_string()),
     }
+}
+
+pub fn run() -> Antwort {
+    liste(Path::new(Ablage::ORDNER))
+}
+
+pub fn post(id: &str) -> Antwort {
+    abschliessen(Path::new(Ablage::ORDNER), id)
 }

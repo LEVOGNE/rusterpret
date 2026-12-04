@@ -139,6 +139,10 @@ mod vorgaenge;
 #[path = "../examples/ablage/vorgaenge.rs"]
 mod ablage;
 
+#[allow(dead_code)]
+#[path = "../examples/playground/index.rs"]
+mod playground;
+
 struct Reply {
     status: u16,
     headers: Vec<(String, String)>,
@@ -5614,6 +5618,12 @@ fn command_line_rejects_bad_invocations() {
         &["mcp", "x.rs", "--port"],
         &["mcp", "x.rs", "--api"],
         &["mcp", "a", "b"],
+        &["playground", "folder"],
+        &["playground", "--port"],
+        &["playground", "--sessions", "0"],
+        &["playground", "--idle", "0"],
+        &["playground", "--host", ""],
+        &["playground", "--one-address", "--preview-port", "1"],
     ] {
         let output = Command::new(Live::BINARY)
             .args(arguments)
@@ -9029,6 +9039,468 @@ fn documents_and_installer_stay_in_step() {
         readme.contains(channel.trim_matches('"')),
         "README.md names another toolchain"
     );
+}
+
+struct Visitor {
+    token: String,
+    mount: String,
+}
+
+struct Booth {
+    live: Live,
+    door: String,
+    home: PathBuf,
+}
+
+impl Booth {
+    const SEED: &'static str = include_str!("../examples/playground/index.rs");
+    const PREFIX: &'static str = "/.rusterpret/preview/";
+    const OPEN: &'static str = "/.rusterpret/playground/session";
+    const RESET: &'static str = "/.rusterpret/playground/reset";
+    const PAGES: &'static str = "/.rusterpret/api/pages";
+    const LABEL: &'static str = "const KNOPF: &str = \"Erledigt\";";
+    const RENAMED: &'static str = "const KNOPF: &str = \"Abhaken\";";
+    const ROOT: &'static str = "{\"page\":\"/\"}";
+
+    fn start(name: &str, options: &[&str]) -> Booth {
+        let directory = Live::directory(name);
+        let mut command = Live::server();
+        command
+            .arg("playground")
+            .args(["--port", "0"])
+            .args(options)
+            .env("TMPDIR", &directory);
+        let file = directory.join("index.rs");
+        let live = Live::launch(command, directory, file);
+        let announced = live.logged("previews at");
+        let door = match announced.split_once("previews at http://") {
+            Some((_, rest)) => rest.split('/').next().expect("address").to_owned(),
+            None => live.address.clone(),
+        };
+        let port = live.address.rsplit(':').next().expect("port");
+        let home = live.directory.join(format!("rusterpret-playground-{port}"));
+        Booth { live, door, home }
+    }
+
+    fn post(&self, path: &str, token: &str, body: &str) -> Reply {
+        let bearer = format!("Bearer {token}");
+        let mut headers = vec![
+            ("Host", self.live.address.as_str()),
+            ("Content-Type", "application/json"),
+        ];
+        if !token.is_empty() {
+            headers.push(("Authorization", &bearer));
+        }
+        self.live.post(path, &headers, body.as_bytes())
+    }
+
+    fn seated(reply: &Reply) -> Visitor {
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        let answer = Parsed::parse(&reply.body);
+        let preview = answer.get("preview").text();
+        let start = preview
+            .find(&Self::PREFIX[1..])
+            .expect("the address of a preview");
+        Visitor {
+            token: answer.get("session").text().to_owned(),
+            mount: format!("/{}", preview[start..].trim_end_matches('/')),
+        }
+    }
+
+    fn open(&self) -> Visitor {
+        Self::seated(&self.post(Self::OPEN, "", ""))
+    }
+
+    fn reset(&self, visitor: &Visitor) -> Visitor {
+        Self::seated(&self.post(Self::RESET, &visitor.token, ""))
+    }
+
+    fn api(&self, visitor: &Visitor, operation: &str, arguments: &str) -> Parsed {
+        let path = format!("/.rusterpret/api/{operation}");
+        let reply = self.post(&path, &visitor.token, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    }
+
+    fn write(&self, visitor: &Visitor, source: &str) {
+        let arguments = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(source)
+        );
+        self.api(visitor, "write", &arguments);
+    }
+
+    fn asked(&self, method: &str, path: &str, headers: &str, body: &str) -> Reply {
+        let raw = format!(
+            "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n{headers}Content-Length: {}\r\n\r\n{body}",
+            self.door,
+            body.len()
+        );
+        Live::exchange(&self.door, raw.as_bytes())
+    }
+
+    fn show(&self, visitor: &Visitor, address: &str) -> Reply {
+        self.asked("GET", &format!("{}{address}", visitor.mount), "", "")
+    }
+
+    fn press(&self, visitor: &Visitor, address: &str, form: &str) -> Reply {
+        let headers = format!("Origin: null\r\nContent-Type: {}\r\n", Live::FORM_TYPE);
+        self.asked(
+            "POST",
+            &format!("{}{address}", visitor.mount),
+            &headers,
+            form,
+        )
+    }
+
+    fn sessions(&self) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&self.home)
+            .expect("the folder of the sessions")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn ports(&self) -> (&str, &str) {
+        let app = self.live.address.rsplit(':').next().expect("port");
+        (app, self.door.rsplit(':').next().expect("port"))
+    }
+
+    fn relabelled(body: &str) -> String {
+        body.replace(">Erledigt</button>", ">Abhaken</button>")
+    }
+
+    fn untouched(&self) -> String {
+        playground::liste(&self.home.join("none")).body
+    }
+}
+
+#[test]
+fn a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page() {
+    let booth = Booth::start("playground-session", &[]);
+    let native = booth.live.directory.join("native");
+    let read = "{\"file\":\"index.rs\"}";
+    let first = booth.open();
+    let fresh = playground::liste(&native);
+    let shown = booth.show(&first, "/");
+    assert_eq!(
+        (shown.status, shown.header("content-type")),
+        (fresh.status, Live::HTML),
+        "{}",
+        shown.body
+    );
+    assert_eq!(shown.body, fresh.body);
+    let done = playground::abschliessen(&native, "A-101");
+    let pressed = booth.press(&first, "/", "id=A-101");
+    assert_eq!(pressed.status, done.status, "{}", pressed.body);
+    assert_eq!(
+        pressed.header("location"),
+        format!("{}{}", first.mount, done.location.expect("a location"))
+    );
+    let kept = playground::liste(&native);
+    assert_ne!(kept.body, fresh.body);
+    assert_eq!(booth.show(&first, "/").body, kept.body);
+    assert_eq!(
+        booth.api(&first, "read", read).get("content").text(),
+        Booth::SEED
+    );
+    let renamed = Booth::SEED.replace(Booth::LABEL, Booth::RENAMED);
+    assert_ne!(renamed, Booth::SEED);
+    booth.write(&first, &renamed);
+    let described = booth.api(&first, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let changed = booth.show(&first, "/");
+    assert_eq!(changed.body, Booth::relabelled(&kept.body));
+    assert_eq!(changed.body.matches(">Abhaken</button>").count(), 2);
+    assert!(
+        changed
+            .body
+            .contains("<strong>A-101</strong> Angebot prüfen: erledigt"),
+        "{}",
+        changed.body
+    );
+    let second = booth.open();
+    assert_ne!(second.token, first.token);
+    assert_ne!(second.mount, first.mount);
+    assert_eq!(booth.show(&second, "/").body, fresh.body);
+    assert_eq!(
+        booth.api(&second, "read", read).get("content").text(),
+        Booth::SEED
+    );
+    assert_eq!(booth.show(&first, "/").body, changed.body);
+}
+
+#[test]
+fn the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction() {
+    let booth = Booth::start("playground-diagnostic", &[]);
+    let visitor = booth.open();
+    let broken = Booth::SEED.replace("status: 303,", "status: \"303\",");
+    assert_ne!(broken, Booth::SEED);
+    booth.write(&visitor, &broken);
+    let described = booth.api(&visitor, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let report = described.get("report").text();
+    assert!(
+        report.contains("error[E0308]: mismatched types") && report.contains("--> index.rs:"),
+        "{report}"
+    );
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        shown.body
+    );
+    assert_eq!(shown.body, report);
+    booth.write(&visitor, Booth::SEED);
+    let described = booth.api(&visitor, "describe", Booth::ROOT);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 200, "{}", shown.body);
+    assert_eq!(shown.body, booth.untouched());
+}
+
+#[test]
+fn a_reset_ends_a_session_and_starts_a_fresh_one() {
+    let booth = Booth::start("playground-reset", &[]);
+    let first = booth.open();
+    assert_eq!(booth.press(&first, "/", "id=A-102").status, 303);
+    assert_ne!(booth.show(&first, "/").body, booth.untouched());
+    let before = booth.sessions();
+    assert_eq!(before.len(), 1, "{before:?}");
+    assert_eq!(booth.live.analysers().len(), 1);
+    let second = booth.reset(&first);
+    assert_ne!(second.token, first.token);
+    assert_ne!(second.mount, first.mount);
+    let gone = booth.post(Booth::PAGES, &first.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert!(
+        gone.body.contains("\"kind\":\"unauthorized\""),
+        "{}",
+        gone.body
+    );
+    assert_eq!(booth.post(Booth::RESET, &first.token, "").status, 401);
+    assert_eq!(booth.show(&first, "/").status, 404);
+    assert_eq!(booth.show(&second, "/").body, booth.untouched());
+    let after = booth.sessions();
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert_ne!(after, before);
+    assert_eq!(booth.live.analysers().len(), 1);
+}
+
+#[test]
+fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
+    let booth = Booth::start("playground-idle", &["--idle", "2"]);
+    let visitor = booth.open();
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+    booth.live.logged("ended after 2 s without use");
+    let gone = booth.post(Booth::PAGES, &visitor.token, "");
+    assert_eq!(gone.status, 401, "{}", gone.body);
+    assert_eq!(booth.show(&visitor, "/").status, 404);
+    assert!(booth.sessions().is_empty());
+    assert!(booth.live.analysers().is_empty());
+    let next = booth.open();
+    assert_eq!(booth.show(&next, "/").body, booth.untouched());
+}
+
+#[test]
+fn the_playground_takes_no_more_sessions_than_it_was_started_for() {
+    let booth = Booth::start("playground-full", &["--sessions", "1"]);
+    let first = booth.open();
+    let refused = booth.post(Booth::OPEN, "", "");
+    assert_eq!(refused.status, 503, "{}", refused.body);
+    assert!(
+        refused.body.contains("\"kind\":\"busy\""),
+        "{}",
+        refused.body
+    );
+    let second = booth.reset(&first);
+    assert_eq!(booth.post(Booth::OPEN, "", "").status, 503);
+    assert_eq!(booth.show(&second, "/").status, 200);
+    assert_eq!(booth.sessions().len(), 1);
+}
+
+#[test]
+fn the_playground_keeps_the_application_and_the_previews_apart() {
+    let booth = Booth::start("playground-apart", &[]);
+    let (port, shown) = booth.ports();
+    assert_ne!(port, shown);
+    let visitor = booth.open();
+    let page = booth.live.get("/");
+    assert_eq!(page.status, 200, "{}", page.body);
+    assert_eq!(
+        page.header("content-security-policy"),
+        format!(
+            "default-src 'self'; frame-src http://127.0.0.1:{shown} http://localhost:{shown}; frame-ancestors 'none'"
+        )
+    );
+    assert_eq!(
+        booth.live.get(&format!("{}/", visitor.mount)).status,
+        404,
+        "the door of the application shows no preview"
+    );
+    for path in ["/", "/app.js", Booth::OPEN, Booth::PAGES] {
+        let reply = booth.asked("GET", path, "", "");
+        assert_eq!(reply.status, 404, "{path} at the door of the previews");
+        let reply = booth.asked("POST", path, "", "");
+        assert_eq!(reply.status, 404, "{path} at the door of the previews");
+    }
+    let policy = format!(
+        "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:{port} http://localhost:{port}"
+    );
+    let nobody = Visitor {
+        token: String::new(),
+        mount: format!("{}{}", Booth::PREFIX, "0".repeat(32)),
+    };
+    let named = Visitor {
+        token: String::new(),
+        mount: format!("{}{}", Booth::PREFIX, visitor.token),
+    };
+    let root = format!("{}/", visitor.mount);
+    let json = "Content-Type: application/json\r\n";
+    let answers = [
+        ("the page", booth.show(&visitor, "/"), 200),
+        ("a form", booth.press(&visitor, "/", "id=A-101"), 303),
+        ("no such page", booth.show(&visitor, "/missing"), 404),
+        ("no such session", booth.show(&nobody, "/"), 404),
+        ("a token as a key", booth.show(&named, "/"), 404),
+        ("another method", booth.asked("PUT", &root, "", ""), 405),
+        ("no form", booth.asked("POST", &root, json, "{}"), 415),
+    ];
+    for (case, reply, status) in answers {
+        assert_eq!(reply.status, status, "{case}: {}", reply.body);
+        assert_eq!(reply.header("content-security-policy"), policy, "{case}");
+        assert_eq!(reply.header("set-cookie"), "", "{case}");
+    }
+    let key = visitor.mount.rsplit('/').next().expect("key");
+    assert_eq!(booth.post(Booth::PAGES, key, "").status, 401);
+    let app = booth.live.address.as_str();
+    let own = format!("http://{app}");
+    let open = |headers: &[(&str, &str)]| booth.live.post(Booth::OPEN, headers, b"");
+    let other = open(&[("Host", "playground.example")]);
+    assert_eq!(other.status, 403, "{}", other.body);
+    assert_eq!(other.header("x-rusterpret-asked"), "playground.example");
+    let foreign = open(&[("Host", app), ("Origin", "https://attacker.example")]);
+    assert_eq!(foreign.status, 403, "{}", foreign.body);
+    assert!(
+        foreign.body.contains("\"kind\":\"denied\""),
+        "{}",
+        foreign.body
+    );
+    let crossed = open(&[
+        ("Host", app),
+        ("Origin", &own),
+        ("Sec-Fetch-Site", "cross-site"),
+    ]);
+    assert_eq!(crossed.status, 403, "{}", crossed.body);
+    let same = open(&[
+        ("Host", app),
+        ("Origin", &own),
+        ("Sec-Fetch-Site", "same-origin"),
+    ]);
+    assert_eq!(same.status, 200, "{}", same.body);
+    let tunnelled = open(&[
+        ("Host", app),
+        ("Origin", "https://tunnel.example"),
+        ("Sec-Fetch-Site", "same-origin"),
+    ]);
+    assert_eq!(tunnelled.status, 200, "{}", tunnelled.body);
+}
+
+#[test]
+fn a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them() {
+    let booth = Booth::start("playground-one", &["--one-address"]);
+    assert_eq!(booth.door, booth.live.address);
+    let opened = booth.post(Booth::OPEN, "", "");
+    let answer = Parsed::parse(&opened.body);
+    assert!(
+        answer
+            .get("preview")
+            .text()
+            .starts_with(&Booth::PREFIX[1..]),
+        "{}",
+        opened.body
+    );
+    let visitor = Booth::seated(&opened);
+    assert_eq!(
+        booth.live.get("/").header("content-security-policy"),
+        "default-src 'self'; frame-src 'self'; frame-ancestors 'none'"
+    );
+    let policy = "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'";
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 200, "{}", shown.body);
+    assert_eq!(shown.body, booth.untouched());
+    assert_eq!(shown.header("content-security-policy"), policy);
+    let pressed = booth.press(&visitor, "/", "id=A-103");
+    assert_eq!(pressed.status, 303, "{}", pressed.body);
+    assert_eq!(pressed.header("content-security-policy"), policy);
+    assert_eq!(pressed.header("location"), format!("{}/", visitor.mount));
+    assert_ne!(booth.show(&visitor, "/").body, booth.untouched());
+}
+
+#[test]
+fn an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp() {
+    let booth = Booth::start("playground-agent", &[]);
+    let native = booth.live.directory.join("native");
+    let renamed = Booth::SEED.replace(Booth::LABEL, Booth::RENAMED);
+    let write = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&renamed)
+    );
+    let root = "{\"address\":\"/\"}";
+    let steps = [
+        ("write", write.as_str()),
+        ("describe", Booth::ROOT),
+        ("get", root),
+        ("run", "{\"page\":\"/\",\"form\":{\"id\":\"A-103\"}}"),
+        ("get", root),
+    ];
+    let before = Booth::relabelled(&playground::liste(&native).body);
+    let done = playground::abschliessen(&native, "A-103");
+    let after = Booth::relabelled(&playground::liste(&native).body);
+    assert_ne!(before, after);
+    let (direct, spoken) = (booth.open(), booth.open());
+    let mut pipe = Pipe::open("playground-agent-pipe", &[("index.rs", Booth::SEED)]);
+    let mut ways = [Vec::new(), Vec::new(), Vec::new()];
+    for (id, (tool, arguments)) in (1..).zip(steps) {
+        let call = Wire::call(id, tool, arguments, false);
+        ways[0].push(booth.api(&direct, tool, arguments));
+        let reply = booth.post("/.rusterpret/mcp", &spoken.token, &call);
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        ways[1].push(Parsed::parse(&Wire::returned(&reply.body)));
+        ways[2].push(Parsed::parse(&Wire::returned(&pipe.ask(&call))));
+    }
+    let names = ["the HTTP API", "MCP over HTTP", "MCP over standard input"];
+    for (way, results) in names.iter().zip(&ways) {
+        assert_eq!(results[1].get("state").text(), "ready", "{way}");
+        assert_eq!(results[2].get("body").text(), before, "{way}");
+        assert_eq!(
+            results[3].get("status"),
+            &Parsed::Number(done.status.to_string()),
+            "{way}"
+        );
+        assert_eq!(
+            results[3].get("headers").get("Location").text(),
+            done.location.as_deref().expect("a location"),
+            "{way}"
+        );
+        assert_eq!(results[4].get("body").text(), after, "{way}");
+    }
+    let listed = booth.post(
+        "/.rusterpret/mcp",
+        &spoken.token,
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/list\"}",
+    );
+    assert_eq!(listed.status, 200, "{}", listed.body);
+    assert!(listed.body.contains("/index.rs\""), "{}", listed.body);
+    let unknown = booth.post(
+        "/.rusterpret/mcp",
+        "",
+        &Wire::call(10, "pages", "{}", false),
+    );
+    assert_eq!(unknown.status, 401, "{}", unknown.body);
 }
 
 struct Samples(Vec<Duration>);

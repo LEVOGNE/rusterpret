@@ -72,6 +72,25 @@ class Reference(Area):
         return f", TypeScript SDK {configuration['sdk']}"
 
 
+class Page(Area):
+    def __init__(self, name, profiles):
+        super().__init__(name, [], profiles, timeout=300)
+
+    def missing(self):
+        return "" if shutil.which("node") else "node is not installed: the script of the playground's page runs in it"
+
+    def arguments(self, control):
+        program = control.base / "target/debug/rusterpret"
+        return ["node", "tests/playground/page.mjs", str(program), str(control.base / "target/tmp/cache")]
+
+    def configuration(self):
+        version = subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()
+        return {"profile": "dev", "node": version}
+
+    def account(self, entry, configuration, log, passed):
+        return f", Node {configuration['node']}"
+
+
 class Foreign(Area):
     TARGET = "aarch64-apple-darwin"
     APART = (
@@ -260,6 +279,7 @@ class TestControl:
             flags="--cfg fuzzing",
         ),
         Area("acceptance", ["cargo", "test"], ALWAYS),
+        Page("playground-page", ALWAYS),
         Reference("mcp-client", ALWAYS),
         Foreign("foreign-target", DEEP),
         Seeded(

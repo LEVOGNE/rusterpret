@@ -10,6 +10,33 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## Next version (not published)
+
+The next version brings the playground: `rusterpret playground` serves a page with an editor for
+`index.rs`, a preview and the compiler's diagnostic, and gives every visitor a session of their own.
+This section grows while the work goes on, and the version gets its number when it is published.
+
+### Mistakes and what they taught in the next version
+
+- **A dialog and a frame shared the history of the tab.** The page of the playground closed a
+  dialog by going one step back in the history, which is how the page it started from lets the
+  back gesture close a dialog, and it showed a new preview by giving its frame a new address. A
+  frame that is navigated adds an entry to the history of its tab. After a reset the step back of
+  the dialog took that entry instead of its own, and the frame returned to the preview that had
+  just ended. After a session had ended when idle, the back button of the browser did the same.
+  The Linux machine has no browser, so the page had been checked over HTTP and by running its
+  script in Node against a stand-in for the document, and the stand-in had no history. The agent
+  "Rusterpret Debugger" found both in Chromium on a Mac at the first visit. Rule: a page that
+  holds a frame with documents of others builds nothing on the history of the tab. A preview gets
+  a fresh frame for every address, a dialog adds no entry, and the stand-in for the document
+  counts the entries of the history, so the test fails with the script as it was. What a page
+  does with the history, the focus or a frame is seen in a browser before it is shown to anybody.
+- **A session that worked counted as idle.** The time without use was counted from the start of
+  the last call to a session. A call that ran longer than that time, an analysis for example,
+  would have ended its own session. It was found when a test with an idle time of one second was
+  written, before a run showed it. Rule: a time without use starts when the work ends, and what
+  is working is not idle.
+
 ## 0.1.12 (2026-12-04)
 
 0.1.12 applies the rule of 0.1.11, that a path is used where it was checked, to everything else

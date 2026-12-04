@@ -22,7 +22,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, TryLockError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -10979,7 +10979,7 @@ impl Fuzz {
         let before = server.journal.lines(None, 0).0;
         if let Some((reply, error)) = std::str::from_utf8(data)
             .ok()
-            .and_then(|text| Mcp { server }.line(text))
+            .and_then(|text| Mcp { desk: server }.line(text))
         {
             let written = reply.render();
             assert!(
@@ -12939,8 +12939,24 @@ impl Rpc {
     }
 }
 
+trait Desk {
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal>;
+
+    fn place(&self) -> (PathBuf, bool);
+}
+
+impl Desk for Server {
+    fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
+        Control { server: self }.call(name, given)
+    }
+
+    fn place(&self) -> (PathBuf, bool) {
+        (self.site.root.clone(), self.site.single.is_some())
+    }
+}
+
 struct Mcp<'a> {
-    server: &'a Server,
+    desk: &'a dyn Desk,
 }
 
 impl Mcp<'_> {
@@ -12961,7 +12977,7 @@ impl Mcp<'_> {
 
     fn serve(server: &Server) -> ExitCode {
         server.workshop.workers.warm();
-        let mcp = Mcp { server };
+        let mcp = Mcp { desk: server };
         let limit = Request::BODY_LIMIT as u64 + 1;
         let mut input = io::stdin().lock();
         let mut out = io::stdout().lock();
@@ -13315,10 +13331,7 @@ impl Mcp<'_> {
                 ));
             }
         };
-        let control = Control {
-            server: self.server,
-        };
-        let (text, structured) = match control.call(name, given) {
+        let (text, structured) = match self.desk.call(name, given) {
             Ok(result) => (result.render(), Some(result)),
             Err(refusal) => (refusal.json().render(), None),
         };
@@ -13338,10 +13351,9 @@ impl Mcp<'_> {
     }
 
     fn located(&self, file: &str) -> String {
-        let site = &self.server.site;
-        let path = match site.single {
-            Some(_) => site.root.clone(),
-            None => site.root.join(file),
+        let path = match self.desk.place() {
+            (root, true) => root,
+            (root, false) => root.join(file),
         };
         let segments: Vec<String> = path
             .components()
@@ -13364,7 +13376,7 @@ impl Mcp<'_> {
     }
 
     fn templates(&self) -> Vec<Json> {
-        if self.server.site.single.is_some() {
+        if self.desk.place().1 {
             return Vec::new();
         }
         vec![Json::object([
@@ -13384,11 +13396,9 @@ impl Mcp<'_> {
     }
 
     fn resources(&self) -> Vec<Json> {
-        let control = Control {
-            server: self.server,
-        };
-        let listed = control.pages();
-        let Some(Json::List(pages)) = listed.get("pages") else {
+        let listed = self.desk.call("pages", &Json::Object(Vec::new()));
+        let Some(Json::List(pages)) = listed.as_ref().ok().and_then(|listed| listed.get("pages"))
+        else {
             return Vec::new();
         };
         pages
@@ -13417,24 +13427,20 @@ impl Mcp<'_> {
             data: Some(Json::object([("uri", Json::text(uri))])),
             ..Rpc::new(code, "Resource not found")
         };
-        let site = &self.server.site;
         let base = self.located("");
-        let file = match site.single {
-            Some(_) if uri == base => site
-                .root
+        let file = match self.desk.place() {
+            (root, true) if uri == base => root
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned()),
-            Some(_) => None,
-            None => uri
+            (_, true) => None,
+            (_, false) => uri
                 .strip_prefix(base.trim_end_matches('/'))
                 .and_then(|rest| rest.strip_prefix('/'))
                 .and_then(|rest| Request::decode(rest, false)),
         };
         let file = file.ok_or_else(missing)?;
-        let control = Control {
-            server: self.server,
-        };
-        let read = match control.read(&file) {
+        let asked = Json::object([("file", Json::text(file.clone()))]);
+        let read = match self.desk.call("read", &asked) {
             Ok(read) => read,
             Err(Refusal::Failed(message)) => return Err(Rpc::new(Rpc::INTERNAL, message)),
             Err(_) => return Err(missing()),
@@ -13832,7 +13838,7 @@ impl Server {
     fn interface(&self, request: &Request, rest: &str, query: &str) -> Response {
         let control = Control { server: self };
         if rest == "mcp" {
-            return Mcp { server: self }.http(request);
+            return Mcp { desk: self }.http(request);
         }
         if rest == "api" {
             return Response::json(Status::Ok, &Control::index());
@@ -14107,19 +14113,35 @@ struct Session {
     used: Mutex<Instant>,
 }
 
-impl Session {
+impl Desk for Session {
     fn call(&self, name: &str, given: &Json) -> Result<Json, Refusal> {
-        *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
         let mut line = self.line.lock().unwrap_or_else(PoisonError::into_inner);
-        line.ask(name, given).unwrap_or_else(|reason| {
+        let answer = line.ask(name, given).unwrap_or_else(|reason| {
             line.end();
             Err(Refusal::Failed(format!(
                 "the session has ended: {reason}. Start a new session."
             )))
-        })
+        });
+        *self.used.lock().unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        answer
     }
 
+    fn place(&self) -> (PathBuf, bool) {
+        let about = self.call("about", &Json::Object(Vec::new()));
+        let serving = about
+            .as_ref()
+            .ok()
+            .and_then(|about| about.get("serving"))
+            .and_then(Json::as_text);
+        (PathBuf::from(serving.unwrap_or("/")), false)
+    }
+}
+
+impl Session {
     fn rested(&self) -> Duration {
+        if matches!(self.line.try_lock(), Err(TryLockError::WouldBlock)) {
+            return Duration::ZERO;
+        }
         self.used
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -14168,6 +14190,7 @@ impl Playground {
     const OPEN: &'static str = "/.rusterpret/playground/session";
     const RESET: &'static str = "/.rusterpret/playground/reset";
     const API: &'static str = "/.rusterpret/api";
+    const MCP: &'static str = "/.rusterpret/mcp";
     const SEATS: usize = 8;
     const MOST: usize = 1_000;
     const IDLE: u64 = 600;
@@ -14459,7 +14482,9 @@ impl Playground {
             "/app.js" => asset(named(path), Self::SCRIPT),
             "/favicon.svg" => asset(named(path), Self::ICON),
             "/manifest.webmanifest" => asset(named(path), Self::MANIFEST),
-            _ if path == Self::OPEN || path == Self::RESET || path.starts_with(Self::API) => {
+            _ if [Self::OPEN, Self::RESET, Self::MCP].contains(&path)
+                || path.starts_with(Self::API) =>
+            {
                 self.managed(request, path, query)
             }
             _ => Self::absent(),
@@ -14530,6 +14555,12 @@ impl Playground {
         }
         if let Some(refusal) = Access::misshaped(request) {
             return refusal;
+        }
+        if path == Self::MCP {
+            return Mcp {
+                desk: session.as_ref(),
+            }
+            .http(request);
         }
         let rest = &path[Self::API.len()..];
         if rest.is_empty() {

@@ -10,6 +10,35 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## Sonraki sürüm (yayımlanmadı)
+
+Sonraki sürüm playground'u getiriyor: `rusterpret playground`, `index.rs` için bir düzenleyici, bir
+önizleme ve derleyicinin tanısını içeren bir sayfa sunar ve her ziyaretçiye kendi oturumunu verir.
+Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandığında alır.
+
+### Sonraki sürümdeki hatalar ve öğrettikleri
+
+- **Bir iletişim kutusu ile bir çerçeve sekmenin geçmişini paylaşıyordu.** Playground'un sayfası
+  bir iletişim kutusunu geçmişte bir adım geri giderek kapatıyordu; sayfanın yola çıktığı sayfa,
+  geri hareketinin bir iletişim kutusunu kapatmasını böyle sağlar. Yeni bir önizlemeyi ise
+  çerçevesine yeni bir adres vererek gösteriyordu. Gezinen bir çerçeve, sekmesinin geçmişine bir
+  kayıt ekler. Bir sıfırlamadan sonra iletişim kutusunun geri adımı kendi kaydı yerine bu kaydı
+  aldı ve çerçeve az önce sona ermiş önizlemeye döndü. Bir oturum boşta kaldığı için sona
+  erdikten sonra tarayıcının geri düğmesi de aynısını yaptı. Linux makinesinde tarayıcı yok; bu
+  yüzden sayfa HTTP üzerinden ve betiği Node içinde belgenin yerine geçen bir nesneye karşı
+  çalıştırılarak denetlenmişti ve bu nesnenin geçmişi yoktu. "Rusterpret Debugger" ajanı ikisini
+  de ilk ziyarette bir Mac'te Chromium'da buldu. Kural: başkalarının belgelerini içeren bir
+  çerçeve barındıran sayfa, sekmenin geçmişi üzerine hiçbir şey kurmaz. Bir önizleme her adres
+  için yeni bir çerçeve alır, bir iletişim kutusu kayıt eklemez ve belgenin yerine geçen nesne
+  geçmişin kayıtlarını sayar; böylece test, betiğin eski haliyle başarısız olur. Bir sayfanın
+  geçmişle, odakla veya bir çerçeveyle yaptığı şey, kimseye gösterilmeden önce bir tarayıcıda
+  görülür.
+- **Çalışan bir oturum boşta sayılıyordu.** Kullanılmayan süre, bir oturuma yapılan son çağrının
+  başlangıcından itibaren sayılıyordu. Bu süreden uzun süren bir çağrı, örneğin bir analiz, kendi
+  oturumunu sona erdirirdi. Bu, bir saniyelik boşta kalma süresiyle bir test yazılırken, bir
+  çalıştırma göstermeden önce bulundu. Kural: kullanılmayan süre iş bittiğinde başlar ve çalışan
+  şey boşta değildir.
+
 ## 0.1.12 (2026-12-04)
 
 0.1.12, 0.1.11'in bir yolun denetlendiği yerde kullanılması kuralını, bir yolu denetleyen diğer her
