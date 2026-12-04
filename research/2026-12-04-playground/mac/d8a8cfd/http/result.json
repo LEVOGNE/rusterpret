@@ -1,0 +1,141 @@
+{
+  "samples": [
+    {
+      "id": "ordinary preview",
+      "status": 200,
+      "wanted": 200,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "preview without a session key",
+      "status": 404,
+      "wanted": 404,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "known nonexistent preview key",
+      "status": 404,
+      "wanted": 404,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "own bearer in place of own preview key",
+      "status": 404,
+      "wanted": 404,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "own preview key in place of own bearer",
+      "status": 401,
+      "wanted": 401,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "management API without credentials",
+      "status": 401,
+      "wanted": 401,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "management API with foreign Origin",
+      "status": 403,
+      "wanted": 403,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "management API with unknown Host",
+      "status": 403,
+      "wanted": 403,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "management API cross-site request",
+      "status": 403,
+      "wanted": 403,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "preview wrong method",
+      "status": 405,
+      "wanted": 405,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "preview wrong media type",
+      "status": 415,
+      "wanted": 415,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "preview form one byte over limit",
+      "status": 413,
+      "wanted": 413,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    },
+    {
+      "id": "healthy page after rejection",
+      "status": 200,
+      "wanted": 200,
+      "statusOK": true,
+      "onPreview": true,
+      "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29498 http://localhost:29498",
+      "sandbox": true
+    },
+    {
+      "id": "ninth session at default capacity",
+      "status": 503,
+      "wanted": 503,
+      "statusOK": true,
+      "onPreview": false,
+      "csp": "default-src 'none'; frame-ancestors 'none'",
+      "sandbox": false
+    }
+  ],
+  "scan": {
+    "count": 8,
+    "fullBearerInParentLog": false,
+    "fullPreviewKeyInParentLog": false,
+    "fullBearerInVisitorPage": false,
+    "fullPreviewKeyInVisitorPage": false,
+    "ownAboutStatus": 200,
+    "ownAboutContainsPreviewKey": true,
+    "ownAboutContainsBearer": false
+  },
+  "ninthKind": "busy"
+}

@@ -1,0 +1,140 @@
+{
+  "serverOptions": {
+    "idle": 120,
+    "lifetime": 20,
+    "sessions": 1
+  },
+  "busy": {
+    "http": 503,
+    "kind": "busy",
+    "message": "All 1 sessions of this playground are in use. A session ends after 120 s without use, so try again in a while.",
+    "toast": "All 1 sessions of this playground are in use. A session ends after 120 s without use, so try again in a while.\n×",
+    "state": "No session"
+  },
+  "trace": [
+    {
+      "ms": 343,
+      "status": 200
+    },
+    {
+      "ms": 1095,
+      "status": 200
+    },
+    {
+      "ms": 1848,
+      "status": 200
+    },
+    {
+      "ms": 2602,
+      "status": 200
+    },
+    {
+      "ms": 3355,
+      "status": 200
+    },
+    {
+      "ms": 4106,
+      "status": 200
+    },
+    {
+      "ms": 4859,
+      "status": 200
+    },
+    {
+      "ms": 5612,
+      "status": 200
+    },
+    {
+      "ms": 6365,
+      "status": 200
+    },
+    {
+      "ms": 7117,
+      "status": 200
+    },
+    {
+      "ms": 7869,
+      "status": 200
+    },
+    {
+      "ms": 8622,
+      "status": 200
+    },
+    {
+      "ms": 9374,
+      "status": 200
+    },
+    {
+      "ms": 10126,
+      "status": 200
+    },
+    {
+      "ms": 10878,
+      "status": 200
+    },
+    {
+      "ms": 11631,
+      "status": 200
+    },
+    {
+      "ms": 12383,
+      "status": 200
+    },
+    {
+      "ms": 13136,
+      "status": 200
+    },
+    {
+      "ms": 13889,
+      "status": 200
+    },
+    {
+      "ms": 14641,
+      "status": 200
+    },
+    {
+      "ms": 15395,
+      "status": 200
+    },
+    {
+      "ms": 16146,
+      "status": 200
+    },
+    {
+      "ms": 16897,
+      "status": 200
+    },
+    {
+      "ms": 17650,
+      "status": 200
+    },
+    {
+      "ms": 18402,
+      "status": 200
+    },
+    {
+      "ms": 19154,
+      "status": 200
+    },
+    {
+      "ms": 19907,
+      "status": 200
+    },
+    {
+      "ms": 20659,
+      "status": 401
+    }
+  ],
+  "previousPreviewStatus": 404,
+  "originalTokenExpired": true,
+  "newSession": true,
+  "newPreview": true,
+  "sourcePreserved": true,
+  "buttons": 3,
+  "notice": "The session had ended because it was not used for a while. A new one runs your code, and what the page had stored is gone.\n×",
+  "state": "Saved",
+  "serverReason": [
+    "session [key] ended after 20 s, the longest a session lasts"
+  ],
+  "noticeAttributesEndToInactivity": true
+}

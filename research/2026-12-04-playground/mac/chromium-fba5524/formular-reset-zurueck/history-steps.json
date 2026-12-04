@@ -1,0 +1,197 @@
+[
+  {
+    "step": "starting page",
+    "top": "starting-page",
+    "index": 1,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      }
+    ],
+    "frame": "none",
+    "editorState": null,
+    "visible": null
+  },
+  {
+    "step": "open playground",
+    "top": "editor",
+    "index": 2,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "old-preview",
+    "editorState": "Ready",
+    "visible": "Vorgänge\nA-101 Angebot prüfen: offen\nErledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt"
+  },
+  {
+    "step": "submit A-101",
+    "top": "editor",
+    "index": 3,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      },
+      {
+        "id": 17,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "old-preview",
+    "editorState": "Ready",
+    "visible": "Vorgänge\nA-101 Angebot prüfen: erledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt"
+  },
+  {
+    "step": "settled reset",
+    "top": "editor",
+    "index": 3,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      },
+      {
+        "id": 17,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "new-preview",
+    "editorState": "Ready",
+    "visible": "Vorgänge\nA-101 Angebot prüfen: offen\nErledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt"
+  },
+  {
+    "step": "back 1",
+    "top": "editor",
+    "index": 2,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      },
+      {
+        "id": 17,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "new-preview",
+    "editorState": "Ready",
+    "visible": "Vorgänge\nA-101 Angebot prüfen: offen\nErledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt"
+  },
+  {
+    "step": "back 2",
+    "top": "starting-page",
+    "index": 1,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      },
+      {
+        "id": 17,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "none",
+    "editorState": null,
+    "visible": null
+  },
+  {
+    "step": "back 3",
+    "top": "blank",
+    "index": 0,
+    "entries": [
+      {
+        "id": 10,
+        "page": "blank",
+        "transition": "auto_toplevel"
+      },
+      {
+        "id": 13,
+        "page": "starting-page",
+        "transition": "typed"
+      },
+      {
+        "id": 15,
+        "page": "editor",
+        "transition": "typed"
+      },
+      {
+        "id": 17,
+        "page": "editor",
+        "transition": "typed"
+      }
+    ],
+    "frame": "none",
+    "editorState": null,
+    "visible": null
+  }
+]

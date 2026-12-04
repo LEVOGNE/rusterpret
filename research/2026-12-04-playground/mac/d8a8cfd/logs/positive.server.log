@@ -1,0 +1,47 @@
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 120 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <test-folder>/temp-positive/rusterpret-playground-29498
+http://127.0.0.1:29498/
+previews at http://127.0.0.1:29499/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+GET / -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-1] opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-2] opened, 2 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+wrote index.rs (26 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 1 in 21 ms (ready, 1077 library functions kept, 0 translated, 1077 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=479
+wrote index.rs (30 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 1 in 6 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-1]/ -> 500 Internal Server Error X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Error=diagnostic
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=479
+wrote index.rs (36 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 2 in 3 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-1]/ -> 501 Not Implemented X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh X-Rusterpret-Error=unsupported
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=479
+wrote index.rs (58 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 3 in 6 ms (ready, 1077 library functions kept, 1 translated, 1078 sent)
+
+thread 'main' (51550) panicked at index.rs:1:23:
+ordinary visitor fixture
+GET / -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-1]/ -> 500 Internal Server Error X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh X-Rusterpret-Error=runtime
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=479
+wrote index.rs (26 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 4 in 2 ms (ready, 1078 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=479
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=479

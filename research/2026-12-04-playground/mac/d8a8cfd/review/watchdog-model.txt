@@ -1,0 +1,5 @@
+pending_wake_ms=10000 arrival_ms=1000 deadline_ms=3000 recomputed_interval_ms=1999
+
+thread 'main' (18192726) panicked at watchdog-model.rs:33:5:
+the current wakeup must cover the new deadline or the keeper must be notified
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

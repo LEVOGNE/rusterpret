@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" translate="no" spellcheck="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+  <meta name="google" content="notranslate">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rusterpret">
+  <title>Rusterpret Playground</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="shell-header">
+    <div class="container">
+      <span class="brand">Rusterpret Playground</span>
+      <div class="cluster">
+        <span class="hint" role="status" data-role="state">Starting a session …</span>
+        <button class="btn btn--secondary" type="button" data-action="reset" aria-disabled="true">Reset</button>
+        <button class="btn btn--primary" type="button" data-action="save" aria-disabled="true">Save</button>
+      </div>
+    </div>
+  </header>
+  <div class="offline-bar" role="status" data-role="offline" hidden>No connection. The playground goes on as soon as it is back.</div>
+  <main id="main" class="shell-main workbench">
+    <section class="pane" aria-labelledby="source-title">
+      <h1 class="pane__title" id="source-title">index.rs</h1>
+      <textarea class="editor" data-role="source" aria-labelledby="source-title" wrap="off" readonly></textarea>
+    </section>
+    <section class="pane" aria-labelledby="preview-title">
+      <h2 class="pane__title" id="preview-title">Preview</h2>
+      <pre class="diagnostic" role="alert" data-role="diagnostic" data-selectable hidden></pre>
+      <iframe class="preview" data-role="preview" aria-labelledby="preview-title" sandbox="allow-forms allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </section>
+  </main>
+  <div class="toast-region" aria-live="polite" data-role="toast-region"></div>
+  <script src="app.js"></script>
+</body>
+</html>

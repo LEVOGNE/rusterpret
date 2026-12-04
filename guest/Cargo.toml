@@ -1,0 +1,13 @@
+[package]
+name = "rusterpret-guest"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+nix = { version = "=0.31.4", default-features = false, features = ["mount", "reboot"] }
+vsock = "=0.5.5"
+
+[profile.release]
+panic = "abort"
+strip = true

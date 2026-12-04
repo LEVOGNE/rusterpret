@@ -1,0 +1,100 @@
+[
+  {
+    "time": 1796389365227,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389365726,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389365862,
+    "tab": "A",
+    "method": "POST",
+    "status": 303,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389365864,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389366022,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389366190,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-1"
+  },
+  {
+    "time": 1796389366379,
+    "tab": "B",
+    "method": "GET",
+    "status": 200,
+    "session": "B-1"
+  },
+  {
+    "time": 1796389367770,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-2"
+  },
+  {
+    "time": 1796389369246,
+    "tab": "A",
+    "method": "POST",
+    "status": 303,
+    "session": "A-2"
+  },
+  {
+    "time": 1796389369248,
+    "tab": "A",
+    "method": "GET",
+    "status": 200,
+    "session": "A-2"
+  },
+  {
+    "time": 1796389369681,
+    "tab": "Idle",
+    "method": "GET",
+    "status": 200,
+    "session": "Idle-1"
+  },
+  {
+    "time": 1796389369761,
+    "tab": "Idle",
+    "method": "POST",
+    "status": 303,
+    "session": "Idle-1"
+  },
+  {
+    "time": 1796389369762,
+    "tab": "Idle",
+    "method": "GET",
+    "status": 200,
+    "session": "Idle-1"
+  },
+  {
+    "time": 1796389396470,
+    "tab": "Idle",
+    "method": "GET",
+    "status": 200,
+    "session": "Idle-2"
+  }
+]

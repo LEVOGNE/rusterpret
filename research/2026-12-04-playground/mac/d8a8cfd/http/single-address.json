@@ -1,0 +1,16 @@
+{
+  "mode": "one-address",
+  "ordinaryApp": 200,
+  "queryMarkerInServerLog": true,
+  "ok": {
+    "status": 200,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'"
+  },
+  "oversize": {
+    "status": 413,
+    "csp": "default-src 'none'; frame-ancestors 'none'"
+  },
+  "restored": 200,
+  "bearerInServerLog": false,
+  "completeKeyInServerLog": false
+}

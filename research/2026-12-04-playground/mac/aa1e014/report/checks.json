@@ -1,0 +1,283 @@
+[
+  {
+    "name": "App ready",
+    "pass": true,
+    "detail": {
+      "state": "Ready"
+    }
+  },
+  {
+    "name": "index.rs left of preview",
+    "pass": true,
+    "detail": {
+      "editor": {
+        "x": 0,
+        "y": 89.25,
+        "width": 687.5,
+        "height": 810.75
+      },
+      "frame": {
+        "x": 688.5,
+        "y": 89.25,
+        "width": 687.5,
+        "height": 810.75
+      }
+    }
+  },
+  {
+    "name": "Fresh list and second origin",
+    "pass": true,
+    "detail": {
+      "rows": [
+        "A-101 Angebot prüfen: offen\nErledigt",
+        "A-102 Rechnung senden: offen\nErledigt",
+        "A-103 Termin bestätigen: offen\nErledigt"
+      ],
+      "frameOrigin": "http://127.0.0.1:29497"
+    }
+  },
+  {
+    "name": "Tab inserts four spaces",
+    "pass": true,
+    "detail": {
+      "state": "Not saved"
+    }
+  },
+  {
+    "name": "Cmd+S displays real E0308",
+    "pass": true,
+    "detail": {
+      "state": "Does not compile",
+      "diagnostic": "rusterpret: index.rs does not compile.\n\nerror[E0308]: mismatched types\n   --> index.rs:110:21\n    |\n110 |             status: \"303\",\n    |                     ^^^^^ expected `u16`, found `&str`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+    }
+  },
+  {
+    "name": "Save restores working page",
+    "pass": true,
+    "detail": {
+      "state": "Saved"
+    }
+  },
+  {
+    "name": "A-101 form saves",
+    "pass": true,
+    "detail": {
+      "rows": [
+        "A-101 Angebot prüfen: erledigt",
+        "A-102 Rechnung senden: offen\nErledigt",
+        "A-103 Termin bestätigen: offen\nErledigt"
+      ]
+    }
+  },
+  {
+    "name": "Save changes other buttons and retains A-101",
+    "pass": true,
+    "detail": {
+      "rows": [
+        "A-101 Angebot prüfen: erledigt",
+        "A-102 Rechnung senden: offen\nAbschließen",
+        "A-103 Termin bestätigen: offen\nAbschließen"
+      ]
+    }
+  },
+  {
+    "name": "Reload keeps session, source and data",
+    "pass": true,
+    "detail": {
+      "samePreview": true,
+      "rows": [
+        "A-101 Angebot prüfen: erledigt",
+        "A-102 Rechnung senden: offen\nAbschließen",
+        "A-103 Termin bestätigen: offen\nAbschließen"
+      ]
+    }
+  },
+  {
+    "name": "Second tab starts fresh",
+    "pass": true,
+    "detail": {
+      "rows": [
+        "A-101 Angebot prüfen: offen\nErledigt",
+        "A-102 Rechnung senden: offen\nErledigt",
+        "A-103 Termin bestätigen: offen\nErledigt"
+      ],
+      "distinctSession": true,
+      "distinctPreview": true
+    }
+  },
+  {
+    "name": "Read API enforces authorization, origin and host",
+    "pass": true,
+    "detail": {
+      "own": 200,
+      "noBearer": 401,
+      "foreignOrigin": 403,
+      "unknownHost": 403
+    }
+  },
+  {
+    "name": "App and preview routes are separate",
+    "pass": true,
+    "detail": {
+      "previewPathAtApp": 404,
+      "appAtPreview": 404
+    }
+  },
+  {
+    "name": "Reset asks for confirmation",
+    "pass": true,
+    "detail": {
+      "message": "Reset the session?\n×\n\nYour changes to index.rs and everything the page has stored are discarded. The playground starts again with the example.\n\nCancel\nReset"
+    }
+  },
+  {
+    "name": "Cancelling reset retains data",
+    "pass": true,
+    "detail": {
+      "sessionRequests": 1
+    }
+  },
+  {
+    "name": "Reset creates pristine session and invalidates old handles",
+    "pass": true,
+    "detail": {
+      "rows": [
+        "A-101 Angebot prüfen: offen\nErledigt",
+        "A-102 Rechnung senden: offen\nErledigt",
+        "A-103 Termin bestätigen: offen\nErledigt"
+      ],
+      "oldRead": 401,
+      "oldPreview": 404,
+      "oldPreviewCsp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+    }
+  },
+  {
+    "name": "Confirmation closes in foreground",
+    "pass": true,
+    "detail": {
+      "open": 0
+    }
+  },
+  {
+    "name": "After the dialog closes the new preview remains usable",
+    "pass": true,
+    "detail": {
+      "screenState": "Ready",
+      "frameSrcAttribute": "new",
+      "actualDocument": "new",
+      "navigation": [
+        "other",
+        "old",
+        "other",
+        "old",
+        "old",
+        "old",
+        "other",
+        "old",
+        "new"
+      ],
+      "visible": "Vorgänge\nA-101 Angebot prüfen: offen\nErledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt",
+      "rowsAfterClick": [
+        "A-101 Angebot prüfen: offen\nErledigt",
+        "A-102 Rechnung senden: erledigt",
+        "A-103 Termin bestätigen: offen\nErledigt"
+      ],
+      "documentAfterClick": "new",
+      "sandbox": "allow-forms allow-scripts"
+    }
+  },
+  {
+    "name": "Idle expires old session, saves pending code and explains lost data",
+    "pass": true,
+    "detail": {
+      "oldRead": 401,
+      "oldPreview": 404,
+      "sessionRequests": 2,
+      "rows": [
+        "A-101 Angebot prüfen: offen\nNach Pause",
+        "A-102 Rechnung senden: offen\nNach Pause",
+        "A-103 Termin bestätigen: offen\nNach Pause"
+      ],
+      "message": "The session had ended. A new one runs your code, and what the page had stored is gone.\n×"
+    }
+  },
+  {
+    "name": "Preview documents and redirects contain a CSP sandbox",
+    "pass": true,
+    "detail": {
+      "responses": [
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 303,
+          "method": "POST",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 303,
+          "method": "POST",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 303,
+          "method": "POST",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        },
+        {
+          "status": 200,
+          "method": "GET",
+          "sandbox": true
+        }
+      ],
+      "example": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors http://127.0.0.1:29496 http://localhost:29496"
+    }
+  }
+]

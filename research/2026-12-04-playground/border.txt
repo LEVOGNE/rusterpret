@@ -1,0 +1,157 @@
+The border of a session: what was read and fetched before a virtual machine could be started, 2026-12-04
+
+Nothing below was run in a virtual machine. The Linux machine cannot start one: /dev/kvm belongs
+to root:kvm with mode 0660 and the user the agents run as is not in that group
+(`[ -r /dev/kvm ] && [ -w /dev/kvm ]` fails, checked again at 09:48 on 2026-12-04). This file
+records what the plan of the border rests on, so that the work can go on at once when a machine
+with KVM is there, and what stays unchecked until then.
+
+The tool
+
+  Firecracker v1.18.0, published on 2026-11-09, the newest release on 2026-12-04.
+
+    firecracker-v1.18.0-x86_64.tgz   SHA-256 1ac8eec866dd5eea14efecf6323e22b23eea24054545338a5b34bc5bca6623cd
+      equal to firecracker-v1.18.0-x86_64.tgz.sha256.txt of the release
+    firecracker-v1.18.0-x86_64       3,921,872 bytes   SHA-256 b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba
+    jailer-v1.18.0-x86_64            2,243,040 bytes   SHA-256 ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460
+      both equal to their lines in SHA256SUMS of the archive
+
+  `firecracker --version` and `--help` ran on the Linux machine. Nothing else of it did.
+
+What its documents say, read at the tag v1.18.0 (docs/getting-started.md, docs/design.md,
+docs/vsock.md, docs/prod-host-setup.md, tests/framework/vm_config.json, the output of `--help`)
+
+  - It needs read and write access to /dev/kvm. One process is one virtual machine.
+  - A machine is described by a JSON file given with `--config-file`, and `--no-api` starts it
+    without a control socket. The file has `boot-source` (kernel, boot arguments), `drives`
+    (a file of the host per drive, `is_root_device`, `is_read_only`), `machine-config`
+    (`vcpu_count`, `mem_size_mib`), `network-interfaces` and `vsock` (`guest_cid`, `uds_path`).
+    A machine whose `network-interfaces` is empty has no network device.
+  - vsock: the host end is a Unix socket at `uds_path`. To reach a port the guest listens on,
+    the host connects to that socket and sends "CONNECT <port>\n"; Firecracker answers
+    "OK <port>\n" and passes the connection on, or closes it when nobody listens. A connection
+    the guest opens to the host (CID 2) arrives at a Unix socket `<uds_path>_<port>` that the
+    host listens on. The guest kernel needs CONFIG_VIRTIO_VSOCKETS.
+  - The guest sees virtio block, net and vsock devices, a serial console and a part of a
+    keyboard controller that a guest uses to reset itself. For production the documents say:
+    start it through the `jailer` program, keep the default seccomp filter, switch the serial
+    console off (`8250.nr_uarts=0`), bound memory and processor time with cgroups, bound what
+    it writes to its log, and have a process that kills a Firecracker that hangs. The jailer
+    sets up a chroot, namespaces and cgroups and drops privileges, so it is started with
+    privileges.
+  - The kernel and the root file system of its guide "are used for demonstration purposes and
+    are not intended for production".
+
+The guest kernel that was fetched
+
+  https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/20261202-5d68cf7f7993-0/x86_64/, the
+  newest folder of the artifacts of Firecracker's own tests on 2026-12-04:
+
+    vmlinux-6.1.188          45,188,080 bytes   SHA-256 ac04d058115f86026dc74018f3c9593eb05a0344f5c25c88e445b2e72b937832
+    vmlinux-6.1.188.config       96,266 bytes   SHA-256 4b573433ff9fbad2d0c944937404f357be6b3f64b1ed0aee7c8c4f2d979e2423
+
+  Its configuration has what the plan needs: CONFIG_VIRTIO_VSOCKETS, CONFIG_VIRTIO_BLK,
+  CONFIG_VIRTIO_MMIO, CONFIG_SQUASHFS with CONFIG_SQUASHFS_ZSTD, CONFIG_TMPFS and
+  CONFIG_DEVTMPFS_MOUNT. It is a kernel for trials. Which kernel a host runs for guests, and who
+  keeps it patched, is part of the decision about the host.
+
+What a session needs inside, measured on the Linux machine
+
+  The program is linked against the compiler of the pinned toolchain, and a session starts one
+  analysis process:
+
+    libLLVM.so.23.1-rust-1.102.0-nightly      208,139,424 bytes
+    librustc_driver-5adf19dcd2f7d879.so       165,416,064 bytes
+    the prepared standard library, 0.1.12             103 MB
+    the sources of the standard library                84 MB   (a diagnostic quotes them)
+    libc, libm, libgcc_s, libz, the loader             from the system
+
+  About 570 MB before compression. In the first model a session without a border held 34 MB in
+  its server and 99 MB in its analysis process as resident memory (a debug build, one page).
+  A first start with an empty cache prepares the standard library for about 15 seconds, so the
+  image has to hold the prepared library.
+
+The plan
+
+  - `Border::Local` stays for development. A second border starts one Firecracker per session:
+    a read-only squashfs image as the root device (the program, the libraries above under the
+    paths the program was built with, the prepared library, a first process), no network
+    device, a vsock device, a fixed size of memory and one or two processors.
+  - The first process of the guest mounts /proc and a tmpfs with a size limit for the folder of
+    the session, listens on one vsock port, and starts `rusterpret mcp <folder>` as a user
+    without rights with the one connection as its standard input and output. That is the pair
+    of byte streams a session already is. When the
+    connection or the server ends, it powers the machine off. The standard library of Rust has
+    no vsock socket and no mount, and the program has no `unsafe` and no crate. So the first
+    process is a package of its own in the repository, as the fuzz targets are, with a crate
+    that offers both without `unsafe` in the package's own code: `vsock` 0.5.5 for the socket
+    and `nix` 0.31.4 for `mount` and `reboot` (see below).
+  - The playground connects to the Unix socket, sends "CONNECT <port>\n", reads "OK", and then
+    speaks MCP as it does to a local session. It ends a session by killing its Firecracker.
+  - Limits: memory by the size of the machine; processor time by the number of processors of
+    the machine and, on a host that grants it, a cgroup; a longest lifetime and the number of
+    sessions in the playground; nothing a session writes outlives it, because the image is
+    read-only and the folder is a tmpfs.
+  - The attacks as tests, each from the source of a page: a file outside read at run time and
+    at compile time (`include_str!`, `#[path]`, links), the environment, an outgoing
+    connection, a bomb of memory and one of processor time in the analysis and in the run, the
+    session of another visitor, the preview reaching for the origin of the application.
+
+What was written on 2026-12-04, and what of it ran
+
+  - The second border in the program (`Border::Machine`, `Hull` in src/main.rs): the plan of a
+    machine, its start, the connection over the Unix socket with "CONNECT 1024\n", the end by
+    killing the process. Ran: a test in tests/acceptance.rs with a stand-in for Firecracker, a
+    shell script that only stays alive, while the test itself listens where Firecracker would,
+    answers "OK 1073741824\n" and passes the bytes on to a real `rusterpret mcp`. The stand-in
+    was written from the documents above, like the border itself.
+  - The first process of the guest (guest/src/main.rs), built on the Linux machine with the
+    crates of guest/Cargo.lock:
+
+      vsock 0.5.5         SHA-256 9b7d4dba01e366e2ffbdf0700b1876f747c548db72dced534de41c54945c0148
+      nix 0.31.4          SHA-256 2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7
+      libc 0.2.191        SHA-256 65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a
+      bitflags 2.13.2, cfg-if 1.0.5, cfg_aliases 0.2.2, autocfg 1.5.1, memoffset 0.9.1
+
+    Their interfaces were read in the sources of these versions: `VsockListener::
+    bind_with_cid_port`, `accept`, `From<VsockStream> for OwnedFd` (vsock), `mount` and `reboot`
+    (nix). The program is 408,176 bytes and links against libc and libgcc_s. It did not run:
+    it mounts and reboots, which needs to be the first process of a machine.
+  - The image (guest/image.py), built on the Linux machine in 12 seconds from a release build of
+    the program:
+
+         408,176  /sbin/rusterpret-guest
+       1,683,296  /usr/bin/rusterpret
+     208,139,424  libLLVM of the pinned toolchain, under the path the program was built with
+     165,416,064  librustc_driver of the pinned toolchain, under that path
+       3,995,680  the loader, libc, libm, libgcc_s, libz, libdl, libpthread, librt of the system
+      74,048,475  the sources of the standard library
+     105,417,331  /cache: the prepared library and the kept library functions of this program
+     559,108,446  all files before compression
+     167,211,008  runtime.squashfs (zstd), 4,883 entries
+     SHA-256 6b8d04ac7cf336d3bf18eb9b8f20feaf946fae52f375d3fd0be0ec2cae94518c
+
+    The image is not in the repository. What a session opens was measured with strace on the
+    Linux machine before (the libraries above, 16 files of the prepared library, 29 files of the
+    sources, and one write: the kept library functions, when the cache has none for the
+    program), and the image holds all of it. It was listed with unsquashfs and not mounted.
+  - splice/: a program of 60 lines that passes five bytes from a Unix socket to the standard
+    input of `head -c 5`, once with a loop of read and write and once with `std::io::copy`. On
+    the Linux machine (Linux 7.0.0-44, rustc 1.100.1) the loop was answered after 0 to 2 ms, and
+    with `std::io::copy` `head` got nothing within 3 seconds and sat in uninterruptible sleep
+    (out.txt). The first form of the test above passed bytes that way and hung. So the first
+    process of the guest hands the connection over and copies nothing.
+
+Unchecked, all of it until a machine with KVM runs it
+
+  That the guest boots from the image with this kernel; that the first process mounts, listens
+  and passes bytes; the time from the start of a machine to its first answer; the memory a
+  session needs in a machine; every limit; every attack. The jailer needs privileges the user
+  of the agents does not have, so on the Linux machine a Firecracker could only run without
+  it, as a process of that user with its default seccomp filter, even when /dev/kvm is opened.
+  Whether a host runs the jailer is part of the decision about the host.
+
+  A playground that is killed leaves its machines behind. The plan relies on the guest for
+  that: its session ends when the connection closes, and its first process then ends the
+  machine. A guest that hangs would stay. A host therefore runs the playground and its
+  machines in one control group that is ended as a whole.

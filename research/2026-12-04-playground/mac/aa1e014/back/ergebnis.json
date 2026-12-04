@@ -1,0 +1,77 @@
+{
+  "commit": "aa1e0144e35a5afec9b44a8257faca0b2b8e9d2c",
+  "idleSeconds": 8,
+  "waitedSeconds": 9.5,
+  "command": "Chromium browser Back via Playwright page.goBack",
+  "backReturn": "done",
+  "before": {
+    "editorState": "Saved",
+    "top": "editor",
+    "frame": "replacement-preview",
+    "rows": [
+      "A-101 Angebot prüfen: offen\nNach Pause",
+      "A-102 Rechnung senden: offen\nNach Pause",
+      "A-103 Termin bestätigen: offen\nNach Pause"
+    ]
+  },
+  "after": {
+    "editorState": "Saved",
+    "top": "editor",
+    "frame": "replacement-preview",
+    "text": "Vorgänge\nA-101 Angebot prüfen: offen\nNach Pause\nA-102 Rechnung senden: offen\nNach Pause\nA-103 Termin bestätigen: offen\nNach Pause",
+    "responses": []
+  },
+  "navigation": [
+    {
+      "frame": "top",
+      "document": "starting-page"
+    },
+    {
+      "frame": "top",
+      "document": "editor"
+    },
+    {
+      "frame": "preview",
+      "document": "blank"
+    },
+    {
+      "frame": "preview",
+      "document": "expired-preview"
+    },
+    {
+      "frame": "preview",
+      "document": "expired-preview"
+    },
+    {
+      "frame": "preview",
+      "document": "replacement-preview"
+    },
+    {
+      "frame": "top",
+      "document": "editor"
+    }
+  ],
+  "responses": [
+    {
+      "document": "expired-preview",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "document": "expired-preview",
+      "status": 303,
+      "method": "POST"
+    },
+    {
+      "document": "expired-preview",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "document": "replacement-preview",
+      "status": 200,
+      "method": "GET"
+    }
+  ],
+  "passed": true
+}

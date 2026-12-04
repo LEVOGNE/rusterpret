@@ -1,0 +1,1 @@
+pending_wake_ms=2000 arrival_ms=1000 deadline_ms=3000 recomputed_interval_ms=1999

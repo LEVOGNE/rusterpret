@@ -1,0 +1,30 @@
+[
+  {
+    "which": "own preview",
+    "status": 200,
+    "bytes": 0,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'",
+    "pass": true
+  },
+  {
+    "which": "own preview, full form",
+    "status": 413,
+    "bytes": 65537,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'",
+    "pass": true
+  },
+  {
+    "which": "application route, full body",
+    "status": 413,
+    "bytes": 4194305,
+    "csp": "default-src 'none'; frame-ancestors 'none'",
+    "pass": true
+  },
+  {
+    "which": "own preview after rejection",
+    "status": 200,
+    "bytes": 0,
+    "csp": "sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'",
+    "pass": true
+  }
+]
