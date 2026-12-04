@@ -33,10 +33,10 @@ isolation: none. Every session is a process of this user, so this is for develop
 ```
 
 The page at that address has the source of `index.rs` on the left and the preview on the right.
-**Save**, or Ctrl+S (Cmd+S on a Mac), writes the file and loads the preview again. A page that does not compile, that
-reaches something Rusterpret cannot run or that fails at run time shows what the server answered in
-place of the preview, under one of four headings. **Reset** asks once and then ends the session and
-starts a fresh one. A session that had ended is replaced at the next save, with the source the
+**Save**, or Ctrl+S (Cmd+S on a Mac), writes the file and loads the preview again. A page that does
+not compile, that reaches something Rusterpret cannot run or that fails at run time shows what the
+server answered in place of the preview, under one of four headings. **Reset** asks once and then
+ends the session and starts a fresh one. A session that had ended is replaced at the next save, with the source the
 visitor has on the screen, and the page says that the session had ended and that what was stored is
 gone. It names no reason, because it only learns that the session is gone; the playground writes
 the reason into its log.

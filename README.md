@@ -1075,7 +1075,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret playground --idle 2`, a session, and its preview at once and after 3.5 seconds | 200, then 404 |
 | `rusterpret playground --one-address`, a session and its preview | the preview is the relative address `.rusterpret/preview/<key>/`, and its answer carries `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
-| the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on an earlier state of this version: 19 checks of a visitor and 2 of the browser's history passed |
+| the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of this version, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
 | `cargo test` | 93 tests passed |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except one that compares vector code of x86_64 and is left out on purpose |
@@ -1168,9 +1168,10 @@ English.
   the operating system. It is for your own machine, and it listens on `127.0.0.1` only. A virtual
   machine for every session is written: the options, the first process of the guest and a script
   that builds the image. None of it has run in a machine, because the Linux test machine has no
-  access to `/dev/kvm`: not the boot, not the limits and not one attack against it. A playground
-  that is killed leaves the folders of its sessions behind until the next one starts at that
-  port, and `about` tells a session the path of its folder on the machine.
+  access to `/dev/kvm`: not the boot, not the limits and not one attack against it. The test of the
+  eleven attempts to get out of a session ran on Linux only. A playground that is killed leaves the
+  folders of its sessions behind until the next one starts at that port, and `about` tells a
+  session the path of its folder on the machine.
 - The page of the playground was opened in one browser, Chromium 158 on macOS. Firefox and Safari
   have not shown it. The editor is a plain text field for the one file `index.rs`, without
   highlighting and without completion, and a file of more than 1 MiB is not taken. The page in
