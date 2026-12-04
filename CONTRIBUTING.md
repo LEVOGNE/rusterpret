@@ -1708,6 +1708,24 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   126.5 MiB. In the measurement of 0.1.2 it stayed at 123 MiB in every run, with the same code
   in the analysis process. It does not grow. The log of the server showed in 0.1.2 how small
   lasting allocations hold memory (see the changelog), and the same may happen here.
+- **A start that waits for the preparation of another process waits without a limit and says
+  nothing.** `Library::build` takes an exclusive lock on the file `lock` of the cache folder before
+  it prepares the standard library, and checks for `ready` again once it has the lock, so two
+  processes never prepare at the same time, and a second one takes over only what a first one that
+  ended left undone. While it waits for the lock it has no limit of time and writes no line to its
+  log: the note that the standard library is being prepared comes after the lock. A `cargo` that
+  hangs therefore holds up every later start, as it holds up a single one. Read in the code, not
+  run. Codex 0.174.0 ends the first process when neither `server/discover` nor the `initialize` it
+  falls back to is answered within about 15 s, and starts a second one. On the Mac, with an empty
+  cache, the first one had finished the preparation by then; in the model that held back every
+  answer for 15 s from the first message of the client, with a prepared cache, the tools came over
+  the second connection (`research/2026-12-04-clients/`). What two preparations at the same time
+  do was not run, and no document claims it.
+- **Pruning the seeds can remove the draft of another process.** `Stock::store` writes a seed to a
+  draft named with its process number and renames it, and keeps the newest three files whose names
+  start with `seed-`. The drafts of other processes have that prefix too, so one can be removed
+  before it is renamed. That process then keeps no seed, and a later start computes it again.
+  Nothing wrong is read, because a seed is checked against its mark when it is loaded.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
