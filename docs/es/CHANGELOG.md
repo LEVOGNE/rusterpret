@@ -208,6 +208,42 @@ fallan 9 de las 35 comprobaciones que tenía entonces, y con el script de `d8a8c
 comprueban el texto del aviso tras el final de una sesión, como se describe en los errores de más
 abajo. Dos áreas más comprueban el formato y el lint del paquete del invitado.
 
+### Medido
+
+Las cifras se midieron en la máquina de pruebas con Linux con `measure.py` el 2026-12-04, tras el
+mismo arranque de la máquina que las cifras de la 0.1.1 a la 0.1.12, en el commit `aa1e014`, cuyo
+código es el código publicado salvo el número de versión, en dos pasadas: de 14:08 a 15:27, mientras
+otro proyecto de la máquina compilaba y probaba con una carga de hasta 54, y de 15:40 a 16:15, con
+una carga de 0.4 a 3.5, para las cuatro fases cuyas primeras ejecuciones no sostenían una
+comparación. El benchmark, los primeros arranques y las fases `pause` y `pages` se ejecutaron por
+turnos contra `rusterpret` 0.1.12 tal como se instala desde crates.io. Las cifras están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método y las dos pasadas, y la salida en bruto de ambas está
+en `research/2026-12-04-playground/measure/`.
+
+- **El playground:** una sesión arranca en unos 8 ms, y su primera vista previa, que prepara la
+  página en un proceso de análisis nuevo de la sesión, tarda de 71 a 74 ms. Una vista previa sin
+  cambios tarda 0.51 ms de mediana, de 0.12 a 0.13 ms más que la misma página desde `serve`, y un
+  guardado hasta que la vista previa lo muestra de 24.2 a 29.5 ms, de 0.6 a 2.3 ms más que un
+  guardado y un `GET` desde `serve` en la misma ejecución. Una sesión ocupa 128 MiB en sus dos
+  procesos tras su primera vista previa y 142 MiB tras 200 guardados, así que las 8 sesiones que un
+  playground mantiene por defecto ocupan unos 1.0 GiB.
+- **Las páginas responden como en la 0.1.12.** Cada línea del benchmark se solapó con el rango de la
+  0.1.12; en una ejecución de la 0.1.13, con 0.75 procesadores de otros procesos, tres líneas tras
+  una edición quedaron más altas. `examples/vorgaenge`, `collections.rs` e `integers.rs` quedaron
+  más bajos en cada ejecución con los mismos pasos, lo que no se investigó. Las cuatro vías de la
+  interfaz quedaron dentro de los rangos de la sección de la 0.1.12 o por debajo.
+- **Una instalación nueva en Linux** tardó de 52.2 a 62.2 segundos de instalación única, frente a
+  44.9 y 47.5 segundos de la 0.1.12 en dos de sus ejecuciones, con 25.0 a 30.1 s para la toolchain y
+  16.6 a 16.9 s para el primer arranque. Los primeros arranques de la segunda pasada, por turnos con
+  la 0.1.12, se solapan: de 13.85 a 14.62 s frente a 14.41 a 14.77 s.
+- **El programa es un 13.9 por ciento más grande:** 1,727,504 bytes frente a 1,516,368 bytes de la
+  0.1.12 una vez instalada. Los archivos de la página del playground y de su ejemplo son 58,721
+  bytes de ellos.
+- **En la primera pasada la primera petición tras un cambio de la página pequeña de la interfaz
+  tardó de 22.7 a 33.2 ms de mediana** en lugar de unos 7 ms, en las tres ejecuciones y por las
+  cuatro vías. Lado a lado ambos programas tardaron de 7.0 a 7.6 ms, y la segunda pasada dio de 6.8
+  a 7.6 ms. Lo que hizo más lenta la primera pasada no se encontró.
+
 ### Todavía no admitido en la 0.1.13
 
 Todo lo que figura para la 0.1.12 sigue valiendo. Además:
