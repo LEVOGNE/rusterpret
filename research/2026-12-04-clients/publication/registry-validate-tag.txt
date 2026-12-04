@@ -1,0 +1,8 @@
+$ git show v0.1.14:server.json > server.json
+$ sha256sum server.json
+04ae61364ac47a5b5e6765a7ae2433cc3687b8cc2164e1e8d12e580d45636198  server.json
+$ mcp-publisher validate server.json   (HOME set to an empty folder)
+mcp-publisher 1.8.21 (commit: 7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99, built: 2026-11-27T21:30:42Z)
+Validating against https://registry.modelcontextprotocol.io...
+✅ server.json is valid
+exit 0

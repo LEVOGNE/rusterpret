@@ -232,6 +232,21 @@ dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](B
   GitHub'dan kurulan eklenti, bir dizine başvuru, Mac'te ise yukarıda adı geçen ve Linux'ta çalışan
   11 test.
 
+### 0.1.14'ün yayını
+
+2026-12-04 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.14` etiketli `72ba3d5` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.14 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-04-clients/publication/`):
+
+- README'deki tek satırlık kurucu GitHub'dan alındı ve `rusterpret` 0.1.14'ü crates.io'dan boş bir dizine (`--root`) kurdu. Araç zinciri makinede zaten vardı. Tüm çalıştırma 10.5 saniye, derleme 9.3 saniye sürdü. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 14.7 saniye sürdü. Komut sonra yeni bir `hello.rs` için `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra `48` döndürdü. Kurulan komut 1,733,984 bayttır, checkout içindeki derlemeden 88 bayt fazla. Bu konu incelenmedi.
+- Asistanlar için bölümün adımları, kurulan komutla, standart girdisi üzerinden: boş bir klasörde, o ilk başlatmanın önbelleğiyle `rusterpret mcp . --port 0`. `initialize` isteğine hemen 0.1.14 olarak yanıt verdi ve 11 aracı listeledi; `run`, `get` ve `evaluate` yalnızca okumayanlar arasındaydı, `about` ise sistemin seçtiği bir porttaki bir adresi bildirdi. `index.rs` dosyasının `let total: i32 = "42";` ile `write` edilmesinden sonra `/` için `get`, `index.rs:2:22` konumunda `error[E0308]: mismatched types` ile 500 yanıtını verdi; HTTP üzerinden bir istek de aynısını aldı. Düzeltilmiş `write` sonrasında ikisi de `<h1>Rusterpret</h1><p>Total: 42</p>` ile 200 yanıtını verdi, `Host: rebound.example` içeren bir istek ise 403 aldı.
+- Bir güncelleme: `rusterpret` 0.1.13'ü içeren bir dizin için çalıştırılan aynı satır, onu 9.6 saniyede 0.1.14 ile değiştirdi. Bundan sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı, adresini 14.9 saniye sonra yazdırdı ve `hello.rs` için `42` döndürdü. 0.1.13'ün klasörü önbellek klasöründe yenisinin yanında kaldı; biri 101 MB, diğeri 101 MB.
+- Rust olmayan bir makinede, boş bir ev dizini ve asgari bir ortamla canlandırılarak: aynı satır rustup 1.29.3'ü, ardından standart kütüphanenin kaynaklarıyla birlikte araç zincirini (1.5 GB) kurdu, rustup bunu varsayılan yaptı, sonra `rusterpret` 0.1.14 kuruldu. Toplam 29.3 saniye, derleme için 9.3 saniye. rustup'ın kurucusu ev dizininin kullanıcınınki olmadığını yine bildirdi ve devam etti. O ev dizininde açılan yeni bir bash `rusterpret` komutunu buldu; ilk başlatılışı 14.6 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun `v0.1.14` etiketli `72ba3d5` üzerindeki yeni bir klonu: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu, `cargo test` ise ilk çalıştırmasında 111 geçen ve 2 yok sayılan testle, 87.3 saniyede geçti; bir oturumun en uzun ömrünün testi de bunlar arasındaydı. Bir kez çalıştı.
+- MCP Registry için kayıt gönderilmeden önce: crates.io'nun 0.1.14 için oluşturduğu README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez ve ardından `<` ile içeriyor; `mcp-publisher validate` 1.8.21 de `v0.1.14` etiketinin `server.json` dosyasını geçerli buldu. Hiçbir şey gönderilmedi.
+
+cargo'nun indirilen crate'ler için kendi saklama yeri ve bu denetimin dizinleri dışında makinede hiçbir şey değiştirilmedi.
+
 ### 0.1.14'te henüz desteklenmeyenler
 
 0.1.13 için listelenen her şey geçerliliğini korur. Ayrıca:

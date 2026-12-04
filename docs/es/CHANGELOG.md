@@ -242,6 +242,21 @@ método, y la salida sin procesar en `research/2026-12-04-clients/measure/`.
   plugin instalado desde GitHub, un envío a un directorio, y en el Mac las 11 pruebas nombradas
   arriba, que se ejecutaron en Linux.
 
+### Publicación de la 0.1.14
+
+Publicado el 2026-12-04: el commit `72ba3d5` con la etiqueta `v0.1.14` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.14 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-04-clients/publication/`):
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.14 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 10.5 segundos y la compilación 9.3 segundos. El primer arranque del comando instalado tardó 14.7 segundos hasta que se imprimió la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 1,733,984 bytes, 88 más que la compilación en el checkout. Esto no se investigó.
+- Los pasos de la sección para asistentes con el comando instalado, por su entrada estándar: `rusterpret mcp . --port 0` en una carpeta vacía, con la caché de ese primer arranque. Respondió a `initialize` enseguida como 0.1.14 y listó las 11 herramientas, con `run`, `get` y `evaluate` entre las que no son de solo lectura, y `about` nombró una dirección en un puerto que eligió el sistema. Tras `write` de `index.rs` con `let total: i32 = "42";`, `get` de `/` respondió 500 con `error[E0308]: mismatched types` en `index.rs:2:22`, igual que una petición por HTTP. Tras el `write` corregido las dos respondieron 200 con `<h1>Rusterpret</h1><p>Total: 42</p>`, y una petición con `Host: rebound.example` recibió 403.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.13, lo reemplazó por la 0.1.14 en 9.6 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección a los 14.9 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.13 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup convirtió en la predeterminada, y después `rusterpret` 0.1.14. 29.3 segundos en total, 9.3 segundos para la compilación. El instalador de rustup volvió a avisar de que el directorio personal no era el del usuario, y siguió. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 14.6 segundos, y `hello.rs` respondió `42`, después `48`.
+- Un clon nuevo del repositorio, en `72ba3d5` con la etiqueta `v0.1.14`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` se superó en su primera ejecución, con 111 superadas y 2 ignoradas, en 87.3 segundos, entre ellas la prueba de la duración máxima de una sesión. Se ejecutó una vez.
+- Antes de enviar la entrada para el MCP Registry: el README que crates.io generó para la 0.1.14 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez, seguido de `<`, y `mcp-publisher validate` 1.8.21 dio por válido el `server.json` de la etiqueta `v0.1.14`. No se envió nada.
+
+Aparte del almacén propio de cargo para los crates descargados, en la máquina no se cambió nada fuera de los directorios de esta comprobación.
+
 ### Todavía no admitido en la 0.1.14
 
 Todo lo enumerado para la 0.1.13 sigue vigente. Además:

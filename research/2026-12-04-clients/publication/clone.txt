@@ -1,0 +1,7 @@
+72ba3d5 Rusterpret 0.1.14
+v0.1.14
+until the address is printed: .035980910 s
+A-101 A-103 
+cargo test exit 0: 87.343375171 s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 111 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 78.10s
