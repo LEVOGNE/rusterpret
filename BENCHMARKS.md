@@ -106,8 +106,8 @@ and 0.75, 0.48 and 0.15 for 0.1.13.
 
 - **Storing a case, which waits for the hard disk twice, took 67.04 to 68.03 ms in the median,**
   against 67.08 to 111.68 ms; the highest, the third run of 0.1.12, met 0.51 processors of other
-  processes, and what slowed it was not looked into. A case that is stored
-  already took 0.405 to 0.432 ms against 0.404 to 0.438 ms, and the list 0.366 to 0.427 ms against
+  processes, and what slowed it was not looked into. A case that is stored already took 0.405 to
+  0.432 ms against 0.404 to 0.438 ms, and the list 0.366 to 0.427 ms against
   0.376 to 0.398 ms.
 
 The first request, sent a while after the address was printed, measured by the phase `pause` in the
@@ -195,8 +195,7 @@ The first request after a change:
 
 The phase `playground`, new in this version, three runs, each one playground for 15 sessions
 without a border, with its previews at a second port and the folders of its sessions on the hard
-disk. Every run starts the 15 sessions one after another and asks each
-for its first preview, reads the resident memory of both processes of every session and of the
+disk. Every run starts the 15 sessions one after another and asks each for its first preview, reads the resident memory of both processes of every session and of the
 playground itself, asks one session 2,000 times and saves its page 200 times, each save a new label
 of the button, and resets every session. Then it serves the same page with `serve` and asks and
 saves it as often, as the measure the playground is compared with. Every answer is checked for the
@@ -278,8 +277,9 @@ What the numbers say, against the section of 0.1.12, which was measured on a bus
   20.5 to 23.1 s in the two calmer runs of 0.1.12, the build 9.7 to 11.5 s against 8.5 to 9.2 s, and
   the first start 16.6 to 16.9 s against 15.1 s. Which part of that is the load and which the new
   code was not measured apart; the first starts of the second pass, in turn with 0.1.12 at a
-  lower load, overlap (below). The installed command has 1,732,128 to 1,732,168 bytes, 207,608
-  bytes more than 0.1.12; the page of the playground is compiled into it.
+  lower load, overlap (below). The installed command has 1,732,128 to 1,732,168 bytes, 207,568 to
+  207,688 bytes more than 0.1.12; 58,721 bytes of that are the files of the page of the playground
+  and its example, which are compiled into it.
 - **The first request after a start of the server, an unchanged request and the first request after
   a change take as long as in 0.1.12, within the ranges of the runs:** 30.1 to 30.4 ms against 30.1
   to 31.6 ms, 0.28 to 0.29 ms against 0.28 to 0.30 ms, and 6.3 to 8.0 ms against 6.5 to 7.4 ms for
@@ -303,8 +303,7 @@ What the numbers say, against the section of 0.1.12, which was measured on a bus
 The first starts of the two versions overlap. The prepared library is the same. The binary is 13.9
 percent larger, 211,136 bytes more than 0.1.12 as installed. The files of the page of the
 playground and its example, 58,721 bytes, are compiled into it; how the rest divides was not
-measured. Over the 2,000 preparations of the
-benchmark the server did not grow in either version.
+measured. Over the 2,000 preparations of the benchmark the server did not grow in either version.
 
 ### Memory with 24 pages in 0.1.13
 
@@ -340,8 +339,8 @@ others were measured again, for these reasons:
   evidence of the load, not results.
 - **`interface`:** in all three runs and through all four ways the first request after a change of
   the small page took 22.73 to 33.17 ms in the median, and once 97.14 ms through MCP over HTTP,
-  with 0.31 to 0.94 processors of other processes, where the section of 0.1.12 had 6.70 to 11.64 ms; the large page took 36.52 to 39.06
-  ms, as before. Side by side in the same folder, with `serve --api`, a `rusterpret mcp` beside it
+  with 0.31 to 0.94 processors of other processes, where the section of 0.1.12 had 6.70 to 11.64
+  ms; the large page took 36.52 to 39.06 ms, as before. Side by side in the same folder, with `serve --api`, a `rusterpret mcp` beside it
   and 2,000 requests before the changes, both programs took 7.0 to 7.6 ms at a load of 5 to 7,
   and in the second pass the phase gave 6.8 to 7.6 ms. What made the first pass slower for the
   small page was not found; it is not a property of the version.
