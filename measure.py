@@ -75,19 +75,27 @@ class Others(threading.Thread):
 
 
 class Port:
+    PATIENCE = 2.0
+
     @staticmethod
     def free(port):
-        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind(("127.0.0.1", port))
-        except OSError as error:
-            raise RuntimeError(
-                f"port {port} on 127.0.0.1 is taken ({error.strerror}): another program listens there, "
-                f"for example a server of an earlier step. Stop it or give measure.py another port"
-            ) from None
-        finally:
-            probe.close()
+        began = time.monotonic()
+        while True:
+            probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind(("127.0.0.1", port))
+                return
+            except OSError as error:
+                if time.monotonic() - began < Port.PATIENCE:
+                    time.sleep(0.01)
+                    continue
+                raise RuntimeError(
+                    f"port {port} on 127.0.0.1 is taken ({error.strerror}) after {Port.PATIENCE:.0f} s: another program "
+                    f"listens there, for example a server of an earlier step. Stop it or give measure.py another port"
+                ) from None
+            finally:
+                probe.close()
 
 
 class Tail(threading.Thread):
