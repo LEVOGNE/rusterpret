@@ -85,4 +85,8 @@ The correction and its test
   corrected script all 35 pass.
 
   The stand-in is a model. The Linux machine has no browser, so only the visit of the debugger
-  shows what a browser does, and the corrected commit goes back to the debugger for that.
+  shows what a browser does, and the corrected commit goes back to the debugger for that. The
+  model counts entries. It does not show what a browser does with the entries a visitor's page
+  left in a frame that was replaced: a form in the preview (POST, 303, GET) still adds entries,
+  and after a reset they belong to a frame that is gone. Only Chromium 158 was tried. Firefox
+  and Safari are open.

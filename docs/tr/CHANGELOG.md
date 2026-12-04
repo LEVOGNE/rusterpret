@@ -32,7 +32,8 @@ Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandı�
   için yeni bir çerçeve alır, bir iletişim kutusu kayıt eklemez ve belgenin yerine geçen nesne
   geçmişin kayıtlarını sayar; böylece test, betiğin eski haliyle başarısız olur. Bir sayfanın
   geçmişle, odakla veya bir çerçeveyle yaptığı şey, kimseye gösterilmeden önce bir tarayıcıda
-  görülür.
+  görülür. Yalnızca Chromium denendi. Firefox ve Safari açık duruyor; bir tarayıcının, bir sayfanın
+  değiştirilmiş bir çerçevede bıraktığı kayıtlarla ne yaptığı da öyle.
 - **Çalışan bir oturum boşta sayılıyordu.** Kullanılmayan süre, bir oturuma yapılan son çağrının
   başlangıcından itibaren sayılıyordu. Bu süreden uzun süren bir çağrı, örneğin bir analiz, kendi
   oturumunu sona erdirirdi. Bu, bir saniyelik boşta kalma süresiyle bir test yazılırken, bir

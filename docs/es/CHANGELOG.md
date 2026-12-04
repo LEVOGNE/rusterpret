@@ -34,7 +34,8 @@ publica.
   marco nuevo para cada dirección, un diálogo no añade ninguna entrada, y el sustituto del
   documento cuenta las entradas del historial, de modo que la prueba falla con el script tal como
   estaba. Lo que una página hace con el historial, el foco o un marco se ve en un navegador antes
-  de mostrarla a nadie.
+  de mostrarla a nadie. Solo se probó Chromium. Firefox y Safari quedan pendientes, igual que lo
+  que hace un navegador con las entradas que una página dejó en un marco sustituido.
 - **Una sesión que trabajaba contaba como inactiva.** El tiempo sin uso se contaba desde el
   comienzo de la última llamada a una sesión. Una llamada que durase más que ese tiempo, un
   análisis por ejemplo, habría terminado su propia sesión. Se encontró al escribir una prueba con
