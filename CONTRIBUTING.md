@@ -1748,11 +1748,88 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `E0460`, and checked against the prepared one, the analysis with the arguments of Rusterpret
   and `--extern` accepts it. Cargo of the pinned toolchain puts the `.rmeta` below
   `build/<package>/<hash>/out/`, so its path has to come from the messages of cargo, not from
-  the layout. Still to be answered before code is written: how the sources the lockfile names
-  reach the machine, and what a server without the network does; how an analysis process is told
-  about the crate, its edition and its features; whether the interpreter runs the MIR of the
-  library as it is; and what a change of `Cargo.toml`, of `Cargo.lock` or of the page prepares
-  again, with the first request after each measured.
+  the layout. The four questions that were open before code is written, answered on 2026-12-04 from
+  `src/main.rs` at `8101763`, from the source of the pinned compiler `5f4effd57` and from the manual
+  pages of its cargo (`share/man/man1`), without a run:
+  - **How the sources reach the machine, and a server without the network.** Cargo keeps what it
+    downloads in its home folder (`CARGO_HOME`, by default `~/.cargo`), and `cargo fetch` says that
+    later commands run offline "unless the lock file changes". The standard library is prepared with
+    a cargo home of Rusterpret's own, which holds only the vendored sources of the toolchain. The
+    dependencies of a project are prepared with the developer's cargo home, so that what their own
+    `cargo build` downloaded is used, and with `--locked`, so that Rusterpret never writes
+    `Cargo.lock`. Cargo itself decides whether it needs the network, as `cargo build` does. Without
+    the network and without the sources in that home, cargo ends with an error (exit 101 in the
+    debugger's run of `cargo fetch --locked --offline`), and the page answers with cargo's message
+    as a diagnostic of the preparation, while the server keeps running. Not yet run on this machine:
+    the four cases of a full and an empty cargo home, with and without a network. A missing network
+    is made without rights through a proxy at a closed local port.
+  - **How an analysis process learns the crate, its edition and its features.** Today an analysis
+    process gets one `Job` per page (path, source, root, folder of the interface) and builds the
+    arguments of the compiler for every job itself (`Frontend::prepare`), with a fixed
+    `--edition=2024` and no `--extern`. The process lives on between jobs, so a `Job` that carries
+    the edition, the features as `--cfg 'feature="…"'` and one `--extern <name>=<.rmeta>` for every
+    direct dependency, with `-L dependency=` for theirs, reaches it without a restart. The edition,
+    the features and the names under which the page sees its dependencies come from `cargo metadata
+    --format-version 1 --locked` (the fields `edition`, `resolve.nodes[].features` and
+    `resolve.nodes[].deps[].name`, which carries a renamed dependency under its new name); the path
+    of every `.rmeta` from the message `compiler-artifact` of `cargo check --message-format=json`.
+    The fields of these messages are not in the manual of this cargo, so they are taken from a
+    recorded run of it, as the debugger's probe did. Cargo is given `--target <host>`, which by its
+    manual puts the artifacts of the target into a folder of their own. Whether `RUSTFLAGS` then
+    also reach build scripts and procedural macros, which would need the standard library of the
+    toolchain, is not in that manual; the first crate with either checks it in a run.
+  - **Whether the interpreter runs the MIR of the library as it is.** Yes for this crate, by the
+    source. Without codegen, `should_encode_mir` in `rustc_metadata/src/rmeta/encoder.rs` encodes
+    the optimized MIR of a function only with `-Zalways-encode-mir`, also that of a generic one,
+    which matches the debugger's run. The dev profile of cargo compiles `strsim` with
+    `-Copt-level=0`, so `mir_opt_level` is 1 and the pass `Inline` does not run
+    (`rustc_mir_transform/src/inline.rs`): the same form of MIR as a page, which Rusterpret compiles
+    with `-Zmir-opt-level=1 -Zinline-mir=no`, and with the overflow checks of the dev profile, as
+    the native `cargo run`. The standard library is prepared with `--release`, a form the
+    interpreter already runs. The lowering treats every function outside the page as one of the
+    library (`DefId::is_local`) and keeps it for the next page under its symbol name, a static under
+    its `DefPathHash`; a function without MIR becomes a stub that answers with "for which the
+    compiler has no MIR", which is what a dependency checked without the flag would give. Two places
+    that matter: both keys name a crate by its name and cargo's `-C metadata`, which for a published
+    version cannot change its source, but can for a local library later, so a worker starts the kept
+    functions of a page afresh when its dependencies change; and `Lowering::defined` looks for a
+    `__rust_*` function in every crate, which a dependency that defines such a name would answer.
+  - **What a change prepares again.** A prepared page keeps the list of the files its analysis read
+    with a mark of their content (`Seen`), and every request reads them again
+    (`Sources::unchanged`). The server adds `Cargo.toml`, `Cargo.lock` and the configuration files
+    of cargo it finds to that list, so a change of one of them makes every page of the project
+    stale. A change of the page prepares only the page, against the `.rmeta` already there. A change
+    of `Cargo.toml`, `Cargo.lock` or a configuration file prepares the dependencies again, in a
+    folder of the cache named by a mark of those files, the toolchain, the target and the flags,
+    guarded by a lock like the standard library, and then the page. Cargo writes into that folder
+    (`--target-dir`), never into the project's `target/`, whose native builds the other flags would
+    otherwise make stale. Cargo runs in no request whose page alone changed. It runs at the first
+    start on a project and after a change of one of these files, as a preparation of its own that
+    the next request waits for, as it waits for an analysis. Its time is logged and measured apart.
+    **To confirm with the coordinator before code:** that a request after a change of `Cargo.toml`
+    or `Cargo.lock` may wait for that preparation.
+  The plan, each step a commit that keeps the project running:
+  1. A recorded run on the Linux machine of what the answers above take from cargo: `cargo metadata`
+     and `cargo check -p strsim --message-format=json` of the debugger's project, the four cases of
+     the network, and whether the features in the message of strsim are those of `cargo metadata`.
+  2. A test project for the suite: the debugger's project unchanged, with `strsim` 0.11.1 (MIT, its
+     licence kept) as a vendored source in a cargo home of the test, whose checksum is the one in
+     `Cargo.lock`, so that the tests need no network. The two expected values come from `cargo run
+     --locked --offline` of the same project in the test, against the same home.
+  3. The preparation of the dependencies, the `Job` with edition, features and `--extern`, and the
+     files of cargo in the list of every page of the project. A project without `Cargo.toml`
+     prepares as today.
+  4. The acceptance over HTTP: `rusterpret serve` on the project, `1`, the page replaced by
+     `index-two.rs`, `3` without a restart, native against interpreted; then the same through the
+     interface, `write` and `run`, over the HTTP API and both ways of MCP.
+  5. The rest of the edges, each with a test: a changed `Cargo.lock`, a dependency that cannot be
+     downloaded, a dependency that is missing from `Cargo.toml`, a `Cargo.toml` created next to a
+     page that had none, a diagnostic in the code of a dependency, and the interface, which reads
+     the sources of a dependency only for a diagnostic, as it reads those of the standard library. A
+     session of the playground ignores a `Cargo.toml`, because it would run cargo and the network on
+     the host.
+  6. Measured apart: the preparation of the dependencies, the first request after a change of the
+     page, after a change of `Cargo.lock`, and unchanged requests.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the
