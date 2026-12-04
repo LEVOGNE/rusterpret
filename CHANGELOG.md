@@ -311,9 +311,10 @@ Everything listed for 0.1.11 still applies. In addition:
 - **A check that cannot judge what does not exist yet.** A link whose target does not exist is
   allowed when it is made, and a folder made later can lead it out. Only the use of a path can be
   judged. Rule: a border is checked at every use, through the object that is used.
-- **A new way checked against attacks, not against the old answers.** The first candidate passed
-  every test that swaps a folder and still answered seven ordinary cases differently from 0.1.11:
-  links that lead nowhere, a file in the place of a folder, a file that may not be read. The check
+- **A new way checked against attacks, not against the old answers.** The first two candidates
+  passed every test that swaps a folder and still answered nine ordinary cases differently from
+  0.1.11: links that lead nowhere or to a hidden file, a file in the place of a folder, a file that
+  may not be read. The check
   by path had given those answers as a side effect, and nobody had written them down. Rule: when
   the way a path is resolved is replaced, the answers of the previous version for the edge cases of
   a path are taken as a table and compared before the attack tests, and a test of a refusal also
