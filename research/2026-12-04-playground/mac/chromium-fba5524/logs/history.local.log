@@ -1,0 +1,33 @@
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 90 s without use, kept in <test-folder>/history-sessions/rusterpret-playground-29488
+http://127.0.0.1:29488/
+previews at http://127.0.0.1:29489/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+GET / -> 200 OK
+GET /favicon.svg -> 200 OK
+GET / -> 200 OK
+GET /styles.css -> 200 OK
+GET /app.js -> 200 OK
+GET /manifest.webmanifest -> 200 OK
+wrote index.rs (3487 bytes, new)
+session [session-1] opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+GET /favicon.svg -> 200 OK
+GET /favicon.svg -> 200 OK
+prepared index.rs version 1 in 44 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855
+POST / -> 303 See Other Location=/ X-Rusterpret-Steps=6734 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/preview/[session-1]/ -> 303 See Other Location=/.rusterpret/preview/[session-1]/ X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=6734
+GET / -> 200 OK X-Rusterpret-Steps=11932 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-1]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=11932
+session [session-1] was reset
+wrote index.rs (3487 bytes, new)
+session [session-2] opened, 1 of 8 in use
+POST /.rusterpret/playground/reset -> 200 OK
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+prepared index.rs version 1 in 51 ms (ready, 1077 library functions kept, 243 translated, 1320 sent)
+POST /.rusterpret/api/describe -> 200 OK
+GET / -> 200 OK X-Rusterpret-Steps=10855 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/[session-2]/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=10855

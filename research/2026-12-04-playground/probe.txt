@@ -92,9 +92,15 @@ The correction and its test
 
 The second visit, on fba5524
 
-  The debugger visited the corrected commit fba5524 with the same Chromium 158.0.8127.108 on the
-  same Mac, as reported to the developer on 2026-12-04; its archive is not in the repository
-  yet. All 19 checks of the visit passed, and both tests of the history. After a confirmed
+  The debugger visited the corrected commit fba5524360ffff02852bf218854e7f827691cd29 with the
+  same Chromium 158.0.8127.108 on the same Mac, again on the ports 29484 and 29485, and
+  delivered the archive Rusterpret-Playground-fba5524-Chromium-Mac.zip: 1,217,467 bytes, SHA-256
+  cb9418517cffc2fb4d835b3c90344fc4114ba6fbff93235adbfe04eb563ad5cf, 29 files and SHA256SUMS. It
+  is not in the repository. mac/chromium-fba5524/ holds 18 of its files unchanged and
+  SHA256SUMS; 11 of its 14 pictures were left out, so `sha256sum -c SHA256SUMS` there reports
+  these 11 as missing and every other file as OK. hauptlauf/ is the visit, leerlauf-zurueck/ the
+  step back after an idle end, formular-reset-zurueck/ the steps back after a form and a reset.
+  All 19 checks of the visit passed, and both tests of the history. After a confirmed
   reset the frame still showed the new session 1.2 seconds after the dialog had closed, and
   A-102 could be marked as done in it. With `--idle 25` the old session answered 401 and 404,
   and the change that was not saved went into the new session with the notice. With `--idle 8`

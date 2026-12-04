@@ -1,0 +1,45 @@
+{
+  "commit": "fba5524360ffff02852bf218854e7f827691cd29",
+  "browser": "158.0.8127.108",
+  "historyIndex": {
+    "editor": 2,
+    "afterForm": 3,
+    "afterReset": 3,
+    "end": 0
+  },
+  "backSteps": [
+    {
+      "step": 1,
+      "from": 3,
+      "to": 2,
+      "top": "editor",
+      "frame": "new-preview",
+      "editorState": "Ready",
+      "visible": "Vorgänge\nA-101 Angebot prüfen: offen\nErledigt\nA-102 Rechnung senden: offen\nErledigt\nA-103 Termin bestätigen: offen\nErledigt",
+      "browserOperation": "returned"
+    },
+    {
+      "step": 2,
+      "from": 2,
+      "to": 1,
+      "top": "starting-page",
+      "frame": "none",
+      "editorState": null,
+      "visible": null,
+      "browserOperation": "returned"
+    },
+    {
+      "step": 3,
+      "from": 1,
+      "to": 0,
+      "top": "blank",
+      "frame": "none",
+      "editorState": null,
+      "visible": null,
+      "browserOperation": "returned"
+    }
+  ],
+  "oldPreviewAfterResetAndBack": [],
+  "terminalTop": "blank",
+  "passed": true
+}
