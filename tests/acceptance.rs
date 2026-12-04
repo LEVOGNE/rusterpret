@@ -9594,7 +9594,7 @@ fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is
         .status()
         .expect("mkfifo must run");
     assert!(made.success());
-    let script = format!("#!/bin/sh\npwd > '{}'\nexec sleep 600\n", told.display());
+    let script = format!("#!/bin/sh\npwd > '{}'\nexec sleep 60\n", told.display());
     fs::write(&program, script).expect("the stand-in for the machine");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("permissions");
     fs::write(&kernel, "kernel").expect("kernel");

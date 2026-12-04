@@ -150,3 +150,8 @@ Unchecked, all of it until a machine with KVM runs it
   of the agents does not have, so on the Linux machine a Firecracker could only run without
   it, as a process of that user with its default seccomp filter, even when /dev/kvm is opened.
   Whether a host runs the jailer is part of the decision about the host.
+
+  A playground that is killed leaves its machines behind. The plan relies on the guest for
+  that: its session ends when the connection closes, and its first process then ends the
+  machine. A guest that hangs would stay. A host therefore runs the playground and its
+  machines in one control group that is ended as a whole.
