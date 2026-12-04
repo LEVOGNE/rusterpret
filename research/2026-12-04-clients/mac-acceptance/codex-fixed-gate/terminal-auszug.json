@@ -1,0 +1,34 @@
+[
+  {
+    "s": 2.520154,
+    "line": "• Starting MCP servers (4/6)"
+  },
+  {
+    "s": 2.942657,
+    "line": "◦ Starting MCP servers (4/6)"
+  },
+  {
+    "s": 3.509773,
+    "line": "◦ Starting MCP servers (5/6)"
+  },
+  {
+    "s": 3.64688,
+    "line": "• Starting MCP servers (5/6)"
+  },
+  {
+    "s": 9.784862,
+    "line": "▸ Ran pwd && rg --files -g 'AGENTS.md' -g '*rusterpret*' -g 'README*' -g 'Cargo.toml' -g 'index.rs' -g '*mcp*' -g '!target' -g '!no"
+  },
+  {
+    "s": 32.338016,
+    "line": "Allow the rusterpret MCP server to run tool \"write\"?"
+  },
+  {
+    "s": 32.338016,
+    "line": "› 1. Allow                   Run the tool and continue"
+  },
+  {
+    "s": 32.506136,
+    "line": "Allow the rusterpret MCP server to run tool \"get\"?"
+  }
+]

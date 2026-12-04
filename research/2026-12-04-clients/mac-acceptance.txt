@@ -1,0 +1,146 @@
+The acceptance of the section for assistants on the Mac, 2026-12-04
+
+The runs that accept the section "Use with Codex or Claude Code" of the README. They follow
+acceptance.md. Every time below is a single run, not a measurement, and it includes what a person
+did in between: reading and answering questions, and the pictures of the browser.
+
+The record
+
+  The agent "Rusterpret Debugger" ran them on the MacBook of the owner, Mac17,6 with Apple M5 Max,
+  macOS 27.0.1 (26A434), between 14:10 and 14:21 +0100, with Codex CLI 0.174.0, Claude Code
+  2.1.336 and Chromium 158.0.8127.108, and delivered the archive
+  Rusterpret-README-3c3de39-Mac-Abnahme.zip: 133,830 bytes, SHA-256
+  6cb37eb9bdc671b400c977a47dd8c7bb1235c55c2b8ee2f91cef5a8e08170bb6, 95 files and SHA256SUMS. The
+  archive is not in the repository. mac-acceptance/ holds 86 of its files unchanged, and
+  SHA256SUMS; `sha256sum -c SHA256SUMS` there reports these as OK and nine as missing:
+
+  - plugin/plugin-local/recheck-{before,during,after}-{plugins,markets}.json, six files. They list
+    every other plugin and marketplace in the profile of Claude Code on the Mac, each with a short
+    mark, its scope and its switch, and a short checksum of a name can be guessed against known
+    names. That the profile was the same before and after is shown in full by before.json,
+    during.json and after.json there.
+  - plugin/antwort.txt, plugin/mcp.json and plugin/browser.png, from the run of the plugin. The
+    profile of Claude Code on the Mac carries instructions of its owner, and the page Claude Code
+    wrote followed them beyond the prompt: the answer of the assistant names them, the messages
+    hold the source and the HTML of that page, and the picture shows its design. What these files
+    say about Rusterpret is in BERICHT.md, laeufe.json, plugin/server.log, plugin/browser.json and
+    plugin/diagnose-501.txt.
+
+  BERICHT.md is the debugger's report in German, laeufe.json the summary of every run, and each run
+  has the messages between client and server (mcp.json, except the run of the plugin), the log of
+  the server, lines of the terminal of the client, the questions it asked, and for the three runs
+  by hand the answers a browser got and two pictures.
+
+  The program was built from commit 45d925e of the branch `assistants` and installed outside the
+  checkout (suite/commit.txt). Its code and its tests are those of 62d6de6 and of the later commits
+  up to 05ef800, which changed documents only. The archive is named after 3c3de39, whose commands
+  and prompt are the ones that were run.
+
+  A deviation from the printed commands in every run: the recorder that stood in for `rusterpret`
+  set the port to 29480, because the debugger may use only the ports 29480 to 29499 on that
+  machine. Both clients learned the address from the server. The profile of Codex had further MCP
+  servers ("Starting MCP servers (5/6)"), and the profile of Claude Code eight ("8 servers" in
+  `/mcp` in the run of the plugin).
+
+Runs 1, 2 and 2b: the commands and the prompt by hand, prepared cache
+
+  run                            tools in order                    questions                 prompt to answer
+  1  Codex                       write get write get about         before both write and     151.82 s
+                                                                   both get, none before
+                                                                   about
+  2  Claude, automatic mode      write about get write get         none                      14.07 s
+  2b Claude, --permission-mode   write get write about get         before all five           83.41 s
+     default
+
+  Codex asked »Allow the rusterpret MCP server to run tool "write"?« and »... tool "get"?«, and
+  "Allow" was chosen once each time. While the server started it ran `pwd` and `rg --files` in the
+  folder with its own shell, without a question. Claude Code showed "auto mode on" in run 2 and
+  asked nothing; in run 2b, where `--permission-mode default` followed the printed command as a
+  deviation, it showed "manual mode on" and asked »Do you want to proceed?« before each of the five
+  calls, `about` included, and "1. Yes" was chosen each time. Claude Code did not ask before it
+  started the server.
+
+  In all three runs the page answered 500 with `error[E0308]: mismatched types` at
+  `index.rs:2:22`, ``expected `i32`, found `&str` ``, then 200 with
+  `<h1>Rusterpret</h1><p>Total: 42</p>`. Chromium at http://127.0.0.1:29480/ showed the diagnostic
+  and then "Rusterpret" and "Total: 42". A request that named another host got 403 with "While its
+  interface for programs is on, this server answers only requests addressed to 127.0.0.1:29480 or
+  localhost:29480". Every client listed the 11 tools with the hints of the candidate: `about`,
+  `pages`, `describe`, `read` and `log` read only, the six others not, and no tool open to the
+  world.
+
+Runs 3 and 4: the first start, and a model of a start of 15 s
+
+  run                            prompt after start   tools after start   the page
+  Codex, empty cache             2.25 s               14.867 s            500 with E0308, then 200
+  Claude, empty cache            0.84 s               12.124 s            500 with E0308, then 200, through `run`
+  Codex, model                   2.27 s               17.407 s            500 with E0308, then 200, through `get`
+  Claude, model                  0.94 s               15.499 s            500 with E0308, then 200, through `get`
+
+  Both clients open with `server/discover` of the revision 2026-07-28 (mcp.json of each run).
+  When no answer has come, they send `initialize` as well: Claude Code 2.97 s after
+  `server/discover`, Codex 0.174.0 9.96 s after it. In the model the recorder held back every
+  answer of the server for 15 s from the first message of the client, over all the processes the
+  client started in that run. Claude Code got its answers on its first connection. Codex 0.174.0
+  ended the first process of the server, 2.67 s after its `initialize` with the empty cache and
+  5.04 s after it in the model, started a second one, and got the tools over that one:
+
+  Codex 0.174.0   process 1         process 2          preparations   tools
+  empty cache     1.915-14.544 s    14.845-42.424 s    1              second connection
+  model           2.089-17.094 s    17.383-46.891 s    0              second connection
+
+  The processes did not overlap. In the run with the empty cache the first process wrote the
+  file `ready` before it ended, and the second found it. After that run the library was the same
+  as after a prepared start by the names and sizes of its 50 files, with `ready` equal byte for
+  byte, and nothing was left of the preparation (no `target`, no file ending in .tmp, .part or
+  .partial). A first attempt at the model, whose recorder started the 15 s again for the second
+  process, was not counted.
+
+Run 5: the plugin
+
+  `claude plugin validate ./claude-plugin` and `claude plugin validate .` passed, and the
+  marketplace and the plugin were added from the checkout and installed in a profile of their
+  own without a login (plugin/plugin-dry/). In the profile with a login they were added from the
+  checkout with `--scope local`, for the folder of the test only, and Claude Code was started
+  there without a configuration of MCP. `/mcp` showed "✔ plugin:rusterpret:rusterpret   11
+  tools". To "Create a page that greets a visitor by the name in the address, and tell me where I
+  can see it." Claude Code, in its automatic mode, called `about` and `pages`, wrote a page with
+  `pub fn run(name: Option<String>) -> String` and got 501 from `get`, twice, with the finding of
+  the preparation that names the types an entry point may take (plugin/diagnose-501.txt,
+  plugin/server.log). It changed the parameter to `Option<&str>` with its own tool for files, not
+  with `write` (the log of the server shows one write and a second version of the page), asked
+  again with `get` and got 200, and named http://127.0.0.1:29480/?name=Lena. Chromium showed
+  "Hallo, Lena!" there with status 200 (plugin/browser.json). The instructions of the profile
+  shaped the page beyond what was asked. After `claude plugin uninstall` and `claude plugin marketplace remove`, Claude
+  Code listed 42 plugins and 2 marketplaces, as before, with equal checksums of both lists and no
+  entry of Rusterpret; during the run there were 43 and 3.
+
+Run 6: the tests
+
+  `cargo test` of the candidate: 87 passed, 0 failed, 2 ignored (`benchmark` and `endurance`), 11
+  left out (suite/ausnahmen-mit-grund.txt):
+
+  - the seven that change a folder while a call or a read runs:
+    remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened,
+    remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened,
+    a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside,
+    a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it,
+    an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use,
+    a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link,
+    a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder;
+  - two in which a page tries to get round the border of the served folder while the interface is
+    on: a_page_reaches_no_hidden_file_while_the_interface_is_on and
+    a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on;
+  - two that start the server on a port the system picks, which the rules of the debugger do not
+    allow on that machine: registry_entry_and_plugin_stay_in_step and
+    the_commands_of_the_section_start_the_server_on_a_free_port.
+
+  The other tests that ask for port 0 ran with the adapter of the debugger, which maps it to its
+  range (suite/suite-ports.txt). So these eleven did not run on macOS, and a port picked by macOS
+  was not tried; on Linux all of them ran.
+
+What it does not show
+
+  A run of a client on Linux; two preparations at the same time; the plugin installed from
+  GitHub rather than from a checkout; the plugin in Cowork; and the directories, which have not
+  been submitted to.

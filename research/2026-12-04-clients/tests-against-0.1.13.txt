@@ -1,0 +1,67 @@
+The new tests of 0.1.14 against the code of 0.1.13, 2026-12-04, 19:20 to 19:21 +0100, on Linux
+
+A copy of commit 593c101 of the branch `assistants`, with src/ taken from 8101763, the published
+0.1.13 (`git checkout 8101763 -- src`). The tests, the programs of the tests and every other file
+are those of 593c101. The command:
+
+  cargo test --test acceptance -- tools_say_that_running_a_page_can_change_files \
+    a_server_with_the_interface_answers_only_its_own_names command_line_rejects_bad_invocations \
+    the_commands_of_the_section_start_the_server_on_a_free_port registry_entry_and_plugin_stay_in_step \
+    the_steps_of_the_section_for_assistants_run_through_every_way
+
+Its output, without the lines of the build:
+
+running 6 tests
+test a_server_with_the_interface_answers_only_its_own_names ... FAILED
+test tools_say_that_running_a_page_can_change_files ... FAILED
+test command_line_rejects_bad_invocations ... ok
+test the_commands_of_the_section_start_the_server_on_a_free_port ... FAILED
+test registry_entry_and_plugin_stay_in_step ... ok
+test the_steps_of_the_section_for_assistants_run_through_every_way ... ok
+
+failures:
+
+---- a_server_with_the_interface_answers_only_its_own_names stdout ----
+
+thread 'a_server_with_the_interface_answers_only_its_own_names' (1785512) panicked at tests/acceptance.rs:6211:33:
+no answer to {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"about","arguments":{}}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tools_say_that_running_a_page_can_change_files stdout ----
+
+thread 'tools_say_that_running_a_page_can_change_files' (1785517) panicked at tests/acceptance.rs:9338:13:
+assertion `left == right` failed: stdio run
+  left: Flag(true)
+ right: Flag(false)
+
+---- the_commands_of_the_section_start_the_server_on_a_free_port stdout ----
+
+thread 'the_commands_of_the_section_start_the_server_on_a_free_port' (1785515) panicked at tests/acceptance.rs:9665:5:
+assertion `left == right` failed: <h1>Rusterpret</h1><p>Total: 42</p>
+  left: 200
+ right: 403
+
+
+failures:
+    a_server_with_the_interface_answers_only_its_own_names
+    the_commands_of_the_section_start_the_server_on_a_free_port
+    tools_say_that_running_a_page_can_change_files
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 107 filtered out; finished in 15.92s
+
+error: test failed, to rerun pass `--test acceptance`
+
+What it shows
+
+  - tools_say_that_running_a_page_can_change_files fails: 0.1.13 marks `run` as reading only
+    (readOnlyHint true) over standard input.
+  - the_commands_of_the_section_start_the_server_on_a_free_port fails: 0.1.13 answers a request for
+    the page with Host rebound.example with 200 and the page, where 0.1.14 answers 403.
+  - a_server_with_the_interface_answers_only_its_own_names fails before it reaches the rule: the test
+    starts the server with --host, which 0.1.13 does not know for `mcp`. The published 0.1.13,
+    started as `rusterpret mcp . --port 0 --host play.test`, prints its usage and ends with exit
+    code 2, so the test gets no answer to `about`.
+  - The other three pass against 0.1.13: the entry for the registry and the plugin start the server
+    with arguments 0.1.13 knows, the steps of the section ran in 0.1.13 as well, and 0.1.13 rejects
+    --host as an unknown option, so the new invocations of command_line_rejects_bad_invocations end
+    with exit code 2 there too.

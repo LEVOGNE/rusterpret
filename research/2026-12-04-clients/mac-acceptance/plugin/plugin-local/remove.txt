@@ -1,0 +1,1 @@
+✔ Successfully removed marketplace: rusterpret (from local settings)

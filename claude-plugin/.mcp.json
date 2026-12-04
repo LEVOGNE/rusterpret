@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rusterpret": {
+      "type": "stdio",
+      "command": "rusterpret",
+      "args": ["mcp", "${CLAUDE_PROJECT_DIR}", "--port", "0"]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+A first start of Rusterpret through Codex on the Linux machine: one observation, 2026-12-04
+
+This is a single observation under load, not a measurement, and no run of a client with a login.
+The program is the published 0.1.12, installed as a user installs it (`cargo install` into a
+folder of its own, SHA-256 of the program
+3ac1b2c4b91b0404a69e1f238486ba8e60d7129cda26e548ca89008573f03c57). The client is Codex CLI
+0.172.0 on x86_64-unknown-linux-gnu, Linux 7.0.0, with `CODEX_HOME` set to an empty folder, so it
+had no login and none was borrowed for it. It could start the server and open the protocol, and
+every request to the model ended with 401. What a model sees of the tools in its first turn
+therefore stays open. The load average was 5.8 to 6.8 from other work on the machine.
+
+The raw output is in tower/codex-first-start/. The folders of the machine are written as
+<test-folder>, <temp> and <installed>. `rusterpret` on the PATH was tower/recorder.py, which
+passes every message on to the program and writes transport.ndjson and raw.ndjson with the time
+of each message.
+
+What the documentation of the clients says, read on 2026-12-04
+
+  Codex (https://developers.openai.com/codex/mcp): `startup_timeout_sec`, the time a server may
+  take to start, is 10 seconds by default. `mcp_optional_startup_grace_ms`, the time Codex waits
+  for servers that are not marked `required` when it builds the first catalogue of tools, is
+  1,000 milliseconds by default. `tool_timeout_sec` is 60 seconds by default.
+
+  Claude Code (https://code.claude.com/docs/en/env-vars): `MCP_TIMEOUT`, the time a server may
+  take to start, is 30 seconds by default.
+
+  A first start with an empty cache folder took 14.1 to 15.1 s on the Linux machine in the
+  measurements of 0.1.10 to 0.1.12 (BENCHMARKS.md), more than the 10 seconds of Codex. On the
+  MacBook the debugger measured 7.69 to 8.55 s for 0.1.7, less than that.
+
+Run 1, the server as the only option (optional/)
+
+  codex exec --ephemeral --skip-git-repo-check --json -s read-only
+    -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","23021"]}'
+    "List the tools of the MCP server named rusterpret."
+
+  Codex sent `initialize` in the revision 2025-06-18 and went on to the model at once. It ended
+  16.2 s after `initialize` with exit code 1, because of the missing login. The server had not
+  answered yet and ended with the client. The cache folder was left without the file `ready`,
+  with 297 files of the unfinished preparation, the last one written 16.1 s after `initialize`.
+  So Codex did not stop the server after 10 seconds in this run. Codex sent `initialize` 8.8 s
+  after its own start in this run, where its standard input was left open, and 1.1 s after it in
+  run 2, where its standard input was /dev/null.
+
+Run 2, the same with `-c mcp_servers.rusterpret.required=true` (required/)
+
+  Codex sent `initialize` and waited. The answer came after 17.07 s. Codex then sent
+  `notifications/initialized` and `tools/list` and got the 11 tools, and only then turned to the
+  model. The 10 seconds of the documentation did not end the start in this run either.
+
+The next start over the cache folder of run 1 (recover/)
+
+  `initialize` on standard input of `rusterpret mcp .`, without a client. The program finished
+  the preparation and answered, 2.58 s from its start to its end. A preparation that was stopped
+  does not stay stuck.
+
+Two facts about the command line, for the entry in the registry (port/)
+
+  `rusterpret mcp <folder> --port 0` let the system choose a port, and the tool `about` returned
+  it as `address` (http://127.0.0.1:40153/ in this run). `--port=8787`, with an equals sign, is
+  not accepted: the program prints its usage and ends with exit code 2.
+
+Open after this observation
+
+  - What a model sees in its first turn while the server still prepares: the tools at once, the
+    tools later, or no tools. That needs a client with a login.
+  - A first start through Claude Code with an empty cache folder.
+  - Whether the 10 seconds of Codex apply in an interactive session.

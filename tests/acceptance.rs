@@ -10,8 +10,8 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -26,6 +26,9 @@ mod fib;
 
 #[path = "programs/tripled.rs"]
 mod tripled;
+
+#[path = "programs/total.rs"]
+mod total;
 
 #[allow(clippy::all)]
 #[path = "programs/scope.rs"]
@@ -301,6 +304,7 @@ struct Live {
     directory: PathBuf,
     file: PathBuf,
     log: Mutex<Receiver<String>>,
+    record: Arc<Mutex<Vec<String>>>,
 }
 
 impl Live {
@@ -614,6 +618,7 @@ impl Live {
             .expect("rusterpret must start");
         let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let mut address = String::new();
+        let mut started = Vec::new();
         while address.is_empty() {
             let mut line = String::new();
             assert!(
@@ -623,10 +628,16 @@ impl Live {
             if let Some(rest) = line.trim().strip_prefix("http://") {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
+            started.push(line.trim_end().to_owned());
         }
         let (sender, receiver) = mpsc::channel();
+        let record = Arc::new(Mutex::new(started));
+        let kept = Arc::clone(&record);
         thread::spawn(move || {
             for line in output.lines().map_while(Result::ok) {
+                kept.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line.clone());
                 let _ = sender.send(line);
             }
         });
@@ -636,7 +647,15 @@ impl Live {
             directory,
             file,
             log: Mutex::new(receiver),
+            record,
         }
+    }
+
+    fn told(&self) -> String {
+        self.record
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .join("\n")
     }
 
     fn logged(&self, expected: &str) -> String {
@@ -861,6 +880,13 @@ impl Drop for Live {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if thread::panicking() {
+            eprintln!(
+                "the log of the server at {}:\n{}",
+                self.address,
+                self.told()
+            );
+        }
         let _ = fs::remove_dir_all(&self.directory);
     }
 }
@@ -5636,6 +5662,11 @@ fn command_line_rejects_bad_invocations() {
         &["mcp", "x.rs", "--port"],
         &["mcp", "x.rs", "--api"],
         &["mcp", "a", "b"],
+        &["serve", "x.rs", "--host", "example.test"],
+        &["serve", "x.rs", "--api", "--host"],
+        &["serve", "x.rs", "--api", "--host", ""],
+        &["serve", "x.rs", "--api", "--host", "two words"],
+        &["mcp", "x.rs", "--host", "example.test"],
         &["playground", "folder"],
         &["playground", "--port"],
         &["playground", "--sessions", "0"],
@@ -6128,10 +6159,20 @@ impl Pipe {
         if let Some(gate) = gate {
             command.env("RUSTERPRET_GATE", &gate.address);
         }
+        command.arg("mcp").arg(site.join(target)).args(options);
+        Self::piped(command, site)
+    }
+
+    fn argued(name: &str, arguments: impl FnOnce(&Path) -> Vec<String>) -> Pipe {
+        let site = Live::directory(name).join("site");
+        fs::create_dir_all(&site).expect("the folder of the site");
+        let mut command = Live::server();
+        command.args(arguments(&site));
+        Self::piped(command, site)
+    }
+
+    fn piped(mut command: Command, site: PathBuf) -> Pipe {
         let mut child = command
-            .arg("mcp")
-            .arg(site.join(target))
-            .args(options)
             .env("RUSTERPRET_CACHE", Live::CACHE)
             .env("RUSTERPRET_TOKEN", Live::TOKEN)
             .env("RUSTERPRET_PROBE", "visible")
@@ -6213,6 +6254,23 @@ impl Parsed {
         let tree = Self::value(&mut rest);
         assert!(rest.next().is_none(), "text after the JSON value: {text}");
         tree
+    }
+
+    fn file(path: &str) -> Parsed {
+        let mut packed = String::new();
+        let (mut quoted, mut escaped) = (false, false);
+        for character in Document::read(path).0.chars() {
+            match (quoted, escaped, character) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => quoted = false,
+                (true, false, _) => {}
+                (false, _, space) if space.is_ascii_whitespace() => continue,
+                (false, _, other) => quoted = other == '"',
+            }
+            packed.push(character);
+        }
+        Self::parse(&packed)
     }
 
     fn value(rest: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Parsed {
@@ -9084,6 +9142,605 @@ fn documents_and_installer_stay_in_step() {
     );
 }
 
+struct Listing;
+
+impl Listing {
+    const NAME: &'static str = concat!("io.github.LEVOGNE/", env!("CARGO_PKG_NAME"));
+    const PLUGIN: &'static str = "claude-plugin";
+
+    fn named(readme: &str) -> bool {
+        let token = format!("mcp-name: {}", Self::NAME);
+        readme.match_indices(&token).any(|(at, _)| {
+            !readme[at + token.len()..]
+                .starts_with(|next: char| next.is_ascii_alphanumeric() || "._/-".contains(next))
+        })
+    }
+
+    fn entered(site: &Path) -> Vec<String> {
+        let entry = Parsed::file("server.json");
+        let [package] = entry.get("packages").items() else {
+            panic!("server.json lists one package");
+        };
+        package
+            .get("packageArguments")
+            .items()
+            .iter()
+            .map(|argument| {
+                assert_eq!(
+                    argument.get("type").text(),
+                    "positional",
+                    "the program takes no `--name=value`, so every argument is positional"
+                );
+                match (argument.find("value"), argument.find("valueHint")) {
+                    (Some(fixed), _) => fixed.text().to_owned(),
+                    (None, Some(hint)) if hint.text() == "site_folder" => {
+                        site.display().to_string()
+                    }
+                    (None, _) => argument.get("default").text().to_owned(),
+                }
+            })
+            .collect()
+    }
+
+    fn bundled(site: &Path) -> Vec<String> {
+        let servers = Parsed::file(&format!("{}/.mcp.json", Self::PLUGIN));
+        let server = servers.get("mcpServers").get(env!("CARGO_PKG_NAME"));
+        assert_eq!(server.get("command").text(), env!("CARGO_PKG_NAME"));
+        server
+            .get("args")
+            .items()
+            .iter()
+            .map(|argument| {
+                argument
+                    .text()
+                    .replace("${CLAUDE_PROJECT_DIR}", &site.display().to_string())
+            })
+            .collect()
+    }
+
+    fn serves(name: &str, arguments: fn(&Path) -> Vec<String>) {
+        let mut pipe = Pipe::argued(name, arguments);
+        let started = pipe.ask(
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#,
+        );
+        assert!(started.contains("\"serverInfo\""), "{name}: {started}");
+        let call = |pipe: &mut Pipe, tool: &str, arguments: &str| {
+            let reply = Parsed::parse(&pipe.ask(&format!(
+                r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"{tool}","arguments":{arguments}}}}}"#
+            )));
+            reply.get("result").get("structuredContent").clone()
+        };
+        let about = call(&mut pipe, "about", "{}");
+        let served = fs::canonicalize(&pipe.site).expect("the folder of the site");
+        assert_eq!(
+            about.get("serving").text(),
+            served.display().to_string(),
+            "{name}"
+        );
+        let address = about
+            .get("address")
+            .text()
+            .strip_prefix("http://")
+            .and_then(|rest| rest.strip_suffix('/'))
+            .unwrap_or_else(|| panic!("{name}: no address in {about:?}"))
+            .to_owned();
+        assert!(
+            address.starts_with("127.0.0.1:") && !address.ends_with(":0"),
+            "{name}: {address}"
+        );
+        let written = call(
+            &mut pipe,
+            "write",
+            &format!(
+                r#"{{"file":"index.rs","content":{}}}"#,
+                Wire::quoted(Live::DOUBLED)
+            ),
+        );
+        assert_eq!(written.get("created"), &Parsed::Flag(true), "{name}");
+        let seen = Live::exchange(
+            &address,
+            format!("GET /?x=21 HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n")
+                .as_bytes(),
+        );
+        assert_eq!(
+            (seen.status, seen.body.as_str()),
+            (200, doubled::run(21).to_string().as_str()),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn registry_entry_and_plugin_stay_in_step() {
+    let version = env!("CARGO_PKG_VERSION");
+    let package = env!("CARGO_PKG_NAME");
+    let repository = env!("CARGO_PKG_REPOSITORY");
+    let entry = Parsed::file("server.json");
+    assert_eq!(entry.get("name").text(), Listing::NAME);
+    assert_eq!(entry.get("version").text(), version);
+    assert_eq!(entry.get("repository").get("url").text(), repository);
+    assert!(entry.get("description").text().chars().count() <= 100);
+    let [listed] = entry.get("packages").items() else {
+        panic!("server.json lists one package");
+    };
+    assert_eq!(listed.get("registryType").text(), "cargo");
+    assert_eq!(listed.get("registryBaseUrl").text(), "https://crates.io");
+    assert_eq!(listed.get("identifier").text(), package);
+    assert_eq!(listed.get("version").text(), version);
+    assert_eq!(listed.get("transport").get("type").text(), "stdio");
+    for path in ["README.md"]
+        .into_iter()
+        .map(String::from)
+        .chain(Document::LANGUAGES.map(|language| format!("docs/{language}/README.md")))
+    {
+        assert!(
+            Listing::named(&Document::read(&path).0),
+            "{path}: no line `mcp-name: {}` that ends after the name",
+            Listing::NAME
+        );
+    }
+    assert!(!Listing::named(&format!("mcp-name: {}.", Listing::NAME)));
+    assert!(!Listing::named(&format!("mcp-name: {}-pro", Listing::NAME)));
+    assert!(Listing::named(&format!("`mcp-name: {}`", Listing::NAME)));
+
+    let plugin = Parsed::file(&format!("{}/.claude-plugin/plugin.json", Listing::PLUGIN));
+    assert_eq!(plugin.get("name").text(), package);
+    assert_eq!(plugin.get("version").text(), version);
+    assert_eq!(plugin.get("repository").text(), repository);
+    assert_eq!(plugin.get("license").text(), env!("CARGO_PKG_LICENSE"));
+    let market = Parsed::file(".claude-plugin/marketplace.json");
+    let [offered] = market.get("plugins").items() else {
+        panic!("the marketplace lists one plugin");
+    };
+    assert_eq!(offered.get("name").text(), package);
+    assert_eq!(
+        offered.get("source").text(),
+        format!("./{}", Listing::PLUGIN)
+    );
+    assert!(offered.find("version").is_none());
+    let guide = Document::read(&format!("{}/README.md", Listing::PLUGIN));
+    let mut fenced = false;
+    let words = guide
+        .0
+        .lines()
+        .filter(|line| {
+            let fence = line.trim_start().starts_with("```");
+            fenced ^= fence;
+            !fenced && !fence
+        })
+        .flat_map(str::split_whitespace)
+        .count();
+    assert!(words >= 40, "the README of the plugin has {words} words");
+    assert!(guide.0.contains(&format!(
+        "claude plugin install {package}@{}",
+        market.get("name").text()
+    )));
+
+    Listing::serves("listing-registry", Listing::entered);
+    Listing::serves("listing-plugin", Listing::bundled);
+}
+
+struct Effects;
+
+impl Effects {
+    const READING: [&'static str; 5] = ["about", "pages", "describe", "read", "log"];
+    const RUNNING: [&'static str; 3] = ["run", "get", "evaluate"];
+    const WRITER: &'static str = "pub fn run() -> String {\n    std::fs::write(\"made.txt\", \"made by a page\").unwrap();\n    std::fs::remove_file(\"old.txt\").unwrap();\n    String::from(\"done\")\n}\n";
+    const NETWORK: &'static str = "use std::net::{TcpStream, ToSocketAddrs, UdpSocket};\n\npub fn run(way: i32) -> String {\n    let reached = match way {\n        0 => TcpStream::connect(\"127.0.0.1:9\").is_ok(),\n        1 => UdpSocket::bind(\"127.0.0.1:0\").is_ok(),\n        _ => \"localhost:80\".to_socket_addrs().is_ok(),\n    };\n    reached.to_string()\n}\n";
+
+    fn hinted(tools: &[Parsed], way: &str) {
+        let names: Vec<&str> = tools.iter().map(|tool| tool.get("name").text()).collect();
+        assert_eq!(names, Wire::NAMES, "{way}");
+        for tool in tools {
+            let name = tool.get("name").text();
+            let hints = tool.get("annotations");
+            let reads = Self::READING.contains(&name);
+            assert_eq!(
+                hints.get("readOnlyHint"),
+                &Parsed::Flag(reads),
+                "{way} {name}"
+            );
+            assert_eq!(
+                hints.get("destructiveHint"),
+                &Parsed::Flag(!reads),
+                "{way} {name}"
+            );
+            assert_eq!(
+                hints.get("openWorldHint"),
+                &Parsed::Flag(false),
+                "{way} {name}"
+            );
+        }
+    }
+
+    fn answered(pipe: &mut Pipe, tool: &str, arguments: &str) -> Parsed {
+        let reply = Parsed::parse(&pipe.ask(&format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"{tool}","arguments":{arguments}}}}}"#
+        )));
+        reply.get("result").get("structuredContent").clone()
+    }
+
+    fn fetched(address: &str, host: Option<&str>, path: &str) -> Reply {
+        let host = host.map_or(String::new(), |host| format!("Host: {host}\r\n"));
+        Live::exchange(
+            address,
+            format!("GET {path} HTTP/1.1\r\n{host}Connection: close\r\n\r\n").as_bytes(),
+        )
+    }
+}
+
+#[test]
+fn tools_say_that_running_a_page_can_change_files() {
+    let mut pipe = Pipe::open(
+        "effects-stdio",
+        &[
+            ("writer.rs", Effects::WRITER),
+            ("network.rs", Effects::NETWORK),
+            ("old.txt", "old\n"),
+        ],
+    );
+    let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#));
+    Effects::hinted(listed.get("result").get("tools").items(), "stdio");
+    let done = Effects::answered(&mut pipe, "get", r#"{"address":"/writer"}"#);
+    assert_eq!(done.get("status"), &Parsed::Number(String::from("200")));
+    assert_eq!(done.get("body").text(), "done");
+    assert_eq!(
+        fs::read_to_string(pipe.site.join("made.txt")).expect("the file the page made"),
+        "made by a page"
+    );
+    assert!(!pipe.site.join("old.txt").exists());
+    for (way, call) in [(0, "socket"), (1, "socket"), (2, "getaddrinfo")] {
+        let refused = Effects::answered(
+            &mut pipe,
+            "get",
+            &format!(r#"{{"address":"/network?way={way}"}}"#),
+        );
+        let body = refused.get("body").text();
+        assert_eq!(
+            refused.get("status"),
+            &Parsed::Number(String::from("501")),
+            "{way}: {body}"
+        );
+        assert!(
+            body.contains(call) && body.contains("not supported"),
+            "{way}: {body}"
+        );
+    }
+
+    let live = Live::interface("effects-http", &[("index.rs", Live::DOUBLED)]);
+    let listing = format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{{{}}}}}",
+        Wire::META
+    );
+    let listed = live.mcp(&[Wire::VERSION, ("Mcp-Method", "tools/list")], &listing);
+    assert_eq!(listed.status, 200, "{}", listed.body);
+    Effects::hinted(
+        Parsed::parse(&listed.body)
+            .get("result")
+            .get("tools")
+            .items(),
+        "http",
+    );
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: Bearer {}\r\nConnection: close\r\n\r\n",
+            live.address,
+            Live::TOKEN
+        )
+        .as_bytes(),
+    );
+    assert_eq!(index.status, 200, "{}", index.body);
+    let index = Parsed::parse(&index.body);
+    let operations = index.get("operations").items();
+    assert_eq!(operations.len(), Wire::NAMES.len());
+    for operation in operations {
+        let name = operation.get("name").text();
+        let runs = Effects::RUNNING.contains(&name);
+        let changes = !runs && !Effects::READING.contains(&name);
+        assert_eq!(operation.get("runs_pages"), &Parsed::Flag(runs), "{name}");
+        assert_eq!(
+            operation.get("changes_files"),
+            &Parsed::Flag(changes),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_server_with_the_interface_answers_only_its_own_names() {
+    let files = [("notes.txt", "notes\n"), ("index.rs", Live::DOUBLED)];
+    let mut pipe = Pipe::started(
+        "names-mcp",
+        &files,
+        "",
+        &["--port", "0", "--host", "play.test"],
+    );
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    let address = about
+        .get("address")
+        .text()
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+    let port = address.rsplit(':').next().expect("a port").to_owned();
+    let local = format!("localhost:{port}");
+    let foreign = format!("rebound.example:{port}");
+    for (host, status) in [
+        (Some(address.as_str()), 200),
+        (Some(local.as_str()), 200),
+        (Some("play.test"), 200),
+        (Some("rebound.example"), 403),
+        (Some(foreign.as_str()), 403),
+        (Some("play.test:1"), 403),
+        (None, 403),
+    ] {
+        let file = Effects::fetched(&address, host, "/notes.txt");
+        assert_eq!(file.status, status, "{host:?}: {}", file.body);
+        let page = Effects::fetched(&address, host, "/?x=21");
+        assert_eq!(page.status, status, "{host:?}: {}", page.body);
+        match status {
+            200 => {
+                assert_eq!(file.body, "notes\n");
+                assert_eq!(page.body, doubled::run(21).to_string());
+            }
+            _ => {
+                assert!(!file.body.contains("notes"), "{host:?}: {}", file.body);
+                assert!(file.body.contains("--host"), "{host:?}: {}", file.body);
+            }
+        }
+    }
+    let told = Effects::fetched(&address, Some("rebound.example"), "/notes.txt");
+    assert!(
+        told.body.contains("start it with --host rebound.example."),
+        "{}",
+        told.body
+    );
+    let inside = Effects::answered(&mut pipe, "get", r#"{"address":"/notes.txt"}"#);
+    assert_eq!(inside.get("status"), &Parsed::Number(String::from("200")));
+    let logged = Effects::answered(&mut pipe, "log", "{}");
+    assert!(
+        format!("{logged:?}").contains("GET /notes.txt -> 403 Forbidden"),
+        "{logged:?}"
+    );
+
+    let live = Live::interface("names-api", &files);
+    let refused = Effects::fetched(&live.address, Some("rebound.example"), "/notes.txt");
+    assert_eq!(refused.status, 403, "{}", refused.body);
+    assert_eq!(
+        Effects::fetched(&live.address, Some(&live.address), "/notes.txt").status,
+        200
+    );
+    let token = format!("Bearer {}", Live::TOKEN);
+    let interface = live.send(
+        format!(
+            "GET /.rusterpret/api/about HTTP/1.1\r\nHost: rebound.example\r\nAuthorization: {token}\r\nConnection: close\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    assert_eq!(interface.status, 403, "{}", interface.body);
+    assert!(
+        interface.body.contains("\"kind\":\"denied\""),
+        "{}",
+        interface.body
+    );
+
+    let plain = Live::folder("names-serve", &files);
+    let open = Effects::fetched(&plain.address, Some("rebound.example"), "/notes.txt");
+    assert_eq!((open.status, open.body.as_str()), (200, "notes\n"));
+}
+
+struct Section;
+
+impl Section {
+    const HEADING: &'static str = "## Use with Codex or Claude Code";
+    const CODEX: &'static str = r#"$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'"#;
+    const CLAUDE: &'static str = r#"$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'"#;
+    const FIXED: &'static str = include_str!("programs/total.rs");
+
+    fn started(line: &str) -> (String, Vec<String>) {
+        let strings = |list: &Parsed| {
+            list.items()
+                .iter()
+                .map(|item| item.text().to_owned())
+                .collect::<Vec<_>>()
+        };
+        if let Some(rest) = line.strip_prefix("$ claude --mcp-config '") {
+            let config = Parsed::parse(rest.strip_suffix('\'').expect("a quoted configuration"));
+            let server = config.get("mcpServers").get("rusterpret");
+            return (
+                server.get("command").text().to_owned(),
+                strings(server.get("args")),
+            );
+        }
+        let rest = line
+            .strip_prefix("$ codex -c 'mcp_servers.rusterpret={")
+            .and_then(|rest| rest.strip_suffix("}'"))
+            .unwrap_or_else(|| panic!("not a command of the section: {line}"));
+        let (command, arguments) = rest.split_once(",args=").expect("args");
+        let command = command
+            .strip_prefix("command=")
+            .map(|quoted| Parsed::parse(quoted).text().to_owned())
+            .expect("command");
+        (command, strings(&Parsed::parse(arguments)))
+    }
+
+    fn printed(path: &str) -> Vec<String> {
+        Document::read(path)
+            .0
+            .lines()
+            .filter(|line| {
+                line.starts_with("$ codex -c ") || line.starts_with("$ claude --mcp-config ")
+            })
+            .map(str::to_owned)
+            .collect()
+    }
+    const CORRECT: &'static str = "6 * 7";
+    const WRONG: &'static str = "\"42\"";
+
+    fn broken() -> String {
+        assert_eq!(Self::FIXED.matches(Self::CORRECT).count(), 1);
+        Self::FIXED.replace(Self::CORRECT, Self::WRONG)
+    }
+
+    fn diagnosed(status: u16, body: &str, way: &str) {
+        assert_eq!(status, 500, "{way}: {body}");
+        for part in [
+            "error[E0308]: mismatched types",
+            "index.rs:2:22",
+            "expected `i32`, found `&str`",
+        ] {
+            assert!(body.contains(part), "{way}: no {part} in {body}");
+        }
+    }
+
+    fn shown(status: u16, body: &str, way: &str) {
+        assert_eq!((status, body), (200, total::run().as_str()), "{way}");
+    }
+
+    fn browsed(address: &str) -> Reply {
+        Effects::fetched(address, Some(address), "/")
+    }
+
+    fn answer(result: &Parsed) -> (u16, String) {
+        let status = match result.get("status") {
+            Parsed::Number(number) => number.parse().expect("a status"),
+            other => panic!("no status: {other:?}"),
+        };
+        (status, result.get("body").text().to_owned())
+    }
+
+    fn written(source: &str) -> String {
+        format!(
+            r#"{{"file":"index.rs","content":{}}}"#,
+            Wire::quoted(source)
+        )
+    }
+}
+
+#[test]
+fn the_commands_of_the_section_start_the_server_on_a_free_port() {
+    let codex = Section::started(Section::CODEX);
+    let claude = Section::started(Section::CLAUDE);
+    assert_eq!(codex, claude);
+    assert_eq!(codex.0, env!("CARGO_PKG_NAME"));
+    assert_eq!(codex.1, ["mcp", ".", "--port", "0"]);
+
+    let shown = Section::printed("README.md");
+    for language in Document::LANGUAGES {
+        let path = format!("docs/{language}/README.md");
+        assert_eq!(Section::printed(&path), shown, "{path}");
+    }
+    let expected = match Document::read("README.md").0.contains(Section::HEADING) {
+        true => vec![Section::CODEX.to_owned(), Section::CLAUDE.to_owned()],
+        false => Vec::new(),
+    };
+    assert_eq!(shown, expected, "the commands the README prints");
+
+    let mut pipe = Pipe::argued("section-commands", |site| {
+        codex
+            .1
+            .iter()
+            .map(|argument| match argument.as_str() {
+                "." => site.display().to_string(),
+                other => other.to_owned(),
+            })
+            .collect()
+    });
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    let address = about
+        .get("address")
+        .text()
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+    let port: u16 = address
+        .strip_prefix("127.0.0.1:")
+        .and_then(|port| port.parse().ok())
+        .unwrap_or_else(|| panic!("an address on 127.0.0.1: {address}"));
+    assert_ne!(port, 0);
+    Effects::answered(&mut pipe, "write", &Section::written(Section::FIXED));
+    let seen = Section::browsed(&address);
+    Section::shown(seen.status, &seen.body, "the commands of the section");
+    let other = Effects::fetched(&address, Some("rebound.example"), "/");
+    assert_eq!(other.status, 403, "{}", other.body);
+    assert!(
+        other.body.starts_with(&format!(
+            "While its interface for programs is on, this server answers only requests addressed to {address} or localhost:{port}"
+        )),
+        "{}",
+        other.body
+    );
+}
+
+#[test]
+fn the_steps_of_the_section_for_assistants_run_through_every_way() {
+    let broken = Section::broken();
+    let get = r#"{"address":"/"}"#;
+
+    let mut pipe = Pipe::argued("section-stdio", |site| {
+        let site = site.display().to_string();
+        ["mcp", &site, "--port", "0"].map(String::from).to_vec()
+    });
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    let address = about
+        .get("address")
+        .text()
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+    let missing = Section::answer(&Effects::answered(&mut pipe, "get", get));
+    assert_eq!(missing.0, 404, "{}", missing.1);
+    let created = Effects::answered(&mut pipe, "write", &Section::written(&broken));
+    assert_eq!(created.get("created"), &Parsed::Flag(true));
+    let (status, body) = Section::answer(&Effects::answered(&mut pipe, "get", get));
+    Section::diagnosed(status, &body, "stdio");
+    let seen = Section::browsed(&address);
+    Section::diagnosed(seen.status, &seen.body, "stdio, browser");
+    let replaced = Effects::answered(&mut pipe, "write", &Section::written(Section::FIXED));
+    assert_eq!(replaced.get("created"), &Parsed::Flag(false));
+    let (status, body) = Section::answer(&Effects::answered(&mut pipe, "get", get));
+    Section::shown(status, &body, "stdio");
+    let seen = Section::browsed(&address);
+    Section::shown(seen.status, &seen.body, "stdio, browser");
+
+    let live = Live::interface("section-http", &[("about.html", "<p>about</p>\n")]);
+    let called = |tool: &'static str, arguments: &str| {
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(1, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    };
+    called("write", &Section::written(&broken));
+    let (status, body) = Section::answer(&called("get", get));
+    Section::diagnosed(status, &body, "mcp over http");
+    called("write", &Section::written(Section::FIXED));
+    let (status, body) = Section::answer(&called("get", get));
+    Section::shown(status, &body, "mcp over http");
+
+    let live = Live::interface("section-api", &[("about.html", "<p>about</p>\n")]);
+    let operated = |operation: &str, arguments: &str| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    operated("write", &Section::written(&broken));
+    let (status, body) = Section::answer(&operated("get", get));
+    Section::diagnosed(status, &body, "api");
+    let seen = Section::browsed(&live.address);
+    Section::diagnosed(seen.status, &seen.body, "api, browser");
+    operated("write", &Section::written(Section::FIXED));
+    let (status, body) = Section::answer(&operated("get", get));
+    Section::shown(status, &body, "api");
+    let seen = Section::browsed(&live.address);
+    Section::shown(seen.status, &seen.body, "api, browser");
+}
+
 struct Visitor {
     token: String,
     mount: String,
@@ -9515,12 +10172,31 @@ fn a_session_ends_when_it_was_not_used_for_the_idle_time() {
 
 #[test]
 fn a_session_ends_at_its_longest_lifetime() {
+    let (life, margin) = (Duration::from_secs(2), Duration::from_millis(1500));
     let booth = Booth::start("playground-lifetime", &["--lifetime", "2"]);
+    let opened = Instant::now();
     let visitor = booth.open();
-    assert_eq!(booth.show(&visitor, "/").status, 200);
+    let seated = Instant::now();
+    let first = booth.show(&visitor, "/");
+    let took = opened.elapsed();
     booth
         .live
         .logged("ended after 2 s, the longest a session lasts");
+    let (asked, lasted) = (opened.elapsed(), seated.elapsed());
+    assert!(
+        asked >= life && lasted <= life + margin,
+        "the session ended {asked:?} after it was asked for and {lasted:?} after it opened"
+    );
+    let answer = (first.status, first.body.as_str());
+    let shown = answer.0 == 200 && answer.1.contains("Erledigt");
+    let cut = answer.0 == 500 && answer.1.contains("the session has ended:");
+    let late = answer == (404, "This preview has ended together with its session.");
+    assert!(
+        shown || took >= life && (cut || late),
+        "the first preview, {took:?} after the session was asked for: {} {}",
+        answer.0,
+        answer.1
+    );
     let gone = booth.post(Booth::PAGES, &visitor.token, "");
     assert_eq!(gone.status, 401, "{}", gone.body);
     assert_eq!(booth.show(&visitor, "/").status, 404);

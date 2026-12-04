@@ -1,0 +1,12 @@
+{
+  "plugins": {
+    "count": 42,
+    "digest": "5d134a4542c2c45b81168c5829a4f004bd05d623fe6c279eef05322ef488dd42",
+    "rusterpret": false
+  },
+  "markets": {
+    "count": 2,
+    "digest": "60116d10b607474d1327029f6f05ea68ee3deec7bc49820cb914ff2854de591a",
+    "rusterpret": false
+  }
+}

@@ -1,6 +1,6 @@
 [package]
 name = "rusterpret"
-version = "0.1.13"
+version = "0.1.14"
 description = "A Rust interpreter and development server that reloads Rust code on request."
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -23,6 +23,10 @@ include = [
     "/CONTRIBUTING.md",
     "/LICENSE-MIT",
     "/LICENSE-APACHE",
+    "/server.json",
+    "/claude-plugin",
+    "/.claude-plugin",
+    "!/claude-plugin/icon.png",
     "!/docs/logo.png",
     "!.DS_Store",
 ]

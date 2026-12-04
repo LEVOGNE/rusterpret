@@ -10964,6 +10964,7 @@ impl Fuzz {
                     false,
                 )),
                 address: None,
+                hosts: Vec::new(),
             }
         })
     }
@@ -11835,15 +11836,21 @@ struct Operation {
     input: &'static str,
     output: &'static str,
     changes: bool,
+    runs: bool,
 }
 
 impl Operation {
+    fn reads_only(&self) -> bool {
+        !self.changes && !self.runs
+    }
+
     fn json(&self) -> Json {
         Json::object([
             ("name", Json::text(self.name)),
             ("title", Json::text(self.title)),
             ("description", Json::text(self.summary)),
             ("changes_files", Json::Flag(self.changes)),
+            ("runs_pages", Json::Flag(self.runs)),
             (
                 "input_schema",
                 Json::parse(self.input).unwrap_or(Json::Null),
@@ -11874,6 +11881,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
             changes: false,
+            runs: false,
         },
         Operation {
             name: "pages",
@@ -11882,6 +11890,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"pages":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"address":{"type":["string","null"],"description":"The address that answers for the file, or null when none does."},"kind":{"type":"string","enum":["program","file"]},"hidden_by":{"type":"string","description":"The program that answers at the short address instead of this file."}},"required":["file","address","kind"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when the folder has more files than one answer lists."}},"required":["pages","truncated"],"additionalProperties":false}"#,
             changes: false,
+            runs: false,
         },
         Operation {
             name: "describe",
@@ -11890,6 +11899,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
             changes: false,
+            runs: false,
         },
         Operation {
             name: "run",
@@ -11898,6 +11908,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page without a query, for example /double."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name. Strings, numbers and booleans.","additionalProperties":{"type":["string","number","boolean"]}},"form":{"type":"object","description":"Fields of a form by name. When given, the page is asked with POST and its `pub fn post` answers.","additionalProperties":{"type":["string","number","boolean"]}}},"required":["page"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
+            runs: true,
         },
         Operation {
             name: "get",
@@ -11906,6 +11917,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"address":{"type":"string","description":"Path and query, for example /double?x=21 or /favicon.svg."}},"required":["address"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
+            runs: true,
         },
         Operation {
             name: "evaluate",
@@ -11914,6 +11926,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"source":{"type":"string","description":"Rust source with `pub fn run`."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name.","additionalProperties":{"type":["string","number","boolean"]}},"form":{"type":"object","description":"Fields of a form by name. When given, the page is asked with POST and its `pub fn post` answers.","additionalProperties":{"type":["string","number","boolean"]}},"name":{"type":"string","description":"File name used in diagnostics, ending in .rs. Default: evaluate.rs."}},"required":["source"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
+            runs: true,
         },
         Operation {
             name: "read",
@@ -11922,6 +11935,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder, for example index.rs or blog/post.rs."}},"required":["file"],"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"file":{"type":"string"},"content":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"]},"bytes":{"type":"integer"}},"required":["file","content","encoding","bytes"],"additionalProperties":false}"#,
             changes: false,
+            runs: false,
         },
         Operation {
             name: "write",
@@ -11930,6 +11944,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder."},"content":{"type":"string","description":"The whole new content of the file."},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `content` is written. Default: utf-8."}},"required":["file","content"],"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"file":{"type":"string"},"bytes":{"type":"integer"},"created":{"type":"boolean","description":"True when the file did not exist before."}},"required":["file","bytes","created"],"additionalProperties":false}"#,
             changes: true,
+            runs: false,
         },
         Operation {
             name: "move",
@@ -11938,6 +11953,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"from":{"type":"string","description":"Path relative to the served folder."},"to":{"type":"string","description":"New path relative to the served folder."}},"required":["from","to"],"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"from":{"type":"string"},"to":{"type":"string"},"moved":{"type":"boolean"}},"required":["from","to","moved"],"additionalProperties":false}"#,
             changes: true,
+            runs: false,
         },
         Operation {
             name: "remove",
@@ -11946,6 +11962,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"file":{"type":"string","description":"Path relative to the served folder."}},"required":["file"],"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"file":{"type":"string"},"removed":{"type":"boolean"}},"required":["file","removed"],"additionalProperties":false}"#,
             changes: true,
+            runs: false,
         },
         Operation {
             name: "log",
@@ -11954,6 +11971,7 @@ impl Control<'_> {
             input: r#"{"type":"object","properties":{"after":{"type":"integer","description":"Return only lines with a larger number."},"limit":{"type":"integer","description":"At most this many lines, 200 by default, 1000 at most."}},"additionalProperties":false}"#,
             output: r#"{"type":"object","properties":{"last":{"type":"integer","description":"Number of the newest line the server has written."},"lines":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"text":{"type":"string"}},"required":["number","text"],"additionalProperties":false}}},"required":["last","lines"],"additionalProperties":false}"#,
             changes: false,
+            runs: false,
         },
     ];
 
@@ -13317,8 +13335,8 @@ impl Mcp<'_> {
             (
                 "annotations",
                 Json::object([
-                    ("readOnlyHint", Json::Flag(!operation.changes)),
-                    ("destructiveHint", Json::Flag(operation.changes)),
+                    ("readOnlyHint", Json::Flag(operation.reads_only())),
+                    ("destructiveHint", Json::Flag(!operation.reads_only())),
                     ("openWorldHint", Json::Flag(false)),
                 ]),
             ),
@@ -13586,10 +13604,12 @@ struct Server {
     journal: Arc<Journal>,
     access: Option<(Access, bool)>,
     address: Option<SocketAddr>,
+    hosts: Vec<String>,
 }
 
 impl Server {
     const PORT: u16 = 8787;
+    const ASKED: usize = 200;
     const PATIENCE: Duration = Duration::from_secs(5);
     const LINGER: Duration = Duration::from_millis(200);
     const DRAIN: Duration = Duration::from_secs(2);
@@ -13649,7 +13669,7 @@ impl Server {
             stream,
             &self.journal,
             |request| self.awaited(request),
-            |request| self.reply(request),
+            |request| self.arrived(request),
             |_, response| response,
         );
     }
@@ -13723,8 +13743,7 @@ impl Server {
     }
 
     fn form(&self, request: &Request) -> Option<Response> {
-        let hosts = self.address.map(|address| Access::hosts(address.port()));
-        if !hosts.is_some_and(|hosts| Access::addressed(&hosts, request)) {
+        if !Access::addressed(&self.hosts, request) {
             return Some(Response::text(
                 Status::Forbidden,
                 "A page takes a form only from its own address: a request to 127.0.0.1 or localhost on the port of this server, sent from no other origin.",
@@ -13739,6 +13758,28 @@ impl Server {
                 ),
             )
         })
+    }
+
+    fn arrived(&self, request: &Request) -> Response {
+        let asked = request.header("host");
+        let open = self.workshop.workers.within.is_empty()
+            || (self.access.is_some() && request.route().0.starts_with(Access::PREFIX))
+            || matches!(asked, Ok(Some(host)) if self.hosts.iter().any(|known| known == host));
+        if open {
+            return self.reply(request);
+        }
+        let asked: String = match asked {
+            Ok(Some(host)) => host.chars().take(Self::ASKED).collect(),
+            _ => String::from("no single name"),
+        };
+        let response = Response::text(
+            Status::Forbidden,
+            format!(
+                "While its interface for programs is on, this server answers only requests addressed to {}, and this request asked for {asked}. To reach it under that name, start it with --host {asked}.",
+                self.hosts.join(" or ")
+            ),
+        );
+        self.noted(request, response)
     }
 
     fn reply(&self, request: &Request) -> Response {
@@ -15248,12 +15289,13 @@ struct Options {
     patience: Duration,
     lock: Duration,
     api: bool,
+    hosts: Vec<String>,
 }
 
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
@@ -15261,11 +15303,18 @@ impl Cli {
             patience: Duration::from_secs(Workers::PATIENCE),
             lock: Limits::DEFAULT.lock,
             api: false,
+            hosts: Vec::new(),
         };
         let mut rest = rest.iter();
         while let Some(name) = rest.next() {
             match *name {
                 "--api" => options.api = true,
+                "--host" => {
+                    let host = rest.next().filter(|host| {
+                        !host.is_empty() && host.chars().all(|sign| sign.is_ascii_graphic())
+                    })?;
+                    options.hosts.push((*host).to_owned());
+                }
                 "--port" => options.port = Some(rest.next()?.parse().ok()?),
                 name if name == Workers::SETTING || name == Limits::LOCK => {
                     let seconds = rest
@@ -15281,7 +15330,10 @@ impl Cli {
                 _ => return None,
             }
         }
-        (options.port.is_some() || !options.api).then_some(options)
+        let named = options.hosts.is_empty() || (options.api || !served);
+        (options.port.is_some() || (!options.api && options.hosts.is_empty()))
+            .then_some(options)
+            .filter(|_| named)
     }
 
     fn run() -> ExitCode {
@@ -15328,6 +15380,11 @@ impl Cli {
         let address = listener
             .as_ref()
             .and_then(|listener| listener.local_addr().ok());
+        let hosts = address.map_or_else(Vec::new, |address| {
+            let mut hosts = Access::hosts(address.port()).to_vec();
+            hosts.extend(options.hosts);
+            hosts
+        });
         let journal = Arc::new(Journal::new(served));
         let library = match Library::prepare(&journal) {
             Ok(library) => library,
@@ -15363,6 +15420,7 @@ impl Cli {
             journal,
             access,
             address,
+            hosts,
         });
         server.announce();
         match listener {

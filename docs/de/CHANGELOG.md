@@ -10,6 +10,299 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.14 (2026-12-04)
+
+0.1.14 setzt an den Anfang der README einen Abschnitt für Assistenten: die Befehle, die Codex oder
+Claude Code mit Rusterpret als MCP-Server starten, einen Prompt, der eine Seite mit einem Typfehler
+anlegt und korrigiert, und was die beiden Clients mit genau diesen Befehlen und diesem Prompt auf
+einem Mac taten. Sie bringt einen Eintrag für die offizielle MCP Registry und ein Plugin für Claude
+Code, und sie berichtigt zwei Fehler der Schnittstelle für Programme, die die Arbeit daran fand: Von
+0.1.2 bis 0.1.13 beschrieb MCP die Werkzeuge, die eine Seite ausführen, als Werkzeuge, die nur
+lesen, und ein Server mit eingeschalteter Schnittstelle beantwortete eine Anfrage nach einer Seite
+oder einer Datei unter jedem Namen eines Hosts. 0.1.14 wurde unter Linux entwickelt und getestet
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), auf Grundlage von 0.1.13; die Clients liefen auf dem
+MacBook des Besitzers, mit dem Code dieser Version, bevor der Playground von 0.1.13 in ihn
+zusammengeführt wurde.
+
+### Ein Abschnitt für Assistenten
+
+Die README beginnt mit „Mit Codex oder Claude Code verwenden“. Sie druckt einen Befehl für jeden
+Client,
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+die dem Client den Server für eine Sitzung geben und nichts in seine Konfiguration schreiben, und
+einen Prompt: `index.rs` mit `let total: i32 = "42";` in Zeile 2 schreiben, `/` abfragen, die
+Diagnose zeigen, die Zeile zu `6 * 7` ändern, erneut abfragen und die Adresse für den Browser
+nennen. Der Port ist 0, also wählt das System einen freien, und der Assistent bekommt die Adresse
+vom Werkzeug `about`. Ein fester Port kann auf dem Rechner eines Nutzers belegt sein, und dann
+startet der Server nicht.
+
+Ein Test, `the_steps_of_the_section_for_assistants_run_through_every_way`, führt die Schritte des
+Prompts über MCP über Standardeingabe, MCP über HTTP und die HTTP-API aus, mit einer Anfrage über
+HTTP nach jedem Zustand, und vergleicht die letzte Antwort mit der nativ kompilierten Seite. Ein
+weiterer, `the_commands_of_the_section_start_the_server_on_a_free_port`, hält beide Befehle fest,
+startet den Server mit ihren Argumenten und prüft, dass die sechs READMEs sie gleich drucken.
+
+### Codex und Claude Code auf einem Mac
+
+Der Agent „Rusterpret Debugger“ führte die Befehle und den Prompt von Hand auf dem MacBook aus
+(Mac17,6, Apple M5 Max, macOS 27.0.1), in der interaktiven Oberfläche von Codex CLI 0.174.0 und von
+Claude Code 2.1.336, mit einem Build des Kandidaten
+(`research/2026-12-04-clients/mac-acceptance.txt`). Der Mitschneider, der an der Stelle des
+Programms stand, setzte den Port auf 29480, weil der Rechner diesem Lauf nur einen festen Bereich
+von Ports erlaubte. Jeder Client schrieb `index.rs`, bekam 500 mit `error[E0308]: mismatched types`
+bei `index.rs:2:22`, änderte Zeile 2, bekam 200 und nannte die Adresse, und Chromium zeigte dort die
+Diagnose und danach „Total: 42“.
+
+Was die Clients fragten, unterscheidet sich, und der Abschnitt sagt es für jeden einzeln:
+
+- Codex fragte vor jedem Aufruf von `write` und von `get`, „Allow the rusterpret MCP server to run
+  tool "write"?“, und nicht vor `about`. Während der Server startete, durchsuchte es den Ordner mit
+  seiner eigenen Shell, ohne zu fragen.
+- Claude Code fragt nach dem Berechtigungsmodus, den sein Nutzer eingestellt hat. In seinem
+  automatischen Modus fragte es nichts. Mit `--permission-mode default`, für diesen Lauf an den
+  gedruckten Befehl angehängt, fragte es „Do you want to proceed?“ vor jedem der fünf Aufrufe, auch
+  vor `about`.
+
+Mit leerem Cache-Ordner erreichten die Werkzeuge Codex 14.9 s und Claude Code 12.1 s nach dem Start
+des Clients, und beide warteten auf sie. Beide Clients eröffnen mit `server/discover` und schicken
+zusätzlich `initialize`, wenn keine Antwort gekommen ist. Codex 0.174.0 beendete dann den ersten
+Prozess des Servers und startete einen zweiten, der die Bibliothek vorfand, die der erste
+vorbereitet hatte. In einem Modell, das jede Antwort des Servers 15 s zurückhielt, so lange, wie die
+Vorbereitung unter Linux dauert, warteten beide Clients, und Codex bekam die Werkzeuge von seinem
+zweiten Prozess. Unter Linux ist noch kein Client gelaufen.
+
+Ein früher Lauf mit dem veröffentlichten 0.1.12, Codex 0.172.0 und Claude Code 2.1.336 hatte mit
+leerem Cache dasselbe Warten gezeigt (`research/2026-12-04-clients/mac-0.1.12-start.txt`). Der Start
+des Servers bleibt also, wie er war: Er beantwortet nichts, bevor die Standardbibliothek vorbereitet
+ist.
+
+Das Plugin, aus einem Checkout mit `--scope local` installiert, gab Claude Code die 11 Werkzeuge.
+Auf „Create a page that greets a visitor by the name in the address“ schrieb Claude Code
+`pub fn run(name: Option<String>) -> String`, bekam 501 mit dem Befund, der die Typen nennt, die ein
+Parameter haben darf, änderte ihn zu `Option<&str>` und nannte die Adresse, unter der Chromium
+„Hallo, Lena!“ zeigte. Danach führte das Profil dieselben Plugins und Marktplätze wie vorher.
+
+Die Tests des Kandidaten auf dem Mac: 87 bestanden, keiner fehlgeschlagen, 2 ignoriert und 11
+ausgelassen: die sieben, die einen Ordner ändern, während ein Aufruf oder ein Lesen läuft, die zwei,
+in denen eine Seite die Grenze des ausgelieferten Ordners zu umgehen versucht, während die
+Schnittstelle an ist, und die zwei, die den Server auf einem Port starten, den das System wählt, was
+dieser Rechner nicht erlaubte.
+
+### Werkzeuge, die eine Seite ausführen, können Dateien ändern
+
+Eine Seite ist gewöhnliches Rust und kann im ausgelieferten Ordner Dateien schreiben, verschieben
+und löschen. Von 0.1.2 bis 0.1.13 kennzeichnete MCP `run`, `get` und `evaluate`, die eine Seite
+ausführen, mit `readOnlyHint` true und `destructiveHint` false, weil die Hinweise davon abhingen, ob
+die Operation selbst Dateien ändert. Ein Client entscheidet nach diesen Hinweisen, ob er einen
+Menschen fragt: Mit 0.1.12 führte Codex `get` ohne Rückfrage aus. Diese drei Werkzeuge sagen jetzt
+`readOnlyHint` false und `destructiveHint` true, und `GET /.rusterpret/api` führt sie mit
+`runs_pages`. Ob eine Operation der HTTP-API `GET` annimmt, hängt weiter davon ab, was sie selbst
+tut (`changes_files`); für ein Skript ändert sich also nichts. Jedes Werkzeug sagt `openWorldHint`
+false, weil eine Seite keinen anderen Rechner erreicht: `TcpStream`, `UdpSocket` und das Auflösen
+eines Namens beenden die Anfrage mit 501. `tools_say_that_running_a_page_can_change_files` zeigt
+eine Seite, die über `get` eine Datei schreibt und löscht, die 501 der drei Aufrufe des Netzes und
+die Hinweise über beide Wege von MCP und in der Liste der HTTP-API.
+
+### Ein Server mit Schnittstelle beantwortet nur seine eigenen Namen
+
+Bis 0.1.13 prüften nur die Schnittstelle und Formulare den Namen, an den eine Anfrage gerichtet war.
+Ein `GET` für eine Seite oder für jede Datei, deren Name nicht mit einem Punkt beginnt, wurde unter
+jedem Namen in der Kopfzeile `Host` beantwortet
+(`research/2026-12-04-clients/tower/expose/result.txt`). Ein Server, den ein Assistent oder ein
+Plugin mit einem Port startet, liefert einen Ordner aus, den niemand veröffentlichen wollte, und
+eine Webseite, deren eigener Name dazu gebracht wurde, auf `127.0.0.1` zu führen, schickt diesen
+Namen. Jetzt beantwortet ein Server mit eingeschalteter Schnittstelle, mit `--api` oder
+`rusterpret mcp --port`, eine Anfrage aus dem Netz nur, wenn ihre Kopfzeile `Host` `127.0.0.1` oder
+`localhost` mit dem Port des Servers ist oder ein mit `--host` angegebener Name, verglichen mit der
+ganzen Kopfzeile, wie der Playground sie vergleicht. Jede andere Anfrage bekommt 403 mit dem Namen,
+nach dem sie gefragt hat, und der Option, die ihn erlauben würde. Gegen einen Browser wurde das
+nicht geprüft. `rusterpret serve` ohne Schnittstelle beantwortet jeden Namen wie bisher, weil dort
+ein Entwickler seine eigene Website ausliefert, auch über einen Tunnel. Die Schnittstelle selbst
+antwortet weiter nur `127.0.0.1` und `localhost`, auch mit `--host`. Die Operationen erreichen
+Seiten ohne das Netz und sind nicht berührt.
+`a_server_with_the_interface_answers_only_its_own_names` zeigt das für eine Datei und eine Seite,
+mit und ohne `--host`, über `rusterpret mcp --port` und mit `--api`, und dass `serve` unverändert
+ist.
+
+### Ein Eintrag für die MCP Registry
+
+`server.json` im Wurzelordner ist der Eintrag von Rusterpret für die offizielle MCP Registry,
+`io.github.LEVOGNE/rusterpret`, ein Paket der Art `cargo` auf crates.io, das
+`rusterpret mcp <folder> --port 0` startet. Die Registry verbindet den Eintrag mit der Crate über
+die Zeile `mcp-name: io.github.LEVOGNE/rusterpret` in der README, die crates.io darstellt; die
+README trägt sie jetzt in sechs Sprachen. Ihre Prüfung, im Quelltext der Registry beim Commit
+`0a04a16` gelesen, verlangt, dass direkt nach dem Namen kein Buchstabe, keine Ziffer und kein `.`,
+`_`, `/` oder `-` folgt; deshalb steht die Zeile als eigener Code. Der Port sind zwei
+Positionsargumente, weil das Schema ein benanntes Argument als `--flag={value}` beschreibt und
+`rusterpret` kein `--port=8787` annimmt. `server.json` wurde gegen das Schema geprüft, das sie
+nennt, 2025-12-11, mit `jsonschema` 4.25.1, und mit `mcp-publisher validate` 1.8.21 der Registry:
+kein Fehler. `registry_entry_and_plugin_stay_in_step` hält ihren Namen, beide Versionen, das Paket,
+das Repository und die Zeile der sechs READMEs im Schritt mit `Cargo.toml` und startet den Server
+mit genau ihren Argumenten. Eingereicht wurde nichts: Ein Eintrag beschreibt eine veröffentlichte
+Version, und bei der Registry meldet sich der Besitzer an.
+
+### Ein Plugin für Claude Code
+
+`claude-plugin/` enthält ein Plugin für Claude Code und für Anthropics Verzeichnis, und
+`.claude-plugin/marketplace.json` macht das Repository zu einem Marktplatz dafür. Es startet
+`rusterpret mcp` über dem Ordner, in dem Claude Code arbeitet, mit `--port 0`, fragt nichts und hat
+einen Skill, der einen Assistenten durch `about`, `pages`, `write` und `get` führt. Es enthält kein
+Programm, deshalb muss `rusterpret` im `PATH` liegen. Anthropics Verzeichnis nimmt einen lokalen
+Server nur innerhalb eines solchen Plugins an, gelesen aus einem Ordner eines GitHub-Repositorys.
+`claude plugin validate` bestand für das Plugin und für den Marktplatz mit Claude Code 2.1.332 unter
+Linux und 2.1.336 auf dem Mac. Derselbe Test hält seinen Namen, seine Version, sein Repository und
+seine Lizenz im Schritt mit `Cargo.toml` und startet den Server mit seinen Argumenten. Für OpenAI
+wurde nichts gebaut: Ein Plugin für den Desktop braucht das Programm im Paket, und ein Programm von
+Rusterpret, das sich verschieben lässt, gibt es nicht.
+
+### Tests
+
+111 Tests, fünf mehr als in 0.1.13: die fünf oben genannten. `command_line_rejects_bad_invocations`
+prüft außerdem `--host` ohne Schnittstelle, ohne Wert, leer und mit einem Leerzeichen. Die Seite des
+Abschnitts ist `tests/programs/total.rs`, nativ in das Testprogramm kompiliert.
+
+- **Der Test der längsten Lebensdauer einer Sitzung** schlug in einem von sechs Läufen von
+  `cargo test` in einem frischen Klon des veröffentlichten 0.1.13 fehl. Mit 64 Shell-Schleifen
+  daneben dauerte die erste Vorschau einer Sitzung mit einer Lebensdauer von 2 Sekunden länger als 2
+  Sekunden, und die Sitzung endete währenddessen, wie vorgesehen, mit 500 und „the session has
+  ended“. So schlug der Test von 0.1.13 64 von 64 Mal fehl, und der neue bestand 64 von 64, 24 davon
+  in seiner endgültigen Form. Der Test nimmt diese Antwort, oder die 404 einer beendeten Vorschau,
+  jetzt nur an, wenn die Vorschau die ganze Lebensdauer gebraucht hat, und er begrenzt das Ende auf
+  beiden Seiten: nicht vor 2 Sekunden, nachdem die Sitzung angefordert wurde, und nicht später als
+  3.5 Sekunden, nachdem sie sich öffnete. Gegen zwei für die Prüfung gebaute Server, die eine
+  Sitzung bei der Hälfte und beim Doppelten ihrer Lebensdauer beenden, bestand der Test von 0.1.13 6
+  von 6 Läufen, und der neue schlug 6 von 6 fehl. Ein Test, der fehlschlägt, gibt jetzt das ganze
+  Log des Servers aus, den er gestartet hat. `src/` ist unverändert
+  (`research/2026-12-04-playground/lifetime/`).
+
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 von 18:27 bis 18:55
+gemessen, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.13, auf dem Commit
+`9311720`, dessen Programm das veröffentlichte ist, abgesehen von der Versionsnummer, bei einer Last
+von 0.40 bis 2.30, mit 0.02 bis 0.06 Prozessoren anderer Prozesse in den behaltenen Läufen. Der
+Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.13, wie von crates.io installiert. Die Zahlen stehen mit ihrer Methode in
+[`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
+`research/2026-12-04-clients/measure/`.
+
+- **Seiten antworten wie in 0.1.13.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.13
+  außer `fib(27)`, das 0.02 bis 0.28 ms niedriger lag; `waiting.rs` und `details.rs` antworteten in
+  jedem Lauf mit denselben Schritten schneller. Der Interpreter hat sich nicht geändert, und warum,
+  wurde nicht untersucht.
+- **Die vier Wege der Schnittstelle, mit dem Vergleich der Kopfzeile `Host`:** Die erste Anfrage
+  nach einer Änderung dauerte 6.66 bis 7.49 ms für die kleine Seite und 36.46 bis 37.78 ms für die
+  große, und jede Zeile überlappte den Bereich von 0.1.13 oder lag darunter. Für eine unveränderte
+  Seite lag der erste von drei Läufen für ein `GET` und für MCP über HTTP höher, im Median um bis zu
+  0.066 ms.
+- **Eine frische Installation unter Linux** dauerte 43.9 bis 44.7 Sekunden einmaliger Einrichtung,
+  gegenüber 52.2 bis 62.2 Sekunden für 0.1.13 auf einer beschäftigten Maschine, und der erste Start
+  13.9 bis 14.4 s. Die ersten Starts abwechselnd mit 0.1.13 überlappen sich: 14.32 bis 14.89 s
+  gegenüber 14.61 bis 14.77 s.
+- **Das Programm ist 6,432 Bytes größer,** 1,733,920 Bytes gegenüber 1,727,488 Bytes von 0.1.13 wie
+  installiert.
+
+### Überprüfung von 0.1.14
+
+- 111 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und die
+  `measure.py` ausführt: der Benchmark und der Dauerlauf. Davon starten 110 das echte Programm und
+  sprechen mit ihm über HTTP, über seine Standardeingabe oder über einen Playground, einer hält die
+  sechs Sprachen und den Installer synchron.
+- Die neuen Tests liefen gegen den Code von 0.1.13: dessen `src/` in einer Kopie von Commit
+  `593c101` mit den Tests dieser Version (`research/2026-12-04-clients/tests-against-0.1.13.txt`).
+  Der Test der Hinweise schlug fehl, weil 0.1.13 `run` als nur lesend kennzeichnet. Der Test der
+  Befehle des Abschnitts schlug fehl, weil 0.1.13 eine Anfrage für `rebound.example` mit 200 und der
+  Seite beantwortete. Der Test der Host-Regel schlug fehl, bevor er die Regel erreichte, weil 0.1.13
+  `--host` für `mcp` nicht kennt. Der Test des Registry-Eintrags und des Plugins, der Test der
+  Schritte des Abschnitts und `command_line_rejects_bad_invocations` bestanden dort.
+- Die Abnahme des Abschnitts auf dem MacBook des Besitzers ist oben beschrieben
+  (`research/2026-12-04-clients/mac-acceptance.txt`). Sie lief mit einem Build von `45d925e`, dessen
+  Code und Tests die von `62d6de6` sind; der Playground von 0.1.13 kam danach in den Zweig.
+- `e033f8b`, der Release-Kandidat, der den Abschnitt für Assistenten mit dem Playground von 0.1.13
+  zusammenführt: nur unter Linux, in `quick` und `full`. Seine Prüfung auf dem Mac lief nicht, weil
+  der Prüfrechner nicht verfügbar war. Auf dem Mac wurden die beiden Teile getrennt geprüft: der
+  Abschnitt auf `45d925e` oben und der Code des Playgrounds auf `aa1e014`, dem Code von 0.1.13. Der
+  Test der längsten Lebensdauer einer Sitzung ist auf dem Mac noch nicht gelaufen. Eine Prüfung von
+  0.1.13 und 0.1.14 auf dem Mac so, wie ein Nutzer sie installiert, ist eingereiht; ihr Ergebnis
+  kommt in eine spätere Version.
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie von Commit `e033f8b`, mit
+  gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und
+  des Pakets des Gastes, die 111 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter
+  Linux interpretiert (110 bestanden, einer mit seinem Grund ausgelassen), der Test der Seite in
+  Node (40 Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über
+  jeden Transport), der tiefe Zufallslauf mit dem neuen Seed 1796408727 und 20,000 Runden, drei
+  Minuten Fuzzing für jedes der vier Ziele (in diesem Budget nichts gefunden) und `cargo package`.
+  Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript kein
+  `unsafe`, keine Atomics und keine `UnsafeCell` in `src/` fand. Unvollständig: nichts. Kein
+  Zeitplan ist eingerichtet, und der Lauf sagt das.
+- Die Messungen liefen mit `measure.py` von 18:27 bis 18:55, wie oben beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief auf dem endgültigen
+  Code und gab das Ergebnis, das die Tabelle nennt. Auf dem Linux-Rechner nicht wiederholt: das
+  Öffnen einer Seite in einem Browser, für das er keinen Browser hat, und die beiden Befehle des
+  Abschnitts, für die dort keiner der beiden Clients angemeldet ist.
+- Nicht ausgeführt: ein Client unter Linux, zwei Vorbereitungen der Standardbibliothek zur selben
+  Zeit, das von GitHub installierte Plugin, eine Einreichung in ein Verzeichnis und auf dem Mac die
+  11 oben genannten Tests, die unter Linux liefen.
+
+### In 0.1.14 noch nicht unterstützt
+
+Alles, was für 0.1.13 aufgeführt ist, gilt weiterhin. Dazu kommt:
+
+- **Ein Agent erfährt die Typen, die ein Parameter haben darf, erst aus einer 501.** Die Anweisungen
+  von MCP, der Prompt `new-page` und die Beschreibungen der Werkzeuge nennen sie nicht.
+- **Ein Start, der auf die Vorbereitung eines anderen Prozesses wartet, wartet ohne Grenze** und
+  schreibt nichts in sein Log, bis er die Sperre hat.
+- **Unter Linux ist noch kein Client gelaufen,** wo die Vorbereitung etwa 15 s dauert und Codex
+  0.174.0 seinen ersten Prozess auf dem Mac 2.7 s nach seinem `initialize` beendete.
+- **Das Plugin wurde nicht von GitHub und nicht in Cowork installiert,** und bei keinem Verzeichnis
+  wurde etwas eingereicht.
+- **Auf einem Mac** liefen die elf Tests oben nicht, und ein von macOS gewählter Port wurde nicht
+  ausprobiert.
+
+### Fehler in 0.1.14 und was sie gelehrt haben
+
+- **Ein Hinweis beschrieb die Operation, nicht ihre Folgen.** Ab 0.1.2 war `readOnlyHint` true für
+  jede Operation, die selbst keine Datei schreibt, auch für `run`, `get` und `evaluate`, die eine
+  Seite ausführen, die schreiben kann. Nichts zeigte das, bis ein Client nach dem Hinweis entschied
+  und `get` ausführte, ohne einen Menschen zu fragen. Regel: Ein Hinweis für einen Client sagt, was
+  ein Aufruf bewirken kann, den Code eingeschlossen, den er ausführt, und er wird mit einem echten
+  Client geprüft.
+- **Eine Prüfung des Namens schützte die Schnittstelle und Formulare, den Rest nicht.** Seit die
+  Schnittstelle mit 0.1.2 kam, wurden die gewöhnlichen Anfragen eines Servers mit eingeschalteter
+  Schnittstelle unter jedem Namen beantwortet. Es kam heraus, als ein voreingestellter Port für die
+  Registry und das Plugin erwogen wurde: Eine Voreinstellung hätte den Ordner jedem geöffnet, der
+  den Port erreicht. Regel: Bevor eine Voreinstellung etwas öffnet, das niemand gewählt hat, wird
+  geprüft, wer es erreichen kann, unter welchem Namen und über jeden Weg hinein.
+- **Ein Satz über einen Client, geschrieben, bevor der Client lief.** Der erste Entwurf des
+  Abschnitts bat den Leser, die Schreibzugriffe freizugeben, wenn er gefragt wird. Claude Code
+  fragte in seinem automatischen Modus nichts. Regel: Was ein Client tut, wird nur aus einem
+  aufgezeichneten Lauf dieses Clients geschrieben, in dem Modus, in dem er lief, und für jeden
+  Client einzeln.
+- **Ein fester Port in einem für andere gedruckten Befehl.** Der Entwurf benutzte 8787, der belegt
+  sein kann und den der Rechner der Abnahme nicht erlaubte. Regel: Ein für andere gedruckter Befehl
+  nimmt kein festes Betriebsmittel des Rechners in Anspruch.
+- **Ein Modell eines langsamen Starts, das eine Nachricht zurückhielt.** Das erste Modell verzögerte
+  nur die Antwort auf `initialize`, und Claude Code eröffnet mit `server/discover`, sah also keine
+  Verzögerung. Regel: Ein Modell eines langsamen Servers hält jede Antwort ab der ersten Nachricht
+  des Clients zurück, über jeden Prozess, den der Client startet.
+- **Aufzeichnungen aus einem benutzten Profil tragen dieses Profil.** Dateien der Abnahme stammten
+  aus dem Profil von Claude Code des Besitzers, und dessen eigene Anweisungen zeigten sich in der
+  Antwort des Assistenten, im Quelltext und im HTML der Seite und in ihrem Bild. Eine Suche nach
+  Namen und Pfaden fand das nicht. Regel: Eine Aufzeichnung aus einem benutzten Profil wird darauf
+  gelesen, was sie zeigt, nicht nur nach Namen durchsucht, bevor sie ins Repository kommt.
+- **Ein Test eines Zeitlimits, der nur prüfte, dass das Limit erreicht wurde.** Der Test der
+  längsten Lebensdauer einer Sitzung wartete auf die Zeile, dass die Sitzung geendet hatte, und
+  prüfte, dass sie weg war. Er prüfte nicht, wann sie endete, also bestanden ihn Server, die eine
+  Sitzung bei der Hälfte oder beim Doppelten ihrer Lebensdauer beendeten, und er erwartete die erste
+  Vorschau innerhalb der Lebensdauer, was eine beschäftigte Maschine nicht gewährt. Regel: Ein Test
+  eines Zeitlimits begrenzt den Zeitpunkt des Ereignisses auf beiden Seiten und nimmt jede Antwort
+  an, die das Limit erlaubt, während es läuft.
+
 ## 0.1.13 (2026-12-04)
 
 0.1.13 bringt den Playground: `rusterpret playground` liefert eine Seite mit einem

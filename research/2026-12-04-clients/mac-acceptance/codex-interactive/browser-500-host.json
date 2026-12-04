@@ -1,0 +1,4 @@
+{
+  "status": 403,
+  "body": "While its interface for programs is on, this server answers only requests addressed to 127.0.0.1:29480 or localhost:29480, and this request asked for example.invalid. To reach it under that name, start it with --host example.invalid."
+}

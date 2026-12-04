@@ -1,0 +1,6 @@
+{"time": 1796383283.1486332, "method": "initialize", "id": 0, "version": "2025-06-18"}
+{"time": 1796383283.148655, "initialize": {"name": "codex-mcp-client", "title": "Codex", "version": "0.172.0"}}
+{"time": 1796383300.222375, "method_response": "initialize", "id": 0, "protocol": "2025-06-18", "tools": [], "error": null}
+{"time": 1796383300.2226639, "method": "notifications/initialized", "id": null, "version": null}
+{"time": 1796383300.2229292, "method": "tools/list", "id": 1, "version": null}
+{"time": 1796383300.2235658, "method_response": "tools/list", "id": 1, "protocol": null, "tools": ["about", "pages", "describe", "run", "get", "evaluate", "read", "write", "move", "remove", "log"], "error": null}

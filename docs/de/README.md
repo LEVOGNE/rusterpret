@@ -6,6 +6,62 @@
 
 [English](../../README.md) · **Deutsch** · [Español](../es/README.md) · [Français](../fr/README.md) · [Türkçe](../tr/README.md) · [العربية](../ar/README.md)
 
+## Mit Codex oder Claude Code verwenden
+
+Ein Assistent kann mit Rusterpret eine Rust-Seite schreiben, lesen, was der Compiler zu ihr sagt,
+sie korrigieren und ausführen, während du das Ergebnis in deinem Browser siehst.
+[Installiere Rusterpret](#installation) zuerst. Öffne dann ein Terminal in einem leeren Ordner und
+starte einen der beiden Clients mit Rusterpret als seinem MCP-Server für diesen Ordner:
+
+```console
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
+```
+
+```console
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
+```
+
+Beide Befehle geben dem Client den Server nur für diese Sitzung; `codex mcp add` und
+`claude mcp add` würden ihn in die Konfiguration des Clients schreiben. Der Server lebt so lange
+wie die Sitzung, und er liefert den Ordner auch an deinen Browser aus, auf einem freien Port von
+`127.0.0.1`, den das System wählt. Der Assistent bekommt die Adresse von Rusterpret und nennt sie
+dir. Gib ihm diesen Prompt:
+
+```text
+Use the Rusterpret tools to create index.rs with this page:
+
+pub fn run() -> String {
+    let total: i32 = "42";
+    format!("<h1>Rusterpret</h1><p>Total: {total}</p>")
+}
+
+Request / and show me what the compiler says. Then change line 2 to
+let total: i32 = 6 * 7;
+request / again, and tell me the address where I can see the page in my browser.
+```
+
+Das lief am 2026-12-04 auf einem MacBook mit Apple M5 Max und macOS 27.0.1, mit dem Code dieser
+Version, in der interaktiven Oberfläche von Codex CLI 0.174.0 und von Claude Code 2.1.336. Jeder
+Client schrieb `index.rs`, bekam Status 500 mit `error[E0308]: mismatched types` bei
+`index.rs:2:22`, änderte Zeile 2, bekam Status 200 und nannte die Adresse. Ein Browser zeigte dort
+die Diagnose und danach „Total: 42“. Der Mitschneider des Laufs setzte den Port auf 29480, weil der
+Rechner diesem Lauf nur einen festen Bereich von Ports erlaubte.
+
+Codex fragte vor jedem Aufruf eines Werkzeugs, das Dateien ändert oder eine Seite ausführt, hier
+`write` und `get` („Allow the rusterpret MCP server to run tool "write"?“), und nicht vor
+`about`, das nur liest. Während der Server startete, durchsuchte es den Ordner mit seiner eigenen
+Shell, ohne zu fragen. Claude Code fragt nach dem Berechtigungsmodus, den du einstellst: In seinem
+Standardmodus fragte es „Do you want to proceed?“ vor jedem Aufruf eines Werkzeugs von Rusterpret,
+auch vor `about`, und in seinem automatischen Modus fragte es nichts.
+
+Der erste Start bereitet die Standardbibliothek vor, einmal. Mit leerem Cache-Ordner erreichten die
+Werkzeuge Codex 14.9 s und Claude Code 12.1 s nach dem Start des Clients auf diesem MacBook, und
+beide Clients warteten auf sie. Codex 0.174.0 startete den Server ein zweites Mal, während es
+wartete, und der zweite Prozess fand die Bibliothek vor, die der erste vorbereitet hatte. Unter
+Linux dauert die Vorbereitung etwa 15 s, und dort lief noch kein Client. Wie die Clients ausgeführt
+wurden, steht in
+[`research/2026-12-04-clients/`](../../research/2026-12-04-clients/mac-acceptance.txt).
+
 **Speichern. Neu laden. Sehen.** Ganz normales Rust, das im Browser antwortet, sobald die Datei
 gespeichert ist.
 
@@ -53,10 +109,10 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.13
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.14
 ```
 
-Rusterpret 0.1.13 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.14 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -75,7 +131,13 @@ einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft, ebenso ausgela
 bestanden: Der Agent ließ dieselben sieben Tests aus und drei, die außerhalb des ausgelieferten
 Ordners oder in der Sitzung eines anderen Besuchers zu lesen versuchen, und die zwei Tests einer
 Sitzung hinter einer virtuellen Maschine laufen nur unter Linux. Die Seite des Playgrounds wurde
-dort in Chromium 158 geprüft. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+dort in Chromium 158 geprüft. Bevor 0.1.14 veröffentlicht wurde, hat der Abschnitt für Assistenten
+dort als der Kandidat `45d925e`, vor seiner Zusammenführung mit dem Playground von 0.1.13, seine
+Läufe und 87 seiner 98 Tests bestanden: Der Agent ließ dieselben sieben Tests aus, zwei, in denen
+eine Seite die Grenze des ausgelieferten Ordners zu umgehen versucht, und zwei, die den Server auf
+einem vom System gewählten Port starten, was dieser Rechner nicht erlaubte. Der zusammengeführte
+Code von 0.1.14 lief nur unter Linux, weil der Prüfrechner vor der Veröffentlichung nicht verfügbar
+war. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -91,7 +153,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.13 serving hello.rs
+rusterpret 0.1.14 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -513,7 +575,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.13. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.14. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -552,15 +614,17 @@ Dateien, die der Server ausliefert, für die Quelle einer Seite und für die Dat
 Seite kompiliert wird, solange die Schnittstelle eingeschaltet ist, sodass eine Seite wieder Links
 anlegen und verschieben darf, solange die Schnittstelle eingeschaltet ist. 0.1.13 bringt einen
 Playground: einen Editor und eine Vorschau einer Seite im Browser, mit einer eigenen Sitzung für
-jeden Tab, auf dem Rechner, der ihn ausführt. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
+jeden Tab, auf dem Rechner, der ihn ausführt. Mit 0.1.14 können Codex und Claude Code es über MCP
+steuern: Wie, zeigt ein Abschnitt am Anfang dieser README, und das Repository enthält einen Eintrag
+für die MCP Registry und ein Plugin für Claude Code. Es ist weiterhin ein Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.13 ausführen kann
+## Was 0.1.14 ausführen kann
 
-Rusterpret 0.1.13 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
+Rusterpret 0.1.14 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen, die
 sie deklariert.
 
-| Bereich | In 0.1.13 unterstützt |
+| Bereich | In 0.1.14 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -731,9 +795,9 @@ Operationen:
 | `about` | Version, Toolchain, was ausgeliefert wird, wo ein Browser die Website erreicht, die Limits einer Anfrage, wie viele Seiten vorbereitet gehalten werden | nein |
 | `pages` | jede Datei des Ordners mit der Adresse, die für sie antwortet, sofern es eine gibt | nein |
 | `describe` | bereitet eine Seite so vor, wie eine Anfrage es täte: die Parameter von `run` mit ihren Rust-Typen, was die Funktion zurückgibt, die Parameter von `post` bei einer Seite, die ein Formular annimmt, die Dateien, aus denen die Seite gebaut wurde, oder die Diagnose des Compilers | nein |
-| `run` | führt eine Seite mit benannten Werten aus, genau wie eine `GET`-Anfrage mit diesen Parametern, oder schickt mit `form` diese Felder als Formular mit `POST`, das `pub fn post` der Seite beantwortet | nein |
-| `get` | beantwortet jede Adresse so, wie ein Browser die Antwort bekommt, Seiten ebenso wie Dateien | nein |
-| `evaluate` | analysiert einen Quelltext mit `pub fn run` und führt ihn aus, ohne eine Datei zu schreiben, oder führt mit `form` seine `pub fn post` aus | nein |
+| `run` | führt eine Seite mit benannten Werten aus, genau wie eine `GET`-Anfrage mit diesen Parametern, oder schickt mit `form` diese Felder als Formular mit `POST`, das `pub fn post` der Seite beantwortet | über die Seite, die sie ausführt |
+| `get` | beantwortet jede Adresse so, wie ein Browser die Antwort bekommt, Seiten ebenso wie Dateien | über die Seite, die sie ausführt |
+| `evaluate` | analysiert einen Quelltext mit `pub fn run` und führt ihn aus, ohne eine Datei zu schreiben, oder führt mit `form` seine `pub fn post` aus | über die Seite, die sie ausführt |
 | `read` | der Inhalt einer Datei, auch von Rust-Quellen | nein |
 | `write` | legt eine Datei an oder ersetzt sie, aus Text oder aus base64, samt den Ordnern auf dem Weg dorthin | ja |
 | `move` | verschiebt eine Datei oder einen Ordner oder benennt sie um. Nichts wird ersetzt: Der neue Pfad muss frei sein | ja |
@@ -744,6 +808,14 @@ Operationen:
 und `body`, dazu in `printed`, was die Seite auf Standardausgabe und Standardfehlerausgabe geschrieben
 hat. Eine Seite, die nicht kompiliert, ist keine fehlgeschlagene Operation. Sie ist eine Antwort mit
 Status 500 und der Diagnose in `body`, wie im Browser.
+
+Eine Seite ist gewöhnliches Rust und kann im ausgelieferten Ordner Dateien schreiben, verschieben und
+löschen. Deshalb können auch `run`, `get` und `evaluate`, die Seiten ausführen, Dateien ändern. MCP
+kennzeichnet sie wie `write`, `move` und `remove` als Werkzeuge, die etwas ändern können
+(`readOnlyHint` false, `destructiveHint` true), und `GET /.rusterpret/api` führt sie mit
+`runs_pages`. Eine Seite erreicht keinen anderen Rechner: Ein Socket und das Auflösen eines Namens
+beenden die Anfrage mit 501, weil der Interpreter diese Aufrufe nicht ausführt. Deshalb sagt jedes
+Werkzeug `openWorldHint` false.
 
 Eine Datei wird über ihren Pfad im ausgelieferten Ordner benannt, zum Beispiel `blog/post.rs`.
 Abgelehnt werden ein Pfad, der den Ordner verlässt, ein Name, der mit einem Punkt beginnt, und ein
@@ -798,6 +870,21 @@ für diese Version nicht ausgeführt:
 $ claude mcp add rusterpret -- rusterpret mcp /path/to/site
 ```
 
+Das Repository ist auch ein Marktplatz für Claude Code. Sein Plugin startet `rusterpret mcp` über
+dem Ordner, in dem Claude Code arbeitet, mit einem Port, den das System wählt:
+
+```console
+$ claude plugin marketplace add LEVOGNE/rusterpret
+$ claude plugin install rusterpret@rusterpret
+```
+
+Das Plugin enthält kein Programm, deshalb muss `rusterpret` im `PATH` liegen. Am 2026-12-04
+installierte Claude Code 2.1.336 es auf dem MacBook mit diesen beiden Befehlen, mit einem Checkout
+dieser Version an Stelle von `LEVOGNE/rusterpret`. Mit `--scope local` für einen Ordner installiert,
+listete es seine 11 Werkzeuge in `/mcp` auf und erstellte darüber eine Seite. Von GitHub installiert
+wurde es noch nicht. Die Seite antwortete zuerst mit 501, weil ihr Parameter ein `Option<String>`
+war, und der Assistent korrigierte ihn anhand der Meldung zu `Option<&str>`.
+
 In diesem Modus lauscht nichts auf einem Port, und es gibt kein Token: Nur das Programm, das
 Rusterpret gestartet hat, kann mit ihm sprechen. Das Log geht auf die Standardfehlerausgabe.
 
@@ -825,13 +912,18 @@ Protokollfehler.
 Rusterpret sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn er
 erneut fragt. Sampling, Elicitation, Completion und Tasks gibt es nicht.
 
+Die offizielle MCP Registry verbindet einen Eintrag mit einer Crate über eine Zeile in der README
+dieser Crate. Für Rusterpret ist es diese Zeile:
+
+`mcp-name: io.github.LEVOGNE/rusterpret`
+
 ### Die HTTP-API
 
 Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.13 serving /home/you/site
+rusterpret 0.1.14 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -839,8 +931,9 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 Ohne `RUSTERPRET_TOKEN` erzeugt Rusterpret bei jedem Start ein neues Token, 16 Bytes aus der
 Zufallsquelle des Systems, und gibt es in dieser Zeile aus.
 
-Eine Operation, die nichts ändert, nimmt `GET` mit einer Query oder `POST` mit einem JSON-Objekt an.
-Eine Operation, die Dateien ändert, nimmt nur `POST` an:
+Eine Operation, die selbst keine Datei schreibt, verschiebt oder löscht, nimmt `GET` mit einer Query
+oder `POST` mit einem JSON-Objekt an, auch `run`, `get` und `evaluate`. Eine Operation, die selbst
+Dateien ändert, nimmt nur `POST` an:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
@@ -876,6 +969,17 @@ Der Server lauscht nur auf `127.0.0.1`, mit und ohne `--api`. Die Schnittstelle 
 Anfrage nur, wenn sie das Token trägt, an `127.0.0.1` oder `localhost` mit dem Port des Servers
 gerichtet ist und keinen anderen Origin nennt. Eine Webseite, die in deinem Browser geöffnet ist,
 kann sie deshalb nicht aufrufen, obwohl sie auf demselben Rechner läuft.
+
+Solange die Schnittstelle an ist, mit `--api` oder mit `rusterpret mcp --port`, beantwortet der
+Server auch eine Seite und eine Datei nur, wenn die Anfrage an `127.0.0.1` oder `localhost` mit dem
+Port des Servers gerichtet ist. Eine Anfrage, die in ihrer Kopfzeile `Host` einen anderen Namen
+nennt, bekommt 403 und den Namen, nach dem sie gefragt hat. Das zielt auf eine Webseite, deren
+eigener Name dazu gebracht wurde, auf `127.0.0.1` zu führen: Ihre Anfragen tragen weiter diesen
+Namen. Gegen einen Browser wurde das nicht geprüft. `--host <name>` fügt einen Namen hinzu, genau so
+geschrieben, wie die Anfrage die Kopfzeile `Host` schreibt, zum Beispiel `--host dev.example:8787`.
+Die Schnittstelle selbst antwortet weiter nur `127.0.0.1` und `localhost`. Ohne Schnittstelle
+beantwortet `rusterpret serve` wie bisher jeden Namen, damit ein Tunnel oder ein Proxy vor deiner
+eigenen Website weiter funktioniert.
 
 Wer das Token hat, kann Dateien im ausgelieferten Ordner schreiben und löschen, und nichts außerhalb
 davon. Ein Token, das Rusterpret selbst erzeugt hat, gibt es in sein Log aus. Behalte dieses Log also
@@ -919,7 +1023,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.13 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.14 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -971,7 +1075,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.13 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.14 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1001,8 +1105,8 @@ sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0113).
 ## Kommandozeile
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
@@ -1016,6 +1120,9 @@ Mit `--port` liefert es die Website zusätzlich an einen Browser aus.
 
 `--api` schaltet die HTTP-API und MCP über HTTP unterhalb von `/.rusterpret/` ein, siehe
 [MCP und API](#mcp-und-api).
+
+`--host` fügt einen Namen hinzu, unter dem der Server antwortet, solange die Schnittstelle an ist,
+siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 
 `--analysis-limit` ist die Zeit, die eine Vorbereitung dauern darf, das Warten auf einen freien
 Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30.
@@ -1062,7 +1169,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.13: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11 und der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.14: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1083,7 +1190,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.13
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.14
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen Port,
 und jedes `curl` fragte diesen Port ab:
@@ -1091,13 +1198,13 @@ und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 8.66 s bei leerem Target-Verzeichnis, Binärdatei von 1,727,232 Bytes |
+| `cargo build --release` | 8.80 s bei leerem Target-Verzeichnis in der Messung, Binärdatei von 1,733,896 Bytes mit dem endgültigen Code |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 13.9 bis 14.6 s im zweiten Durchgang der Messung und in 14.9 s im Lauf dieser Tabelle |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.3 bis 14.9 s in der Messung und in 14.8 s im Lauf dieser Tabelle |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -1123,6 +1230,12 @@ und jedes `curl` fragte diesen Port ab:
 | mit `--api` eine Seite, die einen symbolischen Link auf eine Datei des Ordners anlegt und ihn verschiebt | `Ok(())` für beides, und die Datei, gelesen über den verschobenen Link |
 | `rusterpret mcp <copy of examples/site>`, befragt vom offiziellen TypeScript-Client für MCP | elf Tools, drei Prompts, die Dateien des Ordners als Ressourcen und `42` vom Tool `run` für `/double` mit `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, danach `curl 'http://127.0.0.1:8787/double?x=21'`, während der Client verbunden ist | `42`, und das Tool `about` nennt diese Adresse |
+| `rusterpret mcp <copy of examples/site> --port 0`, über Standardeingabe gefragt | das Tool `about` nennt einen Port, den das System gewählt hat; `/double?x=21` antwortet `42` mit `Host` `127.0.0.1:<port>` und `localhost:<port>`, und 403 mit `Host: rebound.example`; `tools/list` gibt `run`, `get` und `evaluate` `readOnlyHint` false |
+| dasselbe mit `--port <port> --host rebound.example` | `42` mit `Host: rebound.example`, 403 mit `Host: other.example` |
+| `rusterpret serve <copy of examples/site> --api`, danach `GET /about.html` mit `Host: rebound.example` | 403, und 200 mit der Adresse des Servers; ohne `--api` 200 unter jedem Namen; `--host` ohne `--api` endet mit der Aufrufhilfe und dem Exit-Code 2 |
+| `claude plugin validate ./claude-plugin` und `claude plugin validate .` mit Claude Code 2.1.332 | `✔ Validation passed` für beide, und „These checks found nothing to report“ für das Plugin |
+| `mcp-publisher validate server.json` der MCP Registry, Version 1.8.21 | `server.json is valid` |
+| die beiden Befehle des Abschnitts „Mit Codex oder Claude Code verwenden“ | nicht auf der Linux-Testmaschine, wo keiner der beiden Clients angemeldet ist. Sie liefen auf einem MacBook, wie dieser Abschnitt sagt |
 | Adresse im Browser öffnen, Datei bearbeiten, neu laden | seit 0.0.1 nicht wiederholt, weil der Browser der Testmaschine keine lokalen Adressen öffnen darf. Zuletzt mit 0.0.1 auf einem Mac ausgeführt |
 | `rusterpret playground`, danach die vier `curl`-Zeilen des Abschnitts „Ein Playground im Browser“ | die dort gezeigten Antworten: eine Sitzung mit ihrer Vorschau, die Beschreibung ihrer Seite, `303` mit der Adresse der Vorschau, und A-102 als erledigt |
 | in dieser Sitzung `read` und `write` über die API, mit `"Erledigt"` geändert zu `"Abhaken"`, danach `GET` der Vorschau | zwei Knöpfe „Abhaken“, keiner „Erledigt“, und A-102 weiterhin erledigt |
@@ -1135,11 +1248,11 @@ und jedes `curl` fragte diesen Port ab:
 | `rusterpret playground --idle 2`, eine Sitzung, und ihre Vorschau sofort und nach 3.5 Sekunden | 200, danach 404 |
 | `rusterpret playground --one-address`, eine Sitzung und ihre Vorschau | die Vorschau ist die relative Adresse `.rusterpret/preview/<key>/`, und ihre Antwort trägt `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, das das Skript der Seite gegen zwei echte Playgrounds und einen Stellvertreter für das Dokument laufen lässt | 40 Prüfungen bestanden |
-| die Seite des Playgrounds in einem Browser | nicht auf der Linux-Testmaschine, die dafür keinen Browser hat. Der prüfende Agent öffnete sie in Chromium 158 auf macOS 27.0.1 mit dem Code dieser Version, Commit `aa1e014`: 19 Prüfungen eines Besuchers und 2 des Verlaufs des Browsers bestanden |
+| die Seite des Playgrounds in einem Browser | nicht auf der Linux-Testmaschine, die dafür keinen Browser hat. Der prüfende Agent öffnete sie in Chromium 158 auf macOS 27.0.1 mit dem Code von 0.1.13, Commit `aa1e014`: 19 Prüfungen eines Besuchers und 2 des Verlaufs des Browsers bestanden. Der Playground hat sich in 0.1.14 nicht geändert |
 | eine Sitzung in einer virtuellen Maschine (`--machine`, `--kernel`, `--image`) | nicht ausgeführt. Die Linux-Testmaschine hat keinen Zugriff auf `/dev/kvm`. Ein Test startet den Playground mit einem Stellvertreter für Firecracker und prüft den Plan der Maschine und den Weg zu ihrem Socket |
-| `cargo test` | 106 Tests bestanden, 2 ignoriert: der Benchmark und der Dauerlauf |
+| `cargo test` | 111 Tests bestanden, 2 ignoriert: der Benchmark und der Dauerlauf |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, was jeden Test mit der Standardbibliothek von macOS auf Apple Silicon ausführt, unter Linux interpretiert | jeder Test bestanden, außer einem, der Vektorcode von x86_64 vergleicht und absichtlich ausgelassen wird |
-| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal, drei Playgrounds mit 15 Sitzungen und eine frische Installation dreimal ausführt, und die Phasen `benchmarks starts pause interface` noch einmal in einem ruhigeren Fenster | die Messwerte in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.13> <port> benchmarks starts pause pages interface install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, die Prüfung mit dem Referenzclient, vertiefter Zufallslauf, drei Minuten Fuzzing für jedes der vier Ziele und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -1176,7 +1289,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.13
+## Bekannte Grenzen von 0.1.14
 
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als

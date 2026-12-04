@@ -1,0 +1,22 @@
+[
+  {
+    "s": 28.840668,
+    "tool": "write",
+    "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+  },
+  {
+    "s": 29.003285,
+    "tool": "get",
+    "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+  },
+  {
+    "s": 34.695193,
+    "tool": "write",
+    "question": "Allow the rusterpret MCP server to run tool \"write\"?"
+  },
+  {
+    "s": 34.859884,
+    "tool": "get",
+    "question": "Allow the rusterpret MCP server to run tool \"get\"?"
+  }
+]

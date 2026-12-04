@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-93 tests, about 30 seconds. 92 of them start the real server as a separate process on a free port and
+111 tests, about 90 seconds. 110 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -94,6 +94,9 @@ $ cargo test
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
 | `examples/playground/` | the example a session of the playground starts with: one page, `index.rs`, that lists three cases, marks one as done with a form and keeps the done cases in `daten/erledigt.txt`. It links only relatively, because a preview lies below a prefix |
 | `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS. `research/2026-12-04-interface/` holds the swaps of the operations of the interface and of the reads of the server run against the code of 0.1.11, against 0.1.12 and against a build without bound paths, and the script that holds a delivery while a page makes a link. `research/2026-12-04-request-reads/` holds the calls of the system per request of 0.1.11 and 0.1.12, counted with `strace`, the comparisons side by side of the measurement of 0.1.12 and its report |
+| `server.json` | the entry of Rusterpret for the official MCP Registry: name, the crate on crates.io with its version, and the arguments that start the MCP server |
+| `claude-plugin/` | the plugin for Claude Code and Anthropic's directory: its manifest, the MCP server it starts, a skill and its README. `icon.png` is a copy of `docs/logo.png` and, like it, not in the published crate |
+| `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -659,6 +662,53 @@ and a fixed case as well.
 - A page that asked for a file it may not read is prepared again by every request, so that the
   refusal ends when the file can be read. The diagnostic names the files that were not read.
 - An array of messages carries 16 at most, and only messages of the revisions that have arrays.
+- The hints of a tool say what a call can lead to, not only what the operation itself does.
+  `run`, `get` and `evaluate` run a page, and a page can write, move and delete files in the
+  served folder. From 0.1.2 to 0.1.13 MCP marked them `readOnlyHint` true, derived from the
+  operation alone, and in the probe of 2026-12-04 Codex ran `get` without an approval and refused
+  `write` because it needed one. Now they carry `readOnlyHint` false and `destructiveHint` true, `Operation::runs`
+  says it in the code, and `GET /.rusterpret/api` lists it as `runs_pages`. Whether an operation
+  takes `GET` in the HTTP API still depends on what it does itself (`changes_files`). Every tool
+  says `openWorldHint` false, because a page reaches no other computer: a socket and the lookup of
+  a name end the request with 501, which a test shows over MCP.
+- While the interface is on (`--api`, or `rusterpret mcp` with `--port`), every request from the
+  network, for a page and for a file too, has to name `127.0.0.1` or `localhost` with the port of
+  the server in its header `Host`, or a name given with `--host`, which is compared with the whole
+  header as the playground compares it. Otherwise it gets 403 with the name it asked for. Until
+  0.1.13 only the interface and forms checked the name, and a `GET` for any file without a dot was
+  answered under any name. A server that an assistant or a plugin starts with a port serves a folder
+  nobody chose to publish, and a web page whose own name was made to lead to `127.0.0.1` sends its
+  own name. No browser was run against it. `rusterpret serve` without the interface answers every
+  name as before, because there a developer serves their own site, also through a tunnel or a
+  proxy with another name. The interface itself answers `127.0.0.1` and `localhost` only, also
+  with `--host`. The operations reach pages through `Server::reply` and not through the network,
+  so the check does not touch them.
+- The entry for the MCP Registry is `server.json` in the root, with the name
+  `io.github.LEVOGNE/rusterpret`. It names the crate on crates.io and its version, and a test keeps
+  the name, both versions, the package, the repository and the licence in step with `Cargo.toml`,
+  and the line `mcp-name: io.github.LEVOGNE/rusterpret` in all six READMEs. The registry finds that
+  line in the README crates.io renders, and only when no letter, digit, `.`, `_`, `/` or `-`
+  follows the name (`internal/validators/registries/mcpname.go` of the registry at commit
+  `0a04a16`), so it stands as code on a line of its own. The port is two positional arguments with
+  `0` as default, because the schema describes a named argument as `--flag={value}` and
+  `rusterpret` does not take `--port=8787`. The file was checked against the schema it names
+  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. `mcp-publisher validate`
+  of the registry, v1.8.21, which sends the file to the registry, answered that it is valid; it
+  does not look at the line `mcp-name:`, which the README of the published 0.1.12 does not have
+  (`research/2026-12-04-clients/registry-validate.txt`). The test starts the server
+  with exactly the arguments of the entry.
+- The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
+  the root makes the repository a marketplace, so that `claude plugin marketplace add
+  LEVOGNE/rusterpret` installs it. Anthropic's directory reads a plugin from a folder of a GitHub
+  repository, and it takes a local server only inside a plugin, not as a desktop extension (pages
+  of Anthropic read on 2026-12-04). The plugin starts `rusterpret mcp` over
+  `${CLAUDE_PROJECT_DIR}` with `--port 0` and asks the user nothing, because Cowork does not ask
+  for a value and leaves out a server whose option has no default. It carries no program: it
+  expects `rusterpret` on the `PATH`. The test keeps its name, version, repository and licence in
+  step with `Cargo.toml`, checks that its README has the 40 words the directory needs, and starts
+  the server with its arguments.
+- The files of the registry and the plugin are in the published crate, because the tests in the
+  crate read them. `claude-plugin/icon.png` is not, like `docs/logo.png`.
 - Code that takes input from a program is read by a second reviewer who attacks the built program,
   before it is published. For 0.1.2 that found a hidden file that could be read through
   `include_str!`, in a border the author had just written and tested.
@@ -1575,20 +1625,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **First in 0.1.14: the checks of the published 0.1.13.**
-  - **The test of the longest lifetime of a session.** In a fresh clone of the published 0.1.13,
-    `a_session_ends_at_its_longest_lifetime` failed in the first of six runs of `cargo test` and
-    passed in the other five and alone in five of five (the changelog of 0.1.13, "Publication of
-    0.1.13", raw output and scripts in `research/2026-12-04-playground/publication/`). The test
-    gives a session 2 seconds and expects its first preview within them while the suite runs up to
-    32 tests at once; what the preview answered is not known. To do, in this order: the test shows
-    the log of its playground when it fails; the cause is found with the suite running beside it;
-    the test no longer depends on how long the first preview takes, and still proves that a session
-    in use ends at its longest lifetime.
-  - **The check of the published 0.1.13 on the Mac** by the agent "Rusterpret Debugger" when it
-    works again: the one-line installer, the first start, the playground and `cargo test` on the
-    tag `v0.1.13`. Its result goes into the changelog of 0.1.13, and a failure there comes first as
-    well. The last state checked on the Mac is `aa1e014`.
+- **First in 0.1.15: the checks of the published 0.1.13 and 0.1.14 on the Mac.**
+  - **The check of both on the Mac the way a user installs them**, by the agent "Rusterpret
+    Debugger" when it works again: the one-line installer, the first start, the playground and
+    `cargo test` on the tags `v0.1.13` and `v0.1.14`, and for 0.1.14 the commands of the section for
+    assistants with the published program. The test of the longest lifetime of a session has not
+    run on the Mac yet. The result goes into the changelog of a later version, and a failure there
+    comes first as well. On the Mac the two parts of 0.1.14 were checked apart: the section on
+    `45d925e` and the playground on `aa1e014`; their join `e033f8b` ran on Linux only.
+  - **An observation that is not followed:** the command the one-line installer built from
+    crates.io for 0.1.13 has 1,727,488 bytes, 256 more than `cargo build --release` of the same
+    code in the checkout, 1,727,232 bytes. With 0.1.12 the installed command was 3,736 bytes
+    smaller than the build in the checkout.
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
   0.1.13 publishes the part that can be shown to be true today: the command, the sessions, the
@@ -1646,15 +1694,46 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   (see
   [Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
   It follows the playground. The probe of 2026-12-04 (`research/2026-12-04-clients/probe.txt`)
-  showed both clients driving a candidate of 0.1.12 on a Mac. Open: a run of each client on
-  Linux, which needs a login of the client and a browser on the Linux machine; a run of each
-  client started by hand, with the commands and the prompt the section prints, on the candidate
-  of the release that carries it; the first start through a client with the limits it has by
-  default, because an empty cache makes `initialize` wait about 15 seconds; Codex without the
-  options of the probe, which tools it finds and what it asks a person to approve; the section
-  in six languages, `server.json` with its test and the line `mcp-name:` in the README; and
-  after the release the entry in the registry and the two plugins. For OpenAI a runtime that
-  can be moved is missing.
+  showed both clients driving a candidate of 0.1.12 on a Mac, and the acceptance on the branch
+  `assistants` ran them by hand with the commands and the prompt of the section. Open: a run of
+  each client on Linux, which needs a login of the client and a browser on the Linux machine;
+  whether Codex 0.174.0 waits for a second process there, where the preparation takes 14 to 15 s
+  and Codex ended the first process on the Mac 2.7 s after its `initialize`; the plugin installed
+  from GitHub and in Cowork; and after the release the entry in the registry and the submission
+  of the plugin. For OpenAI a runtime that can be moved is missing.
+  The plan on the branch `assistants`, step by step:
+  1. Done on the branch: `server.json`, the plugin for Claude Code with the marketplace, the line
+     `mcp-name:` in six languages, and the tests that keep them in step and start the server with
+     their arguments. Two corrections the work found: the hints of `run`, `get` and `evaluate`,
+     and the name a request has to use while the interface is on (see
+     [Decisions so far](#decisions-so-far)), with the README in six languages. A test runs the
+     steps of the section through MCP over standard input, MCP over HTTP and the HTTP API, with a
+     request over HTTP after each state. The commands of the section start the server with
+     `--port 0`, as the entry in the registry and the plugin do, because a fixed port can be taken
+     and the debugger may use only its own range on the Mac; the assistant names the address it
+     gets from `about`. A test holds both commands, starts the server with their arguments, and
+     checks that the six READMEs print them alike, both or neither.
+  2. Done: the debugger accepted the candidate on the Mac by `research/2026-12-04-clients/acceptance.md`
+     (`research/2026-12-04-clients/mac-acceptance.txt`): both clients by hand with the commands
+     and the prompt of the section, Claude Code in its automatic and in its default permission
+     mode, the first start with an empty cache, a model of a start of 15 s, the plugin installed
+     from a checkout, and the tests, of which eleven were left out there. The section stands at
+     the top of the README.
+  3. After the acceptance: the section at the top of the README with the versions, the machine and
+     what each client asked, in six languages, the changelog with the lessons, the measurement
+     with the phase `interface`, `full`, the release.
+  4. After the release: the documents for the registry, so that the owner only logs in with the
+     device code, and the submission of the plugin. What was submitted, what was accepted and what
+     only the owner can do are recorded apart. OpenAI: nothing is built.
+  On the Linux machine Codex without a login got the 11 tools from the published 0.1.12 with an
+  empty cache after 17.07 s when the server was `required`, and without that option it ended
+  before the preparation did (`research/2026-12-04-clients/first-start.txt`, one observation under
+  load). On the Mac the published 0.1.12 took 14.9 s with Codex 0.172.0 and 13.8 s with Claude
+  Code 2.1.336 to answer `initialize` with an empty cache, and in a model that held back every
+  answer for 15 s neither client gave up; both had the tools in the first turn and did the steps
+  of the prompt (`research/2026-12-04-clients/mac-0.1.12-start.txt`, single runs). So the start of
+  the server stays as it is in this release. Codex asked before `write` and not before `get`,
+  which 0.1.12 still marked as read only; Claude Code in its automatic mode asked nothing.
 - **The order the owner set on 2026-12-04, which follows the playground: the four tests on a
   Mac, then the first external crate** (see
   [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). For
@@ -1799,14 +1878,32 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   126.5 MiB. In the measurement of 0.1.2 it stayed at 123 MiB in every run, with the same code
   in the analysis process. It does not grow. The log of the server showed in 0.1.2 how small
   lasting allocations hold memory (see the changelog), and the same may happen here.
+- **A start that waits for the preparation of another process waits without a limit and says
+  nothing.** `Library::build` takes an exclusive lock on the file `lock` of the cache folder before
+  it prepares the standard library, and checks for `ready` again once it has the lock, so two
+  processes never prepare at the same time, and a second one takes over only what a first one that
+  ended left undone. While it waits for the lock it has no limit of time and writes no line to its
+  log: the note that the standard library is being prepared comes after the lock. A `cargo` that
+  hangs therefore holds up every later start, as it holds up a single one. Read in the code, not
+  run. Codex 0.174.0 ends the first process when neither `server/discover` nor the `initialize` it
+  falls back to is answered within about 15 s, and starts a second one. On the Mac, with an empty
+  cache, the first one had finished the preparation by then; in the model that held back every
+  answer for 15 s from the first message of the client, with a prepared cache, the tools came over
+  the second connection (`research/2026-12-04-clients/`). What two preparations at the same time
+  do was not run, and no document claims it.
+- **Pruning the seeds can remove the draft of another process.** `Stock::store` writes a seed to a
+  draft named with its process number and renames it, and keeps the newest three files whose names
+  start with `seed-`. The drafts of other processes have that prefix too, so one can be removed
+  before it is renamed. That process then keeps no seed, and a later start computes it again.
+  Nothing wrong is read, because a seed is checked against its mark when it is loaded.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
 - **The priority of 2026-12-04: an agent drives Rusterpret through the interface** (see
   [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)).
   Open for it: the acceptance of the first external crate a second time through the interface,
-  the warnings and the diagnostics as data (the next item), a trial with an assistant product and
-  the notifications (both below).
+  the warnings and the diagnostics as data (the next item), the types of the parameters of a page
+  before a first 501, a run of an assistant on Linux, and the notifications (below).
 - **The warnings of the compiler reach no answer.** When the compiler accepts a page, the analysis
   process prints the report of that analysis to its standard error (`Frontend::prepare`). No
   answer and no operation carries it, and the page that answers 200 shows nothing of it. In the
@@ -1819,6 +1916,23 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   prepared state of the page it belongs to, so that a warning about replaced source is never
   given as current. The diagnostics of a page that does not compile, one text today, take the
   same form. What the browser shows of a warning is not decided.
+- **An agent learns which types the parameters of a page may have only from a 501.** `run` and
+  `post` take integers, `bool`, `&str` and `Option<&str>` (`Lowering::ENTRY`). An entry point with
+  another type, such as `String`, is a finding of the preparation that names these types and the
+  rest of the rule (`Frontend::unsupported` with `Frontend::SCOPE`), and the page answers 501. Before
+  that no answer names them: not the instructions of the MCP server (`Mcp::INSTRUCTIONS`), not the
+  prompt `new-page`, not the descriptions of `describe`, `run` and `write`, and not the skill of the
+  plugin (`claude-plugin/skills/preview-rust-page/SKILL.md`), which say only that the parameters
+  are the query parameters of the address. In the acceptance of 2026-12-04 Claude Code with the
+  plugin wrote a first page with `pub fn run(name: Option<String>) -> String`, got the 501, and
+  changed the parameter to `Option<&str>` in one step, because the message names the whole rule
+  (`research/2026-12-04-clients/mac-acceptance.txt`). What is missing is the rule before the first
+  try. By the priority of 2026-12-04 an agent should learn
+  the rule before it writes a page. Decided on 2026-12-04: the rule is said by the server, in the
+  instructions of MCP, the prompt `new-page` and the descriptions of `describe` and `run`, made
+  from `Lowering::ENTRY` or bound to it by a test, and accepted through all three ways in a release
+  of its own. The skill of the plugin does not repeat it, because it reaches Claude Code with the
+  plugin only, and a second text next to `Lowering::ENTRY` is the drift this is meant to prevent.
 - **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
   is a second run of the compiler front end in a process of its own, with the arguments, the
   root, the target and the library of the page, and what it costs in time, processor and memory
@@ -1843,10 +1957,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   page; and any difference in a result, in the limit of steps, in an overflow, in the place or
   the kind of a panic or in the order of destructors ends it. The series of 2026-11-30 have no
   row for the speed of the interpreter. The replaced series of 2026-11-28 had one, 0.9.x.
-- **MCP was not tried with an assistant.** The server is checked by its own tests in both
-  generations of the protocol and by the official TypeScript client, which speaks `2025-11-25`. No
-  assistant product was connected to it, and no foreign client that speaks `2026-07-28` was
-  available. Both are to be done as soon as they can be.
+- **MCP was tried with two assistants on a Mac, not on Linux.** Besides its own tests in both
+  generations of the protocol and the official TypeScript client, which speaks `2025-11-25`, Codex
+  CLI 0.172.0 and 0.174.0 and Claude Code 2.1.336 drove the server on 2026-12-04
+  (`research/2026-12-04-clients/`). Claude Code and Codex 0.174.0 open with `server/discover` of
+  the revision `2026-07-28` and send `initialize` as well when no answer comes; the messages of
+  Claude Code 2.1.332 on the Linux machine name `2026-07-28` in their `_meta`. Codex 0.172.0 opened
+  with `initialize` of `2025-06-18`. On Linux no client has run with a login.
 - **The MCP server sends no notifications.** It does not tell a client that a file or the list of
   files changed, and `subscriptions/listen` and `resources/subscribe` are not there. A client asks
   again. Telling it needs a watch on the folder, which the program does not have.

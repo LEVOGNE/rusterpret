@@ -1,0 +1,6 @@
+rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.
+
+Not supported yet:
+  line 41, column 1: the entry point must be `pub fn run` with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`
+
+Version 0.1.12 interprets one source file per page. The entry point is `pub fn run`, whose parameters (integers, `bool`, `&str`, `Option<&str>`) are taken from the address by name. A page returns an integer (sent as plain text), text (sent as HTML) or a struct with the fields `status`, `location` and `body`. `pub fn post` answers a form sent with POST.

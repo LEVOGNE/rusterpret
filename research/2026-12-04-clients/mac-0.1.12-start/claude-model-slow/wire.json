@@ -1,0 +1,249 @@
+[
+  {
+    "s": 0.391606,
+    "event": "exec",
+    "cache_ready": true
+  },
+  {
+    "s": 0.392162,
+    "event": "from_client",
+    "method": "server/discover",
+    "id": "server-discover-probe-1",
+    "tool": null
+  },
+  {
+    "s": 0.411264,
+    "event": "from_server",
+    "method": "server/discover",
+    "id": "server-discover-probe-1",
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 0.411431,
+    "event": "to_client",
+    "id": "server-discover-probe-1",
+    "method": "server/discover"
+  },
+  {
+    "s": 0.474093,
+    "event": "from_client",
+    "method": "prompts/list",
+    "id": 0,
+    "tool": null
+  },
+  {
+    "s": 0.47432,
+    "event": "from_client",
+    "method": "resources/list",
+    "id": 1,
+    "tool": null
+  },
+  {
+    "s": 0.474508,
+    "event": "from_client",
+    "method": "tools/list",
+    "id": 2,
+    "tool": null
+  },
+  {
+    "s": 0.474632,
+    "event": "from_server",
+    "method": "prompts/list",
+    "id": 0,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 0.47481,
+    "event": "to_client",
+    "id": 0,
+    "method": "prompts/list"
+  },
+  {
+    "s": 0.475018,
+    "event": "from_server",
+    "method": "resources/list",
+    "id": 1,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 0.475156,
+    "event": "to_client",
+    "id": 1,
+    "method": "resources/list"
+  },
+  {
+    "s": 0.475332,
+    "event": "from_server",
+    "method": "tools/list",
+    "id": 2,
+    "tool": null,
+    "tool_names": [
+      "about",
+      "pages",
+      "describe",
+      "run",
+      "get",
+      "evaluate",
+      "read",
+      "write",
+      "move",
+      "remove",
+      "log"
+    ],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 0.475444,
+    "event": "to_client",
+    "id": 2,
+    "method": "tools/list"
+  },
+  {
+    "s": 6.020383,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 3,
+    "tool": "write"
+  },
+  {
+    "s": 6.020974,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 3,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 6.021077,
+    "event": "to_client",
+    "id": 3,
+    "method": "tools/call"
+  },
+  {
+    "s": 6.04377,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "about"
+  },
+  {
+    "s": 6.044013,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "about",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 6.044104,
+    "event": "to_client",
+    "id": 4,
+    "method": "tools/call"
+  },
+  {
+    "s": 7.862223,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "get"
+  },
+  {
+    "s": 7.878059,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "get",
+    "tool_names": [],
+    "status": 500,
+    "has_e0308": true,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 7.878232,
+    "event": "to_client",
+    "id": 5,
+    "method": "tools/call"
+  },
+  {
+    "s": 9.574784,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "write"
+  },
+  {
+    "s": 9.575232,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 9.57532,
+    "event": "to_client",
+    "id": 6,
+    "method": "tools/call"
+  },
+  {
+    "s": 10.588516,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 7,
+    "tool": "get"
+  },
+  {
+    "s": 10.604734,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 7,
+    "tool": "get",
+    "tool_names": [],
+    "status": 200,
+    "has_e0308": false,
+    "has_42": true,
+    "error": false
+  },
+  {
+    "s": 10.604816,
+    "event": "to_client",
+    "id": 7,
+    "method": "tools/call"
+  },
+  {
+    "s": 23.528678,
+    "event": "server_exit",
+    "status": -15
+  }
+]

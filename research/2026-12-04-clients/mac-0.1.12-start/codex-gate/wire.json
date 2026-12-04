@@ -1,0 +1,218 @@
+[
+  {
+    "s": 2.070269,
+    "event": "exec",
+    "cache_ready": true
+  },
+  {
+    "s": 2.070609,
+    "event": "gate_started"
+  },
+  {
+    "s": 2.070699,
+    "event": "from_client",
+    "method": "initialize",
+    "id": 0,
+    "tool": null
+  },
+  {
+    "s": 2.088187,
+    "event": "from_server",
+    "method": "initialize",
+    "id": 0,
+    "tool": null,
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 17.07618,
+    "event": "gate_opened"
+  },
+  {
+    "s": 17.076649,
+    "event": "to_client",
+    "id": 0,
+    "method": "initialize"
+  },
+  {
+    "s": 17.07715,
+    "event": "from_client",
+    "method": "notifications/initialized",
+    "id": null,
+    "tool": null
+  },
+  {
+    "s": 17.077331,
+    "event": "from_client",
+    "method": "tools/list",
+    "id": 1,
+    "tool": null
+  },
+  {
+    "s": 17.078102,
+    "event": "from_server",
+    "method": "tools/list",
+    "id": 1,
+    "tool": null,
+    "tool_names": [
+      "about",
+      "pages",
+      "describe",
+      "run",
+      "get",
+      "evaluate",
+      "read",
+      "write",
+      "move",
+      "remove",
+      "log"
+    ],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 17.07838,
+    "event": "to_client",
+    "id": 1,
+    "method": "tools/list"
+  },
+  {
+    "s": 26.766965,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 2,
+    "tool": "write"
+  },
+  {
+    "s": 26.767265,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 2,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 26.767325,
+    "event": "to_client",
+    "id": 2,
+    "method": "tools/call"
+  },
+  {
+    "s": 26.769597,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 3,
+    "tool": "get"
+  },
+  {
+    "s": 26.779247,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 3,
+    "tool": "get",
+    "tool_names": [],
+    "status": 500,
+    "has_e0308": true,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 26.779401,
+    "event": "to_client",
+    "id": 3,
+    "method": "tools/call"
+  },
+  {
+    "s": 33.391011,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "write"
+  },
+  {
+    "s": 33.391322,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 4,
+    "tool": "write",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 33.391405,
+    "event": "to_client",
+    "id": 4,
+    "method": "tools/call"
+  },
+  {
+    "s": 33.394341,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "get"
+  },
+  {
+    "s": 33.406993,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 5,
+    "tool": "get",
+    "tool_names": [],
+    "status": 200,
+    "has_e0308": false,
+    "has_42": true,
+    "error": false
+  },
+  {
+    "s": 33.407107,
+    "event": "to_client",
+    "id": 5,
+    "method": "tools/call"
+  },
+  {
+    "s": 33.409339,
+    "event": "from_client",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "about"
+  },
+  {
+    "s": 33.409449,
+    "event": "from_server",
+    "method": "tools/call",
+    "id": 6,
+    "tool": "about",
+    "tool_names": [],
+    "status": null,
+    "has_e0308": false,
+    "has_42": false,
+    "error": false
+  },
+  {
+    "s": 33.409508,
+    "event": "to_client",
+    "id": 6,
+    "method": "tools/call"
+  },
+  {
+    "s": 39.497725,
+    "event": "client_eof"
+  },
+  {
+    "s": 39.498925,
+    "event": "server_exit",
+    "status": 0
+  }
+]
