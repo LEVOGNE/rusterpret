@@ -308,7 +308,7 @@ the last lines of its standard output and standard error.
 | `pages` | a folder of 24 pages, asked once and edited twice, with the anonymous memory of the analysis process and of the server after every page, for both programs | 1 minute |
 | `long` | 100,000 preparations with four clients on four pages for the new program and 20,000 for the older one, with the memory of the process tree after every 4,000 | 22 minutes |
 | `interface` | three runs, each with one page of 8 lines and one of 196 lines, asked for 2,000 times and changed 200 times through four ways: as a browser does, through the HTTP API, through MCP over HTTP and through MCP over standard input | 3 minutes |
-| `playground` | three runs. Each starts a playground for 15 sessions without a border, with its previews at the next port, starts the 15 sessions one after another and asks each for its first preview, reads the resident memory of the two processes of every session and of the playground, asks one session 2,000 times and saves its page 200 times, each save a new label of the button, and resets every session. Then it serves the same page with `serve` and asks and saves it as often, as the measure the playground is compared with. Every answer is checked for the label it has to show and for whether this request prepared it. This phase needs the port after the given one as well | not timed yet |
+| `playground` | three runs. Each starts a playground for 15 sessions without a border, with its previews at the next port, starts the 15 sessions one after another and asks each for its first preview, reads the resident memory of the two processes of every session and of the playground, asks one session 2,000 times and saves its page 200 times, each save a new label of the button, and resets every session. Then it serves the same page with `serve` and asks and saves it as often, as the measure the playground is compared with. Every answer is checked for the label it has to show and for whether this request prepared it. This phase needs the port after the given one as well | 4 minutes |
 | `install` | a fresh installation, three times. Every step is timed on its own: the official installer of rustup into an empty home (with `--rustup present` the rustup of the machine is used and not timed), the toolchain that `rust-toolchain.toml` names into an empty `RUSTUP_HOME`, `cargo install` of the checkout into an empty `CARGO_HOME` and an empty target folder (with `--published <version>` that version from crates.io, and the examples and the toolchain file from its tag), the first start with an empty cache folder, of which the preparation of the standard library is the time from the line that announces it to the line that announces the server, and the first request after it. Then, for `examples/calculator.rs` and for the page and module of `examples/vorgaenge`: 15 starts with the prepared library, each followed by one request, 2,000 unchanged requests, and 200 changes, each a new value, timed from before the save and from after it. The environment of every step and of the server is cleaned of `RUSTUP_`, `CARGO_`, `RUSTERPRET_` and `RUST` variables. Every answer is checked for its status, its version, how it was prepared and its body, and kept as a line of `install-<run>-raw.tsv`. A wrong answer ends the phase with an error. This phase alone builds nothing and needs no older program | 5 minutes |
 | `report` | reads the results folder and prints, for every row, the lowest and the highest value of the runs. The tables of `BENCHMARKS.md` are these lines |
 
@@ -1577,9 +1577,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
-  The smallest model runs on the branch `playground`: the command, the sessions, the page with the
-  editor, the preview and the diagnostic, the reset and the end when idle (see
-  [Decisions so far](#decisions-so-far)). Open, in this order:
+  0.1.13 publishes the part that can be shown to be true today: the command, the sessions, the
+  page with the editor, the preview and the diagnostic, the reset, the limits and the interface of
+  a session, on the machine of the person who starts it and without a border of the operating
+  system (see [Decisions so far](#decisions-so-far)). There is no public playground and no link.
+  Open, in this order:
   - **Other browsers.** The Linux machine has no browser. The debugger visited the first model
     on a Mac with Chromium 158, found the error with the history, and visited the corrected
     commit `fba5524` again: all 19 checks and both tests of the history passed
@@ -1593,6 +1595,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     try to read outside the served folder or the session of another visitor, among them the
     attacks of a visitor (`research/2026-12-04-playground/mac/d8a8cfd/review/ausgelassene-tests.txt`).
     Firefox and Safari were not tried, and the owner has not looked at the page yet.
+  - **The first pass of the measurement of 0.1.13** gave 22.7 to 33.2 ms for the first request
+    after a change of the small page of the phase `interface`, where both programs side by side and
+    the second pass gave about 7 ms. The cause was not found (`BENCHMARKS.md`, 0.1.13).
+    `examples/vorgaenge`, `collections.rs` and `integers.rs` lay lower than 0.1.12 in every run of
+    the second pass with the same steps, which was not looked into either.
   - **The example in the preview looks as the browser draws a page without styles.** It is the
     output of the page of the visitor, not the surface of the playground. Whether the example
     brings a style sheet of its own is for the owner to decide.
@@ -1618,8 +1625,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - **What the server leaves out:** the files of the page are sent with `Cache-Control: no-store`
     and without compression, and a `Location` is rewritten as a path from the root, which a proxy
     that puts the playground below a path of its own would break.
-  - The independent check and the release, and the host, which is the owner's decision once the
-    border is proven.
+  - The host, which is the owner's decision once the border is proven, and access to `/dev/kvm`
+    for the user of the agents, or another Linux machine with KVM, which are decisions of the
+    owner as well.
 - **The section of the README for assistants, the runs of real clients and the submissions**
   (see
   [Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
