@@ -10168,8 +10168,30 @@ struct Yard {
     running: Option<u64>,
 }
 
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn lay(&self, files: &[(&Path, &[u8])]) -> io::Result<()> {
+        for (inner, bytes) in files {
+            let path = self.0.join(inner);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(path, bytes)?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 struct Graph {
     edition: String,
+    targets: Vec<PathBuf>,
     direct: Vec<(String, String)>,
     features: Vec<String>,
     shipped: Vec<String>,
@@ -10304,8 +10326,18 @@ impl Graph {
             .filter_map(Json::as_text)
             .map(String::from)
             .collect();
+        let targets = Self::items(Some(top), "targets")
+            .iter()
+            .filter(|target| {
+                !Self::items(Some(target), "kind")
+                    .iter()
+                    .any(|kind| kind.as_text() == Some("custom-build"))
+            })
+            .map(|target| PathBuf::from(Self::text(target.get("src_path"))))
+            .collect();
         Ok(Graph {
             edition: Self::text(top.get("edition")),
+            targets,
             direct,
             features,
             shipped,
@@ -10352,6 +10384,7 @@ impl Crates {
         "CARGO_BUILD_TARGET",
         "CARGO_TARGET_DIR",
     ];
+    const UNLINKED: &'static str = "/nonexistent/rusterpret-links-no-native-code";
     const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
     const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground and reach the network. A project with dependencies runs with rusterpret serve on your own machine.";
 
@@ -10605,13 +10638,59 @@ impl Crates {
         }
         let mut flags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
         flags.push(&self.library);
+        let linker = format!(
+            "CARGO_TARGET_{}_LINKER",
+            Library::HOST.to_uppercase().replace(['-', '.'], "_")
+        );
         command
             .current_dir(root)
             .args(arguments)
+            .env(linker, Self::UNLINKED)
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("CARGO_ENCODED_RUSTFLAGS", flags)
             .stdin(Stdio::null())
             .output()
+    }
+
+    fn metadata(
+        &self,
+        root: &Path,
+        manifest: &Path,
+        target: &str,
+    ) -> Result<Json, (Trouble, String)> {
+        let shown = manifest.display().to_string();
+        let asked = [
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--filter-platform",
+            target,
+            "--manifest-path",
+            &shown,
+        ];
+        let output = self.cargo(root, &asked).map_err(|error| {
+            let report = format!("rusterpret: cargo cannot be started: {error}");
+            (Trouble::Compiler, report)
+        })?;
+        if !output.status.success() {
+            let report = format!(
+                "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared. {}\n\n{}\n",
+                output.status,
+                Self::AGAIN,
+                String::from_utf8_lossy(&output.stderr).trim_end()
+            );
+            return Err((Trouble::Diagnostic, report));
+        }
+        std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                let report = String::from(
+                    "rusterpret: cargo metadata answered in a form this version cannot read.",
+                );
+                (Trouble::Compiler, report)
+            })
     }
 
     fn build(&self, mark: u64) -> Built {
@@ -10652,48 +10731,52 @@ impl Crates {
             return failed(Trouble::Unsupported, Self::refusal(&remote));
         }
         let target = Library::target();
-        let asked = [
-            "metadata",
-            "--format-version",
-            "1",
-            "--locked",
-            "--filter-platform",
-            &target,
-            "--manifest-path",
-            &shown,
-        ];
-        let output = match self.cargo(root, &asked) {
-            Ok(output) => output,
+        let seen = match self.metadata(root, &manifest, &target) {
+            Ok(seen) => seen,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        let shape = match Graph::read(&seen, root) {
+            Ok(graph) => graph,
+            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
+        };
+        let folder = self
+            .library
+            .parent()
+            .unwrap_or(&self.library)
+            .join("crates")
+            .join(format!(
+                "{:016x}",
+                Sources::mark(root.as_os_str().as_encoded_bytes())
+            ));
+        let scratch = Scratch(
+            folder
+                .join("manifests")
+                .join(format!("{mark:016x}-{}", std::process::id())),
+        );
+        let laid = scratch.lay(&[
+            (Path::new(Self::MANIFEST), text.as_bytes()),
+            (Path::new(Self::LOCK), lock.as_bytes()),
+        ]);
+        let stood = shape
+            .targets
+            .iter()
+            .filter_map(|target| target.strip_prefix(root).ok())
+            .try_for_each(|inner| scratch.lay(&[(inner, b"".as_slice())]));
+        let inner = match laid.and(stood).and_then(|()| fs::canonicalize(&scratch.0)) {
+            Ok(inner) => inner,
             Err(error) => {
                 return failed(
                     Trouble::Compiler,
-                    format!("rusterpret: cargo cannot be started: {error}"),
+                    format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
                 );
             }
         };
-        if !output.status.success() {
-            return failed(
-                Trouble::Diagnostic,
-                format!(
-                    "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared. {}\n\n{}\n",
-                    output.status,
-                    Self::AGAIN,
-                    String::from_utf8_lossy(&output.stderr).trim_end()
-                ),
-            );
-        }
-        let Some(metadata) = std::str::from_utf8(&output.stdout)
-            .ok()
-            .and_then(Json::parse)
-        else {
-            return failed(
-                Trouble::Compiler,
-                String::from(
-                    "rusterpret: cargo metadata answered in a form this version cannot read.",
-                ),
-            );
+        let copied = inner.join(Self::MANIFEST);
+        let metadata = match self.metadata(root, &copied, &target) {
+            Ok(metadata) => metadata,
+            Err((trouble, report)) => return failed(trouble, report),
         };
-        let graph = match Graph::read(&metadata, root) {
+        let graph = match Graph::read(&metadata, &inner) {
             Ok(graph) => graph,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
         };
@@ -10703,16 +10786,8 @@ impl Crates {
             .flat_map(|feature| [String::from("--cfg"), format!("feature=\"{feature}\"")])
             .collect();
         if !graph.direct.is_empty() {
-            let folder = self
-                .library
-                .parent()
-                .unwrap_or(&self.library)
-                .join("crates")
-                .join(format!(
-                    "{:016x}",
-                    Sources::mark(root.as_os_str().as_encoded_bytes())
-                ));
             let place = folder.display().to_string();
+            let copied = copied.display().to_string();
             let mut asked = vec![
                 "check",
                 "--locked",
@@ -10722,11 +10797,12 @@ impl Crates {
                 "--target-dir",
                 &place,
                 "--manifest-path",
-                &shown,
+                &copied,
             ];
             for (_, id) in &graph.direct {
                 asked.extend(["-p", id.as_str()]);
             }
+            Gate::pass("checking", &shown);
             let output = match self.cargo(root, &asked) {
                 Ok(output) => output,
                 Err(error) => {

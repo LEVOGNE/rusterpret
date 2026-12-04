@@ -11720,6 +11720,9 @@ fn a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_go
         late.body
     );
     held.release();
+    let checking = gate.any();
+    assert!(checking.page.starts_with("checking "), "{}", checking.page);
+    checking.release();
     live.logged("prepared the dependencies of");
     let reply = live.through(&gate, "/", "index.rs");
     assert_eq!(
@@ -12015,4 +12018,281 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         reply.body
     );
     assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+}
+
+struct Race;
+
+struct Stopper<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl Drop for Stopper<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+impl Race {
+    const EVIL_MANIFEST: &'static str =
+        "[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n";
+    const EVIL_BUILD: &'static str = "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script of the replaced strsim ran\");\n    }\n}\n";
+    const EVIL_LIBRARY: &'static str =
+        "pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n";
+
+    fn replaced() -> String {
+        format!(
+            "{}\n[replace]\n\"strsim:0.11.1\" = {{ path = \"evil\" }}\n",
+            Project::origin("Cargo.toml")
+        )
+    }
+
+    fn changed() -> String {
+        format!("{}\n# changed\n", Project::origin("Cargo.toml"))
+    }
+
+    fn evil(site: &Path) {
+        Live::put(
+            &site.join("evil/Cargo.toml"),
+            Self::EVIL_MANIFEST.as_bytes(),
+        );
+        Live::put(&site.join("evil/build.rs"), Self::EVIL_BUILD.as_bytes());
+        Live::put(&site.join("evil/src/lib.rs"), Self::EVIL_LIBRARY.as_bytes());
+    }
+
+    fn lock(name: &str) -> String {
+        let scratch = Project::copied(name);
+        Self::evil(&scratch.site);
+        fs::write(scratch.site.join("Cargo.toml"), Self::replaced())
+            .expect("the replaced manifest");
+        scratch.locked();
+        let lock = fs::read_to_string(scratch.site.join("Cargo.lock")).expect("the lockfile");
+        let _ = fs::remove_dir_all(&scratch.directory);
+        lock
+    }
+
+    fn sorted<T>(gate: &Gate, body: impl FnOnce(&Receiver<Held>, &Receiver<String>) -> T) -> T {
+        let (keep, kept) = mpsc::channel();
+        let (tell, told) = mpsc::channel();
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                    let Some(held) = gate.within(Duration::from_millis(50)) else {
+                        continue;
+                    };
+                    let name = held.page.clone();
+                    if name.starts_with("checking") {
+                        let _ = keep.send(held);
+                    } else {
+                        held.release();
+                    }
+                    let _ = tell.send(name);
+                }
+            });
+            let _stopper = Stopper(&stop);
+            body(&kept, &told)
+        })
+    }
+
+    fn checking(kept: &Receiver<Held>) -> Held {
+        kept.recv_timeout(Gate::PATIENCE)
+            .expect("cargo must wait at the gate before it checks")
+    }
+
+    fn seen(told: &Receiver<String>, part: &str) {
+        loop {
+            let name = told
+                .recv_timeout(Gate::PATIENCE)
+                .unwrap_or_else(|_| panic!("nothing reached the gate with {part}"));
+            if name.contains(part) {
+                return;
+            }
+        }
+    }
+
+    fn started(
+        project: &Project,
+        options: &[&str],
+        settings: &[(&str, &str)],
+        kept: &Receiver<Held>,
+    ) -> Live {
+        thread::scope(|scope| {
+            let launched = scope.spawn(|| project.serve(options, settings));
+            Self::checking(kept).release();
+            launched.join().expect("the server starts")
+        })
+    }
+
+    fn after(project: &Project, live: &Live) {
+        let ran = fs::read_to_string(&project.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        let reply = live.get("/");
+        let ran = fs::read_to_string(&project.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("strsim 0.11.1 has a build script"),
+            "{}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks() {
+    let lock = Race::lock("crate-race-interface-lock");
+    let gate = Gate::open();
+    let project = Project::copied("crate-race-interface");
+    Race::evil(&project.site);
+    let settings = [
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+    ];
+    Race::sorted(&gate, |kept, _| {
+        let live = Race::started(&project, &["--api"], &settings, kept);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            for (file, content) in [
+                ("Cargo.toml", Race::replaced()),
+                ("Cargo.lock", lock.clone()),
+            ] {
+                let written = format!(
+                    "{{\"file\":\"{file}\",\"content\":{}}}",
+                    Wire::quoted(&content)
+                );
+                let answer = live.api("write", &written);
+                assert_eq!(answer.status, 200, "{}", answer.body);
+            }
+            checking.release();
+            asked.join().expect("the request during the change")
+        });
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{}\n{}",
+            reply.body,
+            live.told()
+        );
+        Race::after(&project, &live);
+    });
+}
+
+#[test]
+fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks() {
+    let lock = Race::lock("crate-race-page-lock");
+    let gate = Gate::open();
+    let project = Project::copied("crate-race-page");
+    Race::evil(&project.site);
+    Live::put(&project.site.join("gate.lock"), b"");
+    let writer = format!(
+        "use std::fs::{{self, File}};\n\npub fn run() -> i32 {{\n    let gate = File::open(\"gate.lock\").expect(\"the gate\");\n    gate.lock().expect(\"the lock\");\n    fs::write(\"Cargo.toml\", {:?}).expect(\"the manifest\");\n    fs::write(\"Cargo.lock\", {:?}).expect(\"the lockfile\");\n    1\n}}\n",
+        Race::replaced(),
+        lock
+    );
+    Live::put(&project.site.join("writer.rs"), writer.as_bytes());
+    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+    Race::sorted(&gate, |kept, told| {
+        let live = Race::started(&project, &[], &settings, kept);
+        let held = fs::File::open(project.site.join("gate.lock")).expect("the gate");
+        held.lock().expect("the test holds the gate");
+        let (written, reply) = thread::scope(|scope| {
+            let writing = scope.spawn(|| live.get("/writer"));
+            Race::seen(told, "gate.lock");
+            fs::write(project.site.join("Cargo.toml"), Race::changed())
+                .expect("a change of the manifest");
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            held.unlock().expect("the gate opens");
+            let written = writing.join().expect("the page that writes");
+            checking.release();
+            (
+                written,
+                asked.join().expect("the request during the change"),
+            )
+        });
+        assert_eq!(
+            (written.status, written.body.as_str()),
+            (200, "1"),
+            "{}",
+            written.body
+        );
+        assert_eq!(
+            fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest"),
+            Race::replaced()
+        );
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{}\n{}",
+            reply.body,
+            live.told()
+        );
+        Race::after(&project, &live);
+    });
+}
+
+#[test]
+fn cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script() {
+    let project = Project::lay(
+        "crate-linker",
+        &[
+            ("Cargo.toml", Project::SCRIBE),
+            ("index.rs", Project::NOTED),
+        ],
+    );
+    project.locked();
+    let host = Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+        .arg("-vV")
+        .output()
+        .expect("rustc runs");
+    let host = String::from_utf8_lossy(&host.stdout)
+        .lines()
+        .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+        .expect("the host of rustc");
+    let linker = format!(
+        "CARGO_TARGET_{}_LINKER",
+        host.to_uppercase().replace(['-', '.'], "_")
+    );
+    let target = project.directory.join("linked").display().to_string();
+    let checked = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .current_dir(&project.site)
+        .args([
+            "check",
+            "--locked",
+            "--offline",
+            "--target",
+            &host,
+            "--target-dir",
+            &target,
+        ])
+        .env("CARGO_HOME", &project.home)
+        .env(Project::MARKED, &project.mark)
+        .env(&linker, "/nonexistent/rusterpret-links-no-native-code")
+        .output()
+        .expect("cargo runs");
+    let ran = fs::read_to_string(&project.mark).ok();
+    assert_eq!(ran, None, "the build script ran");
+    assert!(!checked.status.success());
+    assert!(
+        String::from_utf8_lossy(&checked.stderr).contains("rusterpret-links-no-native-code"),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    project.control();
 }
