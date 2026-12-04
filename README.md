@@ -128,8 +128,8 @@ its 98 tests there as the candidate `45d925e`, before it was joined with the pla
 the agent left out the same seven tests, two in which a page tries to get round the border of the
 served folder, and two that start the server on a port the system picks, which that machine did not
 allow. The joined code of 0.1.14 and the code of 0.1.15 have run on Linux only, because the machine
-of the check was not available before their publication. 0.0.1 was tested on macOS on Apple Silicon. Windows is not
-supported yet.
+of the check was not available before their publication. 0.0.1 was tested on macOS on Apple
+Silicon. Windows is not supported yet.
 
 ## Your first page
 
@@ -591,7 +591,7 @@ dependencies and their packages.
 **What Rusterpret refuses before `cargo check` runs.** Cargo itself decides what a project asks for:
 Rusterpret reads the graph of `cargo metadata` and the plan of `cargo check --unit-graph`, which
 lists every unit `cargo check` would build without building one, and never the text of `Cargo.toml`
-on its own. It refuses with 501 and the name of the package:
+on its own. It refuses with 501:
 
 - a build script and a procedural macro, and anything else that would be built for your machine to
   run there, because `cargo check` would run it natively;
