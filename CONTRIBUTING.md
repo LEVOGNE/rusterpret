@@ -1827,19 +1827,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the layout. The four questions that were open before code is written, answered on 2026-12-04 from
   `src/main.rs` at `8101763`, from the source of the pinned compiler `5f4effd57` and from the manual
   pages of its cargo (`share/man/man1`), without a run:
-  - **How the sources reach the machine, and a server without the network.** Cargo keeps what it
-    downloads in its home folder (`CARGO_HOME`, by default `~/.cargo`), and `cargo fetch` says that
-    later commands run offline "unless the lock file changes". The standard library is prepared with
-    a cargo home of Rusterpret's own, which holds only the vendored sources of the toolchain. The
-    dependencies of a project are prepared with the developer's cargo home, so that what their own
-    `cargo build` downloaded is used, and with `--locked`, so that Rusterpret never writes
-    `Cargo.lock`. Cargo itself decides whether it needs the network, as `cargo build` does. Without
-    the network and without the sources in that home, cargo ends with an error (exit 101 in the
-    debugger's run of `cargo fetch --locked --offline`), and the page answers with cargo's message
-    as a diagnostic of the preparation, while the server keeps running. Run on this machine (step 1
-    below): with an empty cargo home and without the network, `cargo metadata --locked` and `cargo
-    check --locked` ended with 101 after 11 seconds, "download of config.json failed"; with the
-    sources in the cargo home both ran without the network and without `--offline`.
+  - **How the sources reach the machine, and a server without the network.** Answered first with the
+    developer's cargo home and `--locked`, which let cargo download what was missing. The review of
+    `ca998c4` showed that `--locked` acts only after cargo resolved, so `cargo metadata` fetched a
+    source from git and the index of another registry before the lockfile was compared. Since
+    `d5ff16a` every call of cargo runs with `--frozen` and the developer's cargo home: it uses what
+    the developer's own `cargo build` or `cargo fetch` downloaded, and Rusterpret downloads nothing.
+    A missing source is answered with 500 and the advice to run `cargo fetch` (see [Decisions so
+    far](#decisions-so-far)). Run on this machine before (step 1 below): with an empty cargo home
+    and without the network, `cargo metadata --locked` ended with 101 after 11 seconds, "download of
+    config.json failed"; with the sources in the cargo home it ran without the network.
   - **How an analysis process learns the crate, its edition and its features.** Today an analysis
     process gets one `Job` per page (path, source, root, folder of the interface) and builds the
     arguments of the compiler for every job itself (`Frontend::prepare`), with a fixed
@@ -1903,27 +1900,19 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      `--extern strsim=` that file and its MIR calls `hamming`. The same project with strsim from
      a vendored directory gave the same hash in the name and 91,439 bytes, and natively `cargo run
      --locked --offline` gave `1`, then `3` with `index-two.rs`.
-  2. to 6. Done on 2026-12-04 on the branch `first-crate`, each with tests, 126 in all
-     (`tests/acceptance.rs`, the tests that name a crate, a dependency, `Cargo.toml` or
-     `cargo-features`): the debugger's project answers `1`, then `3` after the edit, as natively,
-     over HTTP, the HTTP API and both ways of MCP; the refusals of a build script, a procedural
-     macro, a path dependency inside and outside the served folder, a source from git and
-     `cargo-features`, each with a control in which cargo itself runs the native code or reaches
-     the network; a `Cargo.toml` created, changed and removed; the 503 at the limit; a dependency
-     that cannot be downloaded; an error in a dependency; the source of a dependency in a
-     diagnostic while the interface is on; and a session of the playground. Differences from the
-     plan: a change of `Cargo.toml` is measured instead of one of `Cargo.lock`, because a comment
-     in the lockfile makes `--locked` refuse it; a source from git and a missing `Cargo.lock` are
-     refused before `cargo metadata`, because `cargo metadata` would fetch from git; a page in a
-     project is compiled with the edition of its package; and a failed preparation is kept until
-     a file of cargo changes or the server starts, which its message says. strsim does not enter
-     the published crate (`cargo package --list`).
+  2. to 6. Done on 2026-12-04 on the branch `first-crate`, each with tests in `tests/acceptance.rs`.
+     After the review of `ca998c4` the checks of the text of `Cargo.toml` and `Cargo.lock` were
+     replaced by what cargo itself reports and enforces (`d5ff16a`, the changelog of 0.1.15 and
+     [Decisions so far](#decisions-so-far)). Other differences from the plan: a change of
+     `Cargo.toml` is measured instead of one of `Cargo.lock`, because a comment in the lockfile
+     makes cargo refuse it; a page in a project is compiled with the edition of its package; and a
+     failed preparation is kept until a file of cargo changes or the server starts, which its
+     message says. strsim does not enter the published crate (`cargo package --list`).
   7. Measured apart with the phase `crates` of `measure.py`: the first start on the project and
      later starts with their preparation of the dependencies, unchanged requests, and the first
-     request after a change of the page and after a change of `Cargo.toml`.
-  Not checked yet: anything of this on a Mac, and a project whose dependencies come from the
-  network on the Linux machine through the server, which only the recorded run of step 1 did with
-  cargo alone.
+     request after a change of the page and after a change of `Cargo.toml`. It runs after the review
+     of the final code.
+  Not checked yet: anything of this on a Mac.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the
