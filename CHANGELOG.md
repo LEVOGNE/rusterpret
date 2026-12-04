@@ -78,7 +78,9 @@ in `src/main.rs`, from an open descriptor of the served folder:
   `File exists` for the folder of the file and `Not a directory` above it, as in 0.1.11.
 - A path that passes a link that leads nowhere is refused with 403, as in 0.1.11, where the check
   could not resolve such a link: `write` does not make the missing target of a link, and `read`,
-  `move` and `remove` refuse such a path before they say that a file is missing.
+  `move` and `remove` refuse such a path before they say that a file is missing. The new path of
+  `move` is refused with 403 as well when it is a link to a name that starts with a dot or out of
+  the folder, before the source is looked at, as in 0.1.11.
 - `move` and `remove` walk the folder that holds the last name and use the name relative to it.
   They never follow a link at the end of a path: `remove` deletes a link and not what it leads to,
   and `move` refuses a link, as before.
@@ -102,18 +104,19 @@ site, with the folder moved away in the place of `tor`, holds what the operation
 swap; after an earlier check a later path of the operation meets the link and is refused with 403.
 When it is refused, the served folder holds what it held before, except the empty folders that the
 operation made on its path before the swap. It prints the events, both states and the answer in
-every run. Of 141 swaps, 90 were refused at a later path and 51 were used where they were checked,
+every run, and that the swap came at the check it was meant for. Of 153 swaps, 99 were refused at a
+later path and 54 were used where they were checked,
 and nothing outside changed. Without a swap the three ways answer alike, and a `read` changes
 nothing.
 
-The first candidate of this version, `b63f9d5`, answered seven cases differently from 0.1.11
-without any swap, which the independent check found (see "Verification of 0.1.12"). A table of 13
-refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin` now asks each of them
-with the answer of 0.1.11 and checks that the folder is unchanged afterwards, with names, modes,
-contents and times: links that lead nowhere at the end and in the middle of a path, a link moved to
-a hidden name, a missing file and an existing one moved onto a link that leads nowhere, and a file
-in the place of a folder for every operation. The same table passes with 0.1.11 and fails with
-`b63f9d5`.
+The first two candidates of this version, `b63f9d5` and `e1760f1`, answered nine cases
+differently from 0.1.11 without any swap, which the independent check found (see "Verification of
+0.1.12"). A table of 15 refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin`
+now asks each of them with the answer of 0.1.11 and checks that the folder is unchanged afterwards,
+with names, modes, contents and times: links that lead nowhere at the end and in the middle of a
+path, a link moved to a hidden name, a missing file and an existing one moved onto a link that
+leads nowhere and onto a link to a hidden file, and a file in the place of a folder for every
+operation. The same table passes with 0.1.11 and fails with both candidates.
 
 The same test against the code of 0.1.11, with only the announcement added at the end of its check
 (`research/2026-12-04-interface`), gave this result over each of the three ways:
@@ -127,7 +130,7 @@ The same test against the code of 0.1.11, with only the announcement added at th
 | `remove` of a file, a link, an empty folder and a file in a folder | removed them outside |
 
 On Linux the way of a system without a bound path was forced again with a build that looked for
-`/proc/self/fdX` and `/.volX`: nothing outside changed in 138 swaps, and reading through a link ended
+`/proc/self/fdX` and `/.volX`: nothing outside changed in 150 swaps, and reading through a link ended
 with 500 and the message that the file system names no file relative to an open folder, because the
 walk cannot read a link there.
 
@@ -259,6 +262,12 @@ can hold them.
   refusal, did not require the exact answer after a swap and did not compare the folder outside in
   the test of a link a page makes; all three do now. The agent did not run the tests that swap a
   folder, because the ports it may use do not include the free ports the tests take.
+- Delta check of the second candidate `e1760f1` by the same agent: both false successes and the five
+  statuses answer as in 0.1.11, and so do the 22 cases of its first matrix and the examples. It
+  found two more answers of `move` that differed without a swap: onto a link to a hidden file, an
+  existing file gave 400 and a missing one 404, where 0.1.11 refused the new path with 403. They
+  answer as in 0.1.11 now. It also found that the test of the reads did not require that the swap
+  came at the read it was meant for; both tests that swap require it now.
 - Every new case was run against the code it corrects: the operations of the interface against the
   code of 0.1.11 with only the announcement added, where all 15 operations reached outside over each
   of the three ways; the reads against the code of 0.1.11 with the same announcements, where 5 of 6

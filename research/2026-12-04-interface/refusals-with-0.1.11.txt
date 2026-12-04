@@ -1,15 +1,17 @@
 write {"file":"lose/neu.txt","content":"x"}: 403 {"error":{"kind":"denied","message":"lose/neu.txt is not a file this server may touch"}}
 write {"file":"zeiger","content":"Text"}: 403 {"error":{"kind":"denied","message":"zeiger is not a file this server may touch"}}
 read {"file":"zeiger"}: 403 {"error":{"kind":"denied","message":"zeiger is not a file this server may touch"}}
-move {"from":"quelllink","to":".versteckt"}: 400 {"error":{"kind":"invalid","message":"quelllink is a link, and `move` moves no links: where a link leads depends on where
+move {"from":"quelllink","to":".versteckt"}: 400 {"error":{"kind":"invalid","message":"quelllink is a link, and `move` moves no links: where a link le
 move {"from":"fehlt.txt","to":"zeiger"}: 403 {"error":{"kind":"denied","message":"zeiger is not a file this server may touch"}}
 move {"from":"quelle.txt","to":"zeiger"}: 403 {"error":{"kind":"denied","message":"zeiger is not a file this server may touch"}}
 read {"file":"datei.txt/x"}: 404 {"error":{"kind":"missing","message":"there is no file datei.txt/x"}}
 move {"from":"datei.txt/x","to":"anders.txt"}: 404 {"error":{"kind":"missing","message":"there is no file datei.txt/x"}}
 remove {"file":"datei.txt/x"}: 404 {"error":{"kind":"missing","message":"there is no file datei.txt/x"}}
-write {"file":"datei.txt/x.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"datei.txt/x.txt cannot be written: File exists (os error 17)"}}
-write {"file":"datei.txt/a/x.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"datei.txt/a/x.txt cannot be written: Not a directory (os error 20)"}}
+write {"file":"datei.txt/x.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"datei.txt/x.txt cannot be written: File exists (os error 17)"
+write {"file":"datei.txt/a/x.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"datei.txt/a/x.txt cannot be written: Not a directory (os er
 remove {"file":"lose/x"}: 403 {"error":{"kind":"denied","message":"lose/x is not a file this server may touch"}}
 move {"from":"lose/x","to":"anders.txt"}: 403 {"error":{"kind":"denied","message":"lose/x is not a file this server may touch"}}
+move {"from":"quelle.txt","to":"ziel"}: 403 {"error":{"kind":"denied","message":"ziel is not a file this server may touch"}}
+move {"from":"fehlt.txt","to":"ziel"}: 403 {"error":{"kind":"denied","message":"ziel is not a file this server may touch"}}
 test api_is_closed_without_its_switch_its_token_and_its_own_origin ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.07s
