@@ -3826,7 +3826,7 @@ impl Operations {
     ];
     const WAYS: [&'static str; 3] = ["api", "mcp-http", "mcp-stdio"];
 
-    const REFUSALS: [(&'static str, &'static str, u16, &'static str); 13] = [
+    const REFUSALS: [(&'static str, &'static str, u16, &'static str); 15] = [
         (
             "write",
             r#"{"file":"lose/neu.txt","content":"x"}"#,
@@ -3905,6 +3905,18 @@ impl Operations {
             403,
             "lose/x is not a file this server may touch",
         ),
+        (
+            "move",
+            r#"{"from":"quelle.txt","to":"ziel"}"#,
+            403,
+            "ziel is not a file this server may touch",
+        ),
+        (
+            "move",
+            r#"{"from":"fehlt.txt","to":"ziel"}"#,
+            403,
+            "ziel is not a file this server may touch",
+        ),
     ];
 
     fn refusals(live: &Live) {
@@ -3913,6 +3925,8 @@ impl Operations {
         std::os::unix::fs::symlink("neu.txt", live.site("zeiger"))
             .expect("a link to a missing file");
         std::os::unix::fs::symlink("quelle.txt", live.site("quelllink")).expect("a link to a file");
+        fs::write(live.site(".probe"), "versteckt").expect("a hidden file");
+        std::os::unix::fs::symlink(".probe", live.site("ziel")).expect("a link to a hidden file");
         fs::write(live.site("datei.txt"), "inhalt").expect("file");
         fs::write(live.site("quelle.txt"), "quelle").expect("file");
         let closed = live.site("geschlossen.txt");
@@ -4146,6 +4160,11 @@ fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_lin
                     "{way} {tool} {arguments}, swapped at check {at}:\nevents {seen:?}\noutside before {before:?}\noutside after {after:?}\nsite {state:?}\nsite without a swap {expected:?}\nlink {linked:?}\nanswer {answer:?}\nanswer without a swap {dry:?}"
                 );
                 eprintln!("{report}");
+                assert!(
+                    seen.get(at)
+                        .is_some_and(|event| event.ends_with(", then swapped")),
+                    "the swap happened at the check it was meant for\n{report}"
+                );
                 eprintln!(
                     "SUMMARY {way} {tool} {arguments} at {at}: {} outside, {} answer, {answer:?}",
                     if after == before { "kept" } else { "LEAK" },
@@ -4329,6 +4348,11 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
                 "{asked:?}, swapped at read {at}:\nevents {seen:?}\noutside before {before:?}\noutside after {after:?}\nmoved folder {moved:?}\nanswer {answer:?}\nanswer without a swap {dry:?}"
             );
             eprintln!("{report}");
+            assert!(
+                seen.get(at)
+                    .is_some_and(|event| event.ends_with(", then swapped")),
+                "the swap happened at the read it was meant for\n{report}"
+            );
             let leaked = answer.1.contains("draußen") || answer.1.contains("\"bytes\":8");
             eprintln!(
                 "SUMMARY {asked:?} at {at}: {} outside, {} answer, {answer:?}",
@@ -7137,6 +7161,8 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
         "datei.txt",
         "quelle.txt",
         "geschlossen.txt",
+        ".probe",
+        "ziel",
     ] {
         fs::remove_file(live.site(file)).expect("a file of the refusals");
     }

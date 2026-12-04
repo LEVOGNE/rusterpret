@@ -2111,6 +2111,11 @@ impl Files {
         })
     }
 
+    fn barred(&self, path: &[u8]) -> bool {
+        let reached = self.reach(self.platform.here, path, false);
+        matches!(reached, Err(Mishap::Outside(_) | Mishap::Hidden(_))) || self.dangles(path)
+    }
+
     fn made(&self, path: &[u8]) -> Result<(), Mishap> {
         let here = self.platform.here;
         let ends: Vec<usize> = path
@@ -12475,7 +12480,7 @@ impl Control<'_> {
             )));
         }
         self.server.site.named(to)?;
-        if files.dangles(to.as_bytes()) {
+        if files.barred(to.as_bytes()) {
             return Err(Site::denied(to));
         }
         let target = match files.parent(to.as_bytes()) {
