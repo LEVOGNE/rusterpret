@@ -27,10 +27,11 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.14
 The order of the owner from 2026-12-04 named the proof: a project with a `Cargo.toml`, a
 `Cargo.lock` and one ordinary library, served once, a page that calls the library, an edit, a
 reload, and the second value from the library without a restart. The project is the debugger's, in
-`research/2026-12-04-first-crate/project/`, unchanged. Its page returns `strsim::hamming("café",
-"cafe")` as an `i32`, `1`, and after the edit `strsim::hamming("café", "Kanu")`, `3`. A test runs
-the same project natively with `cargo run` and compares, over HTTP, over the HTTP API, over MCP over
-HTTP and over MCP over standard input (`write` and `run`).
+`research/2026-12-04-first-crate/project/`, unchanged. Its page returns
+`strsim::hamming("café", "cafe")` as an `i32`, `1`, and after the edit
+`strsim::hamming("café", "Kanu")`, `3`. A test runs the same project natively with `cargo run` and
+compares, over HTTP, over the HTTP API, over MCP over HTTP and over MCP over standard input (`write`
+and `run`).
 
 - **When the server starts on a project**, it prepares the dependencies after it opens the port and
   before it prints its address, as it prepares the standard library. The first request does not wait
@@ -179,12 +180,12 @@ Everything listed for 0.1.14 still applies. In addition:
   after cargo resolved, and `cargo metadata` fetched a source from git and the index of another
   registry before it. Rule: a guard against the network is the switch that keeps cargo offline, and
   its test listens for the connection.
-- **What was checked and what was built were read at different times.** The graph came from `cargo
-  metadata`, and `cargo check` read `Cargo.toml` and `Cargo.lock` again; a manifest written in
-  between by the interface or by a running page would have been built unchecked. The result was also
-  kept under a mark of other bytes than the ones it was built from. Rule: what is checked and what
-  is used are the same bytes, read once, and the key of a kept result is taken from exactly those
-  bytes.
+- **What was checked and what was built were read at different times.** The graph came from
+  `cargo metadata`, and `cargo check` read `Cargo.toml` and `Cargo.lock` again; a manifest written
+  in between by the interface or by a running page would have been built unchecked. The result was
+  also kept under a mark of other bytes than the ones it was built from. Rule: what is checked and
+  what is used are the same bytes, read once, and the key of a kept result is taken from exactly
+  those bytes.
 - **A switch was taken to reach further than it does.** The plan expected `-Zallow-features=` to
   stop `[unstable]` of a configuration as well; the source shows that cargo reads that table as a
   whole and checks only the command line and the manifests. Rule: before a switch is named as a

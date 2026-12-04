@@ -573,11 +573,11 @@ Change `"cafe"` to `"Kanu"`, save and reload: `3`. `cargo run` of the same proje
 It runs `cargo metadata` and `cargo check` of the toolchain of Rusterpret, against the standard
 library it prepared, so that the compiler keeps the MIR of every function of a dependency. Nothing
 is linked and no code of a dependency runs: the interpreter runs their MIR as it runs the page's.
-Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or `cargo
-fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page answers
-500 with the message of cargo and the advice to run `cargo fetch` in the project once. Rusterpret
-never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the `target`
-folder of the project.
+Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or
+`cargo fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page
+answers 500 with the message of cargo and the advice to run `cargo fetch` in the project once.
+Rusterpret never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the
+`target` folder of the project.
 
 **A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
 configuration file of cargo prepares the dependencies again, and the next request waits for that, up
@@ -1394,8 +1394,8 @@ English.
 - A project may depend only on crates from crates.io without a build script, without a procedural
   macro and without `#![feature]`, which cargo forbids them because Rusterpret starts it with
   `-Zallow-features=`. A local library, a crate from git or from another registry and a workspace
-  with members are refused. Cargo runs offline: what is not in the cargo home is fetched with `cargo
-  fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
+  with members are refused. Cargo runs offline: what is not in the cargo home is fetched with
+  `cargo fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no
   `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside
   the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
