@@ -274,6 +274,11 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
 - **İncelemedeki bir aday üzerinde başlatılan bir ölçüm.** 0.1.15'in ölçümü incelemeden önce başladı
   ve kodun yeniden yapımı onu sekiz dakika sonra geçersiz kıldı. Kural: bir sürümün ölçümü, kodunun
   incelemesinden sonra başlar.
+- **Bir yardımcı betik ölçülen çalışma kopyasına yazdı.** `measure.py` çevresindeki sarmalayıcı onu
+  çalışma kopyasından içe aktardı ve Python orada bir `__pycache__` klasörü bıraktı; `install`
+  aşaması bunu commit edilmemiş değişiklikler olarak kaydetti ve aşama yeniden çalıştı. Kural:
+  çalışma kopyasından bir betik yükleyen yardımcı betik `PYTHONDONTWRITEBYTECODE=1` ile çalışır ve
+  çalışma kopyasının durumu, onu kaydeden bir çalıştırmadan önce incelenir.
 
 ## 0.1.14 (2026-12-04)
 

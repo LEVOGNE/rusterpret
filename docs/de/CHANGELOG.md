@@ -289,6 +289,11 @@ Alles, was für 0.1.14 aufgeführt ist, gilt weiterhin. Dazu kommt:
 - **Eine Messung, die auf einem Kandidaten in der Prüfung begann.** Die Messung von 0.1.15 begann
   vor der Prüfung, und der Umbau des Codes machte sie nach acht Minuten ungültig. Regel: Die Messung
   einer Version beginnt nach der Prüfung ihres Codes.
+- **Ein Hilfsskript schrieb in den gemessenen Checkout.** Die Hülle um `measure.py` importierte es
+  aus dem Checkout, und Python hinterließ dort einen Ordner `__pycache__`, den die Phase `install`
+  als nicht committete Änderungen festhielt; die Phase lief noch einmal. Regel: Ein Hilfsskript, das
+  ein Skript des Checkouts lädt, läuft mit `PYTHONDONTWRITEBYTECODE=1`, und der Zustand des
+  Checkouts wird vor einem Lauf angesehen, der ihn festhält.
 
 ## 0.1.14 (2026-12-04)
 

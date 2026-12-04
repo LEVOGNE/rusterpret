@@ -266,6 +266,11 @@ Everything listed for 0.1.14 still applies. In addition:
 - **A measurement started on a candidate under review.** The measurement of 0.1.15 began before the
   review, and the rebuild of the code made it void after eight minutes. Rule: the measurement of a
   version starts after the review of its code.
+- **A helper wrote into the measured checkout.** The wrapper around `measure.py` imported it from
+  the checkout, and Python left a folder `__pycache__` there, which the phase `install` recorded as
+  uncommitted changes; the phase ran again. Rule: a helper that loads a script of the checkout runs
+  with `PYTHONDONTWRITEBYTECODE=1`, and the state of the checkout is looked at before a run that
+  records it.
 
 ## 0.1.14 (2026-12-04)
 

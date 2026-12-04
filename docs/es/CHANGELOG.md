@@ -287,6 +287,11 @@ Todo lo enumerado para la 0.1.14 sigue valiendo. Además:
 - **Una medición empezada sobre un candidato en revisión.** La medición de la 0.1.15 empezó antes de
   la revisión, y la reconstrucción del código la anuló al cabo de ocho minutos. Regla: la medición
   de una versión empieza después de la revisión de su código.
+- **Un script auxiliar escribió en la copia de trabajo medida.** El envoltorio de `measure.py` lo
+  importó desde la copia de trabajo, y Python dejó allí una carpeta `__pycache__`, que la fase
+  `install` registró como cambios sin confirmar; la fase se ejecutó de nuevo. Regla: un script
+  auxiliar que carga un script de la copia de trabajo se ejecuta con `PYTHONDONTWRITEBYTECODE=1`, y
+  el estado de la copia de trabajo se mira antes de una ejecución que lo registra.
 
 ## 0.1.14 (2026-12-04)
 

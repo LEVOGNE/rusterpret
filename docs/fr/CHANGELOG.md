@@ -288,6 +288,12 @@ Tout ce qui est listé pour la 0.1.14 reste valable. En plus :
 - **Une mesure commencée sur un candidat en revue.** La mesure de la 0.1.15 a commencé avant la
   revue, et la reconstruction du code l'a rendue caduque au bout de huit minutes. Règle : la mesure
   d'une version commence après la revue de son code.
+- **Un script d'aide a écrit dans la copie de travail mesurée.** L'enveloppe autour de `measure.py`
+  l'a importé depuis la copie de travail, et Python y a laissé un dossier `__pycache__`, que la
+  phase `install` a enregistré comme des modifications non validées ; la phase a tourné de nouveau.
+  Règle : un script d'aide qui charge un script de la copie de travail tourne avec
+  `PYTHONDONTWRITEBYTECODE=1`, et l'état de la copie de travail est regardé avant une exécution qui
+  l'enregistre.
 
 ## 0.1.14 (2026-12-04)
 
