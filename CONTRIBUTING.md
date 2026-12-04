@@ -1058,26 +1058,38 @@ and a fixed case as well.
     became an image of 167 MB (squashfs, zstd) in 12 seconds.
 - **The dependencies of a project are prepared by cargo, and no code of them runs natively**
   (decided on 2026-12-04 for the first external crate, before its code). A folder with a
-  `Cargo.toml` is a project. Its dependencies are prepared when the server starts, after the port
-  is opened and before the first request is answered, as the standard library is. After a change
-  of `Cargo.toml`, `Cargo.lock` or a configuration file of cargo, the next request waits for the
-  preparation within the limit of an analysis (`--analysis-limit`); at the limit it gets a 503
-  with the reason, and the preparation goes on for the next request. The preparation writes a
-  line to the log, `describe` names its state, and its time is measured apart from requests.
-  Cargo runs only `cargo metadata --locked` and `cargo check --locked`, with the developer's cargo
-  home, with `--target-dir` in the cache folder and with `-Zalways-encode-mir --sysroot` of the
-  prepared standard library in `RUSTFLAGS`. Before `cargo check`, the graph from `cargo metadata`
-  is refused, as a finding that names the package, when it holds a build script (a target of the
-  kind `custom-build`), a procedural macro, a path dependency outside the served folder, or a
-  manifest of the served folder with `cargo-features`, through which the nightly toolchain could
-  load a codegen backend or flags of a profile. While the interface for programs is on, cargo
-  runs with a controlled environment: no `RUSTC_WRAPPER`, no `RUSTC_WORKSPACE_WRAPPER` and no
-  setting of cargo from the environment, as the analysis runs with an empty environment. The
-  interface reaches no name that starts with a dot, so a program cannot write `.cargo/config.toml`,
-  but it can write `Cargo.toml`. Build scripts and procedural macros come later as a step of their
-  own, named as native execution. A session of the playground prepares no dependencies, and a
-  `Cargo.toml` in a session is answered as not supported in the playground, as long as no border
-  without the network encloses cargo as well.
+  `Cargo.toml` is a project. Its dependencies are prepared when the server starts, after the port is
+  opened and before the first request is answered, as the standard library is. After a change of
+  `Cargo.toml`, `Cargo.lock` or a configuration file of cargo, the next request waits for the
+  preparation within the limit of an analysis (`--analysis-limit`); at the limit it gets a 503 with
+  the reason, and the preparation goes on for the next request. The preparation writes a line to the
+  log, `describe` names its state, and its time is measured apart from requests. Cargo runs only
+  `cargo metadata --locked` and `cargo check --locked`, with the developer's cargo home, with
+  `--target-dir` in the cache folder and with `-Zalways-encode-mir --sysroot` of the prepared
+  standard library in `RUSTFLAGS`. Before `cargo check`, the graph from `cargo metadata` is refused,
+  as a finding that names the package, when it holds a build script (a target of the kind
+  `custom-build`), a procedural macro, a path dependency outside the served folder, or a manifest of
+  the served folder with `cargo-features`. The reason for the last one, read in the source of the
+  cargo of the pinned toolchain (`cargo -Vv`: commit `ede6cefea9731cb595942338824c2f9a610b8189`) and
+  of its compiler `5f4effd57`: the unstable features of a manifest include `codegen_backend` and
+  `profile_rustflags` (`src/workspace/features.rs:555` and `:561`); `build_base_args` gives a
+  profile's backend to rustc as `-Zcodegen-backend` and appends a profile's `rustflags` in every
+  mode, `check` included, where `check` only changes `--emit` (`src/compiler/mod.rs:1390`, `:1444`,
+  `:1483`); and rustc loads a backend whose name contains a dot from a dynamic library when the
+  session starts, before anything is emitted (`rustc_interface/src/interface.rs:425`,
+  `rustc_interface/src/util.rs:412`). Only the root manifest of a workspace gives profiles
+  (`Workspace::profiles` in `src/workspace/workspace.rs:453`), and cargo warns that the profiles of
+  another member are ignored (`:1187`), so the manifests of the served folder are the ones to check.
+  Of the manifest of a dependency, what this reading found to run natively at `cargo check` is its
+  build script and its procedural macro, which the check of the graph refuses; the source was not
+  read for every other key. While the interface for programs is on, cargo runs with a controlled
+  environment: no `RUSTC_WRAPPER`, no `RUSTC_WORKSPACE_WRAPPER` and no setting of cargo from the
+  environment, as the analysis runs with an empty environment. The interface reaches no name that
+  starts with a dot, so a program cannot write `.cargo/config.toml`, but it can write `Cargo.toml`.
+  Build scripts and procedural macros come later as a step of their own, named as native execution.
+  A session of the playground prepares no dependencies, and a `Cargo.toml` in a session is answered
+  as not supported in the playground, as long as no border without the network encloses cargo as
+  well.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
