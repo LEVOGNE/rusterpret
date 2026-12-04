@@ -244,6 +244,54 @@ en `research/2026-12-04-playground/measure/`.
   cuatro vías. Lado a lado ambos programas tardaron de 7.0 a 7.6 ms, y la segunda pasada dio de 6.8
   a 7.6 ms. Lo que hizo más lenta la primera pasada no se encontró.
 
+### Verificación de la 0.1.13
+
+- 106 pruebas en `tests/acceptance.rs`, todas en Linux, y 2 que allí se ignoran y que ejecuta
+  `measure.py`: el benchmark y la ejecución de resistencia. 105 de ellas arrancan el programa real y
+  hablan con él por HTTP, por su entrada estándar o a través de un playground, y una mantiene los
+  seis idiomas y el instalador al paso.
+- Cada prueba nueva se ejecutó contra el código que corrige: la prueba de la página en Node con el
+  script del primer modelo `b2edcb2`, donde fallaron 9 de sus 35 comprobaciones, y con el script de
+  `d8a8cfd`, donde fallaron las 2 comprobaciones del aviso; la prueba de las peticiones que no se
+  pueden leer y la de una llamada colgada contra el código de `d8a8cfd`, donde fallaron ambas, la
+  segunda en 4 de 4 ejecuciones (`research/2026-12-04-playground/corrections-with-d8a8cfd.txt`).
+- Comprobaciones independientes del agente «Rusterpret Debugger» en el MacBook con Apple M5 Max y
+  macOS 27.0.1, con Chromium 158.0.8127.108, desde fuera como visitante y leyendo el código
+  (`research/2026-12-04-playground/probe.txt` y `mac/`):
+  - `b2edcb2`, el primer modelo: superó 18 de 19 comprobaciones de un visitante; el marco volvía a
+    una vista previa terminada tras un reinicio y tras un paso atrás (el primer error de abajo).
+  - `fba5524`, la corrección: superó 19 de 19 comprobaciones y las dos pruebas del historial.
+  - `d8a8cfd`, el primer candidato: 19 de 19 comprobaciones y las dos pruebas del historial, doce
+    pares de imágenes contra `fba5524`, los límites como visitante, tres tipos de errores de una
+    página a través del editor, y las 18 respuestas de la interfaz de un servidor iguales a las de
+    `v0.1.12`. La suite: 94 superadas, 0 fallidas, 2 ignoradas y 10 dejadas fuera por su nombre, que
+    el agente no ejecuta: las siete que sustituyen una carpeta mientras se ejecuta una llamada o una
+    lectura y tres que intentan leer fuera de la carpeta servida o en la sesión de otro visitante,
+    entre ellas los ataques de un visitante. Encontró los tres errores de abajo que corrige
+    `aa1e014`.
+  - `aa1e014`, la comprobación de esas correcciones: 19 de 19 comprobaciones y las dos pruebas del
+    historial, un formulario de 65,537 bytes respondido con 413 y el sandbox en las dos puertas y en
+    una sola dirección, el aviso sin razón tras la vida más larga, el vigilante en un modelo de los
+    tiempos, la prueba de la página en Node con 40 comprobaciones, y la suite: 94 superadas,
+    0 fallidas, 4 ignoradas, las mismas 10 dejadas fuera.
+  - `6a6f779`, el candidato de la versión, cuyo código es el código publicado: @MAC@
+- `uv run --no-project testctl.py full` se superó en una copia aislada del commit `6a6f779`, cuyo
+  código es el código publicado, con `RUSTERPRET_REFERENCE` definido. Ejecutado: formato y lint del
+  programa, del paquete de fuzzing y del paquete del invitado, las 106 pruebas, las mismas pruebas
+  con la biblioteca estándar de macOS interpretada en Linux (105 superadas, una dejada fuera con su
+  razón), la prueba de la página en Node (40 comprobaciones), la comprobación con el cliente oficial
+  de TypeScript para MCP (33 comprobaciones por cada transporte), la ejecución aleatoria profunda con
+  la nueva semilla 1796398725 y 20,000 rondas, tres minutos de fuzzing para cada uno de los cuatro
+  objetivos (nada encontrado en ese presupuesto) y `cargo package`. Tomado de una ejecución anterior:
+  nada. Omitido: Miri y Loom, porque el script no encontró `unsafe`, ni atómicos, ni `UnsafeCell` en
+  `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice.
+- Las mediciones se hicieron con `measure.py`, en dos pasadas, como se describe arriba.
+- Cada comando de la tabla «Qué se ejecutó realmente» del README se ejecutó sobre el código final y
+  dio el resultado que nombra la tabla, entre ellos las 13 líneas del playground. No se repitió:
+  abrir una página en un navegador en la máquina con Linux, que no tiene navegador para ello.
+- No ejecutado: una sesión en una máquina virtual, en ninguna máquina, y en el Mac las 10 pruebas
+  nombradas arriba, que se ejecutaron en Linux.
+
 ### Todavía no admitido en la 0.1.13
 
 Todo lo que figura para la 0.1.12 sigue valiendo. Además:

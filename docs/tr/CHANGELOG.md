@@ -238,6 +238,52 @@ içindedir, iki turun ham çıktısı ise `research/2026-12-04-playground/measur
   iki program da 7.0 ila 7.6 ms sürdü ve ikinci tur 6.8 ila 7.6 ms verdi. İlk turu neyin
   yavaşlattığı bulunamadı.
 
+### 0.1.13'ün doğrulanması
+
+- `tests/acceptance.rs` içinde 106 test var, hepsi Linux'ta; ayrıca orada yok sayılan ve
+  `measure.py`'ın çalıştırdığı 2 test: benchmark ve dayanıklılık çalıştırması. Bunların 105'i
+  gerçek programı başlatır ve onunla HTTP üzerinden, standart girdisi üzerinden ya da bir
+  playground üzerinden konuşur, biri altı dili ve kurulum betiğini uyumlu tutar.
+- Her yeni test düzelttiği koda karşı çalıştırıldı: Node içindeki sayfa testi, 35 denetiminden 9'unun
+  başarısız olduğu ilk model `b2edcb2` betiğiyle ve bildirimin 2 denetiminin başarısız olduğu
+  `d8a8cfd` betiğiyle; okunamayan isteklerin testi ve takılan bir çağrının testi `d8a8cfd` koduna
+  karşı, ikisi de başarısız oldu, ikincisi 4 çalıştırmanın 4'ünde
+  (`research/2026-12-04-playground/corrections-with-d8a8cfd.txt`).
+- "Rusterpret Debugger" ajanının Apple M5 Max ve macOS 27.0.1 olan MacBook üzerinde, Chromium
+  158.0.8127.108 ile, dışarıdan bir ziyaretçi olarak ve kodu okuyarak yaptığı bağımsız denetimler
+  (`research/2026-12-04-playground/probe.txt` ve `mac/`):
+  - İlk model `b2edcb2`: bir ziyaretçinin 19 denetiminden 18'i geçti; çerçeve bir sıfırlamadan ve
+    bir geri adımdan sonra sona ermiş bir önizlemeye döndü (aşağıdaki ilk hata).
+  - Düzeltme `fba5524`: 19 denetimin 19'u ve geçmişin iki testi geçti.
+  - İlk aday `d8a8cfd`: 19 denetimin 19'u ve geçmişin iki testi, `fba5524`'e karşı on iki görüntü
+    çifti, ziyaretçi olarak sınırlar, düzenleyici üzerinden bir sayfanın üç tür hatası ve bir
+    sunucunun arayüzünün `v0.1.12`'ninkilerle aynı 18 yanıtı. Test takımı: 94 geçti, 0 başarısız, 2
+    yok sayıldı ve ajanın çalıştırmadığı 10 test adıyla dışarıda bırakıldı: bir çağrı ya da bir
+    okuma çalışırken bir klasörü değiştiren yedi test ve sunulan klasörün dışından ya da başka bir
+    ziyaretçinin oturumundan okumaya çalışan üç test, aralarında bir ziyaretçinin saldırıları. Ajan,
+    `aa1e014`'ün düzelttiği aşağıdaki üç hatayı buldu.
+  - Bu düzeltmelerin denetimi `aa1e014`: 19 denetimin 19'u ve geçmişin iki testi, iki kapıda ve tek
+    adreste sandbox ile 413 yanıtı alan 65,537 baytlık bir form, en uzun ömürden sonra nedensiz
+    bildirim, zamanların bir modelinde bekçi, 40 denetimli Node sayfa testi ve test takımı: 94
+    geçti, 0 başarısız, 4 yok sayıldı, aynı 10 test dışarıda bırakıldı.
+  - Kodu yayımlanan kod olan sürüm adayı `6a6f779`: @MAC@
+- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `6a6f779` commit'inin yalıtılmış
+  bir kopyasında, `RUSTERPRET_REFERENCE` ayarlı olarak geçti. Çalıştırılanlar: programın, fuzz
+  paketinin ve konuğun paketinin biçim ve lint denetimi, 106 test, macOS'in standart kütüphanesi
+  Linux'ta yorumlanarak aynı testler (105 geçti, biri nedeniyle dışarıda bırakıldı), Node içindeki
+  sayfa testi (40 denetim), MCP için resmi TypeScript istemcisiyle denetim (her taşıma üzerinden 33
+  denetim), yeni tohum 1796398725 ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri
+  için üç dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir
+  çalıştırmadan alınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik `src/` içinde `unsafe`,
+  atomik ya da `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma
+  bunu söylüyor.
+- Ölçümler `measure.py` ile, yukarıda anlatıldığı gibi iki turda yapıldı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
+  tablonun söylediği sonucu verdi; aralarında playground'un 13 satırı da var. Tekrarlanmayan: Linux
+  makinesinde bir sayfanın tarayıcıda açılması, çünkü o makinede bunun için tarayıcı yok.
+- Çalıştırılmayan: hiçbir makinede bir sanal makinedeki oturum, Mac'te ise yukarıda adı geçen ve
+  Linux'ta çalışan 10 test.
+
 ### 0.1.13'te henüz desteklenmeyenler
 
 0.1.12 için listelenen her şey hâlâ geçerli. Ek olarak:
