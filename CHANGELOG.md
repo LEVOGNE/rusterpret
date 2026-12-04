@@ -199,6 +199,39 @@ checks it had then fail, and with the script of `d8a8cfd` the 2 that check the t
 after the end of a session, as described under the mistakes below. Two more areas format and lint
 the package of the guest.
 
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04, after the same
+start of the machine as the numbers of 0.1.1 to 0.1.12, on the commit `aa1e014`, whose code is the
+published code apart from the version number, in two passes: from 14:08 to 15:27, while another
+project of the machine built and tested with a load of up to 54, and from 15:40 to 16:15, at a load
+of 0.4 to 3.5, for the four phases whose first runs did not carry a comparison. The benchmark, the
+first starts and the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.12 as installed
+from crates.io. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method and both
+passes, and the raw output of both passes is in `research/2026-12-04-playground/measure/`.
+
+- **The playground:** a session starts in about 8 ms, and its first preview, which prepares the page
+  in a fresh analysis process of the session, takes 71 to 74 ms. An unchanged preview takes 0.51 ms
+  in the median, 0.12 to 0.13 ms more than the same page from `serve`, and a save until the preview
+  shows it 24.2 to 29.5 ms, 0.6 to 2.3 ms more than a save and a `GET` from `serve` in the same run.
+  A session holds 128 MiB in its two processes after its first preview and 142 MiB after 200
+  saves, so the 8 sessions a playground holds by default take about 1.0 GiB.
+- **Pages answer as in 0.1.12.** Every line of the benchmark overlapped the range of 0.1.12; in one
+  run of 0.1.13, with 0.75 processors of other processes, three lines after an edit lay higher.
+  `examples/vorgaenge`, `collections.rs` and `integers.rs` answered lower in every run with the same
+  steps, which was not looked into. The four ways of the interface lay within or below the ranges of
+  the section of 0.1.12.
+- **A fresh installation on Linux** took 52.2 to 62.2 seconds of one-time setup, against 44.9 and
+  47.5 seconds for 0.1.12 in two of its runs, with 25.0 to 30.1 s for the toolchain and 16.6 to
+  16.9 s for the first start. The first starts of the second pass, in turn with 0.1.12, overlap:
+  13.85 to 14.62 s against 14.41 to 14.77 s.
+- **The program is 13.9 percent larger:** 1,727,504 bytes against 1,516,368 bytes of 0.1.12 as
+  installed. The files of the page of the playground and its example are 58,721 bytes of it.
+- **In the first pass the first request after a change of the small page of the interface took
+  22.7 to 33.2 ms in the median** instead of about 7 ms, in all three runs and through all four
+  ways. Side by side both programs took 7.0 to 7.6 ms, and the second pass gave 6.8 to 7.6 ms. What
+  made the first pass slower was not found.
+
 ### Not supported yet in 0.1.13
 
 Everything listed for 0.1.12 still applies. In addition:

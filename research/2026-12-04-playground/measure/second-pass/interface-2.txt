@@ -1,0 +1,23 @@
+an unchanged page
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 2000 | 0.349 | 0.387 | 0.780 |
+| api: run | /small | 8 | 2000 | 0.390 | 0.403 | 0.809 |
+| mcp over http: run | /small | 8 | 2000 | 0.401 | 0.425 | 0.798 |
+| mcp over stdio: run | /small | 8 | 2000 | 0.091 | 0.107 | 0.168 |
+| browser: GET | /large | 196 | 2000 | 0.489 | 0.566 | 1.137 |
+| api: run | /large | 196 | 2000 | 0.579 | 0.603 | 1.267 |
+| mcp over http: run | /large | 196 | 2000 | 0.609 | 0.634 | 1.243 |
+| mcp over stdio: run | /large | 196 | 2000 | 0.299 | 0.592 | 0.696 |
+
+the first request after a change
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save and GET | /small | 8 | 200 | 6.995 | 8.058 | 56.627 |
+| api: write and run | /small | 8 | 200 | 7.520 | 8.043 | 9.135 |
+| mcp over http: write and run | /small | 8 | 200 | 7.591 | 8.101 | 31.022 |
+| mcp over stdio: write and run | /small | 8 | 200 | 6.853 | 7.708 | 41.961 |
+| browser: save and GET | /large | 196 | 200 | 37.476 | 44.221 | 51.933 |
+| api: write and run | /large | 196 | 200 | 37.586 | 48.844 | 52.096 |
+| mcp over http: write and run | /large | 196 | 200 | 38.238 | 51.118 | 56.676 |
+| mcp over stdio: write and run | /large | 196 | 200 | 37.077 | 42.833 | 49.751 |
