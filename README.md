@@ -15,7 +15,9 @@ answers. The server process never restarts and nothing is built in between. A fo
 is a website: pages written in Rust that answer with HTML, next to ordinary files.
 
 What you do by hand, a program can do too: Rusterpret has an MCP server for assistants and an
-HTTP API for scripts, see [MCP and API](#mcp-and-api).
+HTTP API for scripts, see [MCP and API](#mcp-and-api). And `rusterpret playground` puts an editor
+and a preview of one page next to each other in the browser, see
+[A playground in the browser](#a-playground-in-the-browser).
 
 ## Install
 
@@ -860,11 +862,93 @@ and the environment you gave it, and a running page reaches every file below the
 whose name starts with a dot. A running page reaches the environment in no mode, because the
 interpreter does not run that call yet.
 
+## A playground in the browser
+
+`rusterpret playground` serves an editor and a preview: `index.rs` on the left, what the page
+answers on the right. **Save** writes the file and loads the preview again, and a page that does
+not compile shows the compiler's diagnostic in place of the preview. The browser only shows this.
+The compiler front end and the interpreter work on the machine that runs the command, as they do
+for `serve`.
+
+```console
+$ rusterpret playground
+rusterpret 0.1.12 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+http://127.0.0.1:8787/
+previews at http://127.0.0.1:41873/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+```
+
+Every tab that opens the address gets a session of its own: a folder with a fresh `index.rs`, and
+a Rusterpret that serves this folder and nothing else. The page a session starts with is a list of
+three cases, each with a button:
+
+- Press "Erledigt" next to a case. The page stores that in a file of its session.
+- Change `const KNOPF: &str = "Erledigt";` to another label and save. The buttons carry the new
+  label, and the case you closed is still closed. The session went on, only its page is new.
+- Open the address in a second tab. It starts with the untouched page and sees nothing of the
+  first one.
+- **Reset** ends the session and starts a fresh one.
+
+A session ends by itself after 600 seconds without use, after 3,600 seconds at the latest, and
+when one call to it takes longer than 120 seconds, and its folder is deleted with it. The
+playground holds 8 sessions at a time and tells a ninth visitor to come back later.
+
+The previews come from a second port, so for the browser the page you edit has another origin than
+the editor around it, and every answer of a preview carries a `Content-Security-Policy` with
+`sandbox`. A page lives below `/.rusterpret/preview/<key>/` there and not at `/`, so it links to
+its own addresses relatively, as the example does with `<form method="post">`. A `Location` that a
+page answers with is passed on with that prefix.
+
+A program reaches a session as it reaches a server with `--api`: the same eleven operations below
+`/.rusterpret/api/`, and MCP at `/.rusterpret/mcp`, with the session as the token:
+
+```console
+$ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
+{"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
+$ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
+$ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
+  <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+```
+
+The session and the key of a preview are 32 hexadecimal digits each and are shortened here.
+
+### What keeps a session apart, and what does not
+
+Read this before you show a playground to anybody else.
+
+In 0.1.12 **the operating system keeps nothing apart**. Every session is a process of the user who
+started the playground, with the rights of that user. What holds a page inside its session is
+Rusterpret itself, with the checks of [the interface](#what-a-page-can-read-while-the-interface-is-on):
+a page is compiled only from the files of its folder and with an empty environment, and a running
+page reaches the files below its folder and neither the environment nor a socket nor another
+process. A test writes eleven such attempts into the page of one visitor, among them a file outside
+at compile time and at run time, the source of the neighbouring session, a link that leads out, an
+outgoing connection, a loop and an allocation without an end, and checks that each is refused and
+that the neighbour and the file outside are untouched.
+
+These checks were made for a program that writes pages for you. They are no border against a
+stranger. An error in the interpreter or in the compiler would be an error with the rights of your
+user, and while the run of a page is bounded in steps and memory, its analysis is bounded only in
+time. So the playground listens on `127.0.0.1` only, answers only requests that are addressed to
+`127.0.0.1` or `localhost` with its port or to a name given with `--host`, and **there is no public
+playground and no link to one**.
+
+A second border is written and has never run. With `--machine`, `--kernel` and `--image` every
+session is a virtual machine of its own, started by Firecracker without a network device, with a
+read-only image of the runtime and with its folder in memory. The Linux test machine cannot start
+virtual machines, so only the start was checked, against a stand-in for Firecracker. Whether the
+machine boots, what it costs and whether it holds is open, see
+[Known limits](#known-limits-of-0112).
+
 ## Command line
 
 ```
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
 Without a folder or file the current folder is served.
@@ -883,6 +967,30 @@ included, in whole seconds from 1 to 3600. The default is 30.
 
 `--lock-limit` is the time a request waits for a file lock, in whole seconds from 1 to 3600. The
 default is 30.
+
+`playground` serves the editor of [A playground in the browser](#a-playground-in-the-browser) at
+`--port` and takes no folder: every session gets one of its own below the temporary folder of the
+system, and the folders of an earlier playground at the same port are deleted at the start.
+
+`--preview-port` is the port the previews come from. Without it the system picks a free one and
+Rusterpret prints it. `--one-address` serves the previews at the port of the editor instead, for
+a place that offers one port only. Then only the sandbox of the browser keeps a preview apart from
+the editor, and the log says so.
+
+`--sessions` is the number of sessions at a time, from 1 to 1000. The default is 8. `--idle` is
+the time after which a session ends that was not used, `--lifetime` the time after which it ends
+in any case, and `--call-limit` the time one call to a session may take before the session is
+ended, each in whole seconds from 1 to 86400. The defaults are 600, 3600 and 120.
+
+`--host` names one more address the playground answers to, for example `play.example:8080` behind
+a proxy that passes the name on. It can be given several times. The playground still listens on
+`127.0.0.1` only.
+
+`--machine`, `--kernel` and `--image` start every session in a virtual machine: the Firecracker
+program, the kernel of the guest and the image with the runtime, on Linux with KVM. `--memory` is
+the memory of one machine in MiB from 128 to 65536, by default 1024, and `--processors` its number
+of processors from 1 to 32, by default 1. These options have never started a real machine, see
+[What keeps a session apart, and what does not](#what-keeps-a-session-apart-and-what-does-not).
 
 ## Requirements in detail
 
@@ -956,6 +1064,19 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret mcp <copy of examples/site>`, asked by the official TypeScript client for MCP | eleven tools, three prompts, the files of the folder as resources, and `42` from the tool `run` for `/double` with `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, then `curl 'http://127.0.0.1:8787/double?x=21'` while the client is connected | `42`, and the tool `about` names that address |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
+| `rusterpret playground`, then the four `curl` lines of the section "A playground in the browser" | the answers shown there: a session with its preview, the description of its page, `303` with the address of the preview, and A-102 as done |
+| in that session `read` and `write` through the API, with `"Erledigt"` changed to `"Abhaken"`, then `GET` of the preview | two buttons "Abhaken", none "Erledigt", and A-102 still done |
+| a second `POST` to `/.rusterpret/playground/session`, then `GET` of its preview | three buttons "Erledigt" and no case done |
+| `POST /.rusterpret/playground/reset` with the first session | the old preview answers 404 and the old session 401, and the new preview shows three buttons "Erledigt" and no case done |
+| a page with a type error written into a session, then `GET` of the preview | 500 with `X-Rusterpret-Error: diagnostic` and `error[E0308]: mismatched types` |
+| `GET /` and `GET /about` at the port of the previews, and a preview asked for at the port of the editor | 404 each |
+| `POST` to `/.rusterpret/playground/session` with `Origin: http://example.com`, and with `Host: example.com` | 403 each |
+| `rusterpret playground --sessions 1`, then two sessions | the second answers 503 with the kind `busy` |
+| `rusterpret playground --idle 2`, a session, and its preview at once and after 3.5 seconds | 200, then 404 |
+| `rusterpret playground --one-address`, a session and its preview | the preview is the relative address `.rusterpret/preview/<key>/`, and its answer carries `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
+| `node tests/playground/page.mjs`, which runs the script of the page against a real playground and a stand-in for the document | 35 checks passed |
+| the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on an earlier state of this version: 19 checks of a visitor and 2 of the browser's history passed |
+| a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
 | `cargo test` | 93 tests passed |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except one that compares vector code of x86_64 and is left out on purpose |
 | `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
@@ -1043,6 +1164,19 @@ English.
   It was checked with the official TypeScript client for MCP and with no assistant.
 - The interface cannot start or stop a server. It gives a page a body only as a form, with `run`
   and `evaluate`, as a browser does.
+- The playground keeps its sessions apart with the checks of the interface and with nothing of
+  the operating system. It is for your own machine, and it listens on `127.0.0.1` only. A virtual
+  machine for every session is written: the options, the first process of the guest and a script
+  that builds the image. None of it has run in a machine, because the Linux test machine has no
+  access to `/dev/kvm`: not the boot, not the limits and not one attack against it. A playground
+  that is killed leaves the folders of its sessions behind until the next one starts at that
+  port, and `about` tells a session the path of its folder on the machine.
+- The page of the playground was opened in one browser, Chromium 158 on macOS. Firefox and Safari
+  have not shown it. The editor is a plain text field for the one file `index.rs`, without
+  highlighting and without completion, and a file of more than 1 MiB is not taken. The page in
+  the preview is the example as it is, without styles of its own.
+- A page in a preview lives below `/.rusterpret/preview/<key>/`. A link or a form that names an
+  address from the root, like `href="/about"`, leaves the preview and gets 404.
 - The first request after an edit takes 6 to 37 ms on the Linux test machine, depending on the
   page. A request that arrives at the moment the server has started takes about 36 ms, and one
   that arrives 0.2 seconds later 27 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
