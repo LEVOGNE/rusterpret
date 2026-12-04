@@ -1731,8 +1731,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **The priority of 2026-12-04: an agent drives Rusterpret through the interface** (see
   [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)).
   Open for it: the acceptance of the first external crate a second time through the interface,
-  the warnings and the diagnostics as data (the next item), a trial with an assistant product and
-  the notifications (both below).
+  the warnings and the diagnostics as data (the next item), the types of the parameters of a page
+  before a first 501, a run of an assistant on Linux, and the notifications (below).
 - **The warnings of the compiler reach no answer.** When the compiler accepts a page, the analysis
   process prints the report of that analysis to its standard error (`Frontend::prepare`). No
   answer and no operation carries it, and the page that answers 200 shows nothing of it. In the
@@ -1786,10 +1786,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   page; and any difference in a result, in the limit of steps, in an overflow, in the place or
   the kind of a panic or in the order of destructors ends it. The series of 2026-11-30 have no
   row for the speed of the interpreter. The replaced series of 2026-11-28 had one, 0.9.x.
-- **MCP was not tried with an assistant.** The server is checked by its own tests in both
-  generations of the protocol and by the official TypeScript client, which speaks `2025-11-25`. No
-  assistant product was connected to it, and no foreign client that speaks `2026-07-28` was
-  available. Both are to be done as soon as they can be.
+- **MCP was tried with two assistants on a Mac, not on Linux.** Besides its own tests in both
+  generations of the protocol and the official TypeScript client, which speaks `2025-11-25`, Codex
+  CLI 0.172.0 and 0.174.0 and Claude Code 2.1.336 drove the server on 2026-12-04
+  (`research/2026-12-04-clients/`). Claude Code and Codex 0.174.0 open with `server/discover` of
+  the revision `2026-07-28` and send `initialize` as well when no answer comes; the messages of
+  Claude Code 2.1.332 on the Linux machine name `2026-07-28` in their `_meta`. Codex 0.172.0 opened
+  with `initialize` of `2025-06-18`. On Linux no client has run with a login.
 - **The MCP server sends no notifications.** It does not tell a client that a file or the list of
   files changed, and `subscriptions/listen` and `resources/subscribe` are not there. A client asks
   again. Telling it needs a watch on the folder, which the program does not have.
