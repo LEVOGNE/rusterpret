@@ -129,14 +129,14 @@ $ cargo test
   run through `Server::reply`, the same function a browser's request takes.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
 - **The interpreter is the only thing that runs user code.** The server never starts `cargo run`,
-  `cargo build`, a generated native program or Miri for it. Cargo prepares libraries with their
-  MIR (`cargo check`, no machine code) and runs nothing else: once at the first start for the
-  standard library, and for the dependencies of a project `cargo metadata` and `cargo check` when
-  the server starts and after a change of `Cargo.toml`, `Cargo.lock` or a configuration file of
-  cargo, never for a change of a page. Because `cargo check` runs build scripts and procedural
-  macros natively, a graph of dependencies that holds one of them is refused before `cargo check`
-  (see [Decisions so far](#decisions-so-far)). Changed on 2026-12-04 for the first external crate:
-  until then cargo ran only once, for the standard library.
+  `cargo build`, a generated native program or Miri for it. Cargo prepares libraries with their MIR
+  (`cargo check`, no machine code): once at the first start for the standard library, and for the
+  dependencies of a project with `cargo config get`, `cargo metadata`, `cargo check --unit-graph`
+  and `cargo check`, offline, when the server starts and after a change of `Cargo.toml`,
+  `Cargo.lock` or a configuration file of cargo, never for a change of a page. What would run
+  natively while `cargo check` runs, a build script or a procedural macro, is refused before it (see
+  [Decisions so far](#decisions-so-far)). Changed on 2026-12-04 for the first external crate: until
+  then cargo ran only once, for the standard library.
 - **Library code is interpreted, not copied.** What the standard library does comes from its own
   MIR. An operation is provided by the interpreter only where no MIR can exist (a foreign function,
   an intrinsic, the operating system). Each such operation is listed in the changelog with its reason
@@ -1058,40 +1058,74 @@ and a fixed case as well.
     once with the staged cache: then the kept library functions of exactly this program are in
     the image, and a session has nothing to write there. On the Linux machine 559 MB of files
     became an image of 167 MB (squashfs, zstd) in 12 seconds.
-- **The dependencies of a project are prepared by cargo, and no code of them runs natively**
-  (decided on 2026-12-04 for the first external crate, before its code). A folder with a
-  `Cargo.toml` is a project. Its dependencies are prepared when the server starts, after the port is
-  opened and before the first request is answered, as the standard library is. After a change of
-  `Cargo.toml`, `Cargo.lock` or a configuration file of cargo, the next request waits for the
-  preparation within the limit of an analysis (`--analysis-limit`); at the limit it gets a 503 with
-  the reason, and the preparation goes on for the next request. The preparation writes a line to the
-  log, `describe` names its state, and its time is measured apart from requests. Cargo runs only
-  `cargo metadata --locked` and `cargo check --locked`, with the developer's cargo home, with
-  `--target-dir` in the cache folder and with `-Zalways-encode-mir --sysroot` of the prepared
-  standard library in `RUSTFLAGS`. Before `cargo check`, the graph from `cargo metadata` is refused,
-  as a finding that names the package, when it holds a build script (a target of the kind
-  `custom-build`), a procedural macro, a path dependency outside the served folder, or a manifest of
-  the served folder with `cargo-features`. The reason for the last one, read in the source of the
-  cargo of the pinned toolchain (`cargo -Vv`: commit `ede6cefea9731cb595942338824c2f9a610b8189`) and
-  of its compiler `5f4effd57`: the unstable features of a manifest include `codegen_backend` and
-  `profile_rustflags` (`src/workspace/features.rs:555` and `:561`); `build_base_args` gives a
-  profile's backend to rustc as `-Zcodegen-backend` and appends a profile's `rustflags` in every
-  mode, `check` included, where `check` only changes `--emit` (`src/compiler/mod.rs:1390`, `:1444`,
-  `:1483`); and rustc loads a backend whose name contains a dot from a dynamic library when the
-  session starts, before anything is emitted (`rustc_interface/src/interface.rs:425`,
-  `rustc_interface/src/util.rs:412`). Only the root manifest of a workspace gives profiles
-  (`Workspace::profiles` in `src/workspace/workspace.rs:453`), and cargo warns that the profiles of
-  another member are ignored (`:1187`), so the manifests of the served folder are the ones to check.
-  Of the manifest of a dependency, what this reading found to run natively at `cargo check` is its
-  build script and its procedural macro, which the check of the graph refuses; the source was not
-  read for every other key. While the interface for programs is on, cargo runs with a controlled
-  environment: no `RUSTC_WRAPPER`, no `RUSTC_WORKSPACE_WRAPPER` and no setting of cargo from the
-  environment, as the analysis runs with an empty environment. The interface reaches no name that
-  starts with a dot, so a program cannot write `.cargo/config.toml`, but it can write `Cargo.toml`.
-  Build scripts and procedural macros come later as a step of their own, named as native execution.
-  A session of the playground prepares no dependencies, and a `Cargo.toml` in a session is answered
-  as not supported in the playground, as long as no border without the network encloses cargo as
-  well.
+- **The dependencies of a project are prepared by cargo, offline, and no code of them runs
+  natively** (decided on 2026-12-04 for the first external crate, and rebuilt the same evening after
+  an independent review of `ca998c4` found that checks of the text of `Cargo.toml` and `Cargo.lock`
+  could be got round). A folder with a `Cargo.toml` is a project. Its dependencies are prepared when
+  the server starts, after the port is opened and before the first request is answered, as the
+  standard library is. After a change of `Cargo.toml`, `Cargo.lock` or a configuration file of
+  cargo, the next request waits for the preparation within the limit of an analysis
+  (`--analysis-limit`); at the limit it gets a 503 with the reason, and the preparation goes on for
+  the next request. The preparation writes a line to the log, `describe` names its state, and its
+  time is measured apart from requests. No decision about safety rests on Rusterpret's own reading
+  of TOML; what counts is what cargo itself reports, and what cargo cannot report is forced from
+  outside. Sources: cargo `ede6cefea9731cb595942338824c2f9a610b8189`, the cargo of the pinned
+  toolchain, and its compiler `5f4effd57`.
+  - **One copy of the bytes.** Rusterpret reads `Cargo.toml` and `Cargo.lock` once, and `cargo
+    metadata` and `cargo check` read a private copy of exactly those bytes in the cache folder, with
+    empty stand-ins for the files of the targets of the package. The mark of the result is taken
+    from the same bytes. `cargo metadata` of the served folder runs before, for its refusals and the
+    list of targets only. At most one cargo runs for a project: a newer state stops the process
+    group of an older run, whose result is discarded. Before, the check of the graph read other
+    bytes than `cargo check`, and a manifest written in between by the interface or by a page was
+    built unchecked.
+  - **No network.** Every call of cargo runs with `--frozen`. A source that is missing from the
+    cargo home is answered with the advice to run `cargo fetch`; Rusterpret downloads nothing. With
+    `--locked` alone, `cargo metadata` fetched a source from git and an index of another registry
+    before the lockfile was compared (`src/ops/resolve.rs:351-370`).
+  - **Unstable features.** Every call starts with `-Zallow-features=`. Cargo then refuses every
+    unstable `cargo-features` of a manifest in every spelling, because it compares the parsed name
+    (`src/workspace/features.rs:697`), and every `-Z` of the command line (`:1341`), and passes the
+    empty list on to rustc (`src/compiler/mod.rs:1291`). It does not reach the table `[unstable]` of
+    a configuration or `CARGO_UNSTABLE_*`, which cargo reads as a whole (`src/context/mod.rs:969`).
+    So every call sets with `--config` to false: `codegen-backend`, `profile-rustflags`,
+    `host-config`, `target-applies-to-host`, `bindeps`, `dual-proc-macros`, `json-target-spec`,
+    `panic-immediate-abort`, `public-dependency`, `section-timings`, `hint-min-opt-level`,
+    `profile-hint-mostly-unused` and `unstable-options`. While the interface is on, `cargo config
+    get unstable` comes first, and an entry that is not true or false, such as `build-std`, is
+    refused. Why these: the `codegen-backend` and the `rustflags` of a profile reach rustc in every
+    mode, `check` included (`src/compiler/mod.rs:1390`, `:1444`, `:1483`), and rustc loads a backend
+    named by a file when the session starts, before anything is emitted
+    (`rustc_interface/src/interface.rs:425`, `rustc_interface/src/util.rs:412`); `[host]` and
+    `target-applies-to-host` give host units another linker (`src/context/target.rs:84`,
+    `src/compiler/mod.rs:2012`); a JSON target specification can name a codegen backend
+    (`rustc_target/src/spec/json.rs:187`), so `RUST_TARGET_PATH` points to an empty folder of
+    Rusterpret's, and rustc does not search the copy for one.
+  - **What is built is what cargo plans.** Before `cargo check`, `cargo check --unit-graph` on the
+    same copy lists every unit it would build, and ends before anything is compiled
+    (`src/ops/cargo_compile/mod.rs:201-204`). A unit that runs a build script, a procedural macro, a
+    unit for the machine itself and a source other than crates.io are refused. `--unit-graph` needs
+    `-Zunstable-options`, which `-Zallow-features=unstable-options` admits for that call; no
+    cargo-feature has that name (`src/workspace/features.rs:633`). The graph of `cargo metadata`
+    gives the same refusals with names, and path dependencies, sources from git or another registry,
+    a package replaced by a folder, a workspace of a folder above and other members of the
+    workspace.
+  - **Two more layers.** `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER` are set empty, which beats a
+    wrapper of a configuration (`src/context/mod.rs:1489`,
+    `crates/cargo-util/src/process_builder.rs:611`); `cargo metadata` would otherwise run one
+    already. The linker of the host is a program that does not exist, so that no build script and no
+    procedural macro can be linked even if a check missed one. While the interface is on, cargo gets
+    no environment but `PATH`, `HOME` and `TMPDIR`.
+  - **Whom it trusts.** Without the interface, Rusterpret prepares the dependencies on the same
+    trust as the developer's own `cargo build`: their environment and their configuration. With the
+    interface, it guards against what a program or a page can write, which is the files without a
+    dot in the served folder. A configuration of the developer can still set `[env]`, `[patch]`,
+    `[source]`, `paths`, `include` and `build-dir`, a field of `[unstable]` that is not in the list
+    above, and the linker of the host through `[unstable] host-config` while the interface is off;
+    that is the developer's own environment.
+  - Build scripts and procedural macros come later as a step of their own, named as native
+    execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
+    is answered as not supported there.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance

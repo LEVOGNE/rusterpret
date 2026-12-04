@@ -21,6 +21,7 @@ use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
+use std::os::unix::process::CommandExt;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
@@ -10165,7 +10166,20 @@ impl Built {
 #[derive(Default)]
 struct Yard {
     built: Option<Arc<Built>>,
-    running: Option<u64>,
+    running: Option<Running>,
+    issued: u64,
+}
+
+struct Running {
+    serial: u64,
+    mark: u64,
+    process: Option<u32>,
+}
+
+struct Inputs {
+    manifest: Vec<u8>,
+    lock: Option<Vec<u8>>,
+    mark: u64,
 }
 
 struct Scratch(PathBuf);
@@ -10199,6 +10213,11 @@ struct Graph {
 }
 
 impl Graph {
+    const CRATES_IO: [&'static str; 2] = [
+        "registry+https://github.com/rust-lang/crates.io-index",
+        "sparse+https://index.crates.io/",
+    ];
+
     fn text(value: Option<&Json>) -> String {
         value.and_then(Json::as_text).unwrap_or_default().to_owned()
     }
@@ -10215,7 +10234,7 @@ impl Graph {
             .map(|kind| kind.get("kind").and_then(Json::as_text))
     }
 
-    fn read(metadata: &Json, root: &Path) -> Result<Graph, Vec<String>> {
+    fn read(metadata: &Json, root: &Path, served: &Path) -> Result<Graph, Vec<String>> {
         let workspace = Self::text(metadata.get("workspace_root"));
         if Path::new(&workspace) != root {
             return Err(vec![format!(
@@ -10238,6 +10257,17 @@ impl Graph {
             )]);
         };
         let top_id = Self::text(top.get("id"));
+        let members: Vec<String> = Self::items(Some(metadata), "workspace_members")
+            .iter()
+            .map(|member| Self::text(Some(member)))
+            .filter(|member| *member != top_id)
+            .collect();
+        if !members.is_empty() {
+            return Err(vec![format!(
+                "Cargo.toml has the members {} beside its package, and a workspace with members is not supported yet",
+                members.join(", ")
+            )]);
+        }
         let nodes = Self::items(metadata.get("resolve"), "nodes");
         let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
         let mut reached = vec![top_id.clone()];
@@ -10287,20 +10317,22 @@ impl Graph {
             if *id == top_id {
                 continue;
             }
+            let inside = place.starts_with(root) || place.starts_with(served);
             match found.get("source").and_then(Json::as_text) {
-                None if place.starts_with(root) => findings.push(format!(
+                None if inside => findings.push(format!(
                     "{name} is a path dependency, and a local library is not supported yet"
                 )),
                 None => findings.push(format!(
                     "{name} is a path dependency outside the served folder"
                 )),
-                Some(source)
-                    if !source.starts_with("registry+") && !source.starts_with("sparse+") =>
-                {
+                Some(source) if !Self::CRATES_IO.contains(&source) => {
                     findings.push(format!(
-                        "{name} comes from {source}, and only dependencies from a registry are prepared"
+                        "{name} comes from {source}, and only dependencies from crates.io are prepared"
                     ));
                 }
+                Some(_) if inside => findings.push(format!(
+                    "{name} is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared"
+                )),
                 Some(_) => {
                     shipped.push(place.display().to_string());
                     named.push(name);
@@ -10363,30 +10395,36 @@ impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
-    const KEPT: [&'static str; 10] = [
-        "PATH",
-        "HOME",
-        "http_proxy",
-        "https_proxy",
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "no_proxy",
-        "NO_PROXY",
-        "SSL_CERT_FILE",
-        "SSL_CERT_DIR",
-    ];
-    const DROPPED: [&'static str; 7] = [
+    const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
+    const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
+    const DROPPED: [&'static str; 4] = [
         "RUSTFLAGS",
-        "RUSTC_WRAPPER",
-        "RUSTC_WORKSPACE_WRAPPER",
         "CARGO_BUILD_RUSTC_WRAPPER",
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
         "CARGO_BUILD_TARGET",
-        "CARGO_TARGET_DIR",
     ];
+    const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
+    const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
+    const SWITCHED: [&'static str; 13] = [
+        "unstable.codegen-backend=false",
+        "unstable.profile-rustflags=false",
+        "unstable.host-config=false",
+        "unstable.target-applies-to-host=false",
+        "unstable.bindeps=false",
+        "unstable.dual-proc-macros=false",
+        "unstable.json-target-spec=false",
+        "unstable.panic-immediate-abort=false",
+        "unstable.public-dependency=false",
+        "unstable.section-timings=false",
+        "unstable.hint-min-opt-level=false",
+        "unstable.profile-hint-mostly-unused=false",
+        "unstable.unstable-options=false",
+    ];
+    const UNTARGETED: &'static str = "no-target-specifications";
     const UNLINKED: &'static str = "/nonexistent/rusterpret-links-no-native-code";
+    const OFFLINE: &'static str = "Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once.";
     const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
-    const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground and reach the network. A project with dependencies runs with rusterpret serve on your own machine.";
+    const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.";
 
     fn new(
         root: Option<PathBuf>,
@@ -10397,7 +10435,6 @@ impl Crates {
         let home = Self::home();
         let mut watched = Vec::new();
         if let Some(root) = &root {
-            watched.push(root.join(Self::LOCK));
             for folder in root.ancestors() {
                 watched.push(folder.join(".cargo/config.toml"));
                 watched.push(folder.join(".cargo/config"));
@@ -10431,11 +10468,19 @@ impl Crates {
             .unwrap_or_default()
     }
 
-    fn mark(&self) -> Option<u64> {
+    fn inputs(&self) -> Option<Inputs> {
         let root = self.root.as_ref()?;
         let manifest = fs::read(root.join(Self::MANIFEST)).ok()?;
+        let lock = fs::read(root.join(Self::LOCK)).ok();
         let mut hasher = DefaultHasher::new();
         hasher.write(&manifest);
+        match &lock {
+            Some(bytes) => {
+                hasher.write_u8(1);
+                hasher.write(bytes);
+            }
+            None => hasher.write_u8(0),
+        }
         for path in &self.watched {
             path.hash(&mut hasher);
             match fs::read(path) {
@@ -10446,30 +10491,47 @@ impl Crates {
                 Err(_) => hasher.write_u8(0),
             }
         }
-        Some(hasher.finish().max(1))
+        Some(Inputs {
+            manifest,
+            lock,
+            mark: hasher.finish().max(1),
+        })
+    }
+
+    fn mark(&self) -> Option<u64> {
+        self.inputs().map(|inputs| inputs.mark)
     }
 
     fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
-        let Some(mark) = self.mark() else {
-            return Ok(Arc::clone(&self.plain));
-        };
-        if self.session {
-            let report = String::from(Self::PLAYGROUND);
-            return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
-        }
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
+            let Some(mark) = self.mark() else {
+                return Ok(Arc::clone(&self.plain));
+            };
+            if self.session {
+                let report = String::from(Self::PLAYGROUND);
+                return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
+            }
             if let Some(built) = yard.built.as_ref().filter(|built| built.mark == mark) {
                 return Ok(Arc::clone(built));
             }
-            if yard.running != Some(mark) {
+            if yard.running.as_ref().map(|running| running.mark) != Some(mark) {
+                if let Some(older) = yard.running.take() {
+                    Self::stop(older.process);
+                }
+                yard.issued += 1;
+                let serial = yard.issued;
                 let crates = Arc::clone(self);
-                if let Err(error) = thread::Builder::new().spawn(move || crates.run(mark)) {
+                if let Err(error) = thread::Builder::new().spawn(move || crates.run(serial)) {
                     let report =
                         format!("rusterpret: the dependencies cannot be prepared: {error}");
                     return Ok(Arc::new(Built::failed(mark, Trouble::Compiler, report)));
                 }
-                yard.running = Some(mark);
+                yard.running = Some(Running {
+                    serial,
+                    mark,
+                    process: None,
+                });
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
@@ -10481,6 +10543,18 @@ impl Crates {
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
+    }
+
+    fn stop(process: Option<u32>) {
+        let Some(process) = process else {
+            return;
+        };
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{process}")])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
 
     fn settle(self: &Arc<Self>, patience: Duration) {
@@ -10516,7 +10590,18 @@ impl Crates {
         }
     }
 
-    fn run(&self, mark: u64) {
+    fn owns(&self, serial: u64, change: impl FnOnce(&mut Running)) -> bool {
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        match yard.running.as_mut() {
+            Some(running) if running.serial == serial => {
+                change(running);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn run(&self, serial: u64) {
         let started = Instant::now();
         let label = self
             .root
@@ -10527,85 +10612,41 @@ impl Crates {
             "rusterpret: preparing the dependencies of {label} with cargo ..."
         ));
         Gate::pass("dependencies", &label);
-        let built =
-            panic::catch_unwind(AssertUnwindSafe(|| self.build(mark))).unwrap_or_else(|_| {
-                let report = String::from(
-                    "rusterpret: internal error while the dependencies were prepared.",
-                );
-                Built::failed(mark, Trouble::Compiler, report)
-            });
+        let inputs = self.inputs();
+        let read = inputs.as_ref().map_or(0, |inputs| inputs.mark);
+        let built = match inputs {
+            Some(inputs) if self.owns(serial, |running| running.mark = read) => {
+                panic::catch_unwind(AssertUnwindSafe(|| self.build(&inputs, serial)))
+                    .unwrap_or_else(|_| {
+                        let report = String::from(
+                            "rusterpret: internal error while the dependencies were prepared.",
+                        );
+                        Built::failed(read, Trouble::Compiler, report)
+                    })
+            }
+            _ => Built::plain(),
+        };
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = yard
+            .running
+            .as_ref()
+            .is_some_and(|running| running.serial == serial);
         let detail = match &built.trouble {
+            _ if !own => String::from("discarded, because a newer state was asked for"),
             None if built.packages.is_empty() => String::from("ready, no dependencies"),
             None => format!("ready: {}", built.packages.join(", ")),
             Some((trouble, _)) => String::from(trouble.name()),
         };
-        self.journal.note(format!(
-            "prepared the dependencies of {label} in {} ms ({detail})",
-            started.elapsed().as_millis()
-        ));
-        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
-        if yard.running == Some(mark) {
+        if own {
             yard.built = Some(Arc::new(built));
             yard.running = None;
         }
         drop(yard);
+        self.journal.note(format!(
+            "prepared the dependencies of {label} in {} ms ({detail})",
+            started.elapsed().as_millis()
+        ));
         self.ready.notify_all();
-    }
-
-    fn featured(manifest: &str) -> bool {
-        manifest.lines().any(|line| {
-            line.trim_start()
-                .trim_start_matches(['"', '\''])
-                .starts_with("cargo-features")
-        })
-    }
-
-    fn value(line: &str, key: &str) -> Option<String> {
-        let rest = line.strip_prefix(key)?.trim_start().strip_prefix('=')?;
-        Some(rest.trim().trim_matches('"').to_owned())
-    }
-
-    fn gitted(manifest: &str) -> bool {
-        manifest.lines().any(|line| {
-            let bytes = line.as_bytes();
-            line.match_indices("git").any(|(at, _)| {
-                let open = at.checked_sub(1).is_none_or(|before| {
-                    matches!(bytes[before], b' ' | b'\t' | b'{' | b',' | b'.' | b'"')
-                });
-                let rest = &line[at + 3..];
-                let rest = rest.strip_prefix('"').unwrap_or(rest).trim_start();
-                open && rest.starts_with('=')
-            })
-        })
-    }
-
-    fn remote(manifest: &str, lock: &str) -> Vec<String> {
-        let (mut findings, mut name, mut version) = (Vec::new(), String::new(), String::new());
-        for line in lock.lines().map(str::trim) {
-            if line == "[[package]]" {
-                name.clear();
-                version.clear();
-            }
-            if let Some(value) = Self::value(line, "name") {
-                name = value;
-            }
-            if let Some(value) = Self::value(line, "version") {
-                version = value;
-            }
-            if let Some(source) =
-                Self::value(line, "source").filter(|source| source.starts_with("git+"))
-            {
-                findings.push(format!(
-                    "{name} {version} comes from git ({source}), and only dependencies from a registry are prepared"
-                ));
-            }
-        }
-        if Self::gitted(manifest) {
-            findings.push(String::from(
-                "Cargo.toml names a dependency from git, and only dependencies from a registry are prepared",
-            ));
-        }
-        findings
     }
 
     fn refusal(findings: &[String]) -> String {
@@ -10614,12 +10655,19 @@ impl Crates {
             .map(|finding| format!("  {finding}"))
             .collect();
         format!(
-            "rusterpret: Cargo.toml asks for what this version does not prepare:\n\n{}\n\nRusterpret prepares dependencies from a registry with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n",
+            "rusterpret: the project asks for what this version does not prepare:\n\n{}\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n",
             listed.join("\n")
         )
     }
 
-    fn cargo(&self, root: &Path, arguments: &[&str]) -> io::Result<std::process::Output> {
+    fn cargo(
+        &self,
+        root: &Path,
+        place: &Path,
+        flags: &[&str],
+        arguments: &[&str],
+        serial: u64,
+    ) -> io::Result<std::process::Output> {
         let toolchain = Path::new(Library::TOOLCHAIN);
         let mut command = Command::new(toolchain.join("bin/cargo"));
         if self.bare {
@@ -10633,54 +10681,214 @@ impl Crates {
         for dropped in Self::DROPPED {
             command.env_remove(dropped);
         }
+        for emptied in Self::EMPTIED {
+            command.env(emptied, "");
+        }
         if !self.home.as_os_str().is_empty() {
             command.env("CARGO_HOME", &self.home);
         }
-        let mut flags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
-        flags.push(&self.library);
+        let mut rustflags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
+        rustflags.push(&self.library);
+        let untargeted = place.join(Self::UNTARGETED);
+        fs::create_dir_all(&untargeted)?;
         let linker = format!(
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        command
+        let child = command
             .current_dir(root)
+            .args(flags)
+            .args(
+                Self::SWITCHED
+                    .iter()
+                    .flat_map(|setting| ["--config", setting]),
+            )
             .args(arguments)
             .env(linker, Self::UNLINKED)
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("CARGO_ENCODED_RUSTFLAGS", flags)
+            .env("CARGO_ENCODED_RUSTFLAGS", rustflags)
+            .env("RUST_TARGET_PATH", &untargeted)
+            .env("CARGO_TARGET_DIR", place)
+            .process_group(0)
             .stdin(Stdio::null())
-            .output()
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let process = child.id();
+        if !self.owns(serial, |running| running.process = Some(process)) {
+            Self::stop(Some(process));
+        }
+        let output = child.wait_with_output();
+        self.owns(serial, |running| running.process = None);
+        output
+    }
+
+    fn configured(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+        let asked = ["config", "get", "unstable", "--format", "json"];
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            if String::from_utf8_lossy(&output.stderr).contains("is not set") {
+                return Ok(());
+            }
+            let shown = root.display().to_string();
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("config get", &shown, &output),
+            ));
+        }
+        let table = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                let report = String::from(
+                    "rusterpret: cargo config get answered in a form this version cannot read.",
+                );
+                (Trouble::Compiler, report)
+            })?;
+        let findings: Vec<String> = table
+            .get("unstable")
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .filter(|(_, value)| !matches!(value, Json::Flag(_)))
+            .map(|(name, _)| {
+                format!(
+                    "the configuration of cargo sets unstable.{name}, and while the interface for programs is on only settings of the table unstable that are true or false are taken"
+                )
+            })
+            .collect();
+        match findings.is_empty() {
+            true => Ok(()),
+            false => Err((Trouble::Unsupported, Self::refusal(&findings))),
+        }
+    }
+
+    fn units(
+        &self,
+        root: &Path,
+        place: &Path,
+        copied: &str,
+        graph: &Graph,
+        serial: u64,
+    ) -> Result<(), (Trouble, String)> {
+        let target = Library::target();
+        let mut asked = vec![
+            "check",
+            "--frozen",
+            "--unit-graph",
+            "--target",
+            &target,
+            "--manifest-path",
+            copied,
+        ];
+        for (_, id) in &graph.direct {
+            asked.extend(["-p", id.as_str()]);
+        }
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("check --unit-graph", copied, &output),
+            ));
+        }
+        let Some(plan) = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+        else {
+            let report = String::from(
+                "rusterpret: cargo check --unit-graph answered in a form this version cannot read.",
+            );
+            return Err((Trouble::Compiler, report));
+        };
+        let mut findings = Vec::new();
+        for unit in Graph::items(Some(&plan), "units") {
+            let id = Graph::text(unit.get("pkg_id"));
+            let (source, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let kinds = Graph::items(unit.get("target"), "kind");
+            let mut found = Vec::new();
+            if Graph::text(unit.get("mode")) == "run-custom-build" {
+                found.push(format!("{named} would run a build script natively"));
+            }
+            if kinds
+                .iter()
+                .any(|kind| kind.as_text() == Some("proc-macro"))
+            {
+                found.push(format!(
+                    "{named} is a procedural macro, which the compiler would run natively"
+                ));
+            }
+            if matches!(unit.get("platform"), None | Some(Json::Null)) {
+                found.push(format!(
+                    "{named} would be built for the machine itself, to run natively"
+                ));
+            }
+            if !Graph::CRATES_IO.contains(&source) {
+                found.push(format!(
+                    "{named} comes from {source}, and only dependencies from crates.io are prepared"
+                ));
+            }
+            for finding in found {
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+        }
+        match findings.is_empty() {
+            true => Ok(()),
+            false => Err((Trouble::Unsupported, Self::refusal(&findings))),
+        }
+    }
+
+    fn failure(&self, step: &str, shown: &str, output: &std::process::Output) -> String {
+        format!(
+            "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared. {} {}\n\n{}\n",
+            output.status,
+            Self::OFFLINE,
+            Self::AGAIN,
+            String::from_utf8_lossy(&output.stderr).trim_end()
+        )
     }
 
     fn metadata(
         &self,
         root: &Path,
+        place: &Path,
         manifest: &Path,
-        target: &str,
+        serial: u64,
     ) -> Result<Json, (Trouble, String)> {
         let shown = manifest.display().to_string();
+        let target = Library::target();
         let asked = [
             "metadata",
             "--format-version",
             "1",
-            "--locked",
+            "--frozen",
             "--filter-platform",
-            target,
+            &target,
             "--manifest-path",
             &shown,
         ];
-        let output = self.cargo(root, &asked).map_err(|error| {
-            let report = format!("rusterpret: cargo cannot be started: {error}");
-            (Trouble::Compiler, report)
-        })?;
+        let output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
         if !output.status.success() {
-            let report = format!(
-                "rusterpret: cargo metadata ended with {} for {shown}, so the dependencies are not prepared. {}\n\n{}\n",
-                output.status,
-                Self::AGAIN,
-                String::from_utf8_lossy(&output.stderr).trim_end()
-            );
-            return Err((Trouble::Diagnostic, report));
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("metadata", &shown, &output),
+            ));
         }
         std::str::from_utf8(&output.stdout)
             .ok()
@@ -10693,29 +10901,15 @@ impl Crates {
             })
     }
 
-    fn build(&self, mark: u64) -> Built {
+    fn build(&self, inputs: &Inputs, serial: u64) -> Built {
         let Some(root) = self.root.as_ref() else {
             return Built::plain();
         };
+        let mark = inputs.mark;
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
-        let text = match fs::read_to_string(&manifest) {
-            Ok(text) => text,
-            Err(error) => {
-                return failed(
-                    Trouble::Diagnostic,
-                    format!("rusterpret: {shown} cannot be read: {error}"),
-                );
-            }
-        };
-        if Self::featured(&text) {
-            let finding = String::from(
-                "Cargo.toml turns on cargo-features, through which a profile can make the compiler load native code while it only checks",
-            );
-            return failed(Trouble::Unsupported, Self::refusal(&[finding]));
-        }
-        let Ok(lock) = fs::read_to_string(root.join(Self::LOCK)) else {
+        let Some(lock) = &inputs.lock else {
             return failed(
                 Trouble::Diagnostic,
                 format!(
@@ -10726,20 +10920,7 @@ impl Crates {
                 ),
             );
         };
-        let remote = Self::remote(&text, &lock);
-        if !remote.is_empty() {
-            return failed(Trouble::Unsupported, Self::refusal(&remote));
-        }
-        let target = Library::target();
-        let seen = match self.metadata(root, &manifest, &target) {
-            Ok(seen) => seen,
-            Err((trouble, report)) => return failed(trouble, report),
-        };
-        let shape = match Graph::read(&seen, root) {
-            Ok(graph) => graph,
-            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
-        };
-        let folder = self
+        let place = self
             .library
             .parent()
             .unwrap_or(&self.library)
@@ -10748,14 +10929,27 @@ impl Crates {
                 "{:016x}",
                 Sources::mark(root.as_os_str().as_encoded_bytes())
             ));
+        if self.bare
+            && let Err((trouble, report)) = self.configured(root, &place, serial)
+        {
+            return failed(trouble, report);
+        }
+        let seen = match self.metadata(root, &place, &manifest, serial) {
+            Ok(seen) => seen,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        let shape = match Graph::read(&seen, root, root) {
+            Ok(graph) => graph,
+            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
+        };
         let scratch = Scratch(
-            folder
+            place
                 .join("manifests")
-                .join(format!("{mark:016x}-{}", std::process::id())),
+                .join(format!("{mark:016x}-{}-{serial}", std::process::id())),
         );
         let laid = scratch.lay(&[
-            (Path::new(Self::MANIFEST), text.as_bytes()),
-            (Path::new(Self::LOCK), lock.as_bytes()),
+            (Path::new(Self::MANIFEST), &inputs.manifest),
+            (Path::new(Self::LOCK), lock),
         ]);
         let stood = shape
             .targets
@@ -10772,11 +10966,11 @@ impl Crates {
             }
         };
         let copied = inner.join(Self::MANIFEST);
-        let metadata = match self.metadata(root, &copied, &target) {
+        let metadata = match self.metadata(root, &place, &copied, serial) {
             Ok(metadata) => metadata,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let graph = match Graph::read(&metadata, &inner) {
+        let graph = match Graph::read(&metadata, &inner, root) {
             Ok(graph) => graph,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
         };
@@ -10786,24 +10980,28 @@ impl Crates {
             .flat_map(|feature| [String::from("--cfg"), format!("feature=\"{feature}\"")])
             .collect();
         if !graph.direct.is_empty() {
-            let place = folder.display().to_string();
+            let target = Library::target();
+            let folder = place.display().to_string();
             let copied = copied.display().to_string();
             let mut asked = vec![
                 "check",
-                "--locked",
+                "--frozen",
                 "--message-format=json",
                 "--target",
                 &target,
                 "--target-dir",
-                &place,
+                &folder,
                 "--manifest-path",
                 &copied,
             ];
             for (_, id) in &graph.direct {
                 asked.extend(["-p", id.as_str()]);
             }
+            if let Err((trouble, report)) = self.units(root, &place, &copied, &graph, serial) {
+                return failed(trouble, report);
+            }
             Gate::pass("checking", &shown);
-            let output = match self.cargo(root, &asked) {
+            let output = match self.cargo(root, &place, &Self::ALLOWED, &asked, serial) {
                 Ok(output) => output,
                 Err(error) => {
                     return failed(
@@ -10839,15 +11037,12 @@ impl Crates {
                 }
             }
             if !output.status.success() {
-                return failed(
-                    Trouble::Diagnostic,
-                    format!(
-                        "rusterpret: cargo check ended with {} while it prepared the dependencies of {shown}. {}\n\n{messages}{}\n",
-                        output.status,
-                        Self::AGAIN,
-                        String::from_utf8_lossy(&output.stderr).trim_end()
-                    ),
+                let mut report = self.failure("check", &shown, &output);
+                report.insert_str(
+                    report.find("\n\n").map_or(report.len(), |at| at + 2),
+                    &messages,
                 );
+                return failed(Trouble::Diagnostic, report);
             }
             let mut folders: Vec<String> = Vec::new();
             for (_, file) in &artifacts {

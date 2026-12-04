@@ -11565,58 +11565,6 @@ fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_an
 }
 
 #[test]
-fn a_manifest_with_cargo_features_is_refused_before_cargo_runs() {
-    let manifest = format!(
-        "cargo-features = [\"profile-rustflags\"]\n\n{}\n[profile.dev]\nrustflags = [\"-Cdebug-assertions=on\"]\n",
-        Project::SCRIBE
-    );
-    let project = Project::lay(
-        "crate-features",
-        &[("Cargo.toml", &manifest), ("index.rs", Project::NOTED)],
-    );
-    let live = project.serve(&[], &[]);
-    project.refused(&live, "Cargo.toml turns on cargo-features");
-    assert!(
-        !project.site.join("Cargo.lock").exists(),
-        "cargo did not run for the refused manifest"
-    );
-    project.locked();
-    project.control();
-}
-
-#[test]
-fn while_the_interface_is_on_cargo_runs_without_the_settings_of_cargo_from_the_environment() {
-    let missing = "-Zcodegen-backend=/nonexistent/rusterpret-test-backend.so";
-    let settings = [
-        ("CARGO_UNSTABLE_PROFILE_RUSTFLAGS", "true"),
-        ("CARGO_PROFILE_DEV_RUSTFLAGS", missing),
-    ];
-    let plain = Project::copied("crate-environment-plain");
-    let reached = plain.serve(&[], &settings).get("/");
-    assert_eq!(
-        (reached.status, reached.header("x-rusterpret-error")),
-        (500, "diagnostic"),
-        "the control: without the interface the settings reach cargo\n{}",
-        reached.body
-    );
-    assert!(
-        reached.body.contains("rusterpret-test-backend"),
-        "{}",
-        reached.body
-    );
-    let guarded = Project::copied("crate-environment-interface");
-    let live = guarded.serve(&["--api"], &settings);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.body.as_str()),
-        (200, "1"),
-        "{}\n{}",
-        reply.body,
-        live.told()
-    );
-}
-
-#[test]
 fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart() {
     let seven = "pub fn run() -> i32 {\n    7\n}\n";
     let project = Project::lay("crate-created", &[("index.rs", seven)]);
@@ -11660,7 +11608,7 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
         "{}",
         stale.body
     );
-    assert!(stale.body.contains("--locked"), "{}", stale.body);
+    assert!(stale.body.contains("--frozen"), "{}", stale.body);
     prepared(2);
     fs::write(
         project.site.join("Cargo.lock"),
@@ -11771,56 +11719,6 @@ fn a_path_dependency_inside_the_served_folder_is_refused_before_cargo_checks_any
 }
 
 #[test]
-fn a_dependency_from_git_is_refused_before_cargo_reaches_the_network() {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a git server");
-    let port = listener.local_addr().expect("its port").port();
-    let (reached, connections) = mpsc::channel();
-    thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            drop(stream);
-            if reached.send(()).is_err() {
-                break;
-            }
-        }
-    });
-    let manifest = format!(
-        "[package]\nname = \"git-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ git = \"http://127.0.0.1:{port}/remote.git\" }}\n"
-    );
-    let lock = format!(
-        "version = 4\n\n[[package]]\nname = \"git-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = \"git+http://127.0.0.1:{port}/remote.git#0123456789abcdef0123456789abcdef01234567\"\n"
-    );
-    let project = Project::lay(
-        "crate-git",
-        &[
-            ("Cargo.toml", &manifest),
-            ("Cargo.lock", &lock),
-            (
-                "index.rs",
-                "pub fn run() -> i32 {\n    remote::noted()\n}\n",
-            ),
-        ],
-    );
-    let live = project.serve(&[], &[]);
-    project.refused(&live, "remote 0.1.0 comes from git");
-    assert!(
-        connections.try_recv().is_err(),
-        "cargo reached the stand-in for a git server\n{}",
-        live.told()
-    );
-    assert!(
-        !project.home.join("git").exists(),
-        "cargo began to fetch from git"
-    );
-    let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
-    assert!(!fetched.status.success());
-    assert!(
-        connections.recv_timeout(Gate::PATIENCE).is_ok(),
-        "the control: cargo metadata itself reaches for the git source\n{}",
-        String::from_utf8_lossy(&fetched.stderr)
-    );
-}
-
-#[test]
 fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
     let booth = Booth::start("crate-session", &[]);
     let visitor = booth.open();
@@ -11927,45 +11825,6 @@ fn the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp(
 }
 
 #[test]
-fn a_dependency_that_cannot_be_downloaded_is_a_diagnostic_and_the_server_keeps_serving() {
-    let closed = TcpListener::bind("127.0.0.1:0").expect("a port");
-    let proxy = format!("http://{}", closed.local_addr().expect("its address"));
-    drop(closed);
-    let project = Project::copied("crate-offline");
-    fs::remove_file(project.home.join("config.toml")).expect("an empty cargo home");
-    Live::put(&project.site.join("about.html"), b"<p>about</p>\n");
-    let live = project.serve(
-        &[],
-        &[
-            ("CARGO_HTTP_PROXY", proxy.as_str()),
-            ("CARGO_NET_RETRY", "0"),
-        ],
-    );
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (500, "diagnostic"),
-        "{}",
-        reply.body
-    );
-    assert!(
-        reply.body.contains("cargo metadata ended with"),
-        "{}",
-        reply.body
-    );
-    assert!(reply.body.contains("index.crates.io"), "{}", reply.body);
-    assert!(
-        reply
-            .body
-            .contains("prepared again when Cargo.toml, Cargo.lock"),
-        "{}",
-        reply.body
-    );
-    assert_eq!(live.get("/about.html").status, 200);
-    assert_eq!(live.get("/").status, 500);
-}
-
-#[test]
 fn an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check() {
     let project = Project::lay(
         "crate-broken",
@@ -12064,7 +11923,11 @@ impl Race {
         lock
     }
 
-    fn sorted<T>(gate: &Gate, body: impl FnOnce(&Receiver<Held>, &Receiver<String>) -> T) -> T {
+    fn sorted<T>(
+        gate: &Gate,
+        kept_kind: &str,
+        body: impl FnOnce(&Receiver<Held>, &Receiver<String>) -> T,
+    ) -> T {
         let (keep, kept) = mpsc::channel();
         let (tell, told) = mpsc::channel();
         let stop = std::sync::atomic::AtomicBool::new(false);
@@ -12075,7 +11938,7 @@ impl Race {
                         continue;
                     };
                     let name = held.page.clone();
-                    if name.starts_with("checking") {
+                    if name.starts_with(kept_kind) {
                         let _ = keep.send(held);
                     } else {
                         held.release();
@@ -12115,6 +11978,22 @@ impl Race {
             Self::checking(kept).release();
             launched.join().expect("the server starts")
         })
+    }
+
+    fn followed(reply: &Reply, live: &Live) {
+        let told = live.told();
+        assert_eq!(
+            told.matches("(ready: rusterpret-test-optional 0.1.0)")
+                .count(),
+            2,
+            "cargo built the checked bytes once at the start and once while the manifest changed\n{told}"
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "the request follows the newest state of the files and gets its refusal\n{}",
+            reply.body
+        );
     }
 
     fn after(project: &Project, live: &Live) {
@@ -12158,7 +12037,7 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
         ("RUSTERPRET_GATE", gate.address.as_str()),
         ("RUSTERPRET_TOKEN", Live::TOKEN),
     ];
-    Race::sorted(&gate, |kept, _| {
+    Race::sorted(&gate, "checking", |kept, _| {
         let live = Race::started(&project, &["--api"], &settings, kept);
         fs::write(project.site.join("Cargo.toml"), Race::changed())
             .expect("a change of the manifest");
@@ -12179,13 +12058,7 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
             checking.release();
             asked.join().expect("the request during the change")
         });
-        assert_eq!(
-            (reply.status, reply.body.as_str()),
-            (200, "1"),
-            "{}\n{}",
-            reply.body,
-            live.told()
-        );
+        Race::followed(&reply, &live);
         Race::after(&project, &live);
     });
 }
@@ -12203,7 +12076,7 @@ fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_c
     );
     Live::put(&project.site.join("writer.rs"), writer.as_bytes());
     let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
-    Race::sorted(&gate, |kept, told| {
+    Race::sorted(&gate, "checking", |kept, told| {
         let live = Race::started(&project, &[], &settings, kept);
         let held = fs::File::open(project.site.join("gate.lock")).expect("the gate");
         held.lock().expect("the test holds the gate");
@@ -12232,13 +12105,7 @@ fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_c
             fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest"),
             Race::featured()
         );
-        assert_eq!(
-            (reply.status, reply.body.as_str()),
-            (200, "1"),
-            "{}\n{}",
-            reply.body,
-            live.told()
-        );
+        Race::followed(&reply, &live);
         Race::after(&project, &live);
     });
 }
@@ -12291,4 +12158,458 @@ fn cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script() {
         String::from_utf8_lossy(&checked.stderr)
     );
     project.control();
+}
+
+struct Watched {
+    port: u16,
+    connections: Receiver<()>,
+}
+
+impl Watched {
+    fn open() -> Watched {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
+        let port = listener.local_addr().expect("its port").port();
+        let (reached, connections) = mpsc::channel();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                drop(stream);
+                if reached.send(()).is_err() {
+                    break;
+                }
+            }
+        });
+        Watched { port, connections }
+    }
+
+    fn untouched(&self, live: &Live) {
+        assert!(
+            self.connections.try_recv().is_err(),
+            "cargo reached the stand-in at port {}\n{}",
+            self.port,
+            live.told()
+        );
+    }
+
+    fn reached(&self, output: &std::process::Output) {
+        assert!(
+            self.connections.recv_timeout(Gate::PATIENCE).is_ok(),
+            "the control: cargo without --frozen reaches the stand-in\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+impl Project {
+    const TOKEN: [(&'static str, &'static str); 1] = [("RUSTERPRET_TOKEN", Live::TOKEN)];
+
+    fn backend(&self) -> String {
+        let backend = self.directory.join("backend.so");
+        Live::put(&backend, b"not a library");
+        format!("{:?}", backend.display().to_string())
+    }
+
+    fn manifest(&self, text: &str) {
+        fs::write(self.site.join("Cargo.toml"), text).expect("the manifest");
+    }
+
+    fn diagnosed(live: &Live, case: &str, expected: &str) -> Reply {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{case}\n{}",
+            reply.body
+        );
+        assert!(reply.body.contains(expected), "{case}\n{}", reply.body);
+        assert!(
+            !reply.body.contains("codegen backend"),
+            "{case}: rustc tried to load a codegen backend\n{}",
+            reply.body
+        );
+        reply
+    }
+
+    fn loaded(&self, case: &str) {
+        let target = self.directory.join("control").display().to_string();
+        let checked = self.cargo(&["check", "--locked", "--offline", "--target-dir", &target]);
+        let error = String::from_utf8_lossy(&checked.stderr);
+        assert!(
+            error.contains("couldn't load codegen backend"),
+            "the control for {case}: cargo itself makes rustc load the backend\n{error}"
+        );
+    }
+}
+
+#[test]
+fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
+    let project = Project::copied("crate-spelling");
+    let tail = format!(
+        "{}\n[profile.dev]\ncodegen-backend = {}\n",
+        Project::origin("Cargo.toml"),
+        project.backend()
+    );
+    let spellings = [
+        "\u{feff}cargo-features = [\"codegen-backend\"]",
+        "\"cargo-features\" = [\"codegen-backend\"]",
+        "\"cargo\\u002dfeatures\" = [\"codegen-backend\"]",
+        "\"cargo\\x2dfeatures\" = [\"codegen-backend\"]",
+        "\"\\U00000063argo-features\" = [\"codegen-backend\"]",
+    ];
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    for spelling in spellings {
+        project.manifest(&format!("{spelling}\n\n{tail}"));
+        Project::diagnosed(
+            &live,
+            spelling,
+            "the feature `codegen-backend` is not in the list of allowed features: []",
+        );
+    }
+    for spelling in spellings {
+        project.manifest(&format!("{spelling}\n\n{tail}"));
+        project.loaded(spelling);
+    }
+}
+
+#[test]
+fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused() {
+    let project = Project::copied("crate-unlocked");
+    let config = project.home.join("config.toml");
+    let mut unlocked = fs::read_to_string(&config).expect("the configuration of the test");
+    unlocked.push_str("\n[unstable]\ncodegen-backend = true\nprofile-rustflags = true\n");
+    fs::write(&config, unlocked).expect("the unlocking configuration");
+    let backend = project.backend();
+    let keys = [
+        (
+            "codegen-backend",
+            backend.clone(),
+            "feature `codegen-backend` is required",
+        ),
+        (
+            "rustflags",
+            format!("[\"-Zcodegen-backend={}\"]", backend.trim_matches('"')),
+            "feature `profile-rustflags` is required",
+        ),
+    ];
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    for (key, value, expected) in &keys {
+        project.manifest(&format!(
+            "{}\n[profile.dev]\n{key} = {value}\n",
+            Project::origin("Cargo.toml")
+        ));
+        Project::diagnosed(&live, key, expected);
+        project.loaded(key);
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_reach_it() {
+    let jobs = [("CARGO_BUILD_JOBS", "0")];
+    let plain = Project::copied("crate-environment-plain");
+    let reached = plain.serve(&[], &jobs).get("/");
+    assert_eq!(
+        (reached.status, reached.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "the control: without the interface the environment reaches cargo\n{}",
+        reached.body
+    );
+    assert!(
+        reached.body.contains("jobs may not be 0"),
+        "{}",
+        reached.body
+    );
+    let guarded = Project::copied("crate-environment-interface");
+    let backend = guarded.backend();
+    let settings = [
+        ("CARGO_BUILD_JOBS", "0"),
+        ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+    ];
+    let live = guarded.serve(&["--api"], &settings);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    guarded.manifest(&format!(
+        "{}\n[profile.dev]\ncodegen-backend = {backend}\n",
+        Project::origin("Cargo.toml")
+    ));
+    Project::diagnosed(
+        &live,
+        "CARGO_UNSTABLE_CODEGEN_BACKEND",
+        "feature `codegen-backend` is required",
+    );
+    let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .current_dir(&guarded.site)
+        .args(["check", "--locked", "--offline", "--target-dir"])
+        .arg(guarded.directory.join("control"))
+        .env("CARGO_HOME", &guarded.home)
+        .env("CARGO_UNSTABLE_CODEGEN_BACKEND", "true")
+        .output()
+        .expect("cargo runs");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("couldn't load codegen backend"),
+        "the control: the setting from the environment unlocks the backend for cargo itself\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn a_dependency_from_git_in_any_spelling_reaches_no_network() {
+    let watched = Watched::open();
+    let port = watched.port;
+    let manifest = format!(
+        "[package]\nname = \"git-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ \"gi\\u0074\" = \"http://127.0.0.1:{port}/remote.git\" }}\n"
+    );
+    let lock = format!(
+        "version = 4\n\n[[package]]\nname = \"git-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = 'git+http://127.0.0.1:{port}/remote.git#0123456789abcdef0123456789abcdef01234567'\n"
+    );
+    let project = Project::lay(
+        "crate-git",
+        &[
+            ("Cargo.toml", &manifest),
+            ("Cargo.lock", &lock),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    remote::noted()\n}\n",
+            ),
+        ],
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    Project::diagnosed(&live, "git", "--frozen");
+    watched.untouched(&live);
+    let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
+    watched.reached(&fetched);
+}
+
+#[test]
+fn a_dependency_from_another_registry_reaches_no_network() {
+    for (name, index) in [("crate-sparse", "sparse+http"), ("crate-index", "http")] {
+        let watched = Watched::open();
+        let port = watched.port;
+        let address = format!("{index}://127.0.0.1:{port}/index/");
+        let source = match index {
+            "http" => format!("registry+http://127.0.0.1:{port}/index/"),
+            _ => address.clone(),
+        };
+        let manifest = format!(
+            "[package]\nname = \"index-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ version = \"=0.1.0\", registry-index = \"{address}\" }}\n"
+        );
+        let lock = format!(
+            "version = 4\n\n[[package]]\nname = \"index-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = \"{source}\"\nchecksum = \"0000000000000000000000000000000000000000000000000000000000000000\"\n"
+        );
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", &manifest),
+                ("Cargo.lock", &lock),
+                (
+                    "index.rs",
+                    "pub fn run() -> i32 {\n    remote::noted()\n}\n",
+                ),
+            ],
+        );
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        Project::diagnosed(&live, &address, "--frozen");
+        watched.untouched(&live);
+        let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
+        watched.reached(&fetched);
+    }
+}
+
+#[test]
+fn a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch() {
+    let watched = Watched::open();
+    let proxy = format!("http://127.0.0.1:{}", watched.port);
+    let project = Project::copied("crate-offline");
+    fs::remove_file(project.home.join("config.toml")).expect("an empty cargo home");
+    Live::put(&project.site.join("about.html"), b"<p>about</p>\n");
+    let live = project.serve(&[], &[("CARGO_HTTP_PROXY", proxy.as_str())]);
+    let reply = Project::diagnosed(&live, "an empty cargo home", "cargo fetch");
+    assert!(reply.body.contains("--frozen"), "{}", reply.body);
+    watched.untouched(&live);
+    assert_eq!(live.get("/about.html").status, 200);
+    assert_eq!(live.get("/").status, 500);
+}
+
+#[test]
+fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
+    for (name, member) in [
+        ("crate-workspace-listed", false),
+        ("crate-workspace-named", true),
+    ] {
+        let project = Project::copied(name);
+        Live::put(
+            &project.directory.join("Cargo.toml"),
+            b"[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n",
+        );
+        Live::put(
+            &project.directory.join("Cargo.lock"),
+            Project::origin("Cargo.lock").as_bytes(),
+        );
+        if member {
+            let named = Project::origin("Cargo.toml")
+                .replace("publish = false\n", "publish = false\nworkspace = \"..\"\n");
+            project.manifest(&named);
+        }
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}\n{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("belongs to the workspace of"),
+            "{name}\n{}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
+    let project = Project::copied("crate-wrapper");
+    let wrapper = project.directory.join("wrapper.sh");
+    Live::put(
+        &wrapper,
+        format!(
+            "#!/bin/sh\necho wrapped > '{}'\nexec \"$@\"\n",
+            project.mark.display()
+        )
+        .as_bytes(),
+    );
+    fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755))
+        .expect("an executable wrapper");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        format!(
+            "[build]\nrustc-wrapper = {:?}\n",
+            wrapper.display().to_string()
+        )
+        .as_bytes(),
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    let ran = fs::read_to_string(&project.mark).ok();
+    assert_eq!(ran, None, "the wrapper ran\n{}", live.told());
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+    project.cargo(&["metadata", "--format-version", "1", "--locked", "--offline"]);
+    assert!(
+        project.mark.exists(),
+        "the control: cargo itself runs the wrapper of the configuration"
+    );
+}
+
+#[test]
+fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
+    let project = Project::copied("crate-patch");
+    Live::put(
+        &project.site.join("local-strsim/Cargo.toml"),
+        b"[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n",
+    );
+    Live::put(
+        &project.site.join("local-strsim/src/lib.rs"),
+        b"pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n",
+    );
+    project.manifest(&format!(
+        "{}\n[patch.crates-io]\nstrsim = {{ path = \"local-strsim\" }}\n",
+        Project::origin("Cargo.toml")
+    ));
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("strsim 0.11.1 is a path dependency"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused() {
+    let project = Project::copied("crate-build-std");
+    let config = project.home.join("config.toml");
+    let mut set = fs::read_to_string(&config).expect("the configuration of the test");
+    set.push_str("\n[unstable]\nbuild-std = [\"core\"]\n");
+    fs::write(&config, set).expect("a configuration with build-std");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("the configuration of cargo sets unstable.build-std"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
+    let without = "[package]\nname = \"crate-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
+    let locked = "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n";
+    let gate = Gate::open();
+    let project = Project::copied("crate-mark");
+    let write = |manifest: &str, lock: &str| {
+        project.manifest(manifest);
+        fs::write(project.site.join("Cargo.lock"), lock).expect("the lockfile");
+    };
+    write(without, locked);
+    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+    Race::sorted(&gate, "dependencies", |kept, _| {
+        let live = Race::started(&project, &[], &settings, kept);
+        let (first, second) = thread::scope(|scope| {
+            write(
+                &Project::origin("Cargo.toml"),
+                &Project::origin("Cargo.lock"),
+            );
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            write(without, locked);
+            held.release();
+            let first = asked.join().expect("the request while the files changed");
+            write(
+                &Project::origin("Cargo.toml"),
+                &Project::origin("Cargo.lock"),
+            );
+            let asked = scope.spawn(|| live.get("/"));
+            Race::checking(kept).release();
+            (
+                first,
+                asked
+                    .join()
+                    .expect("the request after the files were restored"),
+            )
+        });
+        assert_eq!(first.status, 500, "{}", first.body);
+        assert!(first.body.contains("strsim"), "{}", first.body);
+        assert_eq!(
+            (second.status, second.body.as_str()),
+            (200, "1"),
+            "the restored files are prepared for themselves\n{}\n{}",
+            second.body,
+            live.told()
+        );
+    });
 }
