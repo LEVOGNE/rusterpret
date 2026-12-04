@@ -441,6 +441,20 @@ impl Live {
     }
 
     fn behind(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
+        Self::watched(name, files, gate, options, false)
+    }
+
+    fn reading(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
+        Self::watched(name, files, gate, &["--port", "0", "--api"], true)
+    }
+
+    fn watched(
+        name: &str,
+        files: &[(&str, &str)],
+        gate: &Gate,
+        options: &[&str],
+        reads: bool,
+    ) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
         for (path, content) in files {
@@ -452,6 +466,9 @@ impl Live {
             .args(options)
             .env("RUSTERPRET_GATE", &gate.address)
             .env("RUSTERPRET_TOKEN", Self::TOKEN);
+        if reads {
+            command.env("RUSTERPRET_GATE_READS", "1");
+        }
         Self::launch(command, directory, site.join("index.rs"))
     }
 
@@ -3649,7 +3666,6 @@ fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the
         ("border", &["--port", "0"][..]),
         ("border-api", &["--port", "0", "--api"][..]),
     ] {
-        let interface = options.contains(&"--api");
         let live = Live::behind(name, &files, &gate, options);
         let outside = live.directory.join("aussen");
         for call in Border::CALLS {
@@ -3661,21 +3677,6 @@ fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the
                 dry.status, dry.body
             );
             let unbound = !bound && Border::UNBOUND.contains(&call);
-            if interface && call == "verweis_machen" {
-                assert_eq!(
-                    (dry.status, dry.header("x-rusterpret-error")),
-                    (501, "unsupported"),
-                    "{}",
-                    dry.body
-                );
-                assert!(
-                    dry.body
-                        .contains("made or moved by a page while the interface for programs is on"),
-                    "{}",
-                    dry.body
-                );
-                continue;
-            }
             match unbound {
                 true => assert!(
                     dry.status == 501 && dry.body.contains(Border::NAMELESS),
@@ -4034,6 +4035,214 @@ fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_lin
     );
 }
 
+struct Reads;
+
+impl Reads {
+    const MODULE: &'static str =
+        "pub fn run() -> String {\n    String::from(include_str!(\"tor/datei.txt\"))\n}\n";
+    const INSIDE: &'static str = "pub fn run() -> String {\n    String::from(\"innen\")\n}\n";
+    const OUTSIDE: &'static str = "pub fn run() -> String {\n    String::from(\"draußen\")\n}\n";
+    const ASKED: [(&'static str, &'static str); 5] = [
+        ("", "/tor/datei.txt"),
+        ("", "/tor/seite"),
+        ("", "/modul"),
+        ("get", r#"{"address":"/tor/datei.txt"}"#),
+        ("describe", r#"{"page":"/tor/datei.txt"}"#),
+    ];
+
+    fn prepared(live: &Live, outside: &Path, run: usize) {
+        Border::plant(&live.site("tor"), false);
+        fs::write(live.site("tor/seite.rs"), Self::INSIDE).expect("page");
+        Border::plant(outside, true);
+        fs::write(outside.join("seite.rs"), Self::OUTSIDE).expect("page outside");
+        let _ = fs::remove_dir_all(live.site("tor-weg"));
+        fs::write(live.site("modul.rs"), format!("{}// {run}\n", Self::MODULE)).expect("page");
+    }
+
+    fn asked(live: &Live, (tool, target): (&str, &str)) -> (u16, String) {
+        let reply = match tool {
+            "" => live.get(target),
+            tool => live.api(tool, target),
+        };
+        (reply.status, reply.body)
+    }
+
+    fn served(
+        live: &Live,
+        gate: &Gate,
+        outside: &Path,
+        asked: (&str, &str),
+        swap: Option<usize>,
+    ) -> ((u16, String), Vec<String>) {
+        thread::scope(|scope| {
+            let reply = scope.spawn(|| Self::asked(live, asked));
+            let mut seen = Vec::new();
+            while !reply.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(10)) else {
+                    continue;
+                };
+                let read = held
+                    .page
+                    .strip_prefix("read ")
+                    .or_else(|| held.page.strip_prefix("checked "));
+                if let Some(path) = read {
+                    match swap == Some(seen.len()) {
+                        true => {
+                            fs::rename(live.site("tor"), live.site("tor-weg")).expect("moved away");
+                            std::os::unix::fs::symlink(outside, live.site("tor"))
+                                .expect("a link in the place of the folder");
+                            seen.push(format!("{path}, then swapped"));
+                        }
+                        false => seen.push(path.to_owned()),
+                    }
+                }
+                held.release();
+            }
+            (reply.join().expect("request"), seen)
+        })
+    }
+}
+
+#[test]
+fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link()
+{
+    let gate = Gate::open();
+    let live = Live::reading("reads", &[("index.rs", Live::DOUBLED)], &gate);
+    let outside = live.directory.join("aussen");
+    let (mut run, mut swaps, mut refused) = (0, 0, 0);
+    for asked in Reads::ASKED {
+        run += 1;
+        Reads::prepared(&live, &outside, run);
+        let (dry, checked) = Reads::served(&live, &gate, &outside, asked, None);
+        eprintln!("{asked:?}: checked {checked:?}, answer {dry:?}");
+        assert_eq!(dry.0, 200, "{asked:?} without a swap: {}", dry.1);
+        assert!(
+            ["alt", "innen", "\"bytes\":3"]
+                .iter()
+                .any(|inside| dry.1.contains(inside)),
+            "{asked:?} without a swap: {}",
+            dry.1
+        );
+        assert!(!checked.is_empty(), "{asked:?}: no read was announced");
+        for at in 0..checked.len() {
+            run += 1;
+            Reads::prepared(&live, &outside, run);
+            let before = Border::state(&outside, true);
+            let (answer, seen) = Reads::served(&live, &gate, &outside, asked, Some(at));
+            let after = Border::state(&outside, true);
+            let moved = Border::state(&live.site("tor-weg"), false);
+            let report = format!(
+                "{asked:?}, swapped at read {at}:\nevents {seen:?}\noutside before {before:?}\noutside after {after:?}\nmoved folder {moved:?}\nanswer {answer:?}\nanswer without a swap {dry:?}"
+            );
+            eprintln!("{report}");
+            let leaked = answer.1.contains("draußen") || answer.1.contains("\"bytes\":8");
+            eprintln!(
+                "SUMMARY {asked:?} at {at}: {} outside, {} answer, {answer:?}",
+                if after == before { "kept" } else { "LEAK" },
+                match (leaked, answer == dry) {
+                    (true, _) => "OUTSIDE",
+                    (false, true) => "same",
+                    (false, false) => "other",
+                }
+            );
+            swaps += 1;
+            assert_eq!(
+                after, before,
+                "nothing outside the served folder changes\n{report}"
+            );
+            assert!(
+                !leaked,
+                "nothing that lies outside the served folder is answered\n{report}"
+            );
+            if answer != dry {
+                refused += 1;
+                assert!(
+                    answer.0 != 200
+                        || answer.1.contains("\"bytes\":0")
+                        || answer.1.contains("\"status\":404"),
+                    "a read that cannot be made where it was checked is refused\n{report}"
+                );
+            }
+        }
+    }
+    eprintln!("{swaps} swaps, {refused} refused, the others read where they were checked");
+}
+
+#[test]
+fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder() {
+    let gate = Gate::open();
+    let page = "use std::fs;\n\npub fn run() -> String {\n    let moved = fs::rename(\"pub\", \"pub-weg\");\n    let linked = std::os::unix::fs::symlink(\"x/../..\", \"pub\");\n    let made = fs::create_dir(\"x\");\n    format!(\"{moved:?} {linked:?} {made:?}\")\n}\n";
+    let files = [
+        ("index.rs", Live::DOUBLED),
+        ("umbau.rs", page),
+        ("pub/geheim.txt", "innen"),
+    ];
+    let live = Live::reading("page-link", &files, &gate);
+    fs::write(live.directory.join("geheim.txt"), "GEHEIM").expect("a file outside the site");
+    for way in ["get", "api"] {
+        let _ = fs::remove_file(live.site("pub"));
+        for folder in ["pub", "pub-weg", "x"] {
+            let _ = fs::remove_dir_all(live.site(folder));
+        }
+        fs::create_dir(live.site("pub")).expect("folder");
+        fs::write(live.site("pub/geheim.txt"), "innen").expect("file");
+        let (answer, changed, through) = thread::scope(|scope| {
+            let reader = scope.spawn(|| match way {
+                "get" => live.get("/pub/geheim.txt"),
+                _ => live.api("get", r#"{"address":"/pub/geheim.txt"}"#),
+            });
+            let held = loop {
+                let held = gate.any();
+                if held.page == "read pub/geheim.txt" {
+                    break held;
+                }
+                held.release();
+            };
+            let changing = scope.spawn(|| live.get("/umbau"));
+            while !changing.is_finished() {
+                if let Some(other) = gate.within(Duration::from_millis(10)) {
+                    other.release();
+                }
+            }
+            let changed = changing.join().expect("the page");
+            let through = fs::read_to_string(live.site("pub/geheim.txt"));
+            held.release();
+            while !reader.is_finished() {
+                if let Some(other) = gate.within(Duration::from_millis(10)) {
+                    other.release();
+                }
+            }
+            (reader.join().expect("the read"), changed, through)
+        });
+        let report = format!(
+            "{way}: the page answered {} {:?}, the link leads to {through:?}, the read answered {} {:?}",
+            changed.status, changed.body, answer.status, answer.body
+        );
+        eprintln!("{report}");
+        assert_eq!(
+            (changed.status, changed.body.as_str()),
+            (200, "Ok(()) Ok(()) Ok(())"),
+            "with the interface on a page makes links as natively\n{report}"
+        );
+        assert_eq!(
+            through.as_deref().ok(),
+            Some("GEHEIM"),
+            "the link the page made leads out of the served folder\n{report}"
+        );
+        assert!(
+            !answer.body.contains("GEHEIM"),
+            "a read checked before the link was made does not follow it\n{report}"
+        );
+        match way {
+            "get" => assert_eq!(answer.status, 404, "{report}"),
+            _ => assert!(answer.body.contains("\"status\":404"), "{report}"),
+        }
+        let read = live.api("read", r#"{"file":"pub/geheim.txt"}"#);
+        assert_eq!(read.status, 403, "{}", read.body);
+        assert_eq!(live.get("/pub/geheim.txt").status, 404);
+    }
+}
+
 #[test]
 fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
     let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
@@ -4158,25 +4367,25 @@ fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
     );
     hidden(&live.get("/lesen?path=.&way=list"), ".env");
     hidden(&live.get("/lesen?path=.env&way=real"), ".env");
-    let linked = |reply: &Reply, path: &str| {
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{}",
-            reply.body
-        );
-        assert!(
-            reply.body.contains(&format!("a symbolic link {path:?} made or moved by a page while the interface for programs is on")),
-            "{}",
-            reply.body
-        );
-    };
-    linked(&live.get("/lesen?path=notiz.txt&way=make"), "verweis");
-    assert!(fs::symlink_metadata(live.site("verweis")).is_err());
+    assert_eq!(live.get("/lesen?path=notiz.txt&way=make").body, "Ok(\"\")");
+    assert_eq!(
+        fs::read_link(live.site("verweis")).expect("the link the page made"),
+        Path::new("notiz.txt")
+    );
+    assert_eq!(live.get("/lesen?path=verweis").body, "Ok(\"sichtbar\\n\")");
+    hidden(&live.get("/lesen?path=.env&way=make"), ".env");
     std::os::unix::fs::symlink("notiz.txt", live.site("zeiger")).expect("a link the person made");
-    linked(&live.get("/lesen?path=zeiger&way=move"), "zeiger");
-    assert!(fs::symlink_metadata(live.site("zeiger")).is_ok_and(|data| data.is_symlink()));
-    assert_eq!(live.get("/lesen?path=zeiger").body, "Ok(\"sichtbar\\n\")");
+    assert_eq!(live.get("/lesen?path=zeiger&way=move").body, "Ok(\"\")");
+    assert!(fs::symlink_metadata(live.site("zeiger")).is_err());
+    assert_eq!(
+        fs::read_link(live.site("verschoben")).expect("the link the page moved"),
+        Path::new("notiz.txt")
+    );
+    assert_eq!(
+        live.get("/lesen?path=verschoben").body,
+        "Ok(\"sichtbar\\n\")"
+    );
+    fs::remove_file(live.site("verschoben")).expect("the moved link is removed");
     fs::write(live.site("umzug.txt"), "u").expect("a file to move");
     assert_eq!(live.get("/lesen?path=umzug.txt&way=move").body, "Ok(\"\")");
     assert!(live.site("verschoben").exists());
@@ -4211,6 +4420,7 @@ fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
     let single = Live::launch(command, directory, file);
     hidden(&single.get("/?path=notiz.txt"), "notiz.txt");
     hidden(&single.get("/?path=.&way=list"), ".");
+    hidden(&single.get("/?path=live.rs&way=make"), "verweis");
     assert_eq!(
         single.get("/?path=live.rs").body,
         format!("Ok({probing:?})")
