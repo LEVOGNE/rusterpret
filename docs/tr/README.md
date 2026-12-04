@@ -124,8 +124,13 @@ geçti; bir çağrı ya da bir okuma çalışırken bir klasörü değiştiren y
 bırakıldı. 0.1.13 yayımlanmadan önce kodu, `aa1e014` aday sürümü olarak orada 106 testinden 94
 tanesini geçti; ajan aynı yedi testi ve sunulan klasörün dışından ya da başka bir ziyaretçinin
 oturumundan okumaya çalışan üç testi dışarıda bıraktı, bir sanal makinenin arkasındaki oturumun iki
-testi ise yalnızca Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi.
-0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+testi ise yalnızca Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi. 0.1.14
+yayımlanmadan önce asistanlar için bölüm, 0.1.13'ün playground'uyla birleştirilmeden önce, `45d925e`
+aday sürümü olarak orada çalıştırmalarını ve 98 testinden 87 tanesini geçti; ajan aynı yedi testi,
+bir sayfanın sunulan klasörün sınırını aşmaya çalıştığı iki testi ve o makinenin izin vermediği,
+sunucuyu sistemin seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş
+kodu yalnızca Linux'ta çalıştı, çünkü denetim makinesi yayından önce kullanılamıyordu. 0.0.1, Apple
+Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -1131,7 +1136,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.13: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11 ve yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.14: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir

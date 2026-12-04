@@ -185,6 +185,46 @@ is in `research/2026-12-04-clients/measure/`.
 - **The program is 6,432 bytes larger,** 1,733,920 bytes against 1,727,488 bytes of 0.1.13 as
   installed.
 
+### Verification of 0.1.14
+
+- 111 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run. 110 of them start the real program and talk to
+  it over HTTP, over its standard input or through a playground, one keeps the six languages and the
+  installer in step.
+- The new tests were run against the code of 0.1.13: its `src/` in a copy of commit `593c101` with
+  the tests of this version (`research/2026-12-04-clients/tests-against-0.1.13.txt`). The test of
+  the hints failed, because 0.1.13 marks `run` as reading only. The test of the commands of the
+  section failed, because 0.1.13 answered the page with 200 to a request for `rebound.example`. The
+  test of the host rule failed before it reached the rule, because 0.1.13 does not know `--host` for
+  `mcp`. The test of the registry entry and the plugin, the test of the steps of the section and
+  `command_line_rejects_bad_invocations` passed there.
+- The acceptance of the section on the MacBook of the owner is described above
+  (`research/2026-12-04-clients/mac-acceptance.txt`). It ran on a build of `45d925e`, whose code and
+  tests are those of `62d6de6`; the playground of 0.1.13 was merged into the branch after it.
+- `e033f8b`, the release candidate, which joins the section for assistants with the playground of
+  0.1.13: on Linux only, in `quick` and `full`. Its check on the Mac did not run, because the
+  machine of the check was not available. On the Mac the two parts were checked apart: the section
+  on `45d925e` above, and the code of the playground on `aa1e014`, which is the code of 0.1.13. The
+  test of the longest lifetime of a session has not run on the Mac yet. A check of 0.1.13 and 0.1.14
+  on the Mac the way a user installs them is queued; its result goes into a later version.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `e033f8b`, with
+  `RUSTERPRET_REFERENCE` set. Executed: format and lint of the program, of the fuzz package and of
+  the package of the guest, the 111 tests, the same tests with the standard library of macOS
+  interpreted on Linux (110 passed, one left out with its reason), the test of the page in Node (40
+  checks), the check with the official TypeScript client for MCP (33 checks over each transport),
+  the deep random run with the new seed 1796408727 and 20,000 rounds, three minutes of fuzzing for
+  each of the four targets (nothing found in that budget) and `cargo package`. Taken over from an
+  earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics and
+  no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
+- The measurements ran with `measure.py` from 18:27 to 18:55, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code and
+  gave the result the table names. Not repeated on the Linux machine: opening a page in a browser,
+  for which it has no browser, and the two commands of the section, for which neither client has a
+  login there.
+- Not run: a client on Linux, two preparations of the standard library at the same time, the plugin
+  installed from GitHub, a submission to a directory, and on the Mac the 11 tests named above, which
+  ran on Linux.
+
 ### Not supported yet in 0.1.14
 
 Everything listed for 0.1.13 still applies. In addition:

@@ -123,7 +123,13 @@ read runs left out in the same way. Before 0.1.13 was published, its code passed
 tests there as the candidate `aa1e014`: the agent left out the same seven tests and three that try
 to read outside the served folder or the session of another visitor, and the two tests of a
 session behind a virtual machine run on Linux only. The page of the playground was checked there
-in Chromium 158. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+in Chromium 158. Before 0.1.14 was published, its section for assistants passed its runs and 87 of
+its 98 tests there as the candidate `45d925e`, before it was joined with the playground of 0.1.13:
+the agent left out the same seven tests, two in which a page tries to get round the border of the
+served folder, and two that start the server on a port the system picks, which that machine did not
+allow. The joined code of 0.1.14 has run on Linux only, because the machine of the check was not
+available before the publication. 0.0.1 was tested on macOS on Apple Silicon. Windows is not
+supported yet.
 
 ## Your first page
 
@@ -1107,7 +1113,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.13: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, and the code of 0.1.12 and of 0.1.13 before their publication: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.14: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain

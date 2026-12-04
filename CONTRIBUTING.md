@@ -1625,11 +1625,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **First in 0.1.14: the checks of the published 0.1.13.**
-  - **The check of the published 0.1.13 on the Mac** by the agent "Rusterpret Debugger" when it
-    works again: the one-line installer, the first start, the playground and `cargo test` on the
-    tag `v0.1.13`. Its result goes into the changelog of 0.1.13, and a failure there comes first as
-    well. The last state checked on the Mac is `aa1e014`.
+- **First in 0.1.15: the checks of the published 0.1.13 and 0.1.14 on the Mac.**
+  - **The check of both on the Mac the way a user installs them**, by the agent "Rusterpret
+    Debugger" when it works again: the one-line installer, the first start, the playground and
+    `cargo test` on the tags `v0.1.13` and `v0.1.14`, and for 0.1.14 the commands of the section for
+    assistants with the published program. The test of the longest lifetime of a session has not
+    run on the Mac yet. The result goes into the changelog of a later version, and a failure there
+    comes first as well. On the Mac the two parts of 0.1.14 were checked apart: the section on
+    `45d925e` and the playground on `aa1e014`; their join `e033f8b` ran on Linux only.
   - **An observation that is not followed:** the command the one-line installer built from
     crates.io for 0.1.13 has 1,727,488 bytes, 256 more than `cargo build --release` of the same
     code in the checkout, 1,727,232 bytes. With 0.1.12 the installed command was 3,736 bytes

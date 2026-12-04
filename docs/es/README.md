@@ -128,8 +128,14 @@ se ejecuta una llamada o una lectura dejadas fuera de la misma manera. Antes de 
 la 0.1.13, su código pasó allí 94 de sus 106 pruebas como el candidato `aa1e014`: el agente dejó
 fuera las mismas siete pruebas y tres que intentan leer fuera de la carpeta servida o la sesión de
 otro visitante, y las dos pruebas de una sesión detrás de una máquina virtual solo se ejecutan en
-Linux. La página del playground se comprobó allí en Chromium 158. La 0.0.1 se probó en macOS con
-Apple Silicon. Windows todavía no se admite.
+Linux. La página del playground se comprobó allí en Chromium 158. Antes de que se publicara la
+0.1.14, la sección para asistentes superó allí sus ejecuciones como el candidato `45d925e`, antes de
+unirse al playground de la 0.1.13, y 87 de sus 98 pruebas: el agente dejó fuera las mismas siete
+pruebas, dos en las que una página intenta sortear el límite de la carpeta servida y dos que
+arrancan el servidor en un puerto que elige el sistema, lo que esa máquina no permitía. El código
+unido de la 0.1.14 solo se ha ejecutado en Linux, porque la máquina de la comprobación no estaba
+disponible antes de la publicación. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+se admite.
 
 ## Tu primera página
 
@@ -1142,7 +1148,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.13: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, y el código de la 0.1.12 y de la 0.1.13 antes de su publicación: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.14: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se

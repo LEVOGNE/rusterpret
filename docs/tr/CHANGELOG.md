@@ -191,6 +191,47 @@ dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](B
   ile dönüşümlü yapılan ilk başlatmalar örtüşür: 14.61 ila 14.77 s yerine 14.32 ila 14.89 s.
 - **Program 6,432 bayt daha büyüktür,** kurulu 0.1.13'ün 1,727,488 baytına karşı 1,733,920 bayt.
 
+### 0.1.14'ün doğrulanması
+
+- `tests/acceptance.rs` içinde 111 test var, hepsi Linux'ta; ayrıca orada yok sayılan ve
+  `measure.py`'ın çalıştırdığı 2 test: benchmark ve dayanıklılık çalıştırması. Bunların 110'u gerçek
+  programı başlatır ve onunla HTTP üzerinden, standart girdisi üzerinden ya da bir playground
+  üzerinden konuşur, biri altı dili ve kurulum betiğini uyumlu tutar.
+- Yeni testler 0.1.13'ün koduna karşı çalıştırıldı: onun `src/` klasörü, bu sürümün testleriyle
+  birlikte `593c101` commit'inin bir kopyasında
+  (`research/2026-12-04-clients/tests-against-0.1.13.txt`). İpuçlarının testi başarısız oldu, çünkü
+  0.1.13 `run` aracını yalnızca okuyan olarak işaretler. Bölümün komutlarının testi başarısız oldu,
+  çünkü 0.1.13 `rebound.example` için gelen bir isteğe 200 ve sayfayla yanıt verdi. Host kuralının
+  testi kurala ulaşmadan başarısız oldu, çünkü 0.1.13 `mcp` için `--host` seçeneğini tanımaz.
+  Registry kaydının ve eklentinin testi, bölümün adımlarının testi ve
+  `command_line_rejects_bad_invocations` orada geçti.
+- Bölümün sahibin MacBook'undaki kabulü yukarıda anlatılmıştır
+  (`research/2026-12-04-clients/mac-acceptance.txt`). Kodu ve testleri `62d6de6` ile aynı olan
+  `45d925e` derlemesiyle yapıldı; 0.1.13'ün playground'u dala ondan sonra katıldı.
+- `e033f8b`, asistanlar için bölümü 0.1.13'ün playground'uyla birleştiren sürüm adayı: yalnızca
+  Linux'ta, `quick` ve `full` içinde. Mac'teki denetimi yapılmadı, çünkü denetim makinesi
+  kullanılamıyordu. Mac'te iki parça ayrı ayrı denetlendi: bölüm yukarıdaki `45d925e` üzerinde,
+  playground'un kodu ise 0.1.13'ün kodu olan `aa1e014` üzerinde. Bir oturumun en uzun ömrünün testi
+  Mac'te henüz çalışmadı. 0.1.13 ve 0.1.14'ün Mac'te bir kullanıcının kurduğu gibi denetlenmesi
+  sırada; sonucu daha sonraki bir sürüme girecek.
+- `uv run --no-project testctl.py full`, `e033f8b` commit'inin yalıtılmış bir kopyasında,
+  `RUSTERPRET_REFERENCE` ayarlı olarak geçti. Çalıştırılanlar: programın, fuzz paketinin ve konuğun
+  paketinin biçim ve lint denetimi, 111 test, macOS'in standart kütüphanesi Linux'ta yorumlanarak
+  aynı testler (110 geçti, biri nedeniyle dışarıda bırakıldı), Node içindeki sayfa testi (40
+  denetim), MCP için resmi TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni
+  tohum 1796408727 ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç dakika
+  fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Daha önceki bir çalıştırmadan
+  alınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomik ya da
+  `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Ölçümler `measure.py` ile 18:27 ila 18:55 arasında, yukarıda anlatıldığı gibi yapıldı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
+  tablonun söylediği sonucu verdi. Linux makinesinde tekrarlanmayanlar: bir sayfanın tarayıcıda
+  açılması, çünkü o makinede bunun için tarayıcı yok, ve bölümün iki komutu, çünkü orada iki
+  istemcinin de oturumu yok.
+- Çalıştırılmayanlar: Linux'ta bir istemci, standart kütüphanenin aynı anda iki hazırlığı,
+  GitHub'dan kurulan eklenti, bir dizine başvuru, Mac'te ise yukarıda adı geçen ve Linux'ta çalışan
+  11 test.
+
 ### 0.1.14'te henüz desteklenmeyenler
 
 0.1.13 için listelenen her şey geçerliliğini korur. Ayrıca:

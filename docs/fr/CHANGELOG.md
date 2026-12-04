@@ -206,6 +206,51 @@ benchmark, les premiers démarrages et les phases `pause` et `pages` ont tourné
 - **Le programme est plus grand de 6,432 octets,** 1,733,920 octets contre 1,727,488 octets de la
   0.1.13 installée.
 
+### Vérification de la 0.1.14
+
+- 111 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que `measure.py`
+  exécute : le benchmark et l'exécution d'endurance. 110 d'entre eux démarrent le vrai programme et
+  lui parlent en HTTP, par son entrée standard ou à travers un playground, et un garde les six
+  langues et l'installateur en phase.
+- Les nouveaux tests ont tourné contre le code de la 0.1.13 : son `src/` dans une copie du commit
+  `593c101` avec les tests de cette version
+  (`research/2026-12-04-clients/tests-against-0.1.13.txt`). Le test des indications a échoué, parce
+  que la 0.1.13 marque `run` comme en lecture seule. Le test des commandes de la section a échoué,
+  parce que la 0.1.13 a répondu 200 avec la page à une requête pour `rebound.example`. Le test de la
+  règle de l'hôte a échoué avant d'atteindre la règle, parce que la 0.1.13 ne connaît pas `--host`
+  pour `mcp`. Le test de l'entrée du registre et du plugin, le test des étapes de la section et
+  `command_line_rejects_bad_invocations` y ont réussi.
+- La recette de la section sur le MacBook du propriétaire est décrite plus haut
+  (`research/2026-12-04-clients/mac-acceptance.txt`). Elle a tourné avec une compilation de
+  `45d925e`, dont le code et les tests sont ceux de `62d6de6` ; le playground de la 0.1.13 est entré
+  dans la branche après elle.
+- `e033f8b`, le candidat à la publication, qui réunit la section pour les assistants et le
+  playground de la 0.1.13 : sous Linux seulement, dans `quick` et `full`. Sa vérification sur le Mac
+  n'a pas eu lieu, parce que la machine de vérification n'était pas disponible. Sur le Mac, les deux
+  parties ont été vérifiées séparément : la section sur `45d925e`, plus haut, et le code du
+  playground sur `aa1e014`, qui est le code de la 0.1.13. Le test de la durée de vie maximale d'une
+  session n'a pas encore tourné sur le Mac. Une vérification de la 0.1.13 et de la 0.1.14 sur le Mac
+  telles qu'un utilisateur les installe est en attente ; son résultat ira dans une version
+  ultérieure.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `e033f8b`, avec
+  `RUSTERPRET_REFERENCE` défini. Exécuté : le format et le lint du programme, du paquet de fuzzing
+  et du paquet de l'invité, les 111 tests, les mêmes tests avec la bibliothèque standard de macOS
+  interprétée sous Linux (110 réussis, un laissé de côté avec sa raison), le test de la page dans
+  Node (40 vérifications), la vérification avec le client officiel TypeScript pour MCP (33
+  vérifications par transport), l'exécution aléatoire profonde avec la nouvelle graine 1796408727 et
+  20,000 tours, trois minutes de fuzzing pour chacune des quatre cibles (rien trouvé dans ce budget)
+  et `cargo package`. Repris d'une exécution antérieure : rien. Sauté : Miri et Loom, parce que le
+  script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`. Incomplet : rien. Aucun
+  calendrier n'est configuré, et l'exécution le dit.
+- Les mesures ont été faites avec `measure.py` de 18:27 à 18:55, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le
+  code final et a donné le résultat que le tableau nomme. Non répété sur la machine Linux :
+  l'ouverture d'une page dans un navigateur, pour laquelle elle n'a pas de navigateur, et les deux
+  commandes de la section, pour lesquelles aucun des deux clients n'y est connecté à un compte.
+- Non exécuté : un client sous Linux, deux préparations de la bibliothèque standard en même temps,
+  le plugin installé depuis GitHub, une soumission à un annuaire, et sur le Mac les 11 tests nommés
+  plus haut, qui ont tourné sous Linux.
+
 ### Pas encore pris en charge dans la 0.1.14
 
 Tout ce qui est listé pour la 0.1.13 reste valable. En plus :
