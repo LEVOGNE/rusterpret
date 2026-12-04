@@ -42,6 +42,21 @@ publica.
   análisis por ejemplo, habría terminado su propia sesión. Se encontró al escribir una prueba con
   un tiempo de inactividad de un segundo, antes de que una ejecución lo mostrara. Regla: un tiempo
   sin uso empieza cuando termina el trabajo, y lo que está trabajando no está inactivo.
+- **Una prueba esperaba a hilos que no podían terminar.** Una prueba de la segunda frontera
+  pasaba bytes entre un socket y una sesión en dos hilos dentro de `thread::scope`. Cuando falló
+  una aserción, el scope esperó a esos hilos, que esperaban al otro extremo, y la ejecución se
+  quedó colgada en lugar de fallar. Retuvo la máquina con Linux durante diez minutos poco antes
+  de la medición de otro hilo de trabajo y hubo que detenerla a mano. Regla: un hilo que solo
+  termina cuando termina el otro lado no se inicia en un scope cuyas aserciones pueden fallar, y
+  una prueba nueva que inicia procesos se ejecuta primero sola y con un límite de tiempo.
+- **`std::io::copy` entre un socket y una tubería.** La misma prueba se colgaba por una segunda
+  razón. `std::io::copy` de un socket Unix a una tubería usa `splice` en Linux, y en la máquina
+  con Linux (kernel 7.0.0-44) el proceso que leía la tubería no recibía nada mientras la copia
+  esperaba más del socket: quedaba en un sueño no interrumpible, como muestra un programa de 60
+  líneas (`research/2026-12-04-playground/splice/`). Con un bucle de `read` y `write` la prueba
+  pasa. Regla: donde un proceso lee una tubería alimentada desde un socket, los bytes se pasan
+  con `read` y `write`, o el proceso recibe el socket mismo, como hace el primer proceso de un
+  huésped.
 
 ## 0.1.12 (2026-12-04)
 

@@ -43,6 +43,22 @@ publication.
   exemple, aurait mis fin à sa propre session. Cela a été trouvé en écrivant un test avec un temps
   d'inactivité d'une seconde, avant qu'une exécution ne le montre. Règle : un temps sans
   utilisation commence quand le travail se termine, et ce qui travaille n'est pas inactif.
+- **Un test attendait des fils qui ne pouvaient pas se terminer.** Un test de la seconde
+  frontière faisait passer des octets entre un socket et une session dans deux fils à
+  l'intérieur de `thread::scope`. Quand une assertion a échoué, le scope a attendu ces fils, qui
+  attendaient l'autre extrémité, et l'exécution est restée bloquée au lieu d'échouer. Elle a
+  retenu la machine Linux pendant dix minutes peu avant la mesure d'un autre fil de travail et a
+  dû être arrêtée à la main. Règle : un fil qui ne se termine que lorsque l'autre côté se
+  termine n'est pas lancé dans un scope dont les assertions peuvent échouer, et un nouveau test
+  qui lance des processus s'exécute d'abord seul et avec une limite de temps.
+- **`std::io::copy` entre un socket et un tube.** Le même test se bloquait pour une seconde
+  raison. `std::io::copy` d'un socket Unix vers un tube utilise `splice` sous Linux, et sur la
+  machine Linux (noyau 7.0.0-44) le processus qui lisait le tube ne recevait rien tant que la
+  copie attendait davantage du socket : il restait dans un sommeil non interruptible, ce que
+  montre un programme de 60 lignes (`research/2026-12-04-playground/splice/`). Avec une boucle
+  de `read` et `write`, le test réussit. Règle : là où un processus lit un tube alimenté depuis
+  un socket, les octets sont transmis avec `read` et `write`, ou bien le processus reçoit le
+  socket lui-même, comme le fait le premier processus d'un invité.
 
 ## 0.1.12 (2026-12-04)
 

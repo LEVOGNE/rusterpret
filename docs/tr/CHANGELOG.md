@@ -40,6 +40,21 @@ Bu bölüm çalışma sürdükçe büyür ve sürüm, numarasını yayımlandı�
   oturumunu sona erdirirdi. Bu, bir saniyelik boşta kalma süresiyle bir test yazılırken, bir
   çalıştırma göstermeden önce bulundu. Kural: kullanılmayan süre iş bittiğinde başlar ve çalışan
   şey boşta değildir.
+- **Bir test, sona eremeyen iş parçacıklarını bekledi.** İkinci sınırın bir testi, bir soket ile
+  bir oturum arasındaki baytları `thread::scope` içindeki iki iş parçacığında aktarıyordu. Bir
+  doğrulama başarısız olunca scope bu iş parçacıklarını bekledi, onlar da karşı ucu bekliyordu
+  ve çalıştırma başarısız olmak yerine asılı kaldı. Linux makinesini, başka bir çalışma
+  kolunun ölçümünden kısa süre önce on dakika boyunca meşgul etti ve elle durduruldu. Kural:
+  yalnızca karşı taraf bitince biten bir iş parçacığı, doğrulamaları başarısız olabilecek bir
+  scope içinde başlatılmaz ve süreç başlatan yeni bir test önce tek başına ve bir süre sınırıyla
+  çalıştırılır.
+- **Bir soket ile bir boru arasında `std::io::copy`.** Aynı test ikinci bir nedenle de asılı
+  kalıyordu. Bir Unix soketinden bir boruya `std::io::copy`, Linux'ta `splice` kullanır ve Linux
+  makinesinde (çekirdek 7.0.0-44) boruyu okuyan süreç, kopya soketten daha fazlasını beklerken
+  hiçbir şey almadı: kesintiye uğratılamayan bir uykuda kaldı; 60 satırlık bir program bunu
+  gösteriyor (`research/2026-12-04-playground/splice/`). `read` ve `write` döngüsüyle test
+  geçiyor. Kural: bir sürecin bir soketten beslenen bir boruyu okuduğu yerde baytlar `read` ve
+  `write` ile aktarılır ya da süreç soketin kendisini alır; bir konuğun ilk süreci böyle yapar.
 
 ## 0.1.12 (2026-12-04)
 

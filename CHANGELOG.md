@@ -38,6 +38,20 @@ This section grows while the work goes on, and the version gets its number when 
   would have ended its own session. It was found when a test with an idle time of one second was
   written, before a run showed it. Rule: a time without use starts when the work ends, and what
   is working is not idle.
+- **A test waited for threads that could not end.** A test of the second border passed bytes
+  between a socket and a session in two threads inside `thread::scope`. When an assertion
+  failed, the scope waited for these threads, which waited for the other end, and the run hung
+  instead of failing. It held the Linux machine for ten minutes shortly before the measurement
+  of another thread and was stopped by hand. Rule: a thread that ends only when the other side
+  ends is not started in a scope whose assertions can fail, and a new test that starts
+  processes runs alone and with a time limit first.
+- **`std::io::copy` between a socket and a pipe.** The same test hung for a second reason.
+  `std::io::copy` from a Unix socket into a pipe uses `splice` on Linux, and on the Linux machine
+  (kernel 7.0.0-44) the process that read the pipe got nothing while the copy waited for more
+  from the socket: it sat in uninterruptible sleep, which a program of 60 lines shows
+  (`research/2026-12-04-playground/splice/`). With a loop of `read` and `write` the test passes.
+  Rule: where a process reads a pipe that is fed from a socket, the bytes are passed with `read`
+  and `write`, or the process gets the socket itself, as the first process of a guest does it.
 
 ## 0.1.12 (2026-12-04)
 

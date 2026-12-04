@@ -4,6 +4,9 @@ use std::fs;
 use std::hint::black_box;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -5624,6 +5627,29 @@ fn command_line_rejects_bad_invocations() {
         &["playground", "--idle", "0"],
         &["playground", "--host", ""],
         &["playground", "--one-address", "--preview-port", "1"],
+        &["playground", "--machine", "firecracker"],
+        &[
+            "playground",
+            "--machine",
+            "a",
+            "--kernel",
+            "b",
+            "--image",
+            "c",
+            "--memory",
+            "64",
+        ],
+        &[
+            "playground",
+            "--machine",
+            "a",
+            "--kernel",
+            "b",
+            "--image",
+            "c",
+            "--processors",
+            "0",
+        ],
     ] {
         let output = Command::new(Live::BINARY)
             .args(arguments)
@@ -9168,6 +9194,16 @@ impl Booth {
         (app, self.door.rsplit(':').next().expect("port"))
     }
 
+    fn passed(from: &mut impl Read, to: &mut impl Write) {
+        let mut bytes = [0u8; 8192];
+        loop {
+            match from.read(&mut bytes) {
+                Ok(count) if count > 0 && to.write_all(&bytes[..count]).is_ok() => {}
+                _ => return,
+            }
+        }
+    }
+
     fn relabelled(body: &str) -> String {
         body.replace(">Erledigt</button>", ">Abhaken</button>")
     }
@@ -9501,6 +9537,132 @@ fn an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_
         &Wire::call(10, "pages", "{}", false),
     );
     assert_eq!(unknown.status, 401, "{}", unknown.body);
+}
+
+#[test]
+fn a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket()
+ {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let stand = Live::directory("playground-machine-stand");
+    let (program, told) = (stand.join("machine.sh"), stand.join("told"));
+    let (kernel, image, work) = (
+        stand.join("kernel"),
+        stand.join("image"),
+        stand.join("work"),
+    );
+    let made = Command::new("mkfifo")
+        .arg(&told)
+        .status()
+        .expect("mkfifo must run");
+    assert!(made.success());
+    let script = format!("#!/bin/sh\npwd > '{}'\nexec sleep 600\n", told.display());
+    fs::write(&program, script).expect("the stand-in for the machine");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("permissions");
+    fs::write(&kernel, "kernel").expect("kernel");
+    fs::write(&image, "image").expect("image");
+    fs::create_dir(&work).expect("the folder of the session");
+    let shown = |path: &Path| path.display().to_string();
+    let options = [
+        "--idle",
+        "2",
+        "--machine",
+        &shown(&program),
+        "--kernel",
+        &shown(&kernel),
+        "--image",
+        &shown(&image),
+        "--memory",
+        "256",
+        "--processors",
+        "2",
+    ];
+    let booth = Booth::start("playground-machine", &options);
+    thread::scope(|scope| {
+        let opening = scope.spawn(|| booth.open());
+        let folder = PathBuf::from(
+            fs::read_to_string(&told)
+                .expect("the machine starts")
+                .trim(),
+        );
+        assert_eq!(folder.parent(), Some(booth.home.as_path()));
+        let plan = Parsed::parse(&fs::read_to_string(folder.join("machine.json")).expect("plan"));
+        assert!(
+            plan.get("network-interfaces").items().is_empty(),
+            "{plan:?}"
+        );
+        let [drive] = plan.get("drives").items() else {
+            panic!("one drive: {plan:?}");
+        };
+        assert_eq!(drive.get("path_on_host").text(), shown(&image));
+        assert_eq!(drive.get("is_root_device"), &Parsed::Flag(true));
+        assert_eq!(drive.get("is_read_only"), &Parsed::Flag(true));
+        let size = plan.get("machine-config");
+        assert_eq!(
+            size.get("mem_size_mib"),
+            &Parsed::Number(String::from("256"))
+        );
+        assert_eq!(size.get("vcpu_count"), &Parsed::Number(String::from("2")));
+        let start = plan.get("boot-source");
+        assert_eq!(start.get("kernel_image_path").text(), shown(&kernel));
+        let arguments = start.get("boot_args").text();
+        for wanted in ["8250.nr_uarts=0", " ro ", "init=/sbin/rusterpret-guest"] {
+            assert!(arguments.contains(wanted), "{wanted} in {arguments}");
+        }
+        assert_eq!(plan.get("vsock").get("uds_path").text(), "session.sock");
+        let held = fs::File::open(&folder).expect("the folder of the machine");
+        let socket = format!("/proc/self/fd/{}/session.sock", held.as_raw_fd());
+        let listener = UnixListener::bind(&socket).expect("the socket of the machine");
+        let (mut stream, _) = listener.accept().expect("the playground connects");
+        let mut asked = Vec::new();
+        let mut byte = [0u8; 1];
+        while !asked.ends_with(b"\n") {
+            assert_eq!(stream.read(&mut byte).expect("the request"), 1);
+            asked.push(byte[0]);
+        }
+        assert_eq!(asked, b"CONNECT 1024\n");
+        stream.write_all(b"OK 1073741824\n").expect("the answer");
+        let mut guest = Live::server()
+            .arg("mcp")
+            .arg(&work)
+            .env("RUSTERPRET_CACHE", Live::CACHE)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the session in the place of the guest");
+        let (mut input, mut output) = (guest.stdin.take(), guest.stdout.take());
+        let mut back = stream.try_clone().expect("the second half");
+        thread::spawn(move || {
+            if let Some(input) = input.as_mut() {
+                Booth::passed(&mut stream, input);
+            }
+            drop(input.take());
+        });
+        thread::spawn(move || {
+            if let Some(output) = output.as_mut() {
+                Booth::passed(output, &mut back);
+            }
+        });
+        let visitor = opening.join().expect("a session opens");
+        assert_eq!(booth.show(&visitor, "/").body, booth.untouched());
+        assert_eq!(booth.press(&visitor, "/", "id=A-102").status, 303);
+        assert_ne!(booth.show(&visitor, "/").body, booth.untouched());
+        assert!(work.join("index.rs").is_file());
+        assert!(!folder.join("index.rs").exists());
+        assert_eq!(booth.live.analysers().len(), 1);
+        booth.live.logged("ended after 2 s without use");
+        assert!(booth.live.analysers().is_empty());
+        assert!(!folder.exists());
+        assert!(
+            guest
+                .wait()
+                .expect("the session ends with its connection")
+                .success()
+        );
+    });
+    let _ = fs::remove_dir_all(stand);
 }
 
 struct Samples(Vec<Duration>);

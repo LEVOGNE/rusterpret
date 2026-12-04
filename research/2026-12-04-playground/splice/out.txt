@@ -1,0 +1,7 @@
+reader waiting for 0 ms, read and write: answered "hello" after 2 ms
+reader waiting for 0 ms, io::copy (splice): no answer within 3 s, the reader is in state D at pipe_double_lock
+reader waiting for 300 ms, read and write: answered "hello" after 0 ms
+reader waiting for 300 ms, io::copy (splice): no answer within 3 s, the reader is in state D at pipe_wait_readable
+exit 0
+7.0.0-44-generic
+rustc 1.100.1 (20ddd0171 2026-11-25)

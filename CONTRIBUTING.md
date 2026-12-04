@@ -86,6 +86,7 @@ $ cargo test
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
 | `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader, for whole messages to the interface and for the values of parameters, with their seed corpora, a package of its own, in the repository but not in the published crate |
+| `guest/` | the first process of the virtual machine of a session of the playground (`src/main.rs`: it mounts `/proc` and two tmpfs, listens on one vsock port and gives the connection to `rusterpret mcp` as its standard input and output) and `image.py`, which builds the read-only image of the runtime. A package of its own, in the repository but not in the published crate. Nothing of it has run in a virtual machine |
 | `examples/calculator.rs` | the example from the README |
 | `examples/site/` | the example site from the README: a Rust start page, a number page, a static page, icon and manifest |
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
@@ -114,7 +115,9 @@ $ cargo test
 - **No comments in the code.** Names and structure carry the meaning.
 - **No dependencies from crates.io.** HTTP is written by hand on `std::net`, and so are JSON and
   MCP. The fuzz targets in `fuzz/` are a package of their own and have one, `libfuzzer-sys`. It is
-  not part of the program.
+  not part of the program. The first process of a playground's guest in `guest/` is a package of
+  its own as well and has two, `vsock` and `nix`, each pinned to one version: the standard library
+  has neither a vsock socket nor `mount`. Its own code carries `#![forbid(unsafe_code)]`.
 - **One set of operations, three ways in.** What a program can ask of Rusterpret is one entry in
   `Control::OPERATIONS` with its input schema and its output schema. The HTTP API, MCP over
   standard input and MCP over HTTP all call `Control::call`, so they cannot drift apart. A page is
@@ -184,7 +187,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 
 | Item | State |
 | --- | --- |
-| Crates | one: `rusterpret` (binary), no dependencies from crates.io |
+| Crates | one: `rusterpret` (binary), no dependencies from crates.io. Two packages apart from it: the fuzz targets (`fuzz/`) and the first process of a playground's guest (`guest/`) |
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
@@ -211,11 +214,11 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, an address only in the spelling of its file, a program before a file without an extension, links, encodings, a file and the source of a page with a folder swapped for a link between the check and the read, and a link a page makes while such a read is held) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
 | Interface for programs (`Access`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; 15 operations over the three ways with a folder swapped for a link between the check and the use of every path; files and variables a page asks for at compile time, also with a folder swapped between the check and the read; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
-| Playground (`Playground`, `Session`, `Line`, `Border`, `Desk`, the page in `src/playground/`) | it starts a process for every visitor, takes source from outside, and has to keep the application apart from what the page of a visitor sends to the browser | `acceptance` (a session keeps what its page stored over a changed page and a second visitor starts fresh, compared with the same file run natively; the diagnostic and the correction; a reset; the end when idle, with the folder and the process gone; the limit of sessions; the application and the previews apart: 404 at the other port, the sandbox policy on seven kinds of answers, a token that is no key and a key that is no token, a foreign host, a foreign origin and a cross-site request refused; one address; the same five steps through the HTTP API, MCP over HTTP and MCP over standard input) and `playground-page` | 7 days |
+| Playground (`Playground`, `Session`, `Line`, `Border`, `Desk`, the page in `src/playground/`) | it starts a process for every visitor, takes source from outside, and has to keep the application apart from what the page of a visitor sends to the browser | `acceptance` (a session keeps what its page stored over a changed page and a second visitor starts fresh, compared with the same file run natively; the diagnostic and the correction; a reset; the end when idle, with the folder and the process gone; the limit of sessions; the application and the previews apart: 404 at the other port, the sandbox policy on seven kinds of answers, a token that is no key and a key that is no token, a foreign host, a foreign origin and a cross-site request refused; one address; the same five steps through the HTTP API, MCP over HTTP and MCP over standard input; a session behind the second border with a stand-in for the virtual machine: the plan it is started from, the connection over its socket, the end with the machine and the folder gone) and `playground-page` | 7 days |
 
 ### Areas
 
-All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `docs/`, `fuzz/`, `build.rs`,
+All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `docs/`, `fuzz/`, `guest/`, `build.rs`,
 `install.sh`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the three public documents,
 `rustc -vV` and `cargo -V`. With a single crate nothing finer is distinguished, on purpose.
 
@@ -226,6 +229,8 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-format` | `cargo fmt --check` in `fuzz/` | quick, nightly, full | deterministic |
 | `fuzz-lint` | `cargo clippy -- -D warnings` in `fuzz/` with `--cfg fuzzing`, which is the only run that sees the type `Fuzz` | quick, nightly, full | deterministic |
 | `acceptance` | `cargo test` | quick, nightly, full | deterministic (fixed seed) |
+| `guest-format` | `cargo fmt --check` in `guest/` | quick, nightly, full | deterministic |
+| `guest-lint` | `cargo clippy --release -- -D warnings` in `guest/`, which needs its two crates from crates.io once | quick, nightly, full | deterministic |
 | `mcp-client` | `node check.mjs <program> <cache folder>` with `tests/reference/check.mjs`, in the folder `RUSTERPRET_REFERENCE` names. Skipped with that reason when the variable is not set or the folder does not hold `@modelcontextprotocol/sdk` | quick, nightly, full | deterministic |
 | `playground-page` | `node tests/playground/page.mjs <program> <cache folder>`. Skipped with that reason when Node is not installed | quick, nightly, full | deterministic |
 | `foreign-target` | `cargo test --test acceptance` with `RUSTERPRET_TARGET=aarch64-apple-darwin`: the server prepares the standard library of macOS on Apple Silicon and analyses every page for that target, so the code paths of macOS run in the interpreter on Linux. One test is left out with its reason, because it compares vector code of x86_64 | nightly, full | deterministic |
@@ -240,7 +245,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 
 | Profile | When | What | Budget |
 | --- | --- | --- | --- |
-| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `acceptance`, `playground-page` where Node is installed, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | 5 minutes |
+| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `guest-format`, `guest-lint`, `acceptance`, `playground-page` where Node is installed, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | 5 minutes |
 | `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
 | `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the four fuzz areas | 90 minutes |
 | `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
@@ -955,9 +960,31 @@ and a fixed case as well.
   - **Limits so far:** the number of sessions (`--sessions`, 8) and the end of a session after a
     time without a request (`--idle`, 600 seconds). The folders of the sessions lie in one folder
     in the temporary folder, named after the port, which the playground empties when it starts.
-  - **The only border so far is `Border::Local`, which is none:** a session is a process of the
-    user who started the playground. The playground binds to `127.0.0.1` and has no option for
-    another address.
+  - **The only border that has run is `Border::Local`, which is none:** a session is a process of
+    the user who started the playground. The playground binds to `127.0.0.1` and has no option
+    for another address.
+  - **The second border is written and has not run in a virtual machine.** With `--machine`,
+    `--kernel` and `--image` (and `--memory`, `--processors`) `Border::Machine` starts one
+    Firecracker for every session from a plan it writes (`Hull::plan`): the kernel, the image as
+    a read-only root device, the size of the memory, the number of processors, a vsock device
+    and no network interface. It reaches the session by connecting to the Unix socket of the
+    machine and sending `CONNECT 1024`, as the documents of Firecracker 1.18.0 describe it, and
+    tries again every 20 ms for at most 30 seconds, because a machine that starts offers nothing
+    to wait on. It names the socket through `/proc/self/fd/<folder>/session.sock`, since the path
+    of a session's folder is longer than the address of a socket may be, which makes this border
+    one for Linux. A test starts a session behind a stand-in for the machine that was written
+    from the same documents. It shows that the plan, the connection and the end fit together,
+    and not that Firecracker does what its documents say.
+  - **The first process of the guest gives the connection itself to the session,** as its
+    standard input and output, and copies nothing. `std::io::copy` between a socket and a pipe
+    uses `splice` on Linux, and on the Linux machine (kernel 7.0.0-44) a reader of such a pipe got
+    nothing while the copy waited for more from the socket
+    (`research/2026-12-04-playground/splice/`).
+  - **The image is built by `guest/image.py`** from the program, the libraries `ldd` names for
+    it, the sources of the standard library and the prepared library, after the program has run
+    once with the staged cache: then the kept library functions of exactly this program are in
+    the image, and a session has nothing to write there. On the Linux machine 559 MB of files
+    became an image of 167 MB (squashfs, zstd) in 12 seconds.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -1553,11 +1580,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     that never returned would keep its request waiting. The plan is in
     `research/2026-12-04-playground/border.txt`: one Firecracker 1.18.0 per session, a read-only
     image, no network device, a first process of the guest that passes one vsock connection to
-    `rusterpret mcp`. Nothing of it is written or run yet, and the crate for the first process
-    of the guest is not chosen.
-  - **The style sheet of the page carries more than the page uses.** It is the one of the files
-    the page started from, with the rules for tables, fields, cards and other parts the page
-    does not have. They and the tokens only they use are to be removed.
+    `rusterpret mcp`. It is written (see [Decisions so far](#decisions-so-far)) and an image was
+    built, and none of it has run in a virtual machine. Missing besides that run: a longest
+    lifetime of a session, a limit of processor time on the host, the attacks as tests, and
+    the jailer of Firecracker, which needs rights the user of the agents does not have.
   - **What the page leaves out:** only `index.rs` can be edited, an indentation with the tab key
     is not undone by the browser's undo in every browser, and the page has no icon for an
     installed application.

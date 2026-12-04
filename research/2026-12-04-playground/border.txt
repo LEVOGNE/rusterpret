@@ -78,14 +78,14 @@ The plan
     paths the program was built with, the prepared library, a first process), no network
     device, a vsock device, a fixed size of memory and one or two processors.
   - The first process of the guest mounts /proc and a tmpfs with a size limit for the folder of
-    the session, listens on one vsock port, starts `rusterpret mcp <folder>` as a user without
-    rights and passes the bytes of the one connection to its standard input and from its
-    standard output. That is the pair of byte streams a session already is. When the
+    the session, listens on one vsock port, and starts `rusterpret mcp <folder>` as a user
+    without rights with the one connection as its standard input and output. That is the pair
+    of byte streams a session already is. When the
     connection or the server ends, it powers the machine off. The standard library of Rust has
     no vsock socket and no mount, and the program has no `unsafe` and no crate. So the first
     process is a package of its own in the repository, as the fuzz targets are, with a crate
-    that offers both without `unsafe` in the package's own code. Which crate is not decided:
-    its interface has to be read at a pinned version first.
+    that offers both without `unsafe` in the package's own code: `vsock` 0.5.5 for the socket
+    and `nix` 0.31.4 for `mount` and `reboot` (see below).
   - The playground connects to the Unix socket, sends "CONNECT <port>\n", reads "OK", and then
     speaks MCP as it does to a local session. It ends a session by killing its Firecracker.
   - Limits: memory by the size of the machine; processor time by the number of processors of
@@ -96,6 +96,51 @@ The plan
     at compile time (`include_str!`, `#[path]`, links), the environment, an outgoing
     connection, a bomb of memory and one of processor time in the analysis and in the run, the
     session of another visitor, the preview reaching for the origin of the application.
+
+What was written on 2026-12-04, and what of it ran
+
+  - The second border in the program (`Border::Machine`, `Hull` in src/main.rs): the plan of a
+    machine, its start, the connection over the Unix socket with "CONNECT 1024\n", the end by
+    killing the process. Ran: a test in tests/acceptance.rs with a stand-in for Firecracker, a
+    shell script that only stays alive, while the test itself listens where Firecracker would,
+    answers "OK 1073741824\n" and passes the bytes on to a real `rusterpret mcp`. The stand-in
+    was written from the documents above, like the border itself.
+  - The first process of the guest (guest/src/main.rs), built on the Linux machine with the
+    crates of guest/Cargo.lock:
+
+      vsock 0.5.5         SHA-256 9b7d4dba01e366e2ffbdf0700b1876f747c548db72dced534de41c54945c0148
+      nix 0.31.4          SHA-256 2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7
+      libc 0.2.191        SHA-256 65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a
+      bitflags 2.13.2, cfg-if 1.0.5, cfg_aliases 0.2.2, autocfg 1.5.1, memoffset 0.9.1
+
+    Their interfaces were read in the sources of these versions: `VsockListener::
+    bind_with_cid_port`, `accept`, `From<VsockStream> for OwnedFd` (vsock), `mount` and `reboot`
+    (nix). The program is 408,176 bytes and links against libc and libgcc_s. It did not run:
+    it mounts and reboots, which needs to be the first process of a machine.
+  - The image (guest/image.py), built on the Linux machine in 12 seconds from a release build of
+    the program:
+
+         408,176  /sbin/rusterpret-guest
+       1,683,296  /usr/bin/rusterpret
+     208,139,424  libLLVM of the pinned toolchain, under the path the program was built with
+     165,416,064  librustc_driver of the pinned toolchain, under that path
+       3,995,680  the loader, libc, libm, libgcc_s, libz, libdl, libpthread, librt of the system
+      74,048,475  the sources of the standard library
+     105,417,331  /cache: the prepared library and the kept library functions of this program
+     559,108,446  all files before compression
+     167,211,008  runtime.squashfs (zstd), 4,883 entries
+     SHA-256 6b8d04ac7cf336d3bf18eb9b8f20feaf946fae52f375d3fd0be0ec2cae94518c
+
+    The image is not in the repository. What a session opens was measured with strace on the
+    Linux machine before (the libraries above, 16 files of the prepared library, 29 files of the
+    sources, and one write: the kept library functions, when the cache has none for the
+    program), and the image holds all of it. It was listed with unsquashfs and not mounted.
+  - splice/: a program of 60 lines that passes five bytes from a Unix socket to the standard
+    input of `head -c 5`, once with a loop of read and write and once with `std::io::copy`. On
+    the Linux machine (Linux 7.0.0-44, rustc 1.100.1) the loop was answered after 0 to 2 ms, and
+    with `std::io::copy` `head` got nothing within 3 seconds and sat in uninterruptible sleep
+    (out.txt). The first form of the test above passed bytes that way and hung. So the first
+    process of the guest hands the connection over and copies nothing.
 
 Unchecked, all of it until a machine with KVM runs it
 

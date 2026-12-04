@@ -42,6 +42,22 @@ ihre Nummer bei der Veröffentlichung.
   eine Analyse, hätte seine eigene Sitzung beendet. Gefunden wurde das, als ein Test mit einer
   Leerlaufzeit von einer Sekunde geschrieben wurde, bevor ein Lauf es zeigte. Regel: Eine Zeit
   ohne Nutzung beginnt, wenn die Arbeit endet, und was arbeitet, ist nicht untätig.
+- **Ein Test wartete auf Fäden, die nicht enden konnten.** Ein Test der zweiten Grenze reichte
+  Bytes zwischen einem Socket und einer Sitzung in zwei Fäden innerhalb von `thread::scope`
+  weiter. Als eine Zusicherung fehlschlug, wartete der Scope auf diese Fäden, die auf das andere
+  Ende warteten, und der Lauf hing, statt fehlzuschlagen. Er hielt die Linux-Maschine zehn
+  Minuten lang kurz vor der Messung eines anderen Threads fest und wurde von Hand beendet.
+  Regel: Ein Faden, der erst endet, wenn die andere Seite endet, wird nicht in einem Scope
+  gestartet, dessen Zusicherungen fehlschlagen können, und ein neuer Test, der Prozesse startet,
+  läuft zuerst allein und mit einer Zeitgrenze.
+- **`std::io::copy` zwischen einem Socket und einer Pipe.** Derselbe Test hing aus einem zweiten
+  Grund. `std::io::copy` aus einem Unix-Socket in eine Pipe benutzt unter Linux `splice`, und auf
+  der Linux-Maschine (Kernel 7.0.0-44) bekam der Prozess, der die Pipe las, nichts, solange die
+  Kopie auf mehr aus dem Socket wartete: Er saß in nicht unterbrechbarem Schlaf, was ein Programm
+  von 60 Zeilen zeigt (`research/2026-12-04-playground/splice/`). Mit einer Schleife aus `read`
+  und `write` besteht der Test. Regel: Wo ein Prozess eine Pipe liest, die aus einem Socket
+  gespeist wird, werden die Bytes mit `read` und `write` weitergereicht, oder der Prozess bekommt
+  den Socket selbst, wie es der erste Prozess eines Gasts tut.
 
 ## 0.1.12 (2026-12-04)
 

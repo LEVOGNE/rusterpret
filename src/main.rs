@@ -18,6 +18,8 @@ use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
@@ -14000,14 +14002,133 @@ impl Server {
     }
 }
 
+struct Hull {
+    program: PathBuf,
+    kernel: PathBuf,
+    image: PathBuf,
+    memory: u64,
+    processors: u64,
+}
+
+impl Hull {
+    const PORT: u32 = 1024;
+    const SOCKET: &'static str = "session.sock";
+    const PLAN: &'static str = "machine.json";
+    const START: &'static str =
+        "reboot=k panic=1 pci=off ro quiet 8250.nr_uarts=0 init=/sbin/rusterpret-guest";
+    const MEMORY: u64 = 1024;
+    const LARGEST: u64 = 65_536;
+    const PROCESSORS: u64 = 1;
+    const MOST: u64 = 32;
+    const PATIENCE: Duration = Duration::from_secs(30);
+    const GREETING: Duration = Duration::from_secs(5);
+    const PAUSE: Duration = Duration::from_millis(20);
+
+    fn plan(&self) -> Json {
+        let shown = |path: &Path| Json::text(path.display().to_string());
+        let start = Json::object([
+            ("kernel_image_path", shown(&self.kernel)),
+            ("boot_args", Json::text(Self::START)),
+        ]);
+        let runtime = Json::object([
+            ("drive_id", Json::text("runtime")),
+            ("path_on_host", shown(&self.image)),
+            ("is_root_device", Json::Flag(true)),
+            ("is_read_only", Json::Flag(true)),
+        ]);
+        let size = Json::object([
+            ("vcpu_count", Json::whole(self.processors)),
+            ("mem_size_mib", Json::whole(self.memory)),
+            ("smt", Json::Flag(false)),
+        ]);
+        let reach = Json::object([
+            ("guest_cid", Json::whole(3)),
+            ("uds_path", Json::text(Self::SOCKET)),
+        ]);
+        Json::object([
+            ("boot-source", start),
+            ("drives", Json::List(vec![runtime])),
+            ("machine-config", size),
+            ("network-interfaces", Json::List(Vec::new())),
+            ("vsock", reach),
+        ])
+    }
+
+    fn start(&self, folder: &Path) -> io::Result<Line> {
+        fs::write(folder.join(Self::PLAN), self.plan().render())?;
+        let mut process = Command::new(&self.program)
+            .args(["--no-api", "--config-file", Self::PLAN])
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+        match Self::reached(folder, &mut process) {
+            Ok((input, output)) => Ok(Line {
+                process,
+                input: Box::new(input),
+                output: Box::new(BufReader::new(output)),
+                asked: 0,
+            }),
+            Err(error) => {
+                let _ = process.kill();
+                let _ = process.wait();
+                Err(error)
+            }
+        }
+    }
+
+    fn reached(folder: &Path, process: &mut Child) -> io::Result<(UnixStream, UnixStream)> {
+        let held = fs::File::open(folder)?;
+        let socket = format!("/proc/self/fd/{}/{}", held.as_raw_fd(), Self::SOCKET);
+        let patience = Instant::now() + Self::PATIENCE;
+        loop {
+            if let Some(status) = process.try_wait()? {
+                return Err(io::Error::other(format!(
+                    "the virtual machine ended before a session answered ({status})"
+                )));
+            }
+            if let Ok(greeted) = Self::greeted(&socket) {
+                return Ok(greeted);
+            }
+            if Instant::now() >= patience {
+                return Err(io::Error::other(format!(
+                    "no session answered in the virtual machine within {} s",
+                    Self::PATIENCE.as_secs()
+                )));
+            }
+            thread::sleep(Self::PAUSE);
+        }
+    }
+
+    fn greeted(socket: &str) -> io::Result<(UnixStream, UnixStream)> {
+        let mut stream = UnixStream::connect(socket)?;
+        stream.set_read_timeout(Some(Self::GREETING))?;
+        stream.write_all(format!("CONNECT {}\n", Self::PORT).as_bytes())?;
+        let mut answer = Vec::new();
+        let mut byte = [0u8; 1];
+        while answer.len() < 32 && !answer.ends_with(b"\n") && stream.read(&mut byte)? == 1 {
+            answer.push(byte[0]);
+        }
+        if !answer.starts_with(b"OK ") || !answer.ends_with(b"\n") {
+            return Err(io::Error::other("nothing listens in the virtual machine"));
+        }
+        stream.set_read_timeout(None)?;
+        let other = stream.try_clone()?;
+        Ok((stream, other))
+    }
+}
+
 enum Border {
     Local,
+    Machine(Hull),
 }
 
 impl Border {
     fn name(&self) -> &'static str {
         match self {
             Border::Local => "none",
+            Border::Machine(_) => "machine",
         }
     }
 
@@ -14028,19 +14149,20 @@ impl Border {
                 };
                 Ok(Line {
                     process,
-                    input,
-                    output: BufReader::new(output),
+                    input: Box::new(input),
+                    output: Box::new(BufReader::new(output)),
                     asked: 0,
                 })
             }
+            Border::Machine(hull) => hull.start(folder),
         }
     }
 }
 
 struct Line {
     process: Child,
-    input: ChildStdin,
-    output: BufReader<ChildStdout>,
+    input: Box<dyn Write + Send>,
+    output: Box<dyn BufRead + Send>,
     asked: u64,
 }
 
@@ -14163,6 +14285,7 @@ struct Chosen {
     most: usize,
     idle: Duration,
     hosts: Vec<String>,
+    hull: Option<Hull>,
 }
 
 struct Playground {
@@ -14214,7 +14337,10 @@ impl Playground {
             most: Self::SEATS,
             idle: Duration::from_secs(Self::IDLE),
             hosts: Vec::new(),
+            hull: None,
         };
+        let mut parts: [Option<PathBuf>; 3] = [None, None, None];
+        let (mut memory, mut processors) = (Hull::MEMORY, Hull::PROCESSORS);
         let (mut shared, mut apart) = (false, false);
         let mut rest = rest.iter();
         while let Some(name) = rest.next() {
@@ -14248,10 +14374,59 @@ impl Playground {
                 {
                     chosen.hosts.push((*value).to_owned());
                 }
+                "--machine" => parts[0] = Some(PathBuf::from(value)),
+                "--kernel" => parts[1] = Some(PathBuf::from(value)),
+                "--image" => parts[2] = Some(PathBuf::from(value)),
+                "--memory" => {
+                    memory = value
+                        .parse()
+                        .ok()
+                        .filter(|memory| (128..=Hull::LARGEST).contains(memory))?;
+                }
+                "--processors" => {
+                    processors = value
+                        .parse()
+                        .ok()
+                        .filter(|processors| (1..=Hull::MOST).contains(processors))?;
+                }
                 _ => return None,
             }
         }
+        chosen.hull = match parts {
+            [Some(program), Some(kernel), Some(image)] => Some(Hull {
+                program,
+                kernel,
+                image,
+                memory,
+                processors,
+            }),
+            [None, None, None] => None,
+            _ => return None,
+        };
         (!(shared && apart)).then_some(chosen)
+    }
+
+    fn border(hull: Option<Hull>) -> Result<Border, String> {
+        let Some(hull) = hull else {
+            return Ok(Border::Local);
+        };
+        if !cfg!(target_os = "linux") {
+            return Err(String::from(
+                "a virtual machine for a session needs Linux with KVM",
+            ));
+        }
+        let found = |path: &Path| {
+            fs::canonicalize(path)
+                .ok()
+                .filter(|path| path.is_file())
+                .ok_or_else(|| format!("{} is not a file", path.display()))
+        };
+        Ok(Border::Machine(Hull {
+            program: found(&hull.program)?,
+            kernel: found(&hull.kernel)?,
+            image: found(&hull.image)?,
+            ..hull
+        }))
     }
 
     fn run(rest: &[&str]) -> ExitCode {
@@ -14291,8 +14466,15 @@ impl Playground {
         }
         let mut hosts = Access::hosts(port).to_vec();
         hosts.extend(chosen.hosts);
+        let border = match Self::border(chosen.hull) {
+            Ok(border) => border,
+            Err(message) => {
+                eprintln!("rusterpret: {message}");
+                return ExitCode::from(2);
+            }
+        };
         let playground = Arc::new(Playground {
-            border: Border::Local,
+            border,
             seats: Mutex::default(),
             changed: Condvar::new(),
             most: chosen.most,
@@ -14340,10 +14522,19 @@ impl Playground {
                 Self::PREVIEW
             ));
         }
-        journal.note(format!(
-            "isolation: {}. Every session is a process of this user, so this is for development only",
-            self.border.name()
-        ));
+        match &self.border {
+            Border::Local => journal.note(
+                "isolation: none. Every session is a process of this user, so this is for development only",
+            ),
+            Border::Machine(hull) => journal.note(format!(
+                "isolation: a virtual machine for every session, started by {} with the kernel {} and the read-only image {}, {} MiB, {} processors, no network device",
+                hull.program.display(),
+                hull.kernel.display(),
+                hull.image.display(),
+                hull.memory,
+                hull.processors
+            )),
+        }
     }
 
     fn handle(&self, stream: TcpStream, door: u16) {
@@ -14953,7 +15144,7 @@ struct Options {
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--host <name>]";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
