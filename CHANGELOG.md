@@ -150,6 +150,29 @@ package, and a program of Rusterpret that can be moved does not exist.
 also checks `--host` without the interface, without a value, empty and with a space. The page of the
 section is `tests/programs/total.rs`, compiled natively into the test program.
 
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04 from 18:27 to
+18:55, after the same start of the machine as the numbers of 0.1.1 to 0.1.13, on the commit
+`9311720`, whose program is the published one apart from the version number, at a load of 0.40 to
+2.30, with 0.02 to 0.06 processors of other processes in the kept runs. The benchmark, the first
+starts and the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.13 as installed from
+crates.io. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method, and the raw output
+is in `research/2026-12-04-clients/measure/`.
+
+- **Pages answer as in 0.1.13.** Every line of the benchmark overlapped the range of 0.1.13 except
+  `fib(27)`, which lay 0.02 to 0.28 ms lower; `waiting.rs` and `details.rs` answered lower in every
+  run with the same steps. The interpreter did not change, and why was not looked into.
+- **The four ways of the interface, with the comparison of the header `Host`:** the first request
+  after a change took 6.66 to 7.49 ms for the small page and 36.46 to 37.78 ms for the large one,
+  every line overlapping the range of 0.1.13 or below it. For an unchanged page the first of three
+  runs lay higher for a `GET` and for MCP over HTTP, by up to 0.066 ms in the median.
+- **A fresh installation on Linux** took 43.9 to 44.7 seconds of one-time setup, against 52.2 to 62.2
+  seconds for 0.1.13 on a busy machine, and the first start 13.9 to 14.4 s. The first starts in turn
+  with 0.1.13 overlap: 14.32 to 14.89 s against 14.61 to 14.77 s.
+- **The program is 6,432 bytes larger,** 1,733,920 bytes against 1,727,488 bytes of 0.1.13 as
+  installed.
+
 ### Not supported yet in 0.1.14
 
 Everything listed for 0.1.13 still applies. In addition:
