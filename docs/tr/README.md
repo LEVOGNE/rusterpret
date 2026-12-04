@@ -915,7 +915,9 @@ sahip üç işten oluşan bir listedir:
 
 Bir oturum, 600 saniye kullanılmadığında, en geç 3,600 saniye sonra ve kendisine yapılan bir çağrı
 120 saniyeden uzun sürdüğünde kendiliğinden sona erer; klasörü de onunla birlikte silinir.
-Playground aynı anda 8 oturum tutar ve dokuzuncu bir ziyaretçiye daha sonra gelmesini söyler.
+Playground aynı anda 8 oturum tutar ve dokuzuncu bir ziyaretçiye daha sonra gelmesini söyler. Bir
+oturum ilk önizlemesinden sonra iki sürecinde yaklaşık 128 MiB bellek kullanır, bu yüzden 8 oturum
+yaklaşık 1 GiB kullanır; sayılar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
 
 Önizlemeler ikinci bir porttan gelir; böylece tarayıcı için düzenlediğin sayfanın kökeni (origin),
 onu çevreleyen düzenleyicininkinden farklıdır ve bir önizlemenin her yanıtı `sandbox` içeren bir
@@ -1059,13 +1061,13 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 7.87 s, 1,520,104 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 8.66 s, 1,727,232 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde, her başlatma sakin bir makine beklendikten sonra, 14.6 ila 14.8 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümün ikinci turunda 13.9 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1105,9 +1107,9 @@ her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönde
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
 | playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı bu sürümün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 93 test geçti |
+| `cargo test` | 106 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | x86_64 vektör kodunu karşılaştıran ve bilerek dışarıda bırakılan bir test dışında her test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.11> <port> benchmarks starts pause pages interface install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.12> <port> benchmarks starts pause pages interface playground install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez, 15 oturumlu üç playground'u ve sıfırdan bir kurulumu üç kez çalıştırır, ardından `benchmarks starts pause interface` aşamalarını daha sakin bir zamanda bir kez daha | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1211,8 +1213,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   sayfa, örneğin olduğu hâlidir, kendi stilleri yoktur.
 - Bir önizlemedeki sayfa `/.rusterpret/preview/<key>/` altında yaşar. `href="/about"` gibi kökten
   bir adres veren bir bağlantı ya da form önizlemeden çıkar ve 404 alır.
-- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 37 ms sürer. Sunucunun
-  başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 27 ms
+- Düzenlemeden sonraki ilk istek, Linux test makinesinde sayfaya göre 6 ila 38 ms sürer. Sunucunun
+  başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 28 ms
   sürer. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.

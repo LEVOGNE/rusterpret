@@ -205,6 +205,39 @@ ikinci bir playground'da çalıştırır: 40 denetim. İlk modelin betiğiyle o 
 olur; aşağıdaki hatalarda anlatıldığı gibi. İki alan daha konuğun paketinin biçimini ve lint'ini
 denetler.
 
+### Ölçülenler
+
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-04 tarihinde, 0.1.1 ila 0.1.12 sayılarıyla
+makinenin aynı başlatılışından sonra, `aa1e014` commit'i üzerinde ölçüldü; bu commit'in kodu sürüm
+numarası dışında yayımlanan koddur. Ölçüm iki turda yapıldı: 14:08 ile 15:27 arasında, makinenin
+başka bir projesi 54'e kadar yükle derleme ve test yaparken, ve 15:40 ile 16:15 arasında, 0.4 ila
+3.5 yükte, ilk çalıştırmaları bir karşılaştırmayı taşımayan dört aşama için. Benchmark, ilk
+başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan kurulduğu hâliyle `rusterpret` 0.1.12'ye
+karşı dönüşümlü çalıştı. Sayılar yöntemleri ve iki turla birlikte [`BENCHMARKS.md`](BENCHMARKS.md)
+içindedir, iki turun ham çıktısı ise `research/2026-12-04-playground/measure/` içindedir.
+
+- **Playground:** bir oturum yaklaşık 8 ms'de başlar ve sayfayı oturumun yeni bir analiz sürecinde
+  hazırlayan ilk önizlemesi 71 ila 74 ms sürer. Değişmemiş bir önizleme medyanda 0.51 ms sürer,
+  `serve` ile aynı sayfadan 0.12 ila 0.13 ms fazla; önizleme gösterene kadar bir kaydetme 24.2 ila
+  29.5 ms sürer, aynı çalıştırmada bir kaydetme ve `serve` ile bir `GET`'ten 0.6 ila 2.3 ms fazla.
+  Bir oturum ilk önizlemesinden sonra iki sürecinde 128 MiB, 200 kaydetmeden sonra 142 MiB tutar;
+  bu yüzden bir playground'un varsayılan olarak tuttuğu 8 oturum yaklaşık 1.0 GiB tutar.
+- **Sayfalar 0.1.12'deki gibi yanıt verir.** Benchmark'ın her satırı 0.1.12'nin aralığıyla örtüştü;
+  0.1.13'ün bir çalıştırmasında, diğer süreçlerin 0.75 işlemcisiyle, bir düzenlemeden sonraki üç
+  satır daha yüksekti. `examples/vorgaenge`, `collections.rs` ve `integers.rs` aynı adımlarla her
+  çalıştırmada daha düşüktü; bu incelenmedi. Arayüzün dört yolu 0.1.12 bölümünün aralıkları içinde
+  ya da altındaydı.
+- **Linux'ta sıfırdan bir kurulum** 52.2 ila 62.2 saniye tek seferlik kurulum sürdü, 0.1.12'nin iki
+  çalıştırmasındaki 44.9 ve 47.5 saniyeye karşılık; toolchain için 25.0 ila 30.1 s, ilk başlatma
+  için 16.6 ila 16.9 s. İkinci turun, 0.1.12 ile dönüşümlü ilk başlatmaları örtüşür: 14.41 ila
+  14.77 s'ye karşılık 13.85 ila 14.62 s.
+- **Program yüzde 13.9 daha büyüktür:** kurulduğu hâliyle 0.1.12'nin 1,516,368 baytına karşılık
+  1,727,504 bayt. Playground sayfasının ve örneğinin dosyaları bunun 58,721 baytıdır.
+- **İlk turda arayüzün küçük sayfasının bir değişikliğinden sonraki ilk istek medyanda 22.7 ila
+  33.2 ms sürdü,** yaklaşık 7 ms yerine, üç çalıştırmanın hepsinde ve dört yolun hepsinde. Yan yana
+  iki program da 7.0 ila 7.6 ms sürdü ve ikinci tur 6.8 ila 7.6 ms verdi. İlk turu neyin
+  yavaşlattığı bulunamadı.
+
 ### 0.1.13'te henüz desteklenmeyenler
 
 0.1.12 için listelenen her şey hâlâ geçerli. Ek olarak:
