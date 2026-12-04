@@ -126,9 +126,15 @@ $ cargo test
   standard input and MCP over HTTP all call `Control::call`, so they cannot drift apart. A page is
   run through `Server::reply`, the same function a browser's request takes.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
-- **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
-  generated native program or Miri for it. Cargo runs once, at the first start, to prepare the
-  standard library with its MIR (`cargo check`, no machine code), never during a request.
+- **The interpreter is the only thing that runs user code.** The server never starts `cargo run`,
+  `cargo build`, a generated native program or Miri for it. Cargo prepares libraries with their
+  MIR (`cargo check`, no machine code) and runs nothing else: once at the first start for the
+  standard library, and for the dependencies of a project `cargo metadata` and `cargo check` when
+  the server starts and after a change of `Cargo.toml`, `Cargo.lock` or a configuration file of
+  cargo, never for a change of a page. Because `cargo check` runs build scripts and procedural
+  macros natively, a graph of dependencies that holds one of them is refused before `cargo check`
+  (see [Decisions so far](#decisions-so-far)). Changed on 2026-12-04 for the first external crate:
+  until then cargo ran only once, for the standard library.
 - **Library code is interpreted, not copied.** What the standard library does comes from its own
   MIR. An operation is provided by the interpreter only where no MIR can exist (a foreign function,
   an intrinsic, the operating system). Each such operation is listed in the changelog with its reason
@@ -1050,6 +1056,28 @@ and a fixed case as well.
     once with the staged cache: then the kept library functions of exactly this program are in
     the image, and a session has nothing to write there. On the Linux machine 559 MB of files
     became an image of 167 MB (squashfs, zstd) in 12 seconds.
+- **The dependencies of a project are prepared by cargo, and no code of them runs natively**
+  (decided on 2026-12-04 for the first external crate, before its code). A folder with a
+  `Cargo.toml` is a project. Its dependencies are prepared when the server starts, after the port
+  is opened and before the first request is answered, as the standard library is. After a change
+  of `Cargo.toml`, `Cargo.lock` or a configuration file of cargo, the next request waits for the
+  preparation within the limit of an analysis (`--analysis-limit`); at the limit it gets a 503
+  with the reason, and the preparation goes on for the next request. The preparation writes a
+  line to the log, `describe` names its state, and its time is measured apart from requests.
+  Cargo runs only `cargo metadata --locked` and `cargo check --locked`, with the developer's cargo
+  home, with `--target-dir` in the cache folder and with `-Zalways-encode-mir --sysroot` of the
+  prepared standard library in `RUSTFLAGS`. Before `cargo check`, the graph from `cargo metadata`
+  is refused, as a finding that names the package, when it holds a build script (a target of the
+  kind `custom-build`), a procedural macro, a path dependency outside the served folder, or a
+  manifest of the served folder with `cargo-features`, through which the nightly toolchain could
+  load a codegen backend or flags of a profile. While the interface for programs is on, cargo
+  runs with a controlled environment: no `RUSTC_WRAPPER`, no `RUSTC_WORKSPACE_WRAPPER` and no
+  setting of cargo from the environment, as the analysis runs with an empty environment. The
+  interface reaches no name that starts with a dot, so a program cannot write `.cargo/config.toml`,
+  but it can write `Cargo.toml`. Build scripts and procedural macros come later as a step of their
+  own, named as native execution. A session of the playground prepares no dependencies, and a
+  `Cargo.toml` in a session is answered as not supported in the playground, as long as no border
+  without the network encloses cargo as well.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -1806,30 +1834,40 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     otherwise make stale. Cargo runs in no request whose page alone changed. It runs at the first
     start on a project and after a change of one of these files, as a preparation of its own that
     the next request waits for, as it waits for an analysis. Its time is logged and measured apart.
-    **To confirm with the coordinator before code:** that a request after a change of `Cargo.toml`
-    or `Cargo.lock` may wait for that preparation.
-  The plan, each step a commit that keeps the project running:
+  The coordinator confirmed on 2026-12-04 that a request after a change of `Cargo.toml` or
+  `Cargo.lock` may wait for the preparation, with the conditions now in
+  [Decisions so far](#decisions-so-far), and without a watcher of files. The plan, each step a
+  commit that keeps the project running:
   1. A recorded run on the Linux machine of what the answers above take from cargo: `cargo metadata`
      and `cargo check -p strsim --message-format=json` of the debugger's project, the four cases of
      the network, and whether the features in the message of strsim are those of `cargo metadata`.
-  2. A test project for the suite: the debugger's project unchanged, with `strsim` 0.11.1 (MIT, its
-     licence kept) as a vendored source in a cargo home of the test, whose checksum is the one in
-     `Cargo.lock`, so that the tests need no network. The two expected values come from `cargo run
-     --locked --offline` of the same project in the test, against the same home.
-  3. The preparation of the dependencies, the `Job` with edition, features and `--extern`, and the
-     files of cargo in the list of every page of the project. A project without `Cargo.toml`
-     prepares as today.
-  4. The acceptance over HTTP: `rusterpret serve` on the project, `1`, the page replaced by
+     A missing network is made through a proxy at a closed port of this thread's range, for the
+     cargo process of the run only.
+  2. A test project for the suite: the debugger's project unchanged, with `strsim` 0.11.1 as a
+     vendored source in a cargo home of the test, its `LICENSE` beside it and a row in the layout
+     table, and a checksum that is the one in `Cargo.lock`, so that the tests need no network.
+     `cargo package --list --target-dir target/verify` shows whether it enters the published
+     crate; if it does, the README names its origin and its licence. The two expected values come
+     from `cargo run --locked --offline` of the same project in the test, against the same home.
+  3. The guard before cargo, with tests first: `cargo metadata --locked`, then a refusal that names
+     the package for a build script, a procedural macro, a path dependency outside the served
+     folder and `cargo-features` in a manifest of the served folder, each without a run of `cargo
+     check`, which each test proves by a build script or a macro that would leave a file; and the
+     controlled environment while the interface is on.
+  4. The preparation of the dependencies at the start and after a change, with its limit, its 503,
+     its line in the log and its state in `describe`; the `Job` with edition, features and
+     `--extern`; and the files of cargo in the list of every page of the project. A folder without
+     `Cargo.toml` prepares as today.
+  5. The acceptance over HTTP: `rusterpret serve` on the project, `1`, the page replaced by
      `index-two.rs`, `3` without a restart, native against interpreted; then the same through the
      interface, `write` and `run`, over the HTTP API and both ways of MCP.
-  5. The rest of the edges, each with a test: a changed `Cargo.lock`, a dependency that cannot be
+  6. The rest of the edges, each with a test: a changed `Cargo.lock`, a dependency that cannot be
      downloaded, a dependency that is missing from `Cargo.toml`, a `Cargo.toml` created next to a
-     page that had none, a diagnostic in the code of a dependency, and the interface, which reads
-     the sources of a dependency only for a diagnostic, as it reads those of the standard library. A
-     session of the playground ignores a `Cargo.toml`, because it would run cargo and the network on
-     the host.
-  6. Measured apart: the preparation of the dependencies, the first request after a change of the
-     page, after a change of `Cargo.lock`, and unchanged requests.
+     page that had none, a diagnostic in the code of a dependency, the interface, which reads the
+     sources of a dependency only for a diagnostic, as it reads those of the standard library, and a
+     `Cargo.toml` in a session of the playground, which is answered as not supported there.
+  7. Measured apart: the preparation of the dependencies at the start and after a change, the first
+     request after a change of the page, after a change of `Cargo.lock`, and unchanged requests.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the
