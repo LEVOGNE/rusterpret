@@ -12758,14 +12758,23 @@ fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built
 fn while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start() {
     let project = Project::copied("crate-cache-inside");
     let cache = project.site.join("cache");
-    let output = Live::server()
+    let mut child = Live::server()
         .current_dir(&project.site)
         .args(["--port", "0", "--api"])
         .env("RUSTERPRET_TOKEN", Live::TOKEN)
         .env("RUSTERPRET_CACHE", &cache)
         .stdin(Stdio::null())
-        .output()
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
         .expect("rusterpret runs");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while child.try_wait().expect("the state of the server").is_none() && Instant::now() < deadline
+    {
+        thread::sleep(Duration::from_millis(20));
+    }
+    let _ = child.kill();
+    let output = child.wait_with_output().expect("the end of the server");
     let error = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(2), "{error}");
     assert!(error.contains("lies inside the served folder"), "{error}");

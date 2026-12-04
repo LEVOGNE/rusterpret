@@ -1,0 +1,53 @@
+Builds of 5914bc8 with one layer left out each (layer-mutants.py, which restores src/main.rs after each build), on
+2026-12-04 at 21:17. Each test fails without its layer. Without the refusals of Graph::read the tests fail only at
+the name in the message: the answers are 501 from the plan of units, and no file of native code was written.
+The test of the cache inside the served folder waited for the server then, which ran; it has a limit of 30 s since.
+
+== without the check of crates.io as the source: src/main.rs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+  a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source:
+    thread 'a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source' (2478276) panicked at tests/acceptance.rs:12713:5:
+    assertion `left == right` failed: 1
+    GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    left: (200, "")
+    right: (501, "unsupported")
+    GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 1.01s
+  without the check of crates.io as the source: src restored, equal to the commit
+== without the refusals of Graph::read, so that only units() refuses: src/main.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything:
+    thread 'a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything' (2478672) panicked at tests/acceptance.rs:11440:9:
+    rusterpret-test-scribe@0.1.0 would run a build script natively
+    Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+    GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.40s
+  a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything:
+    thread 'a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything' (2478751) panicked at tests/acceptance.rs:11440:9:
+    rusterpret-test-maker@0.1.0 is a procedural macro, which the compiler would run natively
+    Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+    GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.79s
+  a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source:
+    thread 'a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source' (2478837) panicked at tests/acceptance.rs:12720:5:
+    strsim@0.11.1 comes from git+http://127.0.0.1:36087/strsim.git, and only dependencies from crates.io are prepared
+    Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+    GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 1.74s
+  without the refusals of Graph::read, so that only units() refuses: src restored, equal to the commit
+== without the check of the place of the cache: src/main.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start:
+    thread 'while_the_interface_is_on_a_cache_folder_inside_the_served_folder_is_refused_at_the_start' (2479200) panicked at tests/acceptance.rs:12770:5:
+    assertion `left == right` failed:
+    left: None
+    right: Some(2)
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 605.80s
+  without the check of the place of the cache: src restored, equal to the commit
+== without the placeholders: src/main.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths:
+    thread 'a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths' (2481334) panicked at tests/acceptance.rs:12805:5:
+    GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.50s
+  without the placeholders: src restored, equal to the commit

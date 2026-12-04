@@ -1129,6 +1129,19 @@ and a fixed case as well.
     `[source]`, `paths`, `include` and `build-dir`, a field of `[unstable]` that is not in the list
     above, and the linker of the host through `[unstable] host-config` while the interface is off;
     that is the developer's own environment.
+  - **The cache and the answers.** While the interface is on, the server does not start when its
+    cache folder lies inside the served folder, where a program could change the copy or a `.rmeta`.
+    When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the answer says that
+    the cache folder lies inside a Cargo project, because cargo may take the copy as a member of
+    that workspace. While the interface is on, an answer names the cache folder, the copy and the
+    cargo home by `<cache>`, `<copy>` and `<cargo-home>`, and the log keeps the full message.
+  - **Which layer holds what, checked by builds with a layer left out**
+    (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
+    source, a dependency from git that the cargo home already holds is served; without the refusals
+    of the graph of `cargo metadata`, `cargo check --unit-graph` alone refuses a build script, a
+    procedural macro and git with 501 and no native code runs; a `build-std` of a configuration
+    never reaches the plan of units, because cargo itself refuses the `cargo-features` of the
+    manifest of the standard library under `-Zallow-features=`.
   - Build scripts and procedural macros come later as a step of their own, named as native
     execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
     is answered as not supported there.
@@ -1918,6 +1931,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      later starts with their preparation of the dependencies, unchanged requests, and the first
      request after a change of the page and after a change of `Cargo.toml`. It runs after the review
      of the final code.
+  Read in the source and not run, from the second review: when a newer state stops an older run of
+  cargo, `Crates::stop` sends the signal to a process group by its number, which the system may have
+  given to another group if the older run had just ended; and the collection of garbage of cargo
+  (`auto_gc`) in the cargo home, which runs as with the developer's own cargo. Not watched: files
+  that a configuration of cargo takes in with `include`; a change of one of them does not prepare
+  the dependencies again until a watched file changes or the server starts.
+  Found while checking the paths from cargo and not changed yet: cargo reads the `Cargo.toml` of
+  every path that a path dependency or `package.workspace` names before Rusterpret refuses the path,
+  and when such a file is not valid TOML, the message of cargo shows a line of it, and that message
+  reaches the answer. While the interface is on, a program can so read one line of any file named
+  `Cargo.toml` that the user of the server may read. The decision is the coordinator's.
   Not checked yet: anything of this on a Mac.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
