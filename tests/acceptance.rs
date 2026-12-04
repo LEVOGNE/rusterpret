@@ -9459,7 +9459,48 @@ fn a_server_with_the_interface_answers_only_its_own_names() {
 struct Section;
 
 impl Section {
+    const HEADING: &'static str = "## Use with Codex or Claude Code";
+    const CODEX: &'static str = r#"$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'"#;
+    const CLAUDE: &'static str = r#"$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'"#;
     const FIXED: &'static str = include_str!("programs/total.rs");
+
+    fn started(line: &str) -> (String, Vec<String>) {
+        let strings = |list: &Parsed| {
+            list.items()
+                .iter()
+                .map(|item| item.text().to_owned())
+                .collect::<Vec<_>>()
+        };
+        if let Some(rest) = line.strip_prefix("$ claude --mcp-config '") {
+            let config = Parsed::parse(rest.strip_suffix('\'').expect("a quoted configuration"));
+            let server = config.get("mcpServers").get("rusterpret");
+            return (
+                server.get("command").text().to_owned(),
+                strings(server.get("args")),
+            );
+        }
+        let rest = line
+            .strip_prefix("$ codex -c 'mcp_servers.rusterpret={")
+            .and_then(|rest| rest.strip_suffix("}'"))
+            .unwrap_or_else(|| panic!("not a command of the section: {line}"));
+        let (command, arguments) = rest.split_once(",args=").expect("args");
+        let command = command
+            .strip_prefix("command=")
+            .map(|quoted| Parsed::parse(quoted).text().to_owned())
+            .expect("command");
+        (command, strings(&Parsed::parse(arguments)))
+    }
+
+    fn printed(path: &str) -> Vec<String> {
+        Document::read(path)
+            .0
+            .lines()
+            .filter(|line| {
+                line.starts_with("$ codex -c ") || line.starts_with("$ claude --mcp-config ")
+            })
+            .map(str::to_owned)
+            .collect()
+    }
     const CORRECT: &'static str = "6 * 7";
     const WRONG: &'static str = "\"42\"";
 
@@ -9501,6 +9542,61 @@ impl Section {
             Wire::quoted(source)
         )
     }
+}
+
+#[test]
+fn the_commands_of_the_section_start_the_server_on_a_free_port() {
+    let codex = Section::started(Section::CODEX);
+    let claude = Section::started(Section::CLAUDE);
+    assert_eq!(codex, claude);
+    assert_eq!(codex.0, env!("CARGO_PKG_NAME"));
+    assert_eq!(codex.1, ["mcp", ".", "--port", "0"]);
+
+    let shown = Section::printed("README.md");
+    for language in Document::LANGUAGES {
+        let path = format!("docs/{language}/README.md");
+        assert_eq!(Section::printed(&path), shown, "{path}");
+    }
+    let expected = match Document::read("README.md").0.contains(Section::HEADING) {
+        true => vec![Section::CODEX.to_owned(), Section::CLAUDE.to_owned()],
+        false => Vec::new(),
+    };
+    assert_eq!(shown, expected, "the commands the README prints");
+
+    let mut pipe = Pipe::argued("section-commands", |site| {
+        codex
+            .1
+            .iter()
+            .map(|argument| match argument.as_str() {
+                "." => site.display().to_string(),
+                other => other.to_owned(),
+            })
+            .collect()
+    });
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    let address = about
+        .get("address")
+        .text()
+        .trim_start_matches("http://")
+        .trim_end_matches('/')
+        .to_owned();
+    let port: u16 = address
+        .strip_prefix("127.0.0.1:")
+        .and_then(|port| port.parse().ok())
+        .unwrap_or_else(|| panic!("an address on 127.0.0.1: {address}"));
+    assert_ne!(port, 0);
+    Effects::answered(&mut pipe, "write", &Section::written(Section::FIXED));
+    let seen = Section::browsed(&address);
+    Section::shown(seen.status, &seen.body, "the commands of the section");
+    let other = Effects::fetched(&address, Some("rebound.example"), "/");
+    assert_eq!(other.status, 403, "{}", other.body);
+    assert!(
+        other.body.starts_with(&format!(
+            "While its interface for programs is on, this server answers only requests addressed to {address} or localhost:{port}"
+        )),
+        "{}",
+        other.body
+    );
 }
 
 #[test]

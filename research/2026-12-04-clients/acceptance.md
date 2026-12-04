@@ -7,7 +7,11 @@ install it outside the checkout as for every candidate, with the pinned toolchai
 version and build), the version of the client (`codex --version`, `claude --version`), the time
 it started, and every file of the run with folders of the machine written as <site>,
 <test-folder> and <home>. The recorder of the probe (`tower/recorder.py`, or the one of the Mac)
-may stand in for `rusterpret` on the `PATH`; it changes nothing the client sees.
+may stand in for `rusterpret` on the `PATH`; it changes nothing the client sees. The commands
+start the server with `--port 0`, so the system picks the port: a recorder that looks at the site
+over HTTP takes the port from the line `http://127.0.0.1:<port>/` the server writes to standard
+error at its start, or from the answer of `about`, not from the arguments (`tower/recorder.py`
+reads it from the arguments and needs that change).
 
 Expected of the server in every run (the test above shows the same on Linux):
 
@@ -18,16 +22,19 @@ Expected of the server in every run (the test above shows the same on Linux):
     `error[E0308]: mismatched types`, `index.rs:2:22` and ``expected `i32`, found `&str` ``.
   - `get` for `/` after the correction: status 200, body
     `<h1>Rusterpret</h1><p>Total: 42</p>`.
-  - The browser at http://127.0.0.1:8787/: first 500 with the same diagnostic, then "Rusterpret"
-    and "Total: 42". A request that names another host than `127.0.0.1:8787` or `localhost:8787`
-    gets 403.
+  - The address the assistant named is `http://127.0.0.1:<port>/` with the port the server printed
+    and `about` returned, never port 0.
+  - The browser at that address: first 500 with the same diagnostic, then "Rusterpret" and
+    "Total: 42". A request that names another host than `127.0.0.1:<port>` or `localhost:<port>`
+    in its header `Host` gets 403, and its body begins with "While its interface for programs is
+    on, this server answers only requests addressed to 127.0.0.1:<port> or localhost:<port>".
 
 Run 1: Codex by hand, prepared cache
 
   In an empty folder, in a terminal (a real one or a pseudo-terminal the debugger drives), type the
   first command of `section.md` exactly, without further options:
 
-    codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","8787"]}'
+    codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
 
   Paste the prompt of `section.md` as one message. Approve every question of the client about a
   tool of Rusterpret once, for this call only. Record: each question word for word, the tool it
@@ -40,7 +47,7 @@ Run 2: Claude Code by hand, prepared cache
 
   The same with the second command of `section.md`:
 
-    claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","8787"]}}}'
+    claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
 
   Record also what the client shows about the server at its start (a question to approve the
   server, `/mcp`), before the prompt is sent.
@@ -82,9 +89,10 @@ Run 6: the tests on the Mac
 
     cargo test 2>&1 | tee tests.txt
 
-  It holds the four new tests `registry_entry_and_plugin_stay_in_step`,
+  It holds the five new tests `registry_entry_and_plugin_stay_in_step`,
   `tools_say_that_running_a_page_can_change_files`,
-  `a_server_with_the_interface_answers_only_its_own_names` and
+  `a_server_with_the_interface_answers_only_its_own_names`,
+  `the_commands_of_the_section_start_the_server_on_a_free_port` and
   `the_steps_of_the_section_for_assistants_run_through_every_way`. Every failure is a finding and
   is reported with its name and its output.
 

@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-97 tests, about 30 seconds. 96 of them start the real server as a separate process on a free port and
+98 tests, about 30 seconds. 97 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -1539,7 +1539,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
      and the name a request has to use while the interface is on (see
      [Decisions so far](#decisions-so-far)), with the README in six languages. A test runs the
      steps of the section through MCP over standard input, MCP over HTTP and the HTTP API, with a
-     request over HTTP after each state.
+     request over HTTP after each state. The commands of the section start the server with
+     `--port 0`, as the entry in the registry and the plugin do, because a fixed port can be taken
+     and the debugger may use only its own range on the Mac; the assistant names the address it
+     gets from `about`. A test holds both commands, starts the server with their arguments, and
+     checks that the six READMEs print them alike, both or neither.
   2. The candidate goes to the debugger with `research/2026-12-04-clients/acceptance.md`: both
      clients by hand with the commands and the prompt of the draft
      (`research/2026-12-04-clients/section.md`), the first start with an empty cache and the

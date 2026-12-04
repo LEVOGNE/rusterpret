@@ -10,8 +10,13 @@ through MCP over standard input, MCP over HTTP and the HTTP API
 Why these commands: they start the client with Rusterpret as its MCP server for this one session
 and change no configuration of the client, so trying it leaves nothing behind. `codex mcp add` and
 `claude mcp add` write the server into the configuration of the client instead (the section "MCP
-for an assistant" of the README has `claude mcp add`, marked as not run). The port is fixed to 8787 so that the section can link the address. The
-prompt asks the assistant for the address as well, which `about` returns.
+for an assistant" of the README has `claude mcp add`, marked as not run). The port is 0, so that
+the system picks a free one: a fixed port such as 8787 can be taken on the machine of a user, and
+then the server does not start, and the debugger may only use the ports 29480 to 29499 on the Mac,
+so a fixed port would keep its run from being the printed command. The tool `about` returns the
+address, and the prompt asks the assistant for it. The entry in the registry and the plugin use
+the same 0. The test `the_commands_of_the_section_start_the_server_on_a_free_port` holds both
+commands, starts the server with their arguments, and checks that every README prints them alike.
 
 ----------------------------------------------------------------------------------------------------
 
@@ -23,16 +28,16 @@ Then open a terminal in an empty folder and start one of the two clients with Ru
 MCP server for this folder:
 
 ```console
-$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","8787"]}'
+$ codex -c 'mcp_servers.rusterpret={command="rusterpret",args=["mcp",".","--port","0"]}'
 ```
 
 ```console
-$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","8787"]}}}'
+$ claude --mcp-config '{"mcpServers":{"rusterpret":{"command":"rusterpret","args":["mcp",".","--port","0"]}}}'
 ```
 
 Neither command changes the configuration of the client. The server lives as long as the session,
-and it serves the folder to your browser at http://127.0.0.1:8787/ as well. Give the assistant
-this prompt:
+and it serves the folder to your browser as well, on a free port of `127.0.0.1` that the system
+picks. The assistant gets the address from Rusterpret and tells you. Give it this prompt:
 
 ```text
 Use the Rusterpret tools to create index.rs with this page:
