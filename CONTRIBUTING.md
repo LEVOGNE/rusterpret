@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-88 tests, about 30 seconds. 87 of them start the real server as a separate process on a free port and
+90 tests, about 30 seconds. 89 of them start the real server as a separate process on a free port and
 talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
@@ -89,7 +89,7 @@ $ cargo test
 | `examples/vorgaenge/` | the acceptance example: a page and a module with three records and a filter function, served and also compiled natively by the tests |
 | `examples/formular/` | the form example from the README: `vorgang.rs` with `run` and `post`, served and also compiled natively by the tests |
 | `examples/ablage/` | the storage example from the README: `vorgaenge.rs` lists cases and takes the form, `speicher.rs` keeps the done cases in `.daten/erledigt.txt` with a lock, a new file, `sync_all` and `rename`. Served and also compiled natively by the tests |
-| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10 |
+| `research/` | records of experiments and of reviews, in the repository but not in the published crate. `research/2026-11-29-review/` holds the tool with which a reviewer compared pages with native programs for 0.1.3, and the result of a run. `research/2026-12-01-spelling/` holds the programs that measured what the check of the spelling of an address costs in 0.1.8 and what reading a folder costs, and their results. `research/2026-12-03-fault/` and `research/2026-12-03-library-sources/` hold the comparisons side by side that found the causes of two slower candidates, of 0.1.9 and of 0.1.10. `research/2026-12-03-border/` holds the swap of a folder for a link run against the code of 0.1.10 and against a build without bound paths, and the calls with a trailing slash run natively on Linux and on macOS |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -180,9 +180,9 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | --- | --- |
 | Crates | one: `rusterpret` (binary), no dependencies from crates.io |
 | Features | none |
-| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.9 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
+| Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.10 by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 84 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 90 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | `unsafe` | none |
@@ -200,7 +200,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
-| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (32 cases of `files.rs` compared with native Rust twice, among them listing, copying, canonical paths, permissions, links, `remove_dir_all`, an entry read after its folder was renamed or replaced, `read_dir` on links and `remove_dir_all` while the page holds listings open, `remove_dir_all` with a folder swapped for a link at the gate before and after it is opened, links that a page may not make or move while the interface is on, paths through `..`, absolute paths, links and links to missing files, links and copies that would lead out, a named pipe, hidden files and hidden entries of a listing while the interface is on, a working folder beyond 512 bytes, two requests at the same lock, seen in the log of the server, a wait that reaches `--lock-limit`, a lock the page holds itself, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
+| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (35 cases of `files.rs` compared with native Rust twice, among them listing, the times of a file, a change of the working folder, 36 calls with a trailing slash, copying, canonical paths, permissions, links, `remove_dir_all`, an entry read after its folder was renamed or replaced, `read_dir` on links and `remove_dir_all` while the page holds listings open, `remove_dir_all` with a folder swapped for a link at the gate before and after it is opened, 24 calls with a folder on their path swapped for a link at the gate between the check and the use of every path, with and without the interface, a page that goes up out of a folder moved out of the served folder, links that a page may not make or move while the interface is on, paths through `..`, absolute paths, links and links to missing files, links and copies that would lead out, a named pipe, hidden files and hidden entries of a listing while the interface is on, a working folder beyond 512 bytes, two requests at the same lock, seen in the log of the server, a wait that reaches `--lock-limit`, a lock the page holds itself, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, an address only in the spelling of its file, links, encodings) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
 | Interface for programs (`Access`, `Site::place`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; files and variables a page asks for at compile time; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
@@ -368,8 +368,8 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    ```console
    $ git clone https://github.com/LEVOGNE/rusterpret ~/rusterpret-check
    $ cd ~/rusterpret-check
-   $ git checkout v0.1.10
-   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.10
+   $ git checkout v0.1.11
+   $ python3 measure.py ~/rusterpret-results - 8787 install --published 0.1.11
    ```
 
    Expected: three runs without an error, and `~/rusterpret-results/install.txt` with three rows
@@ -385,15 +385,15 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
 
    ```console
    $ mkdir -p /tmp/rusterpret-home
-   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.10/install.sh -o /tmp/install.sh
+   $ curl -fsSL https://raw.githubusercontent.com/LEVOGNE/rusterpret/v0.1.11/install.sh -o /tmp/install.sh
    $ env -i HOME=/tmp/rusterpret-home PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh sh /tmp/install.sh
    $ cd /tmp/rusterpret-home
    $ echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
    $ env HOME=/tmp/rusterpret-home .cargo/bin/rusterpret serve hello.rs
    ```
 
-   Expected: the installer ends with `Rusterpret 0.1.10 is installed.`, the server prints the
-   preparation of the standard library once, then `rusterpret 0.1.10 serving hello.rs` and
+   Expected: the installer ends with `Rusterpret 0.1.11 is installed.`, the server prints the
+   preparation of the standard library once, then `rusterpret 0.1.11 serving hello.rs` and
    `http://127.0.0.1:8787/`. The browser shows `42`. After `6 * 7` is changed to `6 * 8` and the file
    is saved, a reload shows `48`, without a restart.
 
@@ -408,9 +408,10 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    Expected: every test passes. Every failure is a finding. Up to 0.1.7 two tests failed on a
    Mac: one read `/proc/locks`, which macOS does not have, and one found that `/UP` was answered by
    the page `UP.RS`, because the file system of the Mac does not tell upper from lower case. With
-   0.1.8 all 80 passed, and with the code of 0.1.9 all 84. The test of a folder swapped after it
-   was opened prints its events, the state of the folders and the answer in every run of 0.1.10,
-   with `cargo test -- --nocapture`.
+   0.1.8 all 80 passed, with the code of 0.1.9 all 84, and with 0.1.10 all 88. The test of a
+   folder swapped after it was opened and the test of a folder swapped between the check and the
+   use of a path print their events, the state of the folders and the answer in every run, with
+   `cargo test -- --nocapture`.
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
@@ -432,13 +433,13 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    the new start the list still shows A-101 as done. With the folder at `555` the third `POST`
    answers `500` with `Permission denied (os error 13)` in the body, and the file is unchanged.
 
-5. **The benchmark against 0.1.9**, on a quiet Mac, after the server of the fourth step has been
+5. **The benchmark against 0.1.10**, on a quiet Mac, after the server of the fourth step has been
    stopped, because it holds the port 8787:
 
    ```console
-   $ cargo install rusterpret@0.1.9 --root ~/rusterpret-0.1.9
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.9/bin/rusterpret 8787 benchmarks starts pause
-   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.9/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
+   $ cargo install rusterpret@0.1.10 --root ~/rusterpret-0.1.10
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.10/bin/rusterpret 8787 benchmarks starts pause
+   $ python3 measure.py ~/rusterpret-results ~/rusterpret-0.1.10/bin/rusterpret 8787 report > ~/rusterpret-results/report.txt
    ```
 
    Expected: no error. macOS cannot drop a file from the page cache without special rights, so the
@@ -467,7 +468,9 @@ variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after
 `analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process inside
 the compiler callback, `panic` panics there. Since 0.1.9 every folder a page opens connects to it in
 the same way, sends `folder <path>` and waits for `go`, and while `remove_dir_all` runs, every
-removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment. `Gate` in `tests/acceptance.rs` is the other end. The
+removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment.
+Since 0.1.11 every path a page gives to a call sends `checked <path>` once the walk has reached it
+and before it is used. `Gate` in `tests/acceptance.rs` is the other end. The
 server log is the second signal: a request that joins a running preparation logs
 `<file> waits for the preparation of version <n>`, and the tests read that line instead of sleeping.
 Without the variable the gate does nothing.
@@ -767,12 +770,20 @@ and a fixed case as well.
   at the step limit, and the log says so. A lock that the page holds itself through another
   descriptor would wait forever in a single thread and is answered with 501 at once.
 - Since 0.1.9 a call relative to an open folder is bound to that folder, because native Rust holds
-  a descriptor there and a stored path gives another file after a rename. `statx` and `fstatat` with
-  a single name ask the open folder through `std::fs::Dir` of the pinned toolchain (the feature
-  `dirfd`, no `unsafe`). Any other path relative to an open folder is used only while the stored
-  path still leads to the device and the inode of that folder, and otherwise the request ends with
-  501. A check of a path and its use are two steps: where native Rust works through an open folder,
-  the interpreter does too, and a check of a path is used only where no such call exists.
+  a descriptor there and a stored path gives another file after a rename. Since 0.1.11 every path
+  is: `Walk` starts at a descriptor of the served folder, of the working folder or of the open
+  folder a call names, opens every folder on the way relative to the one before with `O_NOFOLLOW`
+  (`O_PATH` on Linux, `O_EXEC` on macOS), reads every link itself through a path bound to its open
+  folder, recognises the served folder by its device and inode when `..` would leave it, checks a
+  walk that went up from its end to the served folder, and gives the system only the last name,
+  relative to the open folder that holds it, through `std::fs::Dir` of the pinned toolchain (the
+  features `dirfd` and `set_permissions_nofollow`, no `unsafe`). The name never carries a trailing
+  slash; the walk applies the rules of the host for it, macOS following a link before the slash and
+  Linux not. Where `std::fs::Dir` has no call, the path `/proc/self/fd/<n>/<name>` or
+  `/.vol/<device>/<inode>/<name>` names the open folder, and where neither exists the call ends with
+  501 rather than use a path the system resolves again. The check of the border and the use are one
+  walk: a folder swapped for a link in between cannot lead a call out, and a test swaps one at every
+  path of 24 calls.
 - The standard library is prepared with `--cfg miri` (since 0.0.3), and in a few places that leads
   it on another way than native Rust. Every branch with `cfg(miri)` that the prepared library takes
   is to be read and judged by what a page can see. Checked in 0.1.9: `std/src/sys/fs` has one, the
@@ -828,11 +839,10 @@ and a fixed case as well.
   | `panic_unwind` for Miri | not taken on Unix | read, ran | `miri_start_unwind` removed from the table |
   | `ub_checks`, `va_copy`, the stack overflow handler, the working folder of a backtrace, `test`, `memchr`, `libm`, tests and Windows | no, or not reachable from a page | read | nothing to change |
 - Since 0.1.9, while the interface for programs is on, a page cannot make or move a symbolic link
-  (501). Every border of a page is checked at a path, and the path is then used, so a page with
-  links of its own could swap a folder for such a link between the two, and a program that writes
-  pages through the interface could reach outside the folder in that moment. A link the person made
-  stays and is checked at every use. Without the interface the border protects against mistakes,
-  not against a page that races its own links.
+  (501). Since 0.1.11 the calls of a page use their paths through open folders, but the operations
+  of the interface still check a path of the site and then use it, so a link of a page could lead
+  such an operation out of the folder in that moment. A link the person made stays and is checked at
+  every use.
 - A page stores data with the standard library, not with a store of Rusterpret's own (0.1.6). A
   store of its own would keep a page from compiling natively, and every page of the tests is
   compared with the same file built by `rustc`. The interpreter answers the calls `std::fs` makes
@@ -1095,8 +1105,10 @@ a MacBook of the owner with Apple M5 Max the agent "Rusterpret Debugger" install
 installer of the README, served the first page and its change, measured three fresh installations
 with the same example application as on Linux, and ran the tests: two failed there. 0.1.8 changes
 the server and the test for both. On the same MacBook the published 0.1.8 passed on 2026-12-03:
-the installer, the first page and its change, and all 80 tests (see the changelog of 0.1.9), and
-the code of 0.1.9 passed all 84 tests there after its publication (see the changelog of 0.1.10). The
+the installer, the first page and its change, and all 80 tests (see the changelog of 0.1.9), the
+code of 0.1.9 passed all 84 tests there after its publication (see the changelog of 0.1.10), and the
+published 0.1.10 passed the installation, the first page, all 88 tests and the storage example
+there (see the changelog of 0.1.11). The
 owner ran the tests of a candidate of 0.1.7 on a Mac of the owner with Apple Silicon. The
 acceptance of 0.1.7 to 0.1.x is not complete: the speed of the same pages on a quiet Mac, against
 the previous version, is not measured yet, and whether a check on the MacBook stands for the Mac
@@ -1152,7 +1164,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   change, the early check of the port of `measure.py`, and the tests, all 80 of which passed, among
   them both that had failed (see the changelog of 0.1.9). The code and the tests of 0.1.9 passed all
   84 tests there after 0.1.9 was published, and candidates of 0.1.10 ran the tests and every page of
-  the review there (see the changelog of 0.1.10). Open: the benchmark against the previous version
+  the review there (see the changelog of 0.1.10). The published 0.1.10 passed the steps 1 to 4
+  there, and candidates of 0.1.11 found two differences of macOS that 0.1.11 corrects (see the
+  changelog of 0.1.11). The four tests of 0.1.11 that swap a folder while a call runs have not run
+  on a Mac: the agent does not reproduce a swap of a path during a running access to a file, so
+  they are for the owner's check by hand. Open: the benchmark against the previous version
   on a quiet Mac, which the owner frees for it, and the owner's repetition of the check with the
   steps under [Checking a Mac by hand](#checking-a-mac-by-hand). What fails there comes first.
 - **The spelling of an address where no check reached it.** Since 0.1.8 an address finds a file
@@ -1174,20 +1190,24 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `is_x86_feature_detected!` and `is_aarch64_feature_detected!` like the processor needs the vector
   operations of those features in the interpreter first. `std::alloc::handle_alloc_error` ends with
   501 at `__rust_alloc_error_handler`, where a native program prints its message and aborts.
-- **The rest of the file calls.** 0.1.9 answers listing, copying, canonical paths, the working
-  folder, permissions and links. Not answered yet: changing the working folder (`chdir`), the times
-  of a file (`futimens`), and `copy_file_range` and `sendfile` with positions of their own, which
-  the standard library does not pass. `fs::copy` on macOS copies no extended attributes. The calls
-  of macOS are checked with the standard library of macOS interpreted on Linux, not on a Mac.
+- **The rest of the file calls.** 0.1.11 answers changing the working folder and the times of a
+  file. Not answered yet: the owner of a file (`chown`), `copy_file_range` and `sendfile` with
+  positions of their own, which the standard library does not pass, and setting the creation time
+  of a file on Linux. `fs::copy` on macOS copies no extended attributes.
 - **A file without an extension takes the address of a page of the same name.** A page that keeps
   its data in a file `doppelt` next to `doppelt.rs` is no longer run at `/doppelt`, which delivers
   the file. Decide which of the two answers, and whether a page should be told.
-- **A border checked at a path, without the interface.** Every call of a page that takes a path
-  checks the border at that path and then uses it. With the interface on, a page can make and move
-  no links, so it cannot build a way out between the two steps. Without the interface it can, by
-  timing two requests against its own links. Calls relative to the served folder through a
-  descriptor of it, the way `remove_dir_all` now works, would close that gap for every call. Next,
-  for 0.1.11.
+- **The operations of the interface check a path and then use it.** Since 0.1.11 the calls of a
+  page use every path through open folders. The operations of the HTTP API and of MCP that write,
+  move and remove files (`Site::place`) still check a path of the site and then use it, which is
+  why a page may not make or move links while the interface is on. Binding them to open folders
+  too would let a page keep its links with the interface on.
+- **A file system that names no open folder.** A change of permissions, a folder with a mode,
+  links and every path through a link need `/proc/self/fd` or `/.vol` and end with 501 without
+  them. On a Mac only the APFS volume of the MacBook was tried; a volume of another file system,
+  such as exFAT or a network share, was not.
+- **A chain of links on macOS** is followed up to 40 links, the limit of Linux, where the kernel of
+  macOS stops after 32. Read in its headers, not run.
 - **A listing on macOS goes through `/.vol`.** There is no `/proc/self/fd` on macOS, and
   `/dev/fd/<n>` of a folder answers `NotADirectory` there. Since 0.1.10 a folder is listed through
   `/.vol/<device>/<inode>`, which the APFS volume of the MacBook answered. On a file system that

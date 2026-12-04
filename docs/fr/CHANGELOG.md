@@ -11,6 +11,371 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.11 (2026-12-04)
+
+La 0.1.11 comble l'écart entre la vérification d'un chemin et son utilisation. Jusqu'à la 0.1.10,
+chaque appel d'une page qui prend un chemin vérifiait la frontière du dossier servi à ce chemin, puis
+donnait le même chemin au système, qui le suivait de nouveau. Un dossier du chemin remplacé
+entre-temps par un lien symbolique menait l'appel hors du dossier servi : avec le code de la 0.1.10,
+20 des 22 appels ont atteint des fichiers au-dehors après un tel remplacement, et 17 des 21 avec
+l'interface pour les programmes active. Désormais, chaque chemin est parcouru depuis un descripteur
+ouvert du dossier servi, un dossier à la fois, sans suivre de lien que le parcours n'a pas lu
+lui-même, et le dernier nom est utilisé relativement au dossier ouvert qui le contient. Le parcours
+corrige aussi une erreur silencieuse : `fs::symlink_metadata` d'un lien qui pointe vers lui-même
+répondait `FilesystemLoop`, là où le Rust natif donne le lien. Une page peut désormais changer son
+dossier de travail et fixer les dates d'un fichier. Une vérification sur un Mac a trouvé deux autres
+différences, qui sont corrigées : sous macOS, `fs::canonicalize` accepte un fichier suivi de `/`, et
+une barre oblique finale suit un lien là où Linux ne le fait pas. Cette section consigne aussi que la
+0.1.10 publiée a réussi la vérification sur le MacBook. Les opérations de l'interface pour les
+programmes sont inchangées. La 0.1.11 a été développée et testée sous Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### La 0.1.10 sur un Mac, après sa publication
+
+L'agent « Rusterpret Debugger » a vérifié la 0.1.10 publiée, l'étiquette `v0.1.10` sur `f6ded2a`, le
+2026-12-03 à partir d'environ 22:29 avec les étapes sous « Checking a Mac by hand » dans
+`CONTRIBUTING.md`, sur le MacBook du propriétaire, qui a affiché `Mac17,6` comme modèle, macOS 27.0.1
+(build `26A434`) sur `arm64`, Apple M5 Max avec 18 processeurs logiques et 64 GiB de mémoire, et la
+toolchain épinglée (`rustc 1.102.0-nightly 5f4effd57`).
+
+- **Trois installations neuves depuis crates.io** avec `measure.py` et la phase `install` : rustup
+  a pris 1.1, 2.1 et 1.0 secondes, la toolchain 20.2, 21.6 et 18.3 secondes, `cargo install` 10.4,
+  7.7 et 9.5 secondes, 31.7, 31.4 et 28.8 secondes au total. Le premier démarrage avec un dossier de
+  cache vide a pris 8.07, 8.09 et 8.04 secondes, la première requête qui l'a suivi 158.80, 164.97 et
+  159.31 ms. Les 13,299 réponses, 4,433 par exécution, avaient toutes le statut, le corps, la version
+  et l'état de préparation attendus. La charge moyenne du Mac est restée au-dessus de 0.9 dans chaque
+  exécution : 6.39, 5.11 et 5.02 après les attentes les plus longues.
+- **L'installeur tel qu'un utilisateur l'exécute**, récupéré à l'étiquette et identique octet pour
+  octet à `install.sh`, a installé la 0.1.10 dans un répertoire personnel vide en 23.234 secondes. Le
+  serveur a affiché son adresse au bout de 8.687 secondes, la page a répondu `42` au bout de
+  8.846 secondes, et après que `6 * 7` a été remplacé par `6 * 8`, elle a répondu `48` 12 ms après
+  le début de la modification.
+- **Les tests :** `cargo test` s'est terminé avec le code de sortie 0 : 88 réussis, aucun échoué, le
+  benchmark et la mesure `endurance` ignorés, en 91.788 secondes avec la compilation. Le harnais de
+  l'agent a gardé les ports des serveurs dans une plage qui lui est attribuée ; la source et les
+  tests de l'étiquette étaient inchangés. Le test d'un dossier remplacé après avoir été ouvert a
+  affiché `bound true` et `Err(NotADirectory)` avec le statut 200 pour la cible à l'intérieur du
+  site et pour celle hors de celui-ci, les deux cibles ont gardé chaque entrée avec son nom, sa
+  taille et sa date, le lien est resté, et le dossier déplacé était vide. Les événements montrent
+  l'ordre du Mac : `zwei` a été listé et vidé avant `x.txt` et `tief`.
+- **L'exemple de stockage :** les deux `POST` pour A-101 ont répondu 303 avec
+  `Location: /vorgaenge?erledigt=A-101`, le fichier contenait A-101 une seule fois, et après un
+  redémarrage la liste l'a montrée comme réglée. Avec le dossier `.daten` à `555`, le `POST` pour
+  A-102 a répondu 500 avec `Permission denied (os error 13)`, et le fichier était inchangé octet
+  pour octet.
+
+Non exécuté : le benchmark face à la 0.1.9 sur un Mac au repos, la cinquième étape, que le
+propriétaire libère.
+
+### Un chemin est utilisé là où il a été vérifié
+
+Chaque appel d'une page qui prend un chemin passe désormais par un seul parcours, `Walk` dans
+`src/main.rs`. Il part d'un descripteur du dossier servi, qu'une requête ouvre une seule fois, du
+dossier de travail de la page, ou du dossier ouvert que nomme un appel (`fstatat` d'une entrée d'un
+listage). Il prend le chemin un nom à la fois :
+
+- Un dossier en chemin est ouvert relativement au dossier qui le précède, avec `O_NOFOLLOW` et
+  `O_DIRECTORY`, sous Linux avec `O_PATH` et sous macOS avec `O_EXEC`, de sorte qu'un dossier
+  qu'une page a le droit de traverser mais pas de lire puisse être parcouru, comme nativement.
+- Un lien en chemin n'est pas suivi par le système. Le parcours le lit par un chemin lié à son
+  dossier ouvert et continue avec sa cible : relativement à ce dossier, ou depuis la racine pour une
+  cible absolue. Au bout de 40 liens, il répond `FilesystemLoop`, comme le fait Linux.
+- `..` remonte par le dossier ouvert. Au dossier servi lui-même, il le quitte, ce qui est reconnu au
+  périphérique et à l'inode du dossier, et un chemin qui se termine au-dehors est refusé comme avant.
+  Un parcours qui est remonté est vérifié une fois de plus à sa fin : depuis le dossier qu'il a
+  atteint, en remontant jusqu'au dossier servi. Un dossier qu'un autre programme déplace hors du
+  dossier servi pendant qu'une page y travaille ne peut pas être quitté vers le haut.
+- Le dernier nom est donné au système relativement au dossier ouvert qui le contient : `openat`,
+  `fstatat`, `mkdirat`, `unlinkat` et `renameat` par `std::fs::Dir`. Là où la bibliothèque standard
+  n'a pas d'appel de ce genre, pour une modification des permissions, un dossier avec un mode, un
+  lien symbolique ou physique et la lecture d'un lien, l'appel prend un chemin qui nomme le dossier
+  ouvert lui-même : `/proc/self/fd/<descriptor>/<name>` sous Linux et
+  `/.vol/<device>/<inode>/<name>` sous macOS. Sur un système de fichiers qui n'offre ni l'un ni
+  l'autre, ces appels se terminent par un 501, de même qu'un chemin qui passe par un lien.
+- Un appel qui suit le dernier lien, comme `fs::read` ou `fs::metadata`, le résout dans le parcours,
+  puis utilise le nom avec `O_NOFOLLOW` ou son équivalent. Si un lien y apparaît entre-temps, le
+  parcours recommence.
+- Deux endroits donnent encore au système un chemin plus long, et aucun n'utilise un fichier par
+  celui-ci : `fs::canonicalize` demande au système la graphie du chemin que le parcours a atteint,
+  qui sous macOS est la graphie que garde le dossier, et ne la garde que si elle se trouve à
+  l'intérieur du dossier servi et nomme le fichier que le parcours a trouvé, par son périphérique et
+  son inode ; `remove_dir_all` garde les chemins des dossiers qu'il liste pour trouver le listage du
+  niveau au-dessus, comme depuis la 0.1.9.
+
+Les règles de la 0.1.10 restent : un chemin qui se termine hors du dossier servi, un lien qu'une page
+crée et qui mènerait au-dehors, et, avec l'interface active, un nom caché, sont refusés avec un 501
+et le chemin que la page a donné. Qu'une entrée d'un listage soit cachée se décide désormais aussi
+par le dossier ouvert.
+
+`a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` le
+montre. La page `tests/programs/border.rs` a 24 appels sur des chemins sous `tor` : la lecture, un
+chemin avec `..`, un chemin absolu, l'écriture, la création, l'ajout en fin de fichier, les
+métadonnées d'un fichier et d'un lien, un listage et les métadonnées de ses entrées, un chemin
+canonique, les permissions, la lecture et la création d'un lien, un lien physique, la création et la
+suppression de dossiers, la suppression, le renommage et la copie d'un fichier, `remove_dir_all`, un
+changement du dossier de travail et les dates d'un fichier. Avec `RUSTERPRET_GATE` définie, le
+serveur annonce chaque chemin qu'il a vérifié et attend avant de l'utiliser. Le test exécute chaque
+appel une fois sans remplacement, puis une fois pour chacune de ces annonces, et à ce moment il
+déplace `tor` ailleurs et met à sa place un lien vers un dossier hors du site, qui contient les mêmes
+noms avec d'autres contenus. Il le fait avec et sans `--api`, compare chaque réponse avec le même
+appel du programme natif sur un dossier non remplacé, et affiche les événements, le dossier extérieur
+avant et après, le dossier déplacé et la réponse de chaque exécution. Rien ne change au-dehors.
+Après la dernière vérification d'un appel, la réponse est la réponse native et le dossier déplacé
+contient ce que l'appel natif y laisse, comme si l'appel était venu juste avant le remplacement.
+Après une vérification antérieure d'un appel avec deux chemins, le chemin suivant rencontre le lien
+et est refusé avec un 501.
+
+Le même test contre le code de la 0.1.10, avec seulement l'annonce ajoutée à la fin de sa
+vérification, a donné ce résultat pour les 22 appels qu'il prend en charge
+(`research/2026-12-03-border/swap-with-0.1.10.txt`) :
+
+| Sans l'interface | Avec l'interface active |
+| --- | --- |
+| 13 appels ont modifié le dossier extérieur : l'écriture, la création, l'ajout en fin de fichier, les permissions, un lien, un lien physique, deux sortes de création d'un dossier, la suppression d'un dossier et d'un fichier, le renommage, la copie, et `remove_dir_all`, qui y a supprimé des entrées | 11 appels ont modifié le dossier extérieur : les mêmes sans la création d'un lien, qui est refusée tant que l'interface est active, et sans `remove_dir_all`, qui a tenté d'y supprimer le dossier et n'a été arrêté par le système que parce qu'il n'était pas vide |
+| 7 appels ont répondu avec ce qui se trouve au-dehors : la lecture de trois façons, la taille du fichier, un listage, les tailles de ses entrées et un chemin canonique qui nommait le dossier extérieur | 5 appels ont répondu avec ce qui se trouve au-dehors : la lecture de trois façons, la taille du fichier et le chemin canonique |
+| `symlink_metadata` et `read_link` d'un lien ont donné des réponses qui ne permettent pas de distinguer les deux dossiers | le listage et ses entrées ont été refusés comme cachés, parce que la vérification d'une entrée relisait son chemin |
+
+Avec l'interface active, 17 appels ont atteint l'extérieur : les 11 qui y ont modifié quelque chose,
+les 5 qui ont répondu avec ce qui s'y trouve, et `remove_dir_all`, qui a tenté d'y supprimer le
+dossier.
+
+Un second test, `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it`,
+change le dossier de travail d'une page en `tor/unter`, déplace `tor` hors du site à ce moment, et
+laisse la page lire `../datei.txt`. La réponse est un 501 avec le chemin. Sans la vérification à la
+fin d'un parcours qui est remonté, la page lisait le fichier dans le dossier qui avait été déplacé
+au-dehors.
+
+Sous Linux, la voie d'un système sans chemin lié a été forcée avec une compilation qui cherchait
+`/proc/self/fdX` et `/.volX` : rien n'a changé au-dehors, les cinq appels qui ont besoin d'un chemin
+lié et chaque appel dont le chemin passe par un lien se sont terminés par un 501, y compris un chemin
+qui a rencontré le dossier remplacé, et un listage après le remplacement avec le 501 de la 0.1.10
+(`research/2026-12-03-border/swap-without-a-bound-path.txt`).
+
+### Un lien qui pointe vers lui-même
+
+`fs::symlink_metadata` et `fs::read_link` décrivent un lien et ne le suivent pas. Jusqu'à la 0.1.10,
+la vérification de la frontière suivait un lien jusqu'à son terme pour voir où il mène, y compris
+pour ces appels, et un lien qui pointe vers lui-même terminait cette vérification avec
+`FilesystemLoop`, que la page recevait comme réponse du système. Le Rust natif donne les métadonnées
+du lien. Le nouveau cas 32 de `tests/programs/files.rs` l'a trouvé pour `fs::symlink_metadata` ; avec
+le code de la 0.1.10, c'est la seule réponse de ce cas qui diffère. Désormais, la vérification suit
+le lien comme avant, mais un lien qui ne peut pas être résolu jusqu'à son terme ne change plus la
+réponse d'un appel qui ne le suit pas.
+
+### Une barre oblique finale
+
+Un nom avec une barre oblique à sa fin n'est désormais jamais donné au système. Linux et macOS le
+traitent différemment, et la comparaison native sur les deux systèmes l'a trouvé
+(`research/2026-12-03-border`) : quand le dernier nom avant la barre oblique est un lien, macOS le
+suit pour chaque appel de la comparaison, de sorte que `rmdir` de `link/` supprime le dossier que
+nomme le lien, `mkdir` de `link/` crée la cible manquante du lien, et `rename` de `link/` renomme ce
+dossier. Linux ne le suit jamais à cet endroit : il répond `NotADirectory` pour `rmdir` et `rename`
+et `AlreadyExists` pour `mkdir`. Donné au système avec sa barre oblique, le nom aurait permis à macOS
+de suivre un lien que le parcours n'avait pas lu. Le parcours suit désormais lui-même un tel lien sur
+un Mac et jamais sous Linux, et l'interpréteur donne les erreurs de chaque système pour une barre
+oblique après un fichier, après un nom manquant et après un lien : `mkdir` de `file/` répond
+`NotADirectory` sous macOS et `AlreadyExists` sous Linux, la création de `new/` avec `File::create`
+répond `NotFound` sous macOS et `IsADirectory` sous Linux. Un nouveau cas de `files.rs` exécute 36
+appels de ce genre sur les deux systèmes et compare chaque réponse et l'état du dossier ensuite avec
+le programme natif. L'agent « Rusterpret Debugger » a exécuté les mêmes appels en programme natif
+sur le MacBook ; une compilation qui appliquait les règles de macOS sous Linux a donné les mêmes
+états du dossier pour les 36 appels et les mêmes réponses pour 34 ; les deux autres, `unlink` d'un
+dossier et d'un lien vers un dossier, ne diffèrent que par l'erreur que donne le noyau :
+`IsADirectory` sous Linux, `PermissionDenied` sous macOS.
+
+### Un chemin canonique sous macOS
+
+Sur un Mac, `fs::canonicalize` de `file.txt/` donne le chemin du fichier, là où Linux répond
+`NotADirectory`. L'agent « Rusterpret Debugger » l'a trouvé sur la version candidate `d787ef8`, qui
+a répondu `NotADirectory` sur le MacBook avec le statut 200. `realpath` sous macOS est une boucle de
+sa bibliothèque C, pas un appel du noyau (`stdlib/FreeBSD/realpath.c` dans la Libc d'Apple) : il
+saute les parties vides et `.`, et `..` retire la dernière partie qu'il a résolue, y compris après un
+fichier. Sur un Mac, le parcours pour `fs::canonicalize` fait désormais de même : `file/` et
+`file/.` nomment le fichier, `file/..` son dossier, et `file/x` est `NotADirectory`. Dix chemins de
+plus de `files.rs` le vérifient sur les deux systèmes.
+
+### Le dossier de travail et les dates d'un fichier
+
+`std::env::set_current_dir` change le dossier de travail de la page pour le reste de la requête. Il
+doit se trouver sous le dossier servi, est tenu comme dossier ouvert, et les chemins relatifs partent
+de là, y compris pour `fs::canonicalize` et `std::env::current_dir`. La requête suivante repart du
+dossier servi, comme un programme natif démarre dans le dossier où il est lancé.
+
+`File::set_times` et `File::set_modified` fixent les dates par le fichier ouvert : `futimens` sous
+Linux, où une date peut être omise (`UTIME_OMIT`) ou fixée au présent (`UTIME_NOW`), et
+`fsetattrlist` sous macOS, que la bibliothèque standard de macOS utilise pour les dates de
+modification, d'accès et de création. Sous Linux, la date de création d'un fichier ne peut pas être
+fixée, de sorte qu'une page de macOS interprétée sous Linux reçoit `Unsupported` pour celle-ci.
+
+Un nouveau cas de `files.rs` compare les deux avec le Rust natif : deux dates avec des nanosecondes,
+une date antérieure à 1970, des dates fixées par un fichier ouvert seulement en lecture, un ensemble
+de dates vide, et une page qui passe dans un dossier, y lit et y écrit, remonte avec `..`, échoue à
+passer dans un fichier et dans un dossier manquant, et revient.
+
+### Tests
+
+90 tests, deux de plus que dans la 0.1.10 :
+
+- `a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` et
+  `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it` sont décrits plus
+  haut.
+
+`tests/programs/files.rs` a trois cas de plus, comparés deux fois avec le Rust natif comme les
+autres : 32, avec un dossier qui peut être traversé mais pas lu, des chaînes de liens, un lien vers
+lui-même, des barres obliques finales, des permissions par un lien, un dossier avec un mode sous un
+lien et un chemin absolu qui quitte le dossier servi et y revient ; 33, les dates d'un fichier et le
+dossier de travail ; 34, les 36 appels avec une barre oblique finale. Le cas 25 a dix chemins de
+plus pour `fs::canonicalize`.
+
+`rust_outside_the_scope_is_reported` utilisait `std::env::set_current_dir` comme appel non pris en
+charge. Il utilise désormais `std::os::unix::fs::chown`, qui reçoit toujours pour réponse un 501.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py`, trois exécutions
+chacun, sauf la phase `pause` avec 15 démarrages par ligne et la phase `pages` avec une exécution
+par version, le 2026-12-03 entre 23:34 et 00:02 du jour suivant, après le même démarrage de la
+machine que les chiffres de la 0.1.1 à la 0.1.10, sur le commit `e5d4f0e`, dont le code est le code
+publié. Le benchmark, les premiers démarrages et les phases `pause` et `pages` ont été exécutés en
+alternance avec `rusterpret` 0.1.10 tel qu'installé depuis crates.io. Pour les quatre voies de
+l'interface et pour une installation neuve, les chiffres de la 0.1.10 sont ceux de sa propre
+section. La mesure `endurance` et les phases `written` et `long` n'ont pas été exécutées. Les autres
+processus ont utilisé 0.04 à 0.09 processeur pendant chaque exécution qui les compte. Les chiffres
+sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode.
+
+- **Une installation neuve sous Linux** demande 41.8 à 43.4 secondes de mise en place unique, contre
+  42.2 à 42.6 pour la 0.1.10. Ensuite, la première requête après un démarrage du serveur prend 29.5
+  à 30.1 ms pour `examples/calculator.rs` et 47.9 à 49.6 ms pour la page et le module de
+  `examples/vorgaenge`, une requête inchangée 0.28 à 0.29 ms et 0.39 à 0.51 ms, et la première
+  requête après une modification 6.2 à 6.3 ms et 22.4 à 22.7 ms, comptés depuis la fin de
+  l'enregistrement, avec un client en Python.
+- **Les pages répondent aussi vite que dans la 0.1.10 ou plus vite, dans la limite de l'écart entre
+  deux compilations.** Une requête d'une page préparée de 7 lignes a pris 0.144 à 0.165 ms contre
+  0.174 à 0.194 ms, la première requête après une modification du programme de 59 lignes 8.09 à 8.17
+  ms contre 8.26 à 8.37 ms, une affaire déjà stockée 0.415 à 0.420 ms contre 0.477 à 0.507 ms, et le
+  démarrage, les autres premières requêtes après une modification, la limite de pas et le stockage
+  d'une nouvelle affaire ont pris autant de temps que dans la 0.1.10. `fib(27)` a pris 33.47 à 33.78
+  ms contre 32.36 à 33.37 ms, et `numbers.rs` et `math.rs` se situaient un peu plus haut avec les
+  mêmes pas. Côte à côte, le code de la 0.1.10 et le code de la 0.1.11, compilés chacun depuis un
+  crate empaqueté, ont exécuté `fib(27)`, `math.rs`, `integers.rs` et `numbers.rs` aussi vite l'un
+  que l'autre, ou plus vite avec la 0.1.11 ; depuis la copie de travail, `math.rs` se situait 2.2
+  pour cent plus haut avec la 0.1.11. La 0.1.10 installée a exécuté `fib(27)` plus vite que chaque
+  compilation de son propre code faite sur cette machine : la différence suit la compilation et non
+  le code.
+- **Les quatre voies de l'interface** prennent autant de temps que dans la section de la 0.1.10, sur
+  les seize lignes.
+- **Le programme est 3.1 pour cent plus gros :** 1,487,232 octets contre 1,442,272 octets pour la
+  0.1.10 telle qu'installée. Le premier démarrage avec un dossier de cache vide prend 14.34 à
+  14.70 s jusqu'à l'affichage de l'adresse, contre 14.40 à 14.56 s.
+
+### Vérification de la 0.1.11
+
+- 90 tests dans `tests/acceptance.rs`, tous sous Linux. 89 d'entre eux lancent le vrai programme et
+  lui parlent en HTTP ou par son entrée standard, un maintient en phase les six langues et
+  l'installeur.
+- Chaque nouveau cas a été exécuté contre le code qu'il corrige : le test d'un dossier remplacé entre
+  la vérification et l'utilisation, contre le code de la 0.1.10 avec seulement l'annonce ajoutée, où
+  20 des 22 appels ont atteint l'extérieur sans l'interface et 17 des 21 avec elle ; le test d'un
+  dossier déplacé hors du dossier servi, sans la vérification d'un parcours qui est remonté, où la
+  page a lu le fichier au-dehors ; le cas 32 de `files.rs`, contre le code de la 0.1.10, où
+  `fs::symlink_metadata` d'un lien vers lui-même différait ; la voie d'un système sans chemin lié,
+  forcée dans une compilation qui cherchait des chemins qui n'existent pas ; et les règles de macOS
+  pour une barre oblique finale, forcées dans une compilation sous Linux, qui a donné 34 des 36
+  réponses natives du MacBook, les deux autres étant l'erreur du noyau lui-même.
+- Des vérifications indépendantes par l'agent « Rusterpret Debugger », sur le MacBook avec Apple M5
+  Max et macOS 27.0.1 :
+  - `d787ef8`, la première version candidate : 64 des 66 réponses de `files.rs` identiques au Rust
+    natif, les deux autres le chemin canonique de `file.txt/` sous macOS, une erreur silencieuse de
+    la version candidate (voir « Un chemin canonique sous macOS »). Un programme de l'agent a
+    montré sur APFS que `mkdir`, `symlink`, `link`, `fchmodat` et `readlink` par
+    `/.vol/<device>/<inode>/<name>` atteignent le dossier qui a été ouvert, y compris après qu'il a
+    été renommé, et que `O_EXEC` ouvre un dossier qui peut être traversé mais pas lu. Une lecture du
+    code a trouvé qu'un lien était encore lu par son chemin là où aucun chemin lié n'existe, qu'un
+    nom gardait sa barre oblique finale, et que `..` depuis un dossier déplacé hors du dossier servi
+    n'était pas vérifié ; les trois sont corrigés.
+  - Les 36 appels avec une barre oblique finale en programme natif, qui ont montré que macOS suit un
+    lien avant la barre oblique.
+  - `b802c8f` : les 70 réponses de `files.rs`, les cas 0 à 34 deux fois, identiques au Rust natif
+    octet pour octet, parmi elles les cas 25, 32, 33 et 34 avec l'état du dossier après chacun des
+    36 appels ; `unlink` d'un dossier a répondu `PermissionDenied` des deux côtés. 86 tests ont
+    réussi, avec les trois tests d'un dossier remplacé laissés de côté par l'agent, et les 24 appels
+    de la page de la frontière ont répondu comme le programme natif avec et sans `--api`, avec
+    `bound true`.
+  - `9e42947`, la version candidate de la publication : 86 tests ont réussi, aucun n'a échoué et 2
+    ont été ignorés, parmi eux le test des documents, et la page de la frontière a répondu comme le
+    programme natif sans remplacement, avec `bound true`. L'agent a laissé de côté les quatre tests
+    qui remplacent un dossier pendant qu'un appel s'exécute, y compris quand ils lui ont été
+    demandés, parce qu'il ne reproduit pas le remplacement d'un chemin pendant un accès en cours à un
+    fichier. Ces quatre tests n'ont pas tourné sur un Mac pour la 0.1.11.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `9e42947`, dont
+  le code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
+  programme et du paquet de fuzzing, les 90 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (89 réussis, un laissé de côté avec sa raison), la vérification
+  avec le client TypeScript officiel pour MCP (33 vérifications sur chaque transport),
+  l'exécution aléatoire approfondie avec la nouvelle graine 1796341570 et 20,000 tours, qui exécute
+  chaque page de la relecture, trois minutes de fuzzing pour chacune des quatre cibles (rien trouvé
+  dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri et Loom,
+  parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`. Incomplet :
+  rien. Aucune planification n'est en place, et l'exécution le dit.
+- Les mesures ont été exécutées avec `measure.py` sur `e5d4f0e`, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final et a donné le résultat que nomme le tableau, y compris le formulaire envoyé par l'API HTTP et
+  la nouvelle page qui change son dossier de travail. Une ligne n'a pas été répétée : l'ouverture
+  d'une page dans un navigateur, parce que le navigateur de cette machine n'a pas le droit d'ouvrir
+  des adresses locales.
+
+### Pas encore pris en charge dans la 0.1.11
+
+Tout ce qui est listé pour la 0.1.10 reste valable, sauf le changement du dossier de travail et des
+dates d'un fichier, auxquels la 0.1.11 répond. En plus :
+
+- **Un système de fichiers sans chemin lié.** Là où ni `/proc/self/fd` ni `/.vol` ne nomme un
+  dossier ouvert, une modification des permissions, un dossier avec un mode, un lien symbolique ou
+  physique, la lecture d'un lien et chaque chemin qui passe par un lien se terminent par un 501. Sous
+  Linux, `/proc` est là ; sur un Mac, `/.vol` a été essayé sur le volume APFS du MacBook, et un
+  volume d'un autre système de fichiers sur un Mac n'a pas été essayé.
+- **Un dossier déplacé hors du dossier servi par un autre programme** pendant qu'une page le tient
+  ouvert, comme dossier de travail ou comme listage, reste utilisable pour cette requête par les
+  noms qui se trouvent sous lui, comme dans un programme natif. En remonter est refusé.
+- **Les quatre tests qui remplacent un dossier pendant qu'un appel s'exécute n'ont pas tourné sur
+  un Mac.** Sur le MacBook, le parcours a été vérifié par les 35 cas de `files.rs`, les 36 appels
+  avec une barre oblique finale, la page de la frontière sans remplacement, et un programme qui a
+  utilisé `/.vol/<device>/<inode>/<name>` après un renommage (voir « Vérification de la 0.1.11 »).
+- **La date de création d'un fichier** ne peut être fixée que sur un Mac.
+- **Une chaîne de liens** est suivie jusqu'à 40 liens, la limite de Linux, y compris sur un Mac,
+  dont le noyau s'arrête après 32 (`MAXSYMLINKS` dans ses en-têtes). Ceci est lu, pas exécuté : une
+  chaîne de 33 à 40 liens donnerait une réponse sur un Mac là où le Rust natif donne
+  `FilesystemLoop`.
+
+### Erreurs de la 0.1.11 et leurs enseignements
+
+- **Une frontière vérifiée à un moment et utilisée à un autre.** Depuis la 0.1.6, une page ne
+  pouvait atteindre que les fichiers sous son dossier, et les tests le montraient pour chaque chemin
+  qui mène au-dehors. Aucun d'eux ne changeait un dossier entre la vérification et l'utilisation, et
+  avec le code de la 0.1.10, un remplacement à ce moment laissait sortir 20 des 22 appels. L'écart
+  était connu et listé sous « Open work », mais seulement comme une possibilité ; le test qui fait
+  le remplacement a montré ce qu'il atteint. Règle : une vérification qui protège une ressource se
+  fait sur le même objet que celui qui est utilisé ensuite, ici le dossier ouvert, et un test d'une
+  telle vérification change l'état entre la vérification et l'utilisation.
+- **Le noyau n'est pas le seul à résoudre un chemin.** La première version candidate donnait le nom
+  au système avec sa barre oblique finale, en se fiant à Linux, qui ne suit jamais un lien à cet
+  endroit ; macOS le fait. Et `realpath` sous macOS est une boucle de la bibliothèque C avec ses
+  propres règles. Les deux n'ont été trouvés que sur le Mac. Règle : ce que le parcours remet au
+  système ne porte aucune partie que le système résoudrait lui-même, et pour une fonction de la
+  bibliothèque C qui fait plus d'un appel du système, la source de cette bibliothèque sur chaque
+  cible est lue avant qu'elle soit imitée.
+- **Une vérification d'une plateforme demandée à la fin.** Les tests qui remplacent un dossier
+  étaient la preuve que l'ordre de travail demandait sous Linux et sur un Mac. L'agent qui vérifie
+  le Mac les a laissés de côté à chaque version candidate et, quand ils lui ont été demandés à la
+  dernière, a dit qu'il ne reproduit pas le remplacement d'un chemin pendant un accès en cours à un
+  fichier. Règle : ce qu'une vérification sur une plateforme peut et ne peut pas exécuter est
+  convenu dès la première version candidate, et une vérification que personne ne peut y exécuter
+  est nommée comme ouverte avant que la publication soit préparée.
+- **Une vérification qui suivait ce qu'elle devait seulement décrire.** La vérification de la
+  frontière suivait un lien jusqu'à son terme aussi pour des appels qui décrivent le lien, et
+  transformait un lien vers lui-même en erreur du système. Règle : une vérification qui refuse un
+  chemin laisse inchangée la réponse de l'appel lui-même partout où elle laisse passer le chemin.
+
 ## 0.1.10 (2026-12-03)
 
 La 0.1.10 lit chaque branche que prend la bibliothèque standard parce qu'elle est préparée avec

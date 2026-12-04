@@ -10,6 +10,378 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.11 (2026-12-04)
+
+0.1.11 schließt die Lücke zwischen der Prüfung eines Pfads und seiner Verwendung. Bis 0.1.10 prüfte
+jeder Aufruf einer Seite, der einen Pfad nimmt, die Grenze des ausgelieferten Ordners an diesem Pfad
+und gab dann denselben Pfad an das System, das ihm erneut folgte. Ein Ordner auf dem Pfad, der
+dazwischen gegen einen symbolischen Link getauscht wurde, führte den Aufruf aus dem ausgelieferten
+Ordner hinaus: Mit dem Code von 0.1.10 erreichten nach einem solchen Tausch 20 von 22 Aufrufen
+Dateien außerhalb, und 17 von 21 mit eingeschalteter Schnittstelle für Programme. Jetzt wird jeder
+Pfad in einem Gang von einem offenen Deskriptor des ausgelieferten Ordners aus durchlaufen, Ordner
+für Ordner, ohne einem Link zu folgen, den der Gang nicht selbst gelesen hat, und der letzte Name wird
+relativ zu dem offenen Ordner verwendet, der ihn enthält. Der Gang korrigiert auch einen stillen
+Fehler: `fs::symlink_metadata` eines Links, der auf sich selbst zeigt, antwortete mit
+`FilesystemLoop`, wo natives Rust den Link liefert. Eine Seite kann jetzt ihren Arbeitsordner
+wechseln und die Zeiten einer Datei setzen. Eine Prüfung auf einem Mac fand zwei weitere
+Unterschiede, die korrigiert sind: Unter macOS nimmt `fs::canonicalize` eine Datei an, auf die `/`
+folgt, und ein Schrägstrich am Ende folgt einem Link, wo Linux das nicht tut. Dieser Abschnitt hält
+außerdem fest, dass das veröffentlichte 0.1.10 die Prüfung auf dem MacBook bestanden hat. Die
+Operationen der Schnittstelle für Programme sind unverändert. 0.1.11 wurde unter Linux entwickelt
+und getestet (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### 0.1.10 auf einem Mac, nach seiner Veröffentlichung
+
+Der Agent „Rusterpret Debugger“ prüfte das veröffentlichte 0.1.10, den Tag `v0.1.10` auf `f6ded2a`,
+am 2026-12-03 ab etwa 22:29 mit den Schritten unter „Checking a Mac by hand“ in `CONTRIBUTING.md`,
+auf dem MacBook des Inhabers, das als Modell `Mac17,6` ausgab, macOS 27.0.1 (Build `26A434`) auf
+`arm64`, Apple M5 Max mit 18 logischen Prozessoren und 64 GiB Arbeitsspeicher, und mit der
+festgelegten Toolchain (`rustc 1.102.0-nightly 5f4effd57`).
+
+- **Drei frische Installationen von crates.io** mit `measure.py` und der Phase `install`: rustup
+  brauchte 1.1, 2.1 und 1.0 Sekunden, die Toolchain 20.2, 21.6 und 18.3 Sekunden, `cargo install`
+  10.4, 7.7 und 9.5 Sekunden, insgesamt 31.7, 31.4 und 28.8 Sekunden. Der erste Start mit leerem
+  Cache-Ordner dauerte 8.07, 8.09 und 8.04 Sekunden, die erste Anfrage danach 158.80, 164.97 und
+  159.31 ms. Alle 13,299 Antworten, 4,433 pro Lauf, hatten den erwarteten Status, den erwarteten
+  Body, die erwartete Version und den erwarteten Zustand der Vorbereitung. Der Load Average des Mac
+  blieb in jedem Lauf über 0.9: 6.39, 5.11 und 5.02 nach den längsten Wartevorgängen.
+- **Der Installer, wie ein Nutzer ihn ausführt**, vom Tag geladen und Byte für Byte gleich
+  `install.sh`, installierte 0.1.10 in 23.234 Sekunden in ein leeres Home-Verzeichnis. Der Server gab
+  seine Adresse nach 8.687 Sekunden aus, die Seite antwortete nach 8.846 Sekunden `42`, und nachdem
+  `6 * 7` zu `6 * 8` geändert wurde, antwortete sie `48`, 12 ms nachdem die Änderung begann.
+- **Die Tests:** `cargo test` endete mit dem Exit-Code 0: 88 bestanden, keiner fehlgeschlagen, der
+  Benchmark und die Messung `endurance` ignoriert, in 91.788 Sekunden mit dem Build. Die Umgebung des
+  Agenten hielt die Ports der Server in einem ihm zugewiesenen Bereich; die Quellen und die Tests des
+  Tags waren unverändert. Der Test eines Ordners, der getauscht wird, nachdem er geöffnet wurde, gab
+  für das Ziel innerhalb der Website und für das außerhalb `bound true` und `Err(NotADirectory)` mit
+  Status 200 aus, beide Ziele behielten jeden Eintrag mit seinem Namen, seiner Größe und seiner Zeit,
+  der Link blieb, und der weggeschobene Ordner war leer. Die Ereignisse zeigen die Reihenfolge des
+  Mac: `zwei` wurde vor `x.txt` und `tief` aufgelistet und geleert.
+- **Das Beispiel zum Speichern:** Beide `POST`s für A-101 antworteten mit 303 und
+  `Location: /vorgaenge?erledigt=A-101`, die Datei enthielt A-101 einmal, und nach einem Neustart
+  zeigte die Liste den Vorgang als erledigt. Mit dem Ordner `.daten` auf `555` antwortete der `POST`
+  für A-102 mit 500 und `Permission denied (os error 13)`, und die Datei war Byte für Byte
+  unverändert.
+
+Nicht ausgeführt: der Benchmark gegen 0.1.9 auf einem ruhigen Mac, der fünfte Schritt, den der
+Inhaber freigibt.
+
+### Ein Pfad wird dort verwendet, wo er geprüft wurde
+
+Jeder Aufruf einer Seite, der einen Pfad nimmt, geht jetzt durch einen einzigen Gang, `Walk` in
+`src/main.rs`. Er beginnt bei einem Deskriptor des ausgelieferten Ordners, den eine Anfrage einmal
+öffnet, beim Arbeitsordner der Seite oder bei dem offenen Ordner, den ein Aufruf nennt (`fstatat`
+eines Eintrags einer Auflistung). Er nimmt den Pfad Name für Name:
+
+- Ein Ordner auf dem Weg wird relativ zum Ordner davor geöffnet, mit `O_NOFOLLOW` und
+  `O_DIRECTORY`, unter Linux mit `O_PATH` und unter macOS mit `O_EXEC`, sodass ein Ordner, den eine
+  Seite durchsuchen, aber nicht lesen darf, durchlaufen werden kann, wie nativ.
+- Einem Link auf dem Weg folgt nicht das System. Der Gang liest ihn über einen Pfad, der an seinen
+  offenen Ordner gebunden ist, und macht mit seinem Ziel weiter: relativ zu diesem Ordner oder, bei
+  einem absoluten Ziel, ab der Wurzel. Nach 40 Links antwortet er mit `FilesystemLoop`, wie Linux.
+- `..` geht über den offenen Ordner hinauf. Am ausgelieferten Ordner selbst verlässt es ihn, was am
+  Gerät und am Inode des Ordners erkannt wird, und ein Pfad, der außerhalb endet, wird wie bisher
+  abgelehnt. Ein Gang, der hinaufging, wird an seinem Ende noch einmal geprüft: von dem Ordner, den
+  er erreicht hat, hinauf bis zum ausgelieferten Ordner. Ein Ordner, den ein anderes Programm aus dem
+  ausgelieferten Ordner verschiebt, während eine Seite darin arbeitet, lässt sich nicht nach oben
+  verlassen.
+- Der letzte Name wird dem System relativ zu dem offenen Ordner übergeben, der ihn enthält:
+  `openat`, `fstatat`, `mkdirat`, `unlinkat` und `renameat` über `std::fs::Dir`. Wo die
+  Standardbibliothek keinen solchen Aufruf hat, für eine Änderung der Rechte, das Anlegen eines
+  Ordners mit einem Modus, einen symbolischen oder einen harten Link und das Lesen eines Links, nimmt
+  der Aufruf einen Pfad, der den offenen Ordner selbst benennt: `/proc/self/fd/<descriptor>/<name>`
+  unter Linux und `/.vol/<device>/<inode>/<name>` unter macOS. Auf einem Dateisystem, das keins von
+  beiden bietet, enden diese Aufrufe mit 501, und ebenso ein Pfad über einen Link.
+- Ein Aufruf, der dem letzten Link folgt, etwa `fs::read` oder `fs::metadata`, löst ihn im Gang auf
+  und verwendet den Namen dann mit `O_NOFOLLOW` oder dessen Entsprechung. Erscheint dort
+  zwischendurch ein Link, beginnt der Gang von vorn.
+- Zwei Stellen geben dem System noch einen längeren Pfad, und keine verwendet darüber eine Datei:
+  `fs::canonicalize` fragt das System nach der Schreibweise des Pfads, den der Gang erreicht hat, was
+  unter macOS die Schreibweise ist, die der Ordner enthält, und behält sie nur, wenn sie innerhalb des
+  ausgelieferten Ordners liegt und die Datei nennt, die der Gang gefunden hat, nach ihrem Gerät und
+  ihrem Inode; `remove_dir_all` behält die Pfade der Ordner, die es auflistet, um die Auflistung der
+  Ebene darüber zu finden, wie seit 0.1.9.
+
+Die Regeln von 0.1.10 bleiben: Ein Pfad, der außerhalb des ausgelieferten Ordners endet, ein Link,
+den eine Seite anlegt und der hinausführen würde, und mit eingeschalteter Schnittstelle ein
+versteckter Name werden mit 501 und dem Pfad abgelehnt, den die Seite angegeben hat. Ob ein Eintrag
+einer Auflistung versteckt ist, wird jetzt ebenfalls über den offenen Ordner entschieden.
+
+`a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` zeigt
+es. Die Seite `tests/programs/border.rs` hat 24 Aufrufe auf Pfaden unterhalb von `tor`: Lesen, ein
+Pfad mit `..`, ein absoluter Pfad, Schreiben, Anlegen, Anhängen, Metadaten einer Datei und eines
+Links, eine Auflistung und die Metadaten ihrer Einträge, ein kanonischer Pfad, Rechte, Lesen und
+Anlegen eines Links, ein harter Link, Anlegen und Entfernen von Ordnern, Entfernen, Umbenennen und
+Kopieren einer Datei, `remove_dir_all`, ein Wechsel des Arbeitsordners und die Zeiten einer Datei.
+Ist `RUSTERPRET_GATE` gesetzt, kündigt der Server jeden Pfad an, den er geprüft hat, und wartet,
+bevor er ihn verwendet. Der Test führt jeden Aufruf einmal ohne Tausch aus und dann einmal für jede
+solche Ankündigung, und in diesem Moment schiebt er `tor` weg und setzt an seine Stelle einen Link
+auf einen Ordner außerhalb der Website, der dieselben Namen mit anderem Inhalt enthält. Er tut das
+mit und ohne `--api`, vergleicht jede Antwort mit demselben Aufruf des nativen Programms auf einem
+nicht getauschten Ordner und gibt in jedem Lauf die Ereignisse, den Ordner außerhalb vorher und
+nachher, den weggeschobenen Ordner und die Antwort aus. Außerhalb ändert sich nichts. Nach der
+letzten Prüfung eines Aufrufs ist die Antwort die native, und der weggeschobene Ordner enthält, was
+der native Aufruf dort hinterlässt, als wäre der Aufruf kurz vor dem Tausch gekommen. Nach einer
+früheren Prüfung eines Aufrufs mit zwei Pfaden trifft der spätere Pfad auf den Link und wird mit 501
+abgelehnt.
+
+Derselbe Test gegen den Code von 0.1.10, dem nur die Ankündigung am Ende seiner Prüfung hinzugefügt
+wurde, ergab für die 22 Aufrufe, die er unterstützt, dieses Ergebnis
+(`research/2026-12-03-border/swap-with-0.1.10.txt`):
+
+| Ohne die Schnittstelle | Mit eingeschalteter Schnittstelle |
+| --- | --- |
+| 13 Aufrufe änderten den Ordner außerhalb: Schreiben, Anlegen, Anhängen, Rechte, ein Link, ein harter Link, zwei Arten, einen Ordner anzulegen, das Entfernen eines Ordners und einer Datei, Umbenennen, Kopieren und `remove_dir_all`, das dort Einträge entfernte | 11 Aufrufe änderten den Ordner außerhalb: dieselben ohne das Anlegen eines Links, das abgelehnt wird, solange die Schnittstelle eingeschaltet ist, und ohne `remove_dir_all`, das versuchte, den Ordner dort zu entfernen, und vom System nur deshalb aufgehalten wurde, weil er nicht leer war |
+| 7 Aufrufe antworteten mit dem, was außerhalb liegt: Lesen auf drei Arten, die Größe der Datei, eine Auflistung, die Größen ihrer Einträge und ein kanonischer Pfad, der den Ordner außerhalb nannte | 5 Aufrufe antworteten mit dem, was außerhalb liegt: Lesen auf drei Arten, die Größe der Datei und der kanonische Pfad |
+| `symlink_metadata` und `read_link` eines Links lieferten Antworten, die die beiden Ordner nicht unterscheiden können | die Auflistung und ihre Einträge wurden als versteckt abgelehnt, weil die Prüfung eines Eintrags seinen Pfad erneut las |
+
+Mit eingeschalteter Schnittstelle griffen 17 Aufrufe nach außen: die 11, die dort etwas änderten,
+die 5, die mit dem antworteten, was dort liegt, und `remove_dir_all`, das versuchte, den Ordner dort
+zu entfernen.
+
+Ein zweiter Test, `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it`,
+wechselt den Arbeitsordner einer Seite nach `tor/unter`, verschiebt in diesem Moment `tor` aus der
+Website und lässt die Seite `../datei.txt` lesen. Die Antwort ist 501 mit dem Pfad. Ohne die Prüfung
+am Ende eines Gangs, der hinaufging, las die Seite die Datei in dem Ordner, der hinausgeschoben
+wurde.
+
+Unter Linux wurde der Weg eines Systems ohne gebundenen Pfad mit einem Build erzwungen, der nach
+`/proc/self/fdX` und `/.volX` suchte: Außerhalb änderte sich nichts, die fünf Aufrufe, die einen
+gebundenen Pfad brauchen, und jeder Aufruf, dessen Pfad einen Link passiert, endeten mit 501, auch
+ein Pfad, der auf den getauschten Ordner traf, und eine Auflistung nach dem Tausch mit der Antwort
+501 von 0.1.10 (`research/2026-12-03-border/swap-without-a-bound-path.txt`).
+
+### Ein Link, der auf sich selbst zeigt
+
+`fs::symlink_metadata` und `fs::read_link` beschreiben einen Link und folgen ihm nicht. Bis 0.1.10
+folgte die Prüfung der Grenze einem Link bis zu seinem Ende, um zu sehen, wohin er führt, auch für
+diese Aufrufe, und ein Link, der auf sich selbst zeigt, beendete diese Prüfung mit `FilesystemLoop`,
+was die Seite als Antwort des Systems erhielt. Natives Rust liefert die Metadaten des Links. Der neue
+Fall 32 von `tests/programs/files.rs` fand das für `fs::symlink_metadata`; mit dem Code von 0.1.10
+ist es die einzige Antwort dieses Falls, die abweicht. Jetzt folgt die Prüfung dem Link wie bisher,
+aber ein Link, der sich nicht bis zu seinem Ende auflösen lässt, ändert die Antwort eines Aufrufs,
+der ihm nicht folgt, nicht mehr.
+
+### Ein Schrägstrich am Ende
+
+Ein Name mit einem Schrägstrich am Ende wird dem System jetzt nie übergeben. Linux und macOS
+behandeln ihn unterschiedlich, und der native Vergleich auf beiden Systemen fand das
+(`research/2026-12-03-border`): Ist der letzte Name vor dem Schrägstrich ein Link, folgt macOS ihm
+bei jedem Aufruf des Vergleichs, sodass `rmdir` von `link/` den Ordner entfernt, den der Link nennt,
+`mkdir` von `link/` das fehlende Ziel des Links anlegt und `rename` von `link/` diesen Ordner
+umbenennt. Linux folgt ihm dort nie: Es antwortet mit `NotADirectory` für `rmdir` und `rename` und
+mit `AlreadyExists` für `mkdir`. Mit seinem Schrägstrich an das System übergeben, hätte der Name
+macOS einem Link folgen lassen, den der Gang nicht gelesen hatte. Der Gang folgt einem solchen Link
+jetzt auf einem Mac selbst und unter Linux nie, und der Interpreter liefert die Fehler des jeweiligen
+Systems für einen Schrägstrich nach einer Datei, nach einem fehlenden Namen und nach einem Link:
+`mkdir` von `file/` antwortet unter macOS mit `NotADirectory` und unter Linux mit `AlreadyExists`,
+das Anlegen von `new/` mit `File::create` antwortet unter macOS mit `NotFound` und unter Linux mit
+`IsADirectory`. Ein neuer Fall von `files.rs` führt 36 solche Aufrufe auf beiden Systemen aus und
+vergleicht jede Antwort und den Zustand des Ordners danach mit dem nativen Programm. Der Agent
+„Rusterpret Debugger“ führte dieselben Aufrufe als natives Programm auf dem MacBook aus; ein Build,
+der unter Linux die Regeln von macOS anwandte, ergab für alle 36 Aufrufe dieselben Zustände des
+Ordners und für 34 dieselben Antworten; die beiden anderen, `unlink` eines Ordners und eines Links
+auf einen Ordner, unterscheiden sich nur im Fehler, den der Kernel liefert: `IsADirectory` unter
+Linux, `PermissionDenied` unter macOS.
+
+### Ein kanonischer Pfad unter macOS
+
+Auf einem Mac liefert `fs::canonicalize` von `file.txt/` den Pfad der Datei, wo Linux mit
+`NotADirectory` antwortet. Der Agent „Rusterpret Debugger“ fand das am Kandidaten `d787ef8`, der auf
+dem MacBook mit Status 200 und `NotADirectory` antwortete. `realpath` ist unter macOS eine Schleife
+seiner C-Bibliothek, kein Aufruf des Kernels (`stdlib/FreeBSD/realpath.c` in der Libc von Apple): Es
+überspringt leere Teile und `.`, und `..` entfernt den letzten Teil, den es aufgelöst hat, auch nach
+einer Datei. Auf einem Mac tut der Gang für `fs::canonicalize` jetzt dasselbe: `file/` und `file/.`
+nennen die Datei, `file/..` ihren Ordner, und `file/x` ist `NotADirectory`. Zehn weitere Pfade von
+`files.rs` prüfen das auf beiden Systemen.
+
+### Der Arbeitsordner und die Zeiten einer Datei
+
+`std::env::set_current_dir` wechselt den Arbeitsordner der Seite für den Rest der Anfrage. Er muss
+unterhalb des ausgelieferten Ordners liegen, wird als offener Ordner gehalten, und relative Pfade
+beginnen dort, auch für `fs::canonicalize` und `std::env::current_dir`. Die nächste Anfrage beginnt
+wieder im ausgelieferten Ordner, so wie ein natives Programm in dem Ordner beginnt, in dem es
+gestartet wird.
+
+`File::set_times` und `File::set_modified` setzen die Zeiten über die offene Datei: `futimens` unter
+Linux, wo eine Zeit ausgelassen (`UTIME_OMIT`) oder auf die Gegenwart gesetzt werden kann
+(`UTIME_NOW`), und `fsetattrlist` unter macOS, das die Standardbibliothek von macOS für die Zeiten
+der Änderung, des Zugriffs und der Erstellung verwendet. Unter Linux lässt sich die Erstellungszeit
+einer Datei nicht setzen, deshalb erhält eine Seite von macOS, unter Linux interpretiert, dafür
+`Unsupported`.
+
+Ein neuer Fall von `files.rs` vergleicht beides mit nativem Rust: zwei Zeiten mit Nanosekunden, eine
+Zeit vor 1970, Zeiten, die über eine nur zum Lesen geöffnete Datei gesetzt werden, eine leere Menge
+von Zeiten und eine Seite, die in einen Ordner wechselt, dort liest und schreibt, mit `..`
+hinaufgeht, beim Wechsel in eine Datei und in einen fehlenden Ordner scheitert und zurückwechselt.
+
+### Tests
+
+90 Tests, zwei mehr als in 0.1.10:
+
+- `a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` und
+  `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it` sind oben
+  beschrieben.
+
+`tests/programs/files.rs` hat drei Fälle mehr, wie die anderen zweimal mit nativem Rust verglichen:
+32, mit einem Ordner, der durchsucht, aber nicht gelesen werden darf, Ketten von Links, einem Link
+auf sich selbst, Schrägstrichen am Ende, Rechten über einen Link, einem mit einem Modus angelegten
+Ordner unterhalb eines Links und einem absoluten Pfad, der den ausgelieferten Ordner verlässt und
+zurückkommt; 33, die Zeiten einer Datei und der Arbeitsordner; 34, die 36 Aufrufe mit einem
+Schrägstrich am Ende. Fall 25 hat zehn weitere Pfade für `fs::canonicalize`.
+
+`rust_outside_the_scope_is_reported` verwendete `std::env::set_current_dir` als einen Aufruf, der
+nicht unterstützt wird. Er verwendet jetzt `std::os::unix::fs::chown`, das weiterhin mit 501
+beantwortet wird.
+
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` gemessen, je drei Läufe, außer der
+Phase `pause` mit 15 Starts pro Zeile und der Phase `pages` mit einem Lauf pro Version, am
+2026-12-03 zwischen 23:34 und 00:02 des nächsten Tages, nach demselben Start der Maschine wie die
+Zahlen von 0.1.1 bis 0.1.10, auf dem Commit `e5d4f0e`, dessen Code der veröffentlichte Code ist. Der
+Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.10, wie von crates.io installiert. Für die vier Wege der Schnittstelle und für eine
+frische Installation sind die Zahlen von 0.1.10 die aus seinem eigenen Abschnitt. Die Messung
+`endurance` und die Phasen `written` und `long` liefen nicht. Andere Prozesse verbrauchten während
+jedes Laufs, der sie zählt, 0.04 bis 0.09 Prozessoren. Die Zahlen stehen mit ihrer Methode in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Eine frische Installation unter Linux** braucht 41.8 bis 43.4 Sekunden einmalige Einrichtung,
+  gegenüber 42.2 bis 42.6 bei 0.1.10. Danach dauert die erste Anfrage nach einem Start des Servers
+  29.5 bis 30.1 ms bei `examples/calculator.rs` und 47.9 bis 49.6 ms bei Seite und Modul von
+  `examples/vorgaenge`, eine unveränderte Anfrage 0.28 bis 0.29 ms und 0.39 bis 0.51 ms und die
+  erste Anfrage nach einer Änderung 6.2 bis 6.3 ms und 22.4 bis 22.7 ms, gezählt ab dem Ende des
+  Speicherns, mit einem Client in Python.
+- **Seiten antworten so schnell wie in 0.1.10 oder schneller, innerhalb des Unterschieds zwischen
+  zwei Builds.** Eine Anfrage einer vorbereiteten Seite mit 7 Zeilen dauerte 0.144 bis 0.165 ms
+  gegenüber 0.174 bis 0.194 ms, die erste Anfrage nach einer Änderung des Programms mit 59 Zeilen
+  8.09 bis 8.17 ms gegenüber 8.26 bis 8.37 ms, ein Vorgang, der schon gespeichert ist, 0.415 bis
+  0.420 ms gegenüber 0.477 bis 0.507 ms, und der Start, die anderen ersten Anfragen nach einer
+  Änderung, das Schrittlimit und das Speichern eines neuen Vorgangs dauerten so lange wie in 0.1.10.
+  `fib(27)` dauerte 33.47 bis 33.78 ms gegenüber 32.36 bis 33.37 ms, und `numbers.rs` und `math.rs`
+  lagen bei denselben Schritten etwas höher. Nebeneinander führten der Code von 0.1.10 und der Code
+  von 0.1.11, je aus einem gepackten Crate gebaut, `fib(27)`, `math.rs`, `integers.rs` und
+  `numbers.rs` gleich schnell aus, oder mit 0.1.11 schneller; aus dem Checkout gebaut, lag `math.rs`
+  mit 0.1.11 um 2.2 Prozent höher. Das installierte 0.1.10 führte `fib(27)` schneller aus als jeder
+  Build seines eigenen Codes, der auf dieser Maschine gemacht wurde: Der Unterschied folgt dem Build
+  und nicht dem Code.
+- **Die vier Wege der Schnittstelle** dauern so lange wie im Abschnitt von 0.1.10, in allen
+  sechzehn Zeilen.
+- **Das Programm ist 3.1 Prozent größer:** 1,487,232 Bytes gegenüber 1,442,272 Bytes von 0.1.10, wie
+  installiert. Der erste Start mit leerem Cache-Ordner dauert 14.34 bis 14.70 s, bis die Adresse
+  ausgegeben wird, gegenüber 14.40 bis 14.56 s.
+
+### Überprüfung von 0.1.11
+
+- 90 Tests in `tests/acceptance.rs`, alle unter Linux. Davon starten 89 das echte Programm und
+  sprechen mit ihm über HTTP oder über seine Standardeingabe, einer hält die sechs Sprachen und den
+  Installer synchron.
+- Jeder neue Fall wurde gegen den Code ausgeführt, den er korrigiert: der Test eines Ordners, der
+  zwischen der Prüfung und der Verwendung getauscht wird, gegen den Code von 0.1.10, dem nur die
+  Ankündigung hinzugefügt wurde, wo ohne die Schnittstelle 20 von 22 Aufrufen nach außerhalb
+  reichten und mit ihr 17 von 21; der Test eines Ordners, der aus dem ausgelieferten Ordner
+  verschoben wird, ohne die Prüfung eines Gangs, der hinaufging, wo die Seite die Datei außerhalb
+  las; Fall 32 von `files.rs`, gegen den Code von 0.1.10, wo `fs::symlink_metadata` eines Links auf
+  sich selbst abwich; der Weg eines Systems ohne gebundenen Pfad, erzwungen in einem Build, der nach
+  Pfaden suchte, die es nicht gibt; und die Regeln von macOS für einen Schrägstrich am Ende,
+  erzwungen in einem Build unter Linux, der 34 der 36 nativen Antworten des MacBook lieferte, wobei
+  die beiden anderen der Fehler des Kernels selbst sind.
+- Unabhängige Prüfungen durch den Agenten „Rusterpret Debugger“, auf dem MacBook mit Apple M5 Max
+  und macOS 27.0.1:
+  - `d787ef8`, der erste Kandidat: 64 von 66 Antworten von `files.rs` gleich nativem Rust, die
+    beiden anderen der kanonische Pfad von `file.txt/` unter macOS, ein stiller Fehler des
+    Kandidaten (siehe „Ein kanonischer Pfad unter macOS“). Ein Programm des Agenten zeigte auf APFS,
+    dass `mkdir`, `symlink`, `link`, `fchmodat` und `readlink` über `/.vol/<device>/<inode>/<name>`
+    den Ordner erreichen, der geöffnet wurde, auch nachdem er umbenannt wurde, und dass `O_EXEC`
+    einen Ordner öffnet, der durchsucht, aber nicht gelesen werden darf. Ein Lesen des Codes fand,
+    dass ein Link dort, wo es keinen gebundenen Pfad gibt, noch über seinen Pfad gelesen wurde, dass
+    ein Name seinen Schrägstrich am Ende behielt und dass `..` aus einem Ordner, der aus dem
+    ausgelieferten Ordner verschoben wurde, nicht geprüft wurde; alle drei sind korrigiert.
+  - Die 36 Aufrufe mit einem Schrägstrich am Ende als natives Programm, was zeigte, dass macOS einem
+    Link vor dem Schrägstrich folgt.
+  - `b802c8f`: alle 70 Antworten von `files.rs`, die Fälle 0 bis 34 je zweimal, Byte für Byte gleich
+    nativem Rust, darunter die Fälle 25, 32, 33 und 34 mit dem Zustand des Ordners nach jedem der 36
+    Aufrufe; `unlink` eines Ordners antwortete auf beiden Seiten mit `PermissionDenied`. 86 Tests
+    bestanden, wobei der Agent die drei Tests eines getauschten Ordners ausließ, und die 24 Aufrufe
+    der Seite der Grenze antworteten mit und ohne `--api` wie das native Programm, mit `bound true`.
+  - `9e42947`, der Kandidat für die Veröffentlichung: 86 Tests bestanden, darunter der Test der
+    Dokumente, keiner schlug fehl und 2 wurden ignoriert, und die Seite der Grenze antwortete ohne
+    Tausch wie das native Programm, mit `bound true`. Der Agent ließ die vier Tests aus, die einen
+    Ordner tauschen, während ein Aufruf läuft, auch als er danach gefragt wurde, weil er den Tausch
+    eines Pfads während eines laufenden Zugriffs auf eine Datei nicht nachstellt. Diese vier Tests
+    sind für 0.1.11 nicht auf einem Mac gelaufen.
+- `uv run --no-project testctl.py full` lief auf einer isolierten Kopie von Commit `9e42947`
+  durch, dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
+  Formatierung und Lint des Programms und des Fuzz-Pakets, die 90 Tests, dieselben Tests mit der
+  Standardbibliothek von macOS, unter Linux interpretiert (89 bestanden, einer mit seinem
+  Grund ausgelassen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33
+  Prüfungen über jeden Transport), der vertiefte Zufallslauf mit dem neuen Seed 1796341570 und 20,000
+  Runden, der jede Seite des Reviews ausführt, drei Minuten Fuzzing für jedes der vier Ziele (in
+  diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen: nichts.
+  Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und kein
+  `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet, und der
+  Lauf sagt das.
+- Die Messungen liefen mit `measure.py` auf `e5d4f0e`, wie oben beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen
+  Code ausgeführt und lieferte das Ergebnis, das die Tabelle nennt, auch das über die HTTP-API
+  geschickte Formular und die neue Seite, die ihren Arbeitsordner wechselt. Eine Zeile wurde nicht
+  wiederholt: das Öffnen einer Seite im Browser, weil der Browser dieser Maschine keine lokalen
+  Adressen öffnen darf.
+
+### In 0.1.11 noch nicht unterstützt
+
+Alles, was für 0.1.10 aufgeführt ist, gilt weiterhin, außer dem Wechseln des Arbeitsordners und den
+Zeiten einer Datei, die 0.1.11 beantwortet. Dazu kommt:
+
+- **Ein Dateisystem ohne gebundenen Pfad.** Wo weder `/proc/self/fd` noch `/.vol` einen offenen
+  Ordner benennt, enden eine Änderung der Rechte, das Anlegen eines Ordners mit einem Modus, ein
+  symbolischer oder harter Link, das Lesen eines Links und jeder Pfad über einen Link mit 501. Unter
+  Linux ist `/proc` vorhanden; auf einem Mac wurde `/.vol` auf dem APFS-Volume des MacBook
+  ausprobiert, und ein Volume eines anderen Dateisystems auf einem Mac wurde nicht ausprobiert.
+- **Ein Ordner, den ein anderes Programm aus dem ausgelieferten Ordner verschiebt,** während eine
+  Seite ihn offen hält, als ihren Arbeitsordner oder als Auflistung, bleibt für diese Anfrage über
+  Namen unterhalb davon nutzbar, wie in einem nativen Programm. Von ihm aus hinaufzugehen, wird
+  abgelehnt.
+- **Die vier Tests, die einen Ordner tauschen, während ein Aufruf läuft, sind nicht auf einem Mac
+  gelaufen.** Auf dem MacBook wurde der Gang über die 35 Fälle von `files.rs`, die 36 Aufrufe mit
+  einem Schrägstrich am Ende, die Seite der Grenze ohne Tausch und ein Programm geprüft, das nach
+  einer Umbenennung `/.vol/<device>/<inode>/<name>` verwendete (siehe „Überprüfung von 0.1.11“).
+- **Die Erstellungszeit einer Datei** lässt sich nur auf einem Mac setzen.
+- **Einer Kette von Links** wird bis zu 40 Links gefolgt, dem Limit von Linux, auch auf einem Mac,
+  dessen Kernel nach 32 aufhört (`MAXSYMLINKS` in seinen Headern). Das ist gelesen, nicht
+  ausgeführt: Eine Kette von 33 bis 40 Links würde auf einem Mac antworten, wo natives Rust
+  `FilesystemLoop` liefert.
+
+### Fehler in 0.1.11 und was sie gelehrt haben
+
+- **Eine Grenze, in einem Moment geprüft und in einem anderen verwendet.** Seit 0.1.6 konnte eine
+  Seite nur Dateien unterhalb ihres Ordners erreichen, und die Tests zeigten das für jeden Pfad, der
+  hinausführt. Keiner von ihnen änderte einen Ordner zwischen der Prüfung und der Verwendung, und mit
+  dem Code von 0.1.10 ließ ein Tausch in diesem Moment 20 von 22 Aufrufe hinaus. Die Lücke war
+  bekannt und unter „Open work“ aufgeführt, aber nur als Möglichkeit; der Test, der den Tausch
+  ausführt, zeigte, was er erreicht. Regel: Eine Prüfung, die eine Ressource schützt, wird an
+  demselben Objekt gemacht, das danach verwendet wird, hier am offenen Ordner, und ein Test einer
+  solchen Prüfung ändert den Zustand zwischen der Prüfung und der Verwendung.
+- **Der Kernel ist nicht der Einzige, der einen Pfad auflöst.** Der erste Kandidat gab den Namen mit
+  seinem Schrägstrich am Ende an das System, im Vertrauen auf Linux, das dort nie einem Link folgt;
+  macOS tut es. Und `realpath` ist unter macOS eine Schleife der C-Bibliothek mit eigenen Regeln.
+  Beides wurde erst auf dem Mac gefunden. Regel: Was der Gang dem System übergibt, trägt keinen Teil,
+  den das System selbst auflösen würde, und bei einer Funktion der C-Bibliothek, die mehr als einen
+  Aufruf des Systems macht, wird der Quelltext dieser Bibliothek auf jedem Ziel gelesen, bevor sie
+  nachgebildet wird.
+- **Eine Prüfung einer Plattform, erst am Ende verlangt.** Die Tests, die einen Ordner tauschen,
+  waren der Nachweis, den der Arbeitsauftrag unter Linux und auf einem Mac verlangte. Der Agent, der
+  den Mac prüft, ließ sie bei jedem Kandidaten aus und sagte, beim letzten danach gefragt, dass er den
+  Tausch eines Pfads während eines laufenden Zugriffs auf eine Datei nicht nachstellt. Regel: Was eine
+  Prüfung auf einer Plattform ausführen kann und was nicht, wird beim ersten Kandidaten vereinbart,
+  und eine Prüfung, die dort niemand ausführen kann, wird als offen benannt, bevor die
+  Veröffentlichung vorbereitet wird.
+- **Eine Prüfung, die dem folgte, was sie nur beschreiben sollte.** Die Prüfung der Grenze folgte
+  einem Link bis zu seinem Ende auch bei Aufrufen, die den Link beschreiben, und machte aus einem
+  Link auf sich selbst einen Fehler des Systems. Regel: Eine Prüfung, die einen Pfad ablehnt, lässt
+  die Antwort des Aufrufs selbst unverändert, wo immer sie den Pfad durchlässt.
+
 ## 0.1.10 (2026-12-03)
 
 0.1.10 liest jeden Zweig, den die Standardbibliothek nimmt, weil sie mit `--cfg miri` vorbereitet

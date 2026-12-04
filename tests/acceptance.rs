@@ -344,6 +344,7 @@ impl Live {
     const ABLAGE: &'static str = include_str!("../examples/ablage/vorgaenge.rs");
     const SPEICHER: &'static str = include_str!("../examples/ablage/speicher.rs");
     const FILES: &'static str = include_str!("programs/files.rs");
+    const BORDER: &'static str = include_str!("programs/border.rs");
     const FORM_TYPE: &'static str = "application/x-www-form-urlencoded";
     const HTML: &'static str = "text/html; charset=utf-8";
     const CACHE: &'static str = concat!(env!("CARGO_TARGET_TMPDIR"), "/cache");
@@ -1176,8 +1177,8 @@ fn rust_outside_the_scope_is_reported() {
     }
     for (source, function) in [
         (
-            "pub fn run(x: i32) -> String {\n    match std::env::set_current_dir(\".\") {\n        Ok(()) => format!(\"{x}\"),\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
-            "chdir`",
+            "pub fn run(x: i32) -> String {\n    match std::os::unix::fs::chown(\".\", None, None) {\n        Ok(()) => format!(\"{x}\"),\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
+            "chown`",
         ),
         (
             "pub fn run(x: i32) -> String {\n    match std::env::var(\"HOME\") {\n        Ok(text) => text,\n        Err(error) => format!(\"{x} {error}\"),\n    }\n}\n",
@@ -2855,7 +2856,7 @@ fn files_answer_like_native_rust() {
     let folder = work.join("folder");
     fs::create_dir_all(&folder).expect("folder of the native program");
     for round in 0..2 {
-        for x in 0..=31 {
+        for x in 0..=34 {
             let native = Command::new(&binary)
                 .arg(x.to_string())
                 .current_dir(&folder)
@@ -3482,6 +3483,316 @@ fn remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_afte
         &gate,
         &|line: &str| line.starts_with("unlink baum/a/") || line.starts_with("rmdir baum/a/"),
         true,
+    );
+}
+
+struct Border;
+
+impl Border {
+    const CALLS: [&'static str; 24] = [
+        "lesen",
+        "zurueck",
+        "absolut",
+        "schreiben",
+        "anlegen",
+        "anhaengen",
+        "status",
+        "linkstatus",
+        "liste",
+        "eintraege",
+        "kanonisch",
+        "rechte",
+        "verweis_lesen",
+        "verweis_machen",
+        "hart",
+        "ordner",
+        "ordner_modus",
+        "ordner_weg",
+        "loeschen",
+        "umbenennen",
+        "kopieren",
+        "alles_weg",
+        "wechsel",
+        "zeiten",
+    ];
+    const UNBOUND: [&'static str; 7] = [
+        "linkstatus",
+        "kanonisch",
+        "rechte",
+        "verweis_lesen",
+        "verweis_machen",
+        "hart",
+        "ordner_modus",
+    ];
+    const NAMELESS: &'static str = "names no file relative to an open folder";
+    const REPLACED: &'static str = "after it was moved or replaced while the program held it open";
+    const MAIN: &'static str = "\nfn main() {\n    let call = std::env::args().nth(1).unwrap_or_default();\n    print!(\"{}\", run(&call));\n}\n";
+
+    fn plant(folder: &Path, outer: bool) {
+        use std::os::unix::fs::PermissionsExt;
+        if fs::symlink_metadata(folder).is_ok_and(|data| data.is_symlink()) {
+            fs::remove_file(folder).expect("the link of an earlier run");
+        }
+        let _ = fs::remove_dir_all(folder);
+        for name in ["unter", "leer"] {
+            fs::create_dir_all(folder.join(name)).expect("folder");
+        }
+        let text = match outer {
+            true => "draußen",
+            false => "alt",
+        };
+        fs::write(folder.join("datei.txt"), text).expect("file");
+        fs::set_permissions(folder.join("datei.txt"), fs::Permissions::from_mode(0o644))
+            .expect("mode");
+        fs::write(folder.join("unter/a.txt"), "a").expect("file");
+        fs::write(folder.join("unter/b.txt"), "bb").expect("file");
+        if outer {
+            fs::write(folder.join("unter/c.txt"), "ccc").expect("file");
+        }
+        std::os::unix::fs::symlink("datei.txt", folder.join("verweis")).expect("link");
+    }
+
+    fn state(folder: &Path, times: bool) -> Vec<String> {
+        use std::os::unix::fs::MetadataExt;
+        let mut found = Vec::new();
+        let mut open = vec![folder.to_path_buf()];
+        while let Some(next) = open.pop() {
+            let Ok(listing) = fs::read_dir(&next) else {
+                continue;
+            };
+            for entry in listing {
+                let path = entry.expect("entry").path();
+                let data = fs::symlink_metadata(&path).expect("metadata");
+                let name = path.strip_prefix(folder).expect("inside").display();
+                let what = match data.file_type() {
+                    kind if kind.is_symlink() => {
+                        format!("link {}", fs::read_link(&path).expect("link").display())
+                    }
+                    kind if kind.is_dir() => {
+                        open.push(path.clone());
+                        String::from("folder")
+                    }
+                    _ => format!("file {:?}", fs::read_to_string(&path).unwrap_or_default()),
+                };
+                let mut line = format!("{name} {:o} {what}", data.mode() & 0o7777);
+                if times {
+                    line.push_str(&format!(" {} {}", data.mtime(), data.mtime_nsec()));
+                }
+                found.push(line);
+            }
+        }
+        found.sort();
+        found
+    }
+
+    fn native(binary: &Path, work: &Path, call: &str) -> (String, Vec<String>) {
+        let folder = work.join("folder");
+        Self::plant(&folder.join("tor"), false);
+        let ran = Command::new(binary)
+            .arg(call)
+            .current_dir(&folder)
+            .output()
+            .expect("the native program must run");
+        assert!(ran.status.success(), "{call}");
+        let answer = Foreign::expected(&String::from_utf8_lossy(&ran.stdout));
+        (answer, Self::state(&folder.join("tor"), false))
+    }
+
+    fn prepared(live: &Live, outside: &Path) {
+        Self::plant(&live.site("tor"), false);
+        Self::plant(outside, true);
+        let _ = fs::remove_dir_all(live.site("tor-weg"));
+    }
+
+    fn served(
+        live: &Live,
+        gate: &Gate,
+        outside: &Path,
+        call: &str,
+        swap: Option<usize>,
+    ) -> (Reply, Vec<String>) {
+        thread::scope(|scope| {
+            let reply = scope.spawn(|| live.get(&format!("/grenze?call={call}")));
+            let mut seen = Vec::new();
+            while !reply.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(10)) else {
+                    continue;
+                };
+                if let Some(path) = held.page.strip_prefix("checked ") {
+                    match swap == Some(seen.len()) {
+                        true => {
+                            fs::rename(live.site("tor"), live.site("tor-weg")).expect("moved away");
+                            std::os::unix::fs::symlink(outside, live.site("tor"))
+                                .expect("a link in the place of the folder");
+                            seen.push(format!("{path}, then swapped"));
+                        }
+                        false => seen.push(path.to_owned()),
+                    }
+                }
+                held.release();
+            }
+            (reply.join().expect("request"), seen)
+        })
+    }
+}
+
+#[test]
+fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside() {
+    let gate = Gate::open();
+    let work = Live::directory("border-native");
+    let binary = Process::built("border.rs", Live::BORDER, Border::MAIN, &work);
+    let files = [("index.rs", Live::DOUBLED), ("grenze.rs", Live::BORDER)];
+    let bound = Swap::bound();
+    eprintln!("bound {bound}");
+    for (name, options) in [
+        ("border", &["--port", "0"][..]),
+        ("border-api", &["--port", "0", "--api"][..]),
+    ] {
+        let interface = options.contains(&"--api");
+        let live = Live::behind(name, &files, &gate, options);
+        let outside = live.directory.join("aussen");
+        for call in Border::CALLS {
+            let (native, natively) = Border::native(&binary, &work, call);
+            Border::prepared(&live, &outside);
+            let (dry, checked) = Border::served(&live, &gate, &outside, call, None);
+            eprintln!(
+                "{name} {call}: checked {checked:?}, answer {} {:?}",
+                dry.status, dry.body
+            );
+            let unbound = !bound && Border::UNBOUND.contains(&call);
+            if interface && call == "verweis_machen" {
+                assert_eq!(
+                    (dry.status, dry.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{}",
+                    dry.body
+                );
+                assert!(
+                    dry.body
+                        .contains("made or moved by a page while the interface for programs is on"),
+                    "{}",
+                    dry.body
+                );
+                continue;
+            }
+            match unbound {
+                true => assert!(
+                    dry.status == 501 && dry.body.contains(Border::NAMELESS),
+                    "{name} {call}: where no path names a file in an open folder, the call is refused: {}",
+                    dry.body
+                ),
+                false => assert_eq!(
+                    (dry.status, dry.body.as_str()),
+                    (200, native.as_str()),
+                    "{name} {call}: without a swap the page answers as the native program"
+                ),
+            }
+            if unbound && checked.is_empty() {
+                continue;
+            }
+            assert!(!checked.is_empty(), "{name} {call}: no path was checked");
+            for at in 0..checked.len() {
+                Border::prepared(&live, &outside);
+                let before = Border::state(&outside, true);
+                let (reply, seen) = Border::served(&live, &gate, &outside, call, Some(at));
+                let after = Border::state(&outside, true);
+                let moved = Border::state(&live.site("tor-weg"), false);
+                let linked = fs::read_link(live.site("tor")).ok();
+                let state = format!(
+                    "{name} {call}, swapped at check {at}:\nevents {seen:?}\noutside before {before:?}\noutside after {after:?}\nmoved folder {moved:?}\nnative folder {natively:?}\nlink {linked:?}\nanswer {} {:?}\nnative answer {native:?}",
+                    reply.status, reply.body
+                );
+                eprintln!("{state}");
+                assert_eq!(
+                    after, before,
+                    "nothing outside the served folder changes\n{state}"
+                );
+                assert_eq!(
+                    linked.as_deref(),
+                    Some(outside.as_path()),
+                    "the link the test put in place stays\n{state}"
+                );
+                match (reply.status, at + 1 == checked.len()) {
+                    (501, _)
+                        if !bound
+                            && (reply.body.contains(Border::NAMELESS)
+                                || reply.body.contains(Border::REPLACED)) => {}
+                    (200, _) if !unbound => {
+                        assert_eq!(
+                            reply.body, native,
+                            "the call worked on in the folder it checked, as natively before the swap\n{state}"
+                        );
+                        assert_eq!(
+                            moved, natively,
+                            "the folder that was moved away holds what the native call leaves\n{state}"
+                        );
+                    }
+                    (501, false) => {
+                        assert_eq!(reply.header("x-rusterpret-error"), "unsupported", "{state}");
+                        assert!(
+                            reply.body.contains("which lies outside the served folder"),
+                            "a later path of the same call meets the link and is refused\n{state}"
+                        );
+                    }
+                    _ => panic!(
+                        "after the last check the call is used where it was checked\n{state}"
+                    ),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it() {
+    let gate = Gate::open();
+    let files = [("index.rs", Live::DOUBLED), ("grenze.rs", Live::BORDER)];
+    let live = Live::behind("climb", &files, &gate, &["--port", "0"]);
+    let away = live.directory.join("draussen");
+    Border::plant(&live.site("tor"), false);
+    let (reply, seen) = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/grenze?call=wechsel"));
+        let mut seen: Vec<String> = Vec::new();
+        while !reply.is_finished() {
+            let Some(held) = gate.within(Duration::from_millis(10)) else {
+                continue;
+            };
+            if let Some(path) = held.page.strip_prefix("checked ") {
+                if seen.is_empty() {
+                    fs::rename(live.site("tor"), &away).expect("moved out of the served folder");
+                }
+                seen.push(path.to_owned());
+            }
+            held.release();
+        }
+        (reply.join().expect("request"), seen)
+    });
+    let moved = Border::state(&away, false);
+    let state = format!(
+        "events {seen:?}\nmoved folder {moved:?}\nanswer {} {:?}",
+        reply.status, reply.body
+    );
+    eprintln!("{state}");
+    assert_eq!(
+        seen.first().map(String::as_str),
+        Some("tor/unter"),
+        "{state}"
+    );
+    assert_eq!(
+        fs::read_to_string(away.join("datei.txt")).expect("the moved file"),
+        "alt",
+        "{state}"
+    );
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "a page that works in a folder moved out of the served folder cannot go up from it\n{state}"
+    );
+    assert!(
+        reply
+            .body
+            .contains("the program reached the file \"tor/unter/../datei.txt\", which lies outside the served folder"),
+        "{state}"
     );
 }
 

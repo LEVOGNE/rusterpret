@@ -1,0 +1,7 @@
+machine:  00:03:28 up 5 days,  6:23,  0 users,  load average: 0,75, 1,07, 1,71
+fib(27) over HTTP, 20 requests of warming, then 7 rounds of 40 requests per program in turn, median of each round in ms
+inst-0.1.10/bin/rusterpret: 31.561 31.546 31.899 31.373 31.404 31.264 31.643
+ab/inst-a/bin/rusterpret: 32.258 32.361 32.399 32.388 31.539 32.010 31.704
+ab/inst-b/bin/rusterpret: 32.726 32.583 32.488 32.433 32.314 32.163 32.208
+wt/target/release/rusterpret: 32.350 32.738 31.835 32.426 32.120 32.451 32.346
+after:  00:04:23 up 5 days,  6:24,  0 users,  load average: 1,11, 1,13, 1,69

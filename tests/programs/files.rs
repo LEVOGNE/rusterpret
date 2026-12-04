@@ -1,6 +1,6 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::{symlink, DirEntryExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{symlink, DirBuilderExt, DirEntryExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const KEPT: i32 = 0o100000;
@@ -310,6 +310,8 @@ fn case(x: i32) -> io::Result<String> {
             fs::write(at("c/d/file.txt"), "x")?;
             let _ = fs::remove_file(at("c/up"));
             symlink("d", at("c/up"))?;
+            let _ = fs::remove_file(at("c/link"));
+            symlink("d/file.txt", at("c/link"))?;
             let shown = |path: &str| {
                 told(fs::canonicalize(path).map(|real| match real.strip_prefix(&here) {
                     Ok(inner) => inner.display().to_string(),
@@ -325,6 +327,16 @@ fn case(x: i32) -> io::Result<String> {
                 shown(&at("missing")),
                 shown(&at("c/d/file.txt/x")),
                 shown(&at("c/d/file.txt/")),
+                shown(&at("c/d/file.txt//")),
+                shown(&at("c/d/file.txt/.")),
+                shown(&at("c/d/file.txt/..")),
+                shown(&at("c/d/file.txt/./../")),
+                shown(&at("c/d/file.txt/../file.txt")),
+                shown(&at("c/d/file.txt/./x")),
+                shown(&at("c/d/file.txt/../x")),
+                shown(&at("c/link/")),
+                shown(&at("c/link/..")),
+                shown(&at("c/d/missing/..")),
                 shown(""),
                 format!("{} {}", here.is_absolute(), fs::canonicalize(".")? == here),
                 format!("{:?}", absolute.strip_prefix(&here)),
@@ -473,6 +485,213 @@ fn case(x: i32) -> io::Result<String> {
                 listed(&at("links/to-self")),
                 removed.join(" ")
             )
+        }
+        32 => {
+            let here = std::env::current_dir()?;
+            let _ = fs::set_permissions(at("x"), fs::Permissions::from_mode(0o755));
+            for name in ["x", "k"] {
+                let _ = fs::remove_dir_all(at(name));
+            }
+            fs::create_dir_all(at("x/offen"))?;
+            fs::write(at("x/offen/datei.txt"), "durch")?;
+            fs::set_permissions(at("x"), fs::Permissions::from_mode(0o311))?;
+            let searched = [
+                told(fs::read_to_string(at("x/offen/datei.txt"))),
+                told(fs::read_dir(at("x")).map(|entries| entries.count())),
+                told(fs::metadata(at("x/offen")).map(|data| data.is_dir())),
+            ]
+            .join(" ");
+            fs::set_permissions(at("x"), fs::Permissions::from_mode(0o755))?;
+            fs::create_dir_all(at("k/tief"))?;
+            fs::write(at("k/tief/z.txt"), "z")?;
+            symlink("tief", at("k/eins"))?;
+            symlink("eins/z.txt", at("k/zwei"))?;
+            symlink("schleife", at("k/schleife"))?;
+            symlink("tief/", at("k/schraeg"))?;
+            symlink("tief/z.txt", at("k/drei"))?;
+            symlink("tief/neu.txt", at("k/vier"))?;
+            let links = [
+                told(fs::read_to_string(at("k/zwei"))),
+                told(fs::metadata(at("k/schleife")).map(|_| ())),
+                told(fs::symlink_metadata(at("k/schleife")).map(|data| data.file_type().is_symlink())),
+                told(fs::read_to_string(at("k/schleife"))),
+                told(fs::read_dir(at("k/schraeg")).map(|entries| entries.count())),
+                told(fs::metadata(at("k/eins/")).map(|data| data.is_dir())),
+                told(fs::symlink_metadata(at("k/eins/")).map(|data| data.is_dir())),
+                told(fs::read_link(at("k/eins/"))),
+                told(fs::remove_file(at("k/eins/"))),
+                told(fs::remove_dir(at("k/eins"))),
+                told(fs::read_to_string(at("k/tief/z.txt/"))),
+                told(fs::remove_dir(at("k/eins/"))),
+                told(fs::rename(at("k/zwei/"), at("k/x"))),
+                told(fs::create_dir(at("k/eins/"))),
+                told(symlink("t", at("k/neu/"))),
+                told(fs::hard_link(at("k/tief/z.txt"), at("k/hart/"))),
+                told(fs::remove_file(at("k/tief/"))),
+                told(fs::rename(at("k/tief/z.txt"), at("k/z/"))),
+                told(fs::rename(at("k/tief/z.txt/"), at("k/z"))),
+            ]
+            .join(" ");
+            fs::set_permissions(at("k/drei"), fs::Permissions::from_mode(0o600))?;
+            let target = fs::symlink_metadata(at("k/tief/z.txt"))?.mode() & 0o777;
+            let link = fs::symlink_metadata(at("k/drei"))?.file_type().is_symlink();
+            fs::DirBuilder::new().mode(0o750).create(at("k/eins/neu"))?;
+            let made = fs::symlink_metadata(at("k/tief/neu"))?.mode() & 0o777;
+            fs::write(at("k/vier"), "neu")?;
+            let created = fs::read_to_string(at("k/tief/neu.txt"))?;
+            fs::write(at("k/a.txt"), "a")?;
+            let moved = told(fs::rename(at("k/a.txt"), at("k/eins/b.txt")));
+            let found = fs::read_to_string(at("k/tief/b.txt"))?;
+            let hard = told(fs::hard_link(at("k/eins/b.txt"), at("k/eins/c.txt")));
+            let count = fs::metadata(at("k/tief/b.txt"))?.nlink();
+            let name = here.file_name().map(|name| name.to_owned()).unwrap_or_default();
+            let round = here.join("..").join(&name).join(at("k/tief/z.txt"));
+            let around = told(fs::read_to_string(&round));
+            let real = told(fs::canonicalize(at("k/zwei")).map(|real| {
+                real.strip_prefix(&here)
+                    .map(|inner| inner.display().to_string())
+                    .unwrap_or_default()
+            }));
+            let up = told(fs::canonicalize(at("k/eins/..")).map(|real| real == here.join(&folder).join("k")));
+            let mut listed: Vec<String> = fs::read_dir(at("k/eins"))?
+                .map(|entry| {
+                    entry.and_then(|entry| {
+                        let data = entry.metadata()?;
+                        Ok(format!("{}:{}", entry.file_name().to_string_lossy(), data.is_dir()))
+                    })
+                })
+                .collect::<io::Result<_>>()?;
+            listed.sort();
+            format!(
+                "{searched} | {links} | {target:o} {link} {made:o} {created} {moved} {found} {hard} {count} {around} {real} {up} {listed:?}"
+            )
+        }
+        33 => {
+            use std::time::{Duration, UNIX_EPOCH};
+            let here = std::env::current_dir()?;
+            let _ = fs::remove_dir_all(at("t"));
+            fs::create_dir_all(at("t/unter"))?;
+            fs::write(at("t/zeit.txt"), "z")?;
+            fs::write(at("t/unter/innen.txt"), "innen")?;
+            let file = OpenOptions::new().write(true).open(at("t/zeit.txt"))?;
+            let first = UNIX_EPOCH + Duration::new(1_000_000_000, 123_456_789);
+            let second = UNIX_EPOCH + Duration::new(1_500_000_000, 987_654_321);
+            let early = UNIX_EPOCH - Duration::new(31_536_000, 500);
+            let times = |path: &str| -> io::Result<String> {
+                let data = fs::metadata(path)?;
+                Ok(format!("{:?} {:?}", data.accessed()?, data.modified()?))
+            };
+            file.set_times(fs::FileTimes::new().set_accessed(first).set_modified(second))?;
+            let both = times(&at("t/zeit.txt"))?;
+            file.set_modified(first)?;
+            let modified = times(&at("t/zeit.txt"))?;
+            let before = told(file.set_modified(early));
+            let after_early = times(&at("t/zeit.txt"))?;
+            let reading = File::open(at("t/zeit.txt"))?;
+            let through = told(reading.set_times(fs::FileTimes::new().set_accessed(second)));
+            let empty = told(file.set_times(fs::FileTimes::new()));
+            let last = times(&at("t/zeit.txt"))?;
+            let shown = |result: io::Result<std::path::PathBuf>| {
+                told(result.map(|now| match now.strip_prefix(&here) {
+                    Ok(inner) => inner.display().to_string(),
+                    Err(_) => now.display().to_string(),
+                }))
+            };
+            let working = [
+                told(std::env::set_current_dir(at("t/unter"))),
+                told(fs::read_to_string("innen.txt")),
+                told(fs::read_to_string("../zeit.txt")),
+                shown(std::env::current_dir()),
+                shown(fs::canonicalize(".")),
+                told(std::env::set_current_dir("innen.txt")),
+                told(std::env::set_current_dir("fehlt")),
+                told(fs::write("neu.txt", "neu")),
+                told(fs::read_dir(".").map(|entries| entries.count())),
+                told(std::env::set_current_dir("..")),
+                told(fs::read_to_string("unter/neu.txt")),
+                told(std::env::set_current_dir(&here)),
+                shown(std::env::current_dir()),
+                told(fs::read_to_string(at("t/unter/neu.txt"))),
+            ]
+            .join(" ");
+            format!("{both} | {modified} | {before} {after_early} | {through} {empty} {last} | {working}")
+        }
+        34 => {
+            let fresh = || -> io::Result<()> {
+                let _ = fs::remove_dir_all(at("w"));
+                for name in ["w/d", "w/e"] {
+                    fs::create_dir_all(at(name))?;
+                }
+                fs::write(at("w/f"), "x")?;
+                for (target, name) in [("d", "ld"), ("e", "le"), ("f", "lf"), ("nichts", "lx")] {
+                    symlink(target, at(&format!("w/{name}")))?;
+                }
+                Ok(())
+            };
+            let state = || -> io::Result<String> {
+                let mut names = Vec::new();
+                for entry in fs::read_dir(at("w"))? {
+                    let entry = entry?;
+                    let kind = entry.file_type()?;
+                    let mark = match (kind.is_symlink(), kind.is_dir()) {
+                        (true, _) => "l",
+                        (false, true) => "d",
+                        (false, false) => "f",
+                    };
+                    names.push(format!("{}:{mark}", entry.file_name().to_string_lossy()));
+                }
+                names.sort();
+                Ok(names.join(","))
+            };
+            let w = |name: &str| at(&format!("w/{name}"));
+            let named = |result: io::Result<std::path::PathBuf>| {
+                told(result.map(|path| path.file_name().map(|name| name.to_owned())))
+            };
+            let calls: Vec<(&str, Box<dyn Fn() -> String>)> = vec![
+                ("unlink f/", Box::new(|| told(fs::remove_file(w("f/"))))),
+                ("unlink d/", Box::new(|| told(fs::remove_file(w("d/"))))),
+                ("unlink ld/", Box::new(|| told(fs::remove_file(w("ld/"))))),
+                ("unlink lf/", Box::new(|| told(fs::remove_file(w("lf/"))))),
+                ("unlink x/", Box::new(|| told(fs::remove_file(w("x/"))))),
+                ("rmdir f/", Box::new(|| told(fs::remove_dir(w("f/"))))),
+                ("rmdir ld/", Box::new(|| told(fs::remove_dir(w("ld/"))))),
+                ("rmdir le/", Box::new(|| told(fs::remove_dir(w("le/"))))),
+                ("rmdir x/", Box::new(|| told(fs::remove_dir(w("x/"))))),
+                ("mkdir f/", Box::new(|| told(fs::create_dir(w("f/"))))),
+                ("mkdir ld/", Box::new(|| told(fs::create_dir(w("ld/"))))),
+                ("mkdir lx/", Box::new(|| told(fs::create_dir(w("lx/"))))),
+                ("mkdir n/", Box::new(|| told(fs::create_dir(w("n/"))))),
+                ("symlink n/", Box::new(|| told(symlink("t", w("n/"))))),
+                ("symlink f/", Box::new(|| told(symlink("t", w("f/"))))),
+                ("link f n2/", Box::new(|| told(fs::hard_link(w("f"), w("n2/"))))),
+                ("link f/ n3", Box::new(|| told(fs::hard_link(w("f/"), w("n3"))))),
+                ("link lf/ n4", Box::new(|| told(fs::hard_link(w("lf/"), w("n4"))))),
+                ("rename f/ g", Box::new(|| told(fs::rename(w("f/"), w("g"))))),
+                ("rename f g/", Box::new(|| told(fs::rename(w("f"), w("g/"))))),
+                ("rename lf/ g", Box::new(|| told(fs::rename(w("lf/"), w("g"))))),
+                ("rename ld/ g", Box::new(|| told(fs::rename(w("ld/"), w("g"))))),
+                ("rename le/ g", Box::new(|| told(fs::rename(w("le/"), w("g"))))),
+                ("rename d e2/", Box::new(|| told(fs::rename(w("d"), w("e2/"))))),
+                ("rename d le/", Box::new(|| told(fs::rename(w("d"), w("le/"))))),
+                ("realpath f/", Box::new(|| named(fs::canonicalize(w("f/"))))),
+                ("realpath lf/", Box::new(|| named(fs::canonicalize(w("lf/"))))),
+                ("realpath x/", Box::new(|| named(fs::canonicalize(w("x/"))))),
+                ("stat f/", Box::new(|| told(fs::metadata(w("f/")).map(|data| data.is_dir())))),
+                ("lstat ld/", Box::new(|| told(fs::symlink_metadata(w("ld/")).map(|data| data.is_dir())))),
+                ("lstat lf/", Box::new(|| told(fs::symlink_metadata(w("lf/")).map(|data| data.is_dir())))),
+                ("readlink ld/", Box::new(|| told(fs::read_link(w("ld/"))))),
+                ("chmod f/", Box::new(|| told(fs::set_permissions(w("f/"), fs::Permissions::from_mode(0o600))))),
+                ("opendir f/", Box::new(|| told(fs::read_dir(w("f/")).map(|_| ())))),
+                ("open f/", Box::new(|| told(fs::read(w("f/"))))),
+                ("create n/", Box::new(|| told(fs::write(w("n/"), "x")))),
+            ];
+            let mut lines = Vec::new();
+            for (name, call) in calls {
+                fresh()?;
+                let result = call();
+                lines.push(format!("{name}: {result} [{}]", state()?));
+            }
+            lines.join(" | ")
         }
         _ => {
             let fresh = |name: &str| -> io::Result<()> {

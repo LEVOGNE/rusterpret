@@ -11,6 +11,365 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.11 (2026-12-04)
+
+La 0.1.11 cierra el hueco entre la comprobación de una ruta y su uso. Hasta la 0.1.10, cada llamada
+de una página que recibe una ruta comprobaba la frontera de la carpeta servida en esa ruta y después
+daba la misma ruta al sistema, que la volvía a seguir. Una carpeta de la ruta que entre medias se
+sustituía por un enlace simbólico sacaba la llamada de la carpeta servida: con el código de la
+0.1.10, 20 de 22 llamadas alcanzaron archivos de fuera tras una sustitución así, y 17 de 21 con la
+interfaz para programas activa. Ahora cada ruta se recorre desde un descriptor abierto de la carpeta
+servida, una carpeta cada vez, sin seguir ningún enlace que el propio recorrido no haya leído, y el
+último nombre se usa de forma relativa a la carpeta abierta que lo contiene. El recorrido corrige
+además un error silencioso: `fs::symlink_metadata` de un enlace que apunta a sí mismo respondía
+`FilesystemLoop`, donde Rust nativo da el enlace. Una página puede ahora cambiar su carpeta de
+trabajo y fijar las marcas de tiempo de un archivo. Una comprobación en un Mac encontró dos
+diferencias más, que están corregidas: en macOS `fs::canonicalize` acepta un archivo seguido de `/`,
+y una barra final sigue un enlace donde Linux no lo hace. Esta sección recoge además que la 0.1.10
+publicada pasó la comprobación en el MacBook. Las operaciones de la interfaz para programas no han
+cambiado. La 0.1.11 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### La 0.1.10 en un Mac, después de su publicación
+
+El agente «Rusterpret Debugger» comprobó la 0.1.10 publicada, la etiqueta `v0.1.10` en `f6ded2a`, el
+2026-12-03 a partir de las 22:29 aproximadamente con los pasos de «Checking a Mac by hand» en
+`CONTRIBUTING.md`, en el MacBook del propietario, que imprimió `Mac17,6` como modelo, macOS 27.0.1
+(build `26A434`) sobre `arm64`, Apple M5 Max con 18 procesadores lógicos y 64 GiB de memoria, y con
+la toolchain fijada (`rustc 1.102.0-nightly 5f4effd57`).
+
+- **Tres instalaciones nuevas desde crates.io** con `measure.py` y la fase `install`: rustup tardó
+  1.1, 2.1 y 1.0 segundos, la toolchain 20.2, 21.6 y 18.3 segundos, `cargo install` 10.4, 7.7 y 9.5
+  segundos, 31.7, 31.4 y 28.8 segundos en total. El primer arranque con una carpeta de caché vacía
+  tardó 8.07, 8.09 y 8.04 segundos, y la primera petición después de él 158.80, 164.97 y
+  159.31 ms. Las 13,299 respuestas, 4,433 por ejecución, tuvieron el estado, el cuerpo, la versión y
+  el modo de preparación esperados. La carga media del Mac se mantuvo por encima de 0.9 en todas las
+  ejecuciones: 6.39, 5.11 y 5.02 tras las esperas más largas.
+- **El instalador tal como lo ejecuta un usuario**, descargado de la etiqueta e idéntico byte a byte
+  a `install.sh`, instaló la 0.1.10 en un directorio personal vacío en 23.234 segundos. El servidor
+  imprimió su dirección a los 8.687 segundos, la página respondió `42` a los 8.846 segundos, y tras
+  cambiar `6 * 7` por `6 * 8` respondió `48` 12 ms después de que empezara el cambio.
+- **Las pruebas:** `cargo test` terminó con el código de salida 0: 88 pasaron, ninguna falló, el
+  benchmark y la medición `endurance` se ignoraron, en 91.788 segundos con la compilación. El arnés
+  del agente mantuvo los puertos de los servidores en un rango asignado a él; el código fuente y las
+  pruebas de la etiqueta no se cambiaron. La prueba de una carpeta sustituida después de abrirse
+  imprimió `bound true` y `Err(NotADirectory)` con el estado 200 para el destino dentro del sitio y
+  para el de fuera, los dos destinos conservaron cada entrada con su nombre, su tamaño y su marca de
+  tiempo, el enlace se quedó, y la carpeta apartada quedó vacía. Los eventos muestran el orden del
+  Mac: `zwei` se listó y se vació antes de `x.txt` y `tief`.
+- **El ejemplo de guardado:** los dos `POST` para A-101 respondieron 303 con
+  `Location: /vorgaenge?erledigt=A-101`, el archivo contenía A-101 una sola vez, y tras un reinicio
+  la lista lo mostraba como terminado. Con la carpeta `.daten` en `555`, el `POST` para A-102
+  respondió 500 con `Permission denied (os error 13)`, y el archivo no cambió ni un byte.
+
+No se ejecutó: el benchmark contra la 0.1.9 en un Mac en reposo, el quinto paso, que el propietario
+deja libre para ello.
+
+### Una ruta se usa donde se comprobó
+
+Cada llamada de una página que recibe una ruta pasa ahora por un solo recorrido, `Walk` en
+`src/main.rs`. Empieza en un descriptor de la carpeta servida, que una petición abre una vez, en la
+carpeta de trabajo de la página, o en la carpeta abierta que nombra una llamada (`fstatat` de una
+entrada de un listado). Toma la ruta nombre a nombre:
+
+- Una carpeta del camino se abre de forma relativa a la carpeta anterior, con `O_NOFOLLOW` y
+  `O_DIRECTORY`, en Linux con `O_PATH` y en macOS con `O_EXEC`, para que se pueda atravesar una
+  carpeta en la que una página puede buscar pero que no puede leer, como de forma nativa.
+- El sistema no sigue ningún enlace del camino. El recorrido lo lee a través de una ruta vinculada a
+  su carpeta abierta y continúa con su destino: de forma relativa a esa carpeta, o desde la raíz
+  para un destino absoluto. Tras 40 enlaces responde `FilesystemLoop`, como hace Linux.
+- `..` sube a través de la carpeta abierta. En la propia carpeta servida sale de ella, lo que se
+  reconoce por el dispositivo y el inodo de la carpeta, y una ruta que termina fuera se rechaza como
+  antes. Un recorrido que subió se comprueba una vez más al final: desde la carpeta a la que llegó,
+  hacia arriba hasta la carpeta servida. Una carpeta que otro programa mueve fuera de la carpeta
+  servida mientras una página trabaja en ella no se puede abandonar hacia arriba.
+- El último nombre se da al sistema de forma relativa a la carpeta abierta que lo contiene: `openat`,
+  `fstatat`, `mkdirat`, `unlinkat` y `renameat` a través de `std::fs::Dir`. Donde la biblioteca
+  estándar no tiene una llamada así, para un cambio de permisos, una carpeta con un modo, un enlace
+  simbólico o duro y la lectura de un enlace, la llamada recibe una ruta que nombra la propia
+  carpeta abierta: `/proc/self/fd/<descriptor>/<name>` en Linux y `/.vol/<device>/<inode>/<name>` en
+  macOS. En un sistema de archivos que no ofrece ninguna de las dos, estas llamadas terminan con
+  501, igual que una ruta a través de un enlace.
+- Una llamada que sigue el último enlace, como `fs::read` o `fs::metadata`, lo resuelve en el
+  recorrido y después usa el nombre con `O_NOFOLLOW` o su equivalente. Si entre medias aparece ahí
+  un enlace, el recorrido vuelve a empezar.
+- Dos lugares siguen dando al sistema una ruta más larga, y ninguno usa un archivo a través de ella:
+  `fs::canonicalize` pide al sistema la grafía de la ruta a la que llegó el recorrido, que en macOS
+  es la grafía que tiene la carpeta, y la conserva solo cuando está dentro de la carpeta servida y
+  nombra el archivo que encontró el recorrido, por su dispositivo y su inodo; `remove_dir_all`
+  conserva las rutas de las carpetas que lista para encontrar el listado del nivel superior, como
+  desde la 0.1.9.
+
+Las reglas de la 0.1.10 se quedan: una ruta que termina fuera de la carpeta servida, un enlace que
+crea una página y que llevaría fuera, y con la interfaz activa un nombre oculto, se rechazan con 501
+y la ruta que dio la página. Si una entrada de un listado está oculta se decide ahora también a
+través de la carpeta abierta.
+
+`a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` lo
+muestra. La página `tests/programs/border.rs` tiene 24 llamadas sobre rutas bajo `tor`: leer, una
+ruta con `..`, una ruta absoluta, escribir, crear, añadir al final, los metadatos de un archivo y de
+un enlace, un listado y los metadatos de sus entradas, una ruta canónica, permisos, leer y crear un
+enlace, un enlace duro, crear y borrar carpetas, borrar, renombrar y copiar un archivo,
+`remove_dir_all`, un cambio de la carpeta de trabajo y las marcas de tiempo de un archivo. Con
+`RUSTERPRET_GATE` definida, el servidor anuncia cada ruta que ha comprobado y espera antes de usarla.
+La prueba ejecuta cada llamada una vez sin sustitución y después una vez por cada anuncio así, y en
+ese momento aparta `tor` y pone en su lugar un enlace a una carpeta fuera del sitio, que contiene los
+mismos nombres con otros contenidos. Lo hace con y sin `--api`, compara cada respuesta con la misma
+llamada del programa nativo sobre una carpeta sin sustituir, e imprime los eventos, la carpeta de
+fuera antes y después, la carpeta apartada y la respuesta en cada ejecución. Nada de fuera cambia.
+Tras la última comprobación de una llamada, la respuesta es la nativa y la carpeta apartada contiene
+lo que deja allí la llamada nativa, como si la llamada hubiera llegado justo antes de la sustitución.
+Tras una comprobación anterior de una llamada con dos rutas, la ruta posterior topa con el enlace y
+se rechaza con 501.
+
+La misma prueba contra el código de la 0.1.10, con solo el anuncio añadido al final de su
+comprobación, dio este resultado para las 22 llamadas que admite
+(`research/2026-12-03-border/swap-with-0.1.10.txt`):
+
+| Sin la interfaz | Con la interfaz activa |
+| --- | --- |
+| 13 llamadas cambiaron la carpeta de fuera: escribir, crear, añadir al final, permisos, un enlace, un enlace duro, dos formas de crear una carpeta, borrar una carpeta y un archivo, renombrar, copiar, y `remove_dir_all`, que borró entradas allí | 11 llamadas cambiaron la carpeta de fuera: las mismas sin crear un enlace, que se rechaza mientras la interfaz está activa, y sin `remove_dir_all`, que intentó borrar la carpeta de allí y que el sistema detuvo solo porque no estaba vacía |
+| 7 llamadas respondieron con lo que hay fuera: leer de tres maneras, el tamaño del archivo, un listado, los tamaños de sus entradas y una ruta canónica que nombraba la carpeta de fuera | 5 llamadas respondieron con lo que hay fuera: leer de tres maneras, el tamaño del archivo y la ruta canónica |
+| `symlink_metadata` y `read_link` de un enlace dieron respuestas que no permiten distinguir las dos carpetas | el listado y sus entradas se rechazaron como ocultos, porque la comprobación de una entrada volvía a leer su ruta |
+
+Con la interfaz activa, 17 llamadas alcanzaron lo de fuera: las 11 que cambiaron algo allí, las 5
+que respondieron con lo que hay allí y `remove_dir_all`, que intentó borrar la carpeta de allí.
+
+Una segunda prueba, `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it`,
+cambia la carpeta de trabajo de una página a `tor/unter`, mueve `tor` fuera del sitio en ese momento
+y deja que la página lea `../datei.txt`. La respuesta es 501 con la ruta. Sin la comprobación al
+final de un recorrido que subió, la página leía el archivo de la carpeta que se había movido fuera.
+
+En Linux, el camino de un sistema sin ruta vinculada se forzó con una compilación que buscaba
+`/proc/self/fdX` y `/.volX`: nada de fuera cambió, las cinco llamadas que necesitan una ruta
+vinculada y cada llamada cuya ruta pasa por un enlace terminaron con 501, también una ruta que topó
+con la carpeta sustituida, y un listado tras la sustitución con el 501 de la 0.1.10
+(`research/2026-12-03-border/swap-without-a-bound-path.txt`).
+
+### Un enlace que apunta a sí mismo
+
+`fs::symlink_metadata` y `fs::read_link` describen un enlace y no lo siguen. Hasta la 0.1.10, la
+comprobación de la frontera seguía un enlace hasta su final para ver adónde lleva, también para
+estas llamadas, y un enlace que apunta a sí mismo terminaba esa comprobación con `FilesystemLoop`,
+que la página recibía como la respuesta del sistema. Rust nativo da los metadatos del enlace. El
+nuevo caso 32 de `tests/programs/files.rs` lo encontró para `fs::symlink_metadata`; con el código de
+la 0.1.10 es la única respuesta de ese caso que difiere. Ahora la comprobación sigue el enlace como
+antes, pero un enlace que no se puede resolver hasta su final ya no cambia la respuesta de una
+llamada que no lo sigue.
+
+### Una barra final
+
+Un nombre con una barra al final ya nunca se da al sistema. Linux y macOS lo tratan de forma
+distinta, y la comparación nativa en los dos sistemas lo encontró (`research/2026-12-03-border`):
+cuando el último nombre antes de la barra es un enlace, macOS lo sigue en cada llamada de la
+comparación, así que `rmdir` de `link/` borra la carpeta que nombra el enlace, `mkdir` de `link/`
+crea el destino que le falta al enlace, y `rename` de `link/` renombra esa carpeta. Linux nunca lo
+sigue ahí: responde `NotADirectory` para `rmdir` y `rename` y `AlreadyExists` para `mkdir`. Dado al
+sistema con su barra, el nombre habría permitido a macOS seguir un enlace que el recorrido no había
+leído. El recorrido sigue ahora por sí mismo un enlace así en un Mac y nunca en Linux, y el
+intérprete da los errores de cada sistema para una barra tras un archivo, tras un nombre que falta y
+tras un enlace: `mkdir` de `file/` responde `NotADirectory` en macOS y `AlreadyExists` en Linux, y
+crear `new/` con `File::create` responde `NotFound` en macOS e `IsADirectory` en Linux. Un caso
+nuevo de `files.rs` ejecuta 36 llamadas así en los dos sistemas y compara cada respuesta y el estado
+de la carpeta después con el programa nativo. El agente «Rusterpret Debugger» ejecutó las mismas
+llamadas como programa nativo en el MacBook; una compilación que aplicaba las reglas de macOS en
+Linux dio los mismos estados de la carpeta para las 36 llamadas y las mismas respuestas para 34; las
+otras dos, `unlink` de una carpeta y de un enlace a una carpeta, difieren solo en el error que da el
+kernel: `IsADirectory` en Linux, `PermissionDenied` en macOS.
+
+### Una ruta canónica en macOS
+
+En un Mac, `fs::canonicalize` de `file.txt/` da la ruta del archivo, donde Linux responde
+`NotADirectory`. El agente «Rusterpret Debugger» lo encontró en el candidato `d787ef8`, que respondió
+`NotADirectory` en el MacBook con el estado 200. `realpath` en macOS es un bucle de su biblioteca de
+C, no una llamada al kernel (`stdlib/FreeBSD/realpath.c` en la Libc de Apple): se salta las partes
+vacías y `.`, y `..` quita la última parte que resolvió, también tras un archivo. En un Mac, el
+recorrido para `fs::canonicalize` hace ahora lo mismo: `file/` y `file/.` nombran el archivo,
+`file/..` su carpeta, y `file/x` es `NotADirectory`. Diez rutas más de `files.rs` lo comprueban en
+los dos sistemas.
+
+### La carpeta de trabajo y las marcas de tiempo de un archivo
+
+`std::env::set_current_dir` cambia la carpeta de trabajo de la página durante el resto de la
+petición. Tiene que estar dentro de la carpeta servida, se mantiene como carpeta abierta, y las rutas
+relativas empiezan allí, también para `fs::canonicalize` y `std::env::current_dir`. La petición
+siguiente vuelve a empezar en la carpeta servida, igual que un programa nativo empieza en la carpeta
+en la que se inicia.
+
+`File::set_times` y `File::set_modified` fijan las marcas de tiempo a través del archivo abierto:
+`futimens` en Linux, donde una marca de tiempo se puede omitir (`UTIME_OMIT`) o fijar al momento
+presente (`UTIME_NOW`), y `fsetattrlist` en macOS, que la biblioteca estándar de macOS usa para las
+marcas de tiempo de modificación, de acceso y de creación. En Linux no se puede fijar la marca de
+tiempo de creación de un archivo, así que una página de macOS interpretada en Linux recibe
+`Unsupported` para ella.
+
+Un caso nuevo de `files.rs` compara las dos con Rust nativo: dos marcas de tiempo con nanosegundos,
+una marca de tiempo anterior a 1970, marcas de tiempo fijadas a través de un archivo abierto solo
+para lectura, un conjunto vacío de marcas de tiempo, y una página que cambia a una carpeta, lee y
+escribe allí, sube con `..`, no consigue cambiar a un archivo ni a una carpeta que falta, y vuelve
+atrás.
+
+### Pruebas
+
+90 pruebas, dos más que en la 0.1.10:
+
+- `a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` y
+  `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it` se describen más
+  arriba.
+
+`tests/programs/files.rs` tiene tres casos más, comparados dos veces con Rust nativo como los demás:
+el 32, con una carpeta en la que se puede buscar pero que no se puede leer, cadenas de enlaces, un
+enlace a sí mismo, barras finales, permisos a través de un enlace, una carpeta con un modo bajo un
+enlace y una ruta absoluta que sale de la carpeta servida y vuelve; el 33, las marcas de tiempo de un
+archivo y la carpeta de trabajo; el 34, las 36 llamadas con una barra final. El caso 25 tiene diez
+rutas más para `fs::canonicalize`.
+
+`rust_outside_the_scope_is_reported` usaba `std::env::set_current_dir` como llamada que no se
+admite. Ahora usa `std::os::unix::fs::chown`, que se sigue respondiendo con 501.
+
+### Medido
+
+Las cifras se midieron en la máquina de pruebas con Linux con `measure.py`, con tres ejecuciones de
+cada medición, salvo la fase `pause`, con 15 arranques por línea, y la fase `pages`, con una
+ejecución por versión, el 2026-12-03 entre las 23:34 y las 00:02 del día siguiente, tras el mismo
+arranque de la máquina que las cifras de la 0.1.1 a la 0.1.10, sobre el commit `e5d4f0e`, cuyo
+código es el código publicado. El benchmark, los primeros arranques y las fases `pause` y `pages` se
+ejecutaron por turnos contra `rusterpret` 0.1.10 tal como se instala desde crates.io. Para las
+cuatro vías de la interfaz y para una instalación nueva, las cifras de la 0.1.10 son las de su
+propia sección. La medición `endurance` y las fases `written` y `long` no se ejecutaron. Los demás
+procesos usaron de 0.04 a 0.09 procesadores durante cada ejecución en la que se cuentan. Las cifras
+están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **Una instalación nueva en Linux** tarda de 41.8 a 43.4 segundos de puesta a punto única, frente a
+  42.2 a 42.6 de la 0.1.10. Después, la primera petición tras un arranque del servidor tarda de 29.5
+  a 30.1 ms para `examples/calculator.rs` y de 47.9 a 49.6 ms para la página y el módulo de
+  `examples/vorgaenge`, una petición sin cambios, de 0.28 a 0.29 ms y de 0.39 a 0.51 ms, y la
+  primera petición tras un cambio, de 6.2 a 6.3 ms y de 22.4 a 22.7 ms, contados desde el final del
+  guardado, con un cliente en Python.
+- **Las páginas responden tan rápido como en la 0.1.10 o más rápido, dentro de la diferencia entre
+  dos compilaciones.** Una petición de una página preparada de 7 líneas tardó de 0.144 a 0.165 ms
+  frente a 0.174 a 0.194 ms, la primera petición tras una edición del programa de 59 líneas, de 8.09
+  a 8.17 ms frente a 8.26 a 8.37 ms, un expediente que ya está guardado de 0.415 a 0.420 ms frente a
+  0.477 a 0.507 ms, y el arranque, las demás primeras peticiones tras una edición, el límite de
+  pasos y guardar un expediente nuevo tardaron lo mismo que en la 0.1.10. `fib(27)` tardó de 33.47 a
+  33.78 ms frente a 32.36 a 33.37 ms, y `numbers.rs` y `math.rs` quedaron algo más altos con los
+  mismos pasos. Con los programas uno junto a otro, el código de la 0.1.10 y el código de la 0.1.11,
+  compilados cada uno a partir de un crate empaquetado, ejecutaron `fib(27)`, `math.rs`,
+  `integers.rs` y `numbers.rs` igual de rápido, o más rápido con la 0.1.11; compilados desde el
+  checkout, `math.rs` quedó un 2.2 por ciento más alto con la 0.1.11. La 0.1.10 instalada ejecutó
+  `fib(27)` más rápido que cada compilación de su propio código hecha en esta máquina: la diferencia
+  sigue a la compilación y no al código.
+- **Las cuatro vías de la interfaz** tardan lo mismo que en la sección de la 0.1.10, en las dieciséis
+  filas.
+- **El programa es un 3.1 por ciento más grande:** 1,487,232 bytes frente a los 1,442,272 bytes de la
+  0.1.10 tal como se instala. El primer arranque con una carpeta de caché vacía tarda de 14.34 a
+  14.70 s hasta que se imprime la dirección, frente a 14.40 a 14.56 s.
+
+### Verificación de la 0.1.11
+
+- 90 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 89 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador.
+- Cada caso nuevo se ejecutó contra el código que corrige: la prueba de una carpeta sustituida entre
+  la comprobación y el uso, contra el código de la 0.1.10 con solo el anuncio añadido, donde 20 de 22
+  llamadas alcanzaron lo de fuera sin la interfaz y 17 de 21 con ella; la prueba de una carpeta
+  movida fuera de la carpeta servida, sin la comprobación de un recorrido que subió, donde la página
+  leyó el archivo de fuera; el caso 32 de `files.rs`, contra el código de la 0.1.10, donde
+  `fs::symlink_metadata` de un enlace a sí mismo difería; el camino de un sistema sin ruta
+  vinculada, forzado en una compilación que buscaba rutas que no existen; y las reglas de macOS para
+  una barra final, forzadas en una compilación en Linux, que dio 34 de las 36 respuestas nativas del
+  MacBook, y las otras dos son el error del propio kernel.
+- Comprobaciones independientes del agente «Rusterpret Debugger», en el MacBook con Apple M5 Max y
+  macOS 27.0.1:
+  - `d787ef8`, el primer candidato: 64 de 66 respuestas de `files.rs` iguales a Rust nativo, las
+    otras dos la ruta canónica de `file.txt/` en macOS, un error silencioso del candidato (consulta
+    «Una ruta canónica en macOS»). Un programa del agente mostró en APFS que `mkdir`, `symlink`,
+    `link`, `fchmodat` y `readlink` a través de `/.vol/<device>/<inode>/<name>` alcanzan la carpeta
+    que se abrió, también después de renombrarla, y que `O_EXEC` abre una carpeta en la que se puede
+    buscar pero que no se puede leer. Una lectura del código encontró que un enlace se seguía leyendo
+    por su ruta donde no existe ninguna ruta vinculada, que un nombre conservaba su barra final, y
+    que `..` desde una carpeta movida fuera de la carpeta servida no se comprobaba; las tres cosas
+    están corregidas.
+  - Las 36 llamadas con una barra final como programa nativo, que mostraron que macOS sigue un
+    enlace antes de la barra.
+  - `b802c8f`: las 70 respuestas de `files.rs`, los casos 0 a 34 dos veces, iguales byte a byte a
+    Rust nativo, entre ellas las de los casos 25, 32, 33 y 34 con el estado de la carpeta después de
+    cada una de las 36 llamadas; `unlink` de una carpeta respondió `PermissionDenied` en los dos
+    lados. Pasaron 86 pruebas, con las tres pruebas de una carpeta sustituida dejadas fuera por el
+    agente, y las 24 llamadas de la página de la frontera respondieron como el programa nativo con y
+    sin `--api`, con `bound true`.
+  - `9e42947`, el candidato de la publicación: pasaron 86 pruebas, entre ellas la prueba de los
+    documentos, ninguna falló y 2 se ignoraron, y la página de la frontera respondió como el programa
+    nativo sin sustitución, con `bound true`. El agente dejó fuera las cuatro pruebas que sustituyen
+    una carpeta mientras se ejecuta una llamada, también cuando se le pidieron, porque no reproduce
+    la sustitución de una ruta durante un acceso en curso a un archivo. Estas cuatro pruebas no se
+    han ejecutado en un Mac para la 0.1.11.
+- `uv run --no-project testctl.py full` pasó sobre una copia aislada del commit `9e42947`, cuyo
+  código es el código publicado, con `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del
+  programa y del paquete de fuzzing, las 90 pruebas, las mismas pruebas con la biblioteca estándar de
+  macOS interpretada en Linux (89 pasaron, una omitida con su motivo), la comprobación con el
+  cliente oficial de TypeScript para MCP (33 comprobaciones por cada transporte), la
+  ejecución aleatoria en profundidad con la semilla nueva 1796341570 y 20,000 rondas, que ejecuta todas
+  las páginas de la revisión, tres minutos de fuzzing para cada uno de los cuatro objetivos (sin
+  encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una ejecución anterior:
+  nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico y ningún
+  `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución
+  lo dice.
+- Las mediciones se ejecutaron con `measure.py` sobre `e5d4f0e`, como se describe más arriba.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final y dieron el resultado que nombra la tabla, también el formulario enviado a través de la API
+  HTTP y la página nueva que cambia su carpeta de trabajo. Una línea no se repitió: abrir una página
+  en un navegador, porque el navegador de esa máquina no puede abrir direcciones locales.
+
+### Todavía no admitido en la 0.1.11
+
+Todo lo que figura para la 0.1.10 sigue valiendo, salvo cambiar la carpeta de trabajo y las marcas
+de tiempo de un archivo, a lo que responde la 0.1.11. Además:
+
+- **Un sistema de archivos sin ruta vinculada.** Donde ni `/proc/self/fd` ni `/.vol` nombran una
+  carpeta abierta, un cambio de permisos, una carpeta con un modo, un enlace simbólico o duro, la
+  lectura de un enlace y cada ruta a través de un enlace terminan con 501. En Linux `/proc` está
+  disponible; en un Mac `/.vol` se probó en el volumen APFS del MacBook, y no se probó un volumen de
+  otro sistema de archivos en un Mac.
+- **Una carpeta movida fuera de la carpeta servida por otro programa** mientras una página la tiene
+  abierta, como su carpeta de trabajo o como un listado, sigue siendo utilizable para esa petición
+  por los nombres que hay dentro de ella, como en un programa nativo. Subir desde ella se rechaza.
+- **Las cuatro pruebas que sustituyen una carpeta mientras se ejecuta una llamada no se han
+  ejecutado en un Mac.** En el MacBook el recorrido se comprobó con los 35 casos de `files.rs`, las
+  36 llamadas con una barra final, la página de la frontera sin sustitución y un programa que usó
+  `/.vol/<device>/<inode>/<name>` después de un cambio de nombre (consulta «Verificación de la
+  0.1.11»).
+- **La marca de tiempo de creación de un archivo** solo se puede fijar en un Mac.
+- **Una cadena de enlaces** se sigue hasta 40 enlaces, el límite de Linux, también en un Mac, cuyo
+  kernel se detiene después de 32 (`MAXSYMLINKS` en sus cabeceras). Esto está leído, no ejecutado:
+  una cadena de 33 a 40 enlaces respondería en un Mac donde Rust nativo da `FilesystemLoop`.
+
+### Errores cometidos en la 0.1.11 y lo que enseñaron
+
+- **Una frontera comprobada en un momento y usada en otro.** Desde la 0.1.6 una página solo podía
+  alcanzar archivos dentro de su carpeta, y las pruebas lo mostraban para cada ruta que lleva fuera.
+  Ninguna de ellas cambiaba una carpeta entre la comprobación y el uso, y con el código de la 0.1.10
+  una sustitución en ese momento dejó salir 20 de 22 llamadas. El hueco se conocía y figuraba en
+  «Open work», pero solo como posibilidad; la prueba que hace la sustitución mostró lo que alcanza.
+  Regla: una comprobación que protege un recurso se hace sobre el mismo objeto que se usa después,
+  aquí la carpeta abierta, y una prueba de una comprobación así cambia el estado entre la
+  comprobación y el uso.
+- **El kernel no es el único que resuelve una ruta.** El primer candidato daba al sistema el nombre
+  con su barra final, confiando en Linux, que nunca sigue un enlace ahí; macOS sí lo hace. Y
+  `realpath` en macOS es un bucle de la biblioteca de C con reglas propias. Las dos cosas se
+  encontraron solo en el Mac. Regla: lo que el recorrido entrega al sistema no lleva ninguna parte
+  que el sistema resolvería por sí mismo, y para una función de la biblioteca de C que hace más de
+  una llamada al sistema, se lee el código fuente de esa biblioteca en cada target antes de imitarla.
+- **Una comprobación de una plataforma pedida al final.** Las pruebas que sustituyen una carpeta
+  eran la demostración que la orden de trabajo pedía en Linux y en un Mac. El agente que comprueba
+  el Mac las dejó fuera en cada candidato y, cuando se le pidieron en el último, dijo que no
+  reproduce la sustitución de una ruta durante un acceso en curso a un archivo. Regla: lo que una
+  comprobación en una plataforma puede y no puede ejecutar se acuerda en el primer candidato, y una
+  comprobación que allí nadie puede ejecutar se nombra como abierta antes de preparar la publicación.
+- **Una comprobación que seguía lo que solo debía describir.** La comprobación de la frontera seguía
+  un enlace hasta su final también para las llamadas que describen el enlace, y convertía un enlace a
+  sí mismo en un error del sistema. Regla: una comprobación que rechaza una ruta deja sin cambios la
+  respuesta de la propia llamada dondequiera que deja pasar la ruta.
+
 ## 0.1.10 (2026-12-03)
 
 La 0.1.10 lee cada rama que toma la biblioteca estándar porque se prepara con `--cfg miri`, en `std`,

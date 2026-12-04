@@ -1,0 +1,167 @@
+bound false
+border lesen: checked ["tor/datei.txt"], answer 200 "Ok(\"alt\")"
+border lesen, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border zurueck: checked ["tor/unter/../datei.txt"], answer 200 "Ok(\"alt\")"
+border zurueck, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border absolut: checked ["nobind/target/tmp/rusterpret-3759697-border/site/tor/datei.txt"], answer 200 "Ok(\"alt\")"
+border absolut, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border schreiben: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border schreiben, swapped at check 0:
+answer 200 "Ok(())"
+border anlegen: checked ["tor/neu.txt"], answer 200 "Ok(())"
+border anlegen, swapped at check 0:
+answer 200 "Ok(())"
+border anhaengen: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border anhaengen, swapped at check 0:
+answer 200 "Ok(())"
+border status: checked ["tor/datei.txt"], answer 200 "Ok((3, 420))"
+border status, swapped at check 0:
+answer 200 "Ok((3, 420))"
+border linkstatus: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border liste: checked ["tor/unter"], answer 200 "Ok([\"a.txt\", \"b.txt\"])"
+border liste, swapped at check 0:
+answer 501 "rusterpret: runtime error in `names`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border eintraege: checked ["tor/unter", "tor/unter/b.txt", "tor/unter/a.txt"], answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border eintraege, swapped at check 0:
+answer 501 "rusterpret: runtime error in `sizes`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border eintraege, swapped at check 1:
+answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border eintraege, swapped at check 2:
+answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border kanonisch: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border rechte: checked ["tor/datei.txt"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border rechte, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border verweis_lesen: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border verweis_machen: checked ["tor/neuer-verweis"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/neuer-verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border verweis_machen, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/neuer-verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border hart: checked ["tor/datei.txt", "tor/hart.txt"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border hart, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border hart, swapped at check 1:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border ordner: checked ["tor/neu"], answer 200 "Ok(())"
+border ordner, swapped at check 0:
+answer 200 "Ok(())"
+border ordner_modus: checked ["tor/eng"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/eng\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border ordner_modus, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/eng\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border ordner_weg: checked ["tor/leer"], answer 200 "Ok(())"
+border ordner_weg, swapped at check 0:
+answer 200 "Ok(())"
+border loeschen: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border loeschen, swapped at check 0:
+answer 200 "Ok(())"
+border umbenennen: checked ["tor/datei.txt", "tor/umbenannt.txt"], answer 200 "Ok(())"
+border umbenennen, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border umbenennen, swapped at check 1:
+answer 200 "Ok(())"
+border kopieren: checked ["tor/datei.txt", "tor/kopie.txt"], answer 200 "Ok(3)"
+border kopieren, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border kopieren, swapped at check 1:
+answer 200 "Ok(3)"
+border alles_weg: checked ["tor/unter", "tor/unter", "tor/unter"], answer 200 "Ok(())"
+border alles_weg, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border alles_weg, swapped at check 1:
+answer 501 "rusterpret: runtime error in `run`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border alles_weg, swapped at check 2:
+answer 200 "Ok(())"
+border wechsel: checked ["tor/unter", "tor/unter/../datei.txt"], answer 200 "Ok(\"alt\")"
+border wechsel, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border wechsel, swapped at check 1:
+answer 200 "Ok(\"alt\")"
+border zeiten: checked ["tor/datei.txt", "tor/datei.txt"], answer 200 "Ok(Some(SystemTime { tv_sec: 0, tv_nsec: 0 }))"
+border zeiten, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run::{closure#7}`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border zeiten, swapped at check 1:
+answer 200 "Ok(Some(SystemTime { tv_sec: 0, tv_nsec: 0 }))"
+border-api lesen: checked ["tor/datei.txt"], answer 200 "Ok(\"alt\")"
+border-api lesen, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border-api zurueck: checked ["tor/unter/../datei.txt"], answer 200 "Ok(\"alt\")"
+border-api zurueck, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border-api absolut: checked ["nobind/target/tmp/rusterpret-3759697-border-api/site/tor/datei.txt"], answer 200 "Ok(\"alt\")"
+border-api absolut, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border-api schreiben: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border-api schreiben, swapped at check 0:
+answer 200 "Ok(())"
+border-api anlegen: checked ["tor/neu.txt"], answer 200 "Ok(())"
+border-api anlegen, swapped at check 0:
+answer 200 "Ok(())"
+border-api anhaengen: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border-api anhaengen, swapped at check 0:
+answer 200 "Ok(())"
+border-api status: checked ["tor/datei.txt"], answer 200 "Ok((3, 420))"
+border-api status, swapped at check 0:
+answer 200 "Ok((3, 420))"
+border-api linkstatus: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api liste: checked ["tor/unter"], answer 200 "Ok([\"a.txt\", \"b.txt\"])"
+border-api liste, swapped at check 0:
+answer 501 "rusterpret: runtime error in `names`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border-api eintraege: checked ["tor/unter", "tor/unter/b.txt", "tor/unter/a.txt"], answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border-api eintraege, swapped at check 0:
+answer 501 "rusterpret: runtime error in `sizes`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border-api eintraege, swapped at check 1:
+answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border-api eintraege, swapped at check 2:
+answer 200 "Ok([(\"a.txt\", 1), (\"b.txt\", 2)])"
+border-api kanonisch: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api rechte: checked ["tor/datei.txt"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api rechte, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api verweis_lesen: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/verweis\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api verweis_machen: checked [], answer 501 "rusterpret: runtime error in `run`: the program reached a symbolic link \"tor/neuer-verweis\" made or moved by a page while the interface for programs is on, where a link of the page could make a path that was checked lead out of the served folder before it is used, which is not supported yet"
+border-api hart: checked ["tor/datei.txt", "tor/hart.txt"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api hart, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api hart, swapped at check 1:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/datei.txt\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api ordner: checked ["tor/neu"], answer 200 "Ok(())"
+border-api ordner, swapped at check 0:
+answer 200 "Ok(())"
+border-api ordner_modus: checked ["tor/eng"], answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/eng\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api ordner_modus, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor/eng\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api ordner_weg: checked ["tor/leer"], answer 200 "Ok(())"
+border-api ordner_weg, swapped at check 0:
+answer 200 "Ok(())"
+border-api loeschen: checked ["tor/datei.txt"], answer 200 "Ok(())"
+border-api loeschen, swapped at check 0:
+answer 200 "Ok(())"
+border-api umbenennen: checked ["tor/datei.txt", "tor/umbenannt.txt"], answer 200 "Ok(())"
+border-api umbenennen, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api umbenennen, swapped at check 1:
+answer 200 "Ok(())"
+border-api kopieren: checked ["tor/datei.txt", "tor/kopie.txt"], answer 200 "Ok(3)"
+border-api kopieren, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api kopieren, swapped at check 1:
+answer 200 "Ok(3)"
+border-api alles_weg: checked ["tor/unter", "tor/unter", "tor/unter"], answer 200 "Ok(())"
+border-api alles_weg, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api alles_weg, swapped at check 1:
+answer 501 "rusterpret: runtime error in `run`: the program reached the folder \"tor/unter\" after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened, which is not supported yet"
+border-api alles_weg, swapped at check 2:
+answer 200 "Ok(())"
+border-api wechsel: checked ["tor/unter", "tor/unter/../datei.txt"], answer 200 "Ok(\"alt\")"
+border-api wechsel, swapped at check 0:
+answer 200 "Ok(\"alt\")"
+border-api wechsel, swapped at check 1:
+answer 200 "Ok(\"alt\")"
+border-api zeiten: checked ["tor/datei.txt", "tor/datei.txt"], answer 200 "Ok(Some(SystemTime { tv_sec: 0, tv_nsec: 0 }))"
+border-api zeiten, swapped at check 0:
+answer 501 "rusterpret: runtime error in `run::{closure#7}`: the program reached a call on the file \"tor\" on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use, which is not supported yet"
+border-api zeiten, swapped at check 1:
+answer 200 "Ok(Some(SystemTime { tv_sec: 0, tv_nsec: 0 }))"

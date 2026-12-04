@@ -10,6 +10,339 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.11 (2026-12-04)
+
+0.1.11 closes the gap between the check of a path and its use. Until 0.1.10 every call of a page
+that takes a path checked the border of the served folder at that path and then gave the same path
+to the system, which followed it again. A folder on the path that was swapped for a symbolic link
+in between led the call out of the served folder: with the code of 0.1.10, 20 of 22 calls reached
+files outside after such a swap, and 17 of 21 with the interface for programs on. Now
+every path is walked from an open descriptor of the served folder, one folder at a time, without
+following a link the walk has not read itself, and the last name is used relative to the open
+folder that holds it. The walk also corrects a silent error: `fs::symlink_metadata` of a link that
+points to itself answered `FilesystemLoop`, where native Rust gives the link. A page can now change
+its working folder and set the times of a file. A check on a Mac found two more differences, which
+are corrected: on macOS `fs::canonicalize` accepts a file followed by `/`, and a trailing slash
+follows a link where Linux does not. This section also records that the published 0.1.10 passed the
+check on the MacBook. The operations of the interface for programs are unchanged. 0.1.11 was
+developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### 0.1.10 on a Mac, after its publication
+
+The agent "Rusterpret Debugger" checked the published 0.1.10, the tag `v0.1.10` at `f6ded2a`, on
+2026-12-03 from about 22:29 with the steps under "Checking a Mac by hand" in `CONTRIBUTING.md`, on
+the MacBook of the owner that printed `Mac17,6` as its model, macOS 27.0.1 (build `26A434`) on
+`arm64`, Apple M5 Max with 18 logical processors and 64 GiB of memory, and the pinned toolchain
+(`rustc 1.102.0-nightly 5f4effd57`).
+
+- **Three fresh installations from crates.io** with `measure.py` and the phase `install`: rustup
+  took 1.1, 2.1 and 1.0 seconds, the toolchain 20.2, 21.6 and 18.3 seconds, `cargo install` 10.4,
+  7.7 and 9.5 seconds, 31.7, 31.4 and 28.8 seconds in all. The first start with an empty cache
+  folder took 8.07, 8.09 and 8.04 seconds, the first request after it 158.80, 164.97 and
+  159.31 ms. All 13,299 answers, 4,433 per run, had the expected status, body, version and state of
+  preparation. The load average of the Mac stayed above 0.9 in every run: 6.39, 5.11 and 5.02
+  after the longest waits.
+- **The installer as a user runs it**, fetched from the tag and equal byte for byte to
+  `install.sh`, installed 0.1.10 into an empty home in 23.234 seconds. The server printed its
+  address after 8.687 seconds, the page answered `42` after 8.846 seconds, and after `6 * 7` was
+  changed to `6 * 8` it answered `48` 12 ms after the change began.
+- **The tests:** `cargo test` ended with exit code 0: 88 passed, none failed, the benchmark and the
+  measurement `endurance` ignored, in 91.788 seconds with the build. The agent's harness kept the
+  ports of the servers in a range assigned to it; the source and the tests of the tag were
+  unchanged. The test of a folder swapped after it was opened printed `bound true` and
+  `Err(NotADirectory)` with status 200 for the target inside the site and for the one outside it,
+  both targets kept every entry with its name, size and time, the link stayed, and the folder moved
+  away was empty. The events show the order of the Mac: `zwei` was listed and emptied before
+  `x.txt` and `tief`.
+- **The storage example:** both `POST`s for A-101 answered 303 with
+  `Location: /vorgaenge?erledigt=A-101`, the file held A-101 once, and after a restart the list
+  showed it as done. With the folder `.daten` at `555` the `POST` for A-102 answered 500 with
+  `Permission denied (os error 13)`, and the file was unchanged byte for byte.
+
+Not run: the benchmark against 0.1.9 on a quiet Mac, the fifth step, which the owner frees.
+
+### A path is used where it was checked
+
+Every call of a page that takes a path now goes through one walk, `Walk` in `src/main.rs`. It starts
+at a descriptor of the served folder, which a request opens once, at the working folder of the page,
+or at the open folder a call names (`fstatat` of an entry of a listing). It takes the path one name
+at a time:
+
+- A folder on the way is opened relative to the folder before it, with `O_NOFOLLOW` and
+  `O_DIRECTORY`, on Linux with `O_PATH` and on macOS with `O_EXEC`, so that a folder a page may
+  search but not read can be walked through, as natively.
+- A link on the way is not followed by the system. The walk reads it through a path bound to its
+  open folder and goes on with its target: relative to that folder, or from the root for an absolute
+  target. After 40 links it answers `FilesystemLoop`, as Linux does.
+- `..` goes up through the open folder. At the served folder itself it leaves it, which is
+  recognised by the device and the inode of the folder, and a path that ends outside is refused as
+  before. A walk that went up is checked once more at its end: from the folder it reached, up to the
+  served folder. A folder that another program moves out of the served folder while a page works in
+  it cannot be left upwards.
+- The last name is given to the system relative to the open folder that holds it: `openat`,
+  `fstatat`, `mkdirat`, `unlinkat` and `renameat` through `std::fs::Dir`. Where the standard
+  library has no such call, for a change of permissions, a folder with a mode, a symbolic or a hard
+  link and reading a link, the call takes a path that names the open folder itself:
+  `/proc/self/fd/<descriptor>/<name>` on Linux and `/.vol/<device>/<inode>/<name>` on macOS. On a
+  file system that offers neither, these calls end with 501, and so does a path through a link.
+- A call that follows the last link, such as `fs::read` or `fs::metadata`, resolves it in the walk
+  and then uses the name with `O_NOFOLLOW` or its equivalent. If a link appears there in between,
+  the walk starts again.
+- Two places still give the system a longer path, and neither uses a file through it:
+  `fs::canonicalize` asks the system for the spelling of the path the walk reached, which on macOS
+  is the spelling the folder holds, and keeps it only when it lies inside the served folder and
+  names the file the walk found, by its device and inode; `remove_dir_all` keeps the paths of the
+  folders it lists to find the listing of the level above, as since 0.1.9.
+
+The rules of 0.1.10 stay: a path that ends outside the served folder, a link that a page makes and
+that would lead out, and with the interface on a hidden name, are refused with 501 and the path the
+page gave. Whether an entry of a listing is hidden is now decided through the open folder too.
+
+`a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` shows
+it. The page `tests/programs/border.rs` has 24 calls on paths below `tor`: reading, a path with `..`,
+an absolute path, writing, creating, appending, metadata of a file and of a link, a listing and the
+metadata of its entries, a canonical path, permissions, reading and making a link, a hard link,
+making and removing folders, removing, renaming and copying a file, `remove_dir_all`, a change of
+the working folder and the times of a file. With `RUSTERPRET_GATE` set, the server announces every
+path it has checked and waits before it uses it. The test runs every call once without a swap and
+then once for every such announcement, and at that moment it moves `tor` away and puts a link to a
+folder outside the site in its place, which holds the same names with other contents. It does this
+with and without `--api`, compares every answer with the same call of the native program on an
+unswapped folder, and prints the events, the folder outside before and after, the folder moved away
+and the answer in every run. Nothing outside changes. After the last check of a call the answer is
+the native one and the folder moved away holds what the native call leaves there, as if the call
+had come just before the swap. After an earlier check of a call with two paths, the later path
+meets the link and is refused with 501.
+
+The same test against the code of 0.1.10, with only the announcement added at the end of its check,
+gave this result for the 22 calls it supports (`research/2026-12-03-border/swap-with-0.1.10.txt`):
+
+| Without the interface | With the interface on |
+| --- | --- |
+| 13 calls changed the folder outside: writing, creating, appending, permissions, a link, a hard link, two kinds of making a folder, removing a folder and a file, renaming, copying, and `remove_dir_all`, which removed entries there | 11 calls changed the folder outside: the same without making a link, which is refused while the interface is on, and without `remove_dir_all`, which tried to remove the folder there and was stopped by the system only because it was not empty |
+| 7 calls answered with what lies outside: reading in three ways, the size of the file, a listing, the sizes of its entries and a canonical path that named the folder outside | 5 calls answered with what lies outside: reading in three ways, the size of the file and the canonical path |
+| `symlink_metadata` and `read_link` of a link gave answers that cannot tell the two folders apart | the listing and its entries were refused as hidden, because the check of an entry read its path again |
+
+With the interface on, 17 calls reached outside: the 11 that changed something there, the 5 that
+answered with what lies there, and `remove_dir_all`, which tried to remove the folder there.
+
+A second test, `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it`,
+changes the working folder of a page to `tor/unter`, moves `tor` out of the site at that moment,
+and lets the page read `../datei.txt`. The answer is 501 with the path. Without the check at the
+end of a walk that went up, the page read the file in the folder that was moved out.
+
+On Linux the way of a system without a bound path was forced with a build that looked for
+`/proc/self/fdX` and `/.volX`: nothing outside changed, the five calls that need a bound path and
+every call whose path passes a link ended with 501, also a path that met the swapped folder, and a
+listing after the swap with the 501 of 0.1.10
+(`research/2026-12-03-border/swap-without-a-bound-path.txt`).
+
+### A link that points to itself
+
+`fs::symlink_metadata` and `fs::read_link` describe a link and do not follow it. Until 0.1.10 the
+check of the border followed a link to its end to see where it leads, also for these calls, and a
+link that points to itself ended that check with `FilesystemLoop`, which the page received as the
+answer of the system. Native Rust gives the metadata of the link. The new case 32 of
+`tests/programs/files.rs` found it for `fs::symlink_metadata`; with the code of 0.1.10 it is the only
+answer of that case that differs. Now the check follows the link as before, but a link that cannot
+be resolved to its end no longer changes the answer of a call that does not follow it.
+
+### A trailing slash
+
+A name with a slash at its end is never given to the system now. Linux and macOS treat it
+differently, and the native comparison on both systems found it (`research/2026-12-03-border`): when
+the last name before the slash is a link, macOS follows it for every call of the comparison, so
+`rmdir` of `link/` removes the folder the link names, `mkdir` of `link/` makes the missing target of
+the link, and `rename` of `link/` renames that folder. Linux never follows it there: it answers
+`NotADirectory` for `rmdir` and `rename` and `AlreadyExists` for `mkdir`. Given to the system with its slash, the name would have let macOS follow a link
+that the walk had not read. The walk now follows such a link itself on a Mac and never on Linux,
+and the interpreter gives the errors of each system for a slash after a file, after a missing name
+and after a link: `mkdir` of `file/` answers `NotADirectory` on macOS and `AlreadyExists` on Linux,
+creating `new/` with `File::create` answers `NotFound` on macOS and `IsADirectory` on Linux. A new
+case of `files.rs` runs 36 such calls on both systems and compares each answer and the state of the
+folder afterwards with the native program. The agent "Rusterpret Debugger" ran the same calls as a
+native program on the MacBook; a build that applied the rules of macOS on Linux gave the same states
+of the folder for all 36 calls and the same answers for 34; the other two, `unlink` of a folder and
+of a link to a folder, differ only in the error the kernel gives: `IsADirectory` on Linux,
+`PermissionDenied` on macOS.
+
+### A canonical path on macOS
+
+On a Mac `fs::canonicalize` of `file.txt/` gives the path of the file, where Linux answers
+`NotADirectory`. The agent "Rusterpret Debugger" found it on the candidate `d787ef8`, which
+answered `NotADirectory` on the MacBook with status 200. `realpath` on macOS is a loop of its C
+library, not a call of the kernel (`stdlib/FreeBSD/realpath.c` in Apple's Libc): it skips empty
+parts and `.`, and `..` removes the last part it resolved, also after a file. On a Mac the walk for
+`fs::canonicalize` now does the same: `file/` and `file/.` name the file, `file/..` its folder, and
+`file/x` is `NotADirectory`. Ten more paths of `files.rs` check it on both systems.
+
+### The working folder and the times of a file
+
+`std::env::set_current_dir` changes the working folder of the page for the rest of the request.
+It has to lie below the served folder, is held as an open folder, and relative paths start there,
+also for `fs::canonicalize` and `std::env::current_dir`. The next request starts in the served
+folder again, as a native program starts in the folder it is started in.
+
+`File::set_times` and `File::set_modified` set the times through the open file:
+`futimens` on Linux, where a time can be left out (`UTIME_OMIT`) or set to the present
+(`UTIME_NOW`), and `fsetattrlist` on macOS, which the standard library of macOS uses for the times of
+modification, access and creation. On Linux the creation time of a file cannot be set, so a page of
+macOS interpreted on Linux gets `Unsupported` for it.
+
+A new case of `files.rs` compares both with native Rust: two times with nanoseconds, a time before
+1970, times set through a file opened only for reading, an empty set of times, and a page that
+changes into a folder, reads and writes there, goes up with `..`, fails to change into a file and
+into a missing folder, and changes back.
+
+### Tests
+
+90 tests, two more than in 0.1.10:
+
+- `a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside` and
+  `a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it` are described
+  above.
+
+`tests/programs/files.rs` has three more cases, compared twice with native Rust like the others:
+32, with a folder that may be searched but not read, chains of links, a link to itself, trailing
+slashes, permissions through a link, a folder with a mode below a link and an absolute path that
+leaves the served folder and comes back; 33, the times of a file and the working folder; 34, the 36
+calls with a trailing slash. Case 25 has ten more paths for `fs::canonicalize`.
+
+`rust_outside_the_scope_is_reported` used `std::env::set_current_dir` as a call that is not
+supported. It uses `std::os::unix::fs::chown` now, which is still answered with 501.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py`, three runs each, except the
+phase `pause` with 15 starts per line and the phase `pages` with one run per version, on
+2026-12-03 between 23:34 and 00:02 of the next day, after the same start of the machine as the
+numbers of 0.1.1 to 0.1.10, on the commit `e5d4f0e`, whose code is the published code. The
+benchmark, the first starts and the phases `pause` and `pages` ran in turn against `rusterpret`
+0.1.10 as installed from crates.io. For the four ways of the interface and for a fresh installation
+the numbers of 0.1.10 are those of its own section. The measurement `endurance` and the phases
+`written` and `long` were not run. Other processes used 0.04 to 0.09 processors during every run
+that counts them. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **A fresh installation on Linux** takes 41.8 to 43.4 seconds of one-time setup, against 42.2 to
+  42.6 for 0.1.10. After it, the first request after a start of the server takes 29.5 to 30.1 ms
+  for `examples/calculator.rs` and 47.9 to 49.6 ms for the page and module of `examples/vorgaenge`,
+  an unchanged request 0.28 to 0.29 ms and 0.39 to 0.51 ms, and the first request after a change
+  6.2 to 6.3 ms and 22.4 to 22.7 ms, counted from the end of the save, with a client in Python.
+- **Pages answer as fast as in 0.1.10 or faster, within the difference between two builds.** A
+  request of a prepared 7-line page took 0.144 to 0.165 ms against 0.174 to 0.194 ms, the first
+  request after an edit of the 59-line program 8.09 to 8.17 ms against 8.26 to 8.37 ms, a case that
+  is stored already 0.415 to 0.420 ms against 0.477 to 0.507 ms, and the start, the other first
+  requests after an edit, the step limit and storing a new case took as long as in 0.1.10. `fib(27)`
+  took 33.47 to 33.78 ms against 32.36 to 33.37 ms, and `numbers.rs` and `math.rs` lay a little
+  higher with the same steps. Side by side, the code of 0.1.10 and the code of 0.1.11, each built
+  from a packaged crate, ran `fib(27)`, `math.rs`, `integers.rs` and `numbers.rs` as fast, or faster
+  with 0.1.11; built from the checkout, `math.rs` lay 2.2 percent higher with 0.1.11. The installed
+  0.1.10 ran `fib(27)` faster than every build of its own code made on this machine: the difference
+  follows the build and not the code.
+- **The four ways of the interface** take as long as in the section of 0.1.10, on all sixteen
+  lines.
+- **The program is 3.1 percent larger:** 1,487,232 bytes against 1,442,272 bytes of 0.1.10 as
+  installed. The first start with an empty cache folder takes 14.34 to 14.70 s until the address is
+  printed, against 14.40 to 14.56 s.
+
+### Verification of 0.1.11
+
+- 90 tests in `tests/acceptance.rs`, all on Linux. 89 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- Every new case was run against the code it corrects: the test of a folder swapped between the
+  check and the use, against the code of 0.1.10 with only the announcement added, where 20 of 22
+  calls reached outside without the interface and 17 of 21 with it; the test of a folder moved out
+  of the served folder, without the check of a walk that went up, where the page read the file
+  outside; case 32 of `files.rs`, against the code of 0.1.10, where `fs::symlink_metadata` of a link
+  to itself differed; the way of a system without a bound path, forced in a build that looked for
+  paths that do not exist; and the rules of macOS for a trailing slash, forced in a build on Linux,
+  which gave 34 of the 36 native answers of the MacBook, the other two being the error of the
+  kernel itself.
+- Independent checks by the agent "Rusterpret Debugger", on the MacBook with Apple M5 Max and
+  macOS 27.0.1:
+  - `d787ef8`, the first candidate: 64 of 66 answers of `files.rs` equal to native Rust, the two
+    others the canonical path of `file.txt/` on macOS, a silent error of the candidate (see "A
+    canonical path on macOS"). A program of the agent showed on APFS that `mkdir`, `symlink`,
+    `link`, `fchmodat` and `readlink` through `/.vol/<device>/<inode>/<name>` reach the folder that
+    was opened, also after it was renamed, and that `O_EXEC` opens a folder that may be searched but
+    not read. A reading of the code found that a link was still read by its path where no bound
+    path exists, that a name kept its trailing slash, and that `..` from a folder moved out of the
+    served folder was not checked; all three are corrected.
+  - The 36 calls with a trailing slash as a native program, which showed that macOS follows a link
+    before the slash.
+  - `b802c8f`: all 70 answers of `files.rs`, cases 0 to 34 twice, equal to native Rust byte for
+    byte, among them cases 25, 32, 33 and 34 with the state of the folder after each of the 36
+    calls; `unlink` of a folder answered `PermissionDenied` on both sides. 86 tests passed, with the
+    three tests of a swapped folder left out by the agent, and the 24 calls of the page of the
+    border answered as the native program with and without `--api`, with `bound true`.
+  - `9e42947`, the release candidate: 86 tests passed, among them the test of the documents, none
+    failed and 2 were ignored, and the page of the border answered as the native program without a
+    swap, with `bound true`. The agent left out the four tests that swap a folder while a call runs,
+    also when asked for them, because it does not reproduce a swap of a path during a running access
+    to a file. These four tests have not run on a Mac for 0.1.11.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `9e42947`, whose
+  code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
+  program and of the fuzz package, the 90 tests, the same tests with the standard library of macOS
+  interpreted on Linux (89 passed, one left out with its reason), the check with the official
+  TypeScript client for MCP (33 checks over each transport), the deep random run with the
+  new seed 1796341570 and 20,000 rounds, which runs every page of the review, three minutes of fuzzing
+  for each of the four targets (nothing found in that budget) and `cargo package`. Taken over from
+  an earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics
+  and no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
+- The measurements ran with `measure.py` on `e5d4f0e`, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code and
+  gave the result the table names, also the form sent through the HTTP API and the new page that
+  changes its working folder. One line was not repeated: opening a page in a browser, because the
+  browser of that machine may not open local addresses.
+
+### Not supported yet in 0.1.11
+
+Everything listed for 0.1.10 still applies, except changing the working folder and the times of a
+file, which 0.1.11 answers. In addition:
+
+- **A file system without a bound path.** Where neither `/proc/self/fd` nor `/.vol` names an open
+  folder, a change of permissions, a folder with a mode, a symbolic or hard link, reading a link
+  and every path through a link end with 501. On Linux `/proc` is there; on a Mac `/.vol` was
+  tried on the APFS volume of the MacBook, and a volume of another file system on a Mac was not
+  tried.
+- **A folder moved out of the served folder by another program** while a page holds it open, as
+  its working folder or as a listing, stays usable for that request by names below it, as in a
+  native program. Going up from it is refused.
+- **The four tests that swap a folder while a call runs have not run on a Mac.** On the MacBook the
+  walk was checked through the 35 cases of `files.rs`, the 36 calls with a trailing slash, the page
+  of the border without a swap, and a program that used `/.vol/<device>/<inode>/<name>` after a
+  rename (see "Verification of 0.1.11").
+- **The creation time of a file** can be set only on a Mac.
+- **A chain of links** is followed up to 40 links, the limit of Linux, also on a Mac, whose kernel
+  stops after 32 (`MAXSYMLINKS` in its headers). This is read, not run: a chain of 33 to 40 links
+  would answer on a Mac where native Rust gives `FilesystemLoop`.
+
+### Mistakes and what they taught in 0.1.11
+
+- **A border checked at one moment and used at another.** Since 0.1.6 a page could only reach
+  files below its folder, and the tests showed it for every path that leads out. None of them
+  changed a folder between the check and the use, and with the code of 0.1.10 a swap at that
+  moment let 20 of 22 calls out. The gap was known and listed under "Open work", but only as a
+  possibility; the test that makes the swap showed what it reaches. Rule: a check that protects a
+  resource is made on the same object that is used afterwards, here the open folder, and a test of
+  such a check changes the state between the check and the use.
+- **The kernel is not the only one that resolves a path.** The first candidate gave the name with
+  its trailing slash to the system, relying on Linux, which never follows a link there; macOS
+  does. And `realpath` on macOS is a loop of the C library with rules of its own. Both were found
+  only on the Mac. Rule: what the walk hands to the system carries no part that the system would
+  resolve itself, and for a function of the C library that does more than one call of the system,
+  the source of that library on each target is read before it is imitated.
+- **A check of a platform asked for at the end.** The tests that swap a folder were the proof the
+  work order asked for on Linux and on a Mac. The agent that checks the Mac left them out at every
+  candidate and, asked for them at the last one, said that it does not reproduce a swap of a path
+  during a running access to a file. Rule: what a check on a platform can and cannot run is agreed
+  at the first candidate, and a check that no one can run there is named as open before the release
+  is prepared.
+- **A check that followed what it should only describe.** The check of the border followed a link
+  to its end also for calls that describe the link, and turned a link to itself into an error of
+  the system. Rule: a check that refuses a path leaves the answer of the call itself unchanged
+  wherever it lets the path pass.
+
 ## 0.1.10 (2026-12-03)
 
 0.1.10 reads every branch that the standard library takes because it is prepared with

@@ -41,6 +41,255 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.11
+
+Measured on 2026-12-03 between 23:34 and 00:02 of the next day on the Linux machine described under
+0.0.3, with the same toolchain and after the same start of the machine as the measurements of 0.1.1
+to 0.1.10. What changed on the way of a request: every call of a page that takes a path walks it
+from an open descriptor of the served folder, a request opens that descriptor at its first such
+call, and the interpreter answers `chdir`, `futimens` and `fsetattrlist`. A page that calls no file
+function runs the same code as in 0.1.10. A first start of the measurement at 23:26 was stopped,
+because the candidate still carried the number 0.1.10 and so shared its prepared library with the
+older program; a stop that did not reach the measuring process left it running beside the second
+start for six minutes. Both were stopped, the results folder was emptied, and everything in this
+section comes from the start at 23:34.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, running since the restart of 2026-11-28 at 17:40 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 1,487,232 bytes |
+| Compared with | `rusterpret` 0.1.10 as installed from crates.io, 1,442,272 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | quiet. Before every run `measure.py` waited for a load average of the last minute below 0.9, and printed the wait: 19 waits, each of which reached the threshold, the longest after 60 s. Other processes used 0.04 to 0.09 processors during every run of the benchmark. The phase `install` does not count them. Another project of the machine held back its heavy work for the window |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Everything in this section was measured with `measure.py` of the repository, with the phases
+`benchmarks`, `starts`, `pause`, `pages`, `interface` and `install`, on the commit `e5d4f0e`, whose
+code is the published code; the working tree held changes of the documents only. The comparisons
+side by side say how they were measured. Every table gives the lowest and the highest value of
+three runs, in milliseconds unless a column says otherwise, except the table of the one-time setup,
+with one value per run, the table of the phase `pause`, with 15 starts per line, the one with 24
+pages, with one run per version, and the comparisons side by side. The prepared libraries were
+dropped from the page cache before every run of the benchmark. The phases `written`, `long` and
+`endurance` were not run for 0.1.11: the analysis processes did not change, and the numbers of
+`endurance` of 0.1.8 stand for them.
+
+### A fresh installation on Linux in 0.1.11
+
+The phase `install`, three runs, as described under 0.1.7, from the checkout at `e5d4f0e`. Every
+answer was checked for its status, its version, how it was prepared and its body, and every answer
+is a line of a raw file.
+
+| Step | Run 1 | Run 2 | Run 3 |
+| --- | ---: | ---: | ---: |
+| rustup, downloaded and set up | 0.6 s | 0.7 s | 0.7 s |
+| The toolchain, downloaded and installed | 20.6 s | 19.0 s | 20.5 s |
+| Size of the toolchain | 1,527,084,112 bytes | 1,527,084,112 bytes | 1,527,084,112 bytes |
+| `cargo install` | 7.6 s | 7.7 s | 7.9 s |
+| Size of the installed command | 1,491,808 bytes | 1,491,880 bytes | 1,491,808 bytes |
+| First start with an empty cache folder, until the address is printed | 14.50 s | 14.42 s | 14.25 s |
+| Of it the preparation of the standard library | 14.50 s | 14.42 s | 14.24 s |
+| Size of the cache folder afterwards | 105,764,168 bytes | 105,764,096 bytes | 105,764,456 bytes |
+| First request after the first start, `/calculator` | 111.41 ms | 115.40 ms | 116.21 ms |
+
+| Measurement | Samples per run | `/calculator` median | `/calculator` p95 | `/vorgaenge` median | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First request after a start of the server | 15 | 29.54 to 30.13 | 31.76 to 33.06 | 47.93 to 49.58 | 50.16 to 67.46 |
+| Unchanged request of the prepared page | 2000 | 0.280 to 0.292 | 0.349 to 0.354 | 0.388 to 0.506 | 0.483 to 0.534 |
+| First request after a change, from the end of the save | 200 | 6.246 to 6.345 | 8.579 to 9.392 | 22.438 to 22.691 | 23.395 to 31.691 |
+| The save itself | 200 | 0.152 to 0.185 | 459.439 to 506.471 | 0.081 to 0.148 | 0.179 to 0.249 |
+| From before the save to the answer | 200 | 6.403 to 6.538 | 468.155 to 517.465 | 22.565 to 22.858 | 23.580 to 32.001 |
+
+| Measurement | Samples per run | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Start of the server with the prepared library, until the address is printed | 30 | 5 ms | 7 to 9 ms |
+| Resident memory of the server after the run | 1 | 92.2 MiB | |
+| Resident memory of its analysis processes after the run | 1 | 156.5 to 159.4 MiB | |
+
+What the numbers say, against the section of 0.1.10:
+
+- **The one-time setup takes 41.8 to 43.4 seconds on this machine,** against 42.2 to 42.6 seconds
+  for 0.1.10: 0.6 to 0.7 s for rustup, 19.0 to 20.6 s for the toolchain of 1.5 GB, which depends
+  on the network, 7.6 to 7.9 s for the build, against 7.3 to 7.5 s, and 14.2 to 14.5 s for the
+  standard library at the first start. The installed command has 1,491,808 to 1,491,880 bytes,
+  against 1,446,672 to 1,446,824, and the cache folder is 11,097 to 12,231 bytes larger, which was
+  not looked into.
+- **The first request after the first start takes 111 to 116 ms,** against 112 to 118 ms. After a
+  later start of the server it takes 29.5 to 30.1 ms for the small page and 47.9 to 49.6 ms for the
+  page with a module, against 29.6 to 30.3 ms and 47.8 to 49.1 ms.
+- **An unchanged request takes 0.28 to 0.29 ms** for the small page, against 0.28 ms, and 0.39 to
+  0.51 ms for the page with a module, against 0.38 to 0.50 ms, with the client in Python.
+- **The first request after a change takes 6.2 to 6.3 ms** for the small page and 22.4 to 22.7 ms
+  for the page with a module, counted from the end of the save, against 6.4 to 6.5 ms and 22.4 to
+  22.9 ms. The save itself took 0.08 to 0.19 ms in the median, and its p95 for the small page lay at
+  459 to 506 ms, on the hard disk of this machine, as for 0.1.10.
+
+### Requests in 0.1.11
+
+The benchmark of `tests/acceptance.rs`, three runs against 0.1.10 and three against 0.1.11, in turn.
+
+| Measurement | Samples per run | 0.1.10 median | 0.1.10 p95 | 0.1.11 median | 0.1.11 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 6.813 to 7.016 | 7.727 to 10.241 | 6.955 to 7.148 | 8.153 to 10.149 |
+| First request of a fresh process (includes the first preparation) | 20 | 35.422 to 35.751 | 51.149 to 53.446 | 35.092 to 35.971 | 50.187 to 52.572 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.174 to 0.194 | 0.233 to 0.257 | 0.144 to 0.165 | 0.181 to 0.223 |
+| Request after an edit, 7-line program | 300 | 6.441 to 6.659 | 7.567 to 9.787 | 6.388 to 6.506 | 7.433 to 8.066 |
+| Request after an edit, 59-line program | 300 | 8.260 to 8.370 | 10.478 to 12.398 | 8.091 to 8.170 | 10.952 to 11.779 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 10.149 to 10.582 | 15.641 to 16.663 | 10.275 to 10.316 | 14.278 to 16.299 |
+| Request after an edit, 196-line program (`abstractions.rs`) | 300 | 36.412 to 37.202 | 42.812 to 47.380 | 36.304 to 36.663 | 43.179 to 43.964 |
+| Request after an edit of a module, page and module of 101 lines (`examples/vorgaenge`) | 300 | 25.303 to 25.844 | 26.812 to 33.023 | 25.265 to 25.507 | 27.747 to 28.831 |
+| Request `fib(27)`, interpreted | 30 | 32.361 to 33.369 | 34.425 to 45.572 | 33.471 to 33.782 | 34.959 to 36.104 |
+| `fib(27)` in native Rust, same file, inside the test process, after 300 ms of warming | 300 | 0.602 to 0.624 | 0.610 to 0.631 | 0.608 to 0.650 | 0.617 to 0.661 |
+| Request stopped by the step limit | 10 | 497.417 to 514.858 | 520.192 to 544.723 | 499.488 to 517.631 | 530.534 to 546.586 |
+
+- **The requests of this table take as long as in 0.1.10 or less, except `fib(27)`.** A request of a
+  prepared 7-line page took 0.144 to 0.165 ms in the median against 0.174 to 0.194 ms, and the
+  first request after an edit of the 59-line program 8.09 to 8.17 ms against 8.26 to 8.37 ms. The
+  ranges of the medians overlap for every other line, for example 6.39 to 6.51 ms against
+  6.44 to 6.66 ms after an edit of the 7-line program, 36.30 to 36.66 ms against 36.41 to 37.20 ms
+  after an edit of the 196-line program, and 499.5 to 517.6 ms against 497.4 to 514.9 ms at the
+  step limit.
+- **`fib(27)` lay higher in every run,** 33.47 to 33.78 ms against 32.36 to 33.37 ms, 1.2 to 3.4
+  percent, lowest against lowest and highest against highest. Side by side, in two series of seven
+  rounds, each program answered the same page on a port of its own, in turn: 0.1.10 as installed
+  from crates.io, and the code of 0.1.10 and the code of 0.1.11 each built with
+  `cargo install --path` from a checkout, in both series; in the second series also the code of
+  0.1.10 and the code of 0.1.11 each built from a packaged crate the way crates.io builds it, and
+  in the first the release build of the checkout that was measured, with 32.35 ms. The medians of the rounds were
+  31.55 and 31.38 ms for the installed 0.1.10, in the first and the second series, and so it was
+  faster than every build of its own code that was made here: 32.26 and 33.34 ms from the checkout
+  and 32.69 ms from the packaged crate. The code of 0.1.11 took 32.43 and 32.34 ms from the checkout
+  and 32.58 ms from the packaged crate. Built in the same way, 0.1.11 is as fast as 0.1.10; the
+  difference follows the build, as the open work describes for two builds of one interpreter
+  (`research/2026-12-04-side-by-side`).
+
+| Measurement | Samples per run | 0.1.10 median | 0.1.10 p95 | 0.1.11 median | 0.1.11 p95 | 0.1.11 highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Form that stores a case: lock, new file, `sync_all`, `rename`, `sync_all` of the folder | 300 | 67.016 to 67.326 | 100.594 to 129.209 | 66.996 to 67.020 | 68.313 to 100.326 | 111.753 to 156.160 |
+| Form for a case that is stored already: lock and read | 300 | 0.477 to 0.507 | 0.841 to 0.910 | 0.415 to 0.420 | 0.553 to 0.768 | 1.151 to 1.274 |
+| List read from the store | 300 | 0.385 to 0.413 | 0.436 to 0.469 | 0.388 to 0.390 | 0.458 to 0.666 | 0.716 to 0.728 |
+
+- **Storing takes as long as in 0.1.10, and a case that is stored already less:** 67.00 to
+  67.02 ms against 67.02 to 67.33 ms for a new case, 0.415 to 0.420 ms against 0.477 to 0.507 ms for
+  a case that is stored already, and 0.388 to 0.390 ms against 0.385 to 0.413 ms for the list.
+
+The first request, sent a while after the address was printed, measured by the phase `pause`: 15
+starts of the server with `examples/calculator.rs` per line.
+
+| Pause before the first request | 0.1.10 median | 0.1.10 lowest and highest | 0.1.11 median | 0.1.11 lowest and highest |
+| --- | ---: | ---: | ---: | ---: |
+| none | 35.7 | 33.6 to 1229.5 | 35.3 | 33.8 to 49.2 |
+| 0.2 seconds | 27.3 | 25.0 to 40.1 | 27.1 | 25.4 to 41.8 |
+| 0.5 seconds | 26.8 | 26.3 to 41.4 | 26.9 | 26.1 to 42.4 |
+| 1.0 seconds | 27.2 | 26.4 to 40.0 | 27.2 | 26.4 to 29.2 |
+
+- **The first request takes as long as in 0.1.10** after every pause: 35.3 ms against 35.7 ms in
+  the median without a pause, and 26.9 to 27.2 ms against 26.8 to 27.3 ms after one.
+
+### Ordinary pages in 0.1.11
+
+The test programs of the project and the acceptance example, each as a prepared page with `x=39`
+and as the same function compiled natively into the test process, timed 2,000 times per run after
+300 ms of warming. The native times are in microseconds.
+
+| Program | Lines | Steps per request, 0.1.10 | Steps per request, 0.1.11 | 0.1.10 median | 0.1.11 median | 0.1.11 p95 | Native median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, the smallest page | 7 | 447 | 447 | 0.167 to 0.210 | 0.144 to 0.192 | 0.164 to 0.249 | 0.03 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.215 to 0.254 | 0.225 to 0.265 | 0.329 to 0.368 | 0.33 to 0.34 |
+| `examples/vorgaenge`, page and module | 101 | 9,957 | 9,957 | 0.332 to 0.337 | 0.334 to 0.372 | 0.385 to 0.536 | 0.49 to 0.53 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.382 to 0.428 | 0.392 to 0.395 | 0.467 to 0.651 | 1.30 to 1.34 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.375 to 0.413 | 0.386 to 0.420 | 0.571 to 0.640 | 1.66 to 1.70 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.454 to 0.461 | 0.465 to 0.531 | 0.506 to 0.745 | 1.88 to 1.89 |
+| `system.rs` | 101 | 39,745 to 39,863 | 39,745 to 39,940 | 0.509 to 0.539 | 0.503 to 0.540 | 0.573 to 0.604 | 1.24 to 1.31 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.848 to 0.874 | 0.842 to 0.885 | 0.942 to 1.026 | 4.30 to 4.60 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.051 to 1.095 | 1.073 to 1.161 | 1.241 to 1.302 | 5.39 to 5.54 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.326 to 3.349 | 3.406 to 3.463 | 4.076 to 4.617 | 24.56 to 26.42 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.798 to 9.088 | 9.004 to 9.131 | 10.201 to 10.552 | 76.63 to 84.95 |
+
+- **Nine of the eleven programs answer as fast as in 0.1.10.** Their ranges overlap, and every one
+  of them executes the same number of steps as before; `system.rs` starts its `HashMap` from random
+  bytes in both versions.
+- **`numbers.rs` and `math.rs` lay higher in every run,** with the same steps: 0.465 to 0.531 ms
+  against 0.454 to 0.461 ms, and 3.41 to 3.46 ms against 3.33 to 3.35 ms. Side by side, as for
+  `fib(27)`, `math.rs` took 3.32 to 3.50 ms with the installed 0.1.10, 3.585 to 3.635 ms with the
+  code of 0.1.10 from a packaged crate and 3.578 to 3.619 ms with the code of 0.1.11 built the same
+  way. Built from the checkout, 0.1.11 lay 2.2 percent above 0.1.10 in the median of the rounds,
+  3.600 against 3.522 ms. `integers.rs` took 9.05 to 9.96 ms with all five programs, and
+  `numbers.rs` 0.570 to 0.761 ms, with no order that follows the code.
+
+### The same call through four ways in 0.1.11
+
+The phase `interface`, as in the section of 0.1.2: one server with `--api` and one with
+`rusterpret mcp` on a folder of two pages, `examples/calculator.rs` with 8 lines and
+`abstractions.rs` with 196 lines, asked through four ways by a client in Python. The phase
+measures the new program only. The numbers of 0.1.10 are those of its section.
+
+An unchanged page:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.289 to 0.349 | 0.357 to 0.373 | 0.695 to 0.884 |
+| HTTP API: run | `/small` | 8 | 2000 | 0.319 to 0.380 | 0.347 to 0.398 | 0.561 to 0.626 |
+| MCP over HTTP: run | `/small` | 8 | 2000 | 0.343 to 0.404 | 0.420 to 0.446 | 0.581 to 0.640 |
+| MCP over standard input: run | `/small` | 8 | 2000 | 0.088 to 0.110 | 0.102 to 0.180 | 0.142 to 0.251 |
+| Browser: GET | `/large` | 196 | 2000 | 0.555 to 0.628 | 0.589 to 0.722 | 1.083 to 1.226 |
+| HTTP API: run | `/large` | 196 | 2000 | 0.587 to 0.699 | 0.612 to 0.731 | 1.164 to 1.209 |
+| MCP over HTTP: run | `/large` | 196 | 2000 | 0.615 to 0.616 | 0.642 to 0.647 | 1.217 to 1.283 |
+| MCP over standard input: run | `/large` | 196 | 2000 | 0.274 to 0.299 | 0.552 to 0.590 | 0.649 to 0.685 |
+
+The first request after a change:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: save and GET | `/small` | 8 | 200 | 7.041 to 7.089 | 7.558 to 7.928 | 10.224 to 13.347 |
+| HTTP API: write and run | `/small` | 8 | 200 | 7.235 to 7.515 | 7.908 to 8.445 | 10.995 to 30.355 |
+| MCP over HTTP: write and run | `/small` | 8 | 200 | 7.414 to 7.491 | 7.867 to 8.527 | 11.268 to 26.066 |
+| MCP over standard input: write and run | `/small` | 8 | 200 | 6.770 to 6.845 | 7.733 to 10.141 | 14.822 to 71.092 |
+| Browser: save and GET | `/large` | 196 | 200 | 36.902 to 37.650 | 47.308 to 47.772 | 55.716 to 62.164 |
+| HTTP API: write and run | `/large` | 196 | 200 | 37.378 to 37.854 | 45.135 to 50.819 | 51.743 to 59.869 |
+| MCP over HTTP: write and run | `/large` | 196 | 200 | 37.665 to 37.893 | 48.092 to 50.864 | 53.788 to 151.778 |
+| MCP over standard input: write and run | `/large` | 196 | 200 | 36.501 to 37.010 | 42.773 to 44.259 | 48.228 to 63.559 |
+
+- **Every way takes as long as in the section of 0.1.10,** on all sixteen lines the ranges of the
+  medians overlap. The first of the three runs lay higher for the large page through the browser
+  and the HTTP API, 0.628 and 0.699 ms against 0.552 to 0.555 and 0.584 to 0.588 ms; the two other
+  runs took 0.555 to 0.556 and 0.587 to 0.588 ms.
+
+### The first start and the size in 0.1.11
+
+| Measurement | 0.1.10 | 0.1.11 |
+| --- | ---: | ---: |
+| First start with an empty cache folder until the address is printed, three starts each, in turn | 14.40 to 14.56 s | 14.34 to 14.70 s |
+| Prepared standard library in the cache folder | 104,683,038 bytes | 104,683,038 bytes |
+| Release binary | 1,442,272 bytes as installed | 1,487,232 bytes |
+| `cargo build --release` from a clean target directory | 7.21 s in the section of 0.1.10 | 7.75 s |
+| File of the translated library functions in the cache folder | 792,072 bytes | 792,072 bytes |
+| Resident memory of the server before 2,000 further preparations | 33.8 to 35.7 MiB | 33.8 to 35.8 MiB |
+| Resident memory of the server after them | 33.8 to 35.7 MiB | 33.8 to 35.8 MiB |
+
+The first starts of the two versions overlap. The prepared library is the same. The binary is 3.1
+percent larger, 44,960 bytes more than 0.1.10 as installed. 0.1.11 adds the walk, the rules of
+each system for a trailing slash and three calls. Over the 2,000 preparations of the benchmark the
+server did not grow in either version.
+
+### Memory with 24 pages in 0.1.11
+
+The phase `pages`, as in the section of 0.1.4, one run per version, at 23:54.
+
+| After | 0.1.10, server | 0.1.11, server | 0.1.10, analysis process | 0.1.11, analysis process |
+| --- | ---: | ---: | ---: | ---: |
+| the first page | 7.1 MiB | 7.1 MiB | 26.5 MiB | 27.0 MiB |
+| 24 pages, first preparation of each | 75.9 MiB | 75.9 MiB | 123.1 MiB | 124.8 MiB |
+| the first edit of every page | 82.0 MiB | 82.0 MiB | 129.2 MiB | 131.2 MiB |
+| the second edit of every page | 82.3 MiB | 82.3 MiB | 130.7 MiB | 134.6 MiB |
+
+- **The server takes as much memory as in 0.1.10,** and the analysis process lies 0.5 to 3.9 MiB
+  above, with one run each; its code did not change, and in 0.1.10 it lay 0.2 to 4.3 MiB below
+  0.1.9 in the same way.
+
 ## 0.1.10
 
 Measured on 2026-12-03 between 20:33 and 21:05 on the Linux machine described under 0.0.3, with

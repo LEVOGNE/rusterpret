@@ -1,5 +1,6 @@
 #![feature(rustc_private)]
 #![feature(dirfd)]
+#![feature(set_permissions_nofollow)]
 #![feature(offset_of_enum)]
 
 extern crate rustc_abi;
@@ -451,6 +452,9 @@ enum Host {
     CopyState,
     CopyStateFree,
     CopyStateGet,
+    Times,
+    Attributes,
+    ChangeFolder,
 }
 
 impl Host {
@@ -493,7 +497,7 @@ impl Host {
     } else {
         186
     };
-    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 95] = [
+    const SYSTEM: [(&'static str, &'static [u32], u32, Host); 98] = [
         ("__rust_alloc", &[8, 8], 8, Host::Allocate),
         ("__rust_alloc_zeroed", &[8, 8], 8, Host::AllocateZeroed),
         ("__rust_dealloc", &[8, 8, 8], 0, Host::Release),
@@ -589,6 +593,9 @@ impl Host {
         ("copyfile_state_alloc", &[], 8, Host::CopyState),
         ("copyfile_state_free", &[8], 4, Host::CopyStateFree),
         ("copyfile_state_get", &[8, 4, 8], 4, Host::CopyStateGet),
+        ("futimens", &[4, 8], 4, Host::Times),
+        ("fsetattrlist", &[4, 8, 8, 8, 8], 4, Host::Attributes),
+        ("chdir", &[8], 4, Host::ChangeFolder),
     ];
     const UNSET: [&'static [u8]; 2] = [b"RUST_BACKTRACE\0", b"RUST_LIB_BACKTRACE\0"];
     const INVALID: u64 = 22;
@@ -600,6 +607,9 @@ impl Host {
     const RANGE: u64 = 34;
     const KEYS: usize = 1024;
     const COPIED: u32 = 8;
+    const CREATED: u32 = 0x200;
+    const MODIFIED: u32 = 0x400;
+    const ACCESSED: u32 = 0x1000;
     const MODULE: &'static str = "__dso_handle";
 
     fn system(name: &str) -> Option<(&'static [u32], u32, Host)> {
@@ -716,6 +726,9 @@ wire!(enum Host {
     82 => CopyState,
     83 => CopyStateFree,
     84 => CopyStateGet,
+    85 => Times,
+    86 => Attributes,
+    87 => ChangeFolder,
 });
 
 #[derive(Clone, Copy)]
@@ -1335,6 +1348,7 @@ enum Mishap {
     Stalled(String, u64),
     Replaced(String),
     Linked(String),
+    Unbound(PathBuf),
 }
 
 impl From<i32> for Mishap {
@@ -1365,6 +1379,7 @@ struct Platform {
     followed: i32,
     entry: (usize, usize, usize, usize),
     unsupported: i32,
+    instants: (i64, i64),
 }
 
 impl Platform {
@@ -1389,6 +1404,7 @@ impl Platform {
         followed: 0x400,
         entry: (280, 18, 19, 256),
         unsupported: 95,
+        instants: ((1 << 30) - 1, (1 << 30) - 2),
     };
     const LINUX_ARM: Platform = Platform {
         directory: 0o40000,
@@ -1416,6 +1432,7 @@ impl Platform {
         followed: 0x40,
         entry: (1048, 20, 21, 1024),
         unsupported: 45,
+        instants: (-1, -2),
     };
     const HOST: Platform = if cfg!(target_vendor = "apple") {
         Self::APPLE
@@ -1439,6 +1456,17 @@ impl Platform {
         (116, 70),
         (122, 69),
     ];
+
+    #[cfg(target_vendor = "apple")]
+    fn created(times: fs::FileTimes, time: SystemTime) -> Result<fs::FileTimes, Mishap> {
+        use std::os::darwin::fs::FileTimesExt;
+        Ok(times.set_created(time))
+    }
+
+    #[cfg(not(target_vendor = "apple"))]
+    fn created(_: fs::FileTimes, _: SystemTime) -> Result<fs::FileTimes, Mishap> {
+        Err(Mishap::Code(Self::HOST.unsupported))
+    }
 
     fn current() -> Platform {
         static CURRENT: std::sync::OnceLock<Platform> = std::sync::OnceLock::new();
@@ -1562,9 +1590,290 @@ struct Listing {
     count: u64,
 }
 
+struct Reach {
+    folder: fs::Dir,
+    within: PathBuf,
+    name: std::ffi::OsString,
+    slash: bool,
+    place: PathBuf,
+}
+
+impl Reach {
+    fn at(folder: fs::Dir, within: PathBuf, name: std::ffi::OsString) -> Reach {
+        let place = match name.as_encoded_bytes() {
+            b"." => within.clone(),
+            b".." => within.parent().unwrap_or(&within).to_path_buf(),
+            _ => within.join(&name),
+        };
+        Reach {
+            folder,
+            within,
+            name,
+            slash: false,
+            place,
+        }
+    }
+
+    fn slashed_folder(&self) -> Result<(), Mishap> {
+        let found = self.folder.symlink_metadata(&self.name);
+        match self.slash && found.is_ok_and(|data| !data.is_dir()) {
+            true => Err(Mishap::Code(Files::NO_FOLDER)),
+            false => Ok(()),
+        }
+    }
+
+    fn slashed_new(&self) -> Result<(), Mishap> {
+        match self.slash && Files::missing(self) {
+            true => Err(Mishap::Code(Files::MISSING)),
+            false => Ok(()),
+        }
+    }
+
+    fn linked(&self) -> bool {
+        self.folder
+            .symlink_metadata(&self.name)
+            .is_ok_and(|data| data.is_symlink())
+    }
+
+    fn beside(&self, name: &std::ffi::OsStr) -> Result<PathBuf, Mishap> {
+        let unbound = || Mishap::Unbound(self.within.join(name));
+        Files::beside(&self.folder, name).ok_or_else(unbound)
+    }
+}
+
+enum Way {
+    Outside(PathBuf),
+    Inside(fs::Dir, PathBuf),
+    Reached(Reach),
+}
+
+struct Walk<'f> {
+    files: &'f Files,
+    parts: Vec<std::ffi::OsString>,
+    absolute: bool,
+    climbed: bool,
+    slash: bool,
+    links: u32,
+    follow: bool,
+    loose: bool,
+    shown: String,
+}
+
+impl<'f> Walk<'f> {
+    const LOOSE: bool = cfg!(target_vendor = "apple");
+
+    fn new(files: &'f Files, path: &[u8], follow: bool, shown: String) -> Walk<'f> {
+        Walk {
+            files,
+            parts: Self::parts(path),
+            absolute: path.first() == Some(&b'/'),
+            climbed: false,
+            slash: path.ends_with(b"/"),
+            links: 0,
+            follow,
+            loose: false,
+            shown,
+        }
+    }
+
+    fn loosened(mut self, loose: bool) -> Walk<'f> {
+        self.loose = loose;
+        self
+    }
+
+    fn parts(path: &[u8]) -> Vec<std::ffi::OsString> {
+        path.split(|byte| *byte == b'/')
+            .filter(|part| !part.is_empty())
+            .rev()
+            .map(|part| Files::bytes(part).as_os_str().to_owned())
+            .collect()
+    }
+
+    fn run(mut self, start: Way) -> Result<Reach, Mishap> {
+        let mut way = match self.absolute {
+            true => Way::Outside(PathBuf::from("/")),
+            false => start,
+        };
+        loop {
+            way = match way {
+                Way::Outside(place) if place == self.files.folder => {
+                    Way::Inside(self.files.root()?, place)
+                }
+                Way::Outside(place) => match self.parts.pop() {
+                    Some(part) => Way::Outside(self.beyond(place, part)?),
+                    None => return Err(Mishap::Outside(self.shown)),
+                },
+                Way::Inside(folder, within) => match self.parts.pop() {
+                    Some(part) => self.step(folder, within, part)?,
+                    None => Way::Reached(Reach::at(folder, within, ".".into())),
+                },
+                Way::Reached(reach) => return self.settled(reach),
+            };
+        }
+    }
+
+    fn beyond(&mut self, mut place: PathBuf, part: std::ffi::OsString) -> Result<PathBuf, Mishap> {
+        match part.as_encoded_bytes() {
+            b"." => {}
+            b".." => {
+                place = fs::canonicalize(&place).map_err(Files::failed)?;
+                if !place.is_dir() {
+                    return Err(Mishap::Code(Files::NO_FOLDER));
+                }
+                place.pop();
+            }
+            _ => place.push(part),
+        }
+        let folder = &self.files.folder;
+        if let Ok(inner) = place.strip_prefix(folder)
+            && !inner.as_os_str().is_empty()
+        {
+            let inner: Vec<std::ffi::OsString> = inner.iter().map(|part| part.to_owned()).collect();
+            self.parts.extend(inner.into_iter().rev());
+            place = folder.clone();
+        }
+        Ok(place)
+    }
+
+    fn step(
+        &mut self,
+        folder: fs::Dir,
+        mut within: PathBuf,
+        part: std::ffi::OsString,
+    ) -> Result<Way, Mishap> {
+        let last = self.parts.is_empty();
+        match part.as_encoded_bytes() {
+            b"." if last => Ok(Way::Reached(Reach::at(folder, within, part))),
+            b"." => Ok(Way::Inside(folder, within)),
+            b".." => {
+                let own = folder.self_metadata().map_err(Files::failed)?;
+                if Files::identity(&own) == self.files.root_identity()? {
+                    let above = self.files.folder.parent().unwrap_or(Path::new("/"));
+                    return Ok(Way::Outside(above.to_path_buf()));
+                }
+                self.climbed = true;
+                if last {
+                    return Ok(Way::Reached(Reach::at(folder, within, part)));
+                }
+                let above = folder
+                    .open_dir_with("..", &Files::searched())
+                    .map_err(Files::failed)?;
+                within.pop();
+                Ok(Way::Inside(above, within))
+            }
+            _ if last && !self.follow => Ok(Way::Reached(Reach::at(folder, within, part))),
+            _ => self.entered(folder, within, part, last),
+        }
+    }
+
+    fn entered(
+        &mut self,
+        folder: fs::Dir,
+        mut within: PathBuf,
+        part: std::ffi::OsString,
+        last: bool,
+    ) -> Result<Way, Mishap> {
+        if !last {
+            match folder.open_dir_with(&part, &Files::searched()) {
+                Ok(next) => {
+                    within.push(&part);
+                    return Ok(Way::Inside(next, within));
+                }
+                Err(error)
+                    if !matches!(error.raw_os_error(), Some(Files::LOOP | Files::NO_FOLDER)) =>
+                {
+                    return Err(Files::failed(error));
+                }
+                Err(_) => {}
+            }
+        }
+        match folder.symlink_metadata(&part) {
+            Ok(data) if data.is_symlink() => {
+                self.links += 1;
+                if self.links > Files::LINKS {
+                    return Err(Mishap::Code(Files::LOOP));
+                }
+                let body = match Files::beside(&folder, &part) {
+                    Some(bound) => fs::read_link(bound).map_err(Files::failed)?,
+                    None => return Err(Mishap::Unbound(within.join(&part))),
+                };
+                let body = body.as_os_str().as_encoded_bytes();
+                if body.is_empty() {
+                    return Err(Mishap::Code(Files::MISSING));
+                }
+                self.slash |= last && body.ends_with(b"/");
+                self.parts.extend(Self::parts(body));
+                match body.first() == Some(&b'/') {
+                    true => Ok(Way::Outside(PathBuf::from("/"))),
+                    false => Ok(Way::Inside(folder, within)),
+                }
+            }
+            Ok(_) if !last && self.loose => self.passed(folder, within, part),
+            Ok(_) if !last => Err(Mishap::Code(Files::NO_FOLDER)),
+            Err(error) if !last => Err(Files::failed(error)),
+            _ => Ok(Way::Reached(Reach::at(folder, within, part))),
+        }
+    }
+
+    fn passed(
+        &mut self,
+        folder: fs::Dir,
+        within: PathBuf,
+        part: std::ffi::OsString,
+    ) -> Result<Way, Mishap> {
+        while self.parts.last().is_some_and(|next| next == ".") {
+            self.parts.pop();
+        }
+        match self.parts.last().map(|next| next.as_encoded_bytes()) {
+            None => Ok(Way::Reached(Reach::at(folder, within, part))),
+            Some(b"..") => {
+                self.parts.pop();
+                Ok(Way::Inside(folder, within))
+            }
+            Some(_) => Err(Mishap::Code(Files::NO_FOLDER)),
+        }
+    }
+
+    fn settled(self, mut reach: Reach) -> Result<Reach, Mishap> {
+        reach.slash = self.slash;
+        if self.climbed && !self.files.beneath(&reach.folder)? {
+            return Err(Mishap::Outside(self.shown));
+        }
+        let found = reach.folder.symlink_metadata(&reach.name);
+        if self.follow
+            && self.slash
+            && !self.loose
+            && found.as_ref().is_ok_and(|data| !data.is_dir())
+        {
+            return Err(Mishap::Code(Files::NO_FOLDER));
+        }
+        if !self.follow && found.is_ok_and(|data| data.is_symlink()) {
+            let mut check = Walk::new(
+                self.files,
+                reach.name.as_encoded_bytes(),
+                true,
+                self.shown.clone(),
+            );
+            check.links = self.links;
+            let folder = reach.folder.try_clone().map_err(Files::failed)?;
+            match check.run(Way::Inside(folder, reach.within.clone())) {
+                Ok(_) => return Ok(reach),
+                Err(Mishap::Code(_)) => {}
+                Err(refused) => return Err(refused),
+            }
+        }
+        match self.files.admitted(&reach) {
+            true => Ok(reach),
+            false => Err(Mishap::Hidden(self.shown)),
+        }
+    }
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
+    root: std::cell::OnceCell<(fs::Dir, (u64, u64))>,
+    working: Option<(fs::Dir, PathBuf)>,
     walled: Option<Option<PathBuf>>,
     open: Vec<Option<Opened>>,
     listings: Vec<Listing>,
@@ -1625,6 +1934,13 @@ impl Files {
     const COPY_STAT: u32 = 1 << 1;
     const COPY_DATA: u32 = 1 << 3;
     const COPY_KNOWN: u32 = 0xf;
+    const FOLDER_MODE: u32 = 0o777;
+    const SLASH_FOLLOWS: bool = cfg!(target_vendor = "apple");
+    const SEARCH: i32 = if cfg!(target_vendor = "apple") {
+        0x4000_0000
+    } else {
+        0o1000_0000
+    };
 
     fn new(
         folder: &Path,
@@ -1636,6 +1952,8 @@ impl Files {
         Files {
             platform: Platform::current(),
             folder: folder.to_path_buf(),
+            root: std::cell::OnceCell::new(),
+            working: None,
             walled,
             open: Vec::new(),
             listings: Vec::new(),
@@ -1667,15 +1985,30 @@ impl Files {
         Path::new(std::ffi::OsStr::from_bytes(path))
     }
 
-    fn resolve(&self, path: &[u8]) -> Result<PathBuf, Mishap> {
-        self.resolve_in(&self.folder, path)
+    fn searched() -> fs::OpenOptions {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut options = fs::OpenOptions::new();
+        options
+            .read(true)
+            .custom_flags(Self::SEARCH | Platform::HOST.nofollow);
+        options
     }
 
-    fn resolve_at(&self, at: i32, path: &[u8]) -> Result<PathBuf, Mishap> {
-        if at == self.platform.here || path.first() == Some(&b'/') {
-            return self.resolve(path);
+    fn opened_root(&self) -> Result<&(fs::Dir, (u64, u64)), Mishap> {
+        if let Some(root) = self.root.get() {
+            return Ok(root);
         }
-        self.resolve_in(self.bound(at)?, path)
+        let folder = fs::Dir::open_with(&self.folder, &Self::searched()).map_err(Self::failed)?;
+        let own = Self::identity(&folder.self_metadata().map_err(Self::failed)?);
+        Ok(self.root.get_or_init(|| (folder, own)))
+    }
+
+    fn root(&self) -> Result<fs::Dir, Mishap> {
+        self.opened_root()?.0.try_clone().map_err(Self::failed)
+    }
+
+    fn root_identity(&self) -> Result<(u64, u64), Mishap> {
+        Ok(self.opened_root()?.1)
     }
 
     fn identity(data: &fs::Metadata) -> (u64, u64) {
@@ -1683,75 +2016,143 @@ impl Files {
         (data.dev(), data.ino())
     }
 
-    fn bound(&self, at: i32) -> Result<&Path, Mishap> {
-        let opened = self.opened(at)?;
-        let own = opened.file.metadata().map_err(Self::failed)?;
-        let found = fs::metadata(&opened.place).map(|data| Self::identity(&data));
-        match found.is_ok_and(|found| found == Self::identity(&own)) {
-            true => Ok(&opened.place),
-            false => Err(Mishap::Replaced(self.shown(&opened.place))),
-        }
+    fn beside(folder: &fs::Dir, name: &std::ffi::OsStr) -> Option<PathBuf> {
+        use std::os::fd::AsRawFd;
+        let own = folder
+            .self_metadata()
+            .ok()
+            .map(|data| Self::identity(&data));
+        let ways = own.map(|(device, inode)| {
+            [
+                format!("{}{}", Self::BY_DESCRIPTOR, folder.as_raw_fd()),
+                format!("{}{device}/{inode}", Self::BY_IDENTITY),
+            ]
+        });
+        let bound = ways
+            .into_iter()
+            .flatten()
+            .find(|way| fs::metadata(way).is_ok_and(|data| Some(Self::identity(&data)) == own));
+        bound.map(|way| Path::new(&way).join(name))
     }
 
-    fn single(path: &[u8]) -> bool {
-        !path.is_empty() && !path.contains(&b'/') && path != b"." && path != b".."
+    fn reach(&self, at: i32, path: &[u8], follow: bool) -> Result<Reach, Mishap> {
+        self.walked(at, path, follow, false)
     }
 
-    fn described_at(&self, at: i32, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
+    fn walked(&self, at: i32, path: &[u8], follow: bool, loose: bool) -> Result<Reach, Mishap> {
         use std::os::fd::OwnedFd;
-        let meta = |place: PathBuf| match follow {
-            true => fs::metadata(place),
-            false => fs::symlink_metadata(place),
-        };
-        if at == self.platform.here || !Self::single(path) {
-            return meta(self.resolve_at(at, path)?).map_err(Self::failed);
-        }
-        if matches!(self.walled, Some(None)) && path.starts_with(b".") {
-            let place = self.opened(at)?.place.join(Self::bytes(path));
-            return Err(Mishap::Hidden(self.shown(&place)));
-        }
-        let copy = self.file(at)?.try_clone().map_err(Self::failed)?;
-        let folder = fs::Dir::from(OwnedFd::from(copy));
-        let data = folder
-            .symlink_metadata(Self::bytes(path))
-            .map_err(Self::failed)?;
-        match follow && data.file_type().is_symlink() {
-            true => meta(self.resolve_at(at, path)?).map_err(Self::failed),
-            false => Ok(data),
-        }
-    }
-
-    fn resolve_in(&self, base: &Path, path: &[u8]) -> Result<PathBuf, Mishap> {
         if path.is_empty() {
             return Err(Mishap::Code(Self::MISSING));
         }
         if path.len() >= Self::LONGEST {
             return Err(Mishap::Code(Self::LONG));
         }
-        let given = Self::bytes(path);
-        let mut reached = Self::walk(&base.join(given))?;
-        if path.ends_with(b"/") {
-            reached.push("");
-        }
-        let shown = || {
-            base.strip_prefix(&self.folder)
-                .unwrap_or(base)
-                .join(given)
-                .display()
-                .to_string()
+        let here = at == self.platform.here;
+        let start = match (path.first() == Some(&b'/'), here, &self.working) {
+            (true, ..) | (false, true, None) => Way::Outside(self.folder.clone()),
+            (false, true, Some((folder, place))) => {
+                let copy = folder.try_clone().map_err(Self::failed)?;
+                Way::Inside(copy, place.clone())
+            }
+            (false, false, _) => {
+                let opened = self.opened(at)?;
+                let copy = opened.file.try_clone().map_err(Self::failed)?;
+                Way::Inside(fs::Dir::from(OwnedFd::from(copy)), opened.place.clone())
+            }
         };
-        if !self.lands(&reached, 0)? {
-            return Err(Mishap::Outside(shown()));
+        let shown = match &start {
+            Way::Inside(_, place) => self.shown(&place.join(Self::bytes(path))),
+            _ => String::from_utf8_lossy(path).into_owned(),
+        };
+        let reach = Walk::new(self, path, follow, shown.clone())
+            .loosened(loose)
+            .run(start)?;
+        Gate::pass("checked", &shown);
+        Ok(reach)
+    }
+
+    fn named(&self, at: i32, path: &[u8]) -> Result<Reach, Mishap> {
+        self.reach(at, path, Self::SLASH_FOLLOWS && path.ends_with(b"/"))
+    }
+
+    fn missing(reach: &Reach) -> bool {
+        let found = reach.folder.symlink_metadata(&reach.name);
+        found.is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+    }
+
+    fn followed<T>(
+        &self,
+        at: i32,
+        path: &[u8],
+        follow: bool,
+        act: impl Fn(&Reach) -> Result<T, Mishap>,
+    ) -> Result<T, Mishap> {
+        self.retried(at, path, follow, false, act)
+    }
+
+    fn retried<T>(
+        &self,
+        at: i32,
+        path: &[u8],
+        follow: bool,
+        loose: bool,
+        act: impl Fn(&Reach) -> Result<T, Mishap>,
+    ) -> Result<T, Mishap> {
+        let mut tries = 0;
+        loop {
+            let reach = self.walked(at, path, follow, loose)?;
+            let result = act(&reach);
+            tries += 1;
+            if result.is_ok() || !follow || tries > Self::LINKS || !reach.linked() {
+                return result;
+            }
         }
-        let reachable = match &self.walled {
+    }
+
+    fn beneath(&self, folder: &fs::Dir) -> Result<bool, Mishap> {
+        let root = self.root_identity()?;
+        let mut current = folder.try_clone().map_err(Self::failed)?;
+        let mut own = Self::identity(&current.self_metadata().map_err(Self::failed)?);
+        for _ in 0..Self::LONGEST {
+            if own == root {
+                return Ok(true);
+            }
+            let above = current
+                .open_dir_with("..", &Self::searched())
+                .map_err(Self::failed)?;
+            let next = Self::identity(&above.self_metadata().map_err(Self::failed)?);
+            if next == own {
+                return Ok(false);
+            }
+            (current, own) = (above, next);
+        }
+        Ok(false)
+    }
+
+    fn admitted(&self, reach: &Reach) -> bool {
+        match &self.walled {
             None => true,
-            Some(Some(only)) => fs::canonicalize(&reached).is_ok_and(|real| real == *only),
-            Some(None) => Site::holds(&self.folder, &reached),
-        };
-        if !reachable {
-            return Err(Mishap::Hidden(shown()));
+            Some(None) => reach.place.strip_prefix(&self.folder).is_ok_and(|inner| {
+                inner
+                    .iter()
+                    .all(|part| !part.as_encoded_bytes().starts_with(b"."))
+            }),
+            Some(Some(only)) => {
+                let own = reach.folder.symlink_metadata(&reach.name);
+                let served = fs::metadata(only);
+                matches!((own, served), (Ok(own), Ok(served)) if Self::identity(&own) == Self::identity(&served))
+            }
         }
-        Ok(reached)
+    }
+
+    fn described_at(&self, at: i32, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
+        let follow = follow || path.ends_with(b"/");
+        self.followed(at, path, follow, |reach| {
+            match reach.folder.symlink_metadata(&reach.name) {
+                Ok(data) if follow && data.is_symlink() => Err(Mishap::Code(Self::LOOP)),
+                found => found.map_err(Self::failed),
+            }
+        })
     }
 
     fn walk(start: &Path) -> Result<PathBuf, Mishap> {
@@ -1770,31 +2171,6 @@ impl Files {
             }
         }
         Ok(reached)
-    }
-
-    fn lands(&self, path: &Path, depth: u32) -> Result<bool, Mishap> {
-        if !path.starts_with(&self.folder) {
-            return Ok(false);
-        }
-        let mut existing = path;
-        while fs::symlink_metadata(existing).is_err() {
-            match existing.parent() {
-                Some(parent) => existing = parent,
-                None => return Ok(false),
-            }
-        }
-        let error = match fs::canonicalize(existing) {
-            Ok(real) => return Ok(real.starts_with(&self.folder)),
-            Err(error) => error,
-        };
-        match fs::read_link(existing) {
-            Ok(_) if depth >= Self::LINKS => Err(Mishap::Code(Self::LOOP)),
-            Ok(target) => {
-                let target = existing.parent().unwrap_or(existing).join(target);
-                self.lands(&Self::walk(&target)?, depth + 1)
-            }
-            Err(_) => Err(Self::failed(error)),
-        }
     }
 
     fn described(&mut self) -> u64 {
@@ -1832,13 +2208,6 @@ impl Files {
     fn open(&mut self, path: &[u8], flags: i32, mode: u32) -> Result<u64, Mishap> {
         use std::os::unix::fs::OpenOptionsExt;
         let shown = String::from_utf8_lossy(path).into_owned();
-        let path = self.resolve(path)?;
-        if let Ok(data) = fs::metadata(&path)
-            && !data.is_file()
-            && !data.is_dir()
-        {
-            return Err(Mishap::Special(shown));
-        }
         let access = flags & Self::ACCESS;
         let host = self
             .platform
@@ -1848,16 +2217,43 @@ impl Files {
             0 => Self::MODE,
             _ => mode & Self::PERMISSIONS,
         };
-        let file = fs::OpenOptions::new()
+        let slash = path.ends_with(b"/");
+        let created = slash && flags & self.platform.create != 0;
+        if created && !Self::SLASH_FOLLOWS {
+            return Err(Mishap::Code(Self::IS_FOLDER));
+        }
+        let fresh = self.platform.create | self.platform.exclusive;
+        let follow = flags & self.platform.nofollow == 0 && flags & fresh != fresh;
+        let folder = match slash {
+            true => Platform::HOST.directory,
+            false => 0,
+        };
+        let mut options = fs::OpenOptions::new();
+        options
             .read(access != 1)
             .write(access != 0)
-            .custom_flags(host)
-            .mode(mode)
-            .open(&path)
-            .map_err(Self::failed)?;
+            .custom_flags(host | folder | Platform::HOST.nofollow)
+            .mode(mode);
+        let (file, place) = self.followed(self.platform.here, path, follow, |reach| {
+            if let Ok(data) = reach.folder.symlink_metadata(&reach.name)
+                && !data.is_file()
+                && !data.is_dir()
+                && !data.is_symlink()
+            {
+                return Err(Mishap::Special(shown.clone()));
+            }
+            if created && Self::missing(reach) {
+                return Err(Mishap::Code(Self::MISSING));
+            }
+            let file = reach
+                .folder
+                .open_file_with(&reach.name, &options)
+                .map_err(Self::failed)?;
+            Ok((file, reach.place.clone()))
+        })?;
         let opened = Opened {
             file,
-            place: path,
+            place,
             reads: access != 1,
             writes: access != 0,
             appends: flags & self.platform.append != 0,
@@ -2016,7 +2412,13 @@ impl Files {
     fn make_folder(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
         use std::os::unix::fs::DirBuilderExt;
         let mode = mode & Self::PERMISSIONS;
-        Self::done(fs::DirBuilder::new().mode(mode).create(self.resolve(path)?))
+        let reach = self.named(self.platform.here, path)?;
+        Self::done(match mode == Self::FOLDER_MODE {
+            true => reach.folder.create_dir(&reach.name),
+            false => fs::DirBuilder::new()
+                .mode(mode)
+                .create(reach.beside(&reach.name)?),
+        })
     }
 
     fn inspect(&self, at: i32, path: &[u8], follow: bool) -> Result<fs::Metadata, Mishap> {
@@ -2051,7 +2453,11 @@ impl Files {
                 let (folder, name) = self.bound_folder(path, removal.above())?;
                 Self::done(folder.remove_dir(name))
             }
-            _ => Self::done(fs::remove_dir(self.resolve(path)?)),
+            _ => {
+                let reach = self.named(self.platform.here, path)?;
+                reach.slashed_folder()?;
+                Self::done(reach.folder.remove_dir(&reach.name))
+            }
         }
     }
 
@@ -2062,17 +2468,39 @@ impl Files {
                 let (folder, name) = self.bound_folder(path, removal)?;
                 Self::done(folder.remove_file(name))
             }
-            None => Self::done(fs::remove_file(self.resolve(path)?)),
+            None => {
+                let reach = self.named(self.platform.here, path)?;
+                reach.slashed_folder()?;
+                Self::done(reach.folder.remove_file(&reach.name))
+            }
         }
     }
 
     fn rename(&self, from: &[u8], to: &[u8]) -> Result<u64, Mishap> {
-        let source = self.resolve(from)?;
-        let linked = fs::symlink_metadata(&source).is_ok_and(|data| data.is_symlink());
-        if linked && self.walled.is_some() {
+        let mut source = self.named(self.platform.here, from)?;
+        if source.linked() && self.walled.is_some() {
             return Err(Mishap::Linked(String::from_utf8_lossy(from).into_owned()));
         }
-        Self::done(fs::rename(source, self.resolve(to)?))
+        let target = self.named(self.platform.here, to)?;
+        let plain = source
+            .folder
+            .symlink_metadata(&source.name)
+            .is_ok_and(|data| !data.is_dir());
+        match Self::SLASH_FOLLOWS {
+            true if target.slash && plain && Self::missing(&target) => {
+                return Err(Mishap::Code(Self::MISSING));
+            }
+            true => {}
+            false => {
+                source.slash |= target.slash;
+                source.slashed_folder()?;
+            }
+        }
+        Self::done(
+            source
+                .folder
+                .rename(&source.name, &target.folder, &target.name),
+        )
     }
 
     fn control(&mut self, stream: i32, command: i32, argument: i32) -> Option<Result<u64, Mishap>> {
@@ -2112,7 +2540,7 @@ impl Files {
         path: &[u8],
         removal: Removal,
     ) -> Option<(usize, std::ffi::OsString, PathBuf)> {
-        let joined = Self::walk(&self.folder.join(Self::bytes(path))).ok()?;
+        let joined = Self::walk(&self.here().join(Self::bytes(path))).ok()?;
         let name = joined.file_name()?.to_owned();
         let parent = joined.parent()?;
         let index = self.listings.iter().rposition(|listing| {
@@ -2139,19 +2567,21 @@ impl Files {
     }
 
     fn opened_folder(&self, path: &[u8]) -> Result<(fs::Dir, PathBuf), Mishap> {
-        use std::os::fd::OwnedFd;
         use std::os::unix::fs::OpenOptionsExt;
-        let place = self.resolve(path)?;
-        let flags = match self.guarded {
-            Some(_) => Platform::HOST.directory | Platform::HOST.nofollow,
-            None => Platform::HOST.directory,
-        };
-        let file = fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(flags)
-            .open(&place)
-            .map_err(Self::failed)?;
-        Ok((fs::Dir::from(OwnedFd::from(file)), place))
+        let mut options = fs::OpenOptions::new();
+        options.read(true).custom_flags(Platform::HOST.nofollow);
+        let here = self.platform.here;
+        let (folder, place) = self.followed(here, path, self.guarded.is_none(), |reach| {
+            let folder = reach
+                .folder
+                .open_dir_with(&reach.name, &options)
+                .map_err(Self::failed)?;
+            Ok((folder, reach.place.clone()))
+        })?;
+        match self.guarded {
+            Some(_) => Ok((folder, Self::walk(&self.here().join(Self::bytes(path)))?)),
+            None => Ok((folder, place)),
+        }
     }
 
     fn entries(&self, folder: &fs::Dir, place: &Path) -> Result<fs::ReadDir, Mishap> {
@@ -2203,7 +2633,7 @@ impl Files {
                 let rest = self.entries(folder, &place)?;
                 let copy = folder.try_clone().map_err(Self::failed)?;
                 let own = folder.self_metadata().map_err(Self::failed)?.ino();
-                let above = fs::metadata(place.join("..")).map_or(own, |data| data.ino());
+                let above = folder.symlink_metadata("..").map_or(own, |data| data.ino());
                 let dots = vec![(&b".."[..], above), (&b"."[..], own)];
                 (Some(rest), dots, fs::File::from(OwnedFd::from(copy)))
             }
@@ -2253,16 +2683,30 @@ impl Files {
             .map_or(0, |(_, code)| *code)
     }
 
+    fn visible(&self, listing: &Listing, name: &std::ffi::OsStr) -> Result<(), Mishap> {
+        let shown = listing.shown.join(name);
+        let shown = shown.strip_prefix(".").unwrap_or(&shown);
+        let shown = shown.display().to_string();
+        let Some(folder) = &listing.folder else {
+            return Err(Mishap::Hidden(shown));
+        };
+        let folder = folder.try_clone().map_err(Self::failed)?;
+        let start = Way::Inside(folder, listing.place.clone());
+        match Walk::new(self, name.as_encoded_bytes(), true, shown.clone()).run(start) {
+            Ok(_) => Ok(()),
+            Err(_) => Err(Mishap::Hidden(shown)),
+        }
+    }
+
     fn entry(&mut self, handle: u64) -> Result<Option<Listed>, Mishap> {
         use std::os::unix::ffi::OsStrExt;
         use std::os::unix::fs::DirEntryExt;
-        let hidden = matches!(self.walled, Some(None));
-        let folder = &self.folder;
-        let listing = self
+        let index = self
             .listings
-            .iter_mut()
-            .find(|listing| listing.handle == handle)
+            .iter()
+            .position(|listing| listing.handle == handle)
             .ok_or(Mishap::Code(Self::BAD))?;
+        let listing = &mut self.listings[index];
         listing.count += 1;
         if let Some((name, inode)) = listing.dots.pop() {
             return Ok(Some(Listed {
@@ -2276,18 +2720,16 @@ impl Files {
             return Ok(None);
         };
         let found = found.map_err(Self::failed)?;
-        let name = found.file_name();
-        if hidden && !Site::holds(folder, &listing.place.join(&name)) {
-            let shown = listing.shown.join(&name);
-            let shown = shown.strip_prefix(".").unwrap_or(&shown);
-            return Err(Mishap::Hidden(shown.display().to_string()));
+        let (name, number) = (found.file_name(), listing.count);
+        if matches!(self.walled, Some(None)) {
+            self.visible(&self.listings[index], &name)?;
         }
         let kind = found.file_type().map_or(0, Self::kind);
         Ok(Some(Listed {
             name: name.as_bytes().to_vec(),
             inode: found.ino(),
             kind,
-            number: listing.count,
+            number,
         }))
     }
 
@@ -2311,19 +2753,74 @@ impl Files {
 
     fn real(&self, path: &[u8]) -> Result<Vec<u8>, Mishap> {
         use std::os::unix::ffi::OsStringExt;
-        let real = fs::canonicalize(self.resolve(path)?).map_err(Self::failed)?;
-        Ok(real.into_os_string().into_vec())
+        let here = self.platform.here;
+        let (place, own) = self.retried(here, path, true, Walk::LOOSE, |reach| {
+            match reach.folder.symlink_metadata(&reach.name) {
+                Ok(data) if data.is_symlink() => Err(Mishap::Code(Self::LOOP)),
+                Ok(data) => Ok((reach.place.clone(), Self::identity(&data))),
+                Err(error) => Err(Self::failed(error)),
+            }
+        })?;
+        let real = fs::canonicalize(&place).ok().filter(|real| {
+            real.starts_with(&self.folder)
+                && fs::symlink_metadata(real).is_ok_and(|data| Self::identity(&data) == own)
+        });
+        Ok(real.unwrap_or(place).into_os_string().into_vec())
+    }
+
+    fn here(&self) -> &Path {
+        self.working
+            .as_ref()
+            .map_or(&self.folder, |(_, place)| place)
     }
 
     fn working(&self) -> Vec<u8> {
         use std::os::unix::ffi::OsStrExt;
-        self.folder.as_os_str().as_bytes().to_vec()
+        self.here().as_os_str().as_bytes().to_vec()
+    }
+
+    fn change_folder(&mut self, path: &[u8]) -> Result<u64, Mishap> {
+        let here = self.platform.here;
+        let found = self.followed(here, path, true, |reach| {
+            let folder = reach
+                .folder
+                .open_dir_with(&reach.name, &Self::searched())
+                .map_err(Self::failed)?;
+            folder.symlink_metadata(".").map_err(Self::failed)?;
+            Ok((folder, reach.place.clone()))
+        })?;
+        self.working = Some(found);
+        Ok(0)
+    }
+
+    fn stamp(
+        &self,
+        stream: i32,
+        accessed: Option<SystemTime>,
+        modified: Option<SystemTime>,
+        created: Option<SystemTime>,
+    ) -> Result<u64, Mishap> {
+        let file = self.file(stream)?;
+        let mut times = fs::FileTimes::new();
+        if let Some(time) = accessed {
+            times = times.set_accessed(time);
+        }
+        if let Some(time) = modified {
+            times = times.set_modified(time);
+        }
+        if let Some(time) = created {
+            times = Platform::created(times, time)?;
+        }
+        Self::done(file.set_times(times))
     }
 
     fn permit(&self, path: &[u8], mode: u32) -> Result<u64, Mishap> {
         use std::os::unix::fs::PermissionsExt;
         let permissions = fs::Permissions::from_mode(mode & Self::PERMISSIONS);
-        Self::done(fs::set_permissions(self.resolve(path)?, permissions))
+        self.followed(self.platform.here, path, true, |reach| {
+            let place = reach.beside(&reach.name)?;
+            Self::done(fs::set_permissions_nofollow(place, permissions.clone()))
+        })
     }
 
     fn permit_open(&self, stream: i32, mode: u32) -> Result<u64, Mishap> {
@@ -2334,7 +2831,8 @@ impl Files {
 
     fn read_link(&self, path: &[u8]) -> Result<Vec<u8>, Mishap> {
         use std::os::unix::ffi::OsStringExt;
-        let target = fs::read_link(self.resolve(path)?).map_err(Self::failed)?;
+        let reach = self.reach(self.platform.here, path, path.ends_with(b"/"))?;
+        let target = fs::read_link(reach.beside(&reach.name)?).map_err(Self::failed)?;
         Ok(target.into_os_string().into_vec())
     }
 
@@ -2342,14 +2840,18 @@ impl Files {
         if self.walled.is_some() {
             return Err(Mishap::Linked(String::from_utf8_lossy(path).into_owned()));
         }
-        let place = self.resolve(path)?;
-        let beside = place.parent().unwrap_or(&self.folder);
+        let reach = self.named(self.platform.here, path)?;
         if !target.is_empty() {
-            match self.resolve_in(beside, target) {
+            let shown = self.shown(&reach.within.join(Self::bytes(target)));
+            let folder = reach.folder.try_clone().map_err(Self::failed)?;
+            let start = Way::Inside(folder, reach.within.clone());
+            match Walk::new(self, target, true, shown).run(start) {
                 Ok(_) | Err(Mishap::Code(_)) => {}
                 Err(refused) => return Err(refused),
             }
         }
+        reach.slashed_new()?;
+        let place = reach.beside(&reach.name)?;
         Self::done(std::os::unix::fs::symlink(Self::bytes(target), place))
     }
 
@@ -2357,12 +2859,15 @@ impl Files {
         if flags & !self.platform.followed != 0 {
             return Err(Mishap::Code(Self::INVALID));
         }
-        let mut source = self.resolve_at(from.0, from.1)?;
-        let target = self.resolve_at(to.0, to.1)?;
-        if flags != 0 {
-            source = fs::canonicalize(source).map_err(Self::failed)?;
+        let follow = flags != 0 || (Self::SLASH_FOLLOWS && from.1.ends_with(b"/"));
+        let source = self.reach(from.0, from.1, follow)?;
+        let target = self.named(to.0, to.1)?;
+        if !follow {
+            source.slashed_folder()?;
         }
-        Self::done(fs::hard_link(source, target))
+        target.slashed_new()?;
+        let original = source.beside(&source.name)?;
+        Self::done(fs::hard_link(original, target.beside(&target.name)?))
     }
 
     fn pair(&self, from: i32, to: i32) -> Result<(&Opened, &Opened), Mishap> {
@@ -2421,13 +2926,14 @@ impl Files {
         if !data.is_file() {
             return Err(Mishap::Code(Platform::HOST.unsupported));
         }
-        let place = self.resolve_at(at, path)?;
+        let reach = self.named(at, path)?;
         let mode = data.permissions().mode() & Self::CLONED;
-        let copy = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(mode)
-            .open(place)
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true).mode(mode);
+        reach.slashed_new()?;
+        let copy = reach
+            .folder
+            .open_file_with(&reach.name, &options)
             .map_err(Self::failed)?;
         let mut buffer = vec![0; 64 * 1024];
         let mut offset = 0;
@@ -3269,6 +3775,10 @@ impl<'p> Machine<'p> {
             Err(Mishap::Linked(path)) => Err(Fault::Unsupported(format!(
                 "a symbolic link {path:?} made or moved by a page while the interface for programs is on, where a link of the page could make a path that was checked lead out of the served folder before it is used"
             ))),
+            Err(Mishap::Unbound(place)) => Err(Fault::Unsupported(format!(
+                "a call on the file {:?} on a file system that names no file relative to an open folder (through `/proc/self/fd` or `/.vol`), where the call could leave the served folder between the check of its path and its use",
+                self.files.shown(&place)
+            ))),
             Err(Mishap::Replaced(path)) => Err(Fault::Unsupported(format!(
                 "the folder {path:?} after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened"
             ))),
@@ -3337,6 +3847,33 @@ impl<'p> Machine<'p> {
             self.steps += count >> Self::BULK;
         }
         self.told(target, 8, answer)
+    }
+
+    fn moment(
+        &self,
+        address: u64,
+        offset: usize,
+        special: bool,
+    ) -> Result<Result<Option<SystemTime>, ()>, Fault> {
+        let place = Self::place(address).wrapping_add(offset);
+        let (seconds, nanos) = (self.word(place)? as i64, self.word(place + 8)? as i64);
+        let (now, omit) = self.files.platform.instants;
+        Ok(match nanos {
+            _ if special && nanos == omit => Ok(None),
+            _ if special && nanos == now => Ok(Some(SystemTime::now())),
+            0..=999_999_999 => {
+                let whole = Duration::from_secs(seconds.unsigned_abs());
+                let time = match seconds >= 0 {
+                    true => UNIX_EPOCH.checked_add(whole),
+                    false => UNIX_EPOCH.checked_sub(whole),
+                };
+                let part = Duration::from_nanos(nanos as u64);
+                time.and_then(|time| time.checked_add(part))
+                    .map(Some)
+                    .ok_or(())
+            }
+            _ => Err(()),
+        })
     }
 
     fn path(&mut self, address: u64) -> Result<Vec<u8>, Fault> {
@@ -3919,6 +4456,64 @@ impl<'p> Machine<'p> {
                 let copied = self.word(Self::place(state))?;
                 self.write(Self::place(into), 8, copied)?;
                 self.write(target, 4, 0)
+            }
+            Host::Times => {
+                let (stream, at) = (word(self, 0)? as u32 as i32, word(self, 1)?);
+                let now = Some(SystemTime::now());
+                let (accessed, modified) = match at {
+                    0 => (Ok(now), Ok(now)),
+                    _ => (self.moment(at, 0, true)?, self.moment(at, 16, true)?),
+                };
+                let answer = match (accessed, modified) {
+                    (Ok(accessed), Ok(modified)) => {
+                        self.files.stamp(stream, accessed, modified, None)
+                    }
+                    _ => Err(Mishap::Code(Files::INVALID)),
+                };
+                self.told(target, 4, answer)
+            }
+            Host::Attributes => {
+                let (stream, list) = (word(self, 0)? as u32 as i32, word(self, 1)?);
+                let (buffer, size, options) = (word(self, 2)?, word(self, 3)?, word(self, 4)?);
+                let head = self.bytes(Self::place(list), 24)?;
+                let group = |index: usize| {
+                    let bytes = head[4 * index..4 * index + 4].try_into().unwrap_or([0; 4]);
+                    u32::from_le_bytes(bytes)
+                };
+                let (count, common) = (u16::from_le_bytes([head[0], head[1]]), group(1));
+                let known = Host::CREATED | Host::MODIFIED | Host::ACCESSED;
+                let others = (2..6).any(|index| group(index) != 0);
+                if count != 5 || options != 0 || others || common & !known != 0 {
+                    return Err(Fault::Unsupported(format!(
+                        "`fsetattrlist` with the attributes {common:#x}"
+                    )));
+                }
+                let mut times = [Ok(None); 3];
+                let mut offset = 0;
+                for (index, bit) in [Host::CREATED, Host::MODIFIED, Host::ACCESSED]
+                    .into_iter()
+                    .enumerate()
+                {
+                    if common & bit != 0 {
+                        times[index] = match offset + 16 <= size as usize {
+                            true => self.moment(buffer, offset, false)?,
+                            false => Err(()),
+                        };
+                        offset += 16;
+                    }
+                }
+                let answer = match times {
+                    [Ok(created), Ok(modified), Ok(accessed)] => {
+                        self.files.stamp(stream, accessed, modified, created)
+                    }
+                    _ => Err(Mishap::Code(Files::INVALID)),
+                };
+                self.told(target, 4, answer)
+            }
+            Host::ChangeFolder => {
+                let path = self.path(word(self, 0)?)?;
+                let answer = self.files.change_folder(&path);
+                self.told(target, 4, answer)
             }
             Host::MakeFolder => {
                 let path = self.path(word(self, 0)?)?;

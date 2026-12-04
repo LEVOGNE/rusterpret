@@ -1,0 +1,8 @@
+machine:  00:07:22 up 5 days,  6:27,  0 users,  load average: 0,60, 1,11, 1,60
+wt/tests/programs/math.rs with x=39 over HTTP, 20 requests of warming, then 5 rounds of 200 requests per program in turn, median of each round in ms
+inst-0.1.10/bin/rusterpret: 3.460 3.324 3.471 3.496 3.497
+ab/inst-pkg-a/bin/rusterpret: 3.585 3.617 3.635 3.617 3.614
+ab/inst-pkg-b/bin/rusterpret: 3.619 3.578 3.613 3.609 3.592
+ab/inst-a/bin/rusterpret: 3.385 3.522 3.554 3.558 3.506
+ab/inst-b/bin/rusterpret: 3.695 3.600 3.605 3.575 3.540
+after:  00:07:56 up 5 days,  6:28,  0 users,  load average: 2,82, 1,67, 1,77
