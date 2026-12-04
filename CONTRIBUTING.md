@@ -937,6 +937,48 @@ catalogue proves only concrete versions, features and targets, and open cases st
 machine code, services of the operating system, processor instructions and hardware need an explicit
 connection or a fitting emulation, and the product shows that border.
 
+### Priority of 2026-12-04: an agent drives Rusterpret through the interface
+
+On 2026-12-04 the owner set the first priority of the product: an AI agent drives Rusterpret
+directly through the interface for programs, the HTTP API and MCP. The owner called this the main
+reason why Rusterpret matters, for designers, for developers and for people who build an
+application by telling an agent what they want. The loop it serves is short. A person says what
+should change. The agent writes the change, Rusterpret checks it with the Rust compiler and runs
+it, and the agent gets the result or the exact diagnostic back. The person sees the page in the
+browser and goes on from there.
+
+The interface exists since 0.1.2, with one set of operations and three ways in (see
+[Rules of the code](#rules-of-the-code) and [Decisions so far](#decisions-so-far)). The priority
+gives it its rank. What the developer takes from it for the plan is the developer's reading, not
+the owner's words:
+
+- **A capability counts when an agent can use it.** What a release adds for the developer at the
+  browser it adds to the operations in the same release, and the acceptance runs the same steps
+  through the HTTP API, MCP over HTTP and MCP over standard input.
+- **An answer is written for a program.** A result, a diagnostic and a warning come as data and
+  name the prepared state of the page they belong to, so that an agent does not act on a message
+  about source it has already replaced.
+- **The loop is measured through the interface.** The phase `interface` of `measure.py` times the
+  same call and the same change as a browser makes them, through the HTTP API and through both
+  ways of MCP, and it stays part of the measurement of a release.
+- **The open items of the interface are worked next to the language, not after it** (see
+  [Open work](#open-work)).
+
+The order of work the owner set on the same day stays (see
+[Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)). The
+owner named the priority as a further point, and the developer reads it as the measure of every
+step, not as a new order. For the first external crate this means a second acceptance through
+the interface: a client writes the changed page with `write`, asks for it with `run` and gets the
+second expected value.
+
+State on 2026-12-04, read from the code of 0.1.11: the interface has eleven operations (`about`,
+`pages`, `describe`, `run`, `get`, `evaluate`, `read`, `write`, `move`, `remove`, `log`). An answer
+of `run` carries the status and the headers a browser gets, among them `X-Rusterpret-Version`,
+the counter of the prepared content. `describe` returns the same counter as `version`, the kind
+of trouble as `state` and the diagnostic as `report`. Missing for the loop: the warnings of a
+page the compiler accepted reach no operation, a diagnostic is one text without its places as
+data, and no assistant product has driven the server.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1353,6 +1395,47 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Old folders in the cache folder.** Every version prepares a standard library of its own, 100 MB,
   and never removes the folder of an older version. Decide whether a version removes the folders
   it can no longer use.
+- **The priority of 2026-12-04: an agent drives Rusterpret through the interface** (see
+  [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)).
+  Open for it: the acceptance of the first external crate a second time through the interface,
+  the warnings and the diagnostics as data (the next item), a trial with an assistant product and
+  the notifications (both below).
+- **The warnings of the compiler reach no answer.** When the compiler accepts a page, the analysis
+  process prints the report of that analysis to its standard error (`Frontend::prepare`). No
+  answer and no operation carries it, and the page that answers 200 shows nothing of it. In the
+  pinned compiler the lints run inside the query `analysis` (`rustc_interface/src/passes.rs`,
+  `lint_checking`), and the driver calls `after_analysis` after it
+  (`rustc_driver_impl/src/lib.rs`). So the warnings exist before the program is handed to the
+  interpreter, without a second run of the compiler. This is read from the source of commit
+  `5f4effd57` and not run: no test shows a warning yet. To be built: the warnings through the
+  interface as data, every one with its file, its place, its level and its text, and with the
+  prepared state of the page it belongs to, so that a warning about replaced source is never
+  given as current. The diagnostics of a page that does not compile, one text today, take the
+  same form. What the browser shows of a warning is not decided.
+- **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
+  is a second run of the compiler front end in a process of its own, with the arguments, the
+  root, the target and the library of the page, and what it costs in time, processor and memory
+  for a page of Rusterpret is not measured. Whether it becomes part of the product is for the
+  owner to decide. The trial the debugger proposed: on the same quiet machine, three series of
+  300 changes of the 7-line page and 5,000 requests of the prepared page, with and without the
+  lints, and a known warning that is added, removed and moved into a module. Proposed limits: the
+  p95 of the answer after a change at most 10 percent above a base measured freshly, the warning
+  there within 500 ms at p95, and no message about replaced source. The developer asked for the
+  same series on the MacBook as well.
+- **Commands of the interpreter that adapt to the program: looked at, not begun.** On 2026-12-03
+  the debugger compared rustc, Clippy, rust-analyzer and the specialising interpreter of CPython
+  (PEP 659) with the code of 0.1.10, reading only. For Rusterpret: the types are known before the
+  run, so counting at run time to discover them buys little. Two commands that often follow each
+  other, joined into one when MIR is translated, are the first thing to measure, and a cache at a
+  call through a trait object the second. This falls under [Speed targets](#speed-targets): a
+  profile first, the values before and after, the same semantic tests, and no generation of
+  machine code. The proposed trial: `tests/programs/fib.rs`, whose request for `fib(27)` took
+  33.47 to 33.78 ms in the median in 0.1.11, against 0.608 to 0.650 ms natively inside the test
+  process, which has no HTTP and no check of the cache (`BENCHMARKS.md`); one pair of commands
+  that a profile found; at least 10 percent less in that median and no higher p95 for the 7-line
+  page; and any difference in a result, in the limit of steps, in an overflow, in the place or
+  the kind of a panic or in the order of destructors ends it. The series of 2026-11-30 have no
+  row for the speed of the interpreter. The replaced series of 2026-11-28 had one, 0.9.x.
 - **MCP was not tried with an assistant.** The server is checked by its own tests in both
   generations of the protocol and by the official TypeScript client, which speaks `2025-11-25`. No
   assistant product was connected to it, and no foreign client that speaks `2026-07-28` was
