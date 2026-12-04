@@ -66,10 +66,8 @@ veröffentlichte 0.1.10 hat dort seine Installation, seine erste Seite und ihre 
 Tests und das Beispiel zum Speichern bestanden. Das veröffentlichte 0.1.11 hat dort seine
 Installation, seine erste Seite und ihre Änderung, 86 seiner 90 Tests und das Beispiel zum Speichern
 bestanden; der Agent ließ die vier Tests aus, die einen Ordner tauschen, während ein Aufruf läuft,
-deshalb sind sie nicht auf einem Mac gelaufen. Bevor 0.1.12 veröffentlicht wurde, hat sein Code dort
-als der Kandidat `@MACCOMMIT@` @MACPASSED@ seiner 93 Tests bestanden, wobei die sieben Tests, die
-einen Ordner tauschen, während ein Aufruf oder ein Lesen läuft, ebenso ausgelassen wurden. 0.0.1
-wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+deshalb sind sie nicht auf einem Mac gelaufen. 0.0.1 wurde unter macOS auf Apple Silicon getestet.
+Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 

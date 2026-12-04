@@ -53,17 +53,15 @@ $ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.12
 Rusterpret 0.1.12 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
-`v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8
-changes the server and the test for both, and on the same MacBook the published 0.1.8 installed
-with the same installer, served the first page and its change, and passed all 80 tests. The code
-and the tests of 0.1.9 passed all 84 tests on the same MacBook after 0.1.9 was published, and the
-published 0.1.10 passed its installation, its first page and its change, all 88 tests and the
-storage example there. The published 0.1.11 passed its installation, its first page and its
-change, 86 of its 90 tests and the storage example there; the agent left out the four tests that
-swap a folder while a call runs, so they have not run on a Mac. Before 0.1.12 was published, its
-code passed @MACPASSED@ of its 93 tests there as the candidate `@MACCOMMIT@`, with the seven tests
-that change a folder while a call or a read runs left out in the same way. 0.0.1 was tested on macOS on Apple
-Silicon. Windows is not supported yet.
+`v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
+the server and the test for both, and on the same MacBook the published 0.1.8 installed with the
+same installer, served the first page and its change, and passed all 80 tests. The code and the
+tests of 0.1.9 passed all 84 tests on the same MacBook after 0.1.9 was published, and the published
+0.1.10 passed its installation, its first page and its change, all 88 tests and the storage example
+there. The published 0.1.11 passed its installation, its first page and its change, 86 of its 90
+tests and the storage example there; the agent left out the four tests that swap a folder while a
+call runs, so they have not run on a Mac. 0.0.1 was tested on macOS on Apple Silicon. Windows is not
+supported yet.
 
 ## Your first page
 

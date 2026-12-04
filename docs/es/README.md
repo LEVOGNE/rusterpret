@@ -65,10 +65,7 @@ de que se publicara la 0.1.9, y la 0.1.10 publicada pasó allí su instalación,
 cambio, las 88 pruebas y el ejemplo de guardado. La 0.1.11 publicada pasó allí su instalación, su
 primera página y su cambio, 86 de sus 90 pruebas y el ejemplo de guardado; el agente dejó fuera las
 cuatro pruebas que sustituyen una carpeta mientras se ejecuta una llamada, así que no se han
-ejecutado en un Mac. Antes de que se publicara la 0.1.12, su código pasó allí @MACPASSED@ de sus 93
-pruebas como el candidato `@MACCOMMIT@`, con las siete pruebas que sustituyen una carpeta mientras
-se ejecuta una llamada o una lectura dejadas fuera de la misma manera. La 0.0.1 se probó en macOS
-con Apple Silicon. Windows todavía no se admite.
+ejecutado en un Mac. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

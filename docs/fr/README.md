@@ -65,11 +65,8 @@ le même MacBook après la publication de la 0.1.9, et la 0.1.10 publiée y a r�
 sa première page et sa modification, les 88 tests et l'exemple de stockage. La 0.1.11 publiée y a
 réussi son installation, sa première page et sa modification, 86 de ses 90 tests et l'exemple de
 stockage ; l'agent a laissé de côté les quatre tests qui remplacent un dossier pendant qu'un appel
-s'exécute, si bien qu'ils n'ont pas tourné sur un Mac. Avant la publication de la 0.1.12, son code y
-a réussi @MACPASSED@ de ses 93 tests en tant que version candidate `@MACCOMMIT@`, les sept tests qui
-remplacent un dossier pendant qu'un appel ou une lecture s'exécute étant laissés de côté de la même
-manière. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en
-charge.
+s'exécute, si bien qu'ils n'ont pas tourné sur un Mac. La 0.0.1 a été testée sous macOS sur Apple
+Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

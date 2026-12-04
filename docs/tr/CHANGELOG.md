@@ -340,18 +340,6 @@ yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
     gibi yanıt verdi ve kipi 000 olan bir dosya `describe` içinde 4 bayttı. `files.rs` dosyasının 70
     yanıtı native Rust ile bayt bayt aynıydı ve sınır sayfasının 24 çağrısı `--api` ile ve onsuz
     native program gibi yanıt verdi.
-  - Yayının aday sürümü `@MACCOMMIT@`: `cargo test` @MACPASSED@ geçen, hiç başarısız olmayan ve 2
-    yok sayılan testle bitti.
-- `uv run --no-project testctl.py full`, kodu yayımlanan kod olan `@FULLCOMMIT@` commit'inin
-  yalıtılmış bir kopyası üzerinde, `RUSTERPRET_REFERENCE` ayarlanmış olarak geçti. Çalıştırılanlar:
-  programın ve fuzz paketinin biçimlendirmesi ve lint'i, 93 test, Linux'ta yorumlanan macOS standart
-  kütüphanesiyle aynı testler (@FOREIGN@ geçti, biri nedeniyle birlikte dışarıda bırakıldı), MCP
-  için resmî TypeScript istemcisiyle yapılan denetim (her aktarım yolu üzerinden @MCPCHECKS@
-  denetim), yeni seed @SEED@ ve 20,000 turla, incelemenin her sayfasını çalıştıran derin rastgele
-  çalıştırma, dört hedefin her biri için üç dakikalık fuzzing (bu bütçede hiçbir şey bulunmadı) ve
-  `cargo package`. Daha önceki bir çalıştırmadan devralınanlar: yok. Atlananlar: Miri ve Loom, çünkü
-  betik `src/` içinde `unsafe`, atomic ya da `UnsafeCell` bulmadı. Tamamlanmayanlar: yok. Kurulmuş
-  bir zamanlama yok ve çalıştırma bunu söylüyor.
 - Ölçümler, yukarıda anlatıldığı gibi, `measure.py` ile çalıştı.
 - README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu son kod üzerinde çalıştırıldı ve
   tablonun belirttiği sonucu verdi. Tek bir satır tekrarlanmadı: bir sayfayı tarayıcıda açmak,

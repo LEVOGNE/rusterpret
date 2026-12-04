@@ -363,19 +363,6 @@ erreichten sie nicht. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](B
     Modus 000 hatte in `describe` 4 Bytes. Die 70 Antworten von `files.rs` waren Byte für Byte
     gleich nativem Rust, und die 24 Aufrufe der Seite der Grenze antworteten mit und ohne `--api`
     wie das native Programm.
-  - `@MACCOMMIT@`, der Kandidat für die Veröffentlichung: `cargo test` endete mit @MACPASSED@
-    bestandenen, keinem fehlgeschlagenen und 2 ignorierten Tests.
-- `uv run --no-project testctl.py full` lief auf einer isolierten Kopie von Commit `@FULLCOMMIT@`
-  durch, dessen Code der veröffentlichte Code ist, mit gesetztem `RUSTERPRET_REFERENCE`. Ausgeführt:
-  Formatierung und Lint des Programms und des Fuzz-Pakets, die 93 Tests, dieselben Tests mit der
-  Standardbibliothek von macOS, unter Linux interpretiert (@FOREIGN@ bestanden, einer mit seinem
-  Grund ausgelassen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (@MCPCHECKS@
-  Prüfungen über jeden Transport), der vertiefte Zufallslauf mit dem neuen Seed @SEED@ und 20,000
-  Runden, der jede Seite des Reviews ausführt, drei Minuten Fuzzing für jedes der vier Ziele (in
-  diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen: nichts.
-  Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und kein
-  `UnsafeCell` gefunden hat. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet, und der
-  Lauf sagt das.
 - Die Messungen liefen mit `measure.py`, wie oben beschrieben.
 - Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ im README wurde auf dem endgültigen
   Code ausgeführt und lieferte das Ergebnis, das die Tabelle nennt. Eine Zeile wurde nicht

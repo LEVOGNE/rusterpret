@@ -61,10 +61,8 @@ testin hepsini geçti. 0.1.9'un kodu ve testleri, 0.1.9 yayımlandıktan sonra a
 testin hepsini geçti; yayımlanan 0.1.10 da orada kurulumunu, ilk sayfasını ve değişikliğini, 88
 testin hepsini ve saklama örneğini geçti. Yayımlanan 0.1.11 orada kurulumunu, ilk sayfasını ve
 değişikliğini, 90 testinden 86'sını ve saklama örneğini geçti; ajan, bir çağrı çalışırken bir
-klasörü değiştiren dört testi dışarıda bıraktı, bu yüzden bu testler bir Mac'te çalışmadı. 0.1.12
-yayımlanmadan önce kodu, `@MACCOMMIT@` aday sürümü olarak orada 93 testinden @MACPASSED@ tanesini
-geçti; bir çağrı ya da bir okuma çalışırken bir klasörü değiştiren yedi test aynı şekilde dışarıda
-bırakıldı. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+klasörü değiştiren dört testi dışarıda bıraktı, bu yüzden bu testler bir Mac'te çalışmadı. 0.0.1,
+Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 

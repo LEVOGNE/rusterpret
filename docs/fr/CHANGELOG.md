@@ -360,18 +360,6 @@ leur méthode.
     mode 000 avait 4 octets dans `describe`. Les 70 réponses de `files.rs` étaient identiques au
     Rust natif octet pour octet, et les 24 appels de la page de la frontière ont répondu comme le
     programme natif avec et sans `--api`.
-  - `@MACCOMMIT@`, la version candidate de la publication : `cargo test` s'est terminé avec
-    @MACPASSED@ tests réussis, aucun échec et 2 ignorés.
-- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `@FULLCOMMIT@`, dont
-  le code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
-  programme et du paquet de fuzzing, les 93 tests, les mêmes tests avec la bibliothèque standard de
-  macOS interprétée sous Linux (@FOREIGN@ réussis, un laissé de côté avec sa raison), la
-  vérification avec le client TypeScript officiel pour MCP (@MCPCHECKS@ vérifications sur chaque
-  transport), l'exécution aléatoire approfondie avec la nouvelle graine @SEED@ et 20,000 tours, qui
-  exécute chaque page de la relecture, trois minutes de fuzzing pour chacune des quatre cibles (rien
-  trouvé dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri
-  et Loom, parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`.
-  Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
 - Les mesures ont été exécutées avec `measure.py`, comme décrit plus haut.
 - Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
   final et a donné le résultat que nomme le tableau. Une ligne n'a pas été répétée : l'ouverture

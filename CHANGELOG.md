@@ -326,17 +326,6 @@ the runs of the benchmark and 0.12 to 2.08 during those of the interface, and 10
     refusals of the interface answered as on Linux, and a file of mode 000 had 4 bytes in
     `describe`. The 70 answers of `files.rs` were equal to native Rust byte for byte, and the 24
     calls of the page of the border answered as the native program with and without `--api`.
-  - `@MACCOMMIT@`, the release candidate: `cargo test` ended with @MACPASSED@ passed, none failed
-    and 2 ignored.
-- `uv run --no-project testctl.py full` passed on an isolated copy of commit `@FULLCOMMIT@`, whose
-  code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
-  program and of the fuzz package, the 93 tests, the same tests with the standard library of macOS
-  interpreted on Linux (@FOREIGN@ passed, one left out with its reason), the check with the official
-  TypeScript client for MCP (@MCPCHECKS@ checks over each transport), the deep random run with the
-  new seed @SEED@ and 20,000 rounds, which runs every page of the review, three minutes of fuzzing
-  for each of the four targets (nothing found in that budget) and `cargo package`. Taken over from
-  an earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics
-  and no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
 - The measurements ran with `measure.py`, as described above.
 - Every command of the table "What was actually run" in the README was run on the final code and
   gave the result the table names. One line was not repeated: opening a page in a browser, because
