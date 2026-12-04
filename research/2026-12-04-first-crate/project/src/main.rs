@@ -1,3 +1,3 @@
 fn main() {
-    println!("{}", erste::run());
+    println!("{}", crate_page::run());
 }

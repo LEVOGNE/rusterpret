@@ -1,35 +1,39 @@
 The first external crate: a probe before any code, 2026-12-04
 
-Commit 4978c71 of the repository, whose code is that of 0.1.11. Linux machine, x86_64-unknown-linux-gnu,
-rustc 1.102.0-nightly (5f4effd57 2026-11-13). The load average was 5.9 to 7.8 from other work, so the
-one time below is a single reading, not a measurement.
+Commit 4978c71 of the repository, whose code is that of 0.1.11, rustc 1.102.0-nightly
+(5f4effd57 2026-11-13) on both machines. The Linux machine was x86_64-unknown-linux-gnu with a load
+average of 5.9 to 7.8 from other work, so the one time below is a single reading, not a measurement.
 
-The library and the page
+The library and the project
 
-  The agent "Rusterpret Debugger" compared small libraries on the MacBook with Apple M5 Max in a
-  planning block and recommended strsim 0.11.1: MIT, no dependencies, no feature needed,
-  #![forbid(unsafe_code)]. The alternative it named is adler2 2.0.1. Its archive is not in the
-  repository. The project in project/ is built after its description: index.rs is the page and,
+  The agent "Rusterpret Debugger" compared small libraries in a planning block on the MacBook with
+  Apple M5 Max, macOS 27.0.1, and recommended strsim 0.11.1: MIT, no dependencies, no feature
+  needed, #![forbid(unsafe_code)]. The alternative it named is adler2 2.0.1.
+
+  project/ is its project, taken unchanged from its archive rusterpret-erste-crate-4978c71-mac.zip
+  (15,677 bytes, SHA-256 4a04502b1ebfd668cb94b373ec7d9b2f14639a1f5fbd77b3ffe88edb9173caa6, the same
+  on the Mac and on the Linux machine, every file equal to its SHA256SUMS). The archive itself is
+  not in the repository, because its logs name the home folder on the Mac. mac/ holds those of its
+  outputs that name none, unchanged. Only rust-toolchain.toml was added to project/, which pins the
+  toolchain of Rusterpret. index.rs is the page and,
   through [lib], the library of the native project; src/main.rs prints what run returns.
+  index-two.rs is the page after the edit of the acceptance: only the second string changes, from
+  "cafe" to "Kanu". This is the only variant of the acceptance.
 
 Native, in project/
 
   $ cargo run --offline --locked -q
   1
 
-  With the first string, "café", changed to "Kanu" in index.rs, hamming("Kanu", "cafe"):
+  With index-two.rs in place of index.rs:
 
   $ cargo run --offline --locked -q
   3
 
-  The Debugger had changed the second string on the Mac instead, hamming("café", "Kanu"), and got
-  3 there as well. That edit is the one of the acceptance. Run here afterwards, with the second
-  string, "cafe", changed to "Kanu":
-
-  $ cargo run --offline --locked -q
-  3
-
-  The first call, unchanged, gave 1 on both machines.
+  The Debugger got 1 and 3 on the Mac (mac/seite-eins.stdout and mac/seite-zwei.stdout), and the
+  Linux machine the same. A first probe on the Linux machine, with a page of its
+  own that changed the first string instead, hamming("Kanu", "cafe"), also gave 3. It is not part
+  of the acceptance, and everything below was run again with project/.
 
 The dependency, checked against the standard library Rusterpret prepares
 
@@ -37,14 +41,14 @@ The dependency, checked against the standard library Rusterpret prepares
   Rusterpret 0.1.11 prepared with -Zalways-encode-mir --cfg miri.
 
   $ RUSTFLAGS="-Zalways-encode-mir --sysroot <library>" cargo check --offline --locked -p strsim \
-      --target x86_64-unknown-linux-gnu --target-dir prep
-      Checking strsim v0.11.1
-      Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.73s
+      --target x86_64-unknown-linux-gnu --target-dir prep --message-format=json
 
-  It wrote prep/x86_64-unknown-linux-gnu/debug/build/strsim/a430d1e308dcde03/out/libstrsim-a430d1e308dcde03.rmeta,
-  91,394 bytes. Cargo of this toolchain puts it there, below build/<package>/<hash>/out/, and not
-  in debug/deps/. Its dev profile checks overflow, as the native cargo run does. strsim does not
-  see --cfg miri.
+  Without --message-format=json, in the first probe, cargo printed "Finished `dev` profile
+  [unoptimized + debuginfo] target(s) in 1.73s". The message compiler-artifact of strsim names
+  prep/x86_64-unknown-linux-gnu/debug/build/strsim/a430d1e308dcde03/out/libstrsim-a430d1e308dcde03.rmeta,
+  91,394 bytes. Cargo of this toolchain puts it there, below build/<package>/<hash>/out/, and not in
+  debug/deps/, so its path is to be taken from that message. Its dev profile checks overflow, as
+  the native cargo run does. strsim does not see --cfg miri.
 
 The analysis of the page with the arguments of Rusterpret
 
@@ -52,9 +56,10 @@ The analysis of the page with the arguments of Rusterpret
 
   $ rustc --crate-name=rusterpret_source --crate-type=lib --edition=2024 -Coverflow-checks=on \
       -Cdebug-assertions=on -Zmir-opt-level=1 -Zinline-mir=no --target x86_64-unknown-linux-gnu \
-      --sysroot <library> --extern strsim=<the .rmeta above> --emit=metadata,mir -o a.rmeta index.rs
+      --sysroot <library> --extern strsim=<the .rmeta above> --emit=mir -o one.mir index.rs
 
-  Exit 0. The MIR of run holds: _1 = hamming(move _2, move _3) -> [return: bb1, unwind continue];
+  Exit 0, for index.rs and for index-two.rs. The MIR of run holds in both:
+  _1 = hamming(move _2, move _3) -> [return: bb1, unwind continue];
 
 The same with strsim checked against the library of the toolchain
 
@@ -65,11 +70,28 @@ The same with strsim checked against the library of the toolchain
   So a dependency has to be checked against the library Rusterpret prepares, not against the one
   the toolchain brings.
 
-From the Debugger's report on the Mac
+The MIR of strsim
 
-  cargo check -p strsim with -Zalways-encode-mir and without --cfg miri wrote an .rmeta of 91,832
-  bytes, against the library of the toolchain. A separate rustc_driver read the MIR bodies of
-  hamming (4 blocks) and generic_hamming (39 blocks) from it. Without the flag neither was there.
+  On the Mac (mac/): cargo check -p strsim with -Zalways-encode-mir and without --cfg miri wrote an
+  .rmeta of 91,832 bytes, against the library of the toolchain. The Debugger's driver
+  mac/inspect-mir.rs read the MIR bodies of hamming (4 blocks) and generic_hamming (39 blocks)
+  from it (mac/mir-read.txt). Checked without the flag, neither was there
+  (mac/plain-mir-read.txt). cargo fetch --locked --offline without the sources in the cache of
+  cargo ended with 101, and cargo fetch --locked with the network fetched them
+  (mac/cargo-runs.jsonl).
+
+  On the Linux machine the same driver, built with rustc -O inspect-mir.rs and started with
+  LD_LIBRARY_PATH set to the lib folder of the toolchain:
+
+  $ ./inspect --crate-type=lib --edition=2024 --target x86_64-unknown-linux-gnu \
+      --sysroot <library> --extern strsim=<the .rmeta above> index.rs
+  strsim::hamming MIR available, 4 basic blocks
+  strsim::generic_hamming MIR available, 39 basic blocks
+
+  With strsim checked against <library> without -Zalways-encode-mir, an .rmeta of 30,242 bytes:
+
+  strsim::hamming MIR unavailable
+  strsim::generic_hamming MIR unavailable
 
 Not done
 
