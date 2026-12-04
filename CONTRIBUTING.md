@@ -1132,8 +1132,14 @@ and a fixed case as well.
   - **The cache and the answers.** While the interface is on, the server does not start when its
     cache folder lies inside the served folder or the served folder inside the cache folder, where a
     program could change the copy or a `.rmeta`. The comparison takes the paths with their links
-    resolved and is strict: a cache below a name with a dot, which the interface does not reach, is
-    refused as well. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
+    resolved. One exception, decided by the coordinator on 2026-12-04, because the plugin starts
+    `rusterpret mcp` in the folder of the project and Claude Code may be opened in the home folder:
+    a cache folder inside the served folder is taken when the first name below the served folder
+    starts with a dot, as `~/.cache/rusterpret` when `~` is served. Neither the interface nor a page
+    reaches a path with such a name (`Files::admitted`, and `move`), and no folder without a dot
+    lies before it that a program could move away and replace. A cache below `work/.cache` and
+    `~/Library/Caches/rusterpret` on macOS stay refused, and so does the served folder inside the
+    cache folder. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
     answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
     as a member of that workspace. While the interface is on, an answer and the log that the
     operation `log` gives out name the cache folder, the copy and the cargo home by `<cache>`,

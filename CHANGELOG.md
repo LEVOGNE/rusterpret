@@ -86,11 +86,13 @@ write: the files without a dot in the served folder. Then the message of cargo r
 answer nor the log that the interface gives out, because cargo quotes the files it reads, and a path
 dependency can make it read a `Cargo.toml` outside the served folder; the answer names the kind of
 the failure, the advice and the file in the cache folder that holds the message. The server does not
-start when its cache folder lies inside the served folder or the served folder inside the cache
-folder. An answer and the log of the interface name the cache, the copy and the cargo home by
-placeholders, and a refusal names no package whose source is a path outside the served folder. The
-kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
-read, one it cannot read, or none.
+start when the served folder lies inside the cache folder, or the cache folder inside the served
+folder below a first name without a dot; below a first name with a dot, as `~/.cache/rusterpret`
+when the home folder is served, neither the interface nor a page reaches it. An answer and the log
+of the interface name the cache, the copy and the cargo home by placeholders, and a refusal names no
+package whose source is a path outside the served folder. The kind of a failure still tells a
+program whether a path it chose holds a `Cargo.toml` that cargo can read, one it cannot read, or
+none.
 
 ### The playground and one file
 
@@ -127,11 +129,12 @@ from crates.io unchanged and five packages of the tests as a directory source of
   dependency with a build script; and `cargo check` with the linker Rusterpret gives it, which runs
   no build script;
 - a manifest whose targets name paths outside the served folder, which changes no file there; the
-  cache folder inside the served folder and the served folder inside the cache folder, where the
-  server does not start with the interface on; the cache folder below a workspace, with the
-  placeholders of the answer; and a path dependency whose `Cargo.toml` outside is not valid TOML,
-  whose line reaches neither the answer nor the log while the interface is on; and a path dependency
-  outside with a build script, whose name and version no refusal names.
+  cache folder inside the served folder, where the server with the interface on starts only below a
+  first name with a dot, which the interface then does not reach, and the served folder inside the
+  cache folder, where it does not start; the cache folder below a workspace, with the placeholders
+  of the answer; and a path dependency whose `Cargo.toml` outside is not valid TOML, whose line
+  reaches neither the answer nor the log while the interface is on; and a path dependency outside
+  with a build script, whose name and version no refusal names.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -160,9 +163,9 @@ Everything listed for 0.1.14 still applies. In addition:
 - **`#![feature]` in a dependency,** which rustc refuses, because cargo passes the empty list of
   `-Zallow-features=` on to it.
 - **Downloading.** Rusterpret runs cargo offline; `cargo fetch` is yours.
-- **The cache folder inside the served folder while the interface is on,** also below a name with a
-  dot that the interface does not reach: the server does not start, so `rusterpret mcp` in the home
-  folder itself needs `RUSTERPRET_CACHE`.
+- **The cache folder inside the served folder below a first name without a dot while the interface
+  is on,** as `~/Library/Caches/rusterpret` on macOS when the home folder is served: the server does
+  not start, and `RUSTERPRET_CACHE` names another folder.
 - **A project on a Mac.** None of the first external crate has run there.
 
 ### Mistakes and what they taught in 0.1.15
