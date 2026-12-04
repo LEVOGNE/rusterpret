@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rusterpret",
+  "version": "0.0.0-draft.1",
+  "description": "Create a local Rust page, read the compiler's diagnostic and preview the corrected page.",
+  "author": {"name": "LEVOGNE", "url": "https://github.com/LEVOGNE"},
+  "homepage": "https://github.com/LEVOGNE/rusterpret",
+  "repository": "https://github.com/LEVOGNE/rusterpret",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["rust", "mcp", "web-development"],
+  "extensions": {"com.openai": {"interface": {
+    "displayName": "Rusterpret",
+    "shortDescription": "Preview local Rust pages",
+    "longDescription": "Create and edit a Rust page in a local example folder. Request the page to inspect a Rust compiler diagnostic or render its output in the browser.",
+    "developerName": "LEVOGNE",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/LEVOGNE/rusterpret",
+    "supportURL": "https://github.com/LEVOGNE/rusterpret/issues",
+    "logo": "./assets/logo.png",
+    "defaultPrompt": ["Create a local Rust page, show its compiler error, then fix it and preview the result."]
+  }}}
+}

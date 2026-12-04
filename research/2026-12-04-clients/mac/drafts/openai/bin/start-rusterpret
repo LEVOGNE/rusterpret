@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+data_dir=${1:?missing plugin data directory}
+engine=${2:?missing bundled engine path}
+case "$data_dir" in
+  /*) ;;
+  *) echo "Rusterpret requires an absolute plugin data directory." >&2; exit 1 ;;
+esac
+test -x "$engine" || { echo "The Rusterpret runtime is missing from this package." >&2; exit 1; }
+umask 077
+mkdir -p "$data_dir/site" "$data_dir/cache"
+RUSTERPRET_CACHE="$data_dir/cache" exec "$engine" mcp "$data_dir/site" --port 0

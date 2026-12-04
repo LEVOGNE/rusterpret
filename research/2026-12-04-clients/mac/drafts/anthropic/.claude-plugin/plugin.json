@@ -1,0 +1,14 @@
+{
+  "name": "rusterpret",
+  "version": "0.0.0-draft.1",
+  "description": "Create a local Rust page, inspect compiler diagnostics and preview the corrected result.",
+  "author": {"name": "LEVOGNE", "url": "https://github.com/LEVOGNE"},
+  "homepage": "https://github.com/LEVOGNE/rusterpret",
+  "repository": "https://github.com/LEVOGNE/rusterpret",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["rust", "mcp", "web-development"],
+  "userConfig": {
+    "site": {"type":"directory","title":"Rust page folder","description":"Choose the project folder Rusterpret may read, edit and run.","required":true},
+    "port": {"type":"number","title":"Preview port","description":"Use a free local port for the browser preview.","default":8787,"min":1,"max":65535}
+  }
+}

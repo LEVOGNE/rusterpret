@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "rusterpret": {
+      "type": "stdio",
+      "command": "rusterpret",
+      "args": ["mcp", "${user_config.site}", "--port", "${user_config.port}"]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "attempt": "codex-initial",
+    "final_client_message": "The Rusterpret MCP tools are unavailable in this session. I couldn\u2019t create or fix `index.rs`, so no actual compiler diagnostic, final status or body, or server log was obtained."
+  },
+  {
+    "attempt": "codex-approval",
+    "final_client_message": "Discovered the Rusterpret tools, but file creation was blocked, so no compiler diagnostic or fix could be demonstrated.\n\nActual `get(\"/\")` status: **404**\n\n```text\nNot found: /. Rusterpret looks for index.rs and index.html.\n```\n\nCollected server log: `GET / -> 404 Not Found`.\n\nThe `write` call was rejected: `MCP tool call requires approval, but approval policy is never`."
+  }
+]
