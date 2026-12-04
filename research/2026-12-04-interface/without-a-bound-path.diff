@@ -1,0 +1,15 @@
+diff --git a/src/main.rs b/src/main.rs
+index 6082607..e12257f 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1886,8 +1886,8 @@ struct Files {
+ }
+ 
+ impl Files {
+-    const BY_DESCRIPTOR: &'static str = "/proc/self/fd/";
+-    const BY_IDENTITY: &'static str = "/.vol/";
++    const BY_DESCRIPTOR: &'static str = "/proc/self/fdX/";
++    const BY_IDENTITY: &'static str = "/.volX/";
+     const FIRST: i32 = 3;
+     const MOST: usize = 1021;
+     const MISSING: i32 = 2;

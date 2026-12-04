@@ -1,0 +1,92 @@
+diff --git a/src/main.rs b/src/main.rs
+index 689f18b..9d7c609 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -8978,6 +8978,7 @@ impl Snapshot {
+         };
+         let plain = Self::plain(&real)?;
+         if Site::holds(within, &plain) || self.shipped(&plain) {
++            Gate::pass("checked", &plain.display().to_string());
+             Ok(plain)
+         } else {
+             self.sources.refuse(&plain);
+@@ -9113,6 +9114,13 @@ struct Gate;
+ 
+ impl Gate {
+     const SETTING: &'static str = "RUSTERPRET_GATE";
++    const READS: &'static str = "RUSTERPRET_GATE_READS";
++
++    fn read(path: &str) {
++        if std::env::var_os(Self::READS).is_some() {
++            Self::pass("read", path);
++        }
++    }
+ 
+     fn pass(kind: &str, path: &str) {
+         let Ok(address) = std::env::var(Self::SETTING) else {
+@@ -9331,8 +9339,10 @@ impl Worker {
+         let mut command = Command::new(std::env::current_exe()?);
+         if bare {
+             command.env_clear();
+-            if let Some(target) = std::env::var_os("RUSTERPRET_TARGET") {
+-                command.env("RUSTERPRET_TARGET", target);
++            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS] {
++                if let Some(value) = std::env::var_os(kept) {
++                    command.env(kept, value);
++                }
+             }
+         }
+         let mut child = command
+@@ -9819,6 +9829,7 @@ impl Workshop {
+         let pending = loop {
+             let (pending, fresh) = {
+                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
++                Gate::read(&page.file.display().to_string());
+                 let source = fs::read_to_string(&page.file)?;
+                 if let Some(current) = slot.current.as_ref().filter(|current| {
+                     current.source == source && Sources::unchanged(&current.sources, page.border())
+@@ -9926,7 +9937,7 @@ impl Page {
+         match self {
+             Page::Script(script) => Err(script),
+             Page::File(file) => Ok(
+-                match fs::File::open(&file)
++                match { Gate::read(&file.display().to_string()); fs::File::open(&file) }
+                     .and_then(|opened| opened.metadata().map(|data| (opened, data.len())))
+                 {
+                     Ok((opened, length)) => Response::open(MediaType::of(&file), opened, length),
+@@ -10089,9 +10100,11 @@ impl Site {
+ 
+     fn place(&self, file: &str) -> Result<PathBuf, Refusal> {
+         let path = self.named(file)?;
+-        Self::holds(&self.root, &path)
+-            .then_some(path)
+-            .ok_or_else(|| Self::denied(file))
++        let held = Self::holds(&self.root, &path);
++        if held {
++            Gate::pass("checked", file);
++        }
++        held.then_some(path).ok_or_else(|| Self::denied(file))
+     }
+ 
+     fn link(&self, file: &str) -> Result<Option<PathBuf>, Refusal> {
+@@ -10102,7 +10115,10 @@ impl Site {
+             .is_some_and(|folder| Self::holds(&self.root, folder));
+         match (link, within) {
+             (false, _) => Ok(None),
+-            (true, true) => Ok(Some(path)),
++            (true, true) => {
++                Gate::pass("checked", file);
++                Ok(Some(path))
++            }
+             (true, false) => Err(Self::denied(file)),
+         }
+     }
+@@ -11981,7 +11997,7 @@ impl Control<'_> {
+                     ("content_type", Json::text(MediaType::of(&file))),
+                     (
+                         "bytes",
+-                        Json::whole(fs::metadata(&file).map_or(0, |data| data.len())),
++                        Json::whole({ Gate::read(&file.display().to_string()); fs::metadata(&file).map_or(0, |data| data.len()) }),
+                     ),
+                 ]));
+             }

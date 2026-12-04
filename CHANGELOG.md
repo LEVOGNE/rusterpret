@@ -10,6 +10,385 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.12 (2026-12-04)
+
+0.1.12 applies the rule of 0.1.11, that a path is used where it was checked, to everything else
+that checks a path: the operations of the interface for programs that read, write, move and remove
+files, the delivery of a file, the source of a page, and the files a page is compiled from while
+the interface is on. With the code of 0.1.11, a folder swapped for a symbolic link between the check
+and the use led every one of the 15 operations of a new test out of the served folder, over each of
+the three ways of the interface: 13 changed files outside and 2 answered with a file outside. A
+delivered file, the source of a page, a file a page includes, the answer of `get` and the size that
+`describe` gives followed such a swap as well. Since every reader of a checked path is bound now, a
+page may make and move symbolic links again while the interface is on, which 0.1.9 to 0.1.11
+refused with 501. A file without an extension no longer takes the address of a program of the same
+name. This section also records that the published 0.1.11 passed the check on the MacBook. 0.1.12
+was developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### 0.1.11 on a Mac, after its publication
+
+The agent "Rusterpret Debugger" checked the published 0.1.11, the tag `v0.1.11` at `29e7cb9`, on
+2026-12-04 from about 01:33 with the steps 1 to 4 under "Checking a Mac by hand" in
+`CONTRIBUTING.md`, on the MacBook of the owner that printed `Mac17,6` as its model, macOS 27.0.1
+(build `26A434`) on `arm64`, Apple M5 Max, and the pinned toolchain
+(`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
+
+- **Three fresh installations from crates.io** with `measure.py` and the phase `install`: rustup
+  took 0.8, 1.2 and 0.9 seconds, the toolchain 13.1, 10.7 and 12.9 seconds, `cargo install` 10.5,
+  9.4 and 9.7 seconds. The first start with an empty cache folder took 8.22, 11.11 and 8.08
+  seconds, the first request after it 156.05, 161.39 and 156.13 ms. All 13,299 answers, 4,433 per
+  run, had the expected status, body, version and state of preparation. The load average of the Mac
+  stayed above 0.9 in every run: 4.62, 5.05 and 8.05 after the longest waits.
+- **The installer as a user runs it**, fetched from the tag and equal byte for byte to
+  `install.sh`, installed 0.1.11 into an empty home in 27.641 seconds. The server printed
+  `rusterpret 0.1.11 serving hello.rs`, the page answered `42`, and after `6 * 7` was changed to
+  `6 * 8` it answered `48` 11.3 ms after the change.
+- **The tests:** `cargo test -- --skip swapped --skip climbs` ended with 86 passed, none failed,
+  the benchmark and the measurement `endurance` ignored, and the four tests that swap a folder while
+  a call runs left out, as agreed, because the agent does not run them. The tests took 83.61
+  seconds. The harness of the agent kept the ports of the servers in a range assigned to it; the
+  source and the tests of the tag were unchanged.
+- **The storage example:** both `POST`s for A-101 answered 303 with
+  `Location: /vorgaenge?erledigt=A-101`, the file held A-101 once, and after a restart the list
+  showed it as done. With the folder `.daten` at `555` the `POST` for A-102 answered 500 with
+  `Permission denied (os error 13)`, and the six bytes of the file stayed unchanged.
+
+The check found one mistake in the instructions: they expected three rows in each table of
+`install.txt`, and the table of the requests has a row for each of the two example pages in every
+run, six in all. `CONTRIBUTING.md` says so now. Not run: the benchmark against 0.1.10 on a quiet Mac,
+the fifth step, which the owner frees, and the four tests that swap a folder, which are left to the
+owner's check by hand.
+
+### The operations of the interface use a path where they checked it
+
+The interface for programs reads, writes, moves and removes files with its operations `read`,
+`write`, `move` and `remove`, over the HTTP API, MCP over HTTP and MCP over standard input alike.
+Until 0.1.11 each of them checked its path, by resolving the part of it that exists and seeing that
+it lies inside the served folder and has no part that starts with a dot, and then gave the same
+path to the system, which followed it again. Now they take the walk of the calls of a page, `Walk`
+in `src/main.rs`, from an open descriptor of the served folder:
+
+- `read` and `write` walk the whole path. A link on the way or at its end is read by the walk, and
+  the file is opened relative to the open folder that holds its last name, with `O_NOFOLLOW` and
+  `O_NONBLOCK`, so that a named pipe put there in that moment does not hold the request. Only a
+  regular file is read.
+- `write` makes missing folders one at a time: each is walked and checked, and made in the open
+  folder above it. A folder on the path that is a link to a folder is followed, as before, and a
+  file in the place of a folder ends the operation with the error `fs::create_dir_all` gives,
+  `File exists` for the folder of the file and `Not a directory` above it, as in 0.1.11.
+- A path that passes a link that leads nowhere is refused with 403, as in 0.1.11, where the check
+  could not resolve such a link: `write` does not make the missing target of a link, and `read`,
+  `move` and `remove` refuse such a path before they say that a file is missing. The new path of
+  `move` is refused with 403 as well when it is a link to a name that starts with a dot or out of
+  the folder, before the source is looked at, as in 0.1.11.
+- `move` and `remove` walk the folder that holds the last name and use the name relative to it.
+  They never follow a link at the end of a path: `remove` deletes a link and not what it leads to,
+  and `move` refuses a link, as before.
+- What was refused stays refused with 403: a path that leaves the folder, a name that starts with a
+  dot, a link that leads outside or to such a name, and every file but the served one when one file
+  is served. A path with a file in the place of a folder is a missing file (404) for `read`, `move`
+  and `remove`, as before, and the order in which `move` looks at its two paths is that of 0.1.11.
+
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
+shows it. It runs 15 operations on paths below `tor`, over each of the three ways: reading a file and
+a link to it, writing an existing file, a new file, a file in a new folder and a file in a folder,
+moving a file into a folder, a folder, a file into a new folder, a file into the served folder and
+a file from the served folder into `tor`, and removing a file, a link, an empty folder and a file
+in a folder. With `RUSTERPRET_GATE` set, every operation announces each path it has checked and
+waits before it uses it. The test runs every operation once without a swap and then once for every
+announcement, and at that moment it moves `tor` away and puts a link in its place to a folder
+outside the site that holds the same names with other contents. It checks the state first: the
+folder outside with the names, modes, contents and times of all its entries before and after, and
+the link. Then it checks the answer: after the last check it is the answer without a swap, and the
+site, with the folder moved away in the place of `tor`, holds what the operation leaves without a
+swap; after an earlier check a later path of the operation meets the link and is refused with 403.
+When it is refused, the served folder holds what it held before, except the empty folders that the
+operation made on its path before the swap. It prints the events, both states and the answer in
+every run, and that the swap came at the check it was meant for. Of 153 swaps, 99 were refused at a
+later path and 54 were used where they were checked, and nothing outside changed. Without a swap the
+three ways answer alike, and a `read` changes nothing.
+
+The same test against the code of 0.1.11, with only the announcement added at the end of its check
+(`research/2026-12-04-interface`), gave this result over each of the three ways:
+
+| Operations | After a swap, with the code of 0.1.11 |
+| --- | --- |
+| `read` of a file and of a link to it | answered with the content of the file outside |
+| `write` of an existing file, a new file, a file in a new folder and a file in a folder | wrote the files outside, and made the new folder there |
+| `move` of a file into a folder, of a folder and of a file into a new folder | moved the entries of the folder outside within it |
+| `move` of a file into the served folder and of a file of the served folder into `tor` | moved the file outside into the served folder, and the file of the served folder out |
+| `remove` of a file, a link, an empty folder and a file in a folder | removed them outside |
+
+On Linux the way of a system without a bound path was forced again with a build that looked for
+`/proc/self/fdX` and `/.volX`: nothing outside changed in 150 swaps, and reading through a link ended
+with 500 and the message that the file system names no file relative to an open folder, because the
+walk cannot read a link there.
+
+The first two candidates of this version, `b63f9d5` and `e1760f1`, answered nine cases
+differently from 0.1.11 without any swap, which the independent check found (see "Verification of
+0.1.12"). A table of 15 refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin`
+now asks each of them with the answer of 0.1.11 and checks that the folder is unchanged afterwards,
+with names, modes, contents and times: links that lead nowhere at the end and in the middle of a
+path, a link moved to a hidden name, a missing file and an existing one moved onto a link that
+leads nowhere and onto a link to a hidden file, and a file in the place of a folder for every
+operation. The same table passes with 0.1.11 and fails with both candidates.
+
+### Every read of a checked path
+
+Three more places checked a path and used it later, and none of them was named in the open work of
+0.1.11:
+
+- **The delivery of a file.** An address is resolved to the canonical path of a file inside the
+  served folder, and the file was then opened by that path. Now it is opened from the served folder
+  one folder at a time with `O_NOFOLLOW`, and only a regular file is delivered. A file whose path
+  changed in between is answered with 404. The size `describe` gives for a file is read in the same
+  way from the open folder that holds it, without opening the file, so that a file that may not be
+  read still has its size; a file that is no longer there answers 404, where 0.1.11 gave 0 bytes.
+- **The source of a page,** which the server reads at every request to see whether it changed, is
+  read in the same way.
+- **The files a page is compiled from while the interface is on.** The compiler asks for every
+  module and included file, and each was checked to lie inside the served folder and then read by
+  its path. Now the path is walked from `/` and enters the served folder through its open
+  descriptor when it reaches it, as the absolute path of a page does, and the file is read relative
+  to the open folder. The sources of the standard library are read as before. Without the interface
+  a page is compiled from the files it names, as written, as before.
+
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+holds each of them at the moment between the check and the use: the server announces `read <path>`
+before it reads a delivered file or the source of a page when `RUSTERPRET_GATE_READS` is set, and
+the compiler announces the paths of the walk. Five requests, each swapped at every announcement:
+`/tor/datei.txt`, the page `/tor/seite`, a page that includes `tor/datei.txt`, and `get` and
+`describe` of `/tor/datei.txt` through the interface. In 6 swaps nothing that lies outside was
+answered: the file was not found (404, also inside the answer of `get`), the page could not be
+read (500), the page that includes the file did not compile when the swap came before the compiler
+read it and showed the file inside when it came after, and `describe` answered 404. The test
+requires every announcement it expects and the exact answer after each swap. With the code of
+0.1.11 and the same announcements, 5 of the 6 answered with what lies outside: the file, the page
+outside ran, the included file, the answer of `get`, and its size.
+
+Some paths are still read by their names, and none of them gives a file of the user to a page or a
+program: the sources of the standard library, which lie outside the served folder where no page
+can change them; the sources a page was prepared from, read again at every request only to see
+whether they changed; the names `pages` lists, each of which is checked against the served folder
+before it is shown; and the served folder itself, which every request opens by its canonical path,
+since what lies above it is out of the reach of a page.
+
+Who could make such a swap? Another program of the user can, but it reaches the files anyway. A page
+could too, without the interface: in 0.1.11 a page could make a link `pub` to `x/../..` while `x`
+did not exist, which was allowed because the target of a link that leads nowhere cannot be judged,
+and then make the folder `x`, after which the link led to the folder above the served one. A request
+for `/pub/geheim.txt` that was checked before the page did this then delivered the file
+`geheim.txt` above the served folder. `research/2026-12-04-interface/held.py` holds that request at
+the gate: 0.1.11 answered with the file outside, 0.1.12 with 404. Without the interface the source
+of a page may read every file at compile time, so this gave a page nothing it could not reach
+anyway. With the interface on, pages could not make links in 0.1.11, and that rule is what kept
+them from it.
+
+### Links of a page while the interface is on
+
+0.1.9 refused `symlink` and the rename of a link with 501 while the interface is on, because a link
+of a page could make a path that was checked lead out of the folder before it is used. Every place
+that checks a path now uses it where it checked it: the calls of a page, the operations of the
+interface, the delivery of a file, the source of a page and the compiler. So 0.1.12 lifts the rule.
+A page makes and moves links as natively. A link to a name that starts with a dot or out of the
+folder is still refused when it is made, because its target is walked then, and every later use
+walks it again, also a link that led nowhere when it was made. When one file is served, a page
+cannot make a link at all, because it reaches no other name.
+
+`a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder` makes
+the case of the section above with the interface on: a request for `/pub/geheim.txt` and the same
+through `get` of the interface are held after their check, a page moves `pub` away, makes the link
+`pub` to `x/../..` and the folder `x`, and answers `Ok(()) Ok(()) Ok(())` as natively. The test
+reads the file above the served folder through the link, and the held requests answer 404. `read` of
+the interface refuses the path with 403. `a_page_reaches_no_hidden_file_while_the_interface_is_on`
+makes and moves links with the interface on, and refuses a link to `.env`. The test of 24 calls with
+a folder swapped between the check and the use runs the call that makes a link with `--api` now as
+the others, compared with the native program at every swap.
+
+### A file without an extension and a program of the same name
+
+An address that names a file exactly was answered by that file before a program of the same name
+was looked for. A page that kept its data in a file `doppelt` next to `doppelt.rs` lost its address
+`/doppelt` to that file, as a test of 0.1.9 found. Now a program answers at its address also when a
+file without an extension has the same name, as it does when an `.html` file has. The response
+names the file in `X-Rusterpret-Hidden`, the log says that the program takes precedence, `pages`
+lists the file without an address and with `hidden_by`, and `describe` names it in `hides`. The file
+has no other address, so a browser does not get it while the program is there; the interface still
+reads it. A file whose name has a dot is not affected: `/about.html` and `/notes.txt` deliver the
+file as before.
+
+The reason is the address of the page: it is `/doppelt` because the page is `doppelt.rs`, and a file
+the page may write itself should not take that address away silently, nor should the data of a page
+reach a browser that asks for the page.
+
+### Tests
+
+93 tests, three more than in 0.1.11:
+
+- `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+  `a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+  and `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  are described above.
+
+Changed: `api_is_closed_without_its_switch_its_token_and_its_own_origin` asks the 15 refusals
+described above and the size of a file of mode 000 through `describe`, which it leaves out with its
+reason when the tests run with the rights of root; `a_page_reaches_no_hidden_file_while_the_interface_is_on`
+expects links to be made and moved; the test of 24 calls with a folder swapped between the check and the use compares the call
+that makes a link with the native program also with `--api`; `folder_serves_pages_files_and_programs`
+puts a file `calc` next to `calc.rs`, and `pages_lists_what_answers_and_follows_no_link_to_a_folder`
+expects `/README` to run `README.rs`. The analysis processes of a server with the interface on, which
+start with an empty environment, keep `RUSTERPRET_GATE` and `RUSTERPRET_GATE_READS` so that a test
+can hold them.
+
+The helper that asks whether the system names an open folder, which three tests call at the same
+time, used one folder per test process. On 2026-12-04 one call removed the folder of another on a
+busy machine, and `remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened`
+failed with `NotFound` in the helper after both of its cases had answered as they should. The helper uses a
+folder of its own for every call now.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py`, three runs each, except the
+phase `pause` with 15 starts per line and the phase `pages` with one run per version, on
+2026-12-04 between 10:07 and 10:56, after the same start of the machine as the numbers of 0.1.1 to
+0.1.11, on the commit `3f7f65c`, whose code is the published code. The benchmark, the first starts
+and the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.11 as installed from
+crates.io. For the four ways of the interface and for a fresh installation the numbers of 0.1.11
+are those of its own section, which was measured on a quiet machine. The measurement `endurance`
+and the phases `written` and `long` were not run. This time the machine was busy: the tests, the
+fuzzing and Miri of two other projects ran through the whole morning, and a wait for a quiet
+machine from 08:00 to 10:07 did not find one. Other processes used 0.05 to 1.33 processors during
+the runs of the benchmark and 0.12 to 2.08 during those of the interface, and 10 of the 19 waits of
+`measure.py` for a load below 0.9 did not reach it. The numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md) with their method.
+
+- **A fresh installation on Linux** took 44.9 and 47.5 seconds of one-time setup in two runs and
+  102.5 seconds in the first, which began at a load of 4.75, against 41.8 to 43.4 for 0.1.11. After
+  it, the first request after a start of the server takes 30.1 to 31.6 ms for
+  `examples/calculator.rs` and 49.5 to 50.7 ms for the page and module of `examples/vorgaenge`, an
+  unchanged request 0.28 to 0.30 ms and 0.38 to 0.46 ms, and the first request after a change 6.5
+  to 7.4 ms and 23.3 to 24.3 ms, counted from the end of the save, with a client in Python.
+- **A request of a prepared page takes a few microseconds longer.** At every request the server
+  opens the served folder and then the source of the page relative to it: one `openat`, one `close`
+  and one `lseek` more than 0.1.11, counted with `strace`. A request of a prepared 7-line page took
+  0.179 to 0.206 ms in the median against 0.144 to 0.198 ms, and its fastest request lay 6 to 16 µs
+  above that of 0.1.11 in every pair of runs.
+- **Otherwise pages answer as fast as in 0.1.11, within the ranges of the runs.** The first request
+  after an edit of the 196-line program took 36.69 to 37.18 ms against 37.36 to 40.29 ms, and
+  `fib(27)` 32.51 to 34.19 ms against 33.89 to 34.57 ms. The first request of a fresh process lay
+  higher in one run, the one with the least other load, and the first request after an edit of a
+  module in the two runs that met 0.59 and 0.61 processors of other processes. `math.rs` took 3.43
+  to 3.47 ms against 3.33 to 3.38 ms with the same steps; side by side, the installed 0.1.11 and the
+  code of 0.1.11 and of 0.1.12, both built in the same way, answered it with no order that follows
+  the code.
+- **The four ways of the interface:** in the first run, with 0.12 processors of other processes,
+  every line lay within the range of the section of 0.1.11 or at most 0.006 ms above it for an
+  unchanged page and 0.38 ms after a change. The two other runs met 1.67 and 2.08 processors and lay
+  higher.
+- **The program is 2.2 percent larger:** 1,520,104 bytes against 1,487,272 bytes of 0.1.11 as
+  installed. The first start with an empty cache folder takes 14.64 to 14.78 s until the address is
+  printed, against 14.07 to 14.80 s.
+
+### Verification of 0.1.12
+
+- 93 tests in `tests/acceptance.rs`, all on Linux. 92 of them start the real program and talk to
+  it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- Independent check of the first candidate `b63f9d5` by the agent "Rusterpret Debugger" on the
+  Linux machine, over HTTP and by reading the code, against `8aa9c5d`, whose code is that of 0.1.11:
+  two false successes without any swap, `describe` of a file of mode 000 with 0 bytes instead of 4,
+  and `write` through a link to a missing file, which made that file where 0.1.11 refused with 403,
+  and five answers with another status: a link moved to a hidden name (400 became 403), a missing
+  file moved onto a link that leads nowhere (403 became 404), an existing one moved onto it (403
+  became 400), reading a link that leads nowhere (403 became 404), and a file in the place of a
+  folder for `read`, `move` and `remove` (404 became 500). All seven answer as in 0.1.11 now. The
+  agent read the code for places that still check a path and use it by its name, which the section
+  above lists, and found that the three new tests did not compare the served folder after a
+  refusal, did not require the exact answer after a swap and did not compare the folder outside in
+  the test of a link a page makes; all three do now. The agent did not run the tests that swap a
+  folder, because the ports it may use do not include the free ports the tests take.
+- Delta check of the second candidate `e1760f1` by the same agent: both false successes and the five
+  statuses answer as in 0.1.11, and so do the 22 cases of its first matrix and the examples. It
+  found two more answers of `move` that differed without a swap: onto a link to a hidden file, an
+  existing file gave 400 and a missing one 404, where 0.1.11 refused the new path with 403. They
+  answer as in 0.1.11 now. It also found that the test of the reads did not require that the swap
+  came at the read it was meant for; both tests that swap require it now.
+- Every new case was run against the code it corrects: the operations of the interface against the
+  code of 0.1.11 with only the announcement added, where all 15 operations reached outside over each
+  of the three ways; the reads against the code of 0.1.11 with the same announcements, where 5 of 6
+  answered with what lies outside; the page that makes a link while a delivery is held, without the
+  interface against 0.1.11, which delivered the file outside; and the way of a system without a
+  bound path, forced in a build that looked for paths that do not exist.
+- Independent checks by the agent "Rusterpret Debugger" on the MacBook with Apple M5 Max and
+  macOS 27.0.1, with the seven tests that change a folder while a call or a read runs left out, as
+  agreed, because the agent does not run them:
+  - `3f7f65c`, the third candidate, whose code is the published code: 85 tests passed, the test of
+    the documents failed because the translations were not done yet, and 2 were ignored. All 15
+    refusals of the interface answered as on Linux, and a file of mode 000 had 4 bytes in
+    `describe`. The 70 answers of `files.rs` were equal to native Rust byte for byte, and the 24
+    calls of the page of the border answered as the native program with and without `--api`.
+  - `714fb6c`, the release candidate: `cargo test` ended with 86 passed, none failed
+    and 2 ignored.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `714fb6c`, whose
+  code is the published code, with `RUSTERPRET_REFERENCE` set. Executed: format and lint of the
+  program and of the fuzz package, the 93 tests, the same tests with the standard library of macOS
+  interpreted on Linux (92 passed, one left out with its reason), the check with the official
+  TypeScript client for MCP (33 checks over each transport), the deep random run with the
+  new seed 1796380184 and 20,000 rounds, which runs every page of the review, three minutes of fuzzing
+  for each of the four targets (nothing found in that budget) and `cargo package`. Taken over from
+  an earlier run: nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics
+  and no `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
+- The measurements ran with `measure.py`, as described above.
+- Every command of the table "What was actually run" in the README was run on the final code and
+  gave the result the table names. One line was not repeated: opening a page in a browser, because
+  the browser of that machine may not open local addresses.
+
+### Not supported yet in 0.1.12
+
+Everything listed for 0.1.11 still applies. In addition:
+
+- **A file whose path changed between the check and the delivery** is answered with 404, also when
+  the new path leads to a file inside the served folder.
+- **`move` can replace a file** that appears at its new path between the check and the rename,
+  because the standard library has no rename that refuses to replace a file. The replaced file
+  lies inside the served folder. 0.1.11 did the same.
+- **On a file system without a bound path** the interface does not read or write through a link and
+  answers 500, where 0.1.11 did.
+- **The tests that swap a folder while a call runs,** four of 0.1.11 and the three new ones, have not
+  run on a Mac.
+
+### Mistakes and what they taught in 0.1.12
+
+- **One place of a kind was corrected, the others were not looked for.** 0.1.11 bound the calls of a
+  page and named the operations of the interface as open work. The delivery of a file, the source of
+  a page and the compiler checked a path and used it later in the same way, and nobody had named
+  them. They came to light when the decision about links asked which readers a link of a page could
+  lead out. Rule: when a kind of error is corrected, every place of the same shape is searched for
+  in the code, here every check of a path followed by a use of the same path, and each one is
+  corrected or named as open work.
+- **A rule that protected a weak check hid it.** The 501 for links while the interface is on kept
+  pages from exploiting three places that checked a path and used it later, and those places stayed
+  as they were. Rule: a restriction that protects a weak check is written down together with the
+  check it protects, as open work on that check.
+- **A check that cannot judge what does not exist yet.** A link whose target does not exist is
+  allowed when it is made, and a folder made later can lead it out. Only the use of a path can be
+  judged. Rule: a border is checked at every use, through the object that is used.
+- **A new way checked against attacks, not against the old answers.** The first two candidates
+  passed every test that swaps a folder and still answered nine ordinary cases differently from
+  0.1.11: links that lead nowhere or to a hidden file, a file in the place of a folder, a file that
+  may not be read. The check
+  by path had given those answers as a side effect, and nobody had written them down. Rule: when
+  the way a path is resolved is replaced, the answers of the previous version for the edge cases of
+  a path are taken as a table and compared before the attack tests, and a test of a refusal also
+  checks that nothing changed.
+- **An expected output described instead of copied.** The steps for a Mac expected three rows in
+  each table of `install.txt`. The table of the requests has two rows per run. Rule: the expected
+  output in instructions is taken from a real run.
+- **A measurement left to start by itself.** The measurement of this version was set to start at
+  04:12, in a quiet window agreed with the other work of the machine, by a process that the work on
+  the release left behind when it stopped to wait. The process ended with it, and nothing measured.
+  The measurement ran at 10:07, on a busy machine. Rule: whoever waits for a run of their own stays
+  with it until it ends, and a quiet window is used by the one who measures, not by a timer.
+
 ## 0.1.11 (2026-12-04)
 
 0.1.11 closes the gap between the check of a path and its use. Until 0.1.10 every call of a page

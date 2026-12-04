@@ -1,0 +1,3 @@
+held: read <tmp>/race/T/site/pub/geheim.txt
+page: Ok(()) Ok(()) Ok(())
+answer of /pub/geheim.txt: GEHEIM

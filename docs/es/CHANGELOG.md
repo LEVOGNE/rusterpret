@@ -11,6 +11,419 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.12 (2026-12-04)
+
+La 0.1.12 aplica la regla de la 0.1.11, que una ruta se usa donde se comprobó, a todo lo demás que
+comprueba una ruta: las operaciones de la interfaz para programas que leen, escriben, mueven y borran
+archivos, la entrega de un archivo, el código fuente de una página y los archivos a partir de los que
+se compila una página mientras la interfaz está activa. Con el código de la 0.1.11, una carpeta
+sustituida por un enlace simbólico entre la comprobación y el uso sacó de la carpeta servida cada una
+de las 15 operaciones de una prueba nueva, por cada una de las tres vías de la interfaz: 13 cambiaron
+archivos de fuera y 2 respondieron con un archivo de fuera. Un archivo entregado, el código fuente de
+una página, un archivo que incluye una página, la respuesta de `get` y el tamaño que da `describe`
+también seguían una sustitución así. Como ahora cada lector de una ruta comprobada está vinculado,
+una página puede volver a crear y mover enlaces simbólicos mientras la interfaz está activa, lo que
+de la 0.1.9 a la 0.1.11 se rechazaba con 501. Un archivo sin extensión ya no le quita la dirección a
+un programa del mismo nombre. Esta sección recoge además que la 0.1.11 publicada pasó la
+comprobación en el MacBook. La 0.1.12 se desarrolló y se probó en Linux (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04).
+
+### La 0.1.11 en un Mac, después de su publicación
+
+El agente «Rusterpret Debugger» comprobó la 0.1.11 publicada, la etiqueta `v0.1.11` en `29e7cb9`, el
+2026-12-04 a partir de la 01:33 aproximadamente con los pasos 1 a 4 de «Checking a Mac by hand» en
+`CONTRIBUTING.md`, en el MacBook del propietario, que imprimió `Mac17,6` como modelo, macOS 27.0.1
+(build `26A434`) sobre `arm64`, Apple M5 Max, y con la toolchain fijada
+(`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
+
+- **Tres instalaciones nuevas desde crates.io** con `measure.py` y la fase `install`: rustup tardó
+  0.8, 1.2 y 0.9 segundos, la toolchain 13.1, 10.7 y 12.9 segundos, `cargo install` 10.5, 9.4 y 9.7
+  segundos. El primer arranque con una carpeta de caché vacía tardó 8.22, 11.11 y 8.08 segundos, y
+  la primera petición después de él 156.05, 161.39 y 156.13 ms. Las 13,299 respuestas, 4,433 por
+  ejecución, tuvieron el estado, el cuerpo, la versión y el modo de preparación esperados. La carga
+  media del Mac se mantuvo por encima de 0.9 en todas las ejecuciones: 4.62, 5.05 y 8.05 tras las
+  esperas más largas.
+- **El instalador tal como lo ejecuta un usuario**, descargado de la etiqueta e idéntico byte a byte
+  a `install.sh`, instaló la 0.1.11 en un directorio personal vacío en 27.641 segundos. El servidor
+  imprimió `rusterpret 0.1.11 serving hello.rs`, la página respondió `42`, y tras cambiar `6 * 7`
+  por `6 * 8` respondió `48` 11.3 ms después del cambio.
+- **Las pruebas:** `cargo test -- --skip swapped --skip climbs` terminó así: 86 pasaron, ninguna
+  falló, el benchmark y la medición `endurance` se ignoraron, y las cuatro pruebas que sustituyen una
+  carpeta mientras se ejecuta una llamada se dejaron fuera, como se acordó, porque el agente no las
+  ejecuta. Las pruebas tardaron 83.61 segundos. El arnés del agente mantuvo los puertos de los
+  servidores en un rango asignado a él; el código fuente y las pruebas de la etiqueta no se
+  cambiaron.
+- **El ejemplo de guardado:** los dos `POST` para A-101 respondieron 303 con
+  `Location: /vorgaenge?erledigt=A-101`, el archivo contenía A-101 una sola vez, y tras un reinicio
+  la lista lo mostraba como terminado. Con la carpeta `.daten` en `555`, el `POST` para A-102
+  respondió 500 con `Permission denied (os error 13)`, y los seis bytes del archivo no cambiaron.
+
+La comprobación encontró un error en las instrucciones: esperaban tres filas en cada tabla de
+`install.txt`, y la tabla de las peticiones tiene una fila para cada una de las dos páginas de
+ejemplo en cada ejecución, seis en total. `CONTRIBUTING.md` lo dice ahora. No se ejecutó: el
+benchmark contra la 0.1.10 en un Mac en reposo, el quinto paso, que el propietario deja libre, y las
+cuatro pruebas que sustituyen una carpeta, que quedan para la comprobación a mano del propietario.
+
+### Las operaciones de la interfaz usan una ruta donde la comprobaron
+
+La interfaz para programas lee, escribe, mueve y borra archivos con sus operaciones `read`, `write`,
+`move` y `remove`, igual por la API HTTP, por MCP sobre HTTP y por MCP sobre la entrada estándar.
+Hasta la 0.1.11 cada una de ellas comprobaba su ruta, resolviendo la parte de ella que existe y
+viendo que está dentro de la carpeta servida y no tiene ninguna parte que empiece por un punto, y
+después daba la misma ruta al sistema, que la volvía a seguir. Ahora toman el recorrido de las
+llamadas de una página, `Walk` en `src/main.rs`, desde un descriptor abierto de la carpeta servida:
+
+- `read` y `write` recorren la ruta entera. El recorrido lee un enlace del camino o del final, y el
+  archivo se abre de forma relativa a la carpeta abierta que contiene su último nombre, con
+  `O_NOFOLLOW` y `O_NONBLOCK`, para que una tubería con nombre puesta ahí en ese momento no retenga
+  la petición. Solo se lee un archivo regular.
+- `write` crea las carpetas que faltan una a una: cada una se recorre y se comprueba, y se crea en
+  la carpeta abierta de encima. Una carpeta de la ruta que es un enlace a una carpeta se sigue, como
+  antes, y un archivo en el lugar de una carpeta termina la operación con el error que da
+  `fs::create_dir_all`, `File exists` para la carpeta del archivo y `Not a directory` por encima de
+  ella, como en la 0.1.11.
+- Una ruta que pasa por un enlace que no lleva a ninguna parte se rechaza con 403, como en la
+  0.1.11, donde la comprobación no podía resolver un enlace así: `write` no crea el destino que le
+  falta a un enlace, y `read`, `move` y `remove` rechazan una ruta así antes de decir que falta un
+  archivo. La ruta nueva de `move` también se rechaza con 403 cuando es un enlace a un nombre que
+  empieza por un punto o fuera de la carpeta, antes de mirar el origen, como en la 0.1.11.
+- `move` y `remove` recorren la carpeta que contiene el último nombre y usan el nombre de forma
+  relativa a ella. Nunca siguen un enlace al final de una ruta: `remove` borra un enlace y no aquello
+  a lo que lleva, y `move` rechaza un enlace, como antes.
+- Lo que se rechazaba se sigue rechazando con 403: una ruta que sale de la carpeta, un nombre que
+  empieza por un punto, un enlace que lleva fuera o a un nombre así, y cada archivo salvo el servido
+  cuando se sirve un solo archivo. Una ruta con un archivo en el lugar de una carpeta es un archivo
+  que falta (404) para `read`, `move` y `remove`, como antes, y el orden en que `move` mira sus dos
+  rutas es el de la 0.1.11.
+
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
+lo muestra. Ejecuta 15 operaciones sobre rutas bajo `tor`, por cada una de las tres vías: leer un
+archivo y un enlace a él, escribir un archivo existente, un archivo nuevo, un archivo en una carpeta
+nueva y un archivo en una carpeta, mover un archivo a una carpeta, una carpeta, un archivo a una
+carpeta nueva, un archivo a la carpeta servida y un archivo de la carpeta servida a `tor`, y borrar
+un archivo, un enlace, una carpeta vacía y un archivo en una carpeta. Con `RUSTERPRET_GATE`
+definida, cada operación anuncia cada ruta que ha comprobado y espera antes de usarla. La prueba
+ejecuta cada operación una vez sin sustitución y después una vez por cada anuncio, y en ese momento
+aparta `tor` y pone en su lugar un enlace a una carpeta fuera del sitio que contiene los mismos
+nombres con otros contenidos. Primero comprueba el estado: la carpeta de fuera con los nombres, los
+modos, los contenidos y las marcas de tiempo de todas sus entradas antes y después, y el enlace.
+Después comprueba la respuesta: tras la última comprobación es la respuesta sin sustitución, y el
+sitio, con la carpeta apartada en el lugar de `tor`, contiene lo que deja la operación sin
+sustitución; tras una comprobación anterior, una ruta posterior de la operación topa con el enlace y
+se rechaza con 403. Cuando se rechaza, la carpeta servida contiene lo que contenía antes, salvo las
+carpetas vacías que la operación creó en su ruta antes de la sustitución. Imprime los eventos, los
+dos estados y la respuesta en cada ejecución, y que la sustitución llegó en la comprobación a la que
+iba destinada. De 153 sustituciones, 99 se rechazaron en una ruta posterior y 54 se usaron donde se
+comprobaron, y nada de fuera cambió. Sin sustitución, las tres vías responden igual, y un `read` no
+cambia nada.
+
+La misma prueba contra el código de la 0.1.11, con solo el anuncio añadido al final de su
+comprobación (`research/2026-12-04-interface`), dio este resultado por cada una de las tres vías:
+
+| Operaciones | Tras una sustitución, con el código de la 0.1.11 |
+| --- | --- |
+| `read` de un archivo y de un enlace a él | respondió con el contenido del archivo de fuera |
+| `write` de un archivo existente, un archivo nuevo, un archivo en una carpeta nueva y un archivo en una carpeta | escribió los archivos de fuera, y creó allí la carpeta nueva |
+| `move` de un archivo a una carpeta, de una carpeta y de un archivo a una carpeta nueva | movió las entradas de la carpeta de fuera dentro de ella |
+| `move` de un archivo a la carpeta servida y de un archivo de la carpeta servida a `tor` | movió el archivo de fuera a la carpeta servida, y el archivo de la carpeta servida fuera |
+| `remove` de un archivo, un enlace, una carpeta vacía y un archivo en una carpeta | los borró fuera |
+
+En Linux, el camino de un sistema sin ruta vinculada se forzó de nuevo con una compilación que
+buscaba `/proc/self/fdX` y `/.volX`: nada de fuera cambió en 150 sustituciones, y leer a través de
+un enlace terminó con 500 y el mensaje de que el sistema de archivos no nombra ningún archivo de
+forma relativa a una carpeta abierta, porque allí el recorrido no puede leer un enlace.
+
+Los dos primeros candidatos de esta versión, `b63f9d5` y `e1760f1`, respondieron nueve casos de
+forma distinta a la 0.1.11 sin ninguna sustitución, lo que encontró la comprobación independiente
+(consulta «Verificación de la 0.1.12»). Una tabla de 15 rechazos en
+`api_is_closed_without_its_switch_its_token_and_its_own_origin` plantea ahora cada uno de ellos,
+espera la respuesta de la 0.1.11 y comprueba después que la carpeta no ha cambiado, con nombres,
+modos, contenidos y marcas de tiempo: enlaces que no llevan a ninguna parte al final y en medio de
+una ruta, un enlace movido a un nombre oculto, un archivo que falta y uno existente movidos sobre un
+enlace que no lleva a ninguna parte y sobre un enlace a un archivo oculto, y un archivo en el lugar
+de una carpeta para cada operación. La misma tabla pasa con la 0.1.11 y falla con los dos
+candidatos.
+
+### Cada lectura de una ruta comprobada
+
+Tres lugares más comprobaban una ruta y la usaban después, y ninguno de ellos figuraba en el trabajo
+pendiente de la 0.1.11:
+
+- **La entrega de un archivo.** Una dirección se resuelve a la ruta canónica de un archivo dentro de
+  la carpeta servida, y después el archivo se abría por esa ruta. Ahora se abre desde la carpeta
+  servida, una carpeta cada vez, con `O_NOFOLLOW`, y solo se entrega un archivo regular. Un archivo
+  cuya ruta cambió entre medias se responde con 404. El tamaño que da `describe` para un archivo se
+  lee del mismo modo desde la carpeta abierta que lo contiene, sin abrir el archivo, para que un
+  archivo que no se puede leer siga teniendo su tamaño; un archivo que ya no está responde 404,
+  donde la 0.1.11 daba 0 bytes.
+- **El código fuente de una página,** que el servidor lee en cada petición para ver si ha cambiado,
+  se lee del mismo modo.
+- **Los archivos a partir de los que se compila una página mientras la interfaz está activa.** El
+  compilador pide cada módulo y cada archivo incluido, y de cada uno se comprobaba que estuviera
+  dentro de la carpeta servida y después se leía por su ruta. Ahora la ruta se recorre desde `/` y
+  entra en la carpeta servida a través de su descriptor abierto cuando llega a ella, como hace la
+  ruta absoluta de una página, y el archivo se lee de forma relativa a la carpeta abierta. Los
+  fuentes de la biblioteca estándar se leen como antes. Sin la interfaz, una página se compila a
+  partir de los archivos que nombra, tal como están escritos, como antes.
+
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+retiene cada uno de ellos en el momento entre la comprobación y el uso: el servidor anuncia
+`read <path>` antes de leer un archivo entregado o el código fuente de una página cuando
+`RUSTERPRET_GATE_READS` está definida, y el compilador anuncia las rutas del recorrido. Cinco
+peticiones, cada una sustituida en cada anuncio: `/tor/datei.txt`, la página `/tor/seite`, una
+página que incluye `tor/datei.txt`, y `get` y `describe` de `/tor/datei.txt` a través de la
+interfaz. En 6 sustituciones no se respondió nada de lo que hay fuera: el archivo no se encontró
+(404, también dentro de la respuesta de `get`), la página no se pudo leer (500), la página que
+incluye el archivo no compiló cuando la sustitución llegó antes de que el compilador lo leyera y
+mostró el archivo de dentro cuando llegó después, y `describe` respondió 404. La prueba exige cada
+anuncio que espera y la respuesta exacta tras cada sustitución. Con el código de la 0.1.11 y los
+mismos anuncios, 5 de las 6 respondieron con lo que hay fuera: el archivo, la página de fuera se
+ejecutó, el archivo incluido, la respuesta de `get` y su tamaño.
+
+Algunas rutas se siguen leyendo por sus nombres, y ninguna de ellas da un archivo del usuario a una
+página o a un programa: los fuentes de la biblioteca estándar, que están fuera de la carpeta servida,
+donde ninguna página puede cambiarlos; los fuentes a partir de los que se preparó una página, que se
+vuelven a leer en cada petición solo para ver si han cambiado; los nombres que lista `pages`, cada
+uno de los cuales se comprueba contra la carpeta servida antes de mostrarse; y la propia carpeta
+servida, que cada petición abre por su ruta canónica, ya que lo que hay por encima de ella está
+fuera del alcance de una página.
+
+¿Quién podía hacer una sustitución así? Otro programa del usuario puede, pero de todos modos ya
+alcanza los archivos. Una página también podía, sin la interfaz: en la 0.1.11 una página podía crear
+un enlace `pub` a `x/../..` mientras `x` no existía, lo que se permitía porque el destino de un
+enlace que no lleva a ninguna parte no se puede juzgar, y después crear la carpeta `x`, tras lo cual
+el enlace llevaba a la carpeta por encima de la servida. Una petición de `/pub/geheim.txt` que se
+había comprobado antes de que la página hiciera esto entregaba entonces el archivo `geheim.txt` por
+encima de la carpeta servida. `research/2026-12-04-interface/held.py` retiene esa petición en la
+compuerta: la 0.1.11 respondió con el archivo de fuera, la 0.1.12 con 404. Sin la interfaz, el
+código fuente de una página puede leer cualquier archivo en tiempo de compilación, así que esto no
+daba a una página nada que no pudiera alcanzar de todos modos. Con la interfaz activa, las páginas
+no podían crear enlaces en la 0.1.11, y esa regla era lo que se lo impedía.
+
+### Enlaces de una página mientras la interfaz está activa
+
+La 0.1.9 rechazaba con 501 `symlink` y el cambio de nombre de un enlace mientras la interfaz está
+activa, porque un enlace de una página podía hacer que una ruta comprobada llevara fuera de la
+carpeta antes de usarse. Cada lugar que comprueba una ruta la usa ahora donde la comprobó: las
+llamadas de una página, las operaciones de la interfaz, la entrega de un archivo, el código fuente
+de una página y el compilador. Por eso la 0.1.12 levanta la regla. Una página crea y mueve enlaces
+como de forma nativa. Un enlace a un nombre que empieza por un punto o fuera de la carpeta se sigue
+rechazando al crearse, porque entonces se recorre su destino, y cada uso posterior lo vuelve a
+recorrer, también un enlace que no llevaba a ninguna parte cuando se creó. Cuando se sirve un solo
+archivo, una página no puede crear ningún enlace, porque no alcanza ningún otro nombre.
+
+`a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder` crea
+el caso de la sección anterior con la interfaz activa: una petición de `/pub/geheim.txt` y lo mismo
+a través de `get` de la interfaz se retienen tras su comprobación, una página aparta `pub`, crea el
+enlace `pub` a `x/../..` y la carpeta `x`, y responde `Ok(()) Ok(()) Ok(())` como de forma nativa.
+La prueba lee el archivo por encima de la carpeta servida a través del enlace, y las peticiones
+retenidas responden 404. `read` de la interfaz rechaza la ruta con 403.
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` crea y mueve enlaces con la interfaz
+activa, y rechaza un enlace a `.env`. La prueba de 24 llamadas con una carpeta sustituida entre la
+comprobación y el uso ejecuta ahora con `--api` la llamada que crea un enlace como las demás,
+comparada con el programa nativo en cada sustitución.
+
+### Un archivo sin extensión y un programa del mismo nombre
+
+Una dirección que nombra exactamente un archivo se respondía con ese archivo antes de buscar un
+programa del mismo nombre. Una página que guardaba sus datos en un archivo `doppelt` junto a
+`doppelt.rs` perdía su dirección `/doppelt` frente a ese archivo, como encontró una prueba de la
+versión 0.1.9. Ahora responde un programa en su dirección también cuando un archivo sin extensión
+tiene el mismo nombre, como ya hace cuando lo tiene un archivo `.html`. La respuesta nombra el
+archivo en `X-Rusterpret-Hidden`, el registro dice que el programa tiene prioridad, `pages` lista el
+archivo sin dirección y con `hidden_by`, y `describe` lo nombra en `hides`. El archivo no tiene otra
+dirección, así que un navegador no lo obtiene mientras el programa esté ahí; la interfaz lo sigue
+leyendo. Un archivo cuyo nombre tiene un punto no se ve afectado: `/about.html` y `/notes.txt`
+entregan el archivo como antes.
+
+El motivo es la dirección de la página: es `/doppelt` porque la página es `doppelt.rs`, y un archivo
+que la propia página puede escribir no debería quitarle esa dirección en silencio, ni los datos de
+una página deberían llegar a un navegador que pide la página.
+
+### Pruebas
+
+93 pruebas, tres más que en la 0.1.11:
+
+- `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+  `a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+  y `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  se describen más arriba.
+
+Cambiado: `api_is_closed_without_its_switch_its_token_and_its_own_origin` plantea los 15 rechazos
+descritos más arriba y el tamaño de un archivo de modo 000 a través de `describe`, que deja fuera
+con su motivo cuando las pruebas se ejecutan con los derechos de root;
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` espera que se creen y se muevan enlaces;
+la prueba de 24 llamadas con una carpeta sustituida entre la comprobación y el uso compara la
+llamada que crea un enlace con el programa nativo también con `--api`;
+`folder_serves_pages_files_and_programs` pone un archivo `calc` junto a `calc.rs`, y
+`pages_lists_what_answers_and_follows_no_link_to_a_folder` espera que `/README` ejecute
+`README.rs`. Los procesos de análisis de un servidor con la interfaz activa, que empiezan con un
+entorno vacío, conservan `RUSTERPRET_GATE` y `RUSTERPRET_GATE_READS` para que una prueba pueda
+retenerlos.
+
+El auxiliar que pregunta si el sistema nombra una carpeta abierta, al que tres pruebas llaman al
+mismo tiempo, usaba una carpeta por proceso de pruebas. El 2026-12-04 una llamada eliminó la carpeta
+de otra en una máquina ocupada, y
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` falló
+con `NotFound` en el auxiliar después de que sus dos casos respondieran como debían. Ahora el
+auxiliar usa una carpeta propia para cada llamada.
+
+### Medido
+
+Las cifras se midieron en la máquina de pruebas con Linux con `measure.py`, tres ejecuciones cada
+una, salvo la fase `pause`, con 15 arranques por fila, y la fase `pages`, con una ejecución por
+versión, el 2026-12-04 entre las 10:07 y las 10:56, tras el mismo arranque de la máquina que las
+cifras de la 0.1.1 a la 0.1.11, sobre el commit `3f7f65c`, cuyo código es el código publicado. El
+benchmark, los primeros arranques y las fases `pause` y `pages` se ejecutaron por turnos contra
+`rusterpret` 0.1.11 tal como se instala desde crates.io. Para las cuatro vías de la interfaz y para
+una instalación nueva, las cifras de la 0.1.11 son las de su propia sección, que se midió en una
+máquina en reposo. La medición `endurance` y las fases `written` y `long` no se ejecutaron. Esta vez
+la máquina estaba ocupada: las pruebas, el fuzzing y Miri de otros dos proyectos se ejecutaron
+durante toda la mañana, y una espera de una máquina en reposo de las 08:00 a las 10:07 no encontró
+ninguna. Otros procesos usaron de 0.05 a 1.33 procesadores durante las ejecuciones del benchmark y
+de 0.12 a 2.08 durante las de la interfaz, y 10 de las 19 esperas de `measure.py` de una carga por
+debajo de 0.9 no la alcanzaron. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método.
+
+- **Una instalación nueva en Linux** tardó 44.9 y 47.5 segundos de puesta a punto única en dos
+  ejecuciones y 102.5 segundos en la primera, que comenzó con una carga de 4.75, frente a 41.8 a
+  43.4 de la 0.1.11. Después, la primera petición tras un arranque del servidor tarda de 30.1 a 31.6
+  ms para `examples/calculator.rs` y de 49.5 a 50.7 ms para la página y el módulo de
+  `examples/vorgaenge`, una petición sin cambios de 0.28 a 0.30 ms y de 0.38 a 0.46 ms, y la primera
+  petición tras un cambio de 6.5 a 7.4 ms y de 23.3 a 24.3 ms, contados desde el final del guardado,
+  con un cliente en Python.
+- **Una petición de una página preparada tarda unos pocos microsegundos más.** En cada petición, el
+  servidor abre la carpeta servida y después el código fuente de la página relativo a ella: un
+  `openat`, un `close` y un `lseek` más que la 0.1.11, contados con `strace`. Una petición de una
+  página preparada de 7 líneas tardó de 0.179 a 0.206 ms en la mediana frente a 0.144 a 0.198 ms, y
+  su petición más rápida quedó de 6 a 16 µs por encima de la de la 0.1.11 en cada par de
+  ejecuciones.
+- **Por lo demás, las páginas responden tan rápido como en la 0.1.11, dentro de los rangos de las
+  ejecuciones.** La primera petición tras una edición del programa de 196 líneas tardó de 36.69 a
+  37.18 ms frente a 37.36 a 40.29 ms, y `fib(27)` de 32.51 a 34.19 ms frente a 33.89 a 34.57 ms. La
+  primera petición de un proceso nuevo quedó más alta en una ejecución, la que tuvo menos carga de
+  otros procesos, y la primera petición tras una edición de un módulo en las dos ejecuciones que
+  encontraron 0.59 y 0.61 procesadores de otros procesos. `math.rs` tardó de 3.43 a 3.47 ms frente a
+  3.33 a 3.38 ms con los mismos pasos; con los programas uno junto a otro, la 0.1.11 instalada y el
+  código de la 0.1.11 y de la 0.1.12, compilados los dos de la misma manera, lo respondieron sin
+  ningún orden que siga al código.
+- **Las cuatro vías de la interfaz:** en la primera ejecución, con 0.12 procesadores de otros
+  procesos, cada fila quedó dentro del rango de la sección de la 0.1.11 o como mucho 0.006 ms por
+  encima para una página sin cambios y 0.38 ms tras un cambio. Las otras dos ejecuciones encontraron
+  1.67 y 2.08 procesadores y quedaron más altas.
+- **El programa es un 2.2 por ciento más grande:** 1,520,104 bytes frente a 1,487,272 bytes de la
+  0.1.11 una vez instalada. El primer arranque con una carpeta de caché vacía tarda de 14.64 a 14.78
+  s hasta que se imprime la dirección, frente a 14.07 a 14.80 s.
+
+### Verificación de la 0.1.12
+
+- 93 pruebas en `tests/acceptance.rs`, todas en Linux. De ellas, 92 inician el programa real y hablan
+  con él por HTTP o por su entrada estándar, y una mantiene sincronizados los seis idiomas y el
+  instalador.
+- Comprobación independiente del primer candidato `b63f9d5` por el agente «Rusterpret Debugger» en
+  la máquina con Linux, por HTTP y leyendo el código, contra `8aa9c5d`, cuyo código es el de la
+  versión 0.1.11: dos falsos éxitos sin ninguna sustitución, `describe` de un archivo de modo 000
+  con 0 bytes en lugar de 4, y `write` a través de un enlace a un archivo que falta, que creó ese
+  archivo donde la 0.1.11 lo rechazaba con 403, y cinco respuestas con otro estado: un enlace movido
+  a un nombre oculto (400 pasó a 403), un archivo que falta movido sobre un enlace que no lleva a
+  ninguna parte (403 pasó a 404), uno existente movido sobre él (403 pasó a 400), leer un enlace que
+  no lleva a ninguna parte (403 pasó a 404), y un archivo en el lugar de una carpeta para `read`,
+  `move` y `remove` (404 pasó a 500). Los siete casos responden ahora como en la 0.1.11. El agente
+  leyó el código buscando lugares que todavía comprueban una ruta y la usan por su nombre, que
+  enumera la sección de más arriba, y encontró que las tres pruebas nuevas no comparaban la carpeta
+  servida tras un rechazo, no exigían la respuesta exacta tras una sustitución y no comparaban la
+  carpeta de fuera en la prueba de un enlace que crea una página; las tres lo hacen ahora. El agente
+  no ejecutó las pruebas que sustituyen una carpeta, porque los puertos que puede usar no incluyen
+  los puertos libres que toman las pruebas.
+- Comprobación de los cambios del segundo candidato `e1760f1` por el mismo agente: los dos falsos
+  éxitos y los cinco estados responden como en la 0.1.11, y también los 22 casos de su primera
+  matriz y los ejemplos. Encontró dos respuestas más de `move` que diferían sin sustitución: sobre un
+  enlace a un archivo oculto, un archivo existente daba 400 y uno que falta 404, donde la 0.1.11
+  rechazaba la ruta nueva con 403. Ahora responden como en la 0.1.11. También encontró que la prueba
+  de las lecturas no exigía que la sustitución llegara en la lectura a la que iba destinada; las dos
+  pruebas que sustituyen lo exigen ahora.
+- Cada caso nuevo se ejecutó contra el código que corrige: las operaciones de la interfaz contra el
+  código de la 0.1.11 con solo el anuncio añadido, donde las 15 operaciones alcanzaron lo de fuera
+  por cada una de las tres vías; las lecturas contra el código de la 0.1.11 con los mismos anuncios,
+  donde 5 de 6 respondieron con lo que hay fuera; la página que crea un enlace mientras se retiene
+  una entrega, sin la interfaz contra la 0.1.11, que entregó el archivo de fuera; y el camino de un
+  sistema sin ruta vinculada, forzado en una compilación que buscaba rutas que no existen.
+- Comprobaciones independientes del agente «Rusterpret Debugger» en el MacBook con Apple M5 Max y
+  macOS 27.0.1, con las siete pruebas que sustituyen una carpeta mientras se ejecuta una llamada o
+  una lectura dejadas fuera, como se acordó, porque el agente no las ejecuta:
+  - `3f7f65c`, el tercer candidato, cuyo código es el código publicado: pasaron 85 pruebas, la
+    prueba de los documentos falló porque las traducciones aún no estaban hechas, y 2 se ignoraron.
+    Los 15 rechazos de la interfaz respondieron como en Linux, y un archivo de modo 000 tenía 4
+    bytes en `describe`. Las 70 respuestas de `files.rs` fueron iguales byte a byte a Rust nativo, y
+    las 24 llamadas de la página de la frontera respondieron como el programa nativo con y sin
+    `--api`.
+  - `714fb6c`, el candidato de la publicación: `cargo test` terminó con 86 pruebas
+    pasadas, ninguna fallida y 2 ignoradas.
+- `uv run --no-project testctl.py full` pasó sobre una copia aislada del commit `714fb6c`, cuyo
+  código es el código publicado, con `RUSTERPRET_REFERENCE` definida. Ejecutado: formato y lint del
+  programa y del paquete de fuzzing, las 93 pruebas, las mismas pruebas con la biblioteca estándar
+  de macOS interpretada en Linux (92 pasaron, una omitida con su motivo), la comprobación con
+  el cliente oficial de TypeScript para MCP (33 comprobaciones por cada transporte), la
+  ejecución aleatoria en profundidad con la semilla nueva 1796380184 y 20,000 rondas, que ejecuta todas
+  las páginas de la revisión, tres minutos de fuzzing para cada uno de los cuatro objetivos (sin
+  encontrar nada dentro de ese presupuesto) y `cargo package`. Tomado de una ejecución anterior:
+  nada. Omitido: Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico y ningún
+  `UnsafeCell` en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución
+  lo dice.
+- Las mediciones se ejecutaron con `measure.py`, como se describe más arriba.
+- Todos los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre el código
+  final y dieron el resultado que nombra la tabla. Una línea no se repitió: abrir una página en un
+  navegador, porque el navegador de esa máquina no puede abrir direcciones locales.
+
+### Todavía no admitido en la 0.1.12
+
+Todo lo que figura para la 0.1.11 sigue valiendo. Además:
+
+- **Un archivo cuya ruta cambió entre la comprobación y la entrega** se responde con 404, también
+  cuando la ruta nueva lleva a un archivo dentro de la carpeta servida.
+- **`move` puede reemplazar un archivo** que aparece en su ruta nueva entre la comprobación y el
+  cambio de nombre, porque la biblioteca estándar no tiene ningún cambio de nombre que se niegue a
+  reemplazar un archivo. El archivo reemplazado está dentro de la carpeta servida. La 0.1.11 hacía
+  lo mismo.
+- **En un sistema de archivos sin ruta vinculada** la interfaz no lee ni escribe a través de un
+  enlace y responde 500, donde la 0.1.11 sí lo hacía.
+- **Las pruebas que sustituyen una carpeta mientras se ejecuta una llamada,** cuatro de la 0.1.11 y
+  las tres nuevas, no se han ejecutado en un Mac.
+
+### Errores cometidos en la 0.1.12 y lo que enseñaron
+
+- **Se corrigió un lugar de un tipo y no se buscaron los demás.** La 0.1.11 vinculó las llamadas de
+  una página y nombró las operaciones de la interfaz como trabajo pendiente. La entrega de un
+  archivo, el código fuente de una página y el compilador comprobaban una ruta y la usaban después
+  del mismo modo, y nadie los había nombrado. Salieron a la luz cuando la decisión sobre los enlaces
+  preguntó a qué lectores podía sacar fuera un enlace de una página. Regla: cuando se corrige un
+  tipo de error, se busca en el código cada lugar con la misma forma, aquí cada comprobación de una
+  ruta seguida de un uso de la misma ruta, y cada uno se corrige o se nombra como trabajo pendiente.
+- **Una regla que protegía una comprobación débil la ocultaba.** El 501 para los enlaces mientras la
+  interfaz está activa impedía a las páginas aprovechar tres lugares que comprobaban una ruta y la
+  usaban después, y esos lugares se quedaron como estaban. Regla: una restricción que protege una
+  comprobación débil se anota junto con la comprobación que protege, como trabajo pendiente sobre
+  esa comprobación.
+- **Una comprobación que no puede juzgar lo que todavía no existe.** Un enlace cuyo destino no existe
+  se permite al crearse, y una carpeta creada después puede llevarlo fuera. Solo se puede juzgar el
+  uso de una ruta. Regla: una frontera se comprueba en cada uso, a través del objeto que se usa.
+- **Una forma nueva comprobada contra ataques, no contra las respuestas antiguas.** Los dos primeros
+  candidatos pasaron todas las pruebas que sustituyen una carpeta y aun así respondieron nueve casos
+  normales de forma distinta a la 0.1.11: enlaces que no llevan a ninguna parte o que llevan a un
+  archivo oculto, un archivo en el lugar de una carpeta, un archivo que no se puede leer. La
+  comprobación por ruta había dado esas respuestas como efecto secundario, y nadie las había
+  anotado. Regla: cuando se sustituye la forma en que se resuelve una ruta, las respuestas de la
+  versión anterior para los casos límite de una ruta se toman como tabla y se comparan antes de las
+  pruebas de ataque, y una prueba de un rechazo comprueba también que nada cambió.
+- **Una salida esperada descrita en lugar de copiada.** Los pasos para un Mac esperaban tres filas en
+  cada tabla de `install.txt`. La tabla de las peticiones tiene dos filas por ejecución. Regla: la
+  salida esperada en las instrucciones se toma de una ejecución real.
+- **Una medición que debía arrancar sola.** La medición de esta versión debía arrancar a las 04:12,
+  en una ventana tranquila acordada con el resto del trabajo de la máquina, mediante un proceso que
+  el trabajo de la publicación dejó en marcha al detenerse para esperar. El proceso terminó con él,
+  y no se midió nada. La medición se ejecutó a las 10:07, en una máquina ocupada. Regla: quien
+  espera una ejecución propia se queda con ella hasta que termina, y una ventana tranquila la
+  aprovecha quien mide, no un temporizador.
+
 ## 0.1.11 (2026-12-04)
 
 La 0.1.11 cierra el hueco entre la comprobación de una ruta y su uso. Hasta la 0.1.10, cada llamada

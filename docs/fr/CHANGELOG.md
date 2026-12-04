@@ -11,6 +11,423 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.12 (2026-12-04)
+
+La 0.1.12 applique la règle de la 0.1.11, selon laquelle un chemin est utilisé là où il a été
+vérifié, à tout le reste de ce qui vérifie un chemin : les opérations de l'interface pour les
+programmes qui lisent, écrivent, déplacent et suppriment des fichiers, la livraison d'un fichier, la
+source d'une page, et les fichiers à partir desquels une page est compilée tant que l'interface est
+active. Avec le code de la 0.1.11, un dossier remplacé par un lien symbolique entre la vérification
+et l'utilisation a mené chacune des 15 opérations d'un nouveau test hors du dossier servi, par
+chacune des trois voies de l'interface : 13 ont modifié des fichiers au-dehors et 2 ont répondu avec
+un fichier du dehors. Un fichier livré, la source d'une page, un fichier qu'une page inclut, la
+réponse de `get` et la taille que donne `describe` suivaient eux aussi un tel remplacement. Comme
+chaque lecteur d'un chemin vérifié est désormais lié, une page peut de nouveau créer et déplacer des
+liens symboliques tant que l'interface est active, ce que la 0.1.9 à la 0.1.11 refusaient avec
+un 501. Un fichier sans extension ne prend plus l'adresse d'un programme du même nom. Cette section
+consigne aussi que la 0.1.11 publiée a réussi la vérification sur le MacBook. La 0.1.12 a été
+développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04).
+
+### La 0.1.11 sur un Mac, après sa publication
+
+L'agent « Rusterpret Debugger » a vérifié la 0.1.11 publiée, l'étiquette `v0.1.11` sur `29e7cb9`, le
+2026-12-04 à partir d'environ 01:33 avec les étapes 1 à 4 sous « Checking a Mac by hand » dans
+`CONTRIBUTING.md`, sur le MacBook du propriétaire, qui a affiché `Mac17,6` comme modèle, macOS 27.0.1
+(build `26A434`) sur `arm64`, Apple M5 Max, et la toolchain épinglée
+(`rustc 1.102.0-nightly 5f4effd57`, LLVM 23.1.5).
+
+- **Trois installations neuves depuis crates.io** avec `measure.py` et la phase `install` : rustup
+  a pris 0.8, 1.2 et 0.9 secondes, la toolchain 13.1, 10.7 et 12.9 secondes, `cargo install` 10.5,
+  9.4 et 9.7 secondes. Le premier démarrage avec un dossier de cache vide a pris 8.22, 11.11 et 8.08
+  secondes, la première requête qui l'a suivi 156.05, 161.39 et 156.13 ms. Les 13,299 réponses,
+  4,433 par exécution, avaient toutes le statut, le corps, la version et l'état de préparation
+  attendus. La charge moyenne du Mac est restée au-dessus de 0.9 dans chaque exécution : 4.62, 5.05
+  et 8.05 après les attentes les plus longues.
+- **L'installeur tel qu'un utilisateur l'exécute**, récupéré à l'étiquette et identique octet pour
+  octet à `install.sh`, a installé la 0.1.11 dans un répertoire personnel vide en 27.641 secondes. Le
+  serveur a affiché `rusterpret 0.1.11 serving hello.rs`, la page a répondu `42`, et après que
+  `6 * 7` a été remplacé par `6 * 8`, elle a répondu `48` 11.3 ms après la modification.
+- **Les tests :** `cargo test -- --skip swapped --skip climbs` s'est terminé avec 86 réussis, aucun
+  échoué, le benchmark et la mesure `endurance` ignorés, et les quatre tests qui remplacent un dossier
+  pendant qu'un appel s'exécute laissés de côté, comme convenu, parce que l'agent ne les exécute pas.
+  Les tests ont pris 83.61 secondes. Le harnais de l'agent a gardé les ports des serveurs dans une
+  plage qui lui est attribuée ; la source et les tests de l'étiquette étaient inchangés.
+- **L'exemple de stockage :** les deux `POST` pour A-101 ont répondu 303 avec
+  `Location: /vorgaenge?erledigt=A-101`, le fichier contenait A-101 une seule fois, et après un
+  redémarrage la liste l'a montrée comme réglée. Avec le dossier `.daten` à `555`, le `POST` pour
+  A-102 a répondu 500 avec `Permission denied (os error 13)`, et les six octets du fichier sont
+  restés inchangés.
+
+La vérification a trouvé une erreur dans la marche à suivre : elle attendait trois lignes dans chaque
+tableau de `install.txt`, et le tableau des requêtes a une ligne pour chacune des deux pages d'exemple
+à chaque exécution, six en tout. `CONTRIBUTING.md` le dit désormais. Non exécuté : le benchmark face
+à la 0.1.10 sur un Mac au repos, la cinquième étape, que le propriétaire libère, et les quatre tests
+qui remplacent un dossier, qui sont laissés à la vérification à la main du propriétaire.
+
+### Les opérations de l'interface utilisent un chemin là où elles l'ont vérifié
+
+L'interface pour les programmes lit, écrit, déplace et supprime des fichiers avec ses opérations
+`read`, `write`, `move` et `remove`, par l'API HTTP, par MCP sur HTTP et par MCP sur l'entrée
+standard de la même façon. Jusqu'à la 0.1.11, chacune d'elles vérifiait son chemin, en résolvant la
+partie de celui-ci qui existe et en s'assurant qu'elle se trouve à l'intérieur du dossier servi et
+n'a aucune partie qui commence par un point, puis donnait le même chemin au système, qui le suivait
+de nouveau. Désormais, elles prennent le parcours des appels d'une page, `Walk` dans `src/main.rs`,
+depuis un descripteur ouvert du dossier servi :
+
+- `read` et `write` parcourent tout le chemin. Un lien en chemin ou à sa fin est lu par le parcours,
+  et le fichier est ouvert relativement au dossier ouvert qui contient son dernier nom, avec
+  `O_NOFOLLOW` et `O_NONBLOCK`, de sorte qu'un tube nommé placé là à ce moment ne retienne pas la
+  requête. Seul un fichier ordinaire est lu.
+- `write` crée les dossiers manquants un à la fois : chacun est parcouru et vérifié, et créé dans le
+  dossier ouvert au-dessus de lui. Un dossier du chemin qui est un lien vers un dossier est suivi,
+  comme avant, et un fichier à la place d'un dossier met fin à l'opération avec l'erreur que donne
+  `fs::create_dir_all`, `File exists` pour le dossier du fichier et `Not a directory` au-dessus,
+  comme dans la 0.1.11.
+- Un chemin qui passe par un lien qui ne mène nulle part est refusé avec un 403, comme dans la
+  0.1.11, où la vérification ne pouvait pas résoudre un tel lien : `write` ne crée pas la cible
+  manquante d'un lien, et `read`, `move` et `remove` refusent un tel chemin avant de dire qu'un
+  fichier manque. Le nouveau chemin de `move` est lui aussi refusé avec un 403 quand c'est un lien
+  vers un nom qui commence par un point ou hors du dossier, avant que la source soit examinée, comme
+  dans la 0.1.11.
+- `move` et `remove` parcourent le dossier qui contient le dernier nom et utilisent le nom
+  relativement à lui. Ils ne suivent jamais un lien à la fin d'un chemin : `remove` supprime un lien
+  et non ce vers quoi il mène, et `move` refuse un lien, comme avant.
+- Ce qui était refusé reste refusé avec un 403 : un chemin qui sort du dossier, un nom qui commence
+  par un point, un lien qui mène au-dehors ou vers un tel nom, et tout fichier autre que le fichier
+  servi quand un seul fichier est servi. Un chemin avec un fichier à la place d'un dossier est un
+  fichier manquant (404) pour `read`, `move` et `remove`, comme avant, et l'ordre dans lequel `move`
+  examine ses deux chemins est celui de la 0.1.11.
+
+`an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
+le montre. Il exécute 15 opérations sur des chemins sous `tor`, par chacune des trois voies : la
+lecture d'un fichier et d'un lien vers celui-ci, l'écriture d'un fichier existant, d'un nouveau
+fichier, d'un fichier dans un nouveau dossier et d'un fichier dans un dossier, le déplacement d'un
+fichier dans un dossier, d'un dossier, d'un fichier dans un nouveau dossier, d'un fichier dans le
+dossier servi et d'un fichier du dossier servi dans `tor`, et la suppression d'un fichier, d'un lien,
+d'un dossier vide et d'un fichier dans un dossier. Avec `RUSTERPRET_GATE` définie, chaque opération
+annonce chaque chemin qu'elle a vérifié et attend avant de l'utiliser. Le test exécute chaque
+opération une fois sans remplacement, puis une fois pour chaque annonce, et à ce moment il déplace
+`tor` ailleurs et met à sa place un lien vers un dossier hors du site, qui contient les mêmes noms
+avec d'autres contenus. Il vérifie d'abord l'état : le dossier extérieur avec les noms, les modes,
+les contenus et les dates de toutes ses entrées avant et après, et le lien. Puis il vérifie la
+réponse : après la dernière vérification, c'est la réponse sans remplacement, et le site, avec le
+dossier déplacé à la place de `tor`, contient ce que l'opération laisse sans remplacement ; après une
+vérification antérieure, un chemin suivant de l'opération rencontre le lien et est refusé avec
+un 403. Quand elle est refusée, le dossier servi contient ce qu'il contenait avant, sauf les dossiers
+vides que l'opération a créés sur son chemin avant le remplacement. Il affiche les événements, les
+deux états et la réponse à chaque exécution, et que le remplacement est venu à la vérification à
+laquelle il était destiné. Sur 153 remplacements, 99 ont été refusés à un chemin suivant et 54 ont
+été utilisés là où ils avaient été vérifiés, et rien n'a changé au-dehors. Sans remplacement, les
+trois voies répondent de la même façon, et un `read` ne change rien.
+
+Le même test contre le code de la 0.1.11, avec seulement l'annonce ajoutée à la fin de sa
+vérification (`research/2026-12-04-interface`), a donné ce résultat par chacune des trois voies :
+
+| Opérations | Après un remplacement, avec le code de la 0.1.11 |
+| --- | --- |
+| `read` d'un fichier et d'un lien vers celui-ci | a répondu avec le contenu du fichier extérieur |
+| `write` d'un fichier existant, d'un nouveau fichier, d'un fichier dans un nouveau dossier et d'un fichier dans un dossier | a écrit les fichiers au-dehors, et y a créé le nouveau dossier |
+| `move` d'un fichier dans un dossier, d'un dossier et d'un fichier dans un nouveau dossier | a déplacé les entrées du dossier extérieur à l'intérieur de celui-ci |
+| `move` d'un fichier dans le dossier servi et d'un fichier du dossier servi dans `tor` | a déplacé le fichier extérieur dans le dossier servi, et le fichier du dossier servi au-dehors |
+| `remove` d'un fichier, d'un lien, d'un dossier vide et d'un fichier dans un dossier | les a supprimés au-dehors |
+
+Sous Linux, la voie d'un système sans chemin lié a de nouveau été forcée avec une compilation qui
+cherchait `/proc/self/fdX` et `/.volX` : rien n'a changé au-dehors en 150 remplacements, et la
+lecture par un lien s'est terminée par un 500 et le message selon lequel le système de fichiers ne
+nomme aucun fichier relativement à un dossier ouvert, parce que le parcours ne peut pas y lire un
+lien.
+
+Les deux premières versions candidates de cette version, `b63f9d5` et `e1760f1`, répondaient à neuf
+cas autrement que la 0.1.11 sans aucun remplacement, ce que la vérification indépendante a trouvé
+(voir « Vérification de la 0.1.12 »). Un tableau de 15 refus dans
+`api_is_closed_without_its_switch_its_token_and_its_own_origin` pose désormais chacun d'eux avec la
+réponse de la 0.1.11 et vérifie que le dossier est inchangé ensuite, avec les noms, les modes, les
+contenus et les dates : des liens qui ne mènent nulle part à la fin et au milieu d'un chemin, un lien
+déplacé vers un nom caché, un fichier manquant et un fichier existant déplacés sur un lien qui ne
+mène nulle part et sur un lien vers un fichier caché, et un fichier à la place d'un dossier pour
+chaque opération. Le même tableau réussit avec la 0.1.11 et échoue avec les deux versions candidates.
+
+### Chaque lecture d'un chemin vérifié
+
+Trois autres endroits vérifiaient un chemin et l'utilisaient plus tard, et aucun d'eux n'était nommé
+dans les travaux ouverts de la 0.1.11 :
+
+- **La livraison d'un fichier.** Une adresse est résolue en chemin canonique d'un fichier à
+  l'intérieur du dossier servi, et le fichier était ensuite ouvert par ce chemin. Désormais, il est
+  ouvert depuis le dossier servi un dossier à la fois avec `O_NOFOLLOW`, et seul un fichier ordinaire
+  est livré. Un fichier dont le chemin a changé entre-temps reçoit pour réponse un 404. La taille que
+  `describe` donne pour un fichier est lue de la même manière depuis le dossier ouvert qui le
+  contient, sans ouvrir le fichier, de sorte qu'un fichier qui ne peut pas être lu a toujours sa
+  taille ; un fichier qui n'est plus là répond 404, là où la 0.1.11 donnait 0 octet.
+- **La source d'une page,** que le serveur lit à chaque requête pour voir si elle a changé, est lue
+  de la même manière.
+- **Les fichiers à partir desquels une page est compilée tant que l'interface est active.** Le
+  compilateur demande chaque module et chaque fichier inclus, et pour chacun, on vérifiait qu'il se
+  trouve à l'intérieur du dossier servi, puis on le lisait par son chemin. Désormais, le chemin est
+  parcouru depuis `/` et entre dans le dossier servi par son descripteur ouvert quand il l'atteint,
+  comme le fait le chemin absolu d'une page, et le fichier est lu relativement au dossier ouvert. Les
+  sources de la bibliothèque standard sont lues comme avant. Sans l'interface, une page est compilée
+  à partir des fichiers qu'elle nomme, tels qu'ils sont écrits, comme avant.
+
+`a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+retient chacun d'eux au moment entre la vérification et l'utilisation : le serveur annonce
+`read <path>` avant de lire un fichier livré ou la source d'une page quand `RUSTERPRET_GATE_READS`
+est définie, et le compilateur annonce les chemins du parcours. Cinq requêtes, chacune avec un
+remplacement à chaque annonce : `/tor/datei.txt`, la page `/tor/seite`, une page qui inclut
+`tor/datei.txt`, et `get` et `describe` de `/tor/datei.txt` par l'interface. En 6 remplacements,
+rien de ce qui se trouve au-dehors n'a été donné en réponse : le fichier n'a pas été trouvé (404, y
+compris dans la réponse de `get`), la page n'a pas pu être lue (500), la page qui inclut le fichier
+n'a pas compilé quand le remplacement est venu avant que le compilateur le lise et a montré le
+fichier de l'intérieur quand il est venu après, et `describe` a répondu 404. Le test exige chaque
+annonce qu'il attend et la réponse exacte après chaque remplacement. Avec le code de la 0.1.11 et les
+mêmes annonces, 5 des 6 ont répondu avec ce qui se trouve au-dehors : le fichier, la page extérieure,
+qui s'est exécutée, le fichier inclus, la réponse de `get`, et sa taille.
+
+Certains chemins sont encore lus par leur nom, et aucun d'eux ne donne un fichier de l'utilisateur à
+une page ou à un programme : les sources de la bibliothèque standard, qui se trouvent hors du dossier
+servi, là où aucune page ne peut les modifier ; les sources à partir desquelles une page a été
+préparée, relues à chaque requête seulement pour voir si elles ont changé ; les noms que liste
+`pages`, dont chacun est vérifié par rapport au dossier servi avant d'être montré ; et le dossier
+servi lui-même, que chaque requête ouvre par son chemin canonique, puisque ce qui se trouve au-dessus
+de lui est hors de portée d'une page.
+
+Qui pourrait faire un tel remplacement ? Un autre programme de l'utilisateur le peut, mais il atteint
+les fichiers de toute façon. Une page le pourrait aussi, sans l'interface : dans la 0.1.11, une page
+pouvait créer un lien `pub` vers `x/../..` alors que `x` n'existait pas, ce qui était permis parce
+que la cible d'un lien qui ne mène nulle part ne peut pas être jugée, puis créer le dossier `x`,
+après quoi le lien menait au dossier au-dessus du dossier servi. Une requête pour `/pub/geheim.txt`
+vérifiée avant que la page fasse cela livrait alors le fichier `geheim.txt` au-dessus du dossier
+servi. `research/2026-12-04-interface/held.py` retient cette requête à la barrière : la 0.1.11 a
+répondu avec le fichier extérieur, la 0.1.12 avec un 404. Sans l'interface, la source d'une page peut
+lire tout fichier à la compilation, cela ne donnait donc à une page rien qu'elle ne pouvait atteindre
+de toute façon. Avec l'interface active, les pages ne pouvaient pas créer de liens dans la 0.1.11, et
+c'est cette règle qui les en empêchait.
+
+### Les liens d'une page tant que l'interface est active
+
+La 0.1.9 refusait `symlink` et le renommage d'un lien avec un 501 tant que l'interface est active,
+parce qu'un lien d'une page pouvait faire mener hors du dossier un chemin vérifié avant qu'il soit
+utilisé. Chaque endroit qui vérifie un chemin l'utilise désormais là où il l'a vérifié : les appels
+d'une page, les opérations de l'interface, la livraison d'un fichier, la source d'une page et le
+compilateur. La 0.1.12 lève donc la règle. Une page crée et déplace des liens comme en natif. Un lien
+vers un nom qui commence par un point ou hors du dossier est toujours refusé à sa création, parce que
+sa cible est alors parcourue, et chaque utilisation ultérieure la parcourt de nouveau, y compris pour
+un lien qui ne menait nulle part à sa création. Quand un seul fichier est servi, une page ne peut pas
+créer de lien du tout, parce qu'elle n'atteint aucun autre nom.
+
+`a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+reproduit le cas de la section ci-dessus avec l'interface active : une requête pour `/pub/geheim.txt`
+et la même par `get` de l'interface sont retenues après leur vérification, une page déplace `pub`
+ailleurs, crée le lien `pub` vers `x/../..` et le dossier `x`, et répond `Ok(()) Ok(()) Ok(())` comme
+en natif. Le test lit le fichier au-dessus du dossier servi par le lien, et les requêtes retenues
+répondent 404. `read` de l'interface refuse le chemin avec un 403.
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` crée et déplace des liens avec l'interface
+active, et refuse un lien vers `.env`. Le test des 24 appels avec un dossier remplacé entre la
+vérification et l'utilisation exécute désormais l'appel qui crée un lien avec `--api` comme les
+autres, comparé au programme natif à chaque remplacement.
+
+### Un fichier sans extension et un programme du même nom
+
+Une adresse qui nomme exactement un fichier recevait pour réponse ce fichier avant qu'un programme du
+même nom soit cherché. Une page qui gardait ses données dans un fichier `doppelt` à côté de
+`doppelt.rs` perdait son adresse `/doppelt` au profit de ce fichier, comme l'a trouvé un test de la
+0.1.9. Désormais, un programme répond à son adresse même quand un fichier sans extension porte le
+même nom, comme il le fait quand un fichier `.html` le porte. La réponse nomme le fichier dans
+`X-Rusterpret-Hidden`, le journal dit que le programme a la priorité, `pages` liste le fichier sans
+adresse et avec `hidden_by`, et `describe` le nomme dans `hides`. Le fichier n'a pas d'autre
+adresse : un navigateur ne l'obtient donc pas tant que le programme est là ; l'interface le lit
+toujours. Un fichier dont le nom contient un point n'est pas concerné : `/about.html` et
+`/notes.txt` livrent le fichier comme avant.
+
+La raison est l'adresse de la page : elle est `/doppelt` parce que la page est `doppelt.rs`, et un
+fichier que la page peut écrire elle-même ne devrait pas lui enlever cette adresse en silence, pas
+plus que les données d'une page ne devraient atteindre un navigateur qui demande la page.
+
+### Tests
+
+93 tests, trois de plus que dans la 0.1.11 :
+
+- `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`,
+  `a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link`
+  et `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  sont décrits plus haut.
+
+Modifiés : `api_is_closed_without_its_switch_its_token_and_its_own_origin` pose les 15 refus décrits
+plus haut et demande par `describe` la taille d'un fichier de mode 000, qu'il laisse de côté avec sa
+raison quand les tests tournent avec les droits de root ;
+`a_page_reaches_no_hidden_file_while_the_interface_is_on` attend que des liens soient créés et
+déplacés ; le test des 24 appels avec un dossier remplacé entre la vérification et l'utilisation
+compare l'appel qui crée un lien avec le programme natif aussi avec `--api` ;
+`folder_serves_pages_files_and_programs` place un fichier `calc` à côté de `calc.rs`, et
+`pages_lists_what_answers_and_follows_no_link_to_a_folder` attend que `/README` exécute `README.rs`.
+Les processus d'analyse d'un serveur avec l'interface active, qui démarrent avec un environnement
+vide, gardent `RUSTERPRET_GATE` et `RUSTERPRET_GATE_READS` afin qu'un test puisse les retenir.
+
+L'auxiliaire qui demande si le système nomme un dossier ouvert, que trois tests appellent en même
+temps, utilisait un dossier par processus de test. Le 2026-12-04, sur une machine occupée, un appel
+a supprimé le dossier d'un autre, et
+`remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened` a échoué
+avec `NotFound` dans l'auxiliaire après que ses deux cas eurent répondu comme ils le devaient.
+L'auxiliaire utilise désormais un dossier à lui pour chaque appel.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py`, trois exécutions
+chacun, sauf la phase `pause` avec 15 démarrages par ligne et la phase `pages` avec une exécution
+par version, le 2026-12-04 entre 10:07 et 10:56, après le même démarrage de la machine que les
+chiffres de la 0.1.1 à la 0.1.11, sur le commit `3f7f65c`, dont le code est le code publié. Le
+benchmark, les premiers démarrages et les phases `pause` et `pages` ont tourné en alternance avec
+`rusterpret` 0.1.11 tel qu'installé depuis crates.io. Pour les quatre voies de l'interface et pour
+une installation neuve, les chiffres de la 0.1.11 sont ceux de sa propre section, mesurée sur une
+machine au repos. La mesure `endurance` et les phases `written` et `long` n'ont pas été exécutées.
+Cette fois, la machine était occupée : les tests, le fuzzing et Miri de deux autres projets ont
+tourné toute la matinée, et une attente d'une machine au repos de 08:00 à 10:07 n'en a trouvé
+aucune. D'autres processus ont utilisé 0.05 à 1.33 processeur pendant les exécutions du benchmark et
+0.12 à 2.08 pendant celles de l'interface, et 10 des 19 attentes de `measure.py` d'une charge
+inférieure à 0.9 ne l'ont pas atteinte. Les chiffres sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec
+leur méthode.
+
+- **Une installation neuve sous Linux** a pris 44.9 et 47.5 secondes de mise en place unique dans
+  deux exécutions et 102.5 secondes dans la première, qui a commencé sous une charge de 4.75, contre
+  41.8 à 43.4 pour la 0.1.11. Ensuite, la première requête après un démarrage du serveur prend 30.1
+  à 31.6 ms pour `examples/calculator.rs` et 49.5 à 50.7 ms pour la page et le module de
+  `examples/vorgaenge`, une requête inchangée 0.28 à 0.30 ms et 0.38 à 0.46 ms, et la première
+  requête après une modification 6.5 à 7.4 ms et 23.3 à 24.3 ms, comptée depuis la fin de
+  l'enregistrement, avec un client en Python.
+- **Une requête d'une page préparée prend quelques microsecondes de plus.** À chaque requête, le
+  serveur ouvre le dossier servi, puis la source de la page relativement à lui : un `openat`, un
+  `close` et un `lseek` de plus que la 0.1.11, comptés avec `strace`. Une requête d'une page
+  préparée de 7 lignes a pris 0.179 à 0.206 ms de médiane contre 0.144 à 0.198 ms, et sa requête la
+  plus rapide se situait 6 à 16 µs au-dessus de celle de la 0.1.11 dans chaque paire d'exécutions.
+- **Pour le reste, les pages répondent aussi vite que dans la 0.1.11, dans les plages des
+  exécutions.** La première requête après une modification du programme de 196 lignes a pris 36.69 à
+  37.18 ms contre 37.36 à 40.29 ms, et `fib(27)` 32.51 à 34.19 ms contre 33.89 à 34.57 ms. La
+  première requête d'un processus neuf était plus haute dans une exécution, celle qui avait le moins
+  d'autre charge, et la première requête après une modification d'un module dans les deux exécutions
+  qui ont rencontré 0.59 et 0.61 processeur d'autres processus. `math.rs` a pris 3.43 à 3.47 ms
+  contre 3.33 à 3.38 ms avec les mêmes pas ; côte à côte, la 0.1.11 installée et le code de la
+  0.1.11 et de la 0.1.12, tous deux compilés de la même façon, y ont répondu sans ordre qui suive le
+  code.
+- **Les quatre voies de l'interface :** dans la première exécution, avec 0.12 processeur d'autres
+  processus, chaque ligne restait dans la plage de la section de la 0.1.11 ou au plus 0.006 ms
+  au-dessus pour une page inchangée et 0.38 ms après une modification. Les deux autres exécutions
+  ont rencontré 1.67 et 2.08 processeurs et étaient plus hautes.
+- **Le programme est plus gros de 2.2 pour cent :** 1,520,104 octets contre 1,487,272 octets pour la
+  0.1.11 telle qu'installée. Le premier démarrage avec un dossier de cache vide prend 14.64 à 14.78
+  s jusqu'à l'affichage de l'adresse, contre 14.07 à 14.80 s.
+
+### Vérification de la 0.1.12
+
+- 93 tests dans `tests/acceptance.rs`, tous sous Linux. 92 d'entre eux lancent le vrai programme et
+  lui parlent en HTTP ou par son entrée standard, un maintient en phase les six langues et
+  l'installeur.
+- Vérification indépendante de la première version candidate `b63f9d5` par l'agent « Rusterpret
+  Debugger » sur la machine Linux, en HTTP et par la lecture du code, face à `8aa9c5d`, dont le code
+  est celui de la 0.1.11 : deux faux succès sans aucun remplacement, `describe` d'un fichier de mode
+  000 avec 0 octet au lieu de 4, et `write` par un lien vers un fichier manquant, qui a créé ce
+  fichier là où la 0.1.11 refusait avec un 403, et cinq réponses avec un autre statut : un lien
+  déplacé vers un nom caché (400 est devenu 403), un fichier manquant déplacé sur un lien qui ne mène
+  nulle part (403 est devenu 404), un fichier existant déplacé sur celui-ci (403 est devenu 400), la
+  lecture d'un lien qui ne mène nulle part (403 est devenu 404), et un fichier à la place d'un
+  dossier pour `read`, `move` et `remove` (404 est devenu 500). Les sept répondent désormais comme
+  dans la 0.1.11. L'agent a lu le code à la recherche d'endroits qui vérifient encore un chemin et
+  l'utilisent par son nom, que la section ci-dessus liste, et a trouvé que les trois nouveaux tests
+  ne comparaient pas le dossier servi après un refus, n'exigeaient pas la réponse exacte après un
+  remplacement et ne comparaient pas le dossier extérieur dans le test d'un lien qu'une page crée ;
+  les trois le font désormais. L'agent n'a pas exécuté les tests qui remplacent un dossier, parce que
+  les ports qu'il peut utiliser ne comprennent pas les ports libres que prennent les tests.
+- Vérification delta de la deuxième version candidate `e1760f1` par le même agent : les deux faux
+  succès et les cinq statuts répondent comme dans la 0.1.11, de même que les 22 cas de sa première
+  matrice et les exemples. Il a trouvé deux autres réponses de `move` qui différaient sans
+  remplacement : sur un lien vers un fichier caché, un fichier existant donnait 400 et un fichier
+  manquant 404, là où la 0.1.11 refusait le nouveau chemin avec un 403. Elles répondent désormais
+  comme dans la 0.1.11. Il a aussi trouvé que le test des lectures n'exigeait pas que le
+  remplacement vienne à la lecture à laquelle il était destiné ; les deux tests qui font un
+  remplacement l'exigent désormais.
+- Chaque nouveau cas a été exécuté contre le code qu'il corrige : les opérations de l'interface
+  contre le code de la 0.1.11 avec seulement l'annonce ajoutée, où les 15 opérations ont toutes
+  atteint l'extérieur par chacune des trois voies ; les lectures contre le code de la 0.1.11 avec les
+  mêmes annonces, où 5 des 6 ont répondu avec ce qui se trouve au-dehors ; la page qui crée un lien
+  pendant qu'une livraison est retenue, sans l'interface, contre la 0.1.11, qui a livré le fichier
+  extérieur ; et la voie d'un système sans chemin lié, forcée dans une compilation qui cherchait des
+  chemins qui n'existent pas.
+- Des vérifications indépendantes par l'agent « Rusterpret Debugger », sur le MacBook avec Apple M5
+  Max et macOS 27.0.1, les sept tests qui remplacent un dossier pendant qu'un appel ou une lecture
+  s'exécute étant laissés de côté, comme convenu, parce que l'agent ne les exécute pas :
+  - `3f7f65c`, la troisième version candidate, dont le code est le code publié : 85 tests ont
+    réussi, le test des documents a échoué parce que les traductions n'étaient pas encore faites, et
+    2 ont été ignorés. Les 15 refus de l'interface ont répondu comme sous Linux, et un fichier de
+    mode 000 avait 4 octets dans `describe`. Les 70 réponses de `files.rs` étaient identiques au
+    Rust natif octet pour octet, et les 24 appels de la page de la frontière ont répondu comme le
+    programme natif avec et sans `--api`.
+  - `714fb6c`, la version candidate de la publication : `cargo test` s'est terminé avec
+    86 tests réussis, aucun échec et 2 ignorés.
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `714fb6c`, dont
+  le code est le code publié, avec `RUSTERPRET_REFERENCE` défini. Exécuté : formatage et lint du
+  programme et du paquet de fuzzing, les 93 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (92 réussis, un laissé de côté avec sa raison), la
+  vérification avec le client TypeScript officiel pour MCP (33 vérifications sur chaque
+  transport), l'exécution aléatoire approfondie avec la nouvelle graine 1796380184 et 20,000 tours, qui
+  exécute chaque page de la relecture, trois minutes de fuzzing pour chacune des quatre cibles (rien
+  trouvé dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Omis : Miri
+  et Loom, parce que le script n'a trouvé ni `unsafe`, ni atomiques, ni `UnsafeCell` dans `src/`.
+  Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
+- Les mesures ont été exécutées avec `measure.py`, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le code
+  final et a donné le résultat que nomme le tableau. Une ligne n'a pas été répétée : l'ouverture
+  d'une page dans un navigateur, parce que le navigateur de cette machine n'a pas le droit d'ouvrir
+  des adresses locales.
+
+### Pas encore pris en charge dans la 0.1.12
+
+Tout ce qui est listé pour la 0.1.11 reste valable. En plus :
+
+- **Un fichier dont le chemin a changé entre la vérification et la livraison** reçoit pour réponse un
+  404, y compris quand le nouveau chemin mène à un fichier à l'intérieur du dossier servi.
+- **`move` peut remplacer un fichier** qui apparaît à son nouveau chemin entre la vérification et le
+  renommage, parce que la bibliothèque standard n'a pas de renommage qui refuse de remplacer un
+  fichier. Le fichier remplacé se trouve à l'intérieur du dossier servi. La 0.1.11 faisait de même.
+- **Sur un système de fichiers sans chemin lié,** l'interface ne lit ni n'écrit par un lien et
+  répond 500, là où la 0.1.11 le faisait.
+- **Les tests qui remplacent un dossier pendant qu'un appel s'exécute,** quatre de la 0.1.11 et les
+  trois nouveaux, n'ont pas tourné sur un Mac.
+
+### Erreurs de la 0.1.12 et leurs enseignements
+
+- **Un endroit d'un genre a été corrigé, les autres n'ont pas été cherchés.** La 0.1.11 a lié les
+  appels d'une page et nommé les opérations de l'interface comme travaux ouverts. La livraison d'un
+  fichier, la source d'une page et le compilateur vérifiaient un chemin et l'utilisaient plus tard de
+  la même manière, et personne ne les avait nommés. Ils sont apparus quand la décision sur les liens
+  a demandé quels lecteurs un lien d'une page pouvait mener au-dehors. Règle : quand un genre d'erreur
+  est corrigé, chaque endroit de la même forme est cherché dans le code, ici chaque vérification d'un
+  chemin suivie d'une utilisation du même chemin, et chacun est corrigé ou nommé comme travail ouvert.
+- **Une règle qui protégeait une vérification faible l'a cachée.** Le 501 pour les liens tant que
+  l'interface est active empêchait les pages d'exploiter trois endroits qui vérifiaient un chemin et
+  l'utilisaient plus tard, et ces endroits sont restés tels quels. Règle : une restriction qui
+  protège une vérification faible est consignée avec la vérification qu'elle protège, comme travail
+  ouvert sur cette vérification.
+- **Une vérification qui ne peut pas juger ce qui n'existe pas encore.** Un lien dont la cible
+  n'existe pas est permis à sa création, et un dossier créé plus tard peut le mener au-dehors. Seule
+  l'utilisation d'un chemin peut être jugée. Règle : une frontière est vérifiée à chaque utilisation,
+  par l'objet qui est utilisé.
+- **Une nouvelle manière de faire vérifiée contre des attaques, pas contre les anciennes réponses.**
+  Les deux premières versions candidates ont réussi chaque test qui remplace un dossier et
+  répondaient pourtant à neuf cas ordinaires autrement que la 0.1.11 : des liens qui ne mènent nulle
+  part ou vers un fichier caché, un fichier à la place d'un dossier, un fichier qui ne peut pas être
+  lu. La vérification par le chemin avait donné ces réponses comme effet de bord, et personne ne les
+  avait consignées. Règle : quand la manière de résoudre un chemin est remplacée, les réponses de la
+  version précédente pour les cas limites d'un chemin sont reprises dans un tableau et comparées
+  avant les tests d'attaque, et un test d'un refus vérifie aussi que rien n'a changé.
+- **Une sortie attendue décrite au lieu d'être copiée.** Les étapes pour un Mac attendaient trois
+  lignes dans chaque tableau de `install.txt`. Le tableau des requêtes a deux lignes par exécution.
+  Règle : la sortie attendue dans une marche à suivre est reprise d'une exécution réelle.
+- **Une mesure laissée démarrer seule.** La mesure de cette version devait démarrer à 04:12, dans un
+  créneau calme convenu avec le reste du travail de la machine, par un processus que le travail sur
+  la publication avait laissé derrière lui en s'arrêtant pour attendre. Le processus s'est terminé
+  avec lui, et rien n'a été mesuré. La mesure a tourné à 10:07, sur une machine occupée. Règle : qui
+  attend une exécution à lui reste avec elle jusqu'à sa fin, et un créneau calme est utilisé par
+  celui qui mesure, pas par une minuterie.
+
 ## 0.1.11 (2026-12-04)
 
 La 0.1.11 comble l'écart entre la vérification d'un chemin et son utilisation. Jusqu'à la 0.1.10,
