@@ -168,8 +168,8 @@ The benchmark of `tests/acceptance.rs`, three runs against 0.1.11 and three agai
 
 - **Storing a case, which waits for the hard disk twice, took 67.22 to 137.79 ms in the median**
   against 78.13 to 78.53 ms, where 0.1.11 had taken 67.00 to 67.02 ms in its own section, on a
-  quiet machine. A case that is stored already took 0.423 to 0.429 ms against 0.392 to 0.426 ms, and the
-  list 0.376 to 0.398 ms against 0.369 to 0.396 ms.
+  quiet machine. A case that is stored already took 0.423 to 0.429 ms against 0.392 to 0.426 ms,
+  and the list 0.376 to 0.398 ms against 0.369 to 0.396 ms.
 
 The first request, sent a while after the address was printed, measured by the phase `pause`: 15
 starts of the server with `examples/calculator.rs` per line.
@@ -225,10 +225,11 @@ and as the same function compiled natively into the test process, timed 2,000 ti
   of them executes the same number of steps as before; `system.rs` starts its `HashMap` from random
   bytes in both versions.
 - **`math.rs` lay higher in every run,** with the same steps: 3.43 to 3.47 ms against 3.33 to
-  3.38 ms. Side by side, in seven rounds of 200 requests with a client in Python at a load of 10.7 to 11.0,
-  the installed 0.1.11, the code of 0.1.11 and the code of 0.1.12, both built with
+  3.38 ms. Side by side, in seven rounds of 200 requests with a client in Python at a load of 10.7
+  to 11.0, the installed 0.1.11, the code of 0.1.11 and the code of 0.1.12, both built with
   `cargo install --path`, took 3.618 to 3.760, 3.579 to 3.760 and 3.568 to 3.723 ms in the medians
-  of the rounds, with no order that follows the code, as for 0.1.11 (`research/2026-12-04-request-reads`).
+  of the rounds, with no order that follows the code, as for 0.1.11
+  (`research/2026-12-04-request-reads`).
 
 ### The same call through four ways in 0.1.12
 

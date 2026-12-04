@@ -240,6 +240,12 @@ expects `/README` to run `README.rs`. The analysis processes of a server with th
 start with an empty environment, keep `RUSTERPRET_GATE` and `RUSTERPRET_GATE_READS` so that a test
 can hold them.
 
+The helper that asks whether the system names an open folder, which three tests call at the same
+time, used one folder per test process. On 2026-12-04 one call removed the folder of another on a
+busy machine, and `remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened`
+failed with `NotFound` in the helper after both of its cases had answered as they should. The helper uses a
+folder of its own for every call now.
+
 ### Measured
 
 The numbers were measured on the Linux test machine with `measure.py`, three runs each, except the
