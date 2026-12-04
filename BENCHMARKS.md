@@ -195,8 +195,9 @@ The first request after a change:
 
 The phase `playground`, new in this version, three runs, each one playground for 15 sessions
 without a border, with its previews at a second port and the folders of its sessions on the hard
-disk. Every run starts the 15 sessions one after another and asks each for its first preview, reads the resident memory of both processes of every session and of the
-playground itself, asks one session 2,000 times and saves its page 200 times, each save a new label
+disk. Every run starts the 15 sessions one after another and asks each for its first preview,
+reads the resident memory of both processes of every session and of the playground itself, asks
+one session 2,000 times and saves its page 200 times, each save a new label
 of the button, and resets every session. Then it serves the same page with `serve` and asks and
 saves it as often, as the measure the playground is compared with. Every answer is checked for the
 label it has to show and for whether this request prepared it. The page is
@@ -340,8 +341,8 @@ others were measured again, for these reasons:
 - **`interface`:** in all three runs and through all four ways the first request after a change of
   the small page took 22.73 to 33.17 ms in the median, and once 97.14 ms through MCP over HTTP,
   with 0.31 to 0.94 processors of other processes, where the section of 0.1.12 had 6.70 to 11.64
-  ms; the large page took 36.52 to 39.06 ms, as before. Side by side in the same folder, with `serve --api`, a `rusterpret mcp` beside it
-  and 2,000 requests before the changes, both programs took 7.0 to 7.6 ms at a load of 5 to 7,
+  ms; the large page took 36.52 to 39.06 ms, as before. Side by side in the same folder, with
+  `serve --api`, a `rusterpret mcp` beside it and 2,000 requests before the changes, both programs took 7.0 to 7.6 ms at a load of 5 to 7,
   and in the second pass the phase gave 6.8 to 7.6 ms. What made the first pass slower for the
   small page was not found; it is not a property of the version.
 - **`pause`** was run again because it takes a minute: without a pause it gave 37.4 ms against 35.2
