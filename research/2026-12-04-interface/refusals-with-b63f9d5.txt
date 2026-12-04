@@ -1,0 +1,5 @@
+write {"file":"lose/neu.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"lose/neu.txt cannot be written: File exists (os error 17)"}}
+thread 'api_is_closed_without_its_switch_its_token_and_its_own_origin' (388871) panicked at tests/acceptance.rs:3934:13:
+write {"file":"lose/neu.txt","content":"x"}: 500 {"error":{"kind":"failed","message":"lose/neu.txt cannot be written: File exists (os error 17)"}}
+test api_is_closed_without_its_switch_its_token_and_its_own_origin ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.05s

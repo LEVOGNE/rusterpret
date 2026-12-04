@@ -73,15 +73,19 @@ in `src/main.rs`, from an open descriptor of the served folder:
   `O_NONBLOCK`, so that a named pipe put there in that moment does not hold the request. Only a
   regular file is read.
 - `write` makes missing folders one at a time: each is walked and checked, and made in the open
-  folder above it. A folder on the path that is a link to a folder is followed, as before. A link
-  on the path that leads nowhere ends the operation with the error `fs::create_dir_all` gives for
-  it, `File exists`, where 0.1.11 refused the path with 403.
+  folder above it. A folder on the path that is a link to a folder is followed, as before, and a
+  file in the place of a folder ends the operation with the error `fs::create_dir_all` gives,
+  `File exists` for the folder of the file and `Not a directory` above it, as in 0.1.11.
+- A path that passes a link that leads nowhere is refused with 403, as in 0.1.11, where the check
+  could not resolve such a link: `write` does not make the missing target of a link, and `read`,
+  `move` and `remove` refuse such a path before they say that a file is missing.
 - `move` and `remove` walk the folder that holds the last name and use the name relative to it.
   They never follow a link at the end of a path: `remove` deletes a link and not what it leads to,
   and `move` refuses a link, as before.
 - What was refused stays refused with 403: a path that leaves the folder, a name that starts with a
   dot, a link that leads outside or to such a name, and every file but the served one when one file
-  is served.
+  is served. A path with a file in the place of a folder is a missing file (404) for `read`, `move`
+  and `remove`, as before, and the order in which `move` looks at its two paths is that of 0.1.11.
 
 `an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use`
 shows it. It runs 15 operations on paths below `tor`, over each of the three ways: reading a file and
@@ -96,9 +100,20 @@ folder outside with the names, modes, contents and times of all its entries befo
 the link. Then it checks the answer: after the last check it is the answer without a swap, and the
 site, with the folder moved away in the place of `tor`, holds what the operation leaves without a
 swap; after an earlier check a later path of the operation meets the link and is refused with 403.
-It prints the events, both states and the answer in every run. Of 84 swaps, 36 were refused at a
-later path and 48 were used where they were checked, and nothing outside changed. Without a swap
-the three ways answer alike.
+When it is refused, the served folder holds what it held before, except the empty folders that the
+operation made on its path before the swap. It prints the events, both states and the answer in
+every run. Of 141 swaps, 90 were refused at a later path and 51 were used where they were checked,
+and nothing outside changed. Without a swap the three ways answer alike, and a `read` changes
+nothing.
+
+The first candidate of this version, `b63f9d5`, answered seven cases differently from 0.1.11
+without any swap, which the independent check found (see "Verification of 0.1.12"). A table of 13
+refusals in `api_is_closed_without_its_switch_its_token_and_its_own_origin` now asks each of them
+with the answer of 0.1.11 and checks that the folder is unchanged afterwards, with names, modes,
+contents and times: links that lead nowhere at the end and in the middle of a path, a link moved to
+a hidden name, a missing file and an existing one moved onto a link that leads nowhere, and a file
+in the place of a folder for every operation. The same table passes with 0.1.11 and fails with
+`b63f9d5`.
 
 The same test against the code of 0.1.11, with only the announcement added at the end of its check
 (`research/2026-12-04-interface`), gave this result over each of the three ways:
@@ -112,7 +127,7 @@ The same test against the code of 0.1.11, with only the announcement added at th
 | `remove` of a file, a link, an empty folder and a file in a folder | removed them outside |
 
 On Linux the way of a system without a bound path was forced again with a build that looked for
-`/proc/self/fdX` and `/.volX`: nothing outside changed in 81 swaps, and reading through a link ended
+`/proc/self/fdX` and `/.volX`: nothing outside changed in 138 swaps, and reading through a link ended
 with 500 and the message that the file system names no file relative to an open folder, because the
 walk cannot read a link there.
 
@@ -124,8 +139,9 @@ Three more places checked a path and used it later, and none of them was named i
 - **The delivery of a file.** An address is resolved to the canonical path of a file inside the
   served folder, and the file was then opened by that path. Now it is opened from the served folder
   one folder at a time with `O_NOFOLLOW`, and only a regular file is delivered. A file whose path
-  changed in between is answered with 404. The size `describe` gives for a file comes from the same
-  open file.
+  changed in between is answered with 404. The size `describe` gives for a file is read in the same
+  way from the open folder that holds it, without opening the file, so that a file that may not be
+  read still has its size; a file that is no longer there answers 404, where 0.1.11 gave 0 bytes.
 - **The source of a page,** which the server reads at every request to see whether it changed, is
   read in the same way.
 - **The files a page is compiled from while the interface is on.** The compiler asks for every
@@ -143,9 +159,17 @@ the compiler announces the paths of the walk. Five requests, each swapped at eve
 `describe` of `/tor/datei.txt` through the interface. In 6 swaps nothing that lies outside was
 answered: the file was not found (404, also inside the answer of `get`), the page could not be
 read (500), the page that includes the file did not compile when the swap came before the compiler
-read it and showed the file inside when it came after, and `describe` gave 0 bytes. With the code of
+read it and showed the file inside when it came after, and `describe` answered 404. The test
+requires every announcement it expects and the exact answer after each swap. With the code of
 0.1.11 and the same announcements, 5 of the 6 answered with what lies outside: the file, the page
 outside ran, the included file, the answer of `get`, and its size.
+
+Some paths are still read by their names, and none of them gives a file of the user to a page or a
+program: the sources of the standard library, which lie outside the served folder where no page
+can change them; the sources a page was prepared from, read again at every request only to see
+whether they changed; the names `pages` lists, each of which is checked against the served folder
+before it is shown; and the served folder itself, which every request opens by its canonical path,
+since what lies above it is out of the reach of a page.
 
 Who could make such a swap? Another program of the user can, but it reaches the files anyway. A page
 could too, without the interface: in 0.1.11 a page could make a link `pub` to `x/../..` while `x`
@@ -204,8 +228,10 @@ reach a browser that asks for the page.
   and `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
   are described above.
 
-Changed: `a_page_reaches_no_hidden_file_while_the_interface_is_on` expects links to be made and
-moved; the test of 24 calls with a folder swapped between the check and the use compares the call
+Changed: `api_is_closed_without_its_switch_its_token_and_its_own_origin` asks the 13 refusals
+described above and the size of a file of mode 000 through `describe`, which it leaves out with its
+reason when the tests run with the rights of root; `a_page_reaches_no_hidden_file_while_the_interface_is_on`
+expects links to be made and moved; the test of 24 calls with a folder swapped between the check and the use compares the call
 that makes a link with the native program also with `--api`; `folder_serves_pages_files_and_programs`
 puts a file `calc` next to `calc.rs`, and `pages_lists_what_answers_and_follows_no_link_to_a_folder`
 expects `/README` to run `README.rs`. The analysis processes of a server with the interface on, which
@@ -220,6 +246,19 @@ can hold them.
 
 - 93 tests in `tests/acceptance.rs`, all on Linux. 92 of them start the real program and talk to
   it over HTTP or over its standard input, one keeps the six languages and the installer in step.
+- Independent check of the first candidate `b63f9d5` by the agent "Rusterpret Debugger" on the
+  Linux machine, over HTTP and by reading the code, against `8aa9c5d`, whose code is that of 0.1.11:
+  two false successes without any swap, `describe` of a file of mode 000 with 0 bytes instead of 4,
+  and `write` through a link to a missing file, which made that file where 0.1.11 refused with 403,
+  and five answers with another status: a link moved to a hidden name (400 became 403), a missing
+  file moved onto a link that leads nowhere (403 became 404), an existing one moved onto it (403
+  became 400), reading a link that leads nowhere (403 became 404), and a file in the place of a
+  folder for `read`, `move` and `remove` (404 became 500). All seven answer as in 0.1.11 now. The
+  agent read the code for places that still check a path and use it by its name, which the section
+  above lists, and found that the three new tests did not compare the served folder after a
+  refusal, did not require the exact answer after a swap and did not compare the folder outside in
+  the test of a link a page makes; all three do now. The agent did not run the tests that swap a
+  folder, because the ports it may use do not include the free ports the tests take.
 - Every new case was run against the code it corrects: the operations of the interface against the
   code of 0.1.11 with only the announcement added, where all 15 operations reached outside over each
   of the three ways; the reads against the code of 0.1.11 with the same announcements, where 5 of 6
@@ -238,7 +277,7 @@ can hold them.
 Everything listed for 0.1.11 still applies. In addition:
 
 - **A file whose path changed between the check and the delivery** is answered with 404, also when
-  the new path leads to a file inside the served folder, and `describe` gives 0 bytes for it.
+  the new path leads to a file inside the served folder.
 - **`move` can replace a file** that appears at its new path between the check and the rename,
   because the standard library has no rename that refuses to replace a file. The replaced file
   lies inside the served folder. 0.1.11 did the same.
@@ -263,6 +302,13 @@ Everything listed for 0.1.11 still applies. In addition:
 - **A check that cannot judge what does not exist yet.** A link whose target does not exist is
   allowed when it is made, and a folder made later can lead it out. Only the use of a path can be
   judged. Rule: a border is checked at every use, through the object that is used.
+- **A new way checked against attacks, not against the old answers.** The first candidate passed
+  every test that swaps a folder and still answered seven ordinary cases differently from 0.1.11:
+  links that lead nowhere, a file in the place of a folder, a file that may not be read. The check
+  by path had given those answers as a side effect, and nobody had written them down. Rule: when
+  the way a path is resolved is replaced, the answers of the previous version for the edge cases of
+  a path are taken as a table and compared before the attack tests, and a test of a refusal also
+  checks that nothing changed.
 - **An expected output described instead of copied.** The steps for a Mac expected three rows in
   each table of `install.txt`. The table of the requests has two rows per run. Rule: the expected
   output in instructions is taken from a real run.

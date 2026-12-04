@@ -855,7 +855,17 @@ and a fixed case as well.
   `O_NOFOLLOW`, and, while the interface is on, the compiler through `Walk` from `/`. So a page makes
   and moves links as natively again. A link is still walked when it is made, and at every use.
   A new reader of a path in the server takes one of these two ways; a check by path followed by a
-  use of the same path is a mistake (see the changelog of 0.1.12).
+  use of the same path is a mistake (see the changelog of 0.1.12). Read by their names, on purpose:
+  the sources of the standard library (outside the served folder, out of the reach of a page), the
+  sources a page was prepared from when they are compared to see whether it has to be prepared
+  again (`Sources::unchanged`, nothing of them is shown), the folders `pages` lists (every name is
+  checked against the served folder before it is shown), and the served folder itself, which every
+  request and every operation opens by its canonical path.
+- The answers of the operations of the interface to the edge cases of a path are those of 0.1.11,
+  where its check by path gave them: a path that passes a link that leads nowhere is refused with
+  403, a file in the place of a folder is a missing file (404) for `read`, `move` and `remove`, and
+  `move` looks at its source, then at its target, then whether the source exists. The table in
+  `Operations::REFUSALS` in the tests holds them.
 - An address that names a file without an extension is answered by a program of the same name when
   there is one (0.1.12), as one that names an `.html` file next to a program: the address belongs to
   the page, and a file the page writes must not take it away.
@@ -1216,6 +1226,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the rename. The standard library has no rename that refuses to replace, and `renameat2` with
   `RENAME_NOREPLACE` on Linux or `renamex_np` with `RENAME_EXCL` on macOS would need `unsafe`. The
   file lies inside the served folder.
+- **A range of ports for the tests.** The tests take free ports from the system (port 0). A checker
+  whose rules allow only a range of ports, as the agent "Rusterpret Debugger" on the Linux machine,
+  cannot run the tests that need a gate or a server. Reading a range from the environment would let
+  it.
 - **A file whose path changed between the check and the delivery answers 404,** also when the new
   path leads to a file inside the served folder, because the delivery opens the canonical path
   without following a link. Following it with `Walk` would deliver it, at the cost of a walk for
