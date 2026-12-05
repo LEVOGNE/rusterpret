@@ -284,13 +284,13 @@ macro_rules! wire {
 
 macro_rules! entry_rule {
     () => {
-        "with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`"
+        "with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`"
     };
 }
 
 macro_rules! diagnostics_schema {
     () => {
-        r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when the compiler reported more than the first 1000, which are given."}},"required":["items","truncated"],"additionalProperties":false}"#
+        r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when entries were left out: after the first 1000, or once the entries hold 256 KiB of text. A message or a note longer than 4096 bytes is cut and ends with the number of bytes left out."},"omitted":{"type":"integer","description":"How many entries were left out."}},"required":["items","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -2975,23 +2975,44 @@ impl Files {
 
     fn make_link(&self, target: &[u8], path: &[u8]) -> Result<u64, Mishap> {
         let reach = self.named(self.platform.here, path)?;
-        if !target.is_empty() {
-            let shown = self.shown(&reach.within.join(Self::bytes(target)));
-            let folder = reach.folder.try_clone().map_err(Self::failed)?;
-            let start = Way::Inside(folder, reach.within.clone());
-            match Walk::new(self, target, true, shown).run(start) {
-                Ok(_) | Err(Mishap::Code(_)) => {}
-                Err(refused) => return Err(refused),
-            }
-            if target.split(|byte| *byte == b'/').any(|part| part == b"..") {
-                return Err(Mishap::Climbing(
-                    String::from_utf8_lossy(target).into_owned(),
-                ));
-            }
-        }
+        self.aimed(target, &reach)?;
         reach.slashed_new()?;
         let place = reach.beside(&reach.name)?;
         Self::done(std::os::unix::fs::symlink(Self::bytes(target), place))
+    }
+
+    fn aimed(&self, target: &[u8], reach: &Reach) -> Result<(), Mishap> {
+        if target.is_empty() {
+            return Ok(());
+        }
+        let shown = self.shown(&reach.within.join(Self::bytes(target)));
+        let folder = reach.folder.try_clone().map_err(Self::failed)?;
+        let start = Way::Inside(folder, reach.within.clone());
+        match Walk::new(self, target, true, shown).run(start) {
+            Ok(_) | Err(Mishap::Code(_)) => {}
+            Err(refused) => return Err(refused),
+        }
+        match target.split(|byte| *byte == b'/').any(|part| part == b"..") {
+            true => Err(Mishap::Climbing(
+                String::from_utf8_lossy(target).into_owned(),
+            )),
+            false => Ok(()),
+        }
+    }
+
+    fn unclimbed(&self, reach: &Reach) -> Result<(), Mishap> {
+        use std::os::unix::ffi::OsStrExt;
+        let place = reach.beside(&reach.name)?;
+        if !fs::symlink_metadata(&place).is_ok_and(|data| data.is_symlink()) {
+            return Ok(());
+        }
+        let checked = fs::read_link(&place)
+            .map_err(Self::failed)
+            .and_then(|target| self.aimed(target.as_os_str().as_bytes(), reach));
+        if checked.is_err() {
+            let _ = fs::remove_file(&place);
+        }
+        checked
     }
 
     fn hard_link(&self, from: (i32, &[u8]), to: (i32, &[u8]), flags: i32) -> Result<u64, Mishap> {
@@ -3006,7 +3027,9 @@ impl Files {
         }
         target.slashed_new()?;
         let original = source.beside(&source.name)?;
-        Self::done(fs::hard_link(original, target.beside(&target.name)?))
+        let made = Self::done(fs::hard_link(original, target.beside(&target.name)?))?;
+        self.unclimbed(&target)?;
+        Ok(made)
     }
 
     fn pair(&self, from: i32, to: i32) -> Result<(&Opened, &Opened), Mishap> {
@@ -5501,6 +5524,7 @@ struct Lowering<'tcx> {
 
 impl<'tcx> Lowering<'tcx> {
     const ENTRY: &'static str = entry_rule!();
+    const WIDEST: u64 = 8;
     const RUN: &'static str = "run";
     const POST: &'static str = "post";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
@@ -6082,16 +6106,16 @@ impl<'tcx> Lowering<'tcx> {
 
     fn shape(&self, ty: Ty<'tcx>) -> Option<Shape> {
         match ty.kind() {
-            ty::Int(_) | ty::Uint(_) if self.size(ty) <= 8 => Some(Shape::Integer {
+            ty::Int(_) | ty::Uint(_) if self.size(ty) <= Self::WIDEST => Some(Shape::Integer {
                 size: self.size(ty) as u8,
                 signed: ty.is_signed(),
             }),
             ty::Bool => Some(Shape::Flag),
-            ty::Ref(_, inner, _) if inner.is_str() => Some(Shape::Text),
+            ty::Ref(_, inner, ty::Mutability::Not) if inner.is_str() => Some(Shape::Text),
             ty::Adt(..)
-                if self.optional(ty).is_some_and(
-                    |inner| matches!(inner.kind(), ty::Ref(_, text, _) if text.is_str()),
-                ) =>
+                if self.optional(ty).is_some_and(|inner| {
+                    matches!(inner.kind(), ty::Ref(_, text, ty::Mutability::Not) if text.is_str())
+                }) =>
             {
                 let (at, width, none) = self.absent(ty).filter(|_| self.size(ty) == 16)?;
                 Some(Shape::MaybeText { at, width, none })
@@ -8996,21 +9020,37 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
 }
 
 #[derive(Clone, Default)]
-struct Diagnostics(Arc<Mutex<Vec<u8>>>);
+struct Diagnostics(Arc<Mutex<(Vec<u8>, u64)>>);
 
 impl Diagnostics {
+    const LIMIT: usize = 256 * 1024;
+
     fn take(&self) -> String {
-        let mut bytes = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        String::from_utf8_lossy(&std::mem::take(&mut *bytes)).into_owned()
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let (bytes, dropped) = std::mem::take(&mut *kept);
+        let mut text = String::from_utf8_lossy(&bytes).into_owned();
+        if dropped > 0 {
+            let _ = write!(
+                text,
+                "\nrusterpret: the compiler wrote {dropped} more bytes of diagnostics, which were left out.\n"
+            );
+        }
+        text
     }
 }
 
 impl Write for Diagnostics {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .extend_from_slice(bytes);
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut taken = match kept.1 {
+            0 => bytes.len().min(Self::LIMIT.saturating_sub(kept.0.len())),
+            _ => 0,
+        };
+        while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
+            taken -= 1;
+        }
+        kept.0.extend_from_slice(&bytes[..taken]);
+        kept.1 += (bytes.len() - taken) as u64;
         Ok(bytes.len())
     }
 
@@ -9033,16 +9073,38 @@ struct Notice {
 
 wire!(struct Notice { level, code, message, file, line, column, end_line, end_column, notes });
 
+impl Notice {
+    fn size(&self) -> usize {
+        let notes: usize = self
+            .notes
+            .iter()
+            .map(|(level, message)| level.len() + message.len())
+            .sum();
+        self.level.len() + self.code.len() + self.message.len() + self.file.len() + notes + 64
+    }
+}
+
 #[derive(Default)]
 struct Notices {
     items: Vec<Notice>,
     truncated: bool,
+    omitted: usize,
 }
 
-wire!(struct Notices { items, truncated });
+wire!(struct Notices { items, truncated, omitted });
 
 impl Notices {
     const LIMIT: usize = 1_000;
+    const LONGEST: usize = 4096;
+    const ROOM: usize = 256 * 1024;
+
+    fn cut(text: String) -> String {
+        if text.len() <= Self::LONGEST {
+            return text;
+        }
+        let at = text.floor_char_boundary(Self::LONGEST);
+        format!("{} [{} more bytes]", &text[..at], text.len() - at)
+    }
 
     fn placed(&mut self, root: &str) {
         let mut known: HashMap<String, String> = HashMap::new();
@@ -9068,6 +9130,7 @@ struct Notary {
     named: JsonEmitter,
     sink: Diagnostics,
     noted: Arc<Mutex<Notices>>,
+    spent: usize,
 }
 
 impl Notary {
@@ -9090,7 +9153,14 @@ impl Notary {
             named,
             sink,
             noted,
+            spent: 0,
         }
+    }
+
+    fn left_out(&self) {
+        let mut noted = self.noted.lock().unwrap_or_else(PoisonError::into_inner);
+        noted.truncated = true;
+        noted.omitted += 1;
     }
 
     fn note(&mut self, diagnostic: &DiagInner) {
@@ -9115,10 +9185,7 @@ impl Notary {
             .len()
             >= Notices::LIMIT;
         if full {
-            self.noted
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .truncated = true;
+            self.left_out();
             return;
         }
         let args = &diagnostic.args;
@@ -9149,20 +9216,20 @@ impl Notary {
             .map(|child| {
                 (
                     child.level.to_str().to_owned(),
-                    format_diag_messages(&child.messages, args),
+                    Notices::cut(format_diag_messages(&child.messages, args)),
                 )
             })
             .chain(suggested.iter().map(|suggestion| {
                 (
                     String::from("help"),
-                    format_diag_message(&suggestion.msg, args).into_owned(),
+                    Notices::cut(format_diag_message(&suggestion.msg, args).into_owned()),
                 )
             }))
             .collect();
         let notice = Notice {
             level: diagnostic.level().to_str().to_owned(),
             code: self.code(diagnostic),
-            message: format_diag_messages(&diagnostic.messages, args),
+            message: Notices::cut(format_diag_messages(&diagnostic.messages, args)),
             file,
             line,
             column,
@@ -9170,6 +9237,11 @@ impl Notary {
             end_column,
             notes,
         };
+        if self.spent + notice.size() > Notices::ROOM {
+            self.left_out();
+            return;
+        }
+        self.spent += notice.size();
         self.noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -9537,10 +9609,10 @@ impl Frontend {
     const SCOPE: &'static str = concat!(
         "Version ",
         env!("CARGO_PKG_VERSION"),
-        " interprets one source file per page. The entry point is `pub fn run`, whose parameters \
-        (integers, `bool`, `&str`, `Option<&str>`) are taken from the address by name. A page returns \
-        an integer (sent as plain text), text (sent as HTML) or a struct with the fields `status`, \
-        `location` and `body`. `pub fn post` answers a form sent with POST."
+        " interprets one source file per page. The entry point is `pub fn run` ",
+        entry_rule!(),
+        ". Its parameters are taken from the address by name. An integer is sent as plain text, \
+        text as HTML. `pub fn post` answers a form sent with POST."
     );
 
     fn work(library: &str) -> ExitCode {
@@ -9608,6 +9680,7 @@ impl Frontend {
             "-Cdebug-assertions=on",
             "-Zmir-opt-level=1",
             "-Zinline-mir=no",
+            "-Zwrite-long-types-to-disk=no",
             "--target",
             &target,
             "--sysroot",
@@ -9742,6 +9815,7 @@ impl Worker {
             }
         }
         let mut child = command
+            .env("RUSTC_ICE", "0")
             .arg(Self::FLAG)
             .arg(library)
             .stdin(Stdio::piped())
@@ -13922,6 +13996,7 @@ impl Control<'_> {
         members.extend([
             (String::from("items"), Json::List(items)),
             (String::from("truncated"), Json::Flag(notices.truncated)),
+            (String::from("omitted"), Json::whole(notices.omitted)),
         ]);
         Json::Object(members)
     }

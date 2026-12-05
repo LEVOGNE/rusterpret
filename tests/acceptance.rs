@@ -1255,7 +1255,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
-    let entry = "`pub fn run` with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    let entry = "`pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
     let cases = [
         (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
@@ -14183,6 +14183,7 @@ fn a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the
     assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true));
     let items = diagnostics.get("items").items();
     assert_eq!(items.len(), Warned::LIMIT);
+    assert_eq!(Warned::said(diagnostics.find("omitted")), "9000");
     for (index, item) in items.iter().enumerate() {
         assert_eq!(
             item.get("message").text(),
@@ -14509,4 +14510,397 @@ fn a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version() {
     let items = diagnostics.get("items").items();
     assert_eq!(items.len(), 1, "{diagnostics:?}");
     assert_eq!(items[0].get("code").text(), "unused_variables");
+}
+
+#[test]
+fn a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes() {
+    let live = Live::interface("hard-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/sub", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    fs::write(live.site("a/sub/x.txt"), "darunter").expect("a file of the site");
+    let outside = live.directory.join("outside");
+    Live::put(&outside.join("x.txt"), b"SECRET-BEHIND-A-HARD-LINK\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    std::os::unix::fs::symlink(&outside, live.site("a/out")).expect("a link of the developer");
+    std::os::unix::fs::symlink("sub", live.site("a/plain")).expect("a link of the developer");
+    let count = std::cell::Cell::new(0);
+    let page = |expression: &str| {
+        count.set(count.get() + 1);
+        let name = format!("hard{}", count.get());
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        );
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    let outward = page("fs::hard_link(\"a/up\", \"h\")");
+    assert_eq!(
+        (outward.status, outward.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        outward.body
+    );
+    assert!(
+        outward
+            .body
+            .contains("which lies outside the served folder"),
+        "{}",
+        outward.body
+    );
+    assert!(
+        fs::symlink_metadata(live.site("h")).is_err(),
+        "no link is left"
+    );
+    let climbing = page("fs::hard_link(\"a/up\", \"a/h\")");
+    assert_eq!(
+        (climbing.status, climbing.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        climbing.body
+    );
+    assert!(
+        climbing
+            .body
+            .contains("a link to \"../c\" with `..` in its target"),
+        "{}",
+        climbing.body
+    );
+    assert!(
+        fs::symlink_metadata(live.site("a/h")).is_err(),
+        "no link is left"
+    );
+    let out = page("fs::hard_link(\"a/out\", \"h2\")");
+    assert_eq!(out.status, 501, "{}", out.body);
+    assert!(
+        out.body.contains("which lies outside the served folder"),
+        "{}",
+        out.body
+    );
+    assert!(!out.body.contains("SECRET"), "{}", out.body);
+    assert!(
+        fs::symlink_metadata(live.site("h2")).is_err(),
+        "no link is left"
+    );
+    let plain = page("fs::hard_link(\"a/plain\", \"a/h3\")");
+    assert_eq!((plain.status, plain.body.as_str()), (200, "Ok(())"));
+    assert_eq!(
+        fs::read_link(live.site("a/h3")).expect("the hard link of the link"),
+        Path::new("sub")
+    );
+    let read = page("fs::read_to_string(\"a/h3/x.txt\")");
+    assert_eq!((read.status, read.body.as_str()), (200, "Ok(\"darunter\")"));
+    assert_eq!(
+        fs::read_to_string(outside.join("x.txt")).expect("the file outside"),
+        "SECRET-BEHIND-A-HARD-LINK\n"
+    );
+}
+
+#[test]
+fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+    let accepted = [
+        ("u8", "7", "7"),
+        ("u16", "7", "7"),
+        ("u32", "7", "7"),
+        ("u64", "18446744073709551615", "18446744073709551615"),
+        ("i8", "-7", "-7"),
+        ("i16", "-7", "-7"),
+        ("i32", "-7", "-7"),
+        ("i64", "-9223372036854775808", "-9223372036854775808"),
+        ("isize", "-7", "-7"),
+        ("usize", "7", "7"),
+        ("bool", "true", "true"),
+        ("&str", "abc", "\"abc\""),
+        ("&'static str", "abc", "\"abc\""),
+        ("Option<&str>", "abc", "Some(\"abc\")"),
+    ];
+    let refused = [
+        "u128",
+        "i128",
+        "String",
+        "Option<String>",
+        "Option<u8>",
+        "char",
+        "f64",
+        "&mut str",
+    ];
+    let mut files = vec![(String::from("index.rs"), String::from(Live::DOUBLED))];
+    for (index, (kind, _, _)) in accepted.iter().enumerate() {
+        files.push((
+            format!("yes{index}.rs"),
+            format!("pub fn run(v: {kind}) -> String {{\n    format!(\"{{v:?}}\")\n}}\n"),
+        ));
+    }
+    for (index, kind) in refused.iter().enumerate() {
+        files.push((
+            format!("no{index}.rs"),
+            format!("pub fn run(v: {kind}) -> String {{\n    format!(\"{{v:?}}\")\n}}\n"),
+        ));
+    }
+    let laid: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    let live = Live::interface("entry-types", &laid);
+    let token = format!("Bearer {}", Live::TOKEN);
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    let operations = Parsed::parse(&index.body);
+    let summary = Entry::described(operations.get("operations").items(), "run", "description");
+    for said in [
+        "integer types up to 64 bits",
+        "`bool`",
+        "`&str`",
+        "`Option<&str>`",
+    ] {
+        assert!(summary.contains(said), "{said}: {summary}");
+    }
+    for (index, (kind, value, shown)) in accepted.iter().enumerate() {
+        let reply = live.get(&format!("/yes{index}?v={value}"));
+        assert_eq!((reply.status, reply.body.as_str()), (200, *shown), "{kind}");
+        let described = Parsed::parse(
+            &live
+                .api("describe", &format!("{{\"page\":\"/yes{index}\"}}"))
+                .body,
+        );
+        assert_eq!(described.get("state").text(), "ready", "{kind}");
+        assert_eq!(
+            described.get("parameters").items()[0].get("type").text(),
+            match *kind {
+                "&'static str" => "&str",
+                "Option<&str>" => "std::option::Option<&str>",
+                other => other,
+            },
+            "{kind}"
+        );
+    }
+    for (index, kind) in refused.iter().enumerate() {
+        let reply = live.get(&format!("/no{index}?v=1"));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{kind}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(
+                "the entry point must be `pub fn run` with parameters of integer types up to 64 bits"
+            ),
+            "{kind}: {}",
+            reply.body
+        );
+    }
+}
+
+struct Long;
+
+impl Long {
+    const TYPE: &'static str = "pub fn run() -> i32 {\n    let x = (0..3).map(|a| a + 1).filter(|a| *a > 0).map(|a| a * 2).zip(0..3).map(|(a, b)| a + b).enumerate().skip(1).take(2).peekable();\n    let y: i32 = x;\n    y\n}\n";
+
+    fn noted(note: usize, calls: usize, denied: bool) -> String {
+        let mut page = String::new();
+        if denied {
+            page.push_str("#![deny(deprecated)]\n\n");
+        }
+        page.push_str(&format!(
+            "#[deprecated(note = \"{}\")]\nfn old() -> i32 {{\n    1\n}}\n\npub fn run() -> i32 {{\n    let mut total = 0;\n",
+            "n".repeat(note)
+        ));
+        for _ in 0..calls {
+            page.push_str("    total += old();\n");
+        }
+        page.push_str("    total\n}\n");
+        page
+    }
+
+    fn files(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .expect("the served folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn bounded(diagnostics: &Parsed, way: &str) -> usize {
+        let items = diagnostics.get("items").items();
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true), "{way}");
+        for item in items {
+            let message = item.get("message").text();
+            assert!(message.len() <= 4096 + 64, "{way}: {} bytes", message.len());
+            assert!(
+                message.ends_with("more bytes]"),
+                "{way}: {}",
+                &message[message.len() - 40..]
+            );
+        }
+        let omitted: usize = Warned::said(diagnostics.find("omitted"))
+            .parse()
+            .unwrap_or_else(|_| panic!("{way}: no count of the left out entries"));
+        items.len() + omitted
+    }
+}
+
+#[test]
+fn the_analysis_writes_no_file_for_a_long_type_with_and_without_the_interface() {
+    for (name, interface) in [("long-type-interface", true), ("long-type-plain", false)] {
+        let files = [("index.rs", Long::TYPE)];
+        let live = if interface {
+            Live::interface(name, &files)
+        } else {
+            Live::folder(name, &files)
+        };
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains("error[E0308]"), "{}", reply.body);
+        assert!(reply.body.contains("Peekable<"), "{}", reply.body);
+        assert!(
+            !reply.body.contains("has been written to"),
+            "{}",
+            reply.body
+        );
+        assert_eq!(Long::files(&live.site("")), ["index.rs"], "{name}");
+    }
+}
+
+#[test]
+fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
+    let page = Long::noted(100_000, 1_000, false);
+    let files = [("index.rs", page.as_str())];
+    let live = Live::interface("long-notes-api", &files);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(reply.status, 200);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "api describe"),
+        1_000
+    );
+    let ran = live.api("run", r#"{"page":"/"}"#);
+    assert!(ran.body.len() < 1024 * 1024, "{} bytes", ran.body.len());
+    let ran = Parsed::parse(&ran.body);
+    assert_eq!(ran.get("body").text(), "1000");
+    assert_eq!(ran.get("diagnostics"), described.get("diagnostics"));
+    let told = live.errors.shown();
+    assert!(
+        told.len() < 1024 * 1024,
+        "{} bytes on standard error",
+        told.len()
+    );
+    assert!(
+        told.contains("more bytes of diagnostics, which were left out"),
+        "the end of the text"
+    );
+    drop(live);
+
+    let live = Live::interface("long-notes-http", &files);
+    let reply = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "tools/call"),
+            ("Mcp-Name", "describe"),
+        ],
+        &Wire::call(1, "describe", r#"{"page":"/"}"#, true),
+    );
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&Wire::returned(&reply.body));
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "mcp over http"),
+        1_000
+    );
+    drop(live);
+
+    let mut pipe = Pipe::open("long-notes-stdio", &files);
+    let line = pipe.ask(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"describe","arguments":{"page":"/"}}}"#);
+    assert!(line.len() < 1024 * 1024, "{} bytes", line.len());
+    let described = Parsed::parse(&line)
+        .get("result")
+        .get("structuredContent")
+        .clone();
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "mcp over stdio"),
+        1_000
+    );
+
+    let single = Long::noted(400_000, 1, true);
+    let live = Live::interface("long-note-single", &[("index.rs", single.as_str())]);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(described.get("state").text(), "diagnostic");
+    let report = described.get("report").text();
+    assert!(report.len() < 300 * 1024, "{} bytes", report.len());
+    assert!(
+        report
+            .trim_end()
+            .ends_with("more bytes of diagnostics, which were left out."),
+        "{}",
+        &report[report.len() - 200..]
+    );
+    let items = described.get("diagnostics").get("items").items();
+    assert_eq!(items.len(), 1);
+    let message = items[0].get("message").text();
+    assert!(
+        message.starts_with("use of deprecated function `old`: nnn"),
+        "{}",
+        &message[..60]
+    );
+    assert!(
+        message.ends_with("more bytes]"),
+        "{}",
+        &message[message.len() - 40..]
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    let cache = Path::new(Live::CACHE)
+        .canonicalize()
+        .expect("the cache folder of the tests");
+    let page = format!(
+        "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
+        cache.join("elsewhere.rs").display().to_string()
+    );
+    let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    assert!(
+        described
+            .get("report")
+            .text()
+            .contains(&cache.display().to_string()),
+        "{described:?}"
+    );
+    let diagnostics = described.get("diagnostics");
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    assert!(
+        strings
+            .iter()
+            .any(|text| text.contains("<cache>/elsewhere.rs")),
+        "{diagnostics:?}"
+    );
+    for text in &strings {
+        assert!(!text.contains(&cache.display().to_string()), "{text}");
+        assert!(!text.contains(Live::CACHE), "{text}");
+    }
 }
