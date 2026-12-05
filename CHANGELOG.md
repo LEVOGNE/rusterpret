@@ -30,11 +30,16 @@ file that was missing gives the new result at the next request, and runs no carg
   dependencies, and `cargo check` prepares only the crates from crates.io. The analysis process then
   compiles each local library itself, in the order of their uses, through the same reader of files
   as the page, and hands it to the page with `--extern`.
-- **A library is named by its content.** The analysis process passes a mark of the arguments and of
-  the content of the files of the library as `-C metadata`: of its first file, and of every file it
-  read when it was compiled the time before. A changed library is a new crate for the compiler,
-  with new symbol names, so no translation the analysis process kept from the old one can run. A
-  library is compiled again when its arguments, one of its files or a library it uses changed.
+- **A library gets a new name at every compile.** The analysis process passes as `-C metadata` a
+  random value of its own and a counter, so a symbol name of a local library never stands for two
+  different contents, and no translation the analysis process kept from an earlier compile can run.
+  Whether a library is compiled again is decided as for a page, by the files the compiler read and
+  the ones it looked for in vain: a library is compiled again when its arguments, one of those
+  files or a library it uses changed.
+- **What an analysis process keeps.** The functions and statics of a local library, and the
+  functions of other crates that are instantiated with its types, are translated with the page and
+  not kept between preparations, as those of the page are. The library functions an analysis
+  process keeps do not grow with the changes of a library.
 - **Why not `cargo check` of the library.** The probe before any code
   (`research/2026-12-05-local-library/probe.txt`) found two faults in that way. Cargo names a path
   package by its place, not by its content, so after a change of only the body of a function the
@@ -59,19 +64,55 @@ file that was missing gives the new result at the next request, and runs no carg
 - **`describe`** names the local libraries under `dependencies.libraries`, each with its crate name,
   its folder, its arguments and the local libraries it uses, also in the schema the tool announces.
   While the interface is on, the paths in the arguments are masked as in the messages of cargo.
+- **Every answer about a file counts.** When the compiler asks whether a file exists and gets yes
+  without reading it, as for `mod a;` with both `a.rs` and `a/mod.rs`, that file is now one of the
+  sources of the page or library too. Until now a page kept the error `E0761` after `a/mod.rs` was
+  removed, until another file changed; this holds for pages since before 0.1.15.
+- **A build script that appears later.** The existence of `build.rs` and of `src/lib.rs` in the
+  folder of the page's package and of each local library is watched like the manifests, because
+  cargo finds them without a line in a manifest. A `build.rs` written while the server runs
+  prepares the dependencies again and is refused with 501; nothing of it runs.
 - **A stopped analysis process leaves nothing.** The compiled libraries of an analysis process lie
   in a folder of its own in the cache, and the server removes it when it stops the process.
 
 What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
-and a library that neither the project nor another local library uses as a normal dependency.
+a library reached through a link inside the served folder, and a library that neither the project
+nor another local library uses as a normal dependency.
+
+### The environment cargo gives a package
+
+When cargo compiles a package, it sets variables such as `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
+`CARGO_MANIFEST_DIR` and `CARGO_CRATE_NAME` (`fill_env` in the source of the pinned cargo). Until
+now a page of a project or a local library that asked for one with `option_env!` got `None`, and
+with `env!` a diagnostic, where `cargo run` gives the value; under `cargo test` the server inherited
+them from cargo, so the tests did not see it. Now the analysis looks after the expansion of the
+macros which variables the page or the library asked for, and a variable of that list is answered
+with 501 that names it. A page without a `Cargo.toml` gets `None`, as with `rustc` alone. The
+servers of the tests start without an inherited variable of cargo. This holds for pages since
+0.1.15, which 0.1.16 names as a known limit.
+
+### Not supported yet in 0.1.17
+
+Everything listed for 0.1.16 still applies, except what this version corrects. Three things cargo
+gives a package natively do not reach a page or a local library yet, and the next version takes
+all three from cargo's own calls of the compiler:
+
+- **`[lints]` in `Cargo.toml`.** The levels are not applied: `dead_code = "deny"` gives an error
+  natively and an answer here.
+- **The rustflags of a configuration and of the environment.** A `--cfg fast` in the rustflags of
+  `[build]` applies natively to every unit and here to none, as in 0.1.15.
+- **The environment cargo sets for a package,** now answered with 501 as above.
 
 ### Security
 
-The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, any
-`cargo-features`, also in the `Cargo.toml` of a local library, an unstable feature of the compiler
-turned on with `#![feature]`, and every source but crates.io and a relative path below the served
-folder. The path of a library is resolved through its links and must
-lie in the served folder. While the interface for programs is on, a library below a name with a dot
+The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, an
+unstable feature of cargo that `cargo-features` asks for, also in the `Cargo.toml` of a local
+library, an unstable feature of the compiler turned on with `#![feature]`, and every source but
+crates.io and a relative path below the served folder. 0.1.15 said that cargo refuses every
+`cargo-features`; it refuses only the unstable ones, and one it has stabilized, such as
+`edition2024`, it accepts, as natively. The path of a library is resolved through its links and
+must lie in the served folder, and a library that a link inside the served folder leads to is
+refused before cargo runs. While the interface for programs is on, a library below a name with a dot
 is refused, the compiler reads the files of a library only where the interface reaches, and a
 refusal names no package of a local library. A package that `[patch]` or `[replace]` takes from a
 folder is refused as before, also when it lies in the served folder: a local library is only a
@@ -79,7 +120,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-15 new tests:
+27 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -109,7 +150,24 @@ package that a manifest of the project names with `path`.
   same lint, each with a dependency it does not use, against `cargo run`, with no diagnostic in the
   answer and no warning in the log;
 - the folder of the libraries of an analysis process that the server stopped at the limit of an
-  analysis while a held gate kept it.
+  analysis while a held gate kept it;
+- a library that takes a module in, out and in again with another body, the case of the
+  independent review, then the same with `#[path]`, with `include_str!`, with a module file that is
+  missing first, and in an inner library under an outer one, each step against `cargo run`;
+- random changes of the three modules of a library (a body, a module taken in or out, a file
+  removed or written, an earlier state again), with a fixed seed in `quick` and a new one in `full`,
+  each step against `cargo run`;
+- six changes of a library, after which the library functions the analysis process keeps are as
+  many as after the second preparation;
+- `mod a;` with `a.rs` and `a/mod.rs`, then `a/mod.rs` removed, in a library and beside a page;
+- a `build.rs` written later in a library and in the page's package, whose marker file stays
+  absent, and the control that `cargo check` runs it;
+- a library reached through a link inside the served folder, with and without the interface;
+- `cargo-features = ["edition2024"]`, which cargo accepts;
+- `env!` and `option_env!` for variables of cargo in a page and in a library, with and without the
+  interface, and a page without a `Cargo.toml` that sees none of them;
+- the known limits of this version: `[lints]` with `dead_code = "deny"` and `--cfg fast` from the
+  rustflags of `[build]`, each in effect natively and not here.
 
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new
@@ -134,6 +192,13 @@ each kind, one after the other, each change written just before its request
 
 ### Mistakes and what they taught in 0.1.17
 
+- **A mark made of what was read the time before is a prediction.** The first candidate named a
+  library by its arguments, its first file and the files it had read when it was compiled the time
+  before. The independent review took a module in, out and in again with another body: the third
+  compile had not read the module, so the fourth got the name of the second, and the page answered
+  `10` where `cargo run` gives `20`. Rule: a name that must stand for one content is never derived
+  from a guess of what will be read; it is new for every compile, and what was read decides only
+  whether to compile.
 - **A name taken for an identity.** The translations an analysis process keeps are found by symbol
   name, and the symbol name of a path package does not change with its content. A library from
   crates.io could not show it, because another version changes its name. Rule: what a cache finds

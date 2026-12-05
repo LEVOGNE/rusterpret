@@ -40,7 +40,7 @@ use rustc_errors::formatting::{format_diag_message, format_diag_messages};
 use rustc_errors::json::JsonEmitter;
 use rustc_errors::{AutoStream, CodeSuggestion, ColorConfig, DiagInner, Level, Suggestions};
 use rustc_hir::def::DefKind;
-use rustc_hir::def_id::{CRATE_DEF_ID, DefId, LocalDefId};
+use rustc_hir::def_id::{CRATE_DEF_ID, CrateNum, DefId, LocalDefId};
 use rustc_interface::interface::{Compiler, Config};
 use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
 use rustc_middle::mir;
@@ -5420,6 +5420,7 @@ impl Stock {
                 options: Vec::new(),
                 shipped: Vec::new(),
                 locals: Vec::new(),
+                project: false,
             },
             library,
             &mut seed,
@@ -5536,6 +5537,7 @@ struct Lowering<'tcx> {
     reasons: Vec<String>,
     tracked: HashMap<DefId, bool>,
     marked: HashMap<PathBuf, Vec<usize>>,
+    crafted: Vec<CrateNum>,
 }
 
 impl<'tcx> Lowering<'tcx> {
@@ -5631,6 +5633,16 @@ impl<'tcx> Lowering<'tcx> {
             stock.image = vec![0; 16];
         }
         let filling = mode == Mode::Fill;
+        let crafted = tcx
+            .crates(())
+            .iter()
+            .copied()
+            .filter(|krate| {
+                tcx.crate_extern_paths(*krate)
+                    .iter()
+                    .any(|file| Workbench::holds(file))
+            })
+            .collect();
         Lowering {
             tcx,
             env: ty::TypingEnv::fully_monomorphized(),
@@ -5666,7 +5678,12 @@ impl<'tcx> Lowering<'tcx> {
             reasons: Vec::new(),
             tracked: HashMap::new(),
             marked: HashMap::new(),
+            crafted,
         }
+    }
+
+    fn own(&self, definition: DefId) -> bool {
+        definition.is_local() || self.crafted.contains(&definition.krate)
     }
 
     fn tracks(&mut self, def: ty::InstanceKind<'tcx>) -> bool {
@@ -5680,7 +5697,7 @@ impl<'tcx> Lowering<'tcx> {
             | ty::InstanceKind::Shim(ty::ShimKind::VTable(definition)) => definition,
             _ => return true,
         };
-        if definition.is_local() {
+        if self.own(definition) {
             return true;
         }
         if let Some(known) = self.tracked.get(&definition) {
@@ -5821,19 +5838,19 @@ impl<'tcx> Lowering<'tcx> {
                     | ty::RawPtr(..)
                     | ty::Ref(..)
                     | ty::FnPtr(..) => true,
-                    ty::Adt(definition, _) => !definition.did().is_local(),
+                    ty::Adt(definition, _) => !self.own(definition.did()),
                     ty::Foreign(definition)
                     | ty::FnDef(definition, _)
                     | ty::Closure(definition, _)
                     | ty::Coroutine(definition, _)
-                    | ty::CoroutineClosure(definition, _) => !definition.is_local(),
+                    | ty::CoroutineClosure(definition, _) => !self.own(*definition),
                     ty::Dynamic(predicates, _) => {
                         predicates
                             .principal_def_id()
-                            .is_none_or(|definition| !definition.is_local())
+                            .is_none_or(|definition| !self.own(definition))
                             && predicates
                                 .auto_traits()
-                                .all(|definition| !definition.is_local())
+                                .all(|definition| !self.own(definition))
                     }
                     _ => false,
                 },
@@ -5846,15 +5863,13 @@ impl<'tcx> Lowering<'tcx> {
             ty::InstanceKind::Shim(ty::ShimKind::DropGlue(_, subject)) => subject.is_none_or(clean),
             ty::InstanceKind::Shim(ty::ShimKind::FnPtr(_, subject))
             | ty::InstanceKind::Shim(ty::ShimKind::Clone(_, subject)) => clean(subject),
-            ty::InstanceKind::Shim(ty::ShimKind::ClosureOnce { closure, .. }) => {
-                !closure.is_local()
-            }
+            ty::InstanceKind::Shim(ty::ShimKind::ClosureOnce { closure, .. }) => !self.own(closure),
             ty::InstanceKind::Shim(ty::ShimKind::VTable(_))
             | ty::InstanceKind::Shim(ty::ShimKind::Reify(..)) => true,
             _ => false,
         };
         shape
-            && !instance.def_id().is_local()
+            && !self.own(instance.def_id())
             && instance.args.types().all(clean)
             && instance
                 .args
@@ -6381,7 +6396,7 @@ impl<'tcx> Lowering<'tcx> {
             return *address;
         }
         let key =
-            (!definition.is_local()).then(|| format!("{:?}", self.tcx.def_path_hash(definition)));
+            (!self.own(definition)).then(|| format!("{:?}", self.tcx.def_path_hash(definition)));
         if let Some(address) = key.as_ref().and_then(|key| self.stock.statics.get(key)) {
             let address = *address;
             self.statics.insert(definition, address);
@@ -9512,8 +9527,11 @@ impl FileLoader for Snapshot {
             return false;
         };
         let exists = found.unwrap_or(false);
-        if !exists {
-            self.sources.note(&real, None);
+        match exists {
+            true => {
+                let _ = self.read(path);
+            }
+            false => self.sources.note(&real, None),
         }
         exists
     }
@@ -9606,9 +9624,10 @@ struct Job {
     options: Vec<String>,
     shipped: Vec<String>,
     locals: Vec<Local>,
+    project: bool,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, project });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -9691,6 +9710,8 @@ struct Frontend {
     noted: Arc<Mutex<Notices>>,
     lowered: Option<Result<Program, Vec<Finding>>>,
     stock: Stock,
+    project: bool,
+    asked: Option<String>,
 }
 
 impl Frontend {
@@ -9790,6 +9811,8 @@ impl Frontend {
             noted: Arc::clone(&noted),
             lowered: None,
             stock: std::mem::take(stock),
+            project: job.project,
+            asked: None,
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -9835,7 +9858,14 @@ impl Frontend {
         }
         let retire = compiled.is_err();
         *stock = std::mem::take(&mut frontend.stock);
+        if frontend.asked.is_some() {
+            notices = Notices::default();
+        }
         let outcome = match (compiled, frontend.lowered) {
+            (Ok(_), _) if frontend.asked.is_some() => Outcome::Rejected(
+                Trouble::Unsupported,
+                Environment::refusal(path, frontend.asked.as_deref().unwrap_or_default()),
+            ),
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
                     eprint!("{report}");
@@ -9907,6 +9937,17 @@ impl Callbacks for Frontend {
         }));
     }
 
+    fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+        self.asked = self
+            .project
+            .then(|| Environment::asked(tcx, true))
+            .flatten();
+        match self.asked {
+            Some(_) => Compilation::Stop,
+            None => Compilation::Continue,
+        }
+    }
+
     fn after_analysis<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
         if self.path != Stock::NAME || !self.root.is_empty() {
             Gate::pass("analysis", &self.path);
@@ -9944,6 +9985,8 @@ struct Crafted {
 struct Workbench {
     folder: PathBuf,
     crafted: HashMap<String, Crafted>,
+    seed: u64,
+    turns: u64,
 }
 
 impl Workbench {
@@ -9953,7 +9996,20 @@ impl Workbench {
         Workbench {
             folder: Self::of(Path::new(library), std::process::id()),
             crafted: HashMap::new(),
+            seed: RandomState::new().hash_one((std::process::id(), SystemTime::now())),
+            turns: 0,
         }
+    }
+
+    fn holds(file: &Path) -> bool {
+        file.parent().is_some_and(|folder| {
+            folder.ends_with(Path::new(Self::FOLDER).join(std::process::id().to_string()))
+        })
+    }
+
+    fn mark(&mut self) -> String {
+        self.turns += 1;
+        format!("{:016x}{:x}", self.seed, self.turns)
     }
 
     fn of(library: &Path, process: u32) -> PathBuf {
@@ -9962,27 +10018,6 @@ impl Workbench {
             .unwrap_or(library)
             .join(Self::FOLDER)
             .join(process.to_string())
-    }
-
-    fn mark(local: &Local, arguments: &[String], root: &Path, earlier: Option<&Crafted>) -> u64 {
-        let mut hasher = DefaultHasher::new();
-        arguments.hash(&mut hasher);
-        local.source.hash(&mut hasher);
-        let mut files: Vec<&str> = vec![local.source.as_str()];
-        if let Some(earlier) = earlier {
-            files.extend(earlier.seen.iter().map(|seen| seen.path.as_str()));
-        }
-        for file in files {
-            file.hash(&mut hasher);
-            match fs::read(root.join(file)) {
-                Ok(bytes) => {
-                    hasher.write_u8(1);
-                    hasher.write(&bytes);
-                }
-                Err(_) => hasher.write_u8(0),
-            }
-        }
-        hasher.finish()
     }
 
     fn built(
@@ -10019,10 +10054,7 @@ impl Workbench {
         }) {
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
-        let mark = format!(
-            "{:016x}",
-            Self::mark(local, &given, Path::new(&job.root), earlier)
-        );
+        let mark = self.mark();
         if let Err(error) = fs::create_dir_all(&self.folder) {
             let report = format!(
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
@@ -10048,6 +10080,7 @@ impl Workbench {
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(noted),
+            asked: None,
         };
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
             rustc_driver::catch_fatal_errors(|| {
@@ -10064,6 +10097,15 @@ impl Workbench {
             );
         }
         let seen = crafter.sources.take();
+        if let Some(name) = &crafter.asked {
+            let place = format!("the local library {}", local.path);
+            return Err(Unbuilt::new(
+                Trouble::Unsupported,
+                Environment::refusal(&place, name),
+                seen,
+                false,
+            ));
+        }
         let file = self
             .folder
             .join(format!("lib{}-{mark}.rmeta", local.crate_name));
@@ -10132,6 +10174,48 @@ struct Crafter {
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
+    asked: Option<String>,
+}
+
+struct Environment;
+
+impl Environment {
+    const GIVEN: [&'static str; 18] = [
+        "CARGO",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_PKG_VERSION",
+        "CARGO_PKG_VERSION_MAJOR",
+        "CARGO_PKG_VERSION_MINOR",
+        "CARGO_PKG_VERSION_PATCH",
+        "CARGO_PKG_VERSION_PRE",
+        "CARGO_PKG_NAME",
+        "CARGO_PKG_DESCRIPTION",
+        "CARGO_PKG_HOMEPAGE",
+        "CARGO_PKG_REPOSITORY",
+        "CARGO_PKG_LICENSE",
+        "CARGO_PKG_LICENSE_FILE",
+        "CARGO_PKG_AUTHORS",
+        "CARGO_PKG_RUST_VERSION",
+        "CARGO_PKG_README",
+        "CARGO_CRATE_NAME",
+    ];
+    const PRIMARY: &'static str = "CARGO_PRIMARY_PACKAGE";
+
+    fn asked(tcx: TyCtxt<'_>, primary: bool) -> Option<String> {
+        let looked = tcx.sess.env_depinfo.borrow();
+        looked
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .find(|name| Self::GIVEN.contains(name) || (primary && *name == Self::PRIMARY))
+            .map(str::to_owned)
+    }
+
+    fn refusal(place: &str, name: &str) -> String {
+        format!(
+            "rusterpret: {place} asks with env! or option_env! for {name}, which cargo sets for a package it compiles. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+        )
+    }
 }
 
 struct LintCap;
@@ -10146,6 +10230,14 @@ impl LintCap {
 }
 
 impl Callbacks for Crafter {
+    fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+        self.asked = Environment::asked(tcx, false);
+        match self.asked {
+            Some(_) => Compilation::Stop,
+            None => Compilation::Continue,
+        }
+    }
+
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
         config.file_loader = Some(Box::new(Snapshot {
@@ -10697,6 +10789,7 @@ impl Workshop {
             options: built.options.clone(),
             shipped: built.shipped.clone(),
             locals: built.locals.clone(),
+            project: built.mark != 0,
         }
     }
 
@@ -10973,6 +11066,7 @@ struct Graph {
 impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
+    const LINKED: &'static str = "a local library reached through a link is not supported yet";
     const ABSOLUTE: &'static str = "a local library is named by an absolute path, and only local libraries named by a path relative to the manifest that names them are prepared yet";
     const INDIRECT: &'static str = "a local library that neither the package of the page nor another local library uses as a normal dependency is not supported yet";
     const SPREAD: &'static str =
@@ -11009,6 +11103,19 @@ impl Graph {
         inner
             .iter()
             .any(|part| part.as_encoded_bytes().starts_with(b"."))
+    }
+
+    fn linked(path: &Path, root: &Path) -> bool {
+        let (Ok(lexical), Ok(base)) = (Snapshot::plain(path), Snapshot::plain(root)) else {
+            return false;
+        };
+        let (Ok(real), Ok(ground)) = (fs::canonicalize(path), fs::canonicalize(root)) else {
+            return false;
+        };
+        match (lexical.strip_prefix(&base), real.strip_prefix(&ground)) {
+            (Ok(written), Ok(resolved)) => written != resolved,
+            _ => false,
+        }
     }
 
     fn plain(path: &Path) -> bool {
@@ -11183,6 +11290,20 @@ impl Graph {
                 say(String::from(Self::DOTTED));
                 continue;
             }
+            let declared = || {
+                reached
+                    .iter()
+                    .filter(|other| **other == top_id || pathed(other))
+                    .filter_map(|other| package(other))
+                    .flat_map(|other| Self::items(Some(other), "dependencies"))
+                    .filter_map(|dependency| dependency.get("path").and_then(Json::as_text))
+                    .filter(|path| real(Path::new(path)) == real(&place))
+                    .any(|path| Self::linked(Path::new(path), root))
+            };
+            if local && (Self::linked(&place, root) || declared()) {
+                say(String::from(Self::LINKED));
+                continue;
+            }
             let title = match local && bare {
                 true => String::from(Self::ANONYMOUS),
                 false => name.clone(),
@@ -11325,6 +11446,7 @@ struct Crates {
 
 impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
+    const DISCOVERED: [&'static str; 2] = ["build.rs", "src/lib.rs"];
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
@@ -11429,6 +11551,15 @@ impl Crates {
                     hasher.write(&bytes);
                 }
                 Err(_) => hasher.write_u8(0),
+            }
+        }
+        let folders = std::iter::once(root.as_path())
+            .chain(owned.iter().filter_map(|manifest| manifest.parent()));
+        for folder in folders {
+            for discovered in Self::DISCOVERED {
+                let path = folder.join(discovered);
+                path.hash(&mut hasher);
+                hasher.write_u8(u8::from(path.is_file()));
             }
         }
         Some(Inputs {

@@ -638,9 +638,10 @@ bauen, und nie den Text von `Cargo.toml` für sich allein. Es lehnt mit 501 ab:
 - ein Projekt innerhalb des Workspace eines darüberliegenden Ordners und einen Workspace mit
   weiteren Mitgliedern.
 
-Jedes `cargo-features` eines Manifests lehnt cargo selbst ab, in jeder Schreibweise, weil Rusterpret
-es mit `-Zallow-features=` startet: Über ein solches Feature könnte ein Profil den Compiler eine
-Bibliothek mit nativem Code laden lassen, auch während er nur prüft. Unstabile Einstellungen von
+Jede instabile Funktion, die `cargo-features` in einem Manifest verlangt, lehnt cargo selbst ab, in
+jeder Schreibweise, weil Rusterpret es mit `-Zallow-features=` startet: Über ein solches Feature
+könnte ein Profil den Compiler eine Bibliothek mit nativem Code laden lassen, auch während er nur
+prüft. Eine Funktion, die cargo stabilisiert hat, wie `edition2024`, nimmt es an, wie nativ. Unstabile Einstellungen von
 cargo, die dasselbe könnten oder den Linker ändern, aus einer Konfiguration oder aus der Umgebung,
 sind bei jedem Aufruf abgeschaltet. Cargo liest eine private Kopie genau der `Cargo.toml` und
 `Cargo.lock`, die Rusterpret gelesen hat, sodass eine Datei, die geschrieben wird, während cargo
@@ -717,12 +718,12 @@ plant die lokalen Bibliotheken, wenn der Server startet und wenn sich `Cargo.tom
 oder eine Konfigurationsdatei von cargo ändert: Der Plan von `cargo check --unit-graph` gibt jeder
 Bibliothek ihre Edition, ihre Features, ihr Profil und ihre Abhängigkeiten. Der Analyseprozess
 kompiliert die Bibliothek dann selbst, mit den Argumenten, die `cargo check -v` für dieselbe Einheit
-an `rustc` übergibt, was ein Test vergleicht. Er benennt die kompilierte Bibliothek nach einer Marke
-ihres Inhalts. Eine geänderte Bibliothek ist für den Compiler deshalb eine neue Bibliothek, und
-keine Übersetzung der alten läuft, auch wenn sich nur der Rumpf einer Funktion unter demselben Namen
-und derselben Signatur geändert hat. Cargo selbst würde die beiden nicht unterscheiden: Es benennt
-ein Pfad-Paket nach seinem Ort, nicht nach seinem Inhalt. Eine Datei, deren Zeit zurückgeht, wird
-ebenso an ihrem Inhalt erkannt. Die Dateien, die eine Bibliothek liest, werden wie die Dateien einer
+an `rustc` übergibt, was ein Test vergleicht. Jedes Kompilieren gibt der Bibliothek einen neuen
+Namen für den Compiler, sodass keine Übersetzung einer früheren Fassung läuft, auch wenn sich nur der
+Rumpf einer Funktion unter demselben Namen und derselben Signatur geändert hat. Cargo selbst würde
+die beiden nicht unterscheiden: Es benennt ein Pfad-Paket nach seinem Ort, nicht nach seinem Inhalt.
+Ob die Bibliothek erneut kompiliert wird, entscheidet der Inhalt der Dateien, die sie liest, sodass
+auch eine Datei erkannt wird, deren Zeit zurückgeht. Die Dateien, die eine Bibliothek liest, werden wie die Dateien einer
 Seite beobachtet, sodass eine Änderung eines ihrer Module, oder eine Moduldatei, die fehlte und
 geschrieben wird, sie bei der nächsten Anfrage erneut vorbereitet.
 
@@ -741,12 +742,16 @@ Feature an und aus, einem Überlauf und einem Panic, und vergleicht jede Antwort
 wird der temporäre Wert eines `if let` so verworfen, wie ihre Edition es bestimmt.
 
 Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
-ein absoluter Pfad nennt, eine Bibliothek, die weder das Projekt noch eine andere lokale Bibliothek
-als normale Abhängigkeit verwendet, und wie bisher eine Bibliothek mit einem Build-Skript oder eine,
-die ein prozedurales Makro ist, weil cargo oder der Compiler ihren Code nativ ausführen würden.
-Solange die Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem
-Namen mit Punkt abgelehnt oder eine, zu der ein Link außerhalb des ausgelieferten Ordners führt, und
-eine Ablehnung nennt kein Paket einer lokalen Bibliothek.
+ein absoluter Pfad nennt, eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners
+erreicht wird, eine Bibliothek, die weder das Projekt noch eine andere lokale Bibliothek als normale
+Abhängigkeit verwendet, und wie bisher eine Bibliothek mit einem Build-Skript oder eine, die ein
+prozedurales Makro ist, weil cargo oder der Compiler ihren Code nativ ausführen würden. Solange die
+Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem Namen mit Punkt
+abgelehnt oder eine, zu der ein Link außerhalb des ausgelieferten Ordners führt, und eine Ablehnung
+nennt kein Paket einer lokalen Bibliothek. Eine Seite oder eine Bibliothek, die mit `env!` oder
+`option_env!` nach einer Variablen fragt, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, bekommt
+eine 501, die die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
+werden noch nicht angewandt, wie die bekannten Grenzen unten sagen.
 
 ## Die Idee
 
@@ -1619,6 +1624,11 @@ Compilers sind englisch.
   unter macOS, wenn der Home-Ordner selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen
   anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt. Nichts
   davon ist auf einem Mac gelaufen.
+- Drei Dinge, die cargo einem Paket nativ gibt, erreichen eine Seite oder eine lokale Bibliothek
+  noch nicht: die Stufen von `[lints]` in `Cargo.toml`, die nicht angewandt werden; die rustflags
+  einer Konfiguration von cargo und der Umgebung, die nicht gelten; und die Umgebung, die cargo für
+  ein Paket setzt, wie `CARGO_PKG_NAME`, die `env!` und `option_env!` in einem Projekt mit 501
+  beantworten. Die nächste Version holt alle drei aus cargos eigenen Aufrufen des Compilers.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
   und 15 Sekunden beim ersten Start.
 - Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der

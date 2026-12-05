@@ -32,13 +32,17 @@ la requête suivante et n'exécute pas cargo ; voir
   features, son profil et ses dépendances, et `cargo check` ne prépare que les crates de crates.io.
   Le processus d'analyse compile ensuite lui-même chaque bibliothèque locale, dans l'ordre de leurs
   utilisations, par le même lecteur de fichiers que la page, et la passe à la page avec `--extern`.
-- **Une bibliothèque est nommée d'après son contenu.** Le processus d'analyse passe comme
-  `-C metadata` une marque des arguments et du contenu des fichiers de la bibliothèque : de son
-  premier fichier, et de chaque fichier qu'elle a lu lors de la compilation précédente. Une
-  bibliothèque modifiée est une nouvelle crate pour le compilateur, avec de nouveaux noms de
-  symboles, si bien qu'aucune traduction que le processus d'analyse a gardée de l'ancienne ne peut
-  s'exécuter. Une bibliothèque est compilée de nouveau quand ses arguments, un de ses fichiers ou une
-  bibliothèque qu'elle utilise ont changé.
+- **Une bibliothèque reçoit un nouveau nom à chaque compilation.** Le processus d'analyse passe
+  comme `-C metadata` une valeur aléatoire qui lui est propre et un compteur, si bien qu'un nom de
+  symbole d'une bibliothèque locale ne représente jamais deux contenus différents, et qu'aucune
+  traduction que le processus d'analyse a gardée d'une compilation antérieure ne peut s'exécuter. Si
+  une bibliothèque est compilée de nouveau se décide comme pour une page, d'après les fichiers que le
+  compilateur a lus et ceux qu'il a cherchés en vain : une bibliothèque est compilée de nouveau quand
+  ses arguments, un de ces fichiers ou une bibliothèque qu'elle utilise ont changé.
+- **Ce que garde un processus d'analyse.** Les fonctions et les statics d'une bibliothèque locale,
+  et les fonctions d'autres crates instanciées avec ses types, sont traduites avec la page et ne sont
+  pas gardées entre les préparations, comme celles de la page. Les fonctions de bibliothèque que
+  garde un processus d'analyse ne croissent pas avec les modifications d'une bibliothèque.
 - **Pourquoi pas `cargo check` de la bibliothèque.** La sonde menée avant tout code
   (`research/2026-12-05-local-library/probe.txt`) a trouvé deux défauts sur cette voie. Cargo nomme
   un paquet de chemin d'après son emplacement, non d'après son contenu, si bien qu'après une
@@ -67,21 +71,59 @@ la requête suivante et n'exécute pas cargo ; voir
   de crate, son dossier, ses arguments et les bibliothèques locales qu'elle utilise, aussi dans le
   schéma que l'outil annonce. Tant que l'interface est activée, les chemins des arguments sont
   masqués comme dans les messages de cargo.
+- **Toute réponse sur un fichier compte.** Quand le compilateur demande si un fichier existe et
+  reçoit oui sans le lire, comme pour `mod a;` avec `a.rs` et `a/mod.rs`, ce fichier fait désormais
+  aussi partie des sources de la page ou de la bibliothèque. Jusqu'ici une page gardait l'erreur
+  `E0761` après la suppression de `a/mod.rs`, jusqu'à ce qu'un autre fichier change ; cela vaut pour
+  les pages depuis avant la 0.1.15.
+- **Un script de build qui apparaît plus tard.** L'existence de `build.rs` et de `src/lib.rs` dans
+  le dossier du paquet de la page et de chaque bibliothèque locale est surveillée comme les
+  manifestes, parce que cargo les trouve sans une ligne dans un manifeste. Un `build.rs` écrit
+  pendant que le serveur tourne prépare de nouveau les dépendances et est refusé par 501 ; rien n'en
+  s'exécute.
 - **Un processus d'analyse arrêté ne laisse rien.** Les bibliothèques compilées d'un processus
   d'analyse se trouvent dans un dossier à lui dans le cache, et le serveur le supprime quand il
   arrête le processus.
 
 Ce qui répond 501, pas encore pris en charge : un workspace avec des membres, une bibliothèque
-nommée par un chemin absolu, et une bibliothèque que ni le projet ni une autre bibliothèque locale
-n'utilise comme dépendance normale.
+nommée par un chemin absolu, une bibliothèque atteinte par un lien à l'intérieur du dossier servi,
+et une bibliothèque que ni le projet ni une autre bibliothèque locale n'utilise comme dépendance
+normale.
+
+### L'environnement que cargo donne à un paquet
+
+Quand cargo compile un paquet, il définit des variables comme `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
+`CARGO_MANIFEST_DIR` et `CARGO_CRATE_NAME` (`fill_env` dans les sources du cargo épinglé). Jusqu'ici
+une page d'un projet ou une bibliothèque locale qui en demandait une avec `option_env!` recevait
+`None`, et avec `env!` un diagnostic, là où `cargo run` donne la valeur ; sous `cargo test` le
+serveur les héritait de cargo, si bien que les tests ne le voyaient pas. Désormais l'analyse regarde
+après l'expansion des macros quelles variables la page ou la bibliothèque a demandées, et une
+variable de cette liste reçoit un 501 qui la nomme. Une page sans `Cargo.toml` reçoit `None`, comme
+avec `rustc` seul. Les serveurs des tests démarrent sans aucune variable héritée de cargo. Cela vaut
+pour les pages depuis la 0.1.15, ce que la 0.1.16 nomme comme limite connue.
+
+### Pas encore pris en charge dans la 0.1.17
+
+Tout ce qui est listé pour la 0.1.16 vaut toujours, sauf ce que cette version corrige. Trois choses
+que cargo donne nativement à un paquet n'atteignent pas encore une page ni une bibliothèque locale,
+et la version suivante prend les trois dans les propres appels du compilateur par cargo :
+
+- **`[lints]` dans `Cargo.toml`.** Les niveaux ne sont pas appliqués : `dead_code = "deny"` donne
+  une erreur en natif et ici une réponse.
+- **Les rustflags d'une configuration et de l'environnement.** Un `--cfg fast` dans les rustflags de
+  `[build]` vaut en natif pour chaque unité et ici pour aucune, comme dans la 0.1.15.
+- **L'environnement que cargo définit pour un paquet,** désormais répondu par 501 comme ci-dessus.
 
 ### Sécurité
 
 Les refus de la 0.1.15 valent aussi pour les bibliothèques locales : un script de build, une macro
-procédurale, tout `cargo-features`, y compris dans le `Cargo.toml` d'une bibliothèque locale, une
-fonctionnalité instable du compilateur activée avec `#![feature]`, et toute source autre que
-crates.io et un chemin relatif sous le dossier servi. Le chemin d'une
-bibliothèque est résolu à travers ses liens et doit se trouver dans le dossier servi. Tant que
+procédurale, une fonctionnalité instable de cargo que demande `cargo-features`, y compris dans le
+`Cargo.toml` d'une bibliothèque locale, une fonctionnalité instable du compilateur activée avec
+`#![feature]`, et toute source autre que crates.io et un chemin relatif sous le dossier servi. La
+0.1.15 disait que cargo refuse tout `cargo-features` ; il ne refuse que les instables, et une qu'il
+a stabilisée, comme `edition2024`, il l'accepte, comme en natif. Le chemin d'une bibliothèque est
+résolu à travers ses liens et doit se trouver dans le dossier servi, et une bibliothèque vers
+laquelle mène un lien à l'intérieur du dossier servi est refusée avant que cargo ne tourne. Tant que
 l'interface pour les programmes est activée, une bibliothèque sous un nom commençant par un point
 est refusée, le compilateur ne lit les fichiers d'une bibliothèque que là où l'interface parvient,
 et un refus ne nomme aucun paquet d'une bibliothèque locale. Un paquet que `[patch]` ou `[replace]`
@@ -90,7 +132,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-15 nouveaux tests :
+27 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -121,7 +163,26 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   même lint, chacune avec une dépendance qu'elle n'utilise pas, face à `cargo run`, sans diagnostic
   dans la réponse et sans avertissement dans le journal ;
 - le dossier des bibliothèques d'un processus d'analyse que le serveur a arrêté à la limite d'une
-  analyse pendant qu'une barrière retenue le bloquait.
+  analyse pendant qu'une barrière retenue le bloquait ;
+- une bibliothèque qui ajoute un module, le retire puis le remet avec un autre corps, le cas de la
+  vérification indépendante, puis la même chose avec `#[path]`, avec `include_str!`, avec un
+  fichier de module qui manque d'abord, et dans une bibliothèque intérieure sous une extérieure,
+  chaque étape face à `cargo run` ;
+- des modifications aléatoires des trois modules d'une bibliothèque (un corps, un module ajouté ou
+  retiré, un fichier supprimé ou écrit, un état antérieur de nouveau), avec une graine fixe dans
+  `quick` et une nouvelle dans `full`, chaque étape face à `cargo run` ;
+- six modifications d'une bibliothèque, après lesquelles le processus d'analyse garde autant de
+  fonctions de bibliothèque qu'après la deuxième préparation ;
+- `mod a;` avec `a.rs` et `a/mod.rs`, puis `a/mod.rs` supprimé, dans une bibliothèque et à côté
+  d'une page ;
+- un `build.rs` écrit plus tard dans une bibliothèque et dans le paquet de la page, dont le fichier
+  marqueur reste absent, et le contrôle que `cargo check` l'exécute ;
+- une bibliothèque atteinte par un lien à l'intérieur du dossier servi, avec et sans l'interface ;
+- `cargo-features = ["edition2024"]`, que cargo accepte ;
+- `env!` et `option_env!` pour des variables de cargo dans une page et dans une bibliothèque, avec
+  et sans l'interface, et une page sans `Cargo.toml` qui n'en voit aucune ;
+- les limites connues de cette version : `[lints]` avec `dead_code = "deny"` et `--cfg fast` des
+  rustflags de `[build]`, chacun en vigueur en natif et pas ici.
 
 Modifié : les deux tests d'une dépendance de chemin à l'intérieur du dossier servi rencontrent
 désormais le refus du script de build de leur bibliothèque, qu'ils nomment ; le test de `[patch]`
@@ -146,6 +207,14 @@ chaque sorte, l'une après l'autre, chaque modification écrite juste avant sa r
 
 ### Erreurs de la 0.1.17 et leurs enseignements
 
+- **Une marque faite de ce qui a été lu la fois précédente est une prédiction.** Le premier candidat
+  nommait une bibliothèque d'après ses arguments, son premier fichier et les fichiers qu'elle avait
+  lus lors de la compilation précédente. La vérification indépendante a ajouté un module, l'a retiré
+  puis l'a remis avec un autre corps : la troisième compilation n'avait pas lu le module, donc la
+  quatrième a reçu le nom de la deuxième, et la page a répondu `10` là où `cargo run` donne `20`.
+  Règle : un nom qui doit représenter un contenu ne se déduit jamais d'une supposition sur ce qui
+  sera lu ; il est nouveau à chaque compilation, et ce qui a été lu décide seulement s'il faut
+  compiler.
 - **Un nom pris pour une identité.** Les traductions qu'un processus d'analyse garde sont trouvées
   par nom de symbole, et le nom de symbole d'un paquet de chemin ne change pas avec son contenu. Une
   bibliothèque de crates.io ne pouvait pas le montrer, parce qu'une autre version change son nom.

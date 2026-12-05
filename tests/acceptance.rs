@@ -618,7 +618,7 @@ impl Live {
     }
 
     fn server() -> Command {
-        match std::env::var_os("RUSTERPRET_BINARY") {
+        let mut command = match std::env::var_os("RUSTERPRET_BINARY") {
             Some(other) => Command::new(other),
             None => {
                 let changed = |path: &str| fs::metadata(path).and_then(|data| data.modified()).ok();
@@ -628,7 +628,16 @@ impl Live {
                 );
                 Command::new(Self::BINARY)
             }
+        };
+        for (name, _) in std::env::vars_os() {
+            let inherited = name.to_str().is_some_and(|name| {
+                (name == "CARGO" || name.starts_with("CARGO_")) && name != "CARGO_HOME"
+            });
+            if inherited || name == "OUT_DIR" {
+                command.env_remove(name);
+            }
         }
+        command
     }
 
     fn kept(name: &str, source: &str, cache: &std::path::Path) -> Live {
@@ -16204,5 +16213,586 @@ fn a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_is_refused_
             .contains("the feature `rustc_attrs` is not in the list of allowed features"),
         "{}",
         reply.body
+    );
+}
+
+type Change<'a> = (&'a str, Option<&'a str>);
+
+struct Reshape {
+    project: Project,
+    live: Live,
+}
+
+impl Reshape {
+    const TOP: &'static str = "[package]\nname = \"reshape-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nshaped = { path = \"shaped\" }\n";
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    shaped::value()\n}\n";
+    const MAIN: &'static str = "fn main() {\n    println!(\"{}\", reshape_page::run());\n}\n";
+    const SHAPED: &'static str =
+        "[package]\nname = \"shaped\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
+    const LIBRARY: &'static str = "shaped/src/lib.rs";
+    const ONE: &'static str = "pub fn value() -> i32 {\n    1\n}\n";
+    const MODULE: &'static str = "mod a;\n\npub fn value() -> i32 {\n    a::v()\n}\n";
+
+    fn valued(value: i32) -> String {
+        format!("pub fn v() -> i32 {{\n    {value}\n}}\n")
+    }
+
+    fn open(name: &str, files: &[(&str, &str)]) -> Reshape {
+        let toolchain = Local::origin("rust-toolchain.toml");
+        let mut laid = vec![
+            ("Cargo.toml", Self::TOP),
+            ("index.rs", Self::PAGE),
+            ("src/main.rs", Self::MAIN),
+            ("rust-toolchain.toml", toolchain.as_str()),
+            ("shaped/Cargo.toml", Self::SHAPED),
+            (Self::LIBRARY, Self::ONE),
+        ];
+        laid.extend_from_slice(files);
+        let project = Project::lay(name, &laid);
+        project.locked();
+        let live = project.serve(&[], &[]);
+        Reshape { project, live }
+    }
+
+    fn put(&self, file: &str, content: Option<&str>) {
+        let path = self.project.site.join(file);
+        match content {
+            Some(content) => Live::put(&path, content.as_bytes()),
+            None => {
+                let _ = fs::remove_file(&path);
+            }
+        }
+    }
+
+    fn native(&self) -> Option<String> {
+        let target = self.project.directory.join("native").display().to_string();
+        let output = self.project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+        ]);
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    }
+
+    fn compared(&self, step: &str) -> Option<String> {
+        let native = self.native();
+        let reply = self.live.get("/");
+        match &native {
+            Some(value) => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, value.as_str()),
+                "{step}\n{}",
+                self.live.told()
+            ),
+            None => assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (500, "diagnostic"),
+                "{step}: natively the project does not compile\n{}",
+                reply.body
+            ),
+        }
+        native
+    }
+
+    fn walked(&self, steps: &[(&str, &[Change], Option<&str>)]) {
+        for (step, changes, expected) in steps {
+            for (file, content) in *changes {
+                self.put(file, *content);
+            }
+            assert_eq!(
+                self.compared(step).as_deref(),
+                *expected,
+                "{step}: what cargo run gives"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust() {
+    let shape = Reshape::open("local-take-back", &[]);
+    let (ten, twenty) = (Reshape::valued(10), Reshape::valued(20));
+    shape.walked(&[
+        ("1: value is 1", &[], Some("1")),
+        (
+            "2: a module a with 10",
+            &[
+                ("shaped/src/a.rs", Some(&ten)),
+                (Reshape::LIBRARY, Some(Reshape::MODULE)),
+            ],
+            Some("10"),
+        ),
+        (
+            "3: value is 1 again, a.rs stays",
+            &[(Reshape::LIBRARY, Some(Reshape::ONE))],
+            Some("1"),
+        ),
+        (
+            "4: a.rs with 20, the module again",
+            &[
+                ("shaped/src/a.rs", Some(&twenty)),
+                (Reshape::LIBRARY, Some(Reshape::MODULE)),
+            ],
+            Some("20"),
+        ),
+    ]);
+}
+
+#[test]
+fn a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust()
+ {
+    let (ten, twenty) = (Reshape::valued(10), Reshape::valued(20));
+    let pathed = "#[path = \"parts/x.rs\"]\nmod a;\n\npub fn value() -> i32 {\n    a::v()\n}\n";
+    let shape = Reshape::open("local-take-back-path", &[]);
+    shape.walked(&[
+        ("1", &[], Some("1")),
+        (
+            "2: #[path] to parts/x.rs with 10",
+            &[
+                ("shaped/src/parts/x.rs", Some(&ten)),
+                (Reshape::LIBRARY, Some(pathed)),
+            ],
+            Some("10"),
+        ),
+        ("3", &[(Reshape::LIBRARY, Some(Reshape::ONE))], Some("1")),
+        (
+            "4: parts/x.rs with 20",
+            &[
+                ("shaped/src/parts/x.rs", Some(&twenty)),
+                (Reshape::LIBRARY, Some(pathed)),
+            ],
+            Some("20"),
+        ),
+    ]);
+    drop(shape);
+
+    let included =
+        "pub fn value() -> i32 {\n    include_str!(\"n.txt\").trim().parse().unwrap()\n}\n";
+    let shape = Reshape::open("local-take-back-include", &[]);
+    shape.walked(&[
+        ("1", &[], Some("1")),
+        (
+            "2: include_str! of n.txt with 10",
+            &[
+                ("shaped/src/n.txt", Some("10\n")),
+                (Reshape::LIBRARY, Some(included)),
+            ],
+            Some("10"),
+        ),
+        ("3", &[(Reshape::LIBRARY, Some(Reshape::ONE))], Some("1")),
+        (
+            "4: n.txt with 20",
+            &[
+                ("shaped/src/n.txt", Some("20\n")),
+                (Reshape::LIBRARY, Some(included)),
+            ],
+            Some("20"),
+        ),
+    ]);
+    drop(shape);
+
+    let shape = Reshape::open("local-take-back-missing", &[]);
+    shape.walked(&[
+        ("1", &[], Some("1")),
+        (
+            "2: the module a without a.rs",
+            &[(Reshape::LIBRARY, Some(Reshape::MODULE))],
+            None,
+        ),
+        (
+            "3: a.rs with 10",
+            &[("shaped/src/a.rs", Some(&ten))],
+            Some("10"),
+        ),
+        ("4", &[(Reshape::LIBRARY, Some(Reshape::ONE))], Some("1")),
+        (
+            "5: a.rs with 20, the module again",
+            &[
+                ("shaped/src/a.rs", Some(&twenty)),
+                (Reshape::LIBRARY, Some(Reshape::MODULE)),
+            ],
+            Some("20"),
+        ),
+    ]);
+}
+
+#[test]
+fn an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_native_rust() {
+    let (ten, twenty) = (Reshape::valued(10), Reshape::valued(20));
+    let outer = "[package]\nname = \"shaped\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ninner = { path = \"../inner\" }\n";
+    let shape = Reshape::open(
+        "local-take-back-inner",
+        &[
+            ("shaped/Cargo.toml", outer),
+            (
+                Reshape::LIBRARY,
+                "pub fn value() -> i32 {\n    inner::value() + 1000\n}\n",
+            ),
+            (
+                "inner/Cargo.toml",
+                "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("inner/src/lib.rs", Reshape::ONE),
+        ],
+    );
+    shape.walked(&[
+        ("1", &[], Some("1001")),
+        (
+            "2: the inner library takes a module a with 10",
+            &[
+                ("inner/src/a.rs", Some(&ten)),
+                ("inner/src/lib.rs", Some(Reshape::MODULE)),
+            ],
+            Some("1010"),
+        ),
+        (
+            "3",
+            &[("inner/src/lib.rs", Some(Reshape::ONE))],
+            Some("1001"),
+        ),
+        (
+            "4: inner a.rs with 20",
+            &[
+                ("inner/src/a.rs", Some(&twenty)),
+                ("inner/src/lib.rs", Some(Reshape::MODULE)),
+            ],
+            Some("1020"),
+        ),
+    ]);
+}
+
+#[test]
+fn random_changes_of_the_files_of_a_local_library_answer_like_native_rust() {
+    const MODULES: [&str; 3] = ["a", "b", "c"];
+    let seed = Random::setting("RUSTERPRET_SEED", 20_261_205);
+    let steps = (Random::rounds() / 100).max(20);
+    let mut random = Random(seed);
+    let shape = Reshape::open("local-random", &[]);
+    let render = |enabled: &[bool; 3]| {
+        let mut text = String::new();
+        for (module, on) in MODULES.iter().zip(enabled) {
+            if *on {
+                text.push_str(&format!("mod {module};\n"));
+            }
+        }
+        text.push_str("\npub fn value() -> i32 {\n    1");
+        for (module, on) in MODULES.iter().zip(enabled) {
+            if *on {
+                text.push_str(&format!(" + {module}::v()"));
+            }
+        }
+        text.push_str("\n}\n");
+        text
+    };
+    let (mut files, mut enabled): ([Option<i32>; 3], [bool; 3]) = ([None; 3], [false; 3]);
+    let mut history = vec![(files, enabled)];
+    shape.put(Reshape::LIBRARY, Some(&render(&enabled)));
+    for step in 0..steps {
+        let (before, was) = (files, enabled);
+        let module = random.below(3) as usize;
+        let value = random.below(1_000) as i32;
+        match random.below(5) {
+            0 if files[module].is_some() => files[module] = Some(value),
+            2 if files[module].is_some() => files[module] = None,
+            3 if files[module].is_none() => files[module] = Some(value),
+            4 => (files, enabled) = history[random.below(history.len() as u64) as usize],
+            _ => enabled[module] = !enabled[module],
+        }
+        for (index, module) in MODULES.iter().enumerate() {
+            if files[index] != before[index] {
+                let text = files[index].map(Reshape::valued);
+                shape.put(&format!("shaped/src/{module}.rs"), text.as_deref());
+            }
+        }
+        if enabled != was {
+            shape.put(Reshape::LIBRARY, Some(&render(&enabled)));
+        }
+        history.push((files, enabled));
+        shape.compared(&format!(
+            "seed {seed}, step {step} of {steps}: files {files:?}, modules {enabled:?}"
+        ));
+    }
+}
+
+#[test]
+fn a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis_process_keeps() {
+    let project = Local::project("local-kept");
+    let live = project.serve(&[], &[]);
+    for step in 1..=6 {
+        Local::change(&project, step);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.clone()),
+            (200, step.to_string()),
+            "{}",
+            live.told()
+        );
+    }
+    let told = live.told();
+    let kept: Vec<&str> = told
+        .lines()
+        .filter(|line| line.starts_with("prepared index.rs version"))
+        .filter_map(|line| line.split("(ready, ").nth(1))
+        .filter_map(|rest| rest.split(" library functions kept").next())
+        .collect();
+    assert_eq!(kept.len(), 6, "{told}");
+    assert!(
+        kept[1..].iter().all(|count| *count == kept[1]),
+        "the library functions kept grew with the changes of the library: {kept:?}\n{told}"
+    );
+}
+
+#[test]
+fn a_module_file_that_the_compiler_found_twice_and_that_is_then_removed_is_seen_in_a_page_and_in_a_library()
+ {
+    let both = "mod a;\n\npub fn value() -> i32 {\n    a::v()\n}\n";
+    let shape = Reshape::open(
+        "local-twice",
+        &[
+            (Reshape::LIBRARY, both),
+            ("shaped/src/a.rs", &Reshape::valued(5)),
+            ("shaped/src/a/mod.rs", &Reshape::valued(6)),
+        ],
+    );
+    shape.walked(&[
+        ("1: a.rs and a/mod.rs in the library", &[], None),
+        (
+            "2: a/mod.rs removed",
+            &[("shaped/src/a/mod.rs", None)],
+            Some("5"),
+        ),
+    ]);
+    drop(shape);
+
+    let page = "mod a;\n\npub fn run() -> i32 {\n    a::v() + shaped::value()\n}\n";
+    let shape = Reshape::open(
+        "local-twice-page",
+        &[
+            ("index.rs", page),
+            ("a.rs", &Reshape::valued(5)),
+            ("a/mod.rs", &Reshape::valued(6)),
+        ],
+    );
+    shape.walked(&[
+        ("1: a.rs and a/mod.rs beside the page", &[], None),
+        ("2: a/mod.rs removed", &[("a/mod.rs", None)], Some("6")),
+    ]);
+}
+
+#[test]
+fn a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs()
+ {
+    let script = "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script ran\");\n    }\n}\n";
+    let project = Local::project("local-later-script");
+    let live = project.serve(&[], &[]);
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+    for (folder, named) in [
+        ("mylib", "mylib 0.1.0 has a build script"),
+        ("", "local-page 0.1.0 has a build script"),
+    ] {
+        let file = project.site.join(folder).join("build.rs");
+        Live::put(&file, script.as_bytes());
+        project.refused(&live, named);
+        fs::remove_file(&file).expect("the build script removed");
+        let again = live.get("/");
+        assert_eq!(
+            (again.status, again.body.as_str()),
+            (200, "1"),
+            "{folder}: without the build script\n{}",
+            live.told()
+        );
+    }
+    Live::put(&project.site.join("mylib/build.rs"), script.as_bytes());
+    project.control();
+}
+
+#[test]
+fn a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo() {
+    for (name, options) in [
+        ("local-link-inside", &[][..]),
+        ("local-link-inside-interface", &["--api"][..]),
+    ] {
+        let project = Local::project(name);
+        project.manifest(
+            &Local::origin("Cargo.toml").replace("{ path = \"mylib\" }", "{ path = \"linked\" }"),
+        );
+        std::os::unix::fs::symlink("mylib", project.site.join("linked"))
+            .expect("a link to the library inside the folder");
+        project.locked();
+        assert_eq!(project.native(), "1", "natively the link works");
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("a local library reached through a link is not supported yet"),
+            "{name}: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively() {
+    let project = Local::project("local-stabilized");
+    project.manifest(&format!(
+        "cargo-features = [\"edition2024\"]\n\n{}",
+        Local::origin("Cargo.toml")
+    ));
+    let native = project.native();
+    assert_eq!(native, "1");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and_in_a_local_library()
+ {
+    for (name, options) in [
+        ("local-asked", &[][..]),
+        ("local-asked-interface", &["--api"][..]),
+    ] {
+        let project = Local::project(name);
+        let live = project.serve(options, &Project::TOKEN);
+        for (file, content, asked) in [
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_PKG_NAME\"), mylib::value())\n}\n",
+                "CARGO_PKG_NAME",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PRIMARY_PACKAGE\"))\n}\n",
+                "CARGO_PRIMARY_PACKAGE",
+            ),
+            (
+                Local::LIBRARY,
+                "pub fn value() -> i32 {\n    option_env!(\"CARGO_PKG_VERSION\").map_or(0, |version| version.len() as i32)\n}\n",
+                "CARGO_PKG_VERSION",
+            ),
+        ] {
+            fs::write(project.site.join(file), content).expect("the question for the environment");
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name} {asked}: {}",
+                reply.body
+            );
+            assert!(
+                reply
+                    .body
+                    .contains(&format!("for {asked}, which cargo sets"))
+                    && reply
+                        .body
+                        .contains("The environment cargo gives a package is not supported yet"),
+                "{name} {asked}: {}",
+                reply.body
+            );
+            fs::write(project.site.join(file), Local::origin(file)).expect("the file restored");
+        }
+        let reply = live.get("/");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "1"), "{name}");
+    }
+}
+
+#[test]
+fn a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone() {
+    let live = Live::folder(
+        "no-cargo-environment",
+        &[(
+            "index.rs",
+            "pub fn run() -> String {\n    format!(\"{:?} {:?}\", option_env!(\"CARGO_PKG_NAME\"), option_env!(\"CARGO_MANIFEST_DIR\"))\n}\n",
+        )],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "None None"),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configuration_do_not_apply()
+{
+    let project = Local::project("local-limit-lints");
+    project.manifest(&format!(
+        "{}\n[lints.rust]\ndead_code = \"deny\"\n",
+        Local::origin("Cargo.toml")
+    ));
+    fs::write(
+        project.site.join("index.rs"),
+        "fn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n",
+    )
+    .expect("a page with a function nobody calls");
+    let target = project.directory.join("native").display().to_string();
+    let native = project.cargo(&[
+        "build",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    assert!(
+        !native.status.success()
+            && String::from_utf8_lossy(&native.stderr).contains("function `unused` is never used"),
+        "natively [lints] denies dead code\n{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "0.1.17 does not apply [lints]\n{}",
+        live.told()
+    );
+    drop(live);
+
+    let project = Local::project("local-limit-rustflags");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n",
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n",
+    )
+    .expect("a page that asks for cfg fast");
+    assert_eq!(project.native(), "100", "natively the rustflags apply");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "0"),
+        "0.1.17 does not apply the rustflags of a configuration\n{}",
+        live.told()
     );
 }

@@ -30,12 +30,16 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   bağımlılıklarını verir ve `cargo check` yalnızca crates.io'dan gelen crate'leri hazırlar. Ardından
   analiz süreci her yerel kütüphaneyi, kullanımlarının sırasıyla, sayfayla aynı dosya okuyucusu
   üzerinden kendisi derler ve sayfaya `--extern` ile verir.
-- **Bir kütüphane içeriğine göre adlandırılır.** Analiz süreci, argümanların ve kütüphanenin
-  dosyalarının içeriğinin bir işaretini `-C metadata` olarak verir: ilk dosyasının ve bir önceki
-  derlemede okuduğu her dosyanın. Değişmiş bir kütüphane derleyici için yeni sembol adlarıyla yeni
-  bir crate'tir; böylece analiz sürecinin eskisinden sakladığı hiçbir çeviri çalışamaz. Bir
-  kütüphane, argümanları, dosyalarından biri ya da kullandığı bir kütüphane değiştiğinde yeniden
-  derlenir.
+- **Bir kütüphane her derlemede yeni bir ad alır.** Analiz süreci `-C metadata` olarak kendine ait
+  rastgele bir değer ve bir sayaç verir; böylece yerel bir kütüphanenin bir sembol adı hiçbir zaman
+  iki farklı içeriği temsil etmez ve analiz sürecinin önceki bir derlemeden sakladığı hiçbir çeviri
+  çalışamaz. Bir kütüphanenin yeniden derlenip derlenmeyeceğine bir sayfada olduğu gibi derleyicinin
+  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan biri
+  ya da kullandığı bir kütüphane değiştiğinde yeniden derlenir.
+- **Bir analiz sürecinin sakladıkları.** Yerel bir kütüphanenin fonksiyonları ve static'leri ile
+  başka crate'lerin onun tipleriyle örneklenen fonksiyonları sayfayla birlikte çevrilir ve sayfanın
+  fonksiyonları gibi hazırlıklar arasında saklanmaz. Bir analiz sürecinin sakladığı kütüphane
+  fonksiyonları bir kütüphanenin değişiklikleriyle büyümez.
 - **Neden kütüphanenin `cargo check` ile değil.** Her koddan önceki yoklama
   (`research/2026-12-05-local-library/probe.txt`) bu yolda iki hata buldu. Cargo bir yol paketini
   içeriğine göre değil, yerine göre adlandırır; bu yüzden bir fonksiyonun yalnızca gövdesi
@@ -63,21 +67,58 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
 - **`describe`** yerel kütüphaneleri `dependencies.libraries` altında adlandırır; her birini crate
   adı, klasörü, argümanları ve kullandığı yerel kütüphanelerle, aracın duyurduğu şemada da. Arayüz
   açıkken argümanlardaki yollar cargo'nun mesajlarındaki gibi maskelenir.
+- **Bir dosya hakkındaki her yanıt sayılır.** Derleyici bir dosyanın var olup olmadığını sorup
+  okumadan evet yanıtını aldığında, örneğin `a.rs` ve `a/mod.rs` ile `mod a;` için, o dosya artık
+  sayfanın ya da kütüphanenin kaynaklarından biridir. Şimdiye kadar bir sayfa, `a/mod.rs`
+  kaldırıldıktan sonra başka bir dosya değişene kadar `E0761` hatasını koruyordu; bu, sayfalar için
+  0.1.15'ten önceden beri geçerlidir.
+- **Sonradan beliren bir build script'i.** Sayfanın paketinin ve her yerel kütüphanenin klasöründe
+  `build.rs` ve `src/lib.rs` dosyalarının varlığı manifestler gibi izlenir, çünkü cargo onları bir
+  manifestte bir satır olmadan bulur. Sunucu çalışırken yazılan bir `build.rs` bağımlılıkları
+  yeniden hazırlatır ve 501 ile reddedilir; ondan hiçbir şey çalışmaz.
 - **Durdurulan bir analiz süreci geride bir şey bırakmaz.** Bir analiz sürecinin derlenmiş
   kütüphaneleri önbellekte ona ait bir klasörde durur ve sunucu süreci durdurduğunda bu klasörü
   kaldırır.
 
 501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
-adlandırılan bir kütüphane ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık
-olarak kullandığı bir kütüphane.
+adlandırılan bir kütüphane, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane
+ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olarak kullandığı bir kütüphane.
+
+### Cargo'nun bir pakete verdiği ortam
+
+Cargo bir paketi derlerken `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`, `CARGO_MANIFEST_DIR` ve
+`CARGO_CRATE_NAME` gibi değişkenler ayarlar (sabitlenmiş cargo'nun kaynağında `fill_env`). Şimdiye
+kadar bir projenin bir sayfası ya da yerel bir kütüphane bunlardan birini `option_env!` ile
+sorduğunda `None`, `env!` ile bir tanılama alıyordu; `cargo run` ise değeri verir. `cargo test`
+altında sunucu bunları cargo'dan miras alıyordu, bu yüzden testler bunu görmedi. Artık analiz,
+makroların genişletilmesinden sonra sayfanın ya da kütüphanenin hangi değişkenleri sorduğuna bakar
+ve bu listedeki bir değişken, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
+yalnızca `rustc` ile olduğu gibi `None` alır. Testlerin sunucuları cargo'dan miras kalan hiçbir
+değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir ve 0.1.16 bunu bilinen bir
+sınır olarak adlandırır.
+
+### 0.1.17'de henüz desteklenmeyenler
+
+0.1.16 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Cargo'nun bir
+pakete native olarak verdiği üç şey henüz bir sayfaya ya da yerel bir kütüphaneye ulaşmaz ve sonraki
+sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır:
+
+- **`Cargo.toml` içindeki `[lints]`.** Düzeyler uygulanmaz: `dead_code = "deny"` native olarak bir
+  hata, burada bir yanıt verir.
+- **Bir yapılandırmanın ve ortamın rustflags değerleri.** `[build]` rustflags içindeki bir
+  `--cfg fast` native olarak her birim için, burada hiçbiri için geçerlidir, 0.1.15'te olduğu gibi.
+- **Cargo'nun bir paket için ayarladığı ortam,** artık yukarıdaki gibi 501 ile yanıtlanır.
 
 ### Güvenlik
 
 0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro,
-yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil her `cargo-features`, derleyicinin
-`#![feature]` ile açılan kararsız bir özelliği ve crates.io ile sunulan klasörün altındaki göreli
-bir yol dışındaki her kaynak. Bir kütüphanenin yolu bağlantıları
-üzerinden çözülür ve sunulan klasörün içinde olmalıdır. Programlar için arayüz açıkken nokta ile
+yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil `cargo-features` ile istenen kararsız bir
+cargo özelliği, derleyicinin `#![feature]` ile açılan kararsız bir özelliği ve crates.io ile sunulan
+klasörün altındaki göreli bir yol dışındaki her kaynak. 0.1.15, cargo'nun her `cargo-features`
+ifadesini reddettiğini söylüyordu; yalnızca kararsız olanları reddeder ve kararlı hâle getirdiği
+birini, örneğin `edition2024`'ü, native olarak olduğu gibi kabul eder. Bir kütüphanenin yolu
+bağlantıları üzerinden çözülür ve sunulan klasörün içinde olmalıdır; sunulan klasörün içindeki bir
+bağlantının götürdüğü bir kütüphane, cargo çalışmadan önce reddedilir. Programlar için arayüz açıkken nokta ile
 başlayan bir adın altındaki bir kütüphane reddedilir, derleyici bir kütüphanenin dosyalarını yalnızca
 arayüzün eriştiği yerde okur ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
 `[patch]` ya da `[replace]` ile bir klasörden alınan bir paket, sunulan klasörün içinde olsa bile
@@ -86,7 +127,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-15 yeni test:
+27 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -115,7 +156,27 @@ adlandırdığı bir pakettir.
   altındaki bir kütüphane, her biri kullanmadığı bir bağımlılıkla, `cargo run` karşısında, yanıtta
   tanılama ve günlükte uyarı olmadan;
 - tutulan bir kapı onu bekletirken sunucunun bir analizin sınırında durdurduğu bir analiz sürecinin
-  kütüphane klasörü.
+  kütüphane klasörü;
+- bir modülü ekleyen, çıkaran ve başka bir gövdeyle yeniden ekleyen bir kütüphane, bağımsız
+  incelemenin durumu, ardından aynısı `#[path]` ile, `include_str!` ile, önce eksik olan bir modül
+  dosyasıyla ve dıştaki bir kütüphanenin altındaki içteki bir kütüphanede, her adım `cargo run`
+  karşısında;
+- bir kütüphanenin üç modülünde rastgele değişiklikler (bir gövde, eklenen ya da çıkarılan bir
+  modül, kaldırılan ya da yazılan bir dosya, yeniden önceki bir durum), `quick` içinde sabit bir
+  tohumla ve `full` içinde yeni bir tohumla, her adım `cargo run` karşısında;
+- bir kütüphanenin altı değişikliği; ardından analiz süreci ikinci hazırlıktan sonraki kadar
+  kütüphane fonksiyonu saklar;
+- `a.rs` ve `a/mod.rs` ile `mod a;`, ardından `a/mod.rs` kaldırılmış hâlde, bir kütüphanede ve bir
+  sayfanın yanında;
+- bir kütüphanede ve sayfanın paketinde sonradan yazılan, işaret dosyası oluşmayan bir `build.rs`
+  ve `cargo check` komutunun onu çalıştırdığını gösteren denetim;
+- sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane, arayüzle ve arayüz
+  olmadan;
+- cargo'nun kabul ettiği `cargo-features = ["edition2024"]`;
+- bir sayfada ve bir kütüphanede cargo değişkenleri için `env!` ve `option_env!`, arayüzle ve arayüz
+  olmadan, ve bunların hiçbirini görmeyen `Cargo.toml` içermeyen bir sayfa;
+- bu sürümün bilinen sınırları: `dead_code = "deny"` ile `[lints]` ve `[build]` rustflags içindeki
+  `--cfg fast`, her biri native olarak etkili, burada değil.
 
 Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
 script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.
@@ -140,6 +201,13 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 
+- **Bir önceki seferde okunandan oluşturulan bir işaret bir tahmindir.** İlk aday bir kütüphaneyi
+  argümanlarına, ilk dosyasına ve bir önceki derlemede okuduğu dosyalara göre adlandırıyordu.
+  Bağımsız inceleme bir modülü ekledi, çıkardı ve başka bir gövdeyle yeniden ekledi: üçüncü derleme
+  modülü okumamıştı, bu yüzden dördüncüsü ikincinin adını aldı ve sayfa, `cargo run` komutunun `20`
+  verdiği yerde `10` yanıtını verdi. Kural: bir içeriği temsil etmesi gereken bir ad hiçbir zaman
+  neyin okunacağına dair bir tahminden türetilmez; her derlemede yenidir ve okunanlar yalnızca
+  derlenip derlenmeyeceğine karar verir.
 - **Kimlik sanılan bir ad.** Bir analiz sürecinin sakladığı çeviriler sembol adıyla bulunur ve bir
   yol paketinin sembol adı içeriğiyle değişmez. crates.io'dan bir kütüphane bunu gösteremezdi, çünkü
   başka bir sürüm adını değiştirir. Kural: bir önbelleğin adla bulduğu şeyin, içerdiğiyle birlikte

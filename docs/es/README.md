@@ -622,9 +622,11 @@ ninguna, y nunca el texto de `Cargo.toml` por sí solo. Rechaza con 501:
   `[replace]` toma de una carpeta, véase [Tus propias bibliotecas](#tus-propias-bibliotecas);
 - un proyecto dentro del workspace de una carpeta superior, y un workspace con otros miembros.
 
-El propio cargo rechaza cada `cargo-features` de un manifiesto, en cualquier forma de escribirlo,
-porque Rusterpret lo arranca con `-Zallow-features=`: mediante una feature así un perfil podría
-hacer que el compilador cargara una biblioteca de código nativo incluso mientras solo comprueba. Los
+El propio cargo rechaza cada característica inestable que pide `cargo-features` en un manifiesto,
+en cualquier forma de escribirlo, porque Rusterpret lo arranca con `-Zallow-features=`: mediante una
+feature así un perfil podría hacer que el compilador cargara una biblioteca de código nativo incluso
+mientras solo comprueba. Una característica que cargo ha estabilizado, como `edition2024`, la
+acepta, como de forma nativa. Los
 ajustes inestables de cargo que podrían hacer lo mismo o cambiar el enlazador, de una configuración
 o del entorno, se desactivan en cada llamada. Cargo lee una copia privada exactamente del
 `Cargo.toml` y el `Cargo.lock` que leyó Rusterpret, así que un archivo escrito mientras cargo
@@ -699,11 +701,12 @@ bibliotecas locales cuando arranca el servidor y cuando cambian `Cargo.toml`, `C
 archivo de configuración de cargo: el plan de `cargo check --unit-graph` da a cada biblioteca su
 edición, sus features, su perfil y sus dependencias. Después el proceso de análisis compila la
 biblioteca él mismo, con los argumentos que `cargo check -v` pasa a `rustc` para la misma unidad, lo
-que compara una prueba. Nombra la biblioteca compilada con una marca de su contenido. Por eso una
-biblioteca cambiada es una biblioteca nueva para el compilador, y no se ejecuta ninguna traducción
-de la antigua, tampoco cuando solo cambió el cuerpo de una función con el mismo nombre y la misma
-firma. El propio cargo no distinguiría las dos: nombra un paquete de ruta por su lugar, no por su
-contenido. Un archivo cuya hora retrocede también se reconoce por su contenido. Los archivos que lee
+que compara una prueba. Cada compilación da a la biblioteca un nombre nuevo para el compilador, así
+que no se ejecuta ninguna traducción de una versión anterior, tampoco cuando solo cambió el cuerpo
+de una función con el mismo nombre y la misma firma. El propio cargo no distinguiría las dos: nombra
+un paquete de ruta por su lugar, no por su contenido. Si la biblioteca se compila de nuevo lo decide
+el contenido de los archivos que lee, así que también se reconoce un archivo cuya hora retrocede.
+Los archivos que lee
 una biblioteca se vigilan como los archivos de una página, así que un cambio de uno de sus módulos, o
 un archivo de módulo que faltaba y se escribe, la prepara de nuevo en la siguiente petición.
 
@@ -721,12 +724,16 @@ feature activada y desactivada, un desbordamiento y un pánico, y compara cada r
 biblioteca el valor temporal de un `if let` se descarta como decide su edición.
 
 Lo que responde 501, todavía no admitido: un workspace con miembros, una biblioteca nombrada con una
-ruta absoluta, una biblioteca que ni el proyecto ni otra biblioteca local usan como dependencia
-normal y, como antes, una biblioteca con un script de compilación o una que es una macro
-procedimental, porque cargo o el compilador ejecutarían su código de forma nativa. Mientras la
-interfaz para programas está activada, también se rechaza una biblioteca debajo de un nombre con
-punto, o una a la que lleva un enlace fuera de la carpeta servida, y un rechazo no nombra ningún
-paquete de una biblioteca local.
+ruta absoluta, una biblioteca a la que se llega por un enlace dentro de la carpeta servida, una
+biblioteca que ni el proyecto ni otra biblioteca local usan como dependencia normal y, como antes,
+una biblioteca con un script de compilación o una que es una macro procedimental, porque cargo o el
+compilador ejecutarían su código de forma nativa. Mientras la interfaz para programas está activada,
+también se rechaza una biblioteca debajo de un nombre con punto, o una a la que lleva un enlace
+fuera de la carpeta servida, y un rechazo no nombra ningún paquete de una biblioteca local. Una
+página o una biblioteca que pregunta con `env!` u `option_env!` por una variable que cargo fija para
+un paquete, como `CARGO_PKG_NAME`, recibe un 501 que nombra la variable; `[lints]` de `Cargo.toml` y
+los rustflags de una configuración todavía no se aplican, como dicen los límites conocidos más
+abajo.
 
 ## La idea
 
@@ -1578,6 +1585,11 @@ están en inglés.
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
   carpeta personal; `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
   en la carpeta de caché, en una carpeta por proyecto. Nada de esto se ha ejecutado en un Mac.
+- Tres cosas que cargo da a un paquete de forma nativa todavía no llegan a una página ni a una
+  biblioteca local: los niveles de `[lints]` en `Cargo.toml`, que no se aplican; los rustflags de
+  una configuración de cargo y del entorno, que no valen; y el entorno que cargo fija para un
+  paquete, como `CARGO_PKG_NAME`, al que `env!` y `option_env!` responden con 501 en un proyecto. La
+  versión siguiente toma los tres de las propias llamadas de cargo al compilador.
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la

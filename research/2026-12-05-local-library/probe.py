@@ -532,6 +532,52 @@ class Probe:
         sheet.add(f"answers that differed from the expected value: {len(wrong)} {wrong[:3]}")
         sheet.write()
 
+    def resident(self, process):
+        for line in Path(f"/proc/{process}/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1])
+        return 0
+
+    def children(self, process):
+        found = []
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                fields = (entry / "stat").read_text().rsplit(")", 1)[1].split()
+            except OSError:
+                continue
+            if int(fields[1]) == process:
+                found.append(int(entry.name))
+        return found
+
+    def memory(self):
+        sheet = Sheet(self.places, "memory", "Way 2 in the server: the memory of the server and of its analysis processes over 1,000 changes of one function of the local library")
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.places.repository, capture_output=True, text=True).stdout.strip()
+        sheet.add(f"release build of commit {commit}; VmRSS from /proc, in KiB, one request after each change")
+        sheet.add("")
+        copy = Copy(self.places, "memory")
+        changes = 1000
+        with Server(self.places, copy.root) as server:
+            status, body, _ = server.get()
+            wrong = 0
+            for turn in range(changes + 1):
+                if turn:
+                    step = 2 + turn % 9
+                    copy.body(step)
+                    status, body, _ = server.get()
+                    wrong += (status, body.strip()) != (200, str(step))
+                if turn in (0, 1, 10, 100, 250, 500, 750, 1000):
+                    workers = self.children(server.process.pid)
+                    sizes = ", ".join(str(self.resident(worker)) for worker in workers)
+                    sheet.add(f"after {turn} changes: server {self.resident(server.process.pid)}, analysis processes [{sizes}]")
+        log = (self.places.run / "server.log").read_text()
+        kept = [line.split("(ready, ")[1].split(" library functions kept")[0] for line in log.splitlines() if "library functions kept" in line]
+        sheet.add("")
+        sheet.add(f"library functions kept at the first, second and last preparation: {kept[0]}, {kept[1] if len(kept) > 1 else '-'}, {kept[-1]}")
+        sheet.add(f"answers that differed from the expected value: {wrong}")
+        sheet.write()
+
     def main(self, steps):
         for step in steps:
             getattr(self, step)()

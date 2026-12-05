@@ -629,9 +629,11 @@ construire aucune, et jamais le texte de `Cargo.toml` à lui seul. Il refuse ave
   prend dans un dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques) ;
 - un projet à l'intérieur du workspace d'un dossier parent, et un workspace avec d'autres membres.
 
-Cargo refuse lui-même chaque `cargo-features` d'un manifeste, quelle que soit son écriture, parce
-que Rusterpret le lance avec `-Zallow-features=` : par une telle feature, un profil pourrait faire
-charger au compilateur une bibliothèque de code natif alors qu'il ne fait que vérifier. Les réglages
+Cargo refuse lui-même chaque fonctionnalité instable que demande `cargo-features` dans un manifeste,
+quelle que soit son écriture, parce que Rusterpret le lance avec `-Zallow-features=` : par une telle
+feature, un profil pourrait faire charger au compilateur une bibliothèque de code natif alors qu'il
+ne fait que vérifier. Une fonctionnalité que cargo a stabilisée, comme `edition2024`, il l'accepte,
+comme en natif. Les réglages
 instables de cargo qui pourraient faire la même chose ou changer l'éditeur de liens, venant d'une
 configuration ou de l'environnement, sont désactivés à chaque appel. Cargo lit une copie privée
 exactement du `Cargo.toml` et du `Cargo.lock` que Rusterpret a lus, de sorte qu'un fichier écrit
@@ -707,12 +709,12 @@ planifie les bibliothèques locales au démarrage du serveur et quand `Cargo.tom
 fichier de configuration de cargo change : le plan de `cargo check --unit-graph` donne à chaque
 bibliothèque son édition, ses features, son profil et ses dépendances. Le processus d'analyse
 compile ensuite la bibliothèque lui-même, avec les arguments que `cargo check -v` passe à `rustc`
-pour la même unité, ce qu'un test compare. Il nomme la bibliothèque compilée d'après une marque de
-son contenu. Une bibliothèque modifiée est donc une nouvelle bibliothèque pour le compilateur, et
-aucune traduction de l'ancienne ne s'exécute, même quand seul le corps d'une fonction a changé sous
-le même nom et la même signature. Cargo lui-même ne distinguerait pas les deux : il nomme un paquet
-de chemin d'après son emplacement, non d'après son contenu. Un fichier dont l'heure recule est lui
-aussi reconnu à son contenu. Les fichiers qu'une bibliothèque lit sont surveillés comme les fichiers
+pour la même unité, ce qu'un test compare. Chaque compilation donne à la bibliothèque un nouveau nom
+pour le compilateur, si bien qu'aucune traduction d'une version antérieure ne s'exécute, même quand
+seul le corps d'une fonction a changé sous le même nom et la même signature. Cargo lui-même ne
+distinguerait pas les deux : il nomme un paquet de chemin d'après son emplacement, non d'après son
+contenu. Ce qui décide si la bibliothèque est compilée de nouveau, c'est le contenu des fichiers
+qu'elle lit, si bien qu'un fichier dont l'heure recule est lui aussi reconnu. Les fichiers qu'une bibliothèque lit sont surveillés comme les fichiers
 d'une page, si bien qu'une modification d'un de ses modules, ou un fichier de module qui manquait et
 qui est écrit, la prépare de nouveau à la requête suivante.
 
@@ -730,12 +732,16 @@ activée et désactivée, un dépassement et une panique, et compare chaque rép
 bibliothèque, la valeur temporaire d'un `if let` est libérée comme son édition le décide.
 
 Ce qui répond 501, pas encore pris en charge : un workspace avec des membres, une bibliothèque
-nommée par un chemin absolu, une bibliothèque que ni le projet ni une autre bibliothèque locale
-n'utilise comme dépendance normale et, comme auparavant, une bibliothèque avec un script de build ou
-une qui est une macro procédurale, parce que cargo ou le compilateur exécuteraient leur code en
-natif. Tant que l'interface pour les programmes est activée, une bibliothèque sous un nom commençant
-par un point, ou une vers laquelle un lien mène hors du dossier servi, est refusée elle aussi, et un
-refus ne nomme aucun paquet d'une bibliothèque locale.
+nommée par un chemin absolu, une bibliothèque atteinte par un lien à l'intérieur du dossier servi,
+une bibliothèque que ni le projet ni une autre bibliothèque locale n'utilise comme dépendance normale
+et, comme auparavant, une bibliothèque avec un script de build ou une qui est une macro procédurale,
+parce que cargo ou le compilateur exécuteraient leur code en natif. Tant que l'interface pour les
+programmes est activée, une bibliothèque sous un nom commençant par un point, ou une vers laquelle
+un lien mène hors du dossier servi, est refusée elle aussi, et un refus ne nomme aucun paquet d'une
+bibliothèque locale. Une page ou une bibliothèque qui demande avec `env!` ou `option_env!` une
+variable que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, reçoit un 501 qui nomme la
+variable ; `[lints]` dans `Cargo.toml` et les rustflags d'une configuration ne sont pas encore
+appliqués, comme le disent les limites connues plus bas.
 
 ## L'idée
 
@@ -1605,6 +1611,12 @@ compilateur sont en anglais.
   on sert son propre dossier personnel ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
   cargo a vérifié reste dans le dossier de cache, dans un dossier par projet. Rien de cela n'a
   tourné sur un Mac.
+- Trois choses que cargo donne nativement à un paquet n'atteignent pas encore une page ni une
+  bibliothèque locale : les niveaux de `[lints]` dans `Cargo.toml`, qui ne sont pas appliqués ; les
+  rustflags d'une configuration de cargo et de l'environnement, qui ne valent pas ; et
+  l'environnement que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, auquel `env!` et
+  `option_env!` répondent par 501 dans un projet. La version suivante prend les trois dans les
+  propres appels du compilateur par cargo.
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain
   épinglée, et 15 secondes au premier démarrage.
 - Chaque version prépare sa propre bibliothèque standard. Après une mise à jour, le dossier de

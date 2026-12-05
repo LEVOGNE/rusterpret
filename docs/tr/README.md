@@ -621,10 +621,11 @@ her birimi hiçbirini derlemeden sıralayan `cargo check --unit-graph` planını
   bir klasörden alınan bir paketi, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin);
 - üst klasördeki bir workspace'in içindeki bir projeyi ve başka üyeleri olan bir workspace'i.
 
-Bir manifestteki her `cargo-features` ifadesini, nasıl yazılırsa yazılsın, cargo'nun kendisi
-reddeder, çünkü Rusterpret onu `-Zallow-features=` ile başlatır: böyle bir feature aracılığıyla bir
-profil, derleyicinin yalnızca denetlerken native kod içeren bir kütüphane yüklemesine yol
-açabilirdi. Cargo'nun aynı şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
+Bir manifestte `cargo-features` ile istenen her kararsız özelliği, nasıl yazılırsa yazılsın,
+cargo'nun kendisi reddeder, çünkü Rusterpret onu `-Zallow-features=` ile başlatır: böyle bir feature
+aracılığıyla bir profil, derleyicinin yalnızca denetlerken native kod içeren bir kütüphane
+yüklemesine yol açabilirdi. Cargo'nun kararlı hâle getirdiği bir özelliği, örneğin `edition2024`'ü,
+native olarak olduğu gibi kabul eder. Cargo'nun aynı şeyi yapabilecek ya da bağlayıcıyı değiştirebilecek kararsız ayarları,
 ister bir yapılandırmadan ister ortamdan gelsin, her çağrıda kapatılır. Cargo, Rusterpret'in okuduğu
 `Cargo.toml` ve `Cargo.lock` dosyalarının birebir özel bir kopyasını okur; böylece cargo çalışırken
 yazılan bir dosya, cargo'nun denetlediği şey olmaz. Son katman olarak build script'lerin ve
@@ -697,11 +698,11 @@ kütüphaneleri sunucu başladığında ve `Cargo.toml`, `Cargo.lock` ya da carg
 dosyası değiştiğinde planlar: `cargo check --unit-graph` planı her kütüphaneye edition'ını,
 feature'larını, profilini ve bağımlılıklarını verir. Ardından analiz süreci kütüphaneyi kendisi
 derler, `cargo check -v` komutunun aynı birim için `rustc`'ye verdiği argümanlarla; bunu bir test
-karşılaştırır. Derlenen kütüphaneyi içeriğinin bir işaretiyle adlandırır. Bu yüzden değişmiş bir
-kütüphane derleyici için yeni bir kütüphanedir ve eskisinin hiçbir çevirisi çalışmaz, aynı ad ve
-aynı imza altında yalnızca bir fonksiyonun gövdesi değişmiş olsa bile. Cargo'nun kendisi bu ikisini
-ayırt etmezdi: bir yol paketini içeriğine göre değil, yerine göre adlandırır. Zamanı geriye giden
-bir dosya da içeriğinden tanınır. Bir kütüphanenin okuduğu dosyalar bir sayfanın dosyaları gibi
+karşılaştırır. Her derleme kütüphaneye derleyici için yeni bir ad verir; böylece aynı ad ve aynı imza
+altında yalnızca bir fonksiyonun gövdesi değişmiş olsa bile önceki bir sürümün hiçbir çevirisi
+çalışmaz. Cargo'nun kendisi bu ikisini ayırt etmezdi: bir yol paketini içeriğine göre değil, yerine
+göre adlandırır. Kütüphanenin yeniden derlenip derlenmeyeceğine okuduğu dosyaların içeriği karar
+verir; böylece zamanı geriye giden bir dosya da tanınır. Bir kütüphanenin okuduğu dosyalar bir sayfanın dosyaları gibi
 izlenir; böylece modüllerinden birinin değişikliği ya da eksik olup sonradan yazılan bir modül
 dosyası, onu bir sonraki istekte yeniden hazırlar.
 
@@ -720,11 +721,16 @@ bir taşma ve bir panic ile her yanıtı karşılaştırır. Her kütüphanede b
 değeri, kendi edition'ının belirlediği şekilde bırakılır.
 
 501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
-adlandırılan bir kütüphane, ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olarak
-kullandığı bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan bir
-kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Programlar için
-arayüz açıkken nokta ile başlayan bir adın altındaki ya da bir bağlantının sunulan klasörün dışına
-götürdüğü bir kütüphane de reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
+adlandırılan bir kütüphane, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane,
+ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olarak kullandığı bir kütüphane ve
+daha önce olduğu gibi build script'i olan ya da prosedürel makro olan bir kütüphane, çünkü cargo ya
+da derleyici onların kodunu native olarak çalıştırırdı. Programlar için arayüz açıkken nokta ile
+başlayan bir adın altındaki ya da bir bağlantının sunulan klasörün dışına götürdüğü bir kütüphane de
+reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz. `env!` ya da
+`option_env!` ile cargo'nun bir paket için ayarladığı bir değişkeni, örneğin `CARGO_PKG_NAME`'i
+soran bir sayfa ya da kütüphane, değişkeni adlandıran bir 501 alır; `Cargo.toml` içindeki `[lints]`
+ve bir yapılandırmanın rustflags değerleri, aşağıdaki bilinen sınırların dediği gibi henüz
+uygulanmaz.
 
 ## Fikir
 
@@ -1564,6 +1570,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir ve `RUSTERPRET_CACHE` o zaman
   başka bir klasörü adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir
   klasörde kalır. Bunların hiçbiri bir Mac'te çalışmadı.
+- Cargo'nun bir pakete native olarak verdiği üç şey henüz bir sayfaya ya da yerel bir kütüphaneye
+  ulaşmaz: `Cargo.toml` içindeki `[lints]` düzeyleri, uygulanmazlar; cargo'nun bir yapılandırmasının
+  ve ortamın rustflags değerleri, geçerli olmazlar; ve cargo'nun bir paket için ayarladığı ortam,
+  örneğin `CARGO_PKG_NAME`, bir projede `env!` ve `option_env!` buna 501 ile yanıt verir. Sonraki
+  sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.
 - Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen

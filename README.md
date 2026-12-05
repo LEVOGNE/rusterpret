@@ -607,14 +607,15 @@ on its own. It refuses with 501:
   takes from a folder, see [Your own libraries](#your-own-libraries);
 - a project inside the workspace of a folder above, and a workspace with other members.
 
-Cargo itself refuses every `cargo-features` of a manifest, in every spelling, because Rusterpret
-starts it with `-Zallow-features=`: through such a feature a profile could make the compiler load a
-library of native code even while it only checks. Unstable settings of cargo that could do the same
-or change the linker, from a configuration or from the environment, are switched off for every call.
-Cargo reads a private copy of exactly the `Cargo.toml` and `Cargo.lock` Rusterpret read, so a file
-written while cargo works is not what cargo checks. As a last layer, the linker for build scripts and
-procedural macros is a program that does not exist, and a wrapper of rustc from a configuration is
-not used.
+Cargo itself refuses every unstable feature that `cargo-features` in a manifest asks for, in every
+spelling, because Rusterpret starts it with `-Zallow-features=`: through such a feature a profile
+could make the compiler load a library of native code even while it only checks. A feature cargo has
+stabilized, such as `edition2024`, it accepts, as natively. Unstable settings of cargo that could do
+the same or change the linker, from a configuration or from the environment, are switched off for
+every call. Cargo reads a private copy of exactly the `Cargo.toml` and `Cargo.lock` Rusterpret read,
+so a file written while cargo works is not what cargo checks. As a last layer, the linker for build
+scripts and procedural macros is a program that does not exist, and a wrapper of rustc from a
+configuration is not used.
 
 **Whom this trusts.** Without the interface for programs, Rusterpret prepares the dependencies on
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
@@ -680,13 +681,14 @@ with `write` and calls `run`.
 libraries when the server starts and when `Cargo.toml`, `Cargo.lock` or a configuration file of cargo
 changes: the plan of `cargo check --unit-graph` gives the edition of each library, its features, its
 profile and its dependencies. The analysis process then compiles the library itself, with the
-arguments that `cargo check -v` passes to `rustc` for the same unit, which a test compares. It names
-the compiled library by a mark of its content. A changed library is therefore a new library for the
-compiler, and no translation of the old one runs, also when only the body of a function changed
-under the same name and signature. Cargo itself would not tell the two apart: it names a path
-package by its place, not by its content. A file whose time goes back is seen by its content as
-well. The files a library reads are watched like the files of a page, so a change of one of its
-modules, or a module file that was missing and is written, prepares it again at the next request.
+arguments that `cargo check -v` passes to `rustc` for the same unit, which a test compares. Every
+compile gives the library a new name for the compiler, so no translation of an earlier version
+runs, also when only the body of a function changed under the same name and signature. Cargo itself
+would not tell the two apart: it names a path package by its place, not by its content. Whether the
+library is compiled again is decided by the content of the files it reads, so a file whose time
+goes back is seen as well. The files a library reads are watched like the files of a page, so a
+change of one of its modules, or a module file that was missing and is written, prepares it again
+at the next request.
 
 What runs:
 
@@ -702,11 +704,14 @@ off, an overflow and a panic, and compares every answer. In each library the tem
 `if let` is dropped as its edition decides.
 
 What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
-a library that neither the project nor another local library uses as a normal dependency, and, as
-before, a library with a build script or one that is a procedural macro, because cargo or the
-compiler would run their code natively. While the interface for programs is on, a library below a
-name with a dot, or one that a link leads to outside the served folder, is refused as well, and a
-refusal names no package of a local library.
+a library reached through a link inside the served folder, a library that neither the project nor
+another local library uses as a normal dependency, and, as before, a library with a build script or
+one that is a procedural macro, because cargo or the compiler would run their code natively. While
+the interface for programs is on, a library below a name with a dot, or one that a link leads to
+outside the served folder, is refused as well, and a refusal names no package of a local library.
+A page or a library that asks with `env!` or `option_env!` for a variable cargo sets for a package,
+such as `CARGO_PKG_NAME`, is answered with 501 that names the variable; `[lints]` in `Cargo.toml`
+and the rustflags of a configuration are not applied yet, as the known limits below say.
 
 ## The idea
 
@@ -1526,6 +1531,11 @@ English.
   the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
   when the home folder itself is served; `RUSTERPRET_CACHE` names another folder then. What cargo
   checked stays in the cache folder, in a folder for each project. None of this has run on a Mac.
+- Three things cargo gives a package natively do not reach a page or a local library yet: the
+  levels of `[lints]` in `Cargo.toml`, which are not applied; the rustflags of a configuration of
+  cargo and of the environment, which do not apply; and the environment cargo sets for a package,
+  such as `CARGO_PKG_NAME`, which `env!` and `option_env!` in a project answer with 501. The next
+  version takes all three from cargo's own calls of the compiler.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older

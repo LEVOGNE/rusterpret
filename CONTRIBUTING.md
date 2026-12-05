@@ -102,6 +102,7 @@ $ cargo test
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
+| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the step `served`, which measures the server from a change to the answer, `results/` with what each step wrote, and `probe.txt` the report of the probe |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -1323,6 +1324,39 @@ and a fixed case as well.
   - Build scripts and procedural macros come later as a step of their own, named as native
     execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
     is answered as not supported there.
+- **Local libraries (0.1.17).** A library of the project that its `Cargo.toml` names with a
+  relative `path` below the served folder is compiled by the analysis process itself, not by
+  `cargo check` (way 2 of `research/2026-12-05-local-library/probe.txt`, decided by the coordinator
+  on 2026-12-05). Cargo plans it: edition, features, profile and dependencies come from
+  `cargo check --unit-graph` on the private copy, and a test compares the arguments with those of
+  `cargo check -v`. Way 1 would have run the old translation of a changed body (finding A: cargo
+  names a path package by its place) and would have missed a file whose time went back (finding
+  B).
+  - **A new name for every compile.** The `-C metadata` of a local library is a random value of the
+    analysis process and a counter, never reused, so a symbol name never stands for two contents.
+    The first candidate derived it from the files read the time before, which is a prediction:
+    the independent review found a module taken in, out and in again with another body that ran
+    in its old form. Whether a library is compiled again is decided by `Sources::unchanged` over
+    the files the compiler read and the ones it looked for in vain, as for a page.
+  - **Nothing of a local library is kept.** Its functions and statics, and functions of other
+    crates instantiated with its types, are translated with the page and not kept in the stock of
+    the analysis process or the holdings of the server. The coordinator first asked to drop the
+    entries of the previous name; the stock is a list whose entries refer to each other by index,
+    so they cannot be dropped from its middle, and not keeping them needs no bookkeeping. A
+    changed library therefore costs a translation of what the page uses of it, and the stock does
+    not grow with the changes.
+  - **Every answer about a file counts.** A file the compiler only asked for and found is one of
+    the sources too, so the error `E0761` of a module found twice goes when one of the two files
+    goes.
+  - **The unused dependency.** cargo passes `--force-warn=unused_crate_dependencies` with
+    `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
+    analysis caps the lint at `allow` in the configuration of the compiler instead, for pages and
+    libraries alike, because the text emitter cannot take the JSON setting.
+  - **What 0.1.17 does not take from cargo yet,** decided on 2026-12-05: `[lints]`, the rustflags
+    of a configuration and of the environment, and the environment cargo sets for a package. A
+    page or library that asks for such a variable gets 501 with its name. 0.1.18 takes all three
+    from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
+    the draft lies on the branch `cargo-calls`.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -2045,12 +2079,29 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
-  Open, in this order: the acceptance of the first external crate on a Mac with the published
-  0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the debugger when
-  it works again; then a local library as a path dependency inside the served folder, whose
-  acceptance changes one function of the library alone and gets the new result at the next
-  request, natively equal, over HTTP and through the interface, with the first request after the
-  edit measured. Today 0.1.15 answers a path dependency with 501.
+  The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with
+  the published 0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the
+  debugger when it works again.
+- **0.1.18: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
+  2026-12-05. Rusterpret is `RUSTC_WRAPPER` for every unit: it appends its own two settings
+  instead of `CARGO_ENCODED_RUSTFLAGS`, so cargo resolves the rustflags as natively; it refuses
+  with 501 and the name every setting outside the two lists of what the analysis takes over and
+  what has no effect on it, and every call that would link, a build script and a procedural macro;
+  it records the arguments and the environment cargo gives the page's package and each local
+  library and gives them to the analysis (`[lints]`, rustflags, `CARGO_*`), with the analysis
+  processes started in the environment of the page's package and a library compiled in a process
+  of its own when it asks for a variable its environment sets otherwise. The draft lies on the
+  branch `cargo-calls`; it gets an independent review of its own.
+- **Local libraries, not supported yet:** a workspace with members, a library named by an absolute
+  path, a library reached through a link inside the served folder, and a library that only a
+  build script or a test uses.
+- **A folder of compiled libraries after a hard end.** When the server and its analysis processes
+  are killed together, the folder `locals/<process>` of each analysis process stays in the cache,
+  and nothing removes it at the next start. It holds the `.rmeta` of the local libraries of that
+  process.
+- **Memory over many changes of a library.** The stock does not grow with them (a test counts the
+  kept functions over six changes); the memory of the server and of the analysis process over
+  1,000 changes has not been measured yet.
 - **First in 0.1.15: the checks of the published 0.1.13 and 0.1.14 on the Mac.**
   - **The check of both on the Mac the way a user installs them**, by the agent "Rusterpret
     Debugger" when it works again: the one-line installer, the first start, the playground and
