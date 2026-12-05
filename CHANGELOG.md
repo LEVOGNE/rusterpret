@@ -147,7 +147,11 @@ file that was missing gives the new result at the next request, and runs no carg
   the same library in the same run (`native_libraries` of the compiler); the toolchain of this
   version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux
   (`rustc --print native-static-libs`), which covers the six the crate `libc` names there. The crate
-  `libc` itself has a build script and is refused for that since 0.1.15.
+  `libc` itself has a build script and is refused for that since 0.1.15. Allowed is only the kind
+  the toolchain uses: no kind or `dylib`, on Apple also `framework` when the toolchain names the
+  same framework, and no modifier. `kind = "static"`, `raw-dylib`, `link-arg` and every modifier,
+  such as `+whole-archive` or `+verbatim`, are refused with the name and the kind, also for `c`:
+  natively `cargo run` stops with "could not find native static library `c`".
 - **The warnings of a library that is taken over.** A library compiled before and taken over brings
   its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
   of the server, as `cargo run` shows them every time. Until now they came only with the compile.
@@ -215,7 +219,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-49 new tests:
+51 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -312,6 +316,11 @@ package that a manifest of the project names with `path`.
 - `#[link(name = "z")]` in the page and in a local library, answered with 501, and a test crate of
   the directory source that names the six libraries of `libc` on Linux, which answers as
   `cargo run`;
+- `c` of the kind `static`, with and without `+whole-archive`, in a page, and `m` of the kind
+  `static` in a local library, each refused, and `c` as `dylib` and without a kind, which answer as
+  `cargo run`;
+- a page that writes `__rust_alloc` of the standard library itself under
+  `#[rustc_std_internal_symbol]`, which does not link natively and is answered with 501;
 - while the interface is on, a library that includes a file of a crate from crates.io by its path,
   after which the configuration takes that crate from a copy of the directory source: the first
   folder is no longer one whose sources may be shown, while the arguments of the library stay the

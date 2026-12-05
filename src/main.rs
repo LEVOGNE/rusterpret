@@ -14,6 +14,7 @@ extern crate rustc_lint_defs;
 extern crate rustc_metadata;
 extern crate rustc_middle;
 extern crate rustc_span;
+extern crate rustc_structures;
 
 use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
@@ -5589,11 +5590,24 @@ impl<'tcx> Lowering<'tcx> {
                     .is_some_and(|found| tcx.is_mir_available(found.def_id()))
             });
         if !ready {
+            let place = match holder == LOCAL_CRATE {
+                true => String::from("the page"),
+                false => format!("the crate `{}`", tcx.crate_name(holder)),
+            };
+            let names: Vec<String> = rustc_ast::expand::allocator::ALLOCATOR_METHODS
+                .iter()
+                .map(|method| {
+                    format!(
+                        "`{}`",
+                        rustc_ast::expand::allocator::global_fn_name(method.name)
+                    )
+                })
+                .collect();
             return Err(vec![Finding {
                 position: None,
                 text: format!(
-                    "the global allocator of the crate `{}`, whose functions the compiler gives without MIR",
-                    tcx.crate_name(holder)
+                    "a global allocator in {place} of which the analysis does not find every function with MIR ({})",
+                    names.join(", ")
                 ),
             }]);
         }
@@ -5662,12 +5676,16 @@ impl<'tcx> Lowering<'tcx> {
             .chain(definitions)
             .filter_map(|definition| Self::outside(tcx, darwin, definition))
             .collect();
-        let known: Vec<Symbol> = toolchain
+        let known: Vec<(Symbol, bool)> = toolchain
             .iter()
             .flat_map(|krate| {
-                tcx.native_libraries(*krate)
-                    .iter()
-                    .map(|library| library.name)
+                tcx.native_libraries(*krate).iter().map(|library| {
+                    let framework = matches!(
+                        library.kind,
+                        rustc_structures::NativeLibKind::Framework { .. }
+                    );
+                    (library.name, framework)
+                })
             })
             .collect();
         for krate in std::iter::once(LOCAL_CRATE).chain(foreign) {
@@ -5676,14 +5694,25 @@ impl<'tcx> Lowering<'tcx> {
                 false => format!("the crate `{}`", tcx.crate_name(krate)),
             };
             for library in tcx.native_libraries(krate) {
+                let named = known.iter().any(|(name, _)| *name == library.name);
+                let allowed = !library.has_modifiers()
+                    && match library.kind {
+                        rustc_structures::NativeLibKind::Unspecified
+                        | rustc_structures::NativeLibKind::Dylib { .. } => named,
+                        rustc_structures::NativeLibKind::Framework { .. } => {
+                            darwin && known.contains(&(library.name, true))
+                        }
+                        _ => false,
+                    };
                 let finding = Finding {
                     position: None,
                     text: format!(
-                        "a native library the loader would load (`{}`), named by {place}",
-                        library.name
+                        "a native library the loader would load (`{}`{}), named by {place}",
+                        library.name,
+                        Loader::kind(library.kind, library.verbatim)
                     ),
                 };
-                if !known.contains(&library.name) && !findings.contains(&finding) {
+                if !allowed && !findings.contains(&finding) {
                     findings.push(finding);
                 }
             }
@@ -10231,6 +10260,49 @@ impl Loader {
     const DARWIN_ENDS: &'static str = "__mod_term_func";
     const BEFORE: &'static str = "before main";
     const AFTER: &'static str = "after main";
+
+    fn kind(kind: rustc_structures::NativeLibKind, verbatim: Option<bool>) -> String {
+        use rustc_structures::NativeLibKind;
+        let flag = |name: &str, value: Option<bool>| {
+            value.map(|on| format!("{}{name}", if on { "+" } else { "-" }))
+        };
+        let (shown, modifiers) = match kind {
+            NativeLibKind::Static {
+                bundle,
+                whole_archive,
+                export_symbols,
+            } => (
+                "static",
+                vec![
+                    flag("bundle", bundle),
+                    flag("whole-archive", whole_archive),
+                    flag("export-symbols", export_symbols),
+                ],
+            ),
+            NativeLibKind::Dylib { as_needed } => ("dylib", vec![flag("as-needed", as_needed)]),
+            NativeLibKind::RawDylib { as_needed } => {
+                ("raw-dylib", vec![flag("as-needed", as_needed)])
+            }
+            NativeLibKind::Framework { as_needed } => {
+                ("framework", vec![flag("as-needed", as_needed)])
+            }
+            NativeLibKind::LinkArg => ("link-arg", Vec::new()),
+            NativeLibKind::WasmImportModule => ("wasm-import-module", Vec::new()),
+            NativeLibKind::Unspecified => ("", Vec::new()),
+        };
+        let modifiers: Vec<String> = std::iter::once(flag("verbatim", verbatim))
+            .chain(modifiers)
+            .flatten()
+            .collect();
+        let mut text = String::new();
+        if !shown.is_empty() {
+            text.push_str(&format!(", kind `{shown}`"));
+        }
+        if !modifiers.is_empty() {
+            text.push_str(&format!(" with `{}`", modifiers.join(",")));
+        }
+        text
+    }
 
     fn runs(darwin: bool, section: &str) -> Option<&'static str> {
         let named = |base: &str| {

@@ -1435,7 +1435,19 @@ and a fixed case as well.
     the compiler for both (coordinator, 2026-12-05). Natively the loader loads the library and runs
     its initializers; a library the standard library links anyway changes nothing. The toolchain of
     this version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux, the six of the
-    crate `libc` among them.
+    crate `libc` among them. Allowed is the name with the kind the toolchain uses, no kind or
+    `dylib`, on Apple `framework` when the toolchain names the same framework, and without a
+    modifier (`NativeLib::has_modifiers`); a static library, `raw-dylib`, `link-arg` and any
+    modifier are refused with name and kind, because natively they change what is linked (the
+    delta review found `kind = "static"` for `c`, which natively does not link at all).
+  - **A function of the allocator written by hand.** A page that defines `__rust_alloc` itself under
+    `#![feature(rustc_attrs)]` and `#[rustc_std_internal_symbol]` counts as having an allocator for
+    the compiler (`inject_allocator_crate` looks for that name with that attribute), and does not
+    link natively, because the shim of the allocator defines the same symbol. Rusterpret answers
+    with 501, since not all four functions of an allocator are there; a test keeps it. Refusing
+    `rustc_std_internal_symbol` itself is not possible, because `#[global_allocator]` makes its
+    functions with exactly that attribute (`rustc_builtin_macros/src/global_allocator.rs` line
+    114).
   - **The reader of files answers as the compiler's.** Whether a file exists is answered as
     `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
     a path that exists but cannot be read is recorded with a mark of its own, so that the folder

@@ -154,11 +154,15 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   biblioteca local o un crate de crates.io nombran con `#[link(name = …)]` se carga de forma nativa,
   y el cargador ejecuta sus inicializadores antes de `main`, cosa que Rusterpret nunca hizo. Se
   responde con 501 al preparar la página, nombrando la biblioteca y el crate, salvo que un crate de
-  la toolchain nombre la misma biblioteca en la misma ejecución (`native_libraries` del
-  compilador); la toolchain de esta versión nombra en Linux `gcc_s`, `util`, `rt`, `pthread`, `m`,
-  `dl` y `c` (`rustc --print native-static-libs`), lo que cubre las seis que nombra allí el crate
-  `libc`. El propio crate `libc` tiene un script de compilación y por eso se rechaza desde la
-  0.1.15.
+  la toolchain nombre la misma biblioteca en la misma ejecución (`native_libraries` del compilador);
+  la toolchain de esta versión nombra en Linux `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` y `c`
+  (`rustc --print native-static-libs`), lo que cubre las seis que nombra allí el crate `libc`. El
+  propio crate `libc` tiene un script de compilación y por eso se rechaza desde la 0.1.15. Solo se
+  permite la clase que usa la toolchain: ninguna clase o `dylib`, en Apple también `framework`
+  cuando la toolchain nombra el mismo framework, y ningún modificador. `kind = "static"`,
+  `raw-dylib`, `link-arg` y cualquier modificador, como `+whole-archive` o `+verbatim`, se rechazan
+  con el nombre y la clase, también para `c`: de forma nativa `cargo run` se detiene con «could not
+  find native static library `c`».
 - **Las advertencias de una biblioteca que se reutiliza.** Una biblioteca compilada antes y
   reutilizada trae sus advertencias en cada preparación, en `diagnostics` de la respuesta y de
   `describe` y en el registro del servidor, como `cargo run` las muestra cada vez. Hasta ahora solo
@@ -230,7 +234,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-49 pruebas nuevas:
+51 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -331,6 +335,11 @@ paquete que un manifiesto del proyecto nombra con `path`.
 - `#[link(name = "z")]` en la página y en una biblioteca local, respondido con 501, y un crate de
   prueba de la fuente de directorio que nombra las seis bibliotecas de `libc` en Linux y responde
   como `cargo run`;
+- `c` de la clase `static`, con y sin `+whole-archive`, en una página, y `m` de la clase `static` en
+  una biblioteca local, cada una rechazada, y `c` como `dylib` y sin clase, que responden como
+  `cargo run`;
+- una página que escribe ella misma `__rust_alloc` de la biblioteca estándar bajo
+  `#[rustc_std_internal_symbol]`, que de forma nativa no enlaza y se responde con 501;
 - mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io
   por su ruta, tras lo cual la configuración toma ese crate de una copia de la fuente de directorio:
   la primera carpeta ya no es una cuyas fuentes se pueden mostrar, mientras los argumentos de la

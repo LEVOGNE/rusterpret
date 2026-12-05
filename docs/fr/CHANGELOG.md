@@ -165,6 +165,11 @@ la requête suivante et n'exécute pas cargo ; voir
   `util`, `rt`, `pthread`, `m`, `dl` et `c` (`rustc --print native-static-libs`), ce qui couvre les
   six que la crate `libc` y nomme. La crate `libc` elle-même a un script de build et est refusée
   pour cela depuis la 0.1.15.
+  Seul est permis le genre qu'utilise la toolchain : aucun genre ou `dylib`, sur Apple aussi
+  `framework` quand la toolchain nomme le même framework, et aucun modificateur.
+  `kind = "static"`, `raw-dylib`, `link-arg` et tout modificateur, comme `+whole-archive` ou
+  `+verbatim`, sont refusés avec le nom et le genre, aussi pour `c` : en natif `cargo run` s'arrête
+  sur « could not find native static library `c` ».
 - **Les avertissements d'une bibliothèque reprise.** Une bibliothèque compilée auparavant et reprise
   apporte ses avertissements à chaque préparation, dans `diagnostics` de la réponse et de `describe`
   et dans le journal du serveur, comme `cargo run` les montre à chaque fois. Jusqu'ici ils ne
@@ -237,7 +242,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-49 nouveaux tests :
+51 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -342,6 +347,11 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 - `#[link(name = "z")]` dans la page et dans une bibliothèque locale, qui reçoivent un 501, et une
   crate de test de la source de répertoire qui nomme les six bibliothèques de `libc` sur Linux et
   répond comme `cargo run` ;
+- `c` du genre `static`, avec et sans `+whole-archive`, dans une page, et `m` du genre `static` dans
+  une bibliothèque locale, chacun refusé, et `c` comme `dylib` et sans genre, qui répondent comme
+  `cargo run` ;
+- une page qui écrit elle-même `__rust_alloc` de la bibliothèque standard sous
+  `#[rustc_std_internal_symbol]`, qui ne se lie pas en natif et reçoit un 501 ;
 - tant que l'interface est activée, une bibliothèque qui inclut un fichier d'une crate de crates.io
   par son chemin, après quoi la configuration prend cette crate dans une copie de la source de
   répertoire : le premier dossier n'est plus un dossier dont les sources peuvent être montrées,

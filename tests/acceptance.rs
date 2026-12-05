@@ -18593,3 +18593,128 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
         assert!(reply.body.contains(named), "{}", reply.body);
     }
 }
+
+#[test]
+fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it()
+{
+    let page = |link: &str| {
+        format!(
+            "#[link({link})]\nunsafe extern \"C\" {{}}\n\npub fn run() -> i32 {{\n    mylib::value()\n}}\n"
+        )
+    };
+    for (name, link, refused) in [
+        (
+            "native-kind-static",
+            "name = \"c\", kind = \"static\"",
+            Some("a native library the loader would load (`c`, kind `static`), named by the page"),
+        ),
+        (
+            "native-kind-whole",
+            "name = \"c\", kind = \"static\", modifiers = \"+whole-archive\"",
+            Some(
+                "a native library the loader would load (`c`, kind `static` with `+whole-archive`), named by the page",
+            ),
+        ),
+        ("native-kind-dylib", "name = \"c\", kind = \"dylib\"", None),
+        ("native-kind-plain", "name = \"c\"", None),
+    ] {
+        let project = Local::project(name);
+        Live::put(&project.site.join("index.rs"), page(link).as_bytes());
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        match refused {
+            Some(named) => {
+                let target = project.directory.join("native").display().to_string();
+                let output = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                ]);
+                let told = String::from_utf8_lossy(&output.stderr);
+                assert!(
+                    !output.status.success()
+                        && told.contains("could not find native static library `c`"),
+                    "{name}: natively\n{told}"
+                );
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{name}: {}",
+                    reply.body
+                );
+                assert!(reply.body.contains(named), "{name}: {}", reply.body);
+            }
+            None => {
+                let native = project.native();
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, native.as_str()),
+                    "{name}\n{}",
+                    live.told()
+                );
+            }
+        }
+    }
+    let library = Local::project("native-kind-library");
+    Live::put(
+        &library.site.join(Local::LIBRARY),
+        format!(
+            "#[link(name = \"m\", kind = \"static\")]\nunsafe extern \"C\" {{}}\n\n{}",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    let live = library.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("a native library the loader would load (`m`, kind `static`), named by the crate `mylib`"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively()
+ {
+    let project = Local::project("internal-allocator");
+    Live::put(
+        &project.site.join("index.rs"),
+        b"#![feature(rustc_attrs)]\n\nuse std::alloc::GlobalAlloc;\n\nstatic mut SEEN: usize = 0;\n\n#[rustc_std_internal_symbol]\npub unsafe fn __rust_alloc(size: usize, align: usize) -> *mut u8 {\n    unsafe {\n        if size == 12345 {\n            SEEN += 1;\n        }\n        std::alloc::System.alloc(std::alloc::Layout::from_size_align_unchecked(size, align))\n    }\n}\n\npub fn run() -> i32 {\n    let made = vec![1u8; 12345];\n    (made.len() as i32) * 0 + unsafe { SEEN as i32 } + mylib::value()\n}\n",
+    );
+    let target = project.directory.join("native").display().to_string();
+    let output = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    let told = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success() && told.contains("__rust_alloc"),
+        "natively the program does not link, because the shim of the allocator defines the same symbol\n{told}"
+    );
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("a global allocator in the page of which the analysis does not find every function with MIR (`__rust_alloc`, `__rust_dealloc`, `__rust_realloc`, `__rust_alloc_zeroed`)"),
+        "{}",
+        reply.body
+    );
+}

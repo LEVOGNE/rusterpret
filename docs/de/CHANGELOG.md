@@ -163,6 +163,11 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `m`, `dl` und `c` (`rustc --print native-static-libs`), was die sechs abdeckt, die die Crate
   `libc` dort nennt. Die Crate `libc` selbst hat ein Build-Skript und wird deshalb seit 0.1.15
   abgelehnt.
+  Erlaubt ist nur die Art, die die Toolchain benutzt: keine Art oder `dylib`, auf Apple auch
+  `framework`, wenn die Toolchain dasselbe Framework nennt, und kein Modifikator. `kind = "static"`,
+  `raw-dylib`, `link-arg` und jeder Modifikator wie `+whole-archive` oder `+verbatim` werden mit
+  Name und Art abgelehnt, auch für `c`: Nativ hält `cargo run` mit „could not find native static
+  library `c`“ an.
 - **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
   Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
   `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
@@ -235,7 +240,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-49 neue Tests:
+51 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -339,6 +344,11 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - `#[link(name = "z")]` in der Seite und in einer lokalen Bibliothek, mit 501 beantwortet, und eine
   Test-Crate der Verzeichnisquelle, die die sechs Bibliotheken von `libc` auf Linux nennt und wie
   `cargo run` antwortet;
+- `c` der Art `static`, mit und ohne `+whole-archive`, in einer Seite und `m` der Art `static` in
+  einer lokalen Bibliothek, jeweils abgelehnt, und `c` als `dylib` und ohne Art, die wie `cargo run`
+  antworten;
+- eine Seite, die `__rust_alloc` der Standardbibliothek selbst unter `#[rustc_std_internal_symbol]`
+  schreibt, was nativ nicht linkt und mit 501 beantwortet wird;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
   crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
   Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,

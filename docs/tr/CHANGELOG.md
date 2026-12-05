@@ -158,6 +158,11 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   `dl` ve `c` adlarını verir (`rustc --print native-static-libs`), bu da `libc` crate'inin orada
   adlandırdığı altısını kapsar. `libc` crate'inin kendisinin bir build script'i vardır ve bu yüzden
   0.1.15'ten beri reddedilir.
+  Yalnızca araç zincirinin kullandığı tür izinlidir: tür yok ya da `dylib`, Apple'da araç zinciri
+  aynı framework'ü adlandırıyorsa `framework` da, ve hiçbir değiştirici yok. `kind = "static"`,
+  `raw-dylib`, `link-arg` ve `+whole-archive` ya da `+verbatim` gibi her değiştirici, `c` için de,
+  ad ve türle reddedilir: native olarak `cargo run` "could not find native static library `c`" ile
+  durur.
 - **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
   kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
   alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
@@ -229,7 +234,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-49 yeni test:
+51 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -328,6 +333,10 @@ adlandırdığı bir pakettir.
   `_init`, bunlar native olarak bağlanmaz; hepsi 501 ile yanıtlanır;
 - sayfada ve yerel bir kütüphanede `#[link(name = "z")]`, 501 ile yanıtlanır, ve Linux'ta `libc`'nin
   altı kütüphanesini adlandıran ve `cargo run` gibi yanıt veren, dizin kaynağının bir test crate'i;
+- bir sayfada `+whole-archive` ile ve onsuz `static` türünde `c` ve yerel bir kütüphanede `static`
+  türünde `m`, her biri reddedilir, ve `cargo run` gibi yanıt veren `dylib` olarak ve türsüz `c`;
+- standart kütüphanenin `__rust_alloc` fonksiyonunu `#[rustc_std_internal_symbol]` altında kendisi
+  yazan bir sayfa; native olarak bağlanmaz ve 501 ile yanıtlanır;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
   ardından yapılandırma bu crate'i dizin kaynağının bir kopyasından alır: ilk klasör artık
   kaynakları gösterilebilecek bir klasör değildir, kütüphanenin argümanları ise aynı kalır; bu
