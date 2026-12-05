@@ -48,8 +48,8 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   2021 ve 2024 edition'larıyla ve başka bir yerel kütüphanenin kullandığı bir kütüphaneyle.
   `-C metadata`, `-C extra-filename`, `-C incremental`, çıktının ve `-L`'nin yolları, kaynağın yolu
   ve mesajların biçimi dışında her fark testi başarısız kılar. crates.io'dan bir crate için olduğu
-  gibi Rusterpret, `-Zalways-encode-mir` ile hazırladığı standart kütüphanenin `--sysroot` değerini
-  ekler.
+  gibi Rusterpret, `-Zalways-encode-mir` ayarını ve hazırladığı standart kütüphanenin `--sysroot`
+  değerini ekler.
 - **Kullanılmayan bir bağımlılık, cargo'nun ele aldığı gibi.** Cargo her birime
   `--force-warn=unused_crate_dependencies` ile birlikte `--json=unused-externs-silent` verir. Bu
   JSON ayarıyla derleyici böyle bir lint'i hiç bildirmez; bu, sabitlenmiş derleyicinin
