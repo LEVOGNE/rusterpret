@@ -1347,7 +1347,11 @@ and a fixed case as well.
     not grow with the changes.
   - **Every answer about a file counts.** A file the compiler only asked for and found is one of
     the sources too, so the error `E0761` of a module found twice goes when one of the two files
-    goes.
+    goes. The file loader of the pinned compiler (`FileLoader` in `rustc_span/src/source_map.rs`)
+    gives three answers about a file, whether it exists, its text and its bytes, and each of the
+    three is recorded with the content or the absence it saw. Since the name of a library no
+    longer says anything about its content, `Sources::unchanged` alone decides whether a page or a
+    library is compiled again.
   - **The unused dependency.** cargo passes `--force-warn=unused_crate_dependencies` with
     `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
     analysis caps the lint at `allow` in the configuration of the compiler instead, for pages and
@@ -2103,6 +2107,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Local libraries, not supported yet:** a workspace with members, a library named by an absolute
   path, a library reached through a link inside the served folder, and a library that only a
   build script or a test uses.
+- **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
+  the folder of each package is watched, the two files cargo finds without a line in a manifest
+  (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).
+  For edition 2015 cargo also accepts `src/<name>.rs` with a warning; that file is not watched, so
+  a library of edition 2015 without `src/lib.rs` that gets such a file later keeps its error until
+  a manifest changes.
 - **A folder of compiled libraries after a hard end.** When the server and its analysis processes
   are killed together, the folder `locals/<process>` of each analysis process stays in the cache,
   and nothing removes it at the next start. It holds the `.rmeta` of the local libraries of that

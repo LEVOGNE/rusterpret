@@ -148,7 +148,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-31 neue Tests:
+33 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -207,8 +207,12 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   Bibliothek;
 - ein Name aus `[env]` der Konfiguration, nach dem eine Seite und eine Bibliothek fragen, mit und ohne
   Schnittstelle;
-- zwei Seiten in zwei Analyseprozessen, gemeinsam am Tor gehalten, und eine Änderung ihrer
-  Bibliothek, nach der beide neu antworten.
+- zwei Seiten in zwei Analyseprozessen, gemeinsam am Tor gehalten, und zwei Änderungen ihrer
+  Bibliothek, nach denen jeweils beide neu antworten;
+- eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`
+  einer Bibliothek, jeweils allein geändert und dann zurück, gegen `cargo run`;
+- ein Bibliotheksziel des Pakets der Seite, das ein Pfad mit `..` außerhalb seines Ordners legt, was
+  mit 501 antwortet und nichts außerhalb schreibt.
 
 Geändert: Die beiden Tests einer Pfad-Abhängigkeit innerhalb des ausgelieferten Ordners treffen
 jetzt auf die Ablehnung des Build-Skripts ihrer Bibliothek, die sie nennen; der Test von `[patch]`
@@ -216,7 +220,13 @@ aus einem Ordner erwartet die neue Meldung. Ohne seinen Schutz scheitert der Tes
 Abhängigkeit (die Antwort ist 500), der Test des gestoppten Analyseprozesses scheitert (der Ordner
 bleibt), und die Tests der Befunde A und B scheitern auf 0.1.16, das die Bibliothek ablehnt. Der
 Vergleich mit `cargo check -v` fand die beiden Einstellungen von cargo für unbenutzte
-Abhängigkeiten.
+Abhängigkeiten. Die Korrekturen nach der unabhängigen Prüfung wurden jede in einem eigenen Bau
+weggelassen, und der Test jeder scheiterte: acht Schutzstellen in
+`research/2026-12-05-local-library/results/mutations-delta.txt` und die zwei des neuen Namens in
+`mutations-f1.txt` daneben. Dort ändert die alte Benennung allein keine Antwort, weil nichts von
+einer Bibliothek behalten wird; ohne beide Schutzstellen scheitern alle fünf Tests, vier davon
+Tests von Antworten, und die Zählung der behaltenen Funktionen scheitert, wenn nur die zweite
+fehlt.
 
 ### Gemessen
 

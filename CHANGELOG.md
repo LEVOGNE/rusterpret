@@ -135,7 +135,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-31 new tests:
+33 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -188,15 +188,24 @@ package that a manifest of the project names with `path`.
 - `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
 - a name from `[env]` of the configuration asked for by a page and by a library, with and without
   the interface;
-- two pages in two analysis processes, held at the gate together, and a change of their library,
-  after which both answer anew.
+- two pages in two analysis processes, held at the gate together, and two changes of their library,
+  after each of which both answer anew;
+- a generic function, a generic method, a const, two statics and a type with `Drop` of a library,
+  each changed alone and then back, against `cargo run`;
+- a library target of the page's package that a path with `..` puts outside its folder, which
+  answers 501 and writes nothing outside.
 
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new
 message. Without its protection, the test of the unused dependency fails (the answer is 500), the
 test of the stopped analysis process fails (the folder stays), and the tests of findings A and B
 fail on 0.1.16, which refuses the library. The comparison with `cargo check -v` found the two
-settings of cargo for unused dependencies.
+settings of cargo for unused dependencies. The corrections after the independent review were each
+left out in a build of their own, and the test of each failed: eight guards in
+`research/2026-12-05-local-library/results/mutations-delta.txt`, and the two of the new name in
+`mutations-f1.txt` beside it. There the old way of naming alone changes no answer, because nothing
+of a library is kept; with both guards left out all five tests fail, four of them tests of answers,
+and the count of kept functions fails when only the second is left out.
 
 ### Measured
 

@@ -145,7 +145,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-31 yeni test:
+33 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -201,15 +201,25 @@ adlandırdığı bir pakettir.
   `panic = "abort"`;
 - bir sayfanın ve bir kütüphanenin sorduğu, yapılandırmanın `[env]` içindeki bir ad, arayüzle ve
   arayüz olmadan;
-- kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin bir değişikliği;
-  ardından ikisi de yeniden yanıt verir.
+- kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin iki değişikliği;
+  her birinin ardından ikisi de yeniden yanıt verir;
+- bir kütüphanenin genel bir fonksiyonu, genel bir metodu, bir const'u, iki static'i ve `Drop`
+  içeren bir tipi, her biri tek başına değiştirilip sonra geri alınarak, `cargo run` karşısında;
+- sayfanın paketinin, `..` içeren bir yolun klasörünün dışına koyduğu bir kütüphane hedefi; 501 ile
+  yanıt verir ve dışarıya hiçbir şey yazmaz.
 
 Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
 script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.
 Korumaları olmadan kullanılmayan bağımlılığın testi başarısız olur (yanıt 500), durdurulan analiz
 sürecinin testi başarısız olur (klasör kalır) ve A ile B bulgularının testleri, kütüphaneyi reddeden
 0.1.16'da başarısız olur. `cargo check -v` ile karşılaştırma, kullanılmayan bağımlılıklar için
-cargo'nun iki ayarını buldu.
+cargo'nun iki ayarını buldu. Bağımsız incelemeden sonraki düzeltmelerin her biri ayrı bir derlemede
+çıkarıldı ve her birinin testi başarısız oldu: sekiz koruma
+`research/2026-12-05-local-library/results/mutations-delta.txt` içinde, yeni adın iki koruması da
+yanındaki `mutations-f1.txt` içinde. Orada eski adlandırma tek başına hiçbir yanıtı değiştirmez,
+çünkü bir kütüphaneden hiçbir şey saklanmaz; iki koruma da olmadan beş testin hepsi başarısız olur,
+bunların dördü yanıt testidir ve yalnızca ikincisi eksik olduğunda saklanan fonksiyonların sayımı
+başarısız olur.
 
 ### Ölçülenler
 

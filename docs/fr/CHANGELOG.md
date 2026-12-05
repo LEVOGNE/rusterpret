@@ -149,7 +149,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-31 nouveaux tests :
+33 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -207,15 +207,26 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   bibliothèque locale ;
 - un nom de `[env]` de la configuration demandé par une page et par une bibliothèque, avec et sans
   l'interface ;
-- deux pages dans deux processus d'analyse, retenues ensemble à la barrière, et une modification de
-  leur bibliothèque, après laquelle les deux répondent de nouveau.
+- deux pages dans deux processus d'analyse, retenues ensemble à la barrière, et deux modifications
+  de leur bibliothèque, après chacune desquelles les deux répondent de nouveau ;
+- une fonction générique, une méthode générique, un const, deux statics et un type avec `Drop` d'une
+  bibliothèque, chacun modifié seul puis remis, face à `cargo run` ;
+- une cible de bibliothèque du paquet de la page qu'un chemin avec `..` place hors de son dossier,
+  ce qui répond 501 et n'écrit rien au-dehors.
 
 Modifié : les deux tests d'une dépendance de chemin à l'intérieur du dossier servi rencontrent
 désormais le refus du script de build de leur bibliothèque, qu'ils nomment ; le test de `[patch]`
 depuis un dossier attend le nouveau message. Sans sa protection, le test de la dépendance inutilisée
 échoue (la réponse est 500), le test du processus d'analyse arrêté échoue (le dossier reste), et les
 tests des constats A et B échouent sur la 0.1.16, qui refuse la bibliothèque. La comparaison avec
-`cargo check -v` a trouvé les deux réglages de cargo pour les dépendances inutilisées.
+`cargo check -v` a trouvé les deux réglages de cargo pour les dépendances inutilisées. Les
+corrections faites après la vérification indépendante ont chacune été omises dans un build à part,
+et le test de chacune a échoué : huit protections dans
+`research/2026-12-05-local-library/results/mutations-delta.txt`, et les deux du nouveau nom dans
+`mutations-f1.txt` à côté. Là, l'ancienne façon de nommer ne change à elle seule aucune réponse,
+parce que rien d'une bibliothèque n'est gardé ; sans les deux protections les cinq tests échouent,
+dont quatre tests de réponses, et le compte des fonctions gardées échoue quand seule la seconde
+manque.
 
 ### Mesuré
 

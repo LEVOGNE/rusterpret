@@ -144,7 +144,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-31 pruebas nuevas:
+33 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -201,15 +201,25 @@ paquete que un manifiesto del proyecto nombra con `path`.
   local;
 - un nombre de `[env]` de la configuración por el que preguntan una página y una biblioteca, con y
   sin la interfaz;
-- dos páginas en dos procesos de análisis, retenidas juntas en la compuerta, y un cambio de su
-  biblioteca, tras el cual ambas responden de nuevo.
+- dos páginas en dos procesos de análisis, retenidas juntas en la compuerta, y dos cambios de su
+  biblioteca, tras cada uno de los cuales ambas responden de nuevo;
+- una función genérica, un método genérico, un const, dos statics y un tipo con `Drop` de una
+  biblioteca, cada uno cambiado solo y luego de vuelta, frente a `cargo run`;
+- un destino de biblioteca del paquete de la página que una ruta con `..` pone fuera de su carpeta,
+  lo que responde 501 y no escribe nada fuera.
 
 Cambiado: las dos pruebas de una dependencia de ruta dentro de la carpeta servida chocan ahora con
 el rechazo del script de compilación de su biblioteca, que nombran; la prueba de `[patch]` desde una
 carpeta espera el mensaje nuevo. Sin su protección, la prueba de la dependencia sin usar falla (la
 respuesta es 500), la prueba del proceso de análisis detenido falla (la carpeta se queda), y las
 pruebas de los hallazgos A y B fallan en la 0.1.16, que rechaza la biblioteca. La comparación con
-`cargo check -v` encontró los dos ajustes de cargo para dependencias sin usar.
+`cargo check -v` encontró los dos ajustes de cargo para dependencias sin usar. Las correcciones
+tras la revisión independiente se omitieron cada una en una compilación propia, y la prueba de cada
+una falló: ocho protecciones en `research/2026-12-05-local-library/results/mutations-delta.txt`, y
+las dos del nombre nuevo en `mutations-f1.txt` al lado. Allí la forma antigua de nombrar no cambia
+por sí sola ninguna respuesta, porque no se guarda nada de una biblioteca; sin las dos protecciones
+fallan las cinco pruebas, cuatro de ellas pruebas de respuestas, y el recuento de funciones
+guardadas falla cuando solo falta la segunda.
 
 ### Medido
 
