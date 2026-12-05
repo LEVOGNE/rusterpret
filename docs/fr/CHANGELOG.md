@@ -304,6 +304,22 @@ brute est dans `research/2026-12-05-0.1.16/measurement/`.
 - Pas exécuté : un client sous Linux, le plugin installé depuis GitHub, une soumission à un annuaire,
   et rien sur le Mac.
 
+### Publication de la 0.1.16
+
+Publié le 2026-12-05 : le commit `379af67` avec l'étiquette `v0.1.16` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.16 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux (`research/2026-12-05-0.1.16/publication/`) :
+
+- L'installateur en une ligne du README, récupéré depuis GitHub, a installé `rusterpret` 0.1.16 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 12.2 secondes, la compilation 10.9 secondes. Le premier démarrage de la commande installée a pris 14.8 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, et `48` après le remplacement de `6 * 7` par `6 * 8`. La commande installée fait 1,945,224 octets, 168 de plus que la compilation dans le checkout. Cela n'a pas été examiné.
+- Le projet avec `strsim`, avec la commande installée : une copie de `research/2026-12-04-first-crate/project/` du clone neuf ci-dessous, avec un dossier de cargo qui prend crates.io dans `tests/crates/` du clone. `rusterpret serve` a préparé les dépendances en 473 ms avant d'afficher son adresse, a répondu `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage. `rusterpret mcp` sur le même projet, par son entrée standard : `run` de `/` a répondu 200 avec `1` ; après `write` de `index.rs` avec le contenu de `index-two.rs`, `run` a répondu 200 avec `3`, et `describe` a nommé les dépendances `ready` avec `strsim 0.11.1` et a porté `diagnostics` sans entrée, pour la version 2 de la page.
+- Une page avec une variable inutilisée, servie par la commande installée avec `--api` : `run` par l'API HTTP a répondu 200 avec le corps `42` et une entrée dans `diagnostics`, l'avertissement `unused_variables` dans `warn.rs` à la ligne 2, colonne 9, et `GET` a répondu `42`. La 0.1.15 installée a répondu au même `run` avec le corps `42` et sans `diagnostics`.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.15, l'a remplacé par la 0.1.16 en 11.1 secondes, la compilation 10.5 secondes. Le premier démarrage suivant a de nouveau préparé la bibliothèque standard et affiché son adresse après 14.6 secondes, et il a servi `hello.rs` avec `42`. Le dossier de la 0.1.15 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB. La commande ainsi installée fait 1,945,224 octets, autant que celle installée dans un répertoire vide.
+- Sur une machine sans Rust, simulée avec un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.16. 32.3 secondes au total, 11.0 secondes pour la compilation. L'installateur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 14.5 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 1,949,112 octets, 3,888 de plus que celle installée dans un répertoire vide ; cela n'a pas été examiné non plus.
+- Un clone neuf du dépôt, à `379af67` avec l'étiquette `v0.1.16` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` a réussi à sa première exécution, avec 170 réussis et 2 ignorés, en 83.8 secondes. Il a tourné une fois.
+- Avant que l'entrée pour le MCP Registry ne soit soumise : le README que crates.io a rendu pour la 0.1.16 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois, suivi de `<`, et `mcp-publisher validate` 1.8.21 a trouvé valide le `server.json` de l'étiquette `v0.1.16`, avec la version 0.1.16. Rien n'a été soumis.
+
+En dehors du stockage propre à cargo pour les crates téléchargés, rien n'a été modifié sur la machine hors des répertoires de cette vérification.
+
 ### Pas encore pris en charge dans la 0.1.16
 
 Tout ce qui est listé pour la 0.1.15 vaut toujours. En plus :

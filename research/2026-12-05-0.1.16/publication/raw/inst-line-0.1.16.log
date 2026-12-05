@@ -1,0 +1,32 @@
+Rusterpret 0.1.16: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+info: syncing channel updates for nightly-2026-11-14-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-14 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+info: component llvm-tools is up to date
+info: component rust-src is up to date
+info: component rustc-dev is up to date
+
+  nightly-2026-11-14-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+
+info: checking for self-update (current version: 1.29.3)
+Rusterpret 0.1.16: building the rusterpret command ...
+ Downloading crates ...
+  Downloaded rusterpret v0.1.16
+    Updating crates.io index
+  Installing rusterpret v0.1.16
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.16
+    Finished `release` profile [optimized] target(s) in 10.87s
+  Installing <T>/inst-line-0.1.16/bin/rusterpret
+   Installed package `rusterpret v0.1.16` (executable `rusterpret`)
+warning: be sure to add `<T>/inst-line-0.1.16/bin` to your PATH to be able to run the installed binaries
+
+Rusterpret 0.1.16 is installed. Try it:
+
+    echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
+    rusterpret serve hello.rs
+
+Then open http://127.0.0.1:8787/ in your browser.
+The first start prepares the standard library once, which takes about 15 seconds.
+
+The rusterpret command is in <T>/inst-line-0.1.16/bin. Start it from there, or add that folder to PATH.

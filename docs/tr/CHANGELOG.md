@@ -285,6 +285,22 @@ içindedir.
 - Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve Mac'teki
   her şey.
 
+### 0.1.16'nın yayını
+
+2026-12-05 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.16` etiketli `379af67` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.16 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-05-0.1.16/publication/`):
+
+- README'deki tek satırlık yükleyici, GitHub'dan alınarak `rusterpret` 0.1.16'yı crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Tüm çalıştırma 12.2 saniye, derleme 10.9 saniye sürdü. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte adres yazdırılana kadar 14.8 saniye sürdü. Ardından yeni bir `hello.rs` sundu: `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra da `48`. Kurulan komut 1,945,224 bayttır, checkout'taki derlemeden 168 bayt fazla. Bu incelenmedi.
+- Kurulan komutla `strsim` içeren proje: aşağıdaki yeni klondan `research/2026-12-04-first-crate/project/` klasörünün bir kopyası, crates.io'yu klonun `tests/crates/` klasöründen alan bir cargo klasörüyle. `rusterpret serve` adresini yazdırmadan önce bağımlılıkları 473 ms'de hazırladı, `1` yanıtını verdi ve `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra yeniden başlatmadan `3` yanıtını verdi. Aynı proje üzerinde standart girdisi üzerinden `rusterpret mcp`: `/` için `run` 200 ve `1` ile yanıt verdi; `index.rs` dosyasına `index-two.rs` içeriğiyle `write` yapıldıktan sonra `run` 200 ve `3` ile yanıt verdi, `describe` de bağımlılıkları `strsim 0.11.1` ile `ready` olarak adlandırdı ve sayfanın 2. sürümü için girdisiz `diagnostics` taşıdı.
+- Kurulan komutun `--api` ile sunduğu, kullanılmayan bir değişkeni olan bir sayfa: HTTP API üzerinden `run`, 200, `42` gövdesi ve `diagnostics` içinde bir girdiyle yanıt verdi, `warn.rs` içinde 2. satır, 9. sütundaki `unused_variables` uyarısıyla; `GET` de `42` yanıtını verdi. Kurulan 0.1.15 aynı `run` çağrısına `42` gövdesiyle ve `diagnostics` olmadan yanıt verdi.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.15 içeren bir dizin için çalıştırıldığında onu 11.1 saniyede 0.1.16 ile değiştirdi, derleme 10.5 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 14.6 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.15'in klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Bu şekilde kurulan komut 1,945,224 bayttır, boş bir dizine kurulanla aynı.
+- Rust olmayan bir makinede, boş bir ev dizini ve asgari bir ortamla taklit edilerek: aynı satır rustup 1.29.3'ü, ardından standart kütüphanenin kaynaklarıyla toolchain'i (1.5 GB) kurdu, rustup onu varsayılan yaptı, sonra `rusterpret` 0.1.16'yı kurdu. Toplam 32.3 saniye, derleme için 11.0 saniye. rustup'ın yükleyicisi ev dizininin kullanıcınınki olmadığını yine bildirdi ve devam etti. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatması 14.5 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 1,949,112 bayttır, boş bir dizine kurulandan 3,888 bayt fazla; bu da incelenmedi.
+- Deponun yeni bir klonu, `v0.1.16` etiketli `379af67` noktasında: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu, `cargo test` de ilk çalıştırmasında 170 geçen ve 2 yok sayılan testle 83.8 saniyede geçti. Bir kez çalıştı.
+- MCP Registry kaydı gönderilmeden önce: crates.io'nun 0.1.16 için işlediği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez ve ardından `<` ile içerir; `mcp-publisher validate` 1.8.21 de `v0.1.16` etiketinin `server.json` dosyasını 0.1.16 sürümüyle geçerli buldu. Hiçbir şey gönderilmedi.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.16'da henüz desteklenmeyenler
 
 0.1.15 için listelenen her şey hâlâ geçerlidir. Ayrıca:

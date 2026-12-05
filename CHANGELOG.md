@@ -275,6 +275,22 @@ benchmark a run of Miri of another agent took about one processor. The numbers a
 - Not run: a client on Linux, the plugin installed from GitHub, a submission to a directory, and
   anything on the Mac.
 
+### Publication of 0.1.16
+
+Published on 2026-12-05: the commit `379af67` with the tag `v0.1.16` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.16 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-05-0.1.16/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.16 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 12.2 seconds, the build 10.9 seconds. The first start of the installed command took 14.8 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 1,945,224 bytes, 168 more than the build in the checkout. That was not looked into.
+- The project with `strsim`, with the installed command: a copy of `research/2026-12-04-first-crate/project/` from the fresh clone below, with a cargo home that takes crates.io from `tests/crates/` of the clone. `rusterpret serve` prepared the dependencies in 473 ms before it printed its address, answered `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart. `rusterpret mcp` on the same project, over its standard input: `run` of `/` answered 200 with `1`; after `write` of `index.rs` with the content of `index-two.rs`, `run` answered 200 with `3`, and `describe` named the dependencies `ready` with `strsim 0.11.1` and carried `diagnostics` without an entry, for the version 2 of the page.
+- A page with an unused variable, served by the installed command with `--api`: `run` through the HTTP API answered 200 with the body `42` and one entry in `diagnostics`, the warning `unused_variables` in `warn.rs` at line 2, column 9, and `GET` answered `42`. The installed 0.1.15 answered the same `run` with the body `42` and without `diagnostics`.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.15, replaced it with 0.1.16 in 11.1 seconds, the build 10.5 seconds. The first start after it prepared the standard library again and printed its address after 14.6 seconds, and it served `hello.rs` with `42`. The folder of 0.1.15 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 1,945,224 bytes, as many as the one installed into an empty directory.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.16. 32.3 seconds in total, 11.0 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 14.5 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 1,949,112 bytes, 3,888 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `379af67` with the tag `v0.1.16`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 170 passed and 2 ignored, in 83.8 seconds. It ran once.
+- Before the entry for the MCP Registry is submitted: the README that crates.io rendered for 0.1.16 holds `mcp-name: io.github.LEVOGNE/rusterpret` once, followed by `<`, and `mcp-publisher validate` 1.8.21 found the `server.json` of the tag `v0.1.16` valid, with the version 0.1.16. Nothing was submitted.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Not supported yet in 0.1.16
 
 Everything listed for 0.1.15 still applies. In addition:
