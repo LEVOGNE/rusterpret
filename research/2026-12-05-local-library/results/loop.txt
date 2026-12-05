@@ -1,0 +1,12 @@
+The whole cycle of way 1 by hand: a change of the library, cargo check, the analysis of the unchanged page, the run
+
+load average (1, 5, 15 min) at the start: 2.98, 6.57, 5.60
+
+way cargo: library median 91.8 ms, p95 93.6 ms, least 89.5, most 97.2 over 10
+          analysis of the unchanged page median 6.6 ms, p95 7.8 ms, least 6.4, most 8.5 over 10
+          together median 98.7 ms, p95 102.8 ms, least 96.5, most 104.9 over 10; values not equal to native: 10 ['2', '3', '4']
+way rustc: library median 20.0 ms, p95 20.6 ms, least 19.5, most 20.8 over 10
+          analysis of the unchanged page median 11.4 ms, p95 12.2 ms, least 11.1, most 14.5 over 10
+          together median 32.1 ms, p95 33.2 ms, least 31.1, most 34.5 over 10; values not equal to native: 0 []
+
+load average (1, 5, 15 min) at the end: 2.90, 6.50, 5.58

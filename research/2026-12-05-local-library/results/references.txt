@@ -1,0 +1,9 @@
+References on the same machine with 0.1.15: a change of the page, and a change of Cargo.toml
+
+load average (1, 5, 15 min) at the start: 2.90, 6.50, 5.58
+
+a one-file page without a project, after a change of the page: median 5.2 ms, p95 7.5 ms, least 4.3, most 7.7 over 20
+the strsim project, after a change of Cargo.toml (empty lines at its end): median 255.9 ms, p95 260.9 ms, least 251.0, most 261.9 over 10, last answer 200 1
+the strsim project, after a change of the page: median 6.1 ms, p95 6.5 ms, least 5.7, most 6.6 over 10
+
+load average (1, 5, 15 min) at the end: 2.90, 6.50, 5.58

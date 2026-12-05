@@ -1,0 +1,14 @@
+What 0.1.15 answers for a page whose project names a local library
+
+load average (1, 5, 15 min) at the start: 17.76, 10.70, 5.52
+
+cargo run of the project: 1
+cargo run after `self.start + 1` became `self.start + 2` in mylib: 2
+rusterpret serve of the project, GET /: 501
+  rusterpret: the project asks for what this version does not prepare:
+  
+    mylib 0.1.0 is a path dependency, and a local library is not supported yet
+  
+  Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+
+load average (1, 5, 15 min) at the end: 17.14, 10.69, 5.54

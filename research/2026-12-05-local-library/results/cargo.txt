@@ -1,0 +1,17 @@
+Way 1: cargo check prepares the local library, as 0.1.15 prepares a library from crates.io
+
+load average (1, 5, 15 min) at the start: 6.03, 8.76, 5.34
+
+cargo metadata: 59 ms; packages without a source (path): path+file://<temp>/local-run/cargo#local-page@0.1.0, path+file://<temp>/local-run/cargo/mylib#0.1.0
+cargo check --unit-graph -p mylib (70 ms): unit path+file://<temp>/local-run/cargo/mylib#0.1.0, mode check, kinds ['lib'], platform x86_64-unknown-linux-gnu
+first cargo check -p mylib: 88 ms, rmeta <temp>/local-run/cargo-target/x86_64-unknown-linux-gnu/debug/build/mylib/b4f17405360c146e/out/libmylib-b4f17405360c146e.rmeta
+its dep-info, relative to the root of the project:
+  mylib/src/lib.rs
+cargo check -p mylib with nothing changed: median 66.7 ms, p95 69.9 ms, least 65.3, most 71.7 over 10
+cargo check -p mylib after a change of one function body: median 88.7 ms, p95 89.8 ms, least 87.7, most 90.8 over 10
+the rmeta keeps its name after a change of the body: True
+the last body in the rmeta: self.start + 3
+the project with body `self.start + 1` in another folder, the times of the files kept (copy2), same target folder: rmeta libmylib-b4f17405360c146e.rmeta, fresh True, 64 ms, a new analysis process runs it as 3 (native 1)
+the project with body `self.start + 1` in another folder, new times of the files, same target folder: rmeta libmylib-b4f17405360c146e.rmeta, fresh False, 108 ms, a new analysis process runs it as 1 (native 1)
+
+load average (1, 5, 15 min) at the end: 6.03, 8.76, 5.34

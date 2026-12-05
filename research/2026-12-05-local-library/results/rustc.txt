@@ -1,0 +1,8 @@
+Way 2: the library compiled as a second crate without cargo (rustc as its own process, an upper bound)
+
+load average (1, 5, 15 min) at the start: 2.98, 6.57, 5.60
+
+rustc --emit=dep-info,metadata -Zalways-encode-mir of mylib, after a change each time: median 24.1 ms, p95 25.4 ms, least 19.8, most 30.6 over 10
+rustc of an empty crate, the cost of the process and of loading the standard library: median 17.6 ms, p95 21.3 ms, least 16.4, most 21.9 over 10
+
+load average (1, 5, 15 min) at the end: 2.98, 6.57, 5.60

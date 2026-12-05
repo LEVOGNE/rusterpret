@@ -1,0 +1,476 @@
+import http.client
+import json
+import os
+import shutil
+import socket
+import statistics
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+class Places:
+    def __init__(self):
+        temp = os.environ.get("TMPDIR")
+        if not temp:
+            raise SystemExit("TMPDIR must name a folder outside the repository")
+        self.here = Path(__file__).resolve().parent
+        self.repository = self.here.parent.parent
+        self.temp = Path(temp)
+        self.run = self.temp / "local-run"
+        self.run.mkdir(parents=True, exist_ok=True)
+        self.results = self.here / "results"
+        self.results.mkdir(exist_ok=True)
+        self.project = self.here / "project"
+        self.sysroot = Path(
+            subprocess.run(["rustc", "--print", "sysroot"], cwd=self.repository, capture_output=True, text=True, check=True).stdout.strip()
+        )
+        self.host = "x86_64-unknown-linux-gnu"
+        self.rusterpret = Path(os.environ.get("PROBE_RUSTERPRET", self.repository / "target" / "release" / "rusterpret"))
+        self.engine = Path(os.environ["PROBE_ENGINE"])
+        self.cache = Path(os.environ.get("PROBE_CACHE", self.temp / "cache"))
+        self.port = int(os.environ.get("AZ5_PORT_FIRST", "21100")) + 4
+
+    def library(self):
+        ready = sorted(self.cache.glob("*/ready"))
+        if not ready:
+            raise SystemExit("no prepared library in " + str(self.cache))
+        return ready[-1].parent / "library"
+
+
+class Sheet:
+    def __init__(self, places, name, title):
+        self.places = places
+        self.path = places.results / f"{name}.txt"
+        load = ", ".join(f"{value:.2f}" for value in os.getloadavg())
+        self.lines = [title, "", f"load average (1, 5, 15 min) at the start: {load}", ""]
+        self.folders = [(str(places.here), "<probe>"), (str(places.temp), "<temp>"), (str(places.sysroot), "<toolchain>")]
+
+    def add(self, line=""):
+        for folder, name in self.folders:
+            line = line.replace(folder, name)
+        self.lines.append(line)
+        print(line)
+
+    def write(self):
+        load = ", ".join(f"{value:.2f}" for value in os.getloadavg())
+        self.lines += ["", f"load average (1, 5, 15 min) at the end: {load}"]
+        self.path.write_text("\n".join(self.lines) + "\n")
+
+
+class Spread:
+    @staticmethod
+    def of(times):
+        ordered = sorted(times)
+        return f"median {statistics.median(ordered):.1f} ms, p95 {ordered[(len(ordered) - 1) * 95 // 100]:.1f} ms, least {ordered[0]:.1f}, most {ordered[-1]:.1f} over {len(ordered)}"
+
+
+class Copy:
+    BODY = "self.start + 1"
+
+    def __init__(self, places, name, keep_times=False):
+        self.places = places
+        self.root = places.run / name
+        shutil.rmtree(self.root, ignore_errors=True)
+        copier = shutil.copy2 if keep_times else shutil.copy
+        shutil.copytree(places.project, self.root, ignore=shutil.ignore_patterns("target"), copy_function=copier)
+        self.library = self.root / "mylib" / "src" / "lib.rs"
+        self.original = self.library.read_text()
+
+    def body(self, step):
+        self.library.write_text(self.original.replace(self.BODY, f"self.start + {step}"))
+
+
+class Cargo:
+    SWITCHED = [
+        "unstable.codegen-backend=false", "unstable.profile-rustflags=false", "unstable.host-config=false",
+        "unstable.target-applies-to-host=false", "unstable.bindeps=false", "unstable.dual-proc-macros=false",
+        "unstable.json-target-spec=false", "unstable.panic-immediate-abort=false", "unstable.public-dependency=false",
+        "unstable.section-timings=false", "unstable.hint-min-opt-level=false", "unstable.profile-hint-mostly-unused=false",
+        "unstable.unstable-options=false",
+    ]
+
+    def __init__(self, places, place):
+        self.places = places
+        self.place = place
+        self.place.mkdir(parents=True, exist_ok=True)
+
+    def environment(self):
+        untargeted = self.place / "no-target-specifications"
+        untargeted.mkdir(exist_ok=True)
+        environment = {key: value for key, value in os.environ.items() if key not in ("RUSTFLAGS", "CARGO_BUILD_TARGET", "RUSTUP_TOOLCHAIN")}
+        environment.update(
+            RUSTC=str(self.places.sysroot / "bin" / "rustc"),
+            CARGO_ENCODED_RUSTFLAGS=f"-Zalways-encode-mir\x1f--sysroot\x1f{self.places.library()}",
+            RUST_TARGET_PATH=str(untargeted),
+            CARGO_TARGET_DIR=str(self.place),
+            CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="/nonexistent/rusterpret-links-no-native-code",
+            RUSTC_WRAPPER="",
+            RUSTC_WORKSPACE_WRAPPER="",
+        )
+        return environment
+
+    def call(self, root, flags, arguments):
+        command = [str(self.places.sysroot / "bin" / "cargo"), *flags]
+        for setting in self.SWITCHED:
+            command += ["--config", setting]
+        command += arguments
+        began = time.perf_counter()
+        done = subprocess.run(command, cwd=root, env=self.environment(), capture_output=True, text=True)
+        return done, (time.perf_counter() - began) * 1000
+
+    def check(self, root, package):
+        arguments = ["check", "--frozen", "--message-format=json", "--target", self.places.host, "--manifest-path", str(root / "Cargo.toml"), "-p", package]
+        done, taken = self.call(root, ["-Zallow-features="], arguments)
+        artifacts = {}
+        fresh = {}
+        for line in done.stdout.splitlines():
+            message = json.loads(line)
+            if message.get("reason") == "compiler-artifact":
+                name = message["target"]["name"]
+                artifacts[name] = [file for file in message["filenames"] if file.endswith(".rmeta")][0]
+                fresh[name] = message.get("fresh")
+        if done.returncode != 0:
+            raise SystemExit(done.stderr[-3000:])
+        return artifacts, fresh, taken
+
+    def plan(self, root, package):
+        arguments = ["check", "--frozen", "--unit-graph", "--target", self.places.host, "--manifest-path", str(root / "Cargo.toml"), "-p", package]
+        done, taken = self.call(root, ["-Zallow-features=unstable-options", "-Zunstable-options"], arguments)
+        return json.loads(done.stdout), taken
+
+    def metadata(self, root):
+        arguments = ["metadata", "--format-version", "1", "--frozen", "--filter-platform", self.places.host, "--manifest-path", str(root / "Cargo.toml")]
+        done, taken = self.call(root, ["-Zallow-features="], arguments)
+        return json.loads(done.stdout), taken
+
+
+class Rustc:
+    def __init__(self, places, out):
+        self.places = places
+        self.out = out
+        self.out.mkdir(parents=True, exist_ok=True)
+
+    def library(self, source, metadata="probe"):
+        command = [
+            str(self.places.sysroot / "bin" / "rustc"), "--crate-name", "mylib", "--edition=2024", "--crate-type", "lib",
+            "--emit=dep-info,metadata", "-C", "debuginfo=2", "-C", "debug-assertions=on", "-C", f"metadata={metadata}",
+            "--out-dir", str(self.out), "--target", self.places.host, "-Zalways-encode-mir", "--sysroot", str(self.places.library()),
+            str(source),
+        ]
+        began = time.perf_counter()
+        done = subprocess.run(command, capture_output=True, text=True)
+        taken = (time.perf_counter() - began) * 1000
+        if done.returncode != 0:
+            raise SystemExit(done.stderr[-3000:])
+        return self.out / "libmylib.rmeta", taken
+
+
+class Wire:
+    @staticmethod
+    def text(value):
+        data = value.encode()
+        return struct.pack("<Q", len(data)) + data
+
+    @staticmethod
+    def texts(values):
+        return struct.pack("<Q", len(values)) + b"".join(Wire.text(value) for value in values)
+
+    @staticmethod
+    def job(path, source, root, options):
+        return (
+            Wire.text(path) + Wire.text(source) + Wire.text(str(root)) + Wire.text("") + struct.pack("<I", 0)
+            + Wire.text("2024") + Wire.texts(options) + Wire.texts([])
+        )
+
+
+class Worker:
+    def __init__(self, places):
+        self.places = places
+        self.process = subprocess.Popen(
+            [str(places.rusterpret), "--worker", str(places.library())], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            env=dict(os.environ, RUSTERPRET_CACHE=str(places.cache)),
+        )
+
+    def prepare(self, root, options):
+        source = (root / "index.rs").read_text()
+        body = Wire.job("index.rs", source, root, options)
+        began = time.perf_counter()
+        self.process.stdin.write(struct.pack("<Q", len(body)) + body)
+        self.process.stdin.flush()
+        size = struct.unpack("<Q", self.process.stdout.read(8))[0]
+        answer = self.process.stdout.read(size)
+        taken = (time.perf_counter() - began) * 1000
+        if answer[0] != 0:
+            length = struct.unpack("<Q", answer[2:10])[0]
+            return None, answer[10:10 + length].decode(errors="replace"), taken
+        return answer[1:], "", taken
+
+    def end(self):
+        self.process.stdin.close()
+        self.process.wait(timeout=30)
+
+
+class Engine:
+    def __init__(self, places):
+        self.places = places
+
+    def run(self, program):
+        file = self.places.run / "program.bin"
+        file.write_bytes(program)
+        done = subprocess.run([str(self.places.engine), "call", str(file), "once"], input="\n", capture_output=True, text=True)
+        fields = done.stdout.strip().split("\t")
+        return fields[4] if len(fields) > 4 else done.stdout + done.stderr
+
+
+class Server:
+    def __init__(self, places, folder):
+        self.places = places
+        self.folder = folder
+        self.process = None
+
+    def __enter__(self):
+        self.log = open(self.places.run / "server.log", "w")
+        environment = dict(os.environ, RUSTERPRET_CACHE=str(self.places.cache), RUSTERPRET_TETHER="1")
+        self.process = subprocess.Popen(
+            [str(self.places.rusterpret), "serve", str(self.folder), "--port", str(self.places.port)],
+            stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT, env=environment,
+        )
+        deadline = time.monotonic() + 120
+        while True:
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", self.places.port)) == 0:
+                    break
+            if time.monotonic() > deadline or self.process.poll() is not None:
+                raise SystemExit("the server did not start")
+            time.sleep(0.05)
+        return self
+
+    def get(self, path="/"):
+        began = time.perf_counter()
+        connection = http.client.HTTPConnection("127.0.0.1", self.places.port, timeout=120)
+        connection.request("GET", path)
+        answer = connection.getresponse()
+        body = answer.read().decode(errors="replace")
+        connection.close()
+        return answer.status, body, (time.perf_counter() - began) * 1000
+
+    def __exit__(self, *_):
+        self.process.stdin.close()
+        self.process.wait(timeout=30)
+        self.log.close()
+
+
+class Probe:
+    ROUNDS = 10
+
+    def __init__(self):
+        self.places = Places()
+        self.engine = Engine(self.places)
+
+    def options(self, artifacts):
+        rmeta = artifacts["mylib"]
+        return ["--extern", f"mylib={rmeta}", "-L", f"dependency={Path(rmeta).parent}"]
+
+    def today(self):
+        sheet = Sheet(self.places, "today", "What 0.1.15 answers for a page whose project names a local library")
+        copy = Copy(self.places, "today")
+        native = subprocess.run(
+            ["cargo", "run", "-q", "--offline", "--manifest-path", str(copy.root / "Cargo.toml")],
+            capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=str(self.places.run / "native")),
+        )
+        sheet.add(f"cargo run of the project: {native.stdout.strip()}")
+        copy.body(2)
+        native = subprocess.run(
+            ["cargo", "run", "-q", "--offline", "--manifest-path", str(copy.root / "Cargo.toml")],
+            capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=str(self.places.run / "native")),
+        )
+        sheet.add(f"cargo run after `self.start + 1` became `self.start + 2` in mylib: {native.stdout.strip()}")
+        copy.body(1)
+        with Server(self.places, copy.root) as server:
+            status, body, _ = server.get()
+            sheet.add(f"rusterpret serve of the project, GET /: {status}")
+            for line in body.strip().splitlines():
+                sheet.add("  " + line)
+        sheet.write()
+
+    def cargo(self):
+        sheet = Sheet(self.places, "cargo", "Way 1: cargo check prepares the local library, as 0.1.15 prepares a library from crates.io")
+        copy = Copy(self.places, "cargo")
+        cargo = Cargo(self.places, self.places.run / "cargo-target")
+        metadata, taken = cargo.metadata(copy.root)
+        local = [package for package in metadata["packages"] if package["source"] is None]
+        sheet.add(f"cargo metadata: {taken:.0f} ms; packages without a source (path): {', '.join(package['id'] for package in local)}")
+        plan, taken = cargo.plan(copy.root, "mylib")
+        for unit in plan["units"]:
+            sheet.add(f"cargo check --unit-graph -p mylib ({taken:.0f} ms): unit {unit['pkg_id']}, mode {unit['mode']}, kinds {unit['target']['kind']}, platform {unit.get('platform')}")
+        artifacts, fresh, taken = cargo.check(copy.root, "mylib")
+        sheet.add(f"first cargo check -p mylib: {taken:.0f} ms, rmeta {artifacts['mylib']}")
+        first = artifacts["mylib"]
+        depinfo = Path(first).parent / (Path(first).stem.removeprefix("lib") + ".d")
+        if depinfo.exists():
+            sheet.add("its dep-info, relative to the root of the project:")
+            for line in depinfo.read_text().splitlines()[:1]:
+                sheet.add("  " + line.split(": ", 1)[-1][:200])
+        same, edited = [], []
+        for turn in range(self.ROUNDS):
+            artifacts, fresh, taken = cargo.check(copy.root, "mylib")
+            same.append(taken)
+            copy.body(2 + turn % 2)
+            artifacts, fresh, taken = cargo.check(copy.root, "mylib")
+            edited.append(taken)
+            if artifacts["mylib"] != first or fresh.get("mylib"):
+                sheet.add(f"  turn {turn}: rmeta {artifacts['mylib']}, fresh {fresh.get('mylib')}")
+        sheet.add(f"cargo check -p mylib with nothing changed: {Spread.of(same)}")
+        sheet.add(f"cargo check -p mylib after a change of one function body: {Spread.of(edited)}")
+        sheet.add(f"the rmeta keeps its name after a change of the body: {artifacts['mylib'] == first}")
+        sheet.add(f"the last body in the rmeta: self.start + {2 + (self.ROUNDS - 1) % 2}")
+        for keep in (True, False):
+            moved = Copy(self.places, "cargo-moved", keep_times=keep)
+            artifacts, fresh, taken = cargo.check(moved.root, "mylib")
+            times = "the times of the files kept (copy2)" if keep else "new times of the files"
+            worker = Worker(self.places)
+            program, report, _ = worker.prepare(moved.root, self.options(artifacts))
+            worker.end()
+            value = Engine(self.places).run(program) if program else report
+            sheet.add(f"the project with body `self.start + 1` in another folder, {times}, same target folder: rmeta {Path(artifacts['mylib']).name}, fresh {fresh.get('mylib')}, {taken:.0f} ms, a new analysis process runs it as {value} (native 1)")
+        sheet.write()
+
+    def rustc(self):
+        sheet = Sheet(self.places, "rustc", "Way 2: the library compiled as a second crate without cargo (rustc as its own process, an upper bound)")
+        copy = Copy(self.places, "rustc")
+        rustc = Rustc(self.places, self.places.run / "rustc-out")
+        times = []
+        for turn in range(self.ROUNDS):
+            copy.body(1 + turn % 2)
+            _, taken = rustc.library(copy.library)
+            times.append(taken)
+        sheet.add(f"rustc --emit=dep-info,metadata -Zalways-encode-mir of mylib, after a change each time: {Spread.of(times)}")
+        empty = self.places.run / "empty.rs"
+        empty.write_text("")
+        starts = []
+        for _ in range(self.ROUNDS):
+            began = time.perf_counter()
+            subprocess.run(
+                [str(self.places.sysroot / "bin" / "rustc"), "--crate-type", "lib", "--emit=metadata", "--crate-name", "empty",
+                 "--out-dir", str(self.places.run), "--sysroot", str(self.places.library()), str(empty)],
+                capture_output=True, check=True,
+            )
+            starts.append((time.perf_counter() - began) * 1000)
+        sheet.add(f"rustc of an empty crate, the cost of the process and of loading the standard library: {Spread.of(starts)}")
+        sheet.write()
+
+    def stale(self):
+        sheet = Sheet(self.places, "stale", "A changed body under the same name: does one analysis process run the old translation?")
+        sheet.add("one `rusterpret --worker` of 0.1.15 prepares index.rs twice with --extern mylib=<rmeta>; between the two, only the body of Counter::next changes and cargo check runs again")
+        sheet.add()
+        for way, moved in (("same folder of the project, so the same rmeta name and -C metadata", False), ("the project copied to a new folder each time, as the private copy of 0.1.15 is", True)):
+            cargo = Cargo(self.places, self.places.run / ("stale-target-moved" if moved else "stale-target"))
+            copy = Copy(self.places, "stale-a")
+            worker = Worker(self.places)
+            artifacts, _, _ = cargo.check(copy.root, "mylib")
+            program, report, taken = worker.prepare(copy.root, self.options(artifacts))
+            first = self.engine.run(program) if program else report
+            sheet.add(f"{way}:")
+            sheet.add(f"  1st preparation ({taken:.0f} ms): run() = {first}, rmeta {Path(artifacts['mylib']).name}")
+            if moved:
+                copy = Copy(self.places, "stale-b")
+            copy.body(2)
+            native = subprocess.run(
+                ["cargo", "run", "-q", "--offline", "--manifest-path", str(copy.root / "Cargo.toml")],
+                capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=str(self.places.run / "native")),
+            ).stdout.strip()
+            artifacts, _, _ = cargo.check(copy.root, "mylib")
+            program, report, taken = worker.prepare(copy.root, self.options(artifacts))
+            second = self.engine.run(program) if program else report
+            sheet.add(f"  2nd preparation after the change ({taken:.0f} ms): run() = {second}, native {native}, rmeta {Path(artifacts['mylib']).name}")
+            sheet.add(f"  {'STALE: the old body ran' if second != native else 'the new body ran'}")
+            fresh = Worker(self.places)
+            program, report, taken = fresh.prepare(copy.root, self.options(artifacts))
+            sheet.add(f"  a new analysis process ({taken:.0f} ms): run() = {self.engine.run(program) if program else report}")
+            fresh.end()
+            worker.end()
+        sheet.write()
+
+    def loop(self):
+        sheet = Sheet(self.places, "loop", "The whole cycle of way 1 by hand: a change of the library, cargo check, the analysis of the unchanged page, the run")
+        cargo = Cargo(self.places, self.places.run / "loop-target")
+        rustc = Rustc(self.places, self.places.run / "loop-rustc")
+        for way in ("cargo", "rustc"):
+            times, checks, analyses, values = [], [], [], []
+            for turn in range(self.ROUNDS):
+                copy = Copy(self.places, f"loop-{way}-{turn}")
+                copy.body(2 + turn)
+                worker = Worker(self.places)
+                if way == "cargo":
+                    artifacts, _, _ = cargo.check(copy.root, "mylib")
+                    worker.prepare(copy.root, self.options(artifacts))
+                    copy.body(3 + turn)
+                    began = time.perf_counter()
+                    artifacts, _, check = cargo.check(copy.root, "mylib")
+                    options = self.options(artifacts)
+                else:
+                    rmeta, _ = rustc.library(copy.library, metadata=f"turn{turn}a")
+                    worker.prepare(copy.root, ["--extern", f"mylib={rmeta}"])
+                    copy.body(3 + turn)
+                    began = time.perf_counter()
+                    rmeta, check = rustc.library(copy.library, metadata=f"turn{turn}b")
+                    options = ["--extern", f"mylib={rmeta}"]
+                program, report, analysis = worker.prepare(copy.root, options)
+                times.append((time.perf_counter() - began) * 1000)
+                checks.append(check)
+                analyses.append(analysis)
+                values.append((self.engine.run(program) if program else report, 3 + turn + 0))
+                worker.end()
+            wrong = [found for found, wanted in values if found != str(wanted)]
+            sheet.add(f"way {way}: library {Spread.of(checks)}")
+            sheet.add(f"          analysis of the unchanged page {Spread.of(analyses)}")
+            sheet.add(f"          together {Spread.of(times)}; values not equal to native: {len(wrong)} {wrong[:3]}")
+        sheet.write()
+
+    def references(self):
+        sheet = Sheet(self.places, "references", "References on the same machine with 0.1.15: a change of the page, and a change of Cargo.toml")
+        folder = self.places.run / "reference-page"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        page = folder / "index.rs"
+        page.write_text("pub fn run() -> i32 {\n    1\n}\n")
+        with Server(self.places, folder) as server:
+            server.get()
+            times = []
+            for turn in range(self.ROUNDS * 2):
+                page.write_text(f"pub fn run() -> i32 {{\n    {turn + 2}\n}}\n")
+                status, body, taken = server.get()
+                times.append(taken)
+            sheet.add(f"a one-file page without a project, after a change of the page: {Spread.of(times)}")
+        crate = self.places.run / "reference-crate"
+        shutil.rmtree(crate, ignore_errors=True)
+        shutil.copytree(self.places.repository / "research" / "2026-12-04-first-crate" / "project", crate)
+        manifest = crate / "Cargo.toml"
+        original = manifest.read_text()
+        with Server(self.places, crate) as server:
+            server.get()
+            times = []
+            for turn in range(self.ROUNDS):
+                manifest.write_text(original + "\n" * (turn + 1))
+                status, body, taken = server.get()
+                times.append(taken)
+            sheet.add(f"the strsim project, after a change of Cargo.toml (empty lines at its end): {Spread.of(times)}, last answer {status} {body.strip()}")
+            times = []
+            page = crate / "index.rs"
+            text = page.read_text()
+            for turn in range(self.ROUNDS):
+                page.write_text(text + "\n" * (turn + 1))
+                status, body, taken = server.get()
+                times.append(taken)
+            sheet.add(f"the strsim project, after a change of the page: {Spread.of(times)}")
+        sheet.write()
+
+    def main(self, steps):
+        for step in steps:
+            getattr(self, step)()
+
+
+Probe().main(sys.argv[1:])
