@@ -186,7 +186,9 @@ package that a manifest of the project names with `path`.
 - the known limits of this version: `[lints]` with `dead_code = "deny"` and `--cfg fast` from the
   rustflags of `[build]`, each in effect natively and not here;
 - a page under `overflow-checks = false` and one under `debug-assertions = false` in the profile,
-  against `cargo run`;
+  and two under a profile with `opt-level`, where cargo leaves a setting to the default of the level
+  and the page gets it spelled out, against `cargo run`; the two libraries of the test above run
+  once more under `opt-level = 2` without overflow checks;
 - `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
 - a name from `[env]` of the configuration of the cargo home asked for by a page and by a library:
   501 without the interface, absent with it;

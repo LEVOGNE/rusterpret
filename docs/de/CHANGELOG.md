@@ -203,8 +203,10 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   ohne Schnittstelle, und eine Seite ohne `Cargo.toml`, die keine davon sieht;
 - die bekannten Grenzen dieser Version: `[lints]` mit `dead_code = "deny"` und `--cfg fast` aus den
   rustflags von `[build]`, beide nativ wirksam und hier nicht;
-- eine Seite unter `overflow-checks = false` und eine unter `debug-assertions = false` im Profil,
-  gegen `cargo run`;
+- eine Seite unter `overflow-checks = false` und eine unter `debug-assertions = false` im Profil
+  und zwei unter einem Profil mit `opt-level`, bei dem cargo eine Einstellung der Vorgabe der Stufe
+  überlässt und die Seite sie ausgeschrieben bekommt, gegen `cargo run`; die zwei Bibliotheken des
+  Tests oben laufen noch einmal unter `opt-level = 2` ohne Überlaufprüfungen;
 - `panic = "abort"` im Profil eines Projekts nur mit einer Seite und eines mit einer lokalen
   Bibliothek;
 - ein Name aus `[env]` der Konfiguration des Cargo-Homes, nach dem eine Seite und eine Bibliothek

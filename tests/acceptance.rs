@@ -15667,20 +15667,33 @@ impl Shared {
     }
 
     fn compared_page(words: &[String], locals: &[String]) -> Vec<String> {
-        const PAIRED: [&str; 10] = [
+        const PAIRED: [&str; 8] = [
             "--crate-name",
             "--crate-type",
-            "--check-cfg",
-            "--cfg",
             "--target",
             "-L",
             "--out-dir",
             "--sysroot",
             "--cap-lints",
-            "--extern",
+            "-C",
         ];
-        const PAGED: [&str; 3] = ["overflow-checks=", "debug-assertions=", "panic="];
-        let mut kept = Vec::new();
+        let stated = |name: &str| {
+            words
+                .windows(2)
+                .filter(|pair| pair[0] == "-C")
+                .find_map(|pair| pair[1].strip_prefix(name).map(str::to_owned))
+        };
+        let unoptimized = stated("opt-level=").is_none_or(|level| level == "0");
+        let asserting = stated("debug-assertions=").map_or(unoptimized, |state| state == "on");
+        let checking = stated("overflow-checks=").map_or(asserting, |state| state == "on");
+        let mut kept = vec![
+            format!("debug assertions {asserting}"),
+            format!("overflow checks {checking}"),
+            format!(
+                "panic {}",
+                stated("panic=").unwrap_or_else(|| String::from("unwind"))
+            ),
+        ];
         let mut index = 0;
         while index < words.len() {
             let word = words[index].as_str();
@@ -15695,12 +15708,6 @@ impl Shared {
                     let name = value.split('=').next().unwrap_or_default().to_owned();
                     if !locals.contains(&name) {
                         kept.push(format!("--extern {name}"));
-                    }
-                    index += 1;
-                }
-                "-C" => {
-                    if PAGED.iter().any(|setting| value.starts_with(setting)) {
-                        kept.push(format!("-C {value}"));
                     }
                     index += 1;
                 }
@@ -15794,6 +15801,20 @@ fn local_libraries_run_like_native_rust_with_their_features_their_editions_a_cra
         "natively the feature is off"
     );
     Shared::compared(&project, &live, "the feature loud off");
+    project.manifest(&format!(
+        "{}\n[profile.dev]\nopt-level = 2\noverflow-checks = false\n",
+        Shared::TOP
+    ));
+    assert_eq!(
+        Shared::native(&project, 4, i32::MAX),
+        (true, String::from("-2")),
+        "natively the profile turns the overflow checks of the libraries off"
+    );
+    Shared::compared(
+        &project,
+        &live,
+        "an optimized profile without overflow checks",
+    );
 }
 
 #[test]
@@ -15808,6 +15829,11 @@ fn the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit() 
         Shared::TOP
     ));
     Shared::bound(&project, &live, "profile", 2, "shared_page");
+    project.manifest(&format!(
+        "{}\n[profile.dev]\nopt-level = 2\ndebug-assertions = false\n",
+        Shared::TOP
+    ));
+    Shared::bound(&project, &live, "optimized", 2, "shared_page");
     drop(live);
     let project = Chain::project("local-chain-arguments");
     let live = project.serve(&["--api"], &Project::TOKEN);
@@ -16986,6 +17012,18 @@ fn the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo
             "debug-assertions = false",
             "pub fn run(x: i32) -> String {\n    debug_assert!(x < 0, \"only with debug assertions\");\n    format!(\"{} {}\", cfg!(debug_assertions), x / 2)\n}\n",
             "false 1073741823",
+        ),
+        (
+            "profile-optimized",
+            "opt-level = 3\ndebug-assertions = false\noverflow-checks = false",
+            "pub fn run(x: i32) -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), x * 2)\n}\n",
+            "false -2",
+        ),
+        (
+            "profile-optimized-asserting",
+            "opt-level = 1\noverflow-checks = false",
+            "pub fn run(x: i32) -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), x * 2)\n}\n",
+            "true -2",
         ),
     ] {
         let project = Profiled::project(name, profile, page);

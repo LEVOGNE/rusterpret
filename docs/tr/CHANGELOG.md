@@ -197,7 +197,9 @@ adlandırdığı bir pakettir.
 - bu sürümün bilinen sınırları: `dead_code = "deny"` ile `[lints]` ve `[build]` rustflags içindeki
   `--cfg fast`, her biri native olarak etkili, burada değil;
 - profilde `overflow-checks = false` altında bir sayfa ve `debug-assertions = false` altında bir
-  sayfa, `cargo run` karşısında;
+  sayfa ile cargo'nun bir ayarı düzeyin varsayılanına bıraktığı ve sayfanın onu açıkça aldığı
+  `opt-level` içeren bir profil altında iki sayfa, `cargo run` karşısında; yukarıdaki testin iki
+  kütüphanesi taşma denetimleri olmadan `opt-level = 2` altında bir kez daha çalışır;
 - yalnızca bir sayfası olan bir projenin ve yerel bir kütüphanesi olan bir projenin profilinde
   `panic = "abort"`;
 - bir sayfanın ve bir kütüphanenin sorduğu, cargo klasörünün yapılandırmasının `[env]` içindeki bir
