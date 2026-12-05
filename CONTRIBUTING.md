@@ -1591,6 +1591,49 @@ owner has to decide is section 5 of the report: the shape of a browser page in R
 comes into the product, the arithmetic of the mathematical functions, a fixed or a given seed of
 random numbers, the rule of one file, and the place in the roadmap.
 
+### Order of 2026-12-05: the first crate on a Mac, then a local library
+
+On 2026-12-05, after 0.1.15 was published, the owner set the next priority, in the original:
+
+> Meine nächste Priorität: Zuerst denselben strsim-Test auf deinem Mac ausführen. Danach würde ich
+> die erste lokale Bibliothek als Pfadabhängigkeit umsetzen. Der entscheidende Test wäre dann: Du
+> änderst ausschließlich eine Funktion in deiner eigenen Bibliothek, lässt die Seite unangetastet
+> und siehst beim Reload das neue Ergebnis. Genau das braucht man im Alltag, sobald eine Anwendung
+> aus mehreren eigenen Rust-Paketen besteht.
+
+In English: my next priority: first run the same strsim test on your Mac. After that I would
+implement the first local library as a path dependency. The decisive test would then be: you change
+only one function in your own library, leave the page untouched, and see the new result on reload.
+That is exactly what one needs every day, as soon as an application consists of several Rust
+packages of one's own.
+
+What the developer takes from it for the plan is the developer's reading, not the owner's words:
+
+- **First the Mac.** The acceptance of the first external crate runs on a Mac as it ran on Linux:
+  the project `research/2026-12-04-first-crate/project/` served by the published 0.1.15 answers
+  `1`, and `3` after the edit of the page, without a restart, as `cargo run` of the same project
+  does, and the tests of the first crate pass in a checkout of the tag `v0.1.15`. The agent
+  "Rusterpret Debugger" has no subscription at the moment, so the owner can run it by hand; the
+  debugger runs it when it works again. A failure there comes before the local library.
+- **Then a local library as a path dependency.** A project with a page and a library of its own,
+  a second package of the project that the page's package names with `path =` inside the served
+  folder. The acceptance is the owner's test: only one function of the library changes, the page
+  stays byte for byte the same, and the next request of the page gives the new result, the same
+  value as `cargo run` of the same project, without a restart. It runs over HTTP and through the
+  interface (`write` of the library, then `run`), by the
+  [priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface),
+  and the first request after an edit of the library is measured.
+- **The risk that decides it:** the interpreter keeps translated library functions between
+  preparations. A function of the local library whose body changed and whose name did not must
+  never run in its old form. A test changes the body alone.
+- **What stays as in 0.1.15:** a path dependency outside the served folder is refused, a build
+  script or a procedural macro is refused also in a local library, and while the interface is on
+  cargo reads no file the interface may not reach.
+- **The release:** 0.1.16 began before this order and is finished with its scope. The local
+  library is developed next to it from now on and takes the patch number that is free when it is
+  published. The roadmap places a local library in the series 0.3.x; as with the first external
+  crate it comes as a patch, and a minor number is the owner's.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1894,6 +1937,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
+  [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
+  Open, in this order: the acceptance of the first external crate on a Mac with the published
+  0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the debugger when
+  it works again; then a local library as a path dependency inside the served folder, whose
+  acceptance changes one function of the library alone and gets the new result at the next
+  request, natively equal, over HTTP and through the interface, with the first request after the
+  edit measured. Today 0.1.15 answers a path dependency with 501.
 - **First in 0.1.15: the checks of the published 0.1.13 and 0.1.14 on the Mac.**
   - **The check of both on the Mac the way a user installs them**, by the agent "Rusterpret
     Debugger" when it works again: the one-line installer, the first start, the playground and
