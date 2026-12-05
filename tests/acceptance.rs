@@ -7983,6 +7983,7 @@ fn mcp_prompts_lead_through_the_tools() {
     assert_eq!(modern.get("result").get("prompts").items(), prompts);
     let tools = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#));
     let mut known = vec!["pub fn run", "String", "ready"];
+    known.extend(Entry::SAID);
     for tool in tools.get("result").get("tools").items() {
         known.push(tool.get("name").text());
         known.extend(tool.get("outputSchema").get("properties").names());
@@ -14164,4 +14165,147 @@ fn a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the
     let ran = Parsed::parse(&ran.body);
     assert_eq!(ran.get("body").text(), "1");
     assert_eq!(ran.get("diagnostics"), diagnostics);
+}
+
+struct Entry;
+
+impl Entry {
+    const NAMED: &'static str = "pub fn run(name: String) -> String {\n    name\n}\n";
+    const OPENING: &'static str = "the entry point must be `pub fn run` ";
+    const SAID: [&'static str; 8] = [
+        "bool",
+        "&str",
+        "Option<&str>",
+        "String",
+        "&'static str",
+        "status: u16",
+        "location: Option<String>",
+        "body: String",
+    ];
+
+    fn rule(live: &Live) -> String {
+        let refused = live.get("/named?name=Ada");
+        assert_eq!(refused.status, 501, "{}", refused.body);
+        let rule = refused
+            .body
+            .lines()
+            .find_map(|line| {
+                line.split_once(Self::OPENING)
+                    .map(|(_, rule)| rule.to_owned())
+            })
+            .unwrap_or_else(|| panic!("no rule of the entry point in {}", refused.body));
+        for said in Self::SAID {
+            assert!(rule.contains(&format!("`{said}`")), "{rule}");
+        }
+        rule
+    }
+
+    fn described(tools: &[Parsed], name: &str, key: &str) -> String {
+        tools
+            .iter()
+            .find(|tool| tool.get("name").text() == name)
+            .unwrap_or_else(|| panic!("no tool {name}"))
+            .get(key)
+            .text()
+            .to_owned()
+    }
+
+    fn prompted(reply: &Parsed) -> String {
+        reply.get("result").get("messages").items()[0]
+            .get("content")
+            .get("text")
+            .text()
+            .to_owned()
+    }
+}
+
+#[test]
+fn the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_through_every_way() {
+    let files = [("index.rs", Live::DOUBLED), ("named.rs", Entry::NAMED)];
+    let live = Live::interface("entry-rule", &files);
+    let rule = Entry::rule(&live);
+    let new_page = r#"{"name":"new-page","arguments":{"address":"/hello","purpose":"greet"}}"#;
+
+    let token = format!("Bearer {}", Live::TOKEN);
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(index.status, 200, "{}", index.body);
+    let operations = Parsed::parse(&index.body);
+    let operations = operations.get("operations").items();
+    for name in ["describe", "run"] {
+        let summary = Entry::described(operations, name, "description");
+        assert!(summary.contains(&rule), "api {name}: {summary}");
+    }
+
+    let discovered = live.mcp(
+        &[Wire::VERSION, ("Mcp-Method", "server/discover")],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{{{}}}}}",
+            Wire::META
+        ),
+    );
+    let instructions = Parsed::parse(&discovered.body);
+    let instructions = instructions.get("result").get("instructions").text();
+    assert!(
+        instructions.contains(&rule),
+        "mcp over http: {instructions}"
+    );
+    let listed = live.mcp(
+        &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{{{}}}}}",
+            Wire::META
+        ),
+    );
+    let listed = Parsed::parse(&listed.body);
+    for name in ["describe", "run"] {
+        let summary = Entry::described(
+            listed.get("result").get("tools").items(),
+            name,
+            "description",
+        );
+        assert!(summary.contains(&rule), "mcp over http {name}: {summary}");
+    }
+    let prompted = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "prompts/get"),
+            ("Mcp-Name", "new-page"),
+        ],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"prompts/get\",\"params\":{},{}}}}}",
+            &new_page[..new_page.len() - 1],
+            Wire::META
+        ),
+    );
+    let text = Entry::prompted(&Parsed::parse(&prompted.body));
+    assert!(text.contains(&rule), "mcp over http new-page: {text}");
+
+    let mut pipe = Pipe::open("entry-rule-stdio", &files);
+    let started = Parsed::parse(&pipe.ask(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#,
+    ));
+    let instructions = started.get("result").get("instructions").text();
+    assert!(
+        instructions.contains(&rule),
+        "mcp over stdio: {instructions}"
+    );
+    let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#));
+    for name in ["describe", "run"] {
+        let summary = Entry::described(
+            listed.get("result").get("tools").items(),
+            name,
+            "description",
+        );
+        assert!(summary.contains(&rule), "mcp over stdio {name}: {summary}");
+    }
+    let text = Entry::prompted(&Parsed::parse(&pipe.ask(&format!(
+        r#"{{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{new_page}}}"#
+    ))));
+    assert!(text.contains(&rule), "mcp over stdio new-page: {text}");
 }

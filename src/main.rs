@@ -282,6 +282,12 @@ macro_rules! wire {
     };
 }
 
+macro_rules! entry_rule {
+    () => {
+        "with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`"
+    };
+}
+
 macro_rules! diagnostics_schema {
     () => {
         r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when the compiler reported more than the first 1000, which are given."}},"required":["items","truncated"],"additionalProperties":false}"#
@@ -5485,7 +5491,7 @@ struct Lowering<'tcx> {
 }
 
 impl<'tcx> Lowering<'tcx> {
-    const ENTRY: &'static str = "with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    const ENTRY: &'static str = entry_rule!();
     const RUN: &'static str = "run";
     const POST: &'static str = "post";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
@@ -13326,7 +13332,11 @@ impl Control<'_> {
         Operation {
             name: "describe",
             title: "Describe a page",
-            summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, or the compiler's diagnostic when it does not compile.",
+            summary: concat!(
+                "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, the warnings of the compiler, or its diagnostic when it does not compile. The entry points `pub fn run` and `pub fn post` of a page are functions ",
+                entry_rule!(),
+                "."
+            ),
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
             output: concat!(
                 r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
@@ -13339,7 +13349,11 @@ impl Control<'_> {
         Operation {
             name: "run",
             title: "Run a page",
-            summary: "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. With `form` it sends these fields as a form with POST instead, and `pub fn post` of the page answers. Returns the status, the body, the headers, among them `Location`, and the text the page printed.",
+            summary: concat!(
+                "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. With `form` it sends these fields as a form with POST instead, and `pub fn post` of the page answers. Returns the status, the body, the headers, among them `Location`, the text the page printed, and the warnings or the diagnostic of the compiler as data. The entry points `pub fn run` and `pub fn post` of a page are functions ",
+                entry_rule!(),
+                "."
+            ),
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page without a query, for example /double."},"arguments":{"type":"object","description":"Values for the parameters of `run` by name. Strings, numbers and booleans.","additionalProperties":{"type":["string","number","boolean"]}},"form":{"type":"object","description":"Fields of a form by name. When given, the page is asked with POST and its `pub fn post` answers.","additionalProperties":{"type":["string","number","boolean"]}}},"required":["page"],"additionalProperties":false}"#,
             output: Self::ANSWER,
             changes: false,
@@ -14377,14 +14391,18 @@ impl Prompt {
                 ),
                 ("purpose", "What the page shall do."),
             ],
-            text: "Create a Rusterpret page at the address {address}. It shall do this: {purpose}\n\nWork with the tools of this server:\n1. Call `pages` to see which files exist and which address belongs to which file. The page for /name is the file name.rs, the page for a folder is its index.rs.\n2. Write the file with `write`. A page is a Rust file with `pub fn run`. The parameters of `run` are the query parameters of the address, and `run` returns an integer or a `String` with HTML.\n3. Call `describe` for {address}. If `state` is not `ready`, read `report`, correct the file and describe it again.\n4. Call `run` with example values for every parameter and check `status` and `body`. Status 500 carries a panic message. Status 501 names something the interpreter cannot run yet: write that part another way.\n5. Say which file you wrote and with which address it is called.",
+            text: concat!(
+                "Create a Rusterpret page at the address {address}. It shall do this: {purpose}\n\nWork with the tools of this server:\n1. Call `pages` to see which files exist and which address belongs to which file. The page for /name is the file name.rs, the page for a folder is its index.rs.\n2. Write the file with `write`. A page is a Rust file with `pub fn run` ",
+                entry_rule!(),
+                ". The parameters of `run` are the query parameters of the address, by name. An integer is sent as plain text, text as HTML.\n3. Call `describe` for {address}. If `state` is not `ready`, read `report`, correct the file and describe it again.\n4. Call `run` with example values for every parameter and check `status` and `body`. Status 500 carries a panic message. Status 501 names something the interpreter cannot run yet: write that part another way.\n5. Say which file you wrote and with which address it is called."
+            ),
         },
         Prompt {
             name: "fix-page",
             title: "Repair a page",
             summary: "Find out why a page does not answer as it should and correct its source.",
             arguments: &[("page", "Address of the page, for example /double.")],
-            text: "The page {page} does not answer as it should. Find the cause and repair it.\n\nWork with the tools of this server:\n1. Call `describe` for {page}. `state` says whether it compiles, `report` carries the compiler's diagnostic, `sources` lists the files it is built from.\n2. Read these files with `read`.\n3. Call `run` with the values that go wrong. `status`, `body` and `printed` show what a browser gets, and `log` shows what the server wrote.\n4. Correct the source with `write` and run the page again until it answers as it should.\n5. Say what was wrong and what you changed.",
+            text: "The page {page} does not answer as it should. Find the cause and repair it.\n\nWork with the tools of this server:\n1. Call `describe` for {page}. `state` says whether it compiles, `report` carries the compiler's diagnostic, `diagnostics` the same and the warnings as data with file, line and column, `sources` lists the files it is built from.\n2. Read these files with `read`.\n3. Call `run` with the values that go wrong. `status`, `body` and `printed` show what a browser gets, and `log` shows what the server wrote.\n4. Correct the source with `write` and run the page again until it answers as it should.\n5. Say what was wrong and what you changed.",
         },
         Prompt {
             name: "explain-page",
@@ -14551,7 +14569,11 @@ impl Mcp<'_> {
     const SOURCE: &'static str = "text/x-rust";
     const STABLE: u64 = 3_600_000;
     const BATCH: usize = 16;
-    const INSTRUCTIONS: &'static str = "Rusterpret serves a folder of Rust files as web pages without a build step. Every .rs file with `pub fn run` is a page. `pages` lists them, `describe` shows the parameters of a page and whether it compiles, `run` calls it, or sends it a form when `form` is given, which `pub fn post` of the page answers, `read` and `write` edit its source, and the next `run` executes the new code. `move` renames a file, `remove` deletes one. `evaluate` runs a source text without writing a file, `get` answers any address as a browser gets it, `log` shows what pages printed, `about` says where a browser reaches the site. A result carries the HTTP status a browser would get: 500 with the compiler's diagnostic or a panic message, 501 when the program reaches something the interpreter cannot run yet.";
+    const INSTRUCTIONS: &'static str = concat!(
+        "Rusterpret serves a folder of Rust files as web pages without a build step. Every .rs file with `pub fn run` is a page. Its entry points `pub fn run` and, for a form, `pub fn post` are functions ",
+        entry_rule!(),
+        ". The parameters are taken by name from the query of the address, or from the fields of the form. `pages` lists them, `describe` shows the parameters of a page and whether it compiles, `run` calls it, or sends it a form when `form` is given, which `pub fn post` of the page answers, `read` and `write` edit its source, and the next `run` executes the new code. `move` renames a file, `remove` deletes one. `evaluate` runs a source text without writing a file, `get` answers any address as a browser gets it, `log` shows what pages printed, `about` says where a browser reaches the site. A result carries the HTTP status a browser would get: 500 with the compiler's diagnostic or a panic message, 501 when the program reaches something the interpreter cannot run yet. `diagnostics` gives the warnings and errors of the compiler as data, with the `version` of the prepared page they belong to."
+    );
 
     fn serve(server: &Server) -> ExitCode {
         server.workshop.workers.warm();
