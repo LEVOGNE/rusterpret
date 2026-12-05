@@ -130,12 +130,17 @@ dossier du lien, et une cible absolue nomme un seul endroit, si bien qu'un lien 
 hors du dossier servi après aucun déplacement. Un lien physique qu'une page crée d'un lien reçoit la
 même vérification, parce qu'il copie le lien avec sa cible : la revue a créé un lien physique du lien
 du développeur `a/up → ../c` à la racine du dossier, où il menait au-dehors tout de suite. Rusterpret
-refuse un nom qui existe déjà par `EEXIST`, comme Rust natif, avant de lier quoi que ce soit, lie
-ensuite la source sous un nom à lui qui commence par un point, dans le même dossier, qu'avec
+refuse un nom qui existe déjà par `EEXIST`, comme Rust natif, avant de lier quoi que ce soit. Quand
+la source est un lien, il lit et vérifie sa cible avant de créer quoi que ce soit, si bien qu'un lien
+avec `..` ne laisse aucune entrée. Il lie ensuite la source sous un nom à lui qui commence par un point, dans le même dossier, qu'avec
 l'interface active ni une page ni l'interface n'atteignent, vérifie cette entrée, dont la cible ne
 peut pas changer, et seulement alors la lie sous le nom que la page a demandé. La première correction
 vérifiait l'entrée sous son nom définitif après l'avoir créée, et la nouvelle revue l'a fait
-renommer à ce moment par une page : une tentative sur 1,000 a passé la vérification. Un lien du
+renommer à ce moment par une page : une tentative sur 1,000 a passé la vérification. Un deuxième tour
+de cette revue a changé les permissions du dossier en boucle, si bien que le nom avec un point
+pouvait être créé mais pas supprimé, et en a trouvé de 92 à 108 laissés sur place, dont des liens
+avec `..` ; désormais aucun tel lien n'est créé, et un nom avec un point qui ne peut pas être
+supprimé est nommé dans le journal du serveur avec l'erreur du système. Un lien du
 développeur qu'une page déplace peut mener au-dehors ensuite, et le mur refuse chaque accès par lui.
 
 - **Fermé aussi :** une cible avec `..` à travers un dossier qui n'existe pas encore. Une page créait
@@ -160,7 +165,7 @@ depuis la 0.1.15. Son `describe` vérifie désormais aussi les diagnostics de la
 
 ### Tests
 
-169 tests. Nouveaux :
+170 tests. Nouveaux :
 
 - les avertissements et les diagnostics sous forme de données par l'API HTTP, par MCP sur HTTP et par
   MCP sur l'entrée standard, comparés chaque fois avec `rustc --error-format=json` des mêmes
@@ -195,7 +200,10 @@ depuis la 0.1.15. Son `describe` vérifie désormais aussi les diagnostics de la
 - 1,000 liens physiques d'un lien avec `..` pendant qu'une page renomme leur nom en boucle, dont aucun
   n'est créé, et sept liens physiques sur des noms qui existent ou non, répondus comme en natif ;
 - un lien physique qui suit un lien (`AT_SYMLINK_FOLLOW`), qui lie le fichier, comparé avec Rust
-  natif.
+  natif ;
+- 300 liens physiques d'un lien avec `..` et 300 d'un fichier pendant qu'une page change les
+  permissions de leur dossier en boucle, après quoi aucun nom avec un point n'est un lien et chaque
+  nom restant est dans le journal.
 
 Modifié : le test de S3 de la 0.1.15 pose ses liens comme le développeur et vérifie qu'une page reçoit
 un 501 pour eux ; le test d'un lien qu'une page crée pendant qu'une lecture est retenue attend le
@@ -212,7 +220,9 @@ texte qui omet la ligne sur `--explain`, une ancienne copie de la règle dans le
 règle dans le prompt, la vérification de `..` sur la première partie de la cible seulement, pas de
 vérification d'un lien physique, `&mut str` accepté, des entiers de 128 bits acceptés, les types
 longs écrits dans un fichier, chacune des trois limites en octets relevée, les limites comptées en
-octets du texte au lieu de JSON, et la vérification d'un lien physique après qu'il a reçu son nom.
+octets du texte au lieu de JSON, la vérification d'un lien physique après qu'il a reçu son nom, la
+vérification de la source d'un lien physique avant toute création, et la ligne du journal sur un
+reste.
 
 ### Pas encore pris en charge dans la 0.1.16
 

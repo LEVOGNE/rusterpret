@@ -1448,6 +1448,10 @@ compilateur sont en anglais.
   ligne qui dit combien a été laissé de côté.
 - Un paramètre de `run` ou `post` d'un type entier de 128 bits, ou de type `&mut str`, met fin à la
   requête avec un 501.
+- Un projet dont la crate interdit le lint `unused_crate_dependencies`, par exemple avec
+  `#![deny(unused_crate_dependencies)]`, et qui n'utilise pas une dépendance de son `Cargo.toml`,
+  répond par un 500 avec ce lint, là où `cargo run` du même projet s'exécute. La prochaine version le
+  corrige.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
   programmes est active, seulement ceux que l'interface atteint. Chaque chemin est utilisé par des
   dossiers ouverts, par les appels d'une page, par les opérations de l'interface, par la livraison

@@ -118,13 +118,17 @@ slashes. The request ends with 501, where native Rust makes the link. A relative
 page leads out of the served folder after no move. A hard link a page makes of a link gets the same
 check, because it copies the link with its target: the review made a hard link of a link of the
 developer, `a/up → ../c`, at the top of the folder, where it led out at once. Rusterpret refuses a
-name that exists with `EEXIST`, as native Rust does, before it links anything, then links the source
-under a name of its own that starts with a dot, in the same folder, which neither a page nor the
+name that exists with `EEXIST`, as native Rust does, before it links anything. When the source is a
+link, it reads and checks its target before anything is made, so a link with `..` makes no entry at
+all. Then it links the source under a name of its own that starts with a dot, in the same folder, which neither a page nor the
 interface reaches while the interface is on, checks that entry, whose target cannot change, and
 only then links it under the name the page asked for. The first correction checked the entry under
 its final name after it was made, and the follow-up review had a page rename it in that moment: one
-of 1,000 attempts got past the check. A link of the developer that a page moves can lead out
-afterwards, and the wall refuses every access through it.
+of 1,000 attempts got past the check. A second round of that review changed the mode of the folder
+in a loop, so that the name with the dot could be made but not removed, and found 92 to 108 of them
+left behind, links with `..` among them; now no such link is made, and a name with a dot that
+cannot be removed is named in the log of the server with the error of the system. A link of the
+developer that a page moves can lead out afterwards, and the wall refuses every access through it.
 
 - **Also closed:** a target with `..` through a folder that does not exist yet. A page made
   `x/../..` before `x` existed, which passed the check because the target led nowhere, made `x`,
@@ -147,7 +151,7 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 
 ### Tests
 
-169 tests. New:
+170 tests. New:
 
 - the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
   input, each compared with `rustc --error-format=json` of the same files: a warning, three
@@ -178,7 +182,9 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 - 1,000 hard links of a link with `..` while a page renames their name in a loop, none of which is
   made, and seven hard links onto names that exist or not, answered as natively;
 - a hard link that follows a link (`AT_SYMLINK_FOLLOW`), which links the file, compared with native
-  Rust.
+  Rust;
+- 300 hard links of a link with `..` and 300 of a file while a page changes the mode of their folder
+  in a loop, after which no name with a dot is a link and every one that is left is in the log.
 
 Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
 for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the
@@ -194,7 +200,8 @@ that prepared, no version, no limit, no placeholders, the path of a file outside
 `--explain`, an old copy of the rule in the instructions, no rule in the prompt, the check of `..`
 on the first part of the target only, no check of a hard link, `&mut str` taken, 128-bit integers
 taken, the long types written to a file, each of the three limits in bytes raised, the limits
-counted in bytes of the text instead of JSON, and the check of a hard link after it got its name.
+counted in bytes of the text instead of JSON, the check of a hard link after it got its name, the
+check of the source of a hard link before anything is made, and the line of the log about a rest.
 
 ### Not supported yet in 0.1.16
 

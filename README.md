@@ -1383,6 +1383,9 @@ English.
   how much was left out.
 - A parameter of `run` or `post` of a 128-bit integer type, or of type `&mut str`, ends the request
   with 501.
+- A project whose crate denies the lint `unused_crate_dependencies`, for example with
+  `#![deny(unused_crate_dependencies)]`, and does not use a dependency of its `Cargo.toml` answers
+  500 with that lint, where `cargo run` of the same project runs. The next version corrects it.
 - A page reaches only the files below the served folder, and while the interface for programs is
   on, only those the interface reaches. Every path is used through open folders, by the calls of a
   page, by the operations of the interface, by the delivery of a file and by the compiler while the

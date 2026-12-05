@@ -3026,22 +3026,31 @@ impl Files {
         let found = match follow {
             true => fs::metadata(&original),
             false => fs::symlink_metadata(&original),
-        };
-        found.map_err(Self::failed)?;
+        }
+        .map_err(Self::failed)?;
         if fs::symlink_metadata(&made).is_ok() {
             return Err(Mishap::Code(Self::EXISTS));
         }
-        let staged = format!(
+        if found.is_symlink() {
+            self.unclimbed(&original, &target)?;
+        }
+        let name = format!(
             "{}{:016x}",
             Self::STAGED,
             RandomState::new().hash_one(std::process::id())
         );
-        let staged = target.beside(std::ffi::OsStr::new(&staged))?;
+        let staged = target.beside(std::ffi::OsStr::new(&name))?;
         Self::done(fs::hard_link(original, &staged))?;
         let linked = self
             .unclimbed(&staged, &target)
             .and_then(|()| Self::done(fs::hard_link(&staged, &made)));
-        let _ = fs::remove_file(&staged);
+        if let Err(error) = fs::remove_file(&staged) {
+            self.journal.note(format!(
+                "rusterpret: {} was left behind by a hard link of {} and could not be removed: {error}",
+                self.shown(&target.within.join(&name)),
+                self.address
+            ));
+        }
         linked
     }
 

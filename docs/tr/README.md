@@ -1413,6 +1413,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kadarının atlandığını söyleyen bir satırla biter.
 - `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
   isteği 501 ile sonlandırır.
+- Crate'i `unused_crate_dependencies` lint'ini, örneğin `#![deny(unused_crate_dependencies)]` ile,
+  yasaklayan ve `Cargo.toml` dosyasındaki bir bağımlılığı kullanmayan bir proje, aynı projenin
+  `cargo run` ile çalıştığı yerde bu lint ile 500 yanıtını verir. Bir sonraki sürüm bunu düzeltir.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de
   yalnızca arayüzün ulaştığı dosyalara. Her yol, bir sayfanın çağrılarında, arayüzün işlemlerinde,
   bir dosyanın teslim edilmesinde ve arayüz açıkken derleyicide açık klasörler üzerinden kullanılır;

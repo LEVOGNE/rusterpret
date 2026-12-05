@@ -1457,6 +1457,10 @@ Compilers sind englisch.
   viel weggelassen wurde.
 - Ein Parameter von `run` oder `post` eines 128-Bit-Ganzzahltyps oder vom Typ `&mut str` beendet die
   Anfrage mit 501.
+- Ein Projekt, dessen Crate den Lint `unused_crate_dependencies` verbietet, etwa mit
+  `#![deny(unused_crate_dependencies)]`, und eine Abhängigkeit seiner `Cargo.toml` nicht nutzt,
+  antwortet mit 500 und diesem Lint, wo `cargo run` desselben Projekts läuft. Die nächste Version
+  behebt das.
 - Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners, und solange die
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Jeder Pfad
   wird über offene Ordner verwendet, von den Aufrufen einer Seite, von den Operationen der

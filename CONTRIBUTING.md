@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-169 tests and two ignored measurements, about 75 seconds on the Linux machine. Most of them start the
+170 tests and two ignored measurements, about 75 seconds on the Linux machine. Most of them start the
 real server as a separate process on a free port and talk to it over real HTTP or over its standard
 input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
@@ -204,7 +204,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11, and the code of 0.1.12 before its publication, by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 169 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 170 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | Page of the playground | `tests/playground/page.mjs`, 40 checks in two playgrounds: the start, a save, a diagnostic, the tab key, a reset that is cancelled and one that is confirmed, a save after the session ended when idle, and after each the address the frame shows and the number of entries in the history of the tab; then, in a playground with a lifetime of 3 seconds, a save after the session reached it. After both ends the notice has to be the one text that names no reason. Node is not part of the repository, so the area runs only where it is installed. The Linux machine has no browser: what a browser does with the page is seen only in a visit, so far by the debugger on a Mac |
@@ -971,11 +971,17 @@ and a fixed case as well.
   review of the first candidate made a hard link of the developer's `a/up → ../c` at the top of the
   folder, where it led out at once (finding B1). `Files::aimed` is the one check, which `make_link`
   calls before it makes a link and `Files::unclimbed` for the entry `hard_link` makes. `hard_link`
-  refuses a name that exists with `EEXIST` first, as natively, then links the source under a name of
-  its own in the same folder, `.rusterpret-link-` and 16 random hexadecimal digits, which neither a
+  refuses a name that exists with `EEXIST` first, as natively. When the source is a link (by
+  `lstat`), its target is read and checked with `Files::aimed` before anything is made, so a link
+  with `..` leaves no entry at all; the follow-up review had changed the mode of the folder in a loop
+  while a page made hard links, so that the name with the dot was made and could not be removed,
+  and found 92 to 108 such names with `..` left behind (finding G). Then it links the source under a
+  name of its own in the same folder, `.rusterpret-link-` and 16 random hexadecimal digits, which neither a
   page nor the interface reaches while the interface is on, checks that entry, whose target cannot
-  change once it exists, links the checked entry under the name the page asked for, and removes its
-  own name in every case. The first correction linked under the final name and checked afterwards,
+  change once it exists, so a source swapped after the first check is caught, links the checked
+  entry under the name the page asked for, and removes its own name in every case. When the removal
+  fails, a line of the log names the rest by its path in the served folder with the error of the
+  system, and the page gets the answer of its link. The first correction linked under the final name and checked afterwards,
   and the follow-up review had a second page rename the entry in that moment, so that one of 1,000
   attempts left a link with `..` (finding F2); the test of that race fails with the first correction
   in three of three runs. `linkat` on a descriptor of the source would close it as well, but
@@ -2452,6 +2458,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   acceptance of the first external crate through the interface (a test since 0.1.15), the
   warnings and the diagnostics as data and the types of the parameters of a page before a first
   501 (0.1.16).
+- **A lint that cargo keeps quiet.** A page of a project with `#![deny(unused_crate_dependencies)]`
+  that does not use a dependency of its `Cargo.toml` answers 500 with the lint, in 0.1.15 and 0.1.16
+  alike, while `cargo run` of the same project runs: cargo gives every unit
+  `--force-warn=unused_crate_dependencies` with `--json=unused-externs-silent`, and rustc then
+  reports nothing. Found on the branch `local-library` on 2026-12-05, not reproduced in the work on
+  0.1.16. The correction, a cap of this lint to allow in the callbacks of the analysis, comes with
+  the local library in the next version, so that the reviewed 0.1.16 is not opened again.
+- **A name with a dot left by a hard link when the server ends.** When the server is killed between
+  the two links of `Files::hard_link`, its name `.rusterpret-link-…` stays in the folder; a link
+  with `..` is never among them, because the source was checked before. Read, not checked.
 - **Parameters of 128-bit integer types.** `run` and `post` take integers up to 64 bits; a page
   with a `u128` or `i128` parameter answers 501, also natively valid. Returning them works.
 - **What 0.1.16 leaves open around the diagnostics as data.** What the browser shows of a

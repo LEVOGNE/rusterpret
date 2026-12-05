@@ -15185,3 +15185,70 @@ fn a_hard_link_that_follows_a_link_links_the_file_like_native_rust() {
     }
     assert_eq!(Hard::staged(&live.site("f")), Vec::<String>::new());
 }
+
+impl Hard {
+    const TOGGLE: &'static str = "use std::fs;\nuse std::os::unix::fs::PermissionsExt;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    let mut turns = 0u64;\n    while fs::metadata(\"stop\").is_err() {\n        let _ = fs::set_permissions(\"a\", fs::Permissions::from_mode(0o555));\n        let _ = fs::set_permissions(\"a\", fs::Permissions::from_mode(0o755));\n        turns += 1;\n    }\n    format!(\"turns {turns}\")\n}\n";
+    const FILE: &'static str = "use std::fs;\n\npub fn run(n: &str) -> String {\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{:?}\", fs::hard_link(\"a/file.txt\", format!(\"a/h{n}\")))\n}\n";
+}
+
+#[test]
+fn a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log() {
+    let live = Live::interface(
+        "hard-link-rest",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("link.rs", Hard::LINK),
+            ("toggle.rs", Hard::TOGGLE),
+            ("file.rs", Hard::FILE),
+        ],
+    );
+    for folder in ["a", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("a/file.txt"), "datei").expect("a file of the site");
+    Live::put(&live.directory.join("c/x.txt"), b"SECRET-OF-THE-REST\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let mut climbing = Vec::new();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = live.get("/toggle");
+            }
+        });
+        for index in 0..300 {
+            let reply = live.get("/link");
+            climbing.push((
+                reply.status,
+                reply.body.lines().next().unwrap_or("").to_owned(),
+            ));
+            let _ = live.get(&format!("/file?n={index}"));
+        }
+        fs::write(live.site("stop"), "").expect("the stop file");
+        stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(live.site("a"), fs::Permissions::from_mode(0o755)).expect("the mode");
+    for (status, body) in &climbing {
+        assert_eq!(*status, 501, "{body}");
+        assert!(body.contains("with `..` in its target"), "{body}");
+    }
+    assert!(fs::symlink_metadata(live.site("a/h")).is_err());
+    let logged = format!("{}\n{}", live.told(), live.errors.shown());
+    for name in Hard::staged(&live.site("a")) {
+        let target = fs::read_link(live.site(&format!("a/{name}")));
+        assert!(
+            target.is_err(),
+            "{name} is a link to {target:?}, made of a link with `..`"
+        );
+        assert!(
+            logged.contains(&format!("a/{name} was left behind by a hard link")),
+            "{name} is not in the log"
+        );
+    }
+    assert_eq!(Hard::staged(&live.site("")), Vec::<String>::new());
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        "SECRET-OF-THE-REST\n"
+    );
+}

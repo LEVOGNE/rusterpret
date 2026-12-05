@@ -121,11 +121,15 @@ taşımadan sonra sunulan klasörün dışına götürmez. Bir sayfanın bir ba�
 bağlantı aynı denetimi alır, çünkü bağlantıyı hedefiyle birlikte kopyalar: inceleme, geliştiricinin
 `a/up → ../c` bağlantısının sabit bir bağlantısını klasörün en üstünde oluşturdu ve orada hemen
 dışarı götürdü. Rusterpret, var olan bir adı native Rust gibi hiçbir şey bağlamadan önce `EEXIST` ile
-reddeder; sonra kaynağı aynı klasörde, nokta ile başlayan ve arayüz açıkken ne bir sayfanın ne de
+reddeder. Kaynak bir bağlantıysa, hiçbir şey oluşturmadan önce hedefini okuyup denetler; böylece
+`..` içeren bir bağlantı hiç girdi bırakmaz. Sonra kaynağı aynı klasörde, nokta ile başlayan ve arayüz açıkken ne bir sayfanın ne de
 arayüzün ulaştığı kendine ait bir adla bağlar, hedefi değişemeyen bu girdiyi denetler ve ancak ondan
 sonra onu sayfanın istediği adla bağlar. İlk düzeltme girdiyi oluşturduktan sonra son adıyla
 denetliyordu ve yeni inceleme onu tam o anda bir sayfaya yeniden adlandırttı: 1,000 denemeden biri
-denetimi geçti. Bir sayfanın taşıdığı, geliştiriciye ait bir bağlantı sonra dışarı götürebilir ve
+denetimi geçti. Bu incelemenin ikinci turu klasörün izinlerini bir döngüde değiştirdi; böylece
+noktalı ad oluşturulabiliyor ama silinemiyordu ve geride kalmış 92 ile 108 arasında böyle ad buldu,
+aralarında `..` içeren bağlantılar da vardı; artık böyle bir bağlantı oluşturulmaz ve silinemeyen
+noktalı bir ad, sistemin hatasıyla birlikte sunucunun log'unda adlandırılır. Bir sayfanın taşıdığı, geliştiriciye ait bir bağlantı sonra dışarı götürebilir ve
 duvar onun üzerinden her erişimi reddeder.
 
 - **Bu da kapandı:** henüz var olmayan bir klasör üzerinden `..` içeren bir hedef. Bir sayfa, `x` var
@@ -152,7 +156,7 @@ mesajlarını da denetler.
 
 ### Testler
 
-169 test. Yeni:
+170 test. Yeni:
 
 - HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
   mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
@@ -184,7 +188,10 @@ mesajlarını da denetler.
   bağlantısı, hiçbiri oluşturulmaz, ve var olan ya da olmayan adlara yedi sabit bağlantı, native
   gibi yanıtlanır;
 - bir bağlantıyı izleyen (`AT_SYMLINK_FOLLOW`) ve dosyayı bağlayan bir sabit bağlantı, native Rust
-  ile karşılaştırılarak.
+  ile karşılaştırılarak;
+- bir sayfa klasörlerinin izinlerini bir döngüde değiştirirken `..` içeren bir bağlantının 300 ve bir
+  dosyanın 300 sabit bağlantısı; sonrasında hiçbir noktalı ad bir bağlantı değildir ve geride kalan
+  her biri log'dadır.
 
 Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
 501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501
@@ -200,8 +207,9 @@ dosyanın yolu, bir mesajda yer tutucu yok, `--explain` satırını atlayan bir 
 talimatlarda kuralın eski bir kopyası, prompt'ta kural yok, `..` denetimi yalnızca hedefin ilk
 parçasında, sabit bağlantı denetimi yok, `&mut str` kabul ediliyor, 128 bit tamsayılar kabul
 ediliyor, uzun tipler bir dosyaya yazılıyor, bayt cinsinden üç sınırın her biri yükseltilmiş,
-sınırlar JSON yerine metnin baytlarıyla sayılıyor ve bir sabit bağlantı adını aldıktan sonra
-denetleniyor.
+sınırlar JSON yerine metnin baytlarıyla sayılıyor, bir sabit bağlantı adını aldıktan sonra
+denetleniyor, bir sabit bağlantının kaynağı hiçbir şey oluşturulmadan önce denetlenmiyor ve bir
+artık için log satırı yok.
 
 ### 0.1.16'da henüz desteklenmeyenler
 

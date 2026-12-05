@@ -1426,6 +1426,9 @@ están en inglés.
   línea que dice cuánto se omitió.
 - Un parámetro de `run` o `post` de un tipo entero de 128 bits, o de tipo `&mut str`, termina la
   petición con 501.
+- Un proyecto cuyo crate prohíbe el lint `unused_crate_dependencies`, por ejemplo con
+  `#![deny(unused_crate_dependencies)]`, y no usa una dependencia de su `Cargo.toml`, responde con
+  500 y ese lint, donde `cargo run` del mismo proyecto se ejecuta. La próxima versión lo corrige.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
   programas está activa, solo los que alcanza la interfaz. Cada ruta se usa a través de carpetas
   abiertas, en las llamadas de una página, en las operaciones de la interfaz, en la entrega de un
