@@ -1,0 +1,23 @@
+Where a page gets its random keys: cases/seed.rs on every way, each three times
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 6.64, 3.08, 2.38
+measurements or test runs of other threads at this moment: 0
+
+the page makes a RandomState, fills a HashMap with 40 keys and shows a hash and the first keys of the map
+
+  native, process 1: hash 9556cc1a10e0b450, first keys [1, 29, 8, 19, 23]
+  native, process 2: hash d14aec326267cd48, first keys [16, 23, 0, 14, 32]
+  native, process 3: hash b10e91cbc6020615, first keys [10, 30, 13, 35, 7]
+  server, request 1: 200 hash 324edc235f66aaee, first keys [11, 16, 30, 7, 9] in 72109 steps
+  server, request 2: 200 hash 584ecb249da13932, first keys [9, 36, 29, 15, 17] in 71867 steps
+  server, request 3: 200 hash e91dc688eee62b74, first keys [6, 15, 7, 28, 5] in 72032 steps
+  engine, process 1: call 1: hash 7ca2c27ee3469cd5, first keys [24, 25, 28, 39, 34] in 72028 steps; call 2: hash 8b1dfdb92b7ef850, first keys [13, 2, 5, 1, 28] in 72023 steps
+  engine, process 2: call 1: hash 9ad415417d312cb5, first keys [11, 24, 38, 9, 17] in 71808 steps; call 2: hash c9eeb7a7f001b5b1, first keys [35, 10, 18, 27, 24] in 71996 steps
+  engine, process 3: call 1: hash 7b3eae11b8fbc9a7, first keys [4, 8, 7, 29, 38] in 71948 steps; call 2: hash 990b4264c163d76b, first keys [24, 2, 20, 36, 29] in 72012 steps
+  wasm32, process 1: call 1: hash 3d14fdea6636a7aa, first keys [16, 15, 19, 0, 28] in 72003 steps; call 2: hash d12a40a56344ec33, first keys [39, 38, 12, 9, 6] in 72059 steps
+  wasm32, process 2: call 1: hash 3d14fdea6636a7aa, first keys [16, 15, 19, 0, 28] in 72003 steps; call 2: hash d12a40a56344ec33, first keys [39, 38, 12, 9, 6] in 72059 steps
+  wasm32, process 3: call 1: hash 3d14fdea6636a7aa, first keys [16, 15, 19, 0, 28] in 72003 steps; call 2: hash d12a40a56344ec33, first keys [39, 38, 12, 9, 6] in 72059 steps
+  wasm64, process 1: call 1: hash 98467c38b385ed63, first keys [6, 30, 4, 34, 1] in 71844 steps; call 2: hash ef4014844babf3a9, first keys [18, 34, 30, 13, 0] in 71942 steps
+  wasm64, process 2: call 1: hash 98467c38b385ed63, first keys [6, 30, 4, 34, 1] in 71844 steps; call 2: hash ef4014844babf3a9, first keys [18, 34, 30, 13, 0] in 71942 steps
+  wasm64, process 3: call 1: hash 98467c38b385ed63, first keys [6, 30, 4, 34, 1] in 71844 steps; call 2: hash ef4014844babf3a9, first keys [18, 34, 30, 13, 0] in 71942 steps

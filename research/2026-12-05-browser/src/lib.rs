@@ -835,7 +835,11 @@ impl Analysis {
             let found = std::fs::read(&entry.path).ok();
             entry.refused || found.as_deref().map(Self::mark) != entry.mark
         };
-        self.seen.iter().filter(changed).map(|entry| entry.path.clone()).collect()
+        self.seen
+            .iter()
+            .filter(changed)
+            .map(|entry| entry.path.clone())
+            .collect()
     }
 
     pub fn read(&self) -> Vec<String> {

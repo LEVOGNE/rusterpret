@@ -1,0 +1,44 @@
+Is the MIR of Rust's own libm in the library Rusterpret prepares?
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 1.95, 1.33, 1.80
+measurements or test runs of other threads at this moment: 0
+
+mir.rs asks the compiler, with the prepared library as its sysroot, for compiler_builtins::math::libm_math and its functions
+the library: 0.1.14-2-nightly-2026-11-14-x86_64-unknown-linux-gnu, prepared with -Zalways-encode-mir --cfg miri
+
+  compiler_builtins::math::libm_math: 309 children
+  sin  compiler_builtins::math::libm_math::sin::sin  MIR  22 blocks
+  cos  compiler_builtins::math::libm_math::cos::cos  MIR  19 blocks
+  tan  compiler_builtins::math::libm_math::tan::tan  MIR  16 blocks
+  asin  compiler_builtins::math::libm_math::asin::asin  MIR  21 blocks
+  acos  compiler_builtins::math::libm_math::acos::acos  MIR  20 blocks
+  atan  compiler_builtins::math::libm_math::atan::atan  MIR  35 blocks
+  sinh  compiler_builtins::math::libm_math::sinh::sinh  MIR  15 blocks
+  cosh  compiler_builtins::math::libm_math::cosh::cosh  MIR  14 blocks
+  tanh  compiler_builtins::math::libm_math::tanh::tanh  MIR  20 blocks
+  exp  compiler_builtins::math::libm_math::exp::exp  MIR  30 blocks
+  exp2  compiler_builtins::math::libm_math::exp2::exp2  MIR  27 blocks
+  expm1  compiler_builtins::math::libm_math::expm1::expm1  MIR  48 blocks
+  log  compiler_builtins::math::libm_math::log::log  MIR  21 blocks
+  log10  compiler_builtins::math::libm_math::log10::log10  MIR  21 blocks
+  log2  compiler_builtins::math::libm_math::log2::log2  MIR  21 blocks
+  log1p  compiler_builtins::math::libm_math::log1p::log1p  MIR  32 blocks
+  cbrt  compiler_builtins::math::libm_math::cbrt::cbrt  MIR  2 blocks
+  sqrt  compiler_builtins::math::libm_math::sqrt::sqrt  MIR  2 blocks
+  pow  compiler_builtins::math::libm_math::pow::pow  MIR  154 blocks
+  atan2  compiler_builtins::math::libm_math::atan2::atan2  MIR  54 blocks
+  hypot  compiler_builtins::math::libm_math::hypot::hypot  MIR  2 blocks
+  fma  compiler_builtins::math::libm_math::fma::fma  MIR  2 blocks
+  fmod  compiler_builtins::math::libm_math::fmod::fmod  MIR  2 blocks
+  round  compiler_builtins::math::libm_math::round::round  MIR  2 blocks
+  floor  compiler_builtins::math::libm_math::floor::floor  MIR  2 blocks
+  sinf  compiler_builtins::math::libm_math::sinf::sinf  MIR  42 blocks
+  cosf  compiler_builtins::math::libm_math::cosf::cosf  MIR  37 blocks
+  expf  compiler_builtins::math::libm_math::expf::expf  MIR  30 blocks
+  logf  compiler_builtins::math::libm_math::logf::logf  MIR  18 blocks
+  powf  compiler_builtins::math::libm_math::powf::powf  MIR  118 blocks
+  tanhf  compiler_builtins::math::libm_math::tanhf::tanhf  MIR  20 blocks
+  cbrtf  compiler_builtins::math::libm_math::cbrtf::cbrtf  MIR  10 blocks
+  atan2f  compiler_builtins::math::libm_math::atan2f::atan2f  MIR  54 blocks
+the tool ended with 0

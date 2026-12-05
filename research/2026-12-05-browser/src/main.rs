@@ -299,7 +299,8 @@ impl Site {
             }
         };
         let changed = self.analysis.changed();
-        let fresh = !changed.is_empty() || self.held.as_ref().is_none_or(|held| held.source != source);
+        let fresh =
+            !changed.is_empty() || self.held.as_ref().is_none_or(|held| held.source != source);
         if !changed.is_empty() {
             println!("changed since the last preparation: {}", changed.join(", "));
         }
@@ -352,7 +353,9 @@ impl Site {
             }
         };
         let files = read.iter().filter_map(|path| Path::new(path).file_name());
-        let files: Vec<String> = files.map(|name| name.to_string_lossy().into_owned()).collect();
+        let files: Vec<String> = files
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect();
         reply
             .header("X-Rusterpret-Sources", files.join(" "))
             .header("X-Rusterpret-Version", held.version.to_string())

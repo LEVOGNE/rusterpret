@@ -1,7 +1,7 @@
 The scroll curve of pages/scroll.rs with its state kept over 12,000 and more calls
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 1.12, 2.28, 3.19
+load average (1, 5, 15 min): 2.08, 2.76, 2.52
 measurements or test runs of other threads at this moment: 0
 
 calls: 12786 (frames at 120 Hz, the question whether the page rests, wheel events, jumps)

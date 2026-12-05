@@ -10,9 +10,10 @@ processors, Linux 7.0.0-44, Node v24.20.0 (V8). No browser: AZ5 answers "No Chro
 installed on this machine". Every run of WebAssembly below is a run in Node, and what a browser
 does with the page is unchecked.
 
-State of this file: steps 1 to 4 ran. results/corpus.txt and results/change.txt are from runs
-before the last small change of the tool (see "Not run and not checked"), because the thread of
-0.1.15 began its measurement and asked for a quiet machine. Both are repeated after it.
+State of this file: steps 1 to 4 ran, and after them the three further proofs the
+coordinating thread asked for on the same day: the MIR of Rust's own `libm` interpreted (way d
+in section 2), a page whose curve lies in a module file (section 4), and the pages of the review
+with the cause of every difference, the random keys among them (section 2).
 
 The short answer
 
@@ -28,7 +29,14 @@ The short answer
   functions of the mathematical library (sin, exp, pow and so on) give other last bits in the
   browser than on the server, in 0 to 17.6 % of the inputs by 1 to 3 units in the last place; and
   the interpreter assumes at 30 places that its own usize has 64 bits. For both the probe shows a
-  way that closes the gap, with its cost.
+  way that closes the gap, with its cost. For the mathematical library that way ran: the MIR of
+  Rust's own `libm`, which the prepared library already holds, interpreted instead of the host,
+  gave the same bits in the server and in the module on all 660,000 inputs, at 49 to 632 more
+  steps per call for the common functions (sin 96, 0.7 to 0.8 µs in the module).
+
+  A page may take its code from a module file next to it (`mod curve;`), and a change of that
+  file alone arrives at the next load as fast as a change of the page, 20.5 ms in the median. In
+  the module a page gets the same random keys in every run, because it has no import.
 
 The folder
 
@@ -40,16 +48,19 @@ The folder
   src/main.rs       the native tool `probe`: program, about, call, measure, serve
   page/             the page of the model: index.html, styles.css, app.js, begun from the
                     owner's starter and cut down to what the page uses
-  pages/scroll.rs   the Rust page of the model, a scroll curve
+  pages/scroll.rs   the Rust page of the model; it takes its scroll curve with `mod curve;`
+  pages/curve.rs    from this file next to it
   cases/            the Rust pages of the comparisons
   vm.mjs            drives a WebAssembly build in Node with the class Vm of page/app.js
   page.mjs          runs page/app.js in Node against a stand-in for the document
+  mir.rs            a small driver of the compiler that asks the prepared library for MIR
   probe.py          builds, starts and stops servers by their own process numbers, compares
   results/          what the runs wrote
 
   $ export TMPDIR=<a folder outside the repository>
   $ uv run --no-project probe.py build      the tool, three modules, the prepared library
-  $ uv run --no-project probe.py casts | equal | scroll | math | corpus | page | speed | change
+  $ uv run --no-project probe.py casts | equal | scroll | math | mir | libm | seed | corpus
+  $ uv run --no-project probe.py page | speed | change
   $ uv run --no-project probe.py serve      the model on the first port of AZ5_PORT_FIRST
 
 1. The interpreter built for WebAssembly
@@ -119,16 +130,18 @@ The folder
   rust-src. The first build with the library took 13.3 s (30 s of processor time), a build
   after a change of the probe 1.7 to 2.3 s.
 
-  Sizes. wasm32 247,676 bytes, 82,434 with gzip -9. wasm64 260,890 bytes, 87,019 with gzip -9. The program of
-  pages/scroll.rs on the wire: 737,952 bytes, 193,255 with gzip -9, 1,109 functions with 36,664
-  instructions; 7 of the functions are the page's own, 4,374 bytes. The rest is the translated
-  library, which the server shares between pages today and a browser would keep the same way.
+  Sizes. wasm32 247,676 bytes, 82,434 with gzip -9. wasm64 260,890 bytes, 87,019 with gzip
+  -9. The program of pages/scroll.rs with its module curve.rs on the wire: 737,994 bytes,
+  193,261 with gzip -9, 1,109 functions with 36,664 instructions; 7 of the functions are the
+  page's own, 4,416 bytes. The rest is the translated library, which the server shares between
+  pages today and a browser would keep the same way. (In one file the page made 737,952 bytes.)
 
   How the program reaches the probe. `probe` starts the unchanged `rusterpret --worker
   <library>`, sends it a Job and reads the Verdict, as the server does. So the compiler check,
   the translation and the bytes are those of the product.
 
-2. Equality (results/equal.txt, scroll.txt, math.txt, casts.txt, corpus.txt)
+2. Equality (results/equal.txt, scroll.txt, math.txt, casts.txt, mir.txt, libm.txt, seed.txt,
+   corpus.txt)
 
   Five ways for the same .rs file and the same inputs: native (rustc with overflow checks and
   debug assertions), server (rusterpret serve over HTTP, with X-Rusterpret-Steps), engine (the
@@ -201,16 +214,109 @@ The folder
     d. interpret the MIR of `libm` instead of calling the host. Equal by construction and
        within the rule that library code is interpreted, at 100 and more steps per call.
 
-  The pages of the review. 172 pages of tests/review with the 19 inputs of the test suite, 171
-  prepared (d04-async-closure is refused by the analysis, 501 on the server too), 3,249 calls
-  per way. server = engine: 3,105 equal, 132 the same answer in another number of steps, 12
-  another answer. The other answers: d03-io-errors (the text of a system error, refused by
-  design), two pages that reach the step limit and name another function at that moment, and
-  one page whose output this run of the tool split at a line separator (a fault of the tool,
-  corrected, not run again yet). The pages with other steps use a HashMap or the allocator, and
-  the server seeds a HashMap at random for every request. The repeated run asks the server
-  twice to show that. wasm32 and wasm64 differ besides on five pages, m20, w10, w11, w22 and
-  w30, which print results of the mathematical library.
+  Way d, run (results/mir.txt, results/libm.txt). The library Rusterpret prepares already holds
+  what way d needs. compiler-builtins compiles Rust's `libm` on every target as its private
+  module math::libm_math, also on Linux, where nothing calls it because glibc has the functions.
+  The prepared library is checked with -Zalways-encode-mir, and mir.rs asked the compiler, with
+  that library as its sysroot: all 33 functions it asked for have MIR, from 2 blocks (sqrt,
+  which calls a generic function) to 154 (pow). The library is prepared with --cfg miri, which
+  leaves out the parts of `libm` written for one processor (math/arch is `not(miri)`), so that
+  MIR is the same plain Rust on every target. Nothing in the preparation has to change. What
+  changes is the translation: where Lowering hands sin to the host today (Host::math, in
+  `Scope::intrinsic` and `Lowering::foreign`), it would call that function of compiler-builtins.
+
+  The run cannot change the translation, because the probe leaves src/main.rs as it is. It takes
+  the same module into a page instead, through #[path] to libm/src/math/mod.rs of rust-src, as
+  compiler-builtins takes it, and calls its functions. For each of the 33 functions, 20,000
+  inputs:
+
+    the engine running libm's MIR = the module's host function (wasm32)  660,000 of 660,000
+    the module running libm's MIR = the module's host function (wasm32)  660,000 of 660,000
+    the server running that page  = the engine                           660 of 660 blocks
+    that page compiled natively   = the engine                           660,000 of 660,000
+
+  So with way d the browser and the server give the same bits by construction, and the server
+  can run a browser page for an agent with the browser's arithmetic.
+
+  What it costs in steps, per call, the page with `libm` against the page that hands the
+  function to the host. The page is compiled with debug assertions and overflow checks, which
+  make libm's table reads into checked calls; the library is compiled without them and will need
+  fewer steps, which was not measured.
+
+    sin 96 (at most 150)   cos 93    tan 189     exp 350     exp2 415    ln 101    log2 146
+    powf 632               atan2 326 tanh 211    sinh 217    cosh 366    asin 581  hypot 3,541
+    sin f32 49             cos f32 49 exp f32 328 powf f32 607 atan2 f32 298
+    sin of arguments between 1e5 and 1e15: 8,772, because the reduction of the argument works
+    through a long table. sqrt 987, cbrt 1,815, mul_add 773, round and floor 367.
+
+  In time, per call more than the host function, wasm32 in Node, a call of 500 inputs, 20 calls,
+  5 runs, median; two runs of `probe.py libm`, at 14:10 and 14:24, both while the release of
+  0.1.15 built in another thread and the load average rose to 6.0 and 6.4:
+
+    sin 0.73 and 0.79 µs    cos 0.94 and 0.88 µs    exp 3.96 and 4.05 µs
+    powf 5.98 and 5.82 µs   atan2 2.66 and 3.01 µs
+
+  A picture of 8.33 ms holds about 10,500 more calls of sin or 1,400 of powf. A scroll page that
+  calls sin a few times per picture pays a few microseconds; a page that computes thousands of
+  values with powf per picture does not fit.
+
+  Not every function needs it. sqrt, fma (mul_add), floor, round, trunc, ceil and the remainder
+  are exact by IEEE 754 and gave the same bits on every way already (results/math.txt), and
+  through the host they are faster. cbrt gave the same bits on all 20,000 inputs too, but the
+  standard does not make it exact. The developer's reading: way d for the functions that are
+  not exact, the host for the exact ones; then way c, a `libm` built into the server, is not
+  needed, and server pages stay equal to native Rust where the owner wants that. The choice is
+  the owner's.
+
+  The pages of the review (results/corpus.txt). 172 pages of tests/review with the 19 inputs of
+  the test suite, 171 prepared (d04-async-closure is refused by the analysis, 501 on the server
+  too), 3,249 calls per way, every request sent to the server twice:
+
+                       equal   same answer, other steps   another answer
+    server = engine    3,126              120                     3
+    server = wasm32    3,116              119                    14
+    server = wasm64    3,114              122                    13
+
+  Every difference has one of four causes:
+
+    the random keys    13 pages: d02, l08, l17, l19, w03, w13, w14, w15, w20, w24, w25, w29,
+                       w34. The server itself answered 12 of them in other steps on the second
+                       request of the same address, and w15 in 8 further requests for x=0
+                       twice in 57,905 steps and six times in 57,876. A HashMap, a HashSet or
+                       the allocator's accounting walks its keys in another order, which costs
+                       other steps. Where a page runs into the step limit, the limit stops it in
+                       another function, and the text of the error names that one: another
+                       answer by the same cause. It moves from run to run: w34 differed with
+                       x = 3, 7, 11, 15 and 39 in the first run of this comparison and with x = 7
+                       in the second, l08 with x = 9 in both.
+    the mathematical   5 pages, only in the module: m20, w10, w11, w22, w30 print results of sin,
+    library            powf and the others, whose last bits differ (way d above closes that);
+                       w30 besides takes other branches and steps through them.
+    the working folder d05-runtime-services with x=9 asks for the working folder: the server
+                       answers with its own (68 characters), the module with "/". 1,227 steps on
+                       the server against 1,224, the same answer. By design.
+    texts of system    d03-io-errors with x=5 and 6: the server has the text of the system
+    errors             error, the module refuses it with 501. By design.
+
+  Nothing else differs. The one fault of the tool of the first run, an output split at a line
+  separator, is corrected (e02-output-more is equal on all 19 inputs now).
+
+  Where a page gets its random keys (results/seed.txt, cases/seed.rs: a RandomState, a HashMap
+  of 40 keys, a hash and the first keys of the map). A page's standard library asks the system
+  for random bytes, and the interpreter takes them from the host's RandomState. The server and
+  the engine built natively get them from the operating system, anew for every thread: three
+  requests to the server gave three hashes, three orders of the keys and 71,867 to 72,109
+  steps, and three native processes three more hashes and orders. The module has no import.
+  Its standard library for wasm32-unknown-unknown takes the address of a byte on its stack and
+  of one on its heap as the keys and adds 1 to the first for every RandomState
+  (library/std/src/sys/random/unsupported.rs and std/src/hash/random.rs of rust-src). So the
+  same module gives the same keys in every run: three processes of wasm32 gave the same hash,
+  the same order and the same steps; the second call of a process gets other keys than the
+  first; wasm64 has other addresses and so other keys than wasm32. In the browser a HashMap of a page is walked in the
+  same order every time, and a page that asks for random numbers gets the same ones every time.
+  For the owner to decide: a fixed seed, reproducible, so that an agent can replay a page
+  exactly, or one the host gives (crypto.getRandomValues), which would be the first import of
+  the module.
 
   By design the browser build differs (outside.rs): files are refused, the time is the host's,
   the working folder is "/", the texts of system errors are refused. Equal and refused alike:
@@ -222,7 +328,9 @@ The folder
   average 1.2 to 1.4; the measurement of the other thread started at the end of the last run.
 
   pages/scroll.rs with its state kept, 12,786 calls for 6,000 pictures (per picture the frame
-  and the question whether the page rests, and the events), 317.7 steps per call:
+  and the question whether the page rests, and the events), 317.7 steps per call. Measured while
+  the page was one file; with its curve in curve.rs it takes the same 4,062,587 steps over these
+  calls (results/scroll.txt):
 
                       median      p95          p99          largest        per picture
     engine, native    1.35-1.39   3.04-3.13    3.11-3.54    12.3-43.3 µs   4.30-4.40 µs
@@ -248,31 +356,49 @@ The folder
 
 4. The model (results/page.txt, change.txt)
 
-  `probe serve` answers on 127.0.0.1 only: the page, vm.wasm, and /program, which reads
-  pages/scroll.rs at every request and prepares it again when its text changed. The page asks
-  for a picture only while the curve moves, passes wheel, pointer and key events to the Rust
-  function, sets `transform` on two elements and shows its own measurement.
+  `probe serve` answers on 127.0.0.1 only: the page, vm.wasm, and /program. The page asks for a
+  picture only while the curve moves, passes wheel, pointer and key events to the Rust
+  function, sets `transform` on two elements and shows its own measurement. It names the
+  browser and holds all its numbers, with the user agent, in a text field with a button that
+  copies them, so that a reading in a real browser can come into this report as text.
 
-  The script in Node against a stand-in for the document and the real server, 27 checks, all
-  passed: the page starts, a turn of the wheel of 300 px comes to rest on the second section, a
+  A page from two files. pages/scroll.rs keeps the entry point and the state and takes its
+  curve with `mod curve;` from pages/curve.rs next to it, the way the owner takes his own curve
+  library today. The analysis reads curve.rs as the server does, the program contains it, and
+  the module runs it: the comparisons of section 2 ran with this page of two files. /program
+  reads scroll.rs at every request and prepares the page again when its text changed or when
+  one of the files the last analysis read or looked for changed, appeared or went away; the
+  answer names them (X-Rusterpret-Sources: curve.rs). This is the same check as the server's
+  (Sources::unchanged), written again in the probe.
+
+  The script in Node against a stand-in for the document and the real server, 32 checks, all
+  passed: the page starts and names the program with its module and the browser, the numbers
+  stand as text to copy, a turn of the wheel of 300 px comes to rest on the second section, a
   resting page asks for no picture, the transform is written at most once per picture, jump,
-  Home key and a drag work, the built-in measurement reports 7.7 µs per picture and 640 steps
-  (10,000 pictures, 5 runs), a damping changed from 22 to 5 arrives after "Load the program
-  again" and the same turn then swings to 887 px before it rests on 600, a type error shows
-  error[E0308] of the compiler in a dialog and stops the pictures, and the corrected file
-  scrolls again. The stand-in is no browser: layout, painting, real events and the content
-  policy are not in it.
+  Home key and a drag work, the built-in measurement reports about 8 µs per picture and 640
+  steps (10,000 pictures, 5 runs) and lands in the text, the copy works through a hidden field
+  where no clipboard is. Then only curve.rs is changed: a damping of 5 instead of 22 arrives
+  after "Load the program again", and the same turn swings to 887 px before it rests on 600. A
+  type error in curve.rs shows error[E0308] of the compiler with the place curve.rs:71:29 in a
+  dialog and stops the pictures, and the corrected file scrolls again. The stand-in is no
+  browser: layout, painting, real events, the clipboard and the content policy are not in it.
 
-  From a change to the program (40 changes of the damping, 20 type errors and corrections):
+  From a change to the program (results/change.txt):
 
-    the unchanged file asked again                        median 0.55 ms   p95 0.92 ms
-    saved change -> the whole program at the client       median 20.63 ms  p95 22.65 ms
-    of that inside the server                             median 19.79 ms  p95 21.76 ms
-    type error -> the compiler's diagnostic at the client median 16.37 ms  p95 17.01 ms
-    its correction -> the program at the client           median 21.96 ms  p95 23.71 ms
-    the first program after the start of the server       44.45 ms, one reading
+    both files unchanged, asked again                           median  0.57 ms  p95  1.17 ms  40
+    a change of curve.rs alone -> the program at the client     median 20.47 ms  p95 25.66 ms  40
+      of that inside the server                                 median 19.80 ms  p95 24.73 ms
+    a change of scroll.rs -> the program at the client          median 20.34 ms  p95 20.97 ms  20
+    a type error in curve.rs -> the diagnostic at the client    median 17.08 ms  p95 18.10 ms  20
+    its correction -> the program at the client                 median 20.90 ms  p95 22.36 ms  20
+    `mod extra;` without extra.rs -> E0583 at the client        median 10.83 ms  p95 11.53 ms  10
+    then extra.rs is created, nothing else -> the program       median 20.82 ms  p95 21.40 ms  10
+    the first program after the start of the server             44.67 ms, one reading
 
-  The whole program of 737,952 bytes goes over the wire every time, uncompressed.
+  A change of the module alone costs what a change of the page costs. A module file that did not
+  exist and is created afterwards is found at the next request without a change of the page.
+  The load average was 1.8 to 2.4 during these runs. The whole program of 737,994 bytes goes
+  over the wire every time, uncompressed (193,261 bytes with gzip).
 
   The content policy of the page: default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
   style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none';
@@ -381,13 +507,17 @@ The folder
     version 133 and 134, Safari not in a released version.
   - A program prepared on a Mac (aarch64-apple-darwin) was not run in the module. LOAD takes
     the target.
-  - results/corpus.txt is the run before two corrections of the tool (the split of lines, the
-    second request to the server). results/change.txt is from a build whose module was 12,834
-    bytes larger by a line of statistics; its times are those of the server and do not depend
-    on the module. Both are repeated.
-  - Whether two builds of the module give the same bytes.
+  - Two builds of the module from scratch in two folders have the same size and differ in one
+    byte: the path of the build folder, which stands once in the module as the place of the
+    generated engine.rs. Whether --remap-path-prefix makes them equal was not tried.
+  - Way d as the product would do it, with Lowering calling compiler_builtins' functions, was not
+    built, because the probe leaves src/main.rs as it is; the run used the same source in a
+    page. Its steps were counted with the page's debug assertions and overflow checks, so the
+    library's own MIR will need fewer, which was not counted.
+  - The times of the interpreted `libm` were taken twice while the release of 0.1.15 built in
+    another thread (load average up to 6.4). The two runs agree within 0.35 µs per call.
   - Sending only the changed functions, and compression: the 738 KiB per change are what the
     probe does, not what is needed.
-  - The proposal of 5a, text arguments in the frame, the random numbers, the texts of system
-    errors, output without the end of a line.
+  - The proposal of 5a, text arguments in the frame, a seed of random numbers given by the
+    host, the texts of system errors, output without the end of a line.
   - `use ruanim` as a local library belongs to the series 0.3.x and is no part of this.

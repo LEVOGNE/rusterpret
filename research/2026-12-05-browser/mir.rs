@@ -24,7 +24,9 @@ impl Look {
         tcx.module_children(module)
             .iter()
             .find_map(|child| match child.res {
-                Res::Def(found, definition) if found == kind && child.ident.name.as_str() == name => {
+                Res::Def(found, definition)
+                    if found == kind && child.ident.name.as_str() == name =>
+                {
                     Some(definition)
                 }
                 _ => None,
@@ -57,7 +59,10 @@ impl Look {
                 Some(function) if tcx.is_mir_available(function) => {
                     let body = tcx.optimized_mir(function);
                     let blocks = body.basic_blocks.len();
-                    println!("{name}\t{}\tMIR\t{blocks} blocks", tcx.def_path_str(function));
+                    println!(
+                        "{name}\t{}\tMIR\t{blocks} blocks",
+                        tcx.def_path_str(function)
+                    );
                 }
                 Some(function) => println!("{name}\t{}\tno MIR", tcx.def_path_str(function)),
                 None => println!("{name}\tnot found"),

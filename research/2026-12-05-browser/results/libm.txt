@@ -1,0 +1,58 @@
+Rust's own libm interpreted from its MIR, instead of the functions of the host
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 2.10, 2.34, 2.39
+measurements or test runs of other threads at this moment: 0
+
+cases/math.rs with every function taken from the module math, which is libm/src/math/mod.rs of rust-src, as compiler-builtins takes it
+the analysis of the page with libm took 0.7 s
+host: the page as it is, whose functions the interpreter hands to the host (glibc natively, Rust's libm in the module)
+interpreted: the page with libm, whose MIR the interpreter runs; 20000 inputs per function, the page kept over all calls
+
+function        interpreted engine = host wasm32  interpreted wasm32 = host wasm32  server = engine         native  steps host  steps libm     more  most more
+sin                                  20000/20000                       20000/20000            20/20    20000/20000         154         250       96        150
+cos                                  20000/20000                       20000/20000            20/20    20000/20000         154         247       93        147
+tan                                  20000/20000                       20000/20000            20/20    20000/20000         155         344      189        230
+asin                                 20000/20000                       20000/20000            20/20    20000/20000         155         736      581       1095
+acos                                 20000/20000                       20000/20000            20/20    20000/20000         155         714      559       1065
+atan                                 20000/20000                       20000/20000            20/20    20000/20000         155         378      223        228
+sinh                                 20000/20000                       20000/20000            20/20    20000/20000         155         372      217        223
+cosh                                 20000/20000                       20000/20000            20/20    20000/20000         155         521      366        376
+tanh                                 20000/20000                       20000/20000            20/20    20000/20000         155         366      211        221
+exp                                  20000/20000                       20000/20000            20/20    20000/20000         154         504      350        350
+exp2                                 20000/20000                       20000/20000            20/20    20000/20000         154         569      415        415
+exp_m1                               20000/20000                       20000/20000            20/20    20000/20000         155         309      154        172
+ln                                   20000/20000                       20000/20000            20/20    20000/20000         154         255      101        101
+log10                                20000/20000                       20000/20000            20/20    20000/20000         154         299      145        145
+log2                                 20000/20000                       20000/20000            20/20    20000/20000         154         300      146        146
+ln_1p                                20000/20000                       20000/20000            20/20    20000/20000         155         285      130        130
+cbrt                                 20000/20000                       20000/20000            20/20    20000/20000         155        1970     1815       1867
+sqrt                                 20000/20000                       20000/20000            20/20    20000/20000         154        1141      987        993
+powf                                 20000/20000                       20000/20000            20/20    20000/20000         213         845      632        642
+atan2                                20000/20000                       20000/20000            20/20    20000/20000         214         540      326        351
+hypot                                20000/20000                       20000/20000            20/20    20000/20000         214        3755     3541       3625
+mul_add                              20000/20000                       20000/20000            20/20    20000/20000         272        1045      773        873
+sin (large)                          20000/20000                       20000/20000            20/20    20000/20000         154        8926     8772       9576
+exp (small)                          20000/20000                       20000/20000            20/20    20000/20000         154         219       65         65
+sin f32                              20000/20000                       20000/20000            20/20    20000/20000         166         215       49         68
+cos f32                              20000/20000                       20000/20000            20/20    20000/20000         166         215       49         68
+exp f32                              20000/20000                       20000/20000            20/20    20000/20000         166         494      328        329
+ln f32                               20000/20000                       20000/20000            20/20    20000/20000         166         244       78         78
+powf f32                             20000/20000                       20000/20000            20/20    20000/20000         234         841      607        617
+tanh f32                             20000/20000                       20000/20000            20/20    20000/20000         167         345      178        187
+cbrt f32                             20000/20000                       20000/20000            20/20    20000/20000         167         235       68         68
+atan2 f32                            20000/20000                       20000/20000            20/20    20000/20000         235         533      298        322
+round, floor                         20000/20000                       20000/20000            20/20    20000/20000         222         589      367        371
+
+native: the page with libm compiled by rustc with overflow checks and debug assertions, against the interpreted engine
+steps: the mean per call of the whole page, host and interpreted; more: the mean of the difference per input
+
+time per call in the module, wasm32 in Node: a call computes 500 inputs, 20 calls per run, 5 runs, median of the means
+  sin      host   1218.5 ns, interpreted   2007.1 ns, so    788.6 ns more per call in wasm32; interpreted natively   1604.2 ns; in 8.333 ms fit 10,568 calls more
+  cos      host   1196.1 ns, interpreted   2072.3 ns, so    876.2 ns more per call in wasm32; interpreted natively   1625.8 ns; in 8.333 ms fit 9,510 calls more
+  exp      host   1213.2 ns, interpreted   5264.2 ns, so   4051.0 ns more per call in wasm32; interpreted natively   3641.5 ns; in 8.333 ms fit 2,057 calls more
+  powf     host   1880.8 ns, interpreted   7701.5 ns, so   5820.8 ns more per call in wasm32; interpreted natively   6701.7 ns; in 8.333 ms fit 1,432 calls more
+  atan2    host   1812.5 ns, interpreted   4819.8 ns, so   3007.3 ns more per call in wasm32; interpreted natively   3421.1 ns; in 8.333 ms fit 2,771 calls more
+after the runs:
+load average (1, 5, 15 min): 6.02, 3.93, 2.97
+measurements or test runs of other threads at this moment: 0
