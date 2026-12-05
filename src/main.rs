@@ -5333,7 +5333,7 @@ impl<'p> Machine<'p> {
     }
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct Finding {
     position: Option<(usize, usize)>,
     text: String,
@@ -5438,6 +5438,7 @@ impl Stock {
             library,
             &mut seed,
             &mut Workbench::default(),
+            &mut Checked::default(),
         );
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
             seed.store(file);
@@ -5573,8 +5574,12 @@ impl<'tcx> Lowering<'tcx> {
         ),
     ];
 
-    fn program(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        let loaded = Self::loaded(tcx);
+    fn program(
+        tcx: TyCtxt<'tcx>,
+        stock: &mut Stock,
+        checked: &mut Checked,
+    ) -> Result<Program, Vec<Finding>> {
+        let loaded = Self::loaded(tcx, checked);
         if !loaded.is_empty() {
             return Err(loaded);
         }
@@ -5650,7 +5655,7 @@ impl<'tcx> Lowering<'tcx> {
         .map(|definition| Instance::mono(tcx, definition))
     }
 
-    fn loaded(tcx: TyCtxt<'tcx>) -> Vec<Finding> {
+    fn loaded(tcx: TyCtxt<'tcx>, checked: &mut Checked) -> Vec<Finding> {
         let shipped = tcx.sess.target_tlib_path.dir.clone();
         let darwin = tcx.sess.target.is_like_darwin;
         let (toolchain, foreign): (Vec<CrateNum>, Vec<CrateNum>) =
@@ -5659,23 +5664,6 @@ impl<'tcx> Lowering<'tcx> {
                     .iter()
                     .any(|file| file.starts_with(&shipped))
             });
-        let own = tcx
-            .hir_crate_items(())
-            .definitions()
-            .map(LocalDefId::to_def_id)
-            .collect::<Vec<_>>();
-        let definitions = foreign.iter().copied().flat_map(|krate| {
-            let count = rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
-            (0..count).map(move |index| DefId {
-                krate,
-                index: DefIndex::from_usize(index),
-            })
-        });
-        let mut findings: Vec<Finding> = own
-            .into_iter()
-            .chain(definitions)
-            .filter_map(|definition| Self::outside(tcx, darwin, definition))
-            .collect();
         let known: Vec<(Symbol, bool)> = toolchain
             .iter()
             .flat_map(|krate| {
@@ -5688,33 +5676,72 @@ impl<'tcx> Lowering<'tcx> {
                 })
             })
             .collect();
-        for krate in std::iter::once(LOCAL_CRATE).chain(foreign) {
-            let place = match krate == LOCAL_CRATE {
-                true => String::from("the page"),
-                false => format!("the crate `{}`", tcx.crate_name(krate)),
-            };
-            for library in tcx.native_libraries(krate) {
-                let named = known.iter().any(|(name, _)| *name == library.name);
-                let allowed = !library.has_modifiers()
-                    && match library.kind {
-                        rustc_structures::NativeLibKind::Unspecified
-                        | rustc_structures::NativeLibKind::Dylib { .. } => named,
-                        rustc_structures::NativeLibKind::Framework { .. } => {
-                            darwin && known.contains(&(library.name, true))
-                        }
-                        _ => false,
-                    };
-                let finding = Finding {
-                    position: None,
-                    text: format!(
-                        "a native library the loader would load (`{}`{}), named by {place}",
-                        library.name,
-                        Loader::kind(library.kind, library.verbatim)
-                    ),
-                };
-                if !allowed && !findings.contains(&finding) {
-                    findings.push(finding);
+        let mut findings: Vec<Finding> = tcx
+            .hir_crate_items(())
+            .definitions()
+            .filter_map(|definition| Self::outside(tcx, darwin, definition.to_def_id()))
+            .chain(Self::libraries(tcx, darwin, LOCAL_CRATE, &known))
+            .collect();
+        let mut current = Vec::new();
+        for krate in foreign {
+            let key = tcx.crate_hash(krate).as_u128();
+            current.push(key);
+            let found = checked.crates.entry(key).or_insert_with(|| {
+                let count =
+                    rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
+                (0..count)
+                    .filter_map(|index| {
+                        let definition = DefId {
+                            krate,
+                            index: DefIndex::from_usize(index),
+                        };
+                        Self::outside(tcx, darwin, definition)
+                    })
+                    .chain(Self::libraries(tcx, darwin, krate, &known))
+                    .collect()
+            });
+            for finding in found.iter() {
+                if !findings.contains(finding) {
+                    findings.push(finding.clone());
                 }
+            }
+        }
+        checked.crates.retain(|key, _| current.contains(key));
+        findings
+    }
+
+    fn libraries(
+        tcx: TyCtxt<'tcx>,
+        darwin: bool,
+        krate: CrateNum,
+        known: &[(Symbol, bool)],
+    ) -> Vec<Finding> {
+        let place = match krate == LOCAL_CRATE {
+            true => String::from("the page"),
+            false => format!("the crate `{}`", tcx.crate_name(krate)),
+        };
+        let mut findings: Vec<Finding> = Vec::new();
+        for library in tcx.native_libraries(krate) {
+            let named = known.iter().any(|(name, _)| *name == library.name);
+            let allowed = !library.has_modifiers()
+                && match library.kind {
+                    rustc_structures::NativeLibKind::Unspecified
+                    | rustc_structures::NativeLibKind::Dylib { .. } => named,
+                    rustc_structures::NativeLibKind::Framework { .. } => {
+                        darwin && known.contains(&(library.name, true))
+                    }
+                    _ => false,
+                };
+            let finding = Finding {
+                position: None,
+                text: format!(
+                    "a native library the loader would load (`{}`{}), named by {place}",
+                    library.name,
+                    Loader::kind(library.kind, library.verbatim)
+                ),
+            };
+            if !allowed && !findings.contains(&finding) {
+                findings.push(finding);
             }
         }
         findings
@@ -10009,6 +10036,7 @@ struct Frontend {
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
     lowered: Option<Result<Program, Vec<Finding>>>,
+    checked: Checked,
     stock: Stock,
     project: bool,
     environment: Vec<String>,
@@ -10030,6 +10058,7 @@ impl Frontend {
         let mut turn = 0u64;
         let seed = Stock::seeded(library);
         let mut workbench = Workbench::new(library);
+        let mut checked = Checked::default();
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
@@ -10045,7 +10074,7 @@ impl Frontend {
             if stock.sent != job.held {
                 stock.sent = 0;
             }
-            let verdict = Self::prepare(&job, library, &mut stock, &mut workbench);
+            let verdict = Self::prepare(&job, library, &mut stock, &mut workbench, &mut checked);
             shelf.insert(job.path.clone(), (turn, stock));
             let oldest = shelf
                 .iter()
@@ -10060,7 +10089,13 @@ impl Frontend {
         }
     }
 
-    fn prepare(job: &Job, library: &str, stock: &mut Stock, workbench: &mut Workbench) -> Verdict {
+    fn prepare(
+        job: &Job,
+        library: &str,
+        stock: &mut Stock,
+        workbench: &mut Workbench,
+        checked: &mut Checked,
+    ) -> Verdict {
         let path = job.path.as_str();
         let noted: Arc<Mutex<Notices>> = Arc::default();
         let mut options = job.options.clone();
@@ -10113,6 +10148,7 @@ impl Frontend {
             noted: Arc::clone(&noted),
             lowered: None,
             stock: std::mem::take(stock),
+            checked: std::mem::take(checked),
             project: job.project,
             environment: job.environment.clone(),
             asked: None,
@@ -10161,6 +10197,7 @@ impl Frontend {
         }
         let retire = compiled.is_err();
         *stock = std::mem::take(&mut frontend.stock);
+        *checked = std::mem::take(&mut frontend.checked);
         if frontend.asked.is_some() {
             notices = Notices::default();
         }
@@ -10262,9 +10299,14 @@ impl Callbacks for Frontend {
             }
             return Compilation::Stop;
         }
-        self.lowered = Some(Lowering::program(tcx, &mut self.stock));
+        self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
         Compilation::Stop
     }
+}
+
+#[derive(Default)]
+struct Checked {
+    crates: HashMap<u128, Vec<Finding>>,
 }
 
 struct Loader;

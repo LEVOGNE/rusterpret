@@ -238,7 +238,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-52 pruebas nuevas:
+53 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -344,6 +344,9 @@ paquete que un manifiesto del proyecto nombra con `path`.
   que responden como `cargo run`;
 - `__rust_dealloc` solo bajo `#[rustc_std_internal_symbol]` en una página, que de forma nativa es un
   símbolo duplicado y aquí se rechaza;
+- un nombre de símbolo fijo que aparece en una biblioteca local, se mantiene tras un cambio de la
+  página y desaparece de nuevo, y uno en un crate de crates.io a lo largo de tres cambios de la
+  página, que la comprobación guardada de ese crate encuentra de nuevo cada vez;
 - una página que escribe ella misma `__rust_alloc` de la biblioteca estándar bajo
   `#[rustc_std_internal_symbol]`, que de forma nativa no enlaza y se responde con 501;
 - mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io
@@ -376,17 +379,46 @@ del mismo modo, cada una en una compilación propia:
 
 ### Medido
 
-En la máquina Linux (AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria) con una carga de
-2.4, compilación release, el proyecto de `research/2026-12-05-local-library/project/`, 40
-peticiones de cada tipo, una tras otra, cada cambio escrito justo antes de su petición
-(`research/2026-12-05-local-library/results/served.txt`):
+En la máquina Linux (AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria) el 2026-12-05 de
+21:14 a 21:16 con una carga de 0.7 a 1.2, compilaciones release, 40 peticiones de cada tipo, una
+tras otra, cada cambio escrito justo antes de su petición, con
+`research/2026-12-05-local-library/probe.py`. El código final de la 0.1.17 se pone junto a
+`e8ab26d`, la misma versión antes de los rechazos del ensamblador, de los nombres de símbolo fijos,
+de las bibliotecas nativas y de las marcas de la biblioteca estándar (`results/*-0.1.17.txt` y
+`results/*-e8ab26d.txt`):
 
-| Del cambio a la respuesta | Mediana | p95 |
-| --- | ---: | ---: |
-| petición sin cambios | 0.4 ms | 0.7 ms |
-| un cambio de una función de la biblioteca | 12.5 ms | 18.4 ms |
-| un cambio de la página | 5.2 ms | 5.9 ms |
-| un cambio de `Cargo.toml`, con cargo | 189.7 ms | 200.8 ms |
+| Del cambio a la respuesta | 0.1.17 mediana | p95 | `e8ab26d` mediana | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, petición sin cambios | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, cambio de una función de la biblioteca | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, cambio de la página | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, cambio de `Cargo.toml`, con cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| una biblioteca de 400 funciones, la página llama a 200: cambio de una función | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| la misma, cambio de la página | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| una página con `pxfm` 0.1.30 (3,715 KiB de Rust), cambio de la página | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| una página con `linux-raw-sys` 0.12.1 (16,495 KiB), cambio de la página | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **Qué cambió desde la medición anterior a F1.** Medido en `9c837b1`, un cambio de la biblioteca
+  tardaba 12.5 ms y un cambio de la página 5.2 ms. Ahora tardan unos 16 y 10 ms, porque desde la
+  corrección de F1 no se guarda nada de una biblioteca local: cada preparación traduce de nuevo lo
+  que la página usa de la biblioteca, también cuando solo cambió la página. Con una biblioteca de
+  400 funciones de las que la página llama a 200 son unos 100 ms para un cambio de la biblioteca y
+  18.5 ms para un cambio de la página. `e8ab26d` ya da estas cifras, así que las comprobaciones
+  añadidas después no cuestan nada medible.
+- **La comprobación de cada crate se guarda por crate.** La primera versión de las comprobaciones
+  pedía en cada preparación el MIR de cada función de cada crate fuera de la toolchain: un cambio de
+  la página con `pxfm` tardaba 39.6 ms en lugar de 9.0 ms, y con `linux-raw-sys` 18.0 ms en lugar de
+  8.9 ms (`results/check-without-cache.txt`). Desde entonces el proceso de análisis guarda el
+  resultado de cada crate bajo su hash de crate y vuelve a comprobar un crate solo cuando el hash
+  cambia, lo que una biblioteca local hace en cada compilación; la página se comprueba cada vez.
+  `pxfm` y `linux-raw-sys` son los crates más grandes de la caché local de cargo sin script de
+  compilación y sin dependencias.
+- **Memoria** a lo largo de 1,000 cambios de una función de la biblioteca de 400 funciones, en la
+  misma compilación (`results/memory.txt`): el servidor creció de 33,780 a 34,756 KiB, el proceso de
+  análisis de 105,348 KiB a 133,768 KiB tras 100 cambios y a 135,212 KiB tras 1,000. Crece unos
+  28 MB en los primeros 100 cambios y apenas después; la causa de esa subida no se investigó. Las
+  funciones de biblioteca que guarda el proceso de análisis se quedaron en 980, y ninguna respuesta
+  fue errónea.
 
 ### Errores cometidos en la 0.1.17 y lo que enseñaron
 
@@ -431,6 +463,12 @@ peticiones de cada tipo, una tras otra, cada cambio escrito justo antes de su pe
   desnudas y nombres de símbolo fijos en menos de una hora. Regla: cuando se encuentra un tipo de
   diferencia silenciosa, se enumeran desde la fuente todos los caminos hacia ella antes de cerrar el
   primero.
+- **Una prueba tras un `cd` fallido se ejecuta en la carpeta compartida.** Tres veces una prueba se
+  ejecutó en la carpeta que comparten los hilos en lugar de en la suya: una página del hilo de
+  revisión, el archivo que escribe `rustc -Zls` cuando falla y un `cargo run` que compiló allí el
+  proyecto. Cada vez había fallado un `cd` delante, y el shell inicia cada orden en la carpeta
+  compartida. Regla: una prueba nombra cada ruta de forma absoluta y da a cargo `--manifest-path`,
+  nunca un `cd` delante.
 - **Una protección ocultó la pérdida de otra.** Con el nombre nuevo en cada compilación, todas las
   pruebas siguieron en verde cuando se retiró la regla para los argumentos de tipo en lo que guarda
   un proceso de análisis; solo con un nombre fijo fallaron 17 de 143 comparaciones de la revisión

@@ -246,7 +246,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-52 nouveaux tests :
+53 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -356,6 +356,9 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   genre, qui répondent comme `cargo run` ;
 - `__rust_dealloc` seul sous `#[rustc_std_internal_symbol]` dans une page, un symbole en double en
   natif et refusé ici ;
+- un nom de symbole fixe qui apparaît dans une bibliothèque locale, reste après un changement de la
+  page et disparaît de nouveau, et un dans une crate de crates.io sur trois changements de la page,
+  que la vérification gardée de cette crate retrouve à chaque fois ;
 - une page qui écrit elle-même `__rust_alloc` de la bibliothèque standard sous
   `#[rustc_std_internal_symbol]`, qui ne se lie pas en natif et reçoit un 501 ;
 - tant que l'interface est activée, une bibliothèque qui inclut un fichier d'une crate de crates.io
@@ -389,17 +392,46 @@ construction à elle : `research/2026-12-05-local-library/results/mutations-delt
 
 ### Mesuré
 
-Sur la machine Linux (AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire) à une charge de
-2.4, build release, le projet de `research/2026-12-05-local-library/project/`, 40 requêtes de
-chaque sorte, l'une après l'autre, chaque modification écrite juste avant sa requête
-(`research/2026-12-05-local-library/results/served.txt`) :
+Sur la machine Linux (AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire) le 2026-12-05 de
+21:14 à 21:16 avec une charge de 0.7 à 1.2, constructions release, 40 requêtes de chaque sorte,
+l'une après l'autre, chaque changement écrit juste avant sa requête, avec
+`research/2026-12-05-local-library/probe.py`. Le code final de la 0.1.17 est placé à côté de
+`e8ab26d`, la même version avant les refus de l'assembleur, des noms de symbole fixes, des
+bibliothèques natives et des marques de la bibliothèque standard (`results/*-0.1.17.txt` et
+`results/*-e8ab26d.txt`) :
 
-| De la modification à la réponse | Médiane | p95 |
-| --- | ---: | ---: |
-| requête inchangée | 0.4 ms | 0.7 ms |
-| une modification d'une fonction de la bibliothèque | 12.5 ms | 18.4 ms |
-| une modification de la page | 5.2 ms | 5.9 ms |
-| une modification de `Cargo.toml`, avec cargo | 189.7 ms | 200.8 ms |
+| Du changement à la réponse | 0.1.17 médiane | p95 | `e8ab26d` médiane | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, requête inchangée | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, changement d'une fonction de la bibliothèque | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, changement de la page | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, changement de `Cargo.toml`, avec cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| une bibliothèque de 400 fonctions, la page en appelle 200 : changement d'une fonction | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| la même, changement de la page | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| une page avec `pxfm` 0.1.30 (3,715 KiB de Rust), changement de la page | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| une page avec `linux-raw-sys` 0.12.1 (16,495 KiB), changement de la page | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **Ce qui a changé depuis la mesure d'avant F1.** Mesuré sur `9c837b1`, un changement de la
+  bibliothèque prenait 12.5 ms et un changement de la page 5.2 ms. Ils prennent maintenant environ
+  16 et 10 ms, parce que depuis la correction de F1 rien d'une bibliothèque locale n'est gardé :
+  chaque préparation retraduit ce que la page utilise de la bibliothèque, même quand seule la page a
+  changé. Avec une bibliothèque de 400 fonctions dont la page en appelle 200, cela fait environ
+  100 ms pour un changement de la bibliothèque et 18.5 ms pour un changement de la page. `e8ab26d`
+  donne déjà ces chiffres, donc les vérifications ajoutées ensuite ne coûtent rien de mesurable.
+- **La vérification de chaque crate est gardée par crate.** La première version des vérifications
+  demandait à chaque préparation la MIR de chaque fonction de chaque crate hors de la toolchain : un
+  changement de la page avec `pxfm` prenait 39.6 ms au lieu de 9.0 ms, et avec `linux-raw-sys` 18.0
+  ms au lieu de 8.9 ms (`results/check-without-cache.txt`). Depuis, le processus d'analyse garde le
+  résultat de chaque crate sous son hash de crate et ne revérifie une crate que quand le hash
+  change, ce que fait une bibliothèque locale à chaque compilation ; la page est vérifiée à chaque
+  fois. `pxfm` et `linux-raw-sys` sont les plus grandes crates du cache local de cargo sans script
+  de build et sans dépendances.
+- **Mémoire** sur 1,000 changements d'une fonction de la bibliothèque de 400 fonctions, sur la même
+  construction (`results/memory.txt`) : le serveur est passé de 33,780 à 34,756 KiB, le processus
+  d'analyse de 105,348 KiB à 133,768 KiB après 100 changements et à 135,212 KiB après 1,000. Il
+  croît d'environ 28 MB dans les 100 premiers changements et à peine ensuite ; la cause de cette
+  hausse n'a pas été examinée. Les fonctions de bibliothèque que garde le processus d'analyse sont
+  restées à 980, et aucune réponse n'était fausse.
 
 ### Erreurs de la 0.1.17 et leurs enseignements
 
@@ -446,6 +478,12 @@ chaque sorte, l'une après l'autre, chaque modification écrite juste avant sa r
   delta a trouvé `global_asm!`, les fonctions nues et les noms de symbole fixes en moins d'une
   heure. Règle : quand on trouve un genre de différence silencieuse, on énumère depuis les sources
   tous les chemins qui y mènent avant de fermer le premier.
+- **Une sonde après un `cd` échoué tourne dans le dossier partagé.** Trois fois une sonde a tourné
+  dans le dossier que partagent les threads au lieu du sien : une page du thread de revue, le
+  fichier qu'écrit `rustc -Zls` quand il plante, et un `cargo run` qui y a construit le projet.
+  Chaque fois un `cd` devant avait échoué, et le shell lance chaque commande dans le dossier
+  partagé. Règle : une sonde nomme chaque chemin de façon absolue et donne `--manifest-path` à
+  cargo, jamais un `cd` devant.
 - **Une protection a caché la perte d'une autre.** Avec le nouveau nom à chaque compilation, tous
   les tests sont restés verts quand la règle pour les arguments de type dans ce que garde un
   processus d'analyse a été retirée ; ce n'est qu'avec un nom fixe que 17 des 143 comparaisons de la

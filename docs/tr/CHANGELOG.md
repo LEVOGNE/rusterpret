@@ -238,7 +238,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-52 yeni test:
+53 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -342,6 +342,9 @@ adlandırdığı bir pakettir.
   olarak ve türsüz `c`;
 - bir sayfada `#[rustc_std_internal_symbol]` altında tek başına `__rust_dealloc`; native olarak çift
   semboldür ve burada reddedilir;
+- yerel bir kütüphanede ortaya çıkan, sayfanın bir değişikliği boyunca kalan ve yeniden kaybolan
+  sabit bir sembol adı, ve crates.io'dan bir crate'te, sayfanın üç değişikliği boyunca, o crate'in
+  saklanan denetiminin her seferinde yeniden bulduğu bir sabit sembol adı;
 - standart kütüphanenin `__rust_alloc` fonksiyonunu `#[rustc_std_internal_symbol]` altında kendisi
   yazan bir sayfa; native olarak bağlanmaz ve 501 ile yanıtlanır;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
@@ -372,17 +375,45 @@ dışarıda bırakıldı: `research/2026-12-05-local-library/results/mutations-d
 
 ### Ölçülenler
 
-Linux makinesinde (AMD Ryzen 9 3950X, 16 çekirdek, 32 iş parçacığı, 60 GiB bellek), 2.4 yük
-ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` projesi, her türden
-40 istek, art arda, her değişiklik isteğinden hemen önce yazılmış
-(`research/2026-12-05-local-library/results/served.txt`):
+Linux makinesinde (AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek) 2026-12-05 tarihinde
+21:14 ile 21:16 arasında, 0.7 ile 1.2 arası yükte, release derlemeleri, her türden 40 istek, art
+arda, her değişiklik isteğinden hemen önce yazıldı,
+`research/2026-12-05-local-library/probe.py` ile. 0.1.17'nin son kodu, aynı sürümün assembly, sabit
+sembol adları, native kütüphaneler ve standart kütüphanenin işaretleri reddedilmeden önceki hâli
+olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.txt`):
 
-| Değişiklikten yanıta | Medyan | p95 |
-| --- | ---: | ---: |
-| değişmemiş istek | 0.4 ms | 0.7 ms |
-| kütüphanenin bir fonksiyonunun değişikliği | 12.5 ms | 18.4 ms |
-| sayfanın değişikliği | 5.2 ms | 5.9 ms |
-| cargo ile `Cargo.toml` değişikliği | 189.7 ms | 200.8 ms |
+| Değişiklikten yanıta | 0.1.17 medyan | p95 | `e8ab26d` medyan | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, değişmemiş istek | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, kütüphanenin bir fonksiyonunun değişmesi | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, sayfanın değişmesi | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, `Cargo.toml` değişikliği, cargo ile | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| 400 fonksiyonlu bir kütüphane, sayfa 200'ünü çağırır: bir fonksiyonun değişmesi | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| aynısı, sayfanın değişmesi | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| `pxfm` 0.1.30 (3,715 KiB Rust) içeren bir sayfa, sayfanın değişmesi | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| `linux-raw-sys` 0.12.1 (16,495 KiB) içeren bir sayfa, sayfanın değişmesi | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **F1 öncesindeki ölçümden bu yana ne değişti.** `9c837b1` üzerinde ölçüldüğünde kütüphanenin bir
+  değişikliği 12.5 ms, sayfanın bir değişikliği 5.2 ms sürüyordu. Şimdi yaklaşık 16 ve 10 ms
+  sürüyorlar, çünkü F1'in düzeltmesinden beri yerel bir kütüphaneden hiçbir şey saklanmaz: her
+  hazırlık, yalnızca sayfa değiştiğinde de, sayfanın kütüphaneden kullandığını yeniden çevirir.
+  Sayfanın 200'ünü çağırdığı 400 fonksiyonlu bir kütüphanede bu, kütüphanenin bir değişikliği için
+  yaklaşık 100 ms, sayfanın bir değişikliği için 18.5 ms eder. `e8ab26d` bu sayıları zaten verir;
+  yani sonradan eklenen denetimler ölçülebilir bir maliyet getirmez.
+- **Her crate'in denetimi crate başına saklanır.** Denetimlerin ilk sürümü, her hazırlıkta araç
+  zinciri dışındaki her crate'in her fonksiyonunun MIR'ını soruyordu: `pxfm` içeren bir sayfanın
+  değişikliği 9.0 ms yerine 39.6 ms, `linux-raw-sys` ile 8.9 ms yerine 18.0 ms sürdü
+  (`results/check-without-cache.txt`). O zamandan beri analiz süreci her crate'in sonucunu crate
+  hash'i altında saklar ve bir crate'i yalnızca hash değiştiğinde yeniden denetler; yerel bir
+  kütüphanenin hash'i her derlemede değişir; sayfa her seferinde denetlenir. `pxfm` ve
+  `linux-raw-sys`, yerel cargo önbelleğindeki build script'i ve bağımlılığı olmayan en büyük
+  crate'lerdir.
+- **Bellek**, 400 fonksiyonlu kütüphanenin bir fonksiyonunun 1,000 değişikliği boyunca, aynı
+  derlemede (`results/memory.txt`): sunucu 33,780 KiB'tan 34,756 KiB'a, analiz süreci 105,348
+  KiB'tan 100 değişiklikten sonra 133,768 KiB'a ve 1,000 değişiklikten sonra 135,212 KiB'a büyüdü.
+  İlk 100 değişiklikte yaklaşık 28 MB büyür, sonrasında neredeyse hiç; bu artışın nedeni
+  incelenmedi. Analiz sürecinin sakladığı kütüphane fonksiyonları 980'de kaldı ve hiçbir yanıt
+  yanlış değildi.
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 
@@ -426,6 +457,11 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
   sorusu yanıtsız kaldı: delta incelemesi bir saat içinde `global_asm!`, çıplak fonksiyonlar ve
   sabit sembol adları buldu. Kural: bir tür sessiz farklılık bulunduğunda, ilki kapatılmadan önce
   ona giden bütün yollar kaynaktan sayılır.
+- **Başarısız bir `cd` sonrasındaki deneme ortak klasörde çalışır.** Üç kez bir deneme kendi klasörü
+  yerine thread'lerin paylaştığı klasörde çalıştı: inceleme thread'inin bir sayfası, `rustc -Zls`
+  çöktüğünde yazdığı dosya ve orada projeyi derleyen bir `cargo run`. Her seferinde önündeki bir
+  `cd` başarısız olmuştu ve kabuk her komutu ortak klasörde başlatır. Kural: bir deneme her yolu
+  mutlak olarak verir ve cargo'ya `--manifest-path` geçer, önüne asla `cd` koymaz.
 - **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
   sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
   bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın

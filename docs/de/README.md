@@ -846,7 +846,7 @@ die sie deklariert.
 | Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
-| Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio), und deine eigenen Bibliotheken unterhalb dieses Ordners, siehe [Eigene Bibliotheken](#eigene-bibliotheken). Ausgeführt mit `strsim` 0.11.1 und mit lokalen Bibliotheken der Editionen 2021 und 2024 |
+| Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio), und deine eigenen Bibliotheken unterhalb dieses Ordners, siehe [Eigene Bibliotheken](#eigene-bibliotheken). Ausgeführt mit `strsim` 0.11.1 und mit lokalen Bibliotheken der Editionen 2021 und 2024. Mit 501 abgelehnt: eine lokale Bibliothek, die über einen Link erreicht wird, ein Workspace mit Mitgliedern, `panic = "abort"` im Profil; `#![feature]` in einer lokalen Bibliothek oder einer Crate gibt `E0725`; die Crate `libc` und mit ihr jede Crate, die sie nutzt, wird wegen ihres Build-Skripts abgelehnt |
 | Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen bis 64 Bit, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
 | Ergebnisse | eine Ganzzahl als reiner Text, Text als HTML, eine Seitenantwort mit eigenem Status und `Location` |
 
@@ -879,8 +879,7 @@ vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_
 `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine Funktion oder ein Static, die
 unter einem festen Symbolnamen mit `#[no_mangle]` oder `#[export_name]` exportiert werden und nativ
 an die Stelle einer Funktion der C-Bibliothek treten können, und eine native Bibliothek, die mit
-`#[link(name = …)]` genannt wird und die keine Crate der Toolchain nennt, deren Initialisierer der
-Lader ausführen würde.
+`#[link(name = …)]` genannt wird und die keine Crate der Toolchain nennt, oder eine einer anderen Art oder mit einem Modifikator als bei der Toolchain, deren Initialisierer der Lader ausführen würde, und ein Item, das von Hand mit `#[rustc_std_internal_symbol]` gekennzeichnet ist, außerhalb von `#[global_allocator]`.
 
 ## So funktioniert es
 

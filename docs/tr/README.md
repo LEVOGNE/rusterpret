@@ -821,7 +821,7 @@ dosyasıdır.
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
-| Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane), ve o klasörün altındaki kendi kütüphanelerin, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin). `strsim` 0.11.1 ile ve 2021 ve 2024 edition'larından yerel kütüphanelerle çalıştırıldı |
+| Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane), ve o klasörün altındaki kendi kütüphanelerin, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin). `strsim` 0.11.1 ile ve 2021 ve 2024 edition'larından yerel kütüphanelerle çalıştırıldı. 501 ile reddedilenler: bir link üzerinden ulaşılan yerel bir kütüphane, üyeleri olan bir workspace, profildeki `panic = "abort"`; yerel bir kütüphanede ya da bir crate'te `#![feature]` `E0725` verir; `libc` crate'i ve onu kullanan her crate, build script'i yüzünden reddedilir |
 | Giriş noktası | 64 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
 | Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
@@ -854,7 +854,9 @@ aynı şekilde reddedilenler: bir static onu
 metni okunmaz, ve `#[no_mangle]` ya da `#[export_name]` ile sabit bir sembol adı altında dışa
 aktarılan ve native olarak C kütüphanesinin bir fonksiyonunun yerini alabilen bir fonksiyon ya da
 static, ve `#[link(name = …)]` ile adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve
-yükleyicinin başlatıcılarını çalıştıracağı native bir kütüphane.
+ya da araç zincirininkinden farklı bir türde veya bir değiştiriciyle olan ve yükleyicinin
+başlatıcılarını çalıştıracağı native bir kütüphane, ve `#[global_allocator]` dışında elle
+`#[rustc_std_internal_symbol]` ile işaretlenmiş bir öğe.
 
 ## Nasıl çalışır
 

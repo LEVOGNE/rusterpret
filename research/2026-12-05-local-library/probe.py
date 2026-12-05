@@ -32,6 +32,7 @@ class Places:
         self.engine = Path(os.environ["PROBE_ENGINE"])
         self.cache = Path(os.environ.get("PROBE_CACHE", self.temp / "cache"))
         self.port = int(os.environ.get("AZ5_PORT_FIRST", "21100")) + 4
+        self.label = os.environ.get("PROBE_LABEL", "")
 
     def library(self):
         ready = sorted(self.cache.glob("*/ready"))
@@ -43,7 +44,7 @@ class Places:
 class Sheet:
     def __init__(self, places, name, title):
         self.places = places
-        self.path = places.results / f"{name}.txt"
+        self.path = places.results / (f"{name}-{places.label}.txt" if places.label else f"{name}.txt")
         load = ", ".join(f"{value:.2f}" for value in os.getloadavg())
         self.lines = [title, "", f"load average (1, 5, 15 min) at the start: {load}", ""]
         self.folders = [(str(places.here), "<probe>"), (str(places.temp), "<temp>"), (str(places.sysroot), "<toolchain>")]
@@ -192,6 +193,53 @@ class Large:
     def manifest_changed(self, turn):
         (self.root / "Cargo.toml").write_text(self.TOP + f"\n# turn {turn}\n")
         return self.expected(0, 0)
+
+
+class Vendored:
+    REGISTRY = Path.home() / ".cargo" / "registry" / "src" / "index.crates.io-1949cf8c6b5b557f"
+    TOOLCHAIN = '[toolchain]\nchannel = "nightly-2026-11-14"\n'
+    MAIN = 'fn main() {\n    println!("{}", vendored_page::run());\n}\n'
+
+    def __init__(self, places, folder, call):
+        self.places = places
+        self.folder = folder
+        self.name, self.version = folder.rsplit("-", 1)
+        self.call = call
+        place = places.run / f"vendored-{folder}"
+        if place.exists():
+            shutil.rmtree(place)
+        vendor = place / "vendor"
+        shutil.copytree(self.REGISTRY / folder, vendor / folder, ignore=shutil.ignore_patterns(".cargo-ok", ".cargo_vcs_info.json"))
+        (vendor / folder / ".cargo-checksum.json").write_text(json.dumps({"files": {}, "package": "0" * 64}))
+        self.home = place / "cargo-home"
+        self.home.mkdir(parents=True)
+        (self.home / "config.toml").write_text(f'[source.crates-io]\nreplace-with = "vendored"\n\n[source.vendored]\ndirectory = "{vendor}"\n')
+        self.root = place / "site"
+        (self.root / "src").mkdir(parents=True)
+        (self.root / "Cargo.toml").write_text(
+            f'[package]\nname = "vendored-page"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n\n[lib]\npath = "index.rs"\n\n[dependencies]\n{self.name} = "={self.version}"\n'
+        )
+        (self.root / "rust-toolchain.toml").write_text(self.TOOLCHAIN)
+        (self.root / "src" / "main.rs").write_text(self.MAIN)
+        self.page = self.root / "index.rs"
+        self.text = f"pub fn run() -> String {{\n    {call}\n}}\n"
+        self.page.write_text(self.text)
+        self.cargo(["generate-lockfile", "--offline"])
+        self.sources = sum(file.stat().st_size for file in (vendor / folder).rglob("*.rs"))
+        self.files = len(list((vendor / folder).rglob("*.rs")))
+
+    def cargo(self, arguments):
+        environment = dict(os.environ, CARGO_HOME=str(self.home), CARGO_TARGET_DIR=str(self.root.parent / "native"))
+        done = subprocess.run(["cargo", *arguments, "--manifest-path", str(self.root / "Cargo.toml")], env=environment, capture_output=True, text=True)
+        if done.returncode != 0:
+            raise SystemExit(f"cargo {' '.join(arguments)} failed:\n{done.stderr}")
+        return done.stdout.strip()
+
+    def native(self):
+        return self.cargo(["run", "--offline", "--locked", "-q"])
+
+    def described(self):
+        return f"a page that calls `{self.call}`, with {self.name} {self.version} ({self.files} files, {self.sources // 1024} KiB of Rust) from a directory source"
 
 
 class Cargo:
@@ -586,7 +634,7 @@ class Probe:
         version = next((line.split(" = ", 1)[1].strip('"') for line in (self.places.repository / "Cargo.toml").read_text().splitlines() if line.startswith("version = ")), "unknown")
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.places.repository, capture_output=True, text=True).stdout.strip()
         sheet.add(f"hardware: {cpu}, {os.cpu_count()} logical cores, {memory} memory")
-        sheet.add(f"program: rusterpret {version} from Cargo.toml, release build of commit {commit}")
+        sheet.add(f"program: rusterpret {version} from Cargo.toml, release build of commit {commit}" if not self.places.label else f"program: {self.places.rusterpret} (label {self.places.label}); the repository is at commit {commit}")
         sheet.add(f"project: {described}")
         sheet.add(f"rounds per kind: {rounds}, one request at a time, each change written just before its request")
         sheet.add("")
@@ -632,6 +680,45 @@ class Probe:
         project.library_changed(4)
         sheet.add(f"cargo run after a change of f0: {project.native()}, computed by probe.py: {project.expected(5, 0)}")
         self.timed(sheet, project, project.described())
+
+    def vendored(self):
+        folder = os.environ.get("PROBE_CRATE", "pxfm-0.1.30")
+        call = os.environ.get("PROBE_CALL", 'format!("{:.6}", pxfm::f_cbrt(27.0) + pxfm::f_sin(0.5))')
+        project = Vendored(self.places, folder, call)
+        sheet = Sheet(self.places, f"crate-{folder}", "A page with a large crate from crates.io: the time of an unchanged request and of the first request after a change of the page")
+        rounds = 40
+        expected = project.native()
+        cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")), "unknown")
+        sheet.add(f"hardware: {cpu}, {os.cpu_count()} logical cores")
+        sheet.add(f"program: {self.places.rusterpret}")
+        sheet.add(f"project: {project.described()}")
+        sheet.add(f"cargo run: {expected}")
+        sheet.add(f"rounds per kind: {rounds}, one request at a time, each change written just before its request")
+        sheet.add("")
+        environment = dict(os.environ)
+        os.environ["CARGO_HOME"] = str(project.home)
+        try:
+            with Server(self.places, project.root) as server:
+                status, body, taken = server.get()
+                sheet.add(f"first request after the start: {status} {body.strip()[:120]} in {taken:.1f} ms")
+                times = {"unchanged": [], "page": []}
+                wrong = 0
+                for turn in range(rounds):
+                    status, body, taken = server.get()
+                    times["unchanged"].append(taken)
+                    wrong += (status, body.strip()) != (200, expected)
+                for turn in range(rounds):
+                    project.page.write_text(project.text + "\n" * (turn + 1))
+                    status, body, taken = server.get()
+                    times["page"].append(taken)
+                    wrong += (status, body.strip()) != (200, expected)
+        finally:
+            os.environ.clear()
+            os.environ.update(environment)
+        sheet.add(f"unchanged request: {Spread.of(times['unchanged'])}")
+        sheet.add(f"first request after a change of the page: {Spread.of(times['page'])}")
+        sheet.add(f"answers that differed from cargo run: {wrong}")
+        sheet.write()
 
     def resident(self, process):
         for line in Path(f"/proc/{process}/status").read_text().splitlines():

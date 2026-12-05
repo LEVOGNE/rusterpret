@@ -245,7 +245,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-52 neue Tests:
+53 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -354,6 +354,9 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   Art, die wie `cargo run` antworten;
 - `__rust_dealloc` allein unter `#[rustc_std_internal_symbol]` in einer Seite, nativ ein doppeltes
   Symbol und hier abgelehnt;
+- ein fester Symbolname, der in einer lokalen Bibliothek erscheint, über eine Änderung der Seite
+  bleibt und wieder verschwindet, und einer in einer Crate von crates.io über drei Änderungen der
+  Seite, den die behaltene Prüfung dieser Crate jedes Mal wiederfindet;
 - eine Seite, die `__rust_alloc` der Standardbibliothek selbst unter `#[rustc_std_internal_symbol]`
   schreibt, was nativ nicht linkt und mit 501 beantwortet wird;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
@@ -386,17 +389,45 @@ fehlt. Die Korrekturen der Delta-Prüfung wurden ebenso weggelassen, jede in ein
 
 ### Gemessen
 
-Auf dem Linux-Rechner (AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) bei einer Last
-von 2.4, Release-Build, das Projekt von `research/2026-12-05-local-library/project/`, 40 Anfragen
-jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschrieben
-(`research/2026-12-05-local-library/results/served.txt`):
+Auf der Linux-Maschine (AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) am 2026-12-05 von
+21:14 bis 21:16 bei einer Last von 0.7 bis 1.2, Release-Bauten, 40 Anfragen jeder Art, eine nach der
+anderen, jede Änderung unmittelbar vor ihrer Anfrage geschrieben, mit
+`research/2026-12-05-local-library/probe.py`. Der endgültige Code von 0.1.17 steht neben `e8ab26d`,
+derselben Version vor den Ablehnungen von Assembler, festen Symbolnamen, nativen Bibliotheken und
+den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8ab26d.txt`):
 
-| Von der Änderung bis zur Antwort | Median | p95 |
-| --- | ---: | ---: |
-| unveränderte Anfrage | 0.4 ms | 0.7 ms |
-| eine Änderung einer Funktion der Bibliothek | 12.5 ms | 18.4 ms |
-| eine Änderung der Seite | 5.2 ms | 5.9 ms |
-| eine Änderung von `Cargo.toml`, mit cargo | 189.7 ms | 200.8 ms |
+| Von der Änderung bis zur Antwort | 0.1.17 Median | p95 | `e8ab26d` Median | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, unveränderte Anfrage | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, Änderung einer Funktion der Bibliothek | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, Änderung der Seite | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, Änderung der `Cargo.toml`, mit cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| eine Bibliothek mit 400 Funktionen, die Seite ruft 200: Änderung einer Funktion | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| dieselbe, Änderung der Seite | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| eine Seite mit `pxfm` 0.1.30 (3,715 KiB Rust), Änderung der Seite | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| eine Seite mit `linux-raw-sys` 0.12.1 (16,495 KiB), Änderung der Seite | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **Was sich seit der Messung vor F1 geändert hat.** Gemessen auf `9c837b1` dauerte eine Änderung
+  der Bibliothek 12.5 ms und eine Änderung der Seite 5.2 ms. Jetzt dauern sie etwa 16 und 10 ms,
+  weil seit der Korrektur von F1 nichts von einer lokalen Bibliothek behalten wird: Jede
+  Vorbereitung übersetzt erneut, was die Seite von der Bibliothek benutzt, auch wenn sich nur die
+  Seite geändert hat. Bei einer Bibliothek mit 400 Funktionen, von denen die Seite 200 aufruft, sind
+  das etwa 100 ms für eine Änderung der Bibliothek und 18.5 ms für eine Änderung der Seite.
+  `e8ab26d` gibt schon diese Zahlen, die danach hinzugekommenen Prüfungen kosten also nichts
+  Messbares.
+- **Die Prüfung jeder Crate wird je Crate behalten.** Die erste Fassung der Prüfungen fragte bei
+  jeder Vorbereitung die MIR jeder Funktion jeder Crate außerhalb der Toolchain ab: Eine Änderung
+  der Seite mit `pxfm` dauerte 39.6 ms statt 9.0 ms, mit `linux-raw-sys` 18.0 ms statt 8.9 ms
+  (`results/check-without-cache.txt`). Seitdem behält der Analyseprozess das Ergebnis jeder Crate
+  unter ihrem Crate-Hash und prüft eine Crate erst wieder, wenn sich der Hash ändert, was bei einer
+  lokalen Bibliothek bei jedem Übersetzen geschieht; die Seite wird jedes Mal geprüft. `pxfm` und
+  `linux-raw-sys` sind die größten Crates im lokalen Cache von cargo ohne Build-Skript und ohne
+  Abhängigkeiten.
+- **Speicher** über 1,000 Änderungen einer Funktion der Bibliothek mit 400 Funktionen, auf demselben
+  Bau (`results/memory.txt`): Der Server wuchs von 33,780 auf 34,756 KiB, der Analyseprozess von
+  105,348 KiB auf 133,768 KiB nach 100 Änderungen und auf 135,212 KiB nach 1,000. Er wächst in den
+  ersten 100 Änderungen um etwa 28 MB und danach kaum noch; die Ursache dieses Anstiegs wurde nicht
+  untersucht. Die behaltenen Bibliotheksfunktionen blieben bei 980, und keine Antwort war falsch.
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
@@ -443,6 +474,12 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
   sonst Code dorthin legen kann, blieb unbeantwortet: Die Delta-Prüfung fand `global_asm!`, nackte
   Funktionen und feste Symbolnamen binnen einer Stunde. Regel: Wird eine Art stiller Abweichung
   gefunden, werden alle Wege dorthin aus der Quelle aufgezählt, bevor der erste gesperrt wird.
+- **Eine Probe nach einem fehlgeschlagenen `cd` läuft im gemeinsamen Ordner.** Dreimal lief eine
+  Probe im Ordner, den die Threads teilen, statt in ihrem eigenen: eine Seite des Prüf-Threads, die
+  Datei, die `rustc -Zls` schreibt, wenn es abstürzt, und ein `cargo run`, das dort das Projekt
+  baute. Jedes Mal war ein `cd` davor fehlgeschlagen, und die Shell startet jeden Befehl im
+  gemeinsamen Ordner. Regel: Eine Probe nennt jeden Pfad absolut und gibt cargo `--manifest-path`,
+  nie ein `cd` davor.
 - **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
   Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
   behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der

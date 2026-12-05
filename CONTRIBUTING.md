@@ -1440,6 +1440,14 @@ and a fixed case as well.
     modifier (`NativeLib::has_modifiers`); a static library, `raw-dylib`, `link-arg` and any
     modifier are refused with name and kind, because natively they change what is linked (the
     delta review found `kind = "static"` for `c`, which natively does not link at all).
+  - **The check of a crate is kept under its crate hash.** The checks above walk every definition
+    of every crate outside the toolchain and ask the MIR of each function; at every preparation
+    that cost 30 ms for a page with `pxfm` (`results/check-without-cache.txt`). The analysis
+    process keeps the findings of each crate under `crate_hash`, the hash the compiler gives the
+    metadata of a crate, so a crate from crates.io is checked once per analysis process and a local
+    library at every compile, because each compile changes its hash; entries of crates no longer in
+    the program are dropped. The page itself is checked at every preparation. A test holds a
+    finding that appears in a library and goes again, and the mutation of a fixed key fails it.
   - **A function of the allocator written by hand.** A page that defines `__rust_alloc` itself under
     `#![feature(rustc_attrs)]` and `#[rustc_std_internal_symbol]` counts as having an allocator for
     the compiler (`inject_allocator_crate` looks for that name with that attribute), and does not

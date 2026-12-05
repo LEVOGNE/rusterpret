@@ -67,6 +67,8 @@ src/main.rs was restored. "misses" counts the comparisons of the thirteen pages 
                               FAILED
   native-toolchain-ignored    the libraries the toolchain names not allowed
                               a_native_library_that_the_toolchain_does_not_name...: FAILED
+  checked-key-fixed           the check of a crate kept under one key for every crate
+                              what_is_refused_in_a_crate_is_found_again...: FAILED
   limits-per-part             the warnings of a library added without the limits of the sum
                               the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together: FAILED
 

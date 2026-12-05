@@ -18766,3 +18766,77 @@ fn a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_i
         reply.body
     );
 }
+
+#[test]
+fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_changed_library_is_new()
+ {
+    let project = Local::project("checked-kept");
+    let live = project.serve(&[], &[]);
+    let exported = format!(
+        "#[unsafe(no_mangle)]\npub extern \"C\" fn mylib_exported() {{}}\n\n{}",
+        Local::origin(Local::LIBRARY)
+    );
+    for (round, library, refused) in [
+        (0, Local::origin(Local::LIBRARY), false),
+        (1, exported.clone(), true),
+        (2, exported, true),
+        (3, Local::origin(Local::LIBRARY), false),
+    ] {
+        Live::put(&project.site.join(Local::LIBRARY), library.as_bytes());
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run() -> i32 {{\n    mylib::value()\n}}\n{}",
+                "\n".repeat(round)
+            )
+            .as_bytes(),
+        );
+        let reply = live.get("/");
+        match refused {
+            true => assert!(
+                reply.status == 501
+                    && reply
+                        .body
+                        .contains("an item exported under a fixed symbol name (`mylib_exported`)"),
+                "round {round}: {} {}",
+                reply.status,
+                reply.body
+            ),
+            false => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "1"),
+                "round {round}\n{}",
+                live.told()
+            ),
+        }
+    }
+    drop(live);
+
+    let from_crates = Counted::project(
+        "checked-crate",
+        Assembled::TOP,
+        "pub fn run() -> String {\n    rusterpret_test_getpid::id().to_string()\n}\n",
+        None,
+    );
+    let live = from_crates.serve(&[], &[]);
+    for round in 0..3 {
+        Live::put(
+            &from_crates.site.join("index.rs"),
+            format!(
+                "pub fn run() -> String {{\n    rusterpret_test_getpid::id().to_string()\n}}\n{}",
+                "\n".repeat(round)
+            )
+            .as_bytes(),
+        );
+        let reply = live.get("/");
+        assert!(
+            reply.status == 501
+                && reply
+                    .body
+                    .contains("an item exported under a fixed symbol name (`getpid`)"),
+            "round {round}: {} {}",
+            reply.status,
+            reply.body
+        );
+    }
+}

@@ -1,0 +1,16 @@
+A page with a large crate from crates.io: the time of an unchanged request and of the first request after a change of the page
+
+load average (1, 5, 15 min) at the start: 1.23, 1.38, 1.93
+
+hardware: AMD Ryzen 9 3950X 16-Core Processor, 32 logical cores
+program: <temp>/run/rusterpret-cached
+project: a page that calls `format!("{:.6}", pxfm::f_cbrt(27.0) + pxfm::f_sin(0.5))`, with pxfm 0.1.30 (259 files, 3715 KiB of Rust) from a directory source
+cargo run: 3.479426
+rounds per kind: 40, one request at a time, each change written just before its request
+
+first request after the start: 200 3.479426 in 396.2 ms
+unchanged request: median 0.5 ms, p95 0.9 ms, least 0.4, most 1.0 over 40
+first request after a change of the page: median 9.0 ms, p95 12.7 ms, least 7.8, most 13.7 over 40
+answers that differed from cargo run: 0
+
+load average (1, 5, 15 min) at the end: 1.23, 1.38, 1.93

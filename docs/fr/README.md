@@ -835,7 +835,7 @@ déclare.
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
-| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024 |
+| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024. Refusé avec 501 : une bibliothèque locale atteinte par un lien, un workspace avec des membres, `panic = "abort"` dans le profil ; `#![feature]` dans une bibliothèque locale ou une crate donne `E0725` ; la crate `libc`, et avec elle toute crate qui l'utilise, est refusée pour son script de build |
 | Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
@@ -869,8 +869,9 @@ fonction que le chargeur du système exécute avant ou après `main` parce qu'un
 une fonction nue et un `asm!` où que ce soit dans le code, parce que son texte n'est pas lu, et une
 fonction ou un static exportés sous un nom de symbole fixe avec `#[no_mangle]` ou `#[export_name]`,
 qui en natif peuvent prendre la place d'une fonction de la bibliothèque C, et une bibliothèque
-native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, dont le chargeur
-exécuterait les initialiseurs.
+native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, ou d'un autre genre
+ou avec un modificateur que ceux de la toolchain, dont le chargeur exécuterait les initialiseurs, et
+un élément marqué à la main avec `#[rustc_std_internal_symbol]` hors de `#[global_allocator]`.
 
 ## Fonctionnement
 

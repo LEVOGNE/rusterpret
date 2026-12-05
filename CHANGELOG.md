@@ -223,7 +223,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-52 new tests:
+53 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -325,6 +325,9 @@ package that a manifest of the project names with `path`.
   kind, which answer as `cargo run`;
 - `__rust_dealloc` alone under `#[rustc_std_internal_symbol]` in a page, which natively is a
   duplicate symbol and is refused here;
+- a fixed symbol name that appears in a local library, stays over a change of the page and goes
+  again, and one in a crate from crates.io over three changes of the page, which the kept check of
+  that crate finds again each time;
 - a page that writes `__rust_alloc` of the standard library itself under
   `#[rustc_std_internal_symbol]`, which does not link natively and is answered with 501;
 - while the interface is on, a library that includes a file of a crate from crates.io by its path,
@@ -355,17 +358,43 @@ delta review were left out in the same way, each in a build of its own:
 
 ### Measured
 
-On the Linux machine (AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory) at a load average
-of 2.4, release build, the project of `research/2026-12-05-local-library/project/`, 40 requests of
-each kind, one after the other, each change written just before its request
-(`research/2026-12-05-local-library/results/served.txt`):
+On the Linux machine (AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory) on 2026-12-05 from
+21:14 to 21:16 at a load average of 0.7 to 1.2, release builds, 40 requests of each kind, one after
+the other, each change written just before its request, with
+`research/2026-12-05-local-library/probe.py`. The final code of 0.1.17 is set beside `e8ab26d`, the
+same version before the refusals of assembly, of fixed symbol names, of native libraries and of the
+marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt`):
 
-| From the change to the answer | Median | p95 |
-| --- | ---: | ---: |
-| unchanged request | 0.4 ms | 0.7 ms |
-| a change of one function of the library | 12.5 ms | 18.4 ms |
-| a change of the page | 5.2 ms | 5.9 ms |
-| a change of `Cargo.toml`, with cargo | 189.7 ms | 200.8 ms |
+| From the change to the answer | 0.1.17 median | p95 | `e8ab26d` median | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, unchanged request | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, a change of one function of the library | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, a change of the page | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, a change of `Cargo.toml`, with cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| a library of 400 functions, the page calls 200: a change of one function | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| the same, a change of the page | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| a page with `pxfm` 0.1.30 (3,715 KiB of Rust), a change of the page | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| a page with `linux-raw-sys` 0.12.1 (16,495 KiB), a change of the page | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **What changed since the measurement before F1.** Measured on `9c837b1`, a change of the library
+  took 12.5 ms and a change of the page 5.2 ms. Now they take about 16 and 10 ms, because since the
+  correction of F1 nothing of a local library is kept: every preparation translates again what the
+  page uses of the library, also when only the page changed. With a library of 400 functions of
+  which the page calls 200 that is about 100 ms for a change of the library and 18.5 ms for a change
+  of the page. `e8ab26d` already gives these numbers, so the checks added after it cost nothing
+  measurable.
+- **The check of every crate is kept per crate.** The first version of the checks asked the MIR of
+  every function of every crate outside the toolchain at every preparation: a change of the page
+  with `pxfm` took 39.6 ms instead of 9.0 ms, and with `linux-raw-sys` 18.0 ms instead of 8.9 ms
+  (`results/check-without-cache.txt`). Since then the analysis process keeps the result of each
+  crate under its crate hash and checks a crate again only when the hash changes, which a local
+  library does at every compile; the page is checked every time. `pxfm` and `linux-raw-sys` are
+  the largest crates in the local cargo cache without a build script and without dependencies.
+- **Memory** over 1,000 changes of one function of the library of 400 functions, on the same build
+  (`results/memory.txt`): the server grew from 33,780 to 34,756 KiB, the analysis process from
+  105,348 KiB to 133,768 KiB after 100 changes and to 135,212 KiB after 1,000. It grows by about
+  28 MB in the first 100 changes and hardly after them; the cause of that rise was not looked into.
+  The library functions the analysis process keeps stayed at 980, and no answer was wrong.
 
 ### Mistakes and what they taught in 0.1.17
 
@@ -409,6 +438,11 @@ each kind, one after the other, each change written just before its request
   code there was not answered: the delta review found `global_asm!`, naked functions and fixed
   symbol names within the hour. Rule: when a kind of silent difference is found, every way to it is
   listed from the source before the first one is closed.
+- **A probe after a failed `cd` runs in the shared folder.** Three times a probe ran in the folder
+  that the threads share instead of its own: a page of the review thread, the file that `rustc -Zls`
+  writes when it crashes, and a `cargo run` that built the project there. Each time a `cd` in front
+  of it had failed, and the shell starts every command in the shared folder. Rule: a probe names
+  every path absolutely and gives cargo `--manifest-path`, never a `cd` in front of it.
 - **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
   when the rule for type arguments in what an analysis process keeps was taken back; only with a
   fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets
