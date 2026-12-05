@@ -31,9 +31,9 @@ file that was missing gives the new result at the next request, and runs no carg
   compiles each local library itself, in the order of their uses, through the same reader of files
   as the page, and hands it to the page with `--extern`.
 - **A library is named by its content.** The analysis process passes a mark of the arguments and of
-  the content of every file the library read as `-C metadata`. A changed library is a new crate for
-  the compiler, with new symbol names, so no translation the analysis process kept from the old one
-  can run. A library is compiled again when its arguments, one of its files or a library it uses
+  the content of the files of the library as `-C metadata`: of its first file, and of every file it
+  read when it was compiled the time before. A changed library is a new crate for the compiler,
+  with new symbol names, so no translation the analysis process kept from the old one can run. A library is compiled again when its arguments, one of its files or a library it uses
   changed.
 - **Why not `cargo check` of the library.** The probe before any code
   (`research/2026-12-05-local-library/probe.txt`) found two faults in that way. Cargo names a path
@@ -104,8 +104,8 @@ package that a manifest of the project names with `path`.
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new
 message. Without its protection, the test of the stopped analysis process fails (the folder stays),
-the tests of findings A and B fail on 0.1.16, and the comparison with `cargo check -v` found the
-`--force-warn` above before it was counted to the format.
+the tests of findings A and B fail on 0.1.16, which refuses the library, and the comparison with
+`cargo check -v` found the `--force-warn` above before it was counted to the format.
 
 ### Measured
 
