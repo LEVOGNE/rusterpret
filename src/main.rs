@@ -9576,15 +9576,24 @@ enum Outcome {
 wire!(enum Outcome { 0 => Ready(program), 1 => Rejected(trouble, report) });
 
 #[derive(Clone)]
+struct Use {
+    name: String,
+    source: String,
+}
+
+wire!(struct Use { name, source });
+
+#[derive(Clone)]
 struct Local {
     name: String,
     path: String,
     source: String,
     crate_name: String,
     arguments: Vec<String>,
+    uses: Vec<Use>,
 }
 
-wire!(struct Local { name, path, source, crate_name, arguments });
+wire!(struct Local { name, path, source, crate_name, arguments, uses });
 
 struct Job {
     path: String,
@@ -9736,10 +9745,12 @@ impl Frontend {
         for local in &job.locals {
             match workbench.built(local, job, &noted) {
                 Ok((file, seen)) => {
-                    options.extend([
-                        String::from("--extern"),
-                        format!("{}={}", local.name, file.display()),
-                    ]);
+                    if !local.name.is_empty() {
+                        options.extend([
+                            String::from("--extern"),
+                            format!("{}={}", local.name, file.display()),
+                        ]);
+                    }
                     crafted.extend(seen);
                 }
                 Err((trouble, report, seen, retire)) => {
@@ -9930,9 +9941,9 @@ impl Workbench {
         }
     }
 
-    fn mark(local: &Local, root: &Path, earlier: Option<&Crafted>) -> u64 {
+    fn mark(local: &Local, arguments: &[String], root: &Path, earlier: Option<&Crafted>) -> u64 {
         let mut hasher = DefaultHasher::new();
-        local.arguments.hash(&mut hasher);
+        arguments.hash(&mut hasher);
         local.source.hash(&mut hasher);
         let mut files: Vec<&str> = vec![local.source.as_str()];
         if let Some(earlier) = earlier {
@@ -9957,15 +9968,38 @@ impl Workbench {
         job: &Job,
         noted: &Arc<Mutex<Notices>>,
     ) -> Result<(PathBuf, Vec<Seen>), (Trouble, String, Vec<Seen>, bool)> {
+        let mut given = local.arguments.clone();
+        for used in &local.uses {
+            let Some(crafted) = self.crafted.get(&used.source) else {
+                let report = format!(
+                    "rusterpret: the local library {} uses {}, which was not compiled before it.",
+                    local.path, used.name
+                );
+                return Err((Trouble::Compiler, report, Vec::new(), false));
+            };
+            given.extend([
+                String::from("--extern"),
+                format!("{}={}", used.name, crafted.file.display()),
+            ]);
+        }
+        if !local.uses.is_empty() {
+            given.extend([
+                String::from("-L"),
+                format!("dependency={}", self.folder.display()),
+            ]);
+        }
         let earlier = self.crafted.get(&local.source);
         if let Some(earlier) = earlier.filter(|earlier| {
-            earlier.arguments == local.arguments
+            earlier.arguments == given
                 && earlier.file.is_file()
                 && Sources::unchanged(&earlier.seen, Path::new(&job.root))
         }) {
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
-        let mark = format!("{:016x}", Self::mark(local, Path::new(&job.root), earlier));
+        let mark = format!(
+            "{:016x}",
+            Self::mark(local, &given, Path::new(&job.root), earlier)
+        );
         if let Err(error) = fs::create_dir_all(&self.folder) {
             let report = format!(
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
@@ -9974,7 +10008,7 @@ impl Workbench {
             return Err((Trouble::Compiler, report, Vec::new(), false));
         }
         let mut arguments = vec![String::from("rusterpret")];
-        arguments.extend(local.arguments.iter().cloned());
+        arguments.extend(given.iter().cloned());
         arguments.extend([
             local.source.clone(),
             String::from("-C"),
@@ -10018,7 +10052,7 @@ impl Workbench {
                 let replaced = self.crafted.insert(
                     local.source.clone(),
                     Crafted {
-                        arguments: local.arguments.clone(),
+                        arguments: given,
                         seen: seen.clone(),
                         file: file.clone(),
                     },
@@ -10796,11 +10830,21 @@ impl Built {
             .zip(&self.shown)
             .map(|(local, shown)| {
                 Json::object([
-                    ("name", Json::text(local.name.clone())),
+                    ("name", Json::text(local.crate_name.clone())),
                     ("path", Json::text(local.path.clone())),
                     (
                         "arguments",
                         Json::List(shown.iter().cloned().map(Json::Text).collect()),
+                    ),
+                    (
+                        "uses",
+                        Json::List(
+                            local
+                                .uses
+                                .iter()
+                                .map(|used| Json::text(used.name.clone()))
+                                .collect(),
+                        ),
                     ),
                 ])
             })
@@ -10889,9 +10933,7 @@ struct Graph {
 impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
-    const NESTED: &'static str =
-        "a local library that another local library uses is not supported yet";
-    const INDIRECT: &'static str = "a local library that the package of the page does not use as a normal dependency is not supported yet";
+    const INDIRECT: &'static str = "a local library that neither the package of the page nor another local library uses as a normal dependency is not supported yet";
     const SPREAD: &'static str =
         "a target of a local library lies outside the folder of its package";
     const ANONYMOUS: &'static str = "a local library";
@@ -11137,47 +11179,42 @@ impl Graph {
                     });
                 }
                 None => {
-                    let nested = Self::items(node(id), "deps")
-                        .iter()
-                        .any(|dependency| pathed(&Self::text(dependency.get("pkg"))));
-                    let used_by_other = reached
+                    let used_by_local = reached
                         .iter()
                         .filter(|other| pathed(other) && *other != id)
                         .any(|other| {
-                            Self::items(node(other), "deps")
-                                .iter()
-                                .any(|dependency| Self::text(dependency.get("pkg")) == *id)
+                            Self::items(node(other), "deps").iter().any(|dependency| {
+                                Self::text(dependency.get("pkg")) == *id
+                                    && Self::kinds(dependency).any(|kind| kind.is_none())
+                            })
                         });
                     let extern_name = direct_normal(id);
-                    match (nested || used_by_other, extern_name) {
-                        (false, Some(extern_name)) => {
-                            match Self::owned(found, id, extern_name, &title, &place, root) {
-                                Ok(own) => owned.push(own),
-                                Err(finding) => say(finding),
-                            }
-                            for dependency in Self::items(node(id), "deps") {
-                                let normal = Self::kinds(dependency).any(|kind| kind.is_none());
-                                let used = Self::text(dependency.get("pkg"));
-                                if normal && !pathed(&used) && !wanted.contains(&used) {
-                                    wanted.push(used);
-                                }
-                            }
-                        }
-                        (true, _) => say(match (bare, nested) {
-                            (true, _) => String::from(Self::NESTED),
-                            (false, true) => format!(
-                                "{title} uses another local library, which is not supported yet"
-                            ),
-                            (false, false) => format!(
-                                "{title} is a local library that another local library uses, which is not supported yet"
-                            ),
-                        }),
-                        (false, None) => say(match bare {
+                    if extern_name.is_none() && !used_by_local {
+                        say(match bare {
                             true => String::from(Self::INDIRECT),
                             false => format!(
-                                "{title} is a local library that the package of the page does not use as a normal dependency, which is not supported yet"
+                                "{title} is a local library that neither the package of the page nor another local library uses as a normal dependency, which is not supported yet"
                             ),
-                        }),
+                        });
+                        continue;
+                    }
+                    match Self::owned(
+                        found,
+                        id,
+                        extern_name.unwrap_or_default(),
+                        &title,
+                        &place,
+                        root,
+                    ) {
+                        Ok(own) => owned.push(own),
+                        Err(finding) => say(finding),
+                    }
+                    for dependency in Self::items(node(id), "deps") {
+                        let normal = Self::kinds(dependency).any(|kind| kind.is_none());
+                        let used = Self::text(dependency.get("pkg"));
+                        if normal && !pathed(&used) && !wanted.contains(&used) {
+                            wanted.push(used);
+                        }
                     }
                 }
                 Some(source) if !Self::CRATES_IO.contains(&source) => {
@@ -12073,8 +12110,8 @@ impl Crates {
                 }
             }
         }
-        for entry in folders {
-            options.extend([String::from("-L"), entry]);
+        for entry in &folders {
+            options.extend([String::from("-L"), entry.clone()]);
         }
         let owned_ids: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
         for (name, id) in &graph.direct {
@@ -12089,7 +12126,7 @@ impl Crates {
             };
             options.extend([String::from("--extern"), format!("{name}={file}")]);
         }
-        let mut locals = Vec::new();
+        let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real
                 .owned
@@ -12103,6 +12140,13 @@ impl Crates {
                     ),
                 );
             };
+            sources.push((
+                own.id.clone(),
+                origin.relative.join(&origin.library).display().to_string(),
+            ));
+        }
+        let mut unordered = Vec::new();
+        for (own, (_, source)) in graph.owned.iter().zip(&sources) {
             let unit = Graph::items(Some(&plan), "units")
                 .iter()
                 .find(|unit| Graph::text(unit.get("pkg_id")) == own.id);
@@ -12115,16 +12159,34 @@ impl Crates {
                     ),
                 );
             };
-            match self.arguments(unit, &plan, own, &artifacts) {
-                Ok((crate_name, arguments)) => locals.push(Local {
+            match self.arguments(unit, &plan, own, &artifacts, &folders, &sources) {
+                Ok((crate_name, arguments, uses)) => unordered.push(Local {
                     name: own.name.clone(),
                     path: own.relative.display().to_string(),
-                    source: origin.relative.join(&origin.library).display().to_string(),
+                    source: source.clone(),
                     crate_name,
                     arguments,
+                    uses,
                 }),
                 Err(report) => return failed(Trouble::Compiler, report),
             }
+        }
+        let mut locals: Vec<Local> = Vec::new();
+        while !unordered.is_empty() {
+            let Some(ready) = unordered.iter().position(|local| {
+                local
+                    .uses
+                    .iter()
+                    .all(|used| locals.iter().any(|placed| placed.source == used.source))
+            }) else {
+                return failed(
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: the local libraries use each other in a circle, which cargo does not plan.",
+                    ),
+                );
+            };
+            locals.push(unordered.remove(ready));
         }
         let shown_arguments = locals
             .iter()
@@ -12172,7 +12234,9 @@ impl Crates {
         plan: &Json,
         own: &Own,
         artifacts: &[(String, String)],
-    ) -> Result<(String, Vec<String>), String> {
+        folders: &[String],
+        locals: &[(String, String)],
+    ) -> Result<(String, Vec<String>, Vec<Use>), String> {
         let target = unit.get("target");
         let profile = unit.get("profile");
         let crate_name = Graph::text(target.and_then(|target| target.get("name")));
@@ -12252,7 +12316,10 @@ impl Crates {
         }
         arguments.extend([String::from("--target"), Graph::text(unit.get("platform"))]);
         let units = Graph::items(Some(plan), "units");
-        let mut externs = Vec::new();
+        let (mut externs, mut uses) = (Vec::new(), Vec::new());
+        for entry in folders {
+            arguments.extend([String::from("-L"), entry.clone()]);
+        }
         for dependency in Graph::items(Some(unit), "dependencies") {
             let index = match dependency.get("index") {
                 Some(Json::Number(number)) => number.parse::<usize>().ok(),
@@ -12263,18 +12330,19 @@ impl Crates {
                 .map(|used| Graph::text(used.get("pkg_id")))
                 .unwrap_or_default();
             let name = Graph::text(dependency.get("extern_crate_name"));
+            if let Some((_, source)) = locals.iter().find(|(found, _)| *found == used) {
+                uses.push(Use {
+                    name,
+                    source: source.clone(),
+                });
+                continue;
+            }
             let Some((_, file)) = artifacts.iter().find(|(found, _)| *found == used) else {
                 return Err(format!(
                     "rusterpret: cargo check named no library for {name}, which the local library {} uses.",
                     own.relative.display()
                 ));
             };
-            if let Some(parent) = Path::new(file).parent() {
-                let entry = format!("dependency={}", parent.display());
-                if !arguments.contains(&entry) {
-                    arguments.extend([String::from("-L"), entry]);
-                }
-            }
             externs.extend([String::from("--extern"), format!("{name}={file}")]);
         }
         arguments.extend(externs);
@@ -12283,7 +12351,7 @@ impl Crates {
             String::from("--sysroot"),
             self.library.display().to_string(),
         ]);
-        Ok((crate_name, arguments))
+        Ok((crate_name, arguments, uses))
     }
 }
 

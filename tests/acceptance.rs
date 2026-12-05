@@ -15510,6 +15510,68 @@ impl Shared {
         words
     }
 
+    fn bound(project: &Project, live: &Live, round: &str, count: usize) {
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        let libraries = described.get("dependencies").get("libraries").items();
+        assert_eq!(
+            libraries.len(),
+            count,
+            "{round}: {:?}",
+            described.get("dependencies")
+        );
+        let arguments = |library: &Parsed| -> Vec<String> {
+            let mut given: Vec<String> = library
+                .get("arguments")
+                .items()
+                .iter()
+                .map(|argument| argument.text().to_owned())
+                .collect();
+            for used in library.get("uses").items() {
+                given.extend([String::from("--extern"), format!("{}=", used.text())]);
+            }
+            given
+        };
+        let first = arguments(&libraries[0]);
+        let target = first
+            .iter()
+            .position(|argument| argument == "--target")
+            .and_then(|at| first.get(at + 1))
+            .cloned()
+            .expect("a target among the arguments");
+        let control = project.directory.join(round).display().to_string();
+        let output = project.cargo(&[
+            "check",
+            "-v",
+            "--locked",
+            "--offline",
+            "--target",
+            &target,
+            "--target-dir",
+            &control,
+        ]);
+        let told = String::from_utf8_lossy(&output.stderr);
+        for library in libraries {
+            let name = library.get("name").text();
+            let ours = arguments(library);
+            let line = told
+                .lines()
+                .find(|line| {
+                    line.contains("Running `") && line.contains(&format!("--crate-name {name} "))
+                })
+                .unwrap_or_else(|| panic!("{round}: cargo check -v compiled {name}\n{told}"));
+            let command = line
+                .split_once('`')
+                .map(|(_, rest)| rest.trim_end_matches('`'))
+                .unwrap_or_default();
+            let cargo: Vec<String> = Self::words(command).into_iter().skip(1).collect();
+            assert_eq!(
+                Self::compared_arguments(&ours),
+                Self::compared_arguments(&cargo),
+                "{round}: the arguments of {name}: Rusterpret's and cargo's\n{ours:?}\n{cargo:?}"
+            );
+        }
+    }
+
     fn compared_arguments(words: &[String]) -> Vec<String> {
         const PAIRED: [&str; 11] = [
             "--crate-name",
@@ -15592,124 +15654,73 @@ fn local_libraries_run_like_native_rust_with_their_features_their_editions_a_cra
 fn the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit() {
     let project = Shared::project("local-arguments");
     let live = project.serve(&["--api"], &Project::TOKEN);
-    for (round, manifest) in [
-        ("loud-on", Shared::TOP.to_owned()),
-        (
-            "loud-off",
-            Shared::TOP.replace(", features = [\"loud\"]", ""),
-        ),
-    ] {
-        project.manifest(&manifest);
-        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
-        let libraries = described.get("dependencies").get("libraries").items();
-        assert_eq!(
-            libraries.len(),
-            2,
-            "{round}: {:?}",
-            described.get("dependencies")
-        );
-        let arguments = |library: &Parsed| -> Vec<String> {
-            library
-                .get("arguments")
-                .items()
-                .iter()
-                .map(|argument| argument.text().to_owned())
-                .collect()
-        };
-        let first = arguments(&libraries[0]);
-        let target = first
-            .iter()
-            .position(|argument| argument == "--target")
-            .and_then(|at| first.get(at + 1))
-            .cloned()
-            .expect("a target among the arguments");
-        let control = project.directory.join(round).display().to_string();
-        let output = project.cargo(&[
-            "check",
-            "-v",
-            "--locked",
-            "--offline",
-            "--target",
-            &target,
-            "--target-dir",
-            &control,
-        ]);
-        let told = String::from_utf8_lossy(&output.stderr);
-        for library in libraries {
-            let name = library.get("name").text();
-            let ours = arguments(library);
-            let line = told
-                .lines()
-                .find(|line| {
-                    line.contains("Running `") && line.contains(&format!("--crate-name {name} "))
-                })
-                .unwrap_or_else(|| panic!("{round}: cargo check -v compiled {name}\n{told}"));
-            let command = line
-                .split_once('`')
-                .map(|(_, rest)| rest.trim_end_matches('`'))
-                .unwrap_or_default();
-            let cargo: Vec<String> = Shared::words(command).into_iter().skip(1).collect();
-            assert_eq!(
-                Shared::compared_arguments(&ours),
-                Shared::compared_arguments(&cargo),
-                "{round}: the arguments of {name}: Rusterpret's and cargo's\n{ours:?}\n{cargo:?}"
-            );
-        }
-    }
+    Shared::bound(&project, &live, "loud-on", 2);
+    project.manifest(&Shared::TOP.replace(", features = [\"loud\"]", ""));
+    Shared::bound(&project, &live, "loud-off", 2);
+    drop(live);
+    let project = Chain::project("local-chain-arguments");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    Shared::bound(&project, &live, "chain", 2);
 }
 
 #[test]
-fn a_local_library_that_another_local_library_uses_is_refused_and_named_only_without_the_interface()
-{
-    for (name, options, said, named) in [
-        (
-            "local-nested",
-            &[][..],
-            "inner 0.1.0 is a local library that another local library uses",
-            true,
-        ),
-        (
-            "local-nested-interface",
-            &["--api"][..],
-            "a local library that another local library uses is not supported yet",
-            false,
-        ),
-    ] {
-        let project = Project::lay(
-            name,
-            &[
-                (
-                    "Cargo.toml",
-                    "[package]\nname = \"nested-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nouter = { path = \"outer\" }\n",
-                ),
-                ("index.rs", "pub fn run() -> i32 {\n    outer::value()\n}\n"),
-                (
-                    "outer/Cargo.toml",
-                    "[package]\nname = \"outer\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ninner = { path = \"../inner\" }\n",
-                ),
-                (
-                    "outer/src/lib.rs",
-                    "pub fn value() -> i32 {\n    inner::value()\n}\n",
-                ),
-                (
-                    "inner/Cargo.toml",
-                    "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
-                ),
-                ("inner/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
-            ],
-        );
-        project.locked();
-        let live = project.serve(options, &Project::TOKEN);
-        let reply = live.get("/");
+fn a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_change_of_it_alone_gives_the_new_result()
+ {
+    let project = Chain::project("local-chain");
+    let (page, outer) = (
+        fs::read(project.site.join("index.rs")).expect("the page"),
+        fs::read(project.site.join(Chain::OUTER)).expect("the outer library"),
+    );
+    let live = project.serve(&[], &[]);
+    for (factor, expected) in [(10, "42"), (100, "402"), (7, "30")] {
+        Chain::change(&project, factor);
+        let native = project.native();
+        assert_eq!(native, expected, "natively with the factor {factor}");
+        let reply = live.get("/?x=4");
         assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{}",
-            reply.body
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "the factor {factor} in the inner library alone\n{}",
+            live.told()
         );
-        assert!(reply.body.contains(said), "{}", reply.body);
-        assert_eq!(reply.body.contains("inner 0.1.0"), named, "{}", reply.body);
     }
+    assert_eq!(
+        fs::read(project.site.join("index.rs")).expect("the page"),
+        page
+    );
+    assert_eq!(
+        fs::read(project.site.join(Chain::OUTER)).expect("the outer library"),
+        outer
+    );
+    let told = live.told();
+    assert_eq!(
+        told.matches("prepared the dependencies of").count(),
+        1,
+        "a change of a local library runs no cargo\n{told}"
+    );
+    fs::write(project.site.join("index.rs"), Chain::UNDECLARED).expect("the page that names inner");
+    let target = project.directory.join("native").display().to_string();
+    let native = project.cargo(&[
+        "build",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    let error = String::from_utf8_lossy(&native.stderr);
+    assert!(
+        !native.status.success() && error.contains("error[E0433]"),
+        "natively the page does not reach a library it does not name\n{error}"
+    );
+    let reply = live.get("/?x=4");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("error[E0433]"), "{}", reply.body);
 }
 
 #[test]
@@ -15879,4 +15890,49 @@ fn a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refu
         "cargo-features in the manifest of a local library",
         "the feature `codegen-backend` is not in the list of allowed features: []",
     );
+}
+
+struct Chain;
+
+impl Chain {
+    const TOP: &'static str = "[package]\nname = \"chain-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nouter = { path = \"outer\" }\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    outer::value(x)\n}\n";
+    const UNDECLARED: &'static str = "pub fn run(x: i32) -> i32 {\n    inner::scaled(x)\n}\n";
+    const MAIN: &'static str = "fn main() {\n    println!(\"{}\", chain_page::run(4));\n}\n";
+    const OUTER_MANIFEST: &'static str = "[package]\nname = \"outer\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\ninner = { path = \"../inner\", features = [\"wide\"] }\n";
+    const OUTER: &'static str = "outer/src/lib.rs";
+    const OUTER_SOURCE: &'static str =
+        "pub fn value(x: i32) -> i32 {\n    inner::scaled(x) + 1\n}\n";
+    const INNER_MANIFEST: &'static str = "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[features]\nwide = []\n\n[dependencies]\nstrsim = \"=0.11.1\"\n";
+    const INNER: &'static str = "inner/src/lib.rs";
+
+    fn inner(factor: i32) -> String {
+        format!(
+            "pub fn scaled(x: i32) -> i32 {{\n    let factor = if cfg!(feature = \"wide\") {{ {factor} }} else {{ 1 }};\n    x * factor + strsim::hamming(\"ab\", \"ax\").map_or(-1, |found| found as i32)\n}}\n"
+        )
+    }
+
+    fn project(name: &str) -> Project {
+        let inner = Self::inner(10);
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::TOP),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                ("outer/Cargo.toml", Self::OUTER_MANIFEST),
+                (Self::OUTER, Self::OUTER_SOURCE),
+                ("inner/Cargo.toml", Self::INNER_MANIFEST),
+                (Self::INNER, &inner),
+            ],
+        );
+        project.locked();
+        project
+    }
+
+    fn change(project: &Project, factor: i32) {
+        fs::write(project.site.join(Self::INNER), Self::inner(factor))
+            .expect("the change of the inner library");
+    }
 }
