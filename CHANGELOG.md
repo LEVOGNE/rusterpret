@@ -33,8 +33,8 @@ file that was missing gives the new result at the next request, and runs no carg
 - **A library is named by its content.** The analysis process passes a mark of the arguments and of
   the content of the files of the library as `-C metadata`: of its first file, and of every file it
   read when it was compiled the time before. A changed library is a new crate for the compiler,
-  with new symbol names, so no translation the analysis process kept from the old one can run. A library is compiled again when its arguments, one of its files or a library it uses
-  changed.
+  with new symbol names, so no translation the analysis process kept from the old one can run. A
+  library is compiled again when its arguments, one of its files or a library it uses changed.
 - **Why not `cargo check` of the library.** The probe before any code
   (`research/2026-12-05-local-library/probe.txt`) found two faults in that way. Cargo names a path
   package by its place, not by its content, so after a change of only the body of a function the
