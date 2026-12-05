@@ -823,7 +823,7 @@ Cinco cabeceras de respuesta lo hacen visible:
 | Un campo del formulario que falta, está repetido o no es de su tipo | 400 | qué falla en el campo |
 | Cabecera de la petición empezada pero incompleta tras 5 segundos | 408 | aviso breve |
 | Cabecera de la petición de más de 8 KiB | 431 | aviso breve |
-| El archivo no compila | 500 | el diagnóstico del compilador, sin cambios hasta 256 KiB |
+| El archivo no compila | 500 | el diagnóstico del compilador, sin cambios hasta 128 KiB tal como los cuenta JSON |
 | Un pánico que nada captura (desbordamiento, índice, `unwrap`, `panic!`), o un límite alcanzado | 500 | función, posición y el mensaje que imprimiría Rust nativo |
 | El programa alcanzó algo que Rusterpret todavía no puede ejecutar | 501 | qué se alcanzó |
 | Archivo no legible | 500 | el motivo |
@@ -906,8 +906,9 @@ del error, como `E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_
 contador que llevan `X-Rusterpret-Version` y `describe`, para que una advertencia sobre un fuente que
 ya se sustituyó nunca se tome por actual. Una petición que encuentra la página preparada recibe las
 mismas entradas sin un segundo análisis. `describe` lleva lo mismo, y `evaluate` lleva las entradas
-sin versión. Llegan como máximo 1,000 entradas, con 256 KiB de texto en total como máximo, y un
-mensaje o una nota de más de 4,096 bytes se corta y termina con el número de bytes omitidos;
+sin versión. Llegan como máximo 1,000 entradas, con 128 KiB en total como máximo tal como se escriben
+en JSON, escapes incluidos, y un mensaje o una nota de más de 4,096 bytes de JSON se corta y termina
+con el número de bytes omitidos;
 `truncated` dice cuándo se omitieron entradas, y `omitted` cuántas. Las entradas llegan en el orden
 en que el compilador las informó; entre funciones distintas ese orden puede cambiar de una
 preparación a la siguiente, como con el propio `rustc`, así que no te apoyes en él. Un archivo dentro
@@ -915,8 +916,10 @@ de la carpeta servida se nombra por su ruta allí, un archivo de fuera con un ma
 para la biblioteca estándar, y ningún campo contiene una línea del fuente. Para un error dentro de
 una macro de otro crate, las entradas nombran el lugar dentro de la macro, como hace
 `rustc --error-format=json`, y el texto nombra el lugar donde se llama a la macro. El texto de
-`body` y del navegador es el texto del compilador, sin cambios, hasta 256 KiB: un texto más largo se
-corta, y su última línea dice cuántos bytes se omitieron.
+`body` y del navegador es el texto del compilador, sin cambios, hasta 128 KiB tal como los cuenta
+JSON: un texto más largo se corta, y su última línea dice cuántos bytes se omitieron. Así una
+respuesta con ambos queda por debajo de 1 MiB, también por MCP, que escribe el resultado dos veces. El
+límite de 1,048,576 bytes de un cuerpo cuenta los bytes tal como son, como desde la 0.1.2.
 
 Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
 dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la
@@ -1419,8 +1422,8 @@ están en inglés.
   puede contener `..`, y cada acceso a través de él se comprueba.
 - En un diagnóstico Rusterpret nombra los tipos con su ruta completa, `std::string::String` donde
   `rustc` escribe `String`, y un tipo largo entero, donde `rustc` lo escribe en un archivo. El texto
-  de los diagnósticos de una preparación termina después de 256 KiB con una línea que dice cuánto se
-  omitió.
+  de los diagnósticos de una preparación termina después de 128 KiB, tal como los cuenta JSON, con una
+  línea que dice cuánto se omitió.
 - Un parámetro de `run` o `post` de un tipo entero de 128 bits, o de tipo `&mut str`, termina la
   petición con 501.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para

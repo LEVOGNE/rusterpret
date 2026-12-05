@@ -44,12 +44,17 @@ through the HTTP API, MCP over HTTP and MCP over standard input alike:
   `describe` carry. A request that finds the page prepared, or waits for a preparation another
   request started, gets the same entries without a second analysis. `evaluate` has no prepared
   state, so its entries come without a version.
-- **How many:** at most 1,000, with at most 256 KiB of text together, and every message and every
-  note at most 4,096 bytes, cut at a character with the number of bytes left out at its end. Then
-  `truncated`, and `omitted` counts the entries that were left out. A page with 10,000 warnings
-  answers with the first 1,000 in less than 1 MB; a page with 1,000 warnings of 100,000 characters
-  each, which the review wrote and which gave 100 MB in one answer of the first candidate, answers
-  with 263,847 bytes. The limits apply where the entries are made, in the analysis process.
+- **How many:** at most 1,000, with at most 128 KiB together as they are written in JSON, counted
+  with the encoder that writes the answer, and every message and every note at most 4,096 bytes of
+  JSON, cut at a character with the number of bytes left out at its end. Then `truncated`, and
+  `omitted` counts the entries that were left out. A page with 10,000 warnings answers with the
+  first ones in less than 1 MB; a page with 1,000 warnings of 100,000 characters each, which the
+  review wrote and which gave 100 MB in one answer of the first candidate, answers with 127,879
+  bytes. With `"`, `\`, a control character or `é` in place of the letters, which JSON writes longer,
+  an answer of the HTTP API took at most 259,050 bytes and one of MCP over HTTP, which writes the
+  result twice, at most 772,073 bytes. The limits apply where the entries are made, in the analysis
+  process. The first correction counted the bytes of the text, and the follow-up review got answers
+  of 1.8 MB through the HTTP API and of 3.8 MB through MCP with control characters.
 - **Places outside the served folder:** a file inside it is named by its path there. A file outside
   is named with a placeholder, `<toolchain>` for the sources of the standard library, `<cache>`,
   `<copy>` and `<cargo-home>` as in the messages of cargo since 0.1.15, and `<outside>` for any other.
@@ -65,20 +70,23 @@ through the HTTP API, MCP over HTTP and MCP over standard input alike:
 
 ### The text of a diagnostic
 
-- **At most 256 KiB.** The analysis process keeps the first 256 KiB of the text of the diagnostics
-  of a preparation and ends it with a line that says how many bytes were left out. That holds for
+- **At most 128 KiB as JSON counts it.** The analysis process keeps the text of the diagnostics of a
+  preparation up to 128 KiB as JSON writes it, escapes included, and ends it with a line that says
+  how many bytes were left out. That holds for
   `body`, for `report` and for the standard error of the server. Until 0.1.15 the text had no limit:
   the page of the review wrote 100 MB of it. With the first candidate, which gave the entries
   without a limit in size as well, the review measured up to 805 MB of memory for the server and its
-  analysis processes; with both limits the same page took at most 162 MB in a debug build.
+  analysis processes; with both limits the same page took at most 141 MB in a debug build.
 - **No file for a long type.** Where a type is too long for a line, the compiler wrote it in full into
   a file `rusterpret_source.long-type-<hash>.txt` in the working folder of the analysis process,
   which is the served folder when the server is started there, also with the interface, and named the
   file in a note. This was so in 0.1.15. The analysis now runs with `-Zwrite-long-types-to-disk=no`,
   writes no file, and the diagnostic gives the type in full. The report the compiler writes about an
-  internal error of its own, `rustc-ice-<time>-<process>.txt`, would land in the same folder; the
-  analysis process starts with `RUSTC_ICE=0`, read from the source of the compiler, and no internal
-  error was provoked.
+  internal error of its own, `rustc-ice-<time>-<process>.txt`: the hook that writes it for a panic
+  of the compiler is installed only by `rustc_driver::main`, which Rusterpret does not call, but the
+  report of delayed bugs takes its path in `compiler_entrypoint`, which Rusterpret calls, from the
+  working folder unless `RUSTC_ICE=0` is set. The analysis process starts with it. Read in the
+  source, and no internal error was provoked.
 
 The lints run inside the query `analysis` of the compiler, before Rusterpret receives the program,
 read from the source of the pinned compiler, commit `5f4effd57`. The name of a lint is private to
@@ -109,9 +117,14 @@ slashes. The request ends with 501, where native Rust makes the link. A relative
 `..` leads down from the folder of the link, and an absolute target names one place, so a link of a
 page leads out of the served folder after no move. A hard link a page makes of a link gets the same
 check, because it copies the link with its target: the review made a hard link of a link of the
-developer, `a/up → ../c`, at the top of the folder, where it led out at once. The check looks at the
-new entry once it is made and removes it when its target fails, so a second request that swaps the
-source in between changes nothing.
+developer, `a/up → ../c`, at the top of the folder, where it led out at once. Rusterpret refuses a
+name that exists with `EEXIST`, as native Rust does, before it links anything, then links the source
+under a name of its own that starts with a dot, in the same folder, which neither a page nor the
+interface reaches while the interface is on, checks that entry, whose target cannot change, and
+only then links it under the name the page asked for. The first correction checked the entry under
+its final name after it was made, and the follow-up review had a page rename it in that moment: one
+of 1,000 attempts got past the check. A link of the developer that a page moves can lead out
+afterwards, and the wall refuses every access through it.
 
 - **Also closed:** a target with `..` through a folder that does not exist yet. A page made
   `x/../..` before `x` existed, which passed the check because the target led nowhere, made `x`,
@@ -134,7 +147,7 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 
 ### Tests
 
-165 tests. New:
+168 tests. New:
 
 - the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
   input, each compared with `rustc --error-format=json` of the same files: a warning, three
@@ -159,7 +172,11 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
   no new file;
 - the page of the review with 1,000 warnings of 100,000 characters through all three ways, and one
   error of 400,000 characters, each answer below 1 MiB;
-- a message that names a file in the cache folder, which the data give as `<cache>/…`.
+- a message that names a file in the cache folder, which the data give as `<cache>/…`;
+- `"`, `\`, a control character and `é` in a note of 30,000 characters, 300 times, through all three
+  ways, each answer below 1 MiB with its entries counted;
+- 1,000 hard links of a link with `..` while a page renames their name in a loop, none of which is
+  made, and seven hard links onto names that exist or not, answered as natively.
 
 Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
 for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the
@@ -174,7 +191,8 @@ that prepared, no version, no limit, no placeholders, the path of a file outside
 `<outside>`, no placeholders in a message, a text emitter that leaves out the line about
 `--explain`, an old copy of the rule in the instructions, no rule in the prompt, the check of `..`
 on the first part of the target only, no check of a hard link, `&mut str` taken, 128-bit integers
-taken, the long types written to a file, and each of the three limits in bytes raised.
+taken, the long types written to a file, each of the three limits in bytes raised, the limits
+counted in bytes of the text instead of JSON, and the check of a hard link after it got its name.
 
 ### Not supported yet in 0.1.16
 
@@ -223,6 +241,13 @@ Everything listed for 0.1.15 still applies. In addition:
 - **A limit of the number is no limit of the size.** The first candidate gave at most 1,000 entries,
   each as long as the compiler made it, and the review got 100 MB into one answer. Rule: what is
   limited for a program is limited in bytes, where it is made.
+- **A limit counted in other bytes than the answer.** The first correction counted the bytes of the
+  text, while the answer writes them escaped, and MCP twice; quotation marks and control characters
+  made an answer three times as long as the limit. Rule: a limit of an answer is counted with the
+  encoder that writes the answer, for every way it takes.
+- **A check after the making, under the final name.** The first correction made the hard link under
+  the name the page asked for and checked it there, and a second page renamed it in that moment.
+  Rule: what a page may reach is checked before it gets a name the page can reach.
 
 ## 0.1.15 (2026-12-04)
 

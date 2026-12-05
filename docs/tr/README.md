@@ -821,7 +821,7 @@ Beş yanıt başlığı bunu görünür kılar:
 | Eksik, tekrarlanmış ya da tipine uymayan bir form alanı | 400 | alanla ilgili sorunun ne olduğu |
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
-| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, 256 KiB'a kadar değiştirilmeden |
+| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, JSON'un saydığı biçimde 128 KiB'a kadar değiştirilmeden |
 | Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
@@ -902,16 +902,20 @@ alanı metin olarak bulunur. `version`, girdilerin ait olduğu hazırlanmış du
 `X-Rusterpret-Version` ve `describe` tarafından taşınan sayacı adlandırır; böylece yerine başkası
 konmuş kaynak hakkındaki bir uyarı hiçbir zaman güncel sanılmaz. Sayfayı hazırlanmış bulan bir istek,
 ikinci bir analiz olmadan aynı girdileri alır. `describe` aynısını taşır, `evaluate` ise girdileri
-sürüm olmadan taşır. Toplamda en fazla 256 KiB metinle en fazla 1,000 girdi gelir; 4,096 bayttan
-uzun bir mesaj ya da not kesilir ve atlanan bayt sayısıyla biter; girdiler atlandığında `truncated`
+sürüm olmadan taşır. JSON'da kaçış dizileri dahil yazıldıkları biçimde toplamda en fazla 128 KiB ile
+en fazla 1,000 girdi gelir; JSON'da 4,096 bayttan uzun bir mesaj ya da not kesilir ve atlanan bayt
+sayısıyla biter; girdiler atlandığında `truncated`
 bunu, `omitted` ise kaç tane atlandığını söyler. Girdiler derleyicinin onları bildirdiği sırayla
 gelir; farklı fonksiyonlar arasında bu sıra, `rustc` ile de olduğu gibi, bir hazırlamadan diğerine
 değişebilir, bu yüzden ona güvenme. Sunulan klasörün içindeki bir dosya oradaki yoluyla, dışarıdaki
 bir dosya bir yer tutucuyla adlandırılır, standart kütüphane için `<toolchain>`; hiçbir alan bir
 kaynak satırı içermez. Başka bir crate'in bir makrosunun içindeki bir hata için girdiler,
 `rustc --error-format=json` gibi makronun içindeki yeri adlandırır; metin ise makronun çağrıldığı
-yeri adlandırır. `body` içindeki ve tarayıcıdaki metin, 256 KiB'a kadar derleyicinin değiştirilmemiş
-metnidir: daha uzun bir metin kesilir ve son satırı kaç baytın atlandığını söyler.
+yeri adlandırır. `body` içindeki ve tarayıcıdaki metin, JSON'un saydığı biçimde 128 KiB'a kadar
+derleyicinin değiştirilmemiş metnidir: daha uzun bir metin kesilir ve son satırı kaç baytın
+atlandığını söyler. Böylece ikisini birden taşıyan bir yanıt, sonucu iki kez yazan MCP üzerinden de
+1 MiB'ın altında kalır. Bir gövdenin 1,048,576 baytlık sınırı, 0.1.2'den beri olduğu gibi baytları
+oldukları gibi sayar.
 
 MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
 ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
@@ -1405,8 +1409,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   içerebilir ve onun üzerinden her erişim denetlenir.
 - Bir tanılama mesajında Rusterpret tipleri tam yollarıyla adlandırır; `rustc` `String` yazarken
   Rusterpret `std::string::String` yazar ve `rustc`'nin bir dosyaya yazdığı uzun bir tipi tam olarak
-  yazar. Bir hazırlamanın tanılama mesajlarının metni 256 KiB'tan sonra, ne kadarının atlandığını
-  söyleyen bir satırla biter.
+  yazar. Bir hazırlamanın tanılama mesajlarının metni, JSON'un saydığı biçimde 128 KiB'tan sonra, ne
+  kadarının atlandığını söyleyen bir satırla biter.
 - `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
   isteği 501 ile sonlandırır.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de

@@ -47,13 +47,18 @@ Standardeingabe gleich:
   `describe` tragen. Eine Anfrage, die die Seite vorbereitet vorfindet oder auf eine Vorbereitung
   wartet, die eine andere Anfrage begonnen hat, bekommt dieselben Einträge ohne zweite Analyse.
   `evaluate` hat keinen vorbereiteten Stand, deshalb kommen seine Einträge ohne Version.
-- **Wie viele:** höchstens 1,000, mit zusammen höchstens 256 KiB Text, und jede Meldung und jeder
-  Hinweis höchstens 4,096 Bytes, gekürzt an einem Zeichen, mit der Zahl der weggelassenen Bytes am
-  Ende. Danach `truncated`, und `omitted` zählt die weggelassenen Einträge. Eine Seite mit 10,000
-  Warnungen antwortet mit den ersten 1,000 in weniger als 1 MB; eine Seite mit 1,000 Warnungen von je
-  100,000 Zeichen, die die Prüfung schrieb und die beim ersten Kandidaten 100 MB in einer Antwort
-  ergab, antwortet mit 263,847 Bytes. Die Grenzen gelten dort, wo die Einträge entstehen, im
-  Analyseprozess.
+- **Wie viele:** höchstens 1,000, mit zusammen höchstens 128 KiB, so wie sie in JSON geschrieben
+  werden, gezählt mit dem Encoder, der die Antwort schreibt, und jede Meldung und jeder Hinweis
+  höchstens 4,096 Bytes JSON, gekürzt an einem Zeichen, mit der Zahl der weggelassenen Bytes am Ende.
+  Danach `truncated`, und `omitted` zählt die weggelassenen Einträge. Eine Seite mit 10,000 Warnungen
+  antwortet mit den ersten in weniger als 1 MB; eine Seite mit 1,000 Warnungen von je 100,000
+  Zeichen, die die Prüfung schrieb und die beim ersten Kandidaten 100 MB in einer Antwort ergab,
+  antwortet mit 127,879 Bytes. Mit `"`, `\`, einem Steuerzeichen oder `é` anstelle der Buchstaben,
+  die JSON länger schreibt, brauchte eine Antwort der HTTP-API höchstens 259,050 Bytes und eine von
+  MCP über HTTP, das das Ergebnis zweimal schreibt, höchstens 772,073 Bytes. Die Grenzen gelten dort,
+  wo die Einträge entstehen, im Analyseprozess. Die erste Korrektur zählte die Bytes des Textes, und
+  die Nachprüfung bekam mit Steuerzeichen Antworten von 1.8 MB über die HTTP-API und von 3.8 MB über
+  MCP.
 - **Orte außerhalb des ausgelieferten Ordners:** Eine Datei darin wird mit ihrem Pfad dort genannt.
   Eine Datei außerhalb wird mit einem Platzhalter genannt, `<toolchain>` für die Quellen der
   Standardbibliothek, `<cache>`, `<copy>` und `<cargo-home>` wie in den Meldungen von cargo seit
@@ -72,21 +77,25 @@ Standardeingabe gleich:
 
 ### Der Text einer Diagnose
 
-- **Höchstens 256 KiB.** Der Analyseprozess behält die ersten 256 KiB des Textes der Diagnosen einer
-  Vorbereitung und beendet ihn mit einer Zeile, die sagt, wie viele Bytes weggelassen wurden. Das
+- **Höchstens 128 KiB, wie JSON sie zählt.** Der Analyseprozess behält den Text der Diagnosen einer
+  Vorbereitung bis 128 KiB, so wie JSON ihn schreibt, Escapes eingeschlossen, und beendet ihn mit
+  einer Zeile, die sagt, wie viele Bytes weggelassen wurden. Das
   gilt für `body`, für `report` und für die Standardfehlerausgabe des Servers. Bis 0.1.15 hatte der
   Text keine Grenze: Die Seite der Prüfung schrieb 100 MB davon. Mit dem ersten Kandidaten, der auch
   die Einträge ohne Grenze der Größe lieferte, maß die Prüfung bis zu 805 MB Speicher für den Server
   und seine Analyseprozesse; mit beiden Grenzen brauchte dieselbe Seite in einem Debug-Build höchstens
-  162 MB.
+  141 MB.
 - **Keine Datei für einen langen Typ.** Wo ein Typ für eine Zeile zu lang ist, schrieb der Compiler
   ihn ganz in eine Datei `rusterpret_source.long-type-<hash>.txt` im Arbeitsverzeichnis des
   Analyseprozesses, das der ausgelieferte Ordner ist, wenn der Server dort gestartet wird, auch mit
   Schnittstelle, und nannte die Datei in einem Hinweis. So war es in 0.1.15. Die Analyse läuft jetzt
   mit `-Zwrite-long-types-to-disk=no`, schreibt keine Datei, und die Diagnose gibt den Typ ganz an.
   Der Bericht, den der Compiler über einen eigenen internen Fehler schreibt,
-  `rustc-ice-<time>-<process>.txt`, landete im selben Ordner; der Analyseprozess startet mit
-  `RUSTC_ICE=0`, gelesen in der Quelle des Compilers, und kein interner Fehler wurde ausgelöst.
+  `rustc-ice-<time>-<process>.txt`: Den Haken, der ihn bei einer Panic des Compilers schreibt,
+  installiert nur `rustc_driver::main`, das Rusterpret nicht aufruft, aber der Bericht verzögerter
+  Fehler nimmt seinen Pfad in `compiler_entrypoint`, das Rusterpret aufruft, aus dem
+  Arbeitsverzeichnis, wenn `RUSTC_ICE=0` nicht gesetzt ist. Der Analyseprozess startet damit.
+  Gelesen in der Quelle, und kein interner Fehler wurde ausgelöst.
 
 Die Lints laufen innerhalb der Abfrage `analysis` des Compilers, bevor Rusterpret das Programm
 bekommt, gelesen in der Quelle des festgelegten Compilers, Commit `5f4effd57`. Der Name eines Lints
@@ -120,8 +129,15 @@ abwärts, und ein absolutes Ziel nennt einen Ort, sodass ein Link einer Seite na
 aus dem ausgelieferten Ordner hinausführt. Ein harter Link, den eine Seite von einem Link anlegt,
 bekommt dieselbe Prüfung, weil er den Link mit seinem Ziel kopiert: Die Prüfung legte einen harten
 Link vom Link des Entwicklers `a/up → ../c` an der Spitze des Ordners an, wo er sofort hinausführte.
-Die Prüfung sieht den neuen Eintrag an, sobald er angelegt ist, und entfernt ihn, wenn sein Ziel
-durchfällt, sodass eine zweite Anfrage, die die Quelle dazwischen tauscht, nichts ändert.
+Rusterpret lehnt einen Namen, den es schon gibt, mit `EEXIST` ab, wie natives Rust, bevor es
+irgendetwas verlinkt, verlinkt dann die Quelle unter einem eigenen Namen, der mit einem Punkt
+beginnt, im selben Ordner, den bei eingeschalteter Schnittstelle weder eine Seite noch die
+Schnittstelle erreicht, prüft diesen Eintrag, dessen Ziel sich nicht ändern kann, und verlinkt ihn
+erst dann unter dem Namen, den die Seite verlangt hat. Die erste Korrektur prüfte den Eintrag unter
+seinem endgültigen Namen, nachdem er angelegt war, und die Nachprüfung ließ ihn in diesem Moment von
+einer Seite umbenennen: Einer von 1,000 Versuchen kam an der Prüfung vorbei. Ein Link des
+Entwicklers, den eine Seite verschiebt, kann danach hinausführen, und die Mauer lehnt jeden Zugriff
+über ihn ab.
 
 - **Ebenfalls geschlossen:** ein Ziel mit `..` durch einen Ordner, den es noch nicht gibt. Eine
   Seite legte `x/../..` an, bevor es `x` gab, was die Prüfung bestand, weil das Ziel ins Leere
@@ -147,7 +163,7 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 
 ### Tests
 
-165 Tests. Neu:
+168 Tests. Neu:
 
 - die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
   Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
@@ -174,7 +190,12 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
   keine neue Datei enthält;
 - die Seite der Prüfung mit 1,000 Warnungen von je 100,000 Zeichen über alle drei Wege und ein Fehler
   von 400,000 Zeichen, jede Antwort unter 1 MiB;
-- eine Meldung, die eine Datei im Cache-Ordner nennt, die die Daten als `<cache>/…` angeben.
+- eine Meldung, die eine Datei im Cache-Ordner nennt, die die Daten als `<cache>/…` angeben;
+- `"`, `\`, ein Steuerzeichen und `é` in einem Hinweis von 30,000 Zeichen, 300 Mal, über alle drei
+  Wege, jede Antwort unter 1 MiB, mit gezählten Einträgen;
+- 1,000 harte Links eines Links mit `..`, während eine Seite ihren Namen in einer Schleife umbenennt,
+  von denen keiner angelegt wird, und sieben harte Links auf Namen, die es gibt oder nicht, beantwortet
+  wie nativ.
 
 Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
 für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,
@@ -190,8 +211,9 @@ die vorbereitet hat, keine Version, keine Grenze, keine Platzhalter, der Pfad ei
 anstelle von `<outside>`, keine Platzhalter in einer Meldung, ein Text-Emitter, der die Zeile zu
 `--explain` weglässt, eine alte Kopie der Regel in den Anweisungen, keine Regel im Prompt, die
 Prüfung auf `..` nur im ersten Teil des Ziels, keine Prüfung eines harten Links, `&mut str`
-angenommen, 128-Bit-Ganzzahlen angenommen, die langen Typen in eine Datei geschrieben und jede der
-drei Grenzen in Bytes angehoben.
+angenommen, 128-Bit-Ganzzahlen angenommen, die langen Typen in eine Datei geschrieben, jede der drei
+Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezählt und die Prüfung
+eines harten Links, nachdem er seinen Namen bekommen hat.
 
 ### In 0.1.16 noch nicht unterstützt
 
@@ -244,6 +266,14 @@ Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
 - **Eine Grenze der Zahl ist keine Grenze der Größe.** Der erste Kandidat gab höchstens 1,000
   Einträge, jeden so lang, wie der Compiler ihn machte, und die Prüfung brachte 100 MB in eine
   Antwort. Regel: Was für ein Programm begrenzt wird, wird in Bytes begrenzt, dort, wo es entsteht.
+- **Eine Grenze, in anderen Bytes gezählt als die Antwort.** Die erste Korrektur zählte die Bytes des
+  Textes, während die Antwort sie escaped schreibt, und MCP zweimal; Anführungszeichen und
+  Steuerzeichen machten eine Antwort dreimal so lang wie die Grenze. Regel: Eine Grenze einer Antwort
+  wird mit dem Encoder gezählt, der die Antwort schreibt, für jeden Weg, den sie nimmt.
+- **Eine Prüfung nach dem Anlegen, unter dem endgültigen Namen.** Die erste Korrektur legte den
+  harten Link unter dem Namen an, den die Seite verlangte, und prüfte ihn dort, und eine zweite Seite
+  benannte ihn in diesem Moment um. Regel: Was eine Seite erreichen darf, wird geprüft, bevor es einen
+  Namen bekommt, den die Seite erreichen kann.
 
 ## 0.1.15 (2026-12-04)
 

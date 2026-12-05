@@ -47,13 +47,18 @@ estándar por igual:
   `describe`. Una petición que encuentra la página preparada, o que espera una preparación que inició
   otra petición, recibe las mismas entradas sin un segundo análisis. `evaluate` no tiene estado
   preparado, así que sus entradas llegan sin versión.
-- **Cuántas:** como máximo 1,000, con 256 KiB de texto en total como máximo, y cada mensaje y cada
-  nota de 4,096 bytes como máximo, cortados en un carácter con el número de bytes omitidos al final.
-  Después `truncated`, y `omitted` cuenta las entradas omitidas. Una página con 10,000 advertencias
-  responde con las primeras 1,000 en menos de 1 MB; una página con 1,000 advertencias de 100,000
-  caracteres cada una, que escribió la revisión y que dio 100 MB en una sola respuesta del primer
-  candidato, responde con 263,847 bytes. Los límites se aplican donde se crean las entradas, en el
-  proceso de análisis.
+- **Cuántas:** como máximo 1,000, con 128 KiB en total como máximo tal como se escriben en JSON,
+  contados con el codificador que escribe la respuesta, y cada mensaje y cada nota de 4,096 bytes de
+  JSON como máximo, cortados en un carácter con el número de bytes omitidos al final. Después
+  `truncated`, y `omitted` cuenta las entradas omitidas. Una página con 10,000 advertencias responde
+  con las primeras en menos de 1 MB; una página con 1,000 advertencias de 100,000 caracteres cada
+  una, que escribió la revisión y que dio 100 MB en una sola respuesta del primer candidato, responde
+  con 127,879 bytes. Con `"`, `\`, un carácter de control o `é` en lugar de las letras, que JSON
+  escribe más largos, una respuesta de la API HTTP ocupó como máximo 259,050 bytes y una de MCP sobre
+  HTTP, que escribe el resultado dos veces, como máximo 772,073 bytes. Los límites se aplican donde
+  se crean las entradas, en el proceso de análisis. La primera corrección contaba los bytes del
+  texto, y la nueva revisión obtuvo con caracteres de control respuestas de 1.8 MB por la API HTTP y
+  de 3.8 MB por MCP.
 - **Lugares fuera de la carpeta servida:** un archivo dentro de ella se nombra por su ruta allí. Un
   archivo de fuera se nombra con un marcador, `<toolchain>` para los fuentes de la biblioteca
   estándar, `<cache>`, `<copy>` y `<cargo-home>` como en los mensajes de cargo desde la 0.1.15, y
@@ -71,12 +76,13 @@ estándar por igual:
 
 ### El texto de un diagnóstico
 
-- **Como máximo 256 KiB.** El proceso de análisis guarda los primeros 256 KiB del texto de los
-  diagnósticos de una preparación y lo termina con una línea que dice cuántos bytes se omitieron.
+- **Como máximo 128 KiB tal como los cuenta JSON.** El proceso de análisis guarda el texto de los
+  diagnósticos de una preparación hasta 128 KiB tal como lo escribe JSON, escapes incluidos, y lo
+  termina con una línea que dice cuántos bytes se omitieron.
   Eso vale para `body`, para `report` y para la salida de error estándar del servidor. Hasta la
   0.1.15 el texto no tenía límite: la página de la revisión escribía 100 MB. Con el primer candidato,
   que también daba las entradas sin límite de tamaño, la revisión midió hasta 805 MB de memoria para
-  el servidor y sus procesos de análisis; con los dos límites la misma página usó como máximo 162 MB
+  el servidor y sus procesos de análisis; con los dos límites la misma página usó como máximo 141 MB
   en una compilación de depuración.
 - **Ningún archivo para un tipo largo.** Cuando un tipo es demasiado largo para una línea, el
   compilador lo escribía entero en un archivo `rusterpret_source.long-type-<hash>.txt` en la carpeta
@@ -84,9 +90,11 @@ estándar por igual:
   también con la interfaz, y nombraba el archivo en una nota. Así era en la 0.1.15. El análisis se
   ejecuta ahora con `-Zwrite-long-types-to-disk=no`, no escribe ningún archivo, y el diagnóstico da
   el tipo entero. El informe que el compilador escribe sobre un error interno propio,
-  `rustc-ice-<time>-<process>.txt`, acabaría en la misma carpeta; el proceso de análisis se inicia con
-  `RUSTC_ICE=0`, según se lee en el código fuente del compilador, y no se provocó ningún error
-  interno.
+  `rustc-ice-<time>-<process>.txt`: el hook que lo escribe ante un pánico del compilador solo lo
+  instala `rustc_driver::main`, que Rusterpret no llama, pero el informe de los errores diferidos
+  toma su ruta en `compiler_entrypoint`, que Rusterpret sí llama, de la carpeta de trabajo si no está
+  fijado `RUSTC_ICE=0`. El proceso de análisis se inicia con él. Leído en el código fuente, y no se
+  provocó ningún error interno.
 
 Los lints se ejecutan dentro de la consulta `analysis` del compilador, antes de que Rusterpret reciba
 el programa, según se lee en el código fuente del compilador fijado, commit `5f4effd57`. El nombre de
@@ -119,9 +127,14 @@ el enlace. Un destino relativo sin `..` baja desde la carpeta del enlace, y un d
 un solo lugar, así que un enlace de una página no lleva fuera de la carpeta servida después de ningún
 movimiento. Un enlace duro que una página crea de un enlace recibe la misma comprobación, porque copia
 el enlace con su destino: la revisión creó un enlace duro del enlace del desarrollador `a/up → ../c`
-en la raíz de la carpeta, donde llevaba fuera enseguida. La comprobación mira la nueva entrada en
-cuanto existe y la elimina cuando su destino no pasa, así que una segunda petición que sustituye el
-origen entretanto no cambia nada.
+en la raíz de la carpeta, donde llevaba fuera enseguida. Rusterpret rechaza un nombre que ya existe
+con `EEXIST`, como Rust nativo, antes de enlazar nada, después enlaza el origen bajo un nombre propio
+que empieza por un punto, en la misma carpeta, que con la interfaz activa no alcanza ni una página
+ni la interfaz, comprueba esa entrada, cuyo destino no puede cambiar, y solo entonces la enlaza bajo
+el nombre que pidió la página. La primera corrección comprobaba la entrada con su nombre definitivo
+después de crearla, y la nueva revisión hizo que una página la renombrara en ese momento: uno de
+1,000 intentos pasó la comprobación. Un enlace del desarrollador que una página mueve puede llevar
+fuera después, y el muro rechaza cada acceso a través de él.
 
 - **También cerrado:** un destino con `..` a través de una carpeta que todavía no existe. Una página
   creaba `x/../..` antes de que existiera `x`, lo que pasaba la comprobación porque el destino no
@@ -147,7 +160,7 @@ versión preparada.
 
 ### Pruebas
 
-165 pruebas. Nuevas:
+168 pruebas. Nuevas:
 
 - las advertencias y los diagnósticos como datos por la API HTTP, por MCP sobre HTTP y por MCP sobre
   la entrada estándar, comparados cada vez con `rustc --error-format=json` de los mismos archivos: una
@@ -174,7 +187,12 @@ versión preparada.
   ningún archivo nuevo;
 - la página de la revisión con 1,000 advertencias de 100,000 caracteres por las tres vías, y un error
   de 400,000 caracteres, cada respuesta por debajo de 1 MiB;
-- un mensaje que nombra un archivo de la carpeta de caché, que los datos dan como `<cache>/…`.
+- un mensaje que nombra un archivo de la carpeta de caché, que los datos dan como `<cache>/…`;
+- `"`, `\`, un carácter de control y `é` en una nota de 30,000 caracteres, 300 veces, por las tres
+  vías, cada respuesta por debajo de 1 MiB con sus entradas contadas;
+- 1,000 enlaces duros de un enlace con `..` mientras una página renombra su nombre en un bucle,
+  ninguno de los cuales se crea, y siete enlaces duros sobre nombres que existen o no, respondidos
+  como de forma nativa.
 
 Cambiado: la prueba de S3 de la 0.1.15 crea sus enlaces como el desarrollador y comprueba que una
 página recibe 501 para ellos; la prueba de un enlace que crea una página mientras una lectura está
@@ -190,7 +208,8 @@ lugar de `<outside>`, sin marcadores en un mensaje, un emisor de texto que omite
 `--explain`, una copia antigua de la regla en las instrucciones, sin regla en el prompt, la
 comprobación de `..` solo en la primera parte del destino, sin comprobación de un enlace duro,
 `&mut str` aceptado, enteros de 128 bits aceptados, los tipos largos escritos en un archivo, y cada
-uno de los tres límites en bytes elevado.
+uno de los tres límites en bytes elevado, los límites contados en bytes del texto en lugar de JSON,
+y la comprobación de un enlace duro después de recibir su nombre.
 
 ### Todavía no admitido en la 0.1.16
 
@@ -245,6 +264,14 @@ Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
 - **Un límite del número no es un límite del tamaño.** El primer candidato daba como máximo 1,000
   entradas, cada una tan larga como la hacía el compilador, y la revisión metió 100 MB en una
   respuesta. Regla: lo que se limita para un programa se limita en bytes, donde se crea.
+- **Un límite contado en otros bytes que la respuesta.** La primera corrección contaba los bytes del
+  texto, mientras que la respuesta los escribe escapados, y MCP dos veces; las comillas y los
+  caracteres de control hacían una respuesta tres veces más larga que el límite. Regla: un límite de
+  una respuesta se cuenta con el codificador que escribe la respuesta, para cada vía que toma.
+- **Una comprobación después de crear, con el nombre definitivo.** La primera corrección creaba el
+  enlace duro con el nombre que pedía la página y lo comprobaba allí, y una segunda página lo
+  renombraba en ese momento. Regla: lo que una página puede alcanzar se comprueba antes de que reciba
+  un nombre que la página puede alcanzar.
 
 ## 0.1.15 (2026-12-04)
 

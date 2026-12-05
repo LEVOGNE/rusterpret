@@ -44,12 +44,16 @@ HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP aynı biçimde:
   taşınan sayaçtır. Sayfayı hazırlanmış bulan ya da başka bir isteğin başlattığı bir hazırlamayı
   bekleyen bir istek, ikinci bir analiz olmadan aynı girdileri alır. `evaluate` hazırlanmış bir
   duruma sahip değildir, bu yüzden girdileri sürüm olmadan gelir.
-- **Kaç tane:** toplamda en fazla 256 KiB metinle en fazla 1,000; her mesaj ve her not en fazla
-  4,096 bayt, bir karakterde kesilir ve sonunda atlanan bayt sayısı yer alır. Sonra `truncated`, ve
-  `omitted` atlanan girdileri sayar. 10,000 uyarılı bir sayfa ilk 1,000 uyarıyla, 1 MB'tan az bir
-  yanıtla yanıt verir; incelemenin yazdığı ve ilk adayda tek bir yanıtta 100 MB veren, her biri
-  100,000 karakterlik 1,000 uyarılı bir sayfa 263,847 baytla yanıt verir. Sınırlar girdilerin
-  oluştuğu yerde, analiz sürecinde uygulanır.
+- **Kaç tane:** JSON'da yazıldıkları biçimde, yanıtı yazan kodlayıcıyla sayılarak toplamda en fazla
+  128 KiB ile en fazla 1,000; her mesaj ve her not JSON'da en fazla 4,096 bayt, bir karakterde kesilir
+  ve sonunda atlanan bayt sayısı yer alır. Sonra `truncated`, ve `omitted` atlanan girdileri sayar.
+  10,000 uyarılı bir sayfa ilk uyarılarla, 1 MB'tan az bir yanıtla yanıt verir; incelemenin yazdığı
+  ve ilk adayda tek bir yanıtta 100 MB veren, her biri 100,000 karakterlik 1,000 uyarılı bir sayfa
+  127,879 baytla yanıt verir. Harflerin yerine JSON'un daha uzun yazdığı `"`, `\`, bir kontrol
+  karakteri ya da `é` ile HTTP API'nin bir yanıtı en fazla 259,050 bayt, sonucu iki kez yazan HTTP
+  üzerinden MCP'nin bir yanıtı en fazla 772,073 bayt tuttu. Sınırlar girdilerin oluştuğu yerde, analiz
+  sürecinde uygulanır. İlk düzeltme metnin baytlarını sayıyordu ve yeni inceleme kontrol
+  karakterleriyle HTTP API üzerinden 1.8 MB, MCP üzerinden 3.8 MB'lık yanıtlar aldı.
 - **Sunulan klasörün dışındaki yerler:** klasörün içindeki bir dosya oradaki yoluyla adlandırılır.
   Dışarıdaki bir dosya bir yer tutucuyla adlandırılır: standart kütüphanenin kaynakları için
   `<toolchain>`, 0.1.15'ten beri cargo mesajlarında olduğu gibi `<cache>`, `<copy>` ve
@@ -66,20 +70,23 @@ HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP aynı biçimde:
 
 ### Bir tanılama mesajının metni
 
-- **En fazla 256 KiB.** Analiz süreci bir hazırlamanın tanılama mesajları metninin ilk 256 KiB'ını
-  tutar ve onu kaç baytın atlandığını söyleyen bir satırla bitirir. Bu, `body`, `report` ve
+- **JSON'un saydığı biçimde en fazla 128 KiB.** Analiz süreci bir hazırlamanın tanılama mesajları
+  metnini, JSON'un kaçış dizileri dahil yazdığı biçimde 128 KiB'a kadar tutar ve onu kaç baytın
+  atlandığını söyleyen bir satırla bitirir. Bu, `body`, `report` ve
   sunucunun standart hatası için geçerlidir. 0.1.15'e kadar metnin sınırı yoktu: incelemenin sayfası
   100 MB yazıyordu. Girdileri de boyut sınırı olmadan veren ilk adayla inceleme, sunucu ve analiz
   süreçleri için 805 MB'a kadar bellek ölçtü; iki sınırla aynı sayfa bir debug derlemesinde en fazla
-  162 MB kullandı.
+  141 MB kullandı.
 - **Uzun bir tip için dosya yok.** Bir tip bir satır için fazla uzun olduğunda derleyici onu tam
   olarak, analiz sürecinin çalışma klasöründeki bir `rusterpret_source.long-type-<hash>.txt`
   dosyasına yazıyordu; sunucu orada başlatıldığında bu klasör, arayüz açıkken de, sunulan klasördür.
   Derleyici dosyayı bir notta adlandırıyordu. 0.1.15'te durum buydu. Analiz artık
   `-Zwrite-long-types-to-disk=no` ile çalışır, hiçbir dosya yazmaz ve tanılama mesajı tipi tam
-  olarak verir. Derleyicinin kendi iç hatası hakkında yazdığı rapor, `rustc-ice-<time>-<process>.txt`,
-  aynı klasöre düşerdi; analiz süreci, derleyicinin kaynağından okunduğu üzere `RUSTC_ICE=0` ile
-  başlar ve hiçbir iç hata tetiklenmedi.
+  olarak verir. Derleyicinin kendi iç hatası hakkında yazdığı rapor, `rustc-ice-<time>-<process>.txt`:
+  derleyicinin bir panic'inde onu yazan kancayı yalnızca Rusterpret'in çağırmadığı
+  `rustc_driver::main` kurar; ama ertelenmiş hataların raporu yolunu Rusterpret'in çağırdığı
+  `compiler_entrypoint` içinde, `RUSTC_ICE=0` ayarlı değilse çalışma klasöründen alır. Analiz süreci
+  bununla başlar. Kaynakta okundu ve hiçbir iç hata tetiklenmedi.
 
 Lint'ler, Rusterpret programı almadan önce derleyicinin `analysis` sorgusunun içinde çalışır; bu,
 sabitlenmiş derleyicinin kaynağından, `5f4effd57` commit'inden okunmuştur. Bir lint'in adı,
@@ -113,8 +120,13 @@ aşağı iner ve mutlak bir hedef tek bir yeri adlandırır; böylece bir sayfan
 taşımadan sonra sunulan klasörün dışına götürmez. Bir sayfanın bir bağlantıdan oluşturduğu sabit bir
 bağlantı aynı denetimi alır, çünkü bağlantıyı hedefiyle birlikte kopyalar: inceleme, geliştiricinin
 `a/up → ../c` bağlantısının sabit bir bağlantısını klasörün en üstünde oluşturdu ve orada hemen
-dışarı götürdü. Denetim yeni girdiye oluşturulur oluşturulmaz bakar ve hedefi geçmezse onu siler;
-böylece arada kaynağı değiştiren ikinci bir istek hiçbir şeyi değiştirmez.
+dışarı götürdü. Rusterpret, var olan bir adı native Rust gibi hiçbir şey bağlamadan önce `EEXIST` ile
+reddeder; sonra kaynağı aynı klasörde, nokta ile başlayan ve arayüz açıkken ne bir sayfanın ne de
+arayüzün ulaştığı kendine ait bir adla bağlar, hedefi değişemeyen bu girdiyi denetler ve ancak ondan
+sonra onu sayfanın istediği adla bağlar. İlk düzeltme girdiyi oluşturduktan sonra son adıyla
+denetliyordu ve yeni inceleme onu tam o anda bir sayfaya yeniden adlandırttı: 1,000 denemeden biri
+denetimi geçti. Bir sayfanın taşıdığı, geliştiriciye ait bir bağlantı sonra dışarı götürebilir ve
+duvar onun üzerinden her erişimi reddeder.
 
 - **Bu da kapandı:** henüz var olmayan bir klasör üzerinden `..` içeren bir hedef. Bir sayfa, `x` var
   olmadan önce `x/../..` oluşturuyordu; hedef hiçbir yere götürmediği için bu denetimi geçiyordu.
@@ -140,7 +152,7 @@ mesajlarını da denetler.
 
 ### Testler
 
-165 test. Yeni:
+168 test. Yeni:
 
 - HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
   mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
@@ -165,7 +177,12 @@ mesajlarını da denetler.
   bir dosya yoktur;
 - incelemenin, 100,000 karakterlik 1,000 uyarılı sayfası üç yolun hepsi üzerinden ve 400,000
   karakterlik bir hata; her yanıt 1 MiB'ın altında;
-- önbellek klasöründeki bir dosyayı adlandıran ve verilerin `<cache>/…` olarak verdiği bir mesaj.
+- önbellek klasöründeki bir dosyayı adlandıran ve verilerin `<cache>/…` olarak verdiği bir mesaj;
+- 30,000 karakterlik bir notta `"`, `\`, bir kontrol karakteri ve `é`, 300 kez, üç yolun hepsi
+  üzerinden; her yanıt girdileri sayılmış olarak 1 MiB'ın altında;
+- bir sayfa adlarını bir döngüde yeniden adlandırırken `..` içeren bir bağlantının 1,000 sabit
+  bağlantısı, hiçbiri oluşturulmaz, ve var olan ya da olmayan adlara yedi sabit bağlantı, native
+  gibi yanıtlanır.
 
 Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
 501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501
@@ -180,7 +197,9 @@ verilen girdiler, sürüm yok, sınır yok, yer tutucular yok, `<outside>` yerin
 dosyanın yolu, bir mesajda yer tutucu yok, `--explain` satırını atlayan bir metin yayıcısı,
 talimatlarda kuralın eski bir kopyası, prompt'ta kural yok, `..` denetimi yalnızca hedefin ilk
 parçasında, sabit bağlantı denetimi yok, `&mut str` kabul ediliyor, 128 bit tamsayılar kabul
-ediliyor, uzun tipler bir dosyaya yazılıyor ve bayt cinsinden üç sınırın her biri yükseltilmiş.
+ediliyor, uzun tipler bir dosyaya yazılıyor, bayt cinsinden üç sınırın her biri yükseltilmiş,
+sınırlar JSON yerine metnin baytlarıyla sayılıyor ve bir sabit bağlantı adını aldıktan sonra
+denetleniyor.
 
 ### 0.1.16'da henüz desteklenmeyenler
 
@@ -233,6 +252,14 @@ ediliyor, uzun tipler bir dosyaya yazılıyor ve bayt cinsinden üç sınırın 
 - **Sayı sınırı boyut sınırı değildir.** İlk aday en fazla 1,000 girdi veriyordu, her biri
   derleyicinin yaptığı kadar uzundu ve inceleme tek bir yanıta 100 MB koydu. Kural: bir program için
   sınırlanan şey, oluştuğu yerde bayt cinsinden sınırlanır.
+- **Yanıttan başka baytlarla sayılan bir sınır.** İlk düzeltme metnin baytlarını sayıyordu; oysa yanıt
+  onları kaçışlı yazar, MCP ise iki kez; tırnak işaretleri ve kontrol karakterleri bir yanıtı sınırın
+  üç katı uzunluğa getirdi. Kural: bir yanıtın sınırı, yanıtı yazan kodlayıcıyla, aldığı her yol için
+  sayılır.
+- **Oluşturmadan sonra, son adla yapılan bir denetim.** İlk düzeltme sabit bağlantıyı sayfanın
+  istediği adla oluşturuyor ve orada denetliyordu; ikinci bir sayfa onu tam o anda yeniden
+  adlandırdı. Kural: bir sayfanın ulaşabileceği şey, sayfanın ulaşabileceği bir ad almadan önce
+  denetlenir.
 
 ## 0.1.15 (2026-12-04)
 
