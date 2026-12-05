@@ -11633,7 +11633,14 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
         live.told()
     );
     let prepared = |count: usize| {
-        let told = live.told();
+        let deadline = Instant::now() + Gate::PATIENCE;
+        let mut told = live.told();
+        while told.matches("prepared the dependencies of").count() < count
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(20));
+            told = live.told();
+        }
         assert_eq!(
             told.matches("prepared the dependencies of").count(),
             count,
@@ -11934,6 +11941,90 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         reply.body
     );
     assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    let diagnostics = described.get("diagnostics");
+    let items = diagnostics.get("items").items();
+    assert!(!items.is_empty(), "{described:?}");
+    for item in items {
+        assert_eq!(item.get("file").text(), "index.rs", "{item:?}");
+    }
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    let home = project.home.display().to_string();
+    for text in &strings {
+        assert!(!text.contains(&home), "{text}");
+        assert!(!text.contains("strsim-0.11.1"), "{text}");
+        assert!(!text.contains("pub fn hamming"), "{text}");
+    }
+
+    let reaching = "#[path = \"PLACE\"]\nmod borrowed;\n\npub fn run() -> i32 {\n    1\n}\n";
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/crates/strsim-0.11.1/src/lib.rs"
+    ));
+    let api =
+        |operation: &str, arguments: &str| Parsed::parse(&live.api(operation, arguments).body);
+    let written = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&reaching.replace("PLACE", &source.display().to_string()))
+    );
+    api("write", &written);
+    let described = api("describe", r#"{"page":"/"}"#);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let diagnostics = described.get("diagnostics");
+    let files: Vec<&str> = diagnostics
+        .get("items")
+        .items()
+        .iter()
+        .filter_map(|item| item.find("file"))
+        .map(Parsed::text)
+        .collect();
+    assert!(files.len() > 20, "{files:?}");
+    assert!(files.iter().all(|file| *file == "<outside>"), "{files:?}");
+    let told = live.errors.shown();
+    assert!(told.contains(&source.display().to_string()), "{told}");
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    for text in &strings {
+        assert!(!text.contains(&home), "{text}");
+        assert!(!text.starts_with('/'), "{text}");
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder() {
+    let sysroot = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .output()
+        .expect("rustc must run");
+    let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
+    let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
+    let page =
+        format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+    let live = Live::interface("warned-library", &[("index.rs", &page)]);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    assert!(
+        described.get("report").text().contains(&module),
+        "{described:?}"
+    );
+    let diagnostics = described.get("diagnostics");
+    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    assert!(
+        diagnostics
+            .get("items")
+            .items()
+            .iter()
+            .any(|item| item.find("file") == Some(&Parsed::Text(String::from(named)))),
+        "{diagnostics:?}"
+    );
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    for text in &strings {
+        assert!(!text.contains(&sysroot), "{text}");
+        assert!(!text.starts_with('/'), "{text}");
+        assert!(!text.contains("impl FromIterator<()> for ()"), "{text}");
+    }
 }
 
 struct Race;
@@ -13655,4 +13746,422 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
         kept,
         "the developer finds the message of cargo in the cache folder"
     );
+}
+
+struct Warned;
+
+impl Warned {
+    const FIRST: &'static str = "pub fn run(x: i32) -> i32 {\n    let unused = 5;\n    x * 2\n}\n";
+    const SECOND: &'static str = "mod helper;\n\npub fn run(x: i32) -> i32 {\n    let spare = 1;\n    let mut kept = x;\n    helper::twice(kept)\n}\n";
+    const HELPER: &'static str = "pub fn twice(x: i32) -> i32 {\n    let idle = 0;\n    x * 2\n}\n";
+    const BROKEN: &'static str =
+        "pub fn run(x: i32) -> i32 {\n    let unused = 5;\n    let y: i32 = \"2\";\n    x * y\n}\n";
+    const LIBRARY: &'static str =
+        "pub fn run() -> i32 {\n    let s = String::from(1, 2);\n    3\n}\n";
+    const EVALUATED: &'static str = "pub fn run(x: i32) -> i32 {\n    let left = x;\n    7\n}\n";
+    const BROKEN_TEXT: &'static str = "rusterpret: broken.rs does not compile.\n\nerror[E0308]: mismatched types\n --> broken.rs:3:18\n  |\n3 |     let y: i32 = \"2\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n";
+    const WARNED_TEXT: &'static str = "warning: unused variable: `unused`\n --> index.rs:2:9\n  |\n2 |     let unused = 5;\n  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 1 warning emitted";
+    const LIMIT: usize = 1_000;
+    const FLAGS: [&'static str; 14] = [
+        "--edition",
+        "2024",
+        "-C",
+        "overflow-checks=on",
+        "-C",
+        "debug-assertions=on",
+        "-Z",
+        "trim-diagnostic-paths=no",
+        "--crate-type=lib",
+        "--crate-name=rusterpret_source",
+        "--error-format=json",
+        "--emit=metadata",
+        "--out-dir",
+        "out",
+    ];
+
+    fn said(value: Option<&Parsed>) -> String {
+        match value {
+            Some(Parsed::Text(text)) => text.clone(),
+            Some(Parsed::Number(number)) => number.clone(),
+            Some(Parsed::Object(_)) => Self::said(value.and_then(|code| code.find("code"))),
+            _ => String::from("-"),
+        }
+    }
+
+    fn line(level: &str, code: String, place: String, message: &str, notes: &[Parsed]) -> String {
+        let notes: Vec<String> = notes
+            .iter()
+            .map(|note| {
+                format!(
+                    "{}: {}",
+                    note.get("level").text(),
+                    note.get("message").text()
+                )
+            })
+            .filter(|note| !note.ends_with(") on by default"))
+            .collect();
+        format!("{level} {code} {place} {message} [{}]", notes.join(" | "))
+    }
+
+    fn native(folder: &std::path::Path, files: &[(&str, &str)], page: &str) -> Vec<String> {
+        for (name, content) in files {
+            Live::put(&folder.join(name), content.as_bytes());
+        }
+        let mut compiler = Command::new("rustc");
+        for (variable, _) in std::env::vars_os() {
+            if variable.to_string_lossy().starts_with("CARGO_") {
+                compiler.env_remove(&variable);
+            }
+        }
+        let output = compiler
+            .args(Self::FLAGS)
+            .arg(page)
+            .current_dir(folder)
+            .output()
+            .expect("rustc must run");
+        let mut native: Vec<String> = String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .map(Parsed::parse)
+            .filter(|diagnostic| ["error", "warning"].contains(&diagnostic.get("level").text()))
+            .filter_map(|diagnostic| {
+                let primary = diagnostic
+                    .get("spans")
+                    .items()
+                    .iter()
+                    .find(|span| span.get("is_primary") == &Parsed::Flag(true));
+                let code = Self::said(diagnostic.find("code"));
+                if primary.is_none() && code == "-" {
+                    return None;
+                }
+                let place = primary.map_or(String::from("-"), |span| {
+                    format!(
+                        "{}:{}:{}-{}:{}",
+                        span.get("file_name").text(),
+                        Self::said(span.find("line_start")),
+                        Self::said(span.find("column_start")),
+                        Self::said(span.find("line_end")),
+                        Self::said(span.find("column_end"))
+                    )
+                });
+                Some(Self::line(
+                    diagnostic.get("level").text(),
+                    code,
+                    place,
+                    diagnostic.get("message").text(),
+                    diagnostic.get("children").items(),
+                ))
+            })
+            .collect();
+        native.sort();
+        native
+    }
+
+    fn listed(diagnostics: &Parsed) -> Vec<String> {
+        let mut listed: Vec<String> = diagnostics
+            .get("items")
+            .items()
+            .iter()
+            .map(|item| {
+                let place = match item.find("file") {
+                    Some(Parsed::Text(file)) => format!(
+                        "{file}:{}:{}-{}:{}",
+                        Self::said(item.find("line")),
+                        Self::said(item.find("column")),
+                        Self::said(item.find("end_line")),
+                        Self::said(item.find("end_column"))
+                    ),
+                    _ => String::from("-"),
+                };
+                Self::line(
+                    item.get("level").text(),
+                    Self::said(item.find("code")),
+                    place,
+                    item.get("message").text(),
+                    item.get("notes").items(),
+                )
+            })
+            .collect();
+        listed.sort();
+        listed
+    }
+
+    fn strings(value: &Parsed, out: &mut Vec<String>) {
+        match value {
+            Parsed::Text(text) => out.push(text.clone()),
+            Parsed::List(items) => items.iter().for_each(|item| Self::strings(item, out)),
+            Parsed::Object(members) => members
+                .iter()
+                .for_each(|(_, member)| Self::strings(member, out)),
+            _ => {}
+        }
+    }
+
+    fn walked(
+        way: &str,
+        native: &std::path::Path,
+        operated: &mut dyn FnMut(&str, &str) -> Parsed,
+    ) -> Vec<String> {
+        let page = r#"{"page":"/"}"#;
+        let asked = r#"{"page":"/","arguments":{"x":21}}"#;
+        let first = Self::native(
+            &native.join("first"),
+            &[("index.rs", Self::FIRST)],
+            "index.rs",
+        );
+        let second = Self::native(
+            &native.join("second"),
+            &[("index.rs", Self::SECOND), ("helper.rs", Self::HELPER)],
+            "index.rs",
+        );
+        let broken = Self::native(
+            &native.join("broken"),
+            &[("index.rs", Self::BROKEN)],
+            "index.rs",
+        );
+        let library = Self::native(
+            &native.join("library"),
+            &[("library.rs", Self::LIBRARY)],
+            "library.rs",
+        );
+        let evaluated = Self::native(
+            &native.join("evaluated"),
+            &[("evaluate.rs", Self::EVALUATED)],
+            "evaluate.rs",
+        );
+        assert!(
+            first.iter().any(|line| line.contains("unused_variables")),
+            "{first:?}"
+        );
+        assert!(second.len() >= 3, "{second:?}");
+        assert!(
+            broken.iter().any(|line| line.contains("E0308")),
+            "{broken:?}"
+        );
+        let mut transcript = Vec::new();
+
+        let described = operated("describe", page);
+        assert_eq!(
+            described.get("state").text(),
+            "ready",
+            "{way}: {described:?}"
+        );
+        let version = described.get("version").clone();
+        let diagnostics = described.get("diagnostics");
+        assert_eq!(Self::listed(diagnostics), first, "{way}");
+        assert_eq!(diagnostics.get("version"), &version, "{way}");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(false), "{way}");
+        transcript.extend(Self::listed(diagnostics));
+        for _ in 0..2 {
+            let ran = operated("run", asked);
+            assert_eq!(Self::said(ran.find("status")), "200", "{way}: {ran:?}");
+            assert_eq!(ran.get("body").text(), "42", "{way}");
+            let headers = ran.get("headers");
+            assert_eq!(
+                headers.get("X-Rusterpret-Prepared").text(),
+                "reused",
+                "{way}"
+            );
+            assert_eq!(
+                headers.get("X-Rusterpret-Version").text(),
+                Self::said(Some(&version)),
+                "{way}"
+            );
+            assert_eq!(ran.get("diagnostics"), diagnostics, "{way}");
+        }
+
+        let helper = format!(
+            "{{\"file\":\"helper.rs\",\"content\":{}}}",
+            Wire::quoted(Self::HELPER)
+        );
+        operated("write", &helper);
+        let changed = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(Self::SECOND)
+        );
+        operated("write", &changed);
+        let ran = operated("run", asked);
+        assert_eq!(ran.get("body").text(), "42", "{way}: {ran:?}");
+        let headers = ran.get("headers");
+        assert_eq!(
+            headers.get("X-Rusterpret-Prepared").text(),
+            "fresh",
+            "{way}"
+        );
+        let newer = ran.get("diagnostics");
+        assert_eq!(Self::listed(newer), second, "{way}");
+        assert_eq!(
+            Self::said(newer.find("version")),
+            headers.get("X-Rusterpret-Version").text(),
+            "{way}"
+        );
+        assert_ne!(newer.get("version"), &version, "{way}");
+        assert!(
+            !Self::listed(newer)
+                .iter()
+                .any(|line| line.contains("`unused`")),
+            "{way}: a warning about replaced source is given as current: {newer:?}"
+        );
+        transcript.extend(Self::listed(newer));
+        let fetched = operated("get", r#"{"address":"/?x=21"}"#);
+        assert_eq!(
+            fetched.get("headers").get("X-Rusterpret-Prepared").text(),
+            "reused",
+            "{way}"
+        );
+        assert_eq!(fetched.get("diagnostics"), newer, "{way}");
+
+        let failing = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(Self::BROKEN)
+        );
+        operated("write", &failing);
+        let described = operated("describe", page);
+        assert_eq!(described.get("state").text(), "diagnostic", "{way}");
+        let report = described.get("report").text().to_owned();
+        assert!(
+            report.starts_with("rusterpret: index.rs does not compile.\n\nerror[E0308]"),
+            "{way}: {report}"
+        );
+        let failed = described.get("diagnostics");
+        assert_eq!(Self::listed(failed), broken, "{way}");
+        assert_eq!(failed.get("version"), described.get("version"), "{way}");
+        transcript.extend(Self::listed(failed));
+        let ran = operated("run", asked);
+        assert_eq!(Self::said(ran.find("status")), "500", "{way}");
+        assert_eq!(ran.get("body").text(), report, "{way}");
+        assert_eq!(ran.get("diagnostics"), failed, "{way}");
+
+        let written = format!(
+            "{{\"file\":\"library.rs\",\"content\":{}}}",
+            Wire::quoted(Self::LIBRARY)
+        );
+        operated("write", &written);
+        let described = operated("describe", r#"{"page":"/library"}"#);
+        assert_eq!(described.get("state").text(), "diagnostic", "{way}");
+        let reported = described.get("report").text();
+        let sysroot = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .expect("rustc must run");
+        let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
+        assert!(reported.contains(&sysroot), "{way}: {reported}");
+        let named = described.get("diagnostics");
+        assert_eq!(Self::listed(named), library, "{way}");
+        let mut strings = Vec::new();
+        Self::strings(named, &mut strings);
+        for text in &strings {
+            assert!(!text.contains(&sysroot), "{way}: {text}");
+            assert!(!text.contains(Live::CACHE), "{way}: {text}");
+            assert!(!text.contains("pub const trait From"), "{way}: {text}");
+            assert!(!text.starts_with('/'), "{way}: {text}");
+        }
+        transcript.extend(Self::listed(named));
+
+        let source = format!(
+            "{{\"source\":{},\"arguments\":{{\"x\":2}}}}",
+            Wire::quoted(Self::EVALUATED)
+        );
+        let evaluation = operated("evaluate", &source);
+        assert_eq!(evaluation.get("body").text(), "7", "{way}: {evaluation:?}");
+        let noticed = evaluation.get("diagnostics");
+        assert_eq!(noticed.find("version"), None, "{way}");
+        assert_eq!(Self::listed(noticed), evaluated, "{way}");
+        transcript.extend(Self::listed(noticed));
+        transcript
+    }
+
+    fn many(count: usize) -> String {
+        let mut page = String::from("pub fn run() -> i32 {\n");
+        for index in 0..count {
+            page.push_str(&format!("    let unused{index} = {index};\n"));
+        }
+        page.push_str("    1\n}\n");
+        page
+    }
+}
+
+#[test]
+fn warnings_and_diagnostics_reach_every_way_as_data_with_the_version_they_belong_to() {
+    let files = [("index.rs", Warned::FIRST)];
+    let live = Live::interface("warned-api", &files);
+    let native = live.directory.join("native");
+    let through_api = Warned::walked("api", &native, &mut |operation, arguments| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    });
+    drop(live);
+
+    let live = Live::interface("warned-mcp-http", &files);
+    let native = live.directory.join("native");
+    let mut id = 0;
+    let over_http = Warned::walked("mcp over http", &native, &mut |tool, arguments| {
+        id += 1;
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(id, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    });
+    drop(live);
+
+    let mut pipe = Pipe::open("warned-mcp-stdio", &files);
+    let native = pipe.site.with_file_name("native");
+    let over_stdio = Warned::walked("mcp over stdio", &native, &mut |tool, arguments| {
+        Effects::answered(&mut pipe, tool, arguments)
+    });
+    assert_eq!(through_api, over_http);
+    assert_eq!(through_api, over_stdio);
+}
+
+#[test]
+fn the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15() {
+    let live = Live::interface(
+        "warned-text",
+        &[("index.rs", Warned::FIRST), ("broken.rs", Warned::BROKEN)],
+    );
+    let page = live.get("/?x=2");
+    assert_eq!((page.status, page.body.as_str()), (200, "4"));
+    let broken = live.get("/broken?x=2");
+    assert_eq!(broken.status, 500);
+    assert_eq!(broken.body, Warned::BROKEN_TEXT);
+    let ran = Parsed::parse(
+        &live
+            .api("run", r#"{"page":"/broken","arguments":{"x":2}}"#)
+            .body,
+    );
+    assert_eq!(ran.get("body").text(), Warned::BROKEN_TEXT);
+    let printed = format!("{}\n{}", live.told(), live.errors.shown());
+    assert!(printed.contains(Warned::WARNED_TEXT), "{printed}");
+}
+
+#[test]
+fn a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the_compiler() {
+    let live = Live::interface("warned-many", &[("index.rs", &Warned::many(10_000))]);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(described.get("state").text(), "ready");
+    let diagnostics = described.get("diagnostics");
+    assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true));
+    let items = diagnostics.get("items").items();
+    assert_eq!(items.len(), Warned::LIMIT);
+    for (index, item) in items.iter().enumerate() {
+        assert_eq!(
+            item.get("message").text(),
+            format!("unused variable: `unused{index}`")
+        );
+        assert_eq!(Warned::said(item.find("line")), (index + 2).to_string());
+    }
+    let ran = live.api("run", r#"{"page":"/"}"#);
+    assert!(ran.body.len() < 1024 * 1024, "{} bytes", ran.body.len());
+    let ran = Parsed::parse(&ran.body);
+    assert_eq!(ran.get("body").text(), "1");
+    assert_eq!(ran.get("diagnostics"), diagnostics);
 }

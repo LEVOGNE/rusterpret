@@ -33,8 +33,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use rustc_abi::{ExternAbi, Primitive, TagEncoding, VariantIdx, Variants};
 use rustc_attr_ir::lang_items::LangItem;
 use rustc_driver::{Callbacks, Compilation};
-use rustc_errors::AutoStream;
 use rustc_errors::annotate_snippet_emitter_writer::AnnotateSnippetEmitter;
+use rustc_errors::emitter::{Emitter, HumanReadableErrorType};
+use rustc_errors::formatting::{format_diag_message, format_diag_messages};
+use rustc_errors::json::JsonEmitter;
+use rustc_errors::{AutoStream, CodeSuggestion, ColorConfig, DiagInner, Level, Suggestions};
 use rustc_hir::def::DefKind;
 use rustc_hir::def_id::{CRATE_DEF_ID, DefId, LocalDefId};
 use rustc_interface::interface::{Compiler, Config};
@@ -43,7 +46,7 @@ use rustc_middle::mir;
 use rustc_middle::mir::interpret::{AllocId, Allocation, GlobalAlloc, Scalar};
 use rustc_middle::ty::layout::{LayoutCx, TyAndLayout};
 use rustc_middle::ty::{self, Instance, Ty, TyCtxt};
-use rustc_span::source_map::FileLoader;
+use rustc_span::source_map::{FileLoader, SourceMap};
 use rustc_span::{DUMMY_SP, FileName, Span, Spanned, Symbol};
 
 #[derive(Default)]
@@ -276,6 +279,12 @@ macro_rules! wire {
                 })
             }
         }
+    };
+}
+
+macro_rules! diagnostics_schema {
+    () => {
+        r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when the compiler reported more than the first 1000, which are given."}},"required":["items","truncated"],"additionalProperties":false}"#
     };
 }
 
@@ -8995,6 +9004,200 @@ impl Write for Diagnostics {
     }
 }
 
+struct Notice {
+    level: String,
+    code: String,
+    message: String,
+    file: String,
+    line: usize,
+    column: usize,
+    end_line: usize,
+    end_column: usize,
+    notes: Vec<(String, String)>,
+}
+
+wire!(struct Notice { level, code, message, file, line, column, end_line, end_column, notes });
+
+#[derive(Default)]
+struct Notices {
+    items: Vec<Notice>,
+    truncated: bool,
+}
+
+wire!(struct Notices { items, truncated });
+
+impl Notices {
+    const LIMIT: usize = 1_000;
+
+    fn placed(&mut self, root: &str) {
+        let mut known: HashMap<String, String> = HashMap::new();
+        for notice in &mut self.items {
+            if notice.file.is_empty() || notice.file.starts_with('<') {
+                continue;
+            }
+            let file = known.entry(notice.file.clone()).or_insert_with(|| {
+                let joined = Path::new(root).join(&notice.file);
+                fs::canonicalize(&joined)
+                    .or_else(|_| Snapshot::plain(&joined))
+                    .unwrap_or(joined)
+                    .display()
+                    .to_string()
+            });
+            notice.file.clone_from(file);
+        }
+    }
+}
+
+struct Notary {
+    text: AnnotateSnippetEmitter,
+    named: JsonEmitter,
+    sink: Diagnostics,
+    noted: Arc<Mutex<Notices>>,
+}
+
+impl Notary {
+    fn new(text: AnnotateSnippetEmitter, noted: Arc<Mutex<Notices>>) -> Notary {
+        let sink = Diagnostics::default();
+        let shape = HumanReadableErrorType {
+            no_graphics: true,
+            short: true,
+            unicode: false,
+        };
+        let named = JsonEmitter::new(
+            Box::new(sink.clone()),
+            None,
+            false,
+            shape,
+            ColorConfig::Never,
+        );
+        Notary {
+            text,
+            named,
+            sink,
+            noted,
+        }
+    }
+
+    fn note(&mut self, diagnostic: &DiagInner) {
+        if !matches!(
+            diagnostic.level(),
+            Level::Error | Level::Fatal | Level::Warning(_)
+        ) {
+            return;
+        }
+        let primary = diagnostic
+            .span
+            .primary_span()
+            .filter(|span| !span.is_dummy());
+        if primary.is_none() && diagnostic.code.is_none() && diagnostic.is_lint.is_none() {
+            return;
+        }
+        let full = self
+            .noted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .items
+            .len()
+            >= Notices::LIMIT;
+        if full {
+            self.noted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .truncated = true;
+            return;
+        }
+        let args = &diagnostic.args;
+        let (file, line, column, end_line, end_column) = match (primary, self.text.source_map()) {
+            (Some(span), Some(map)) => {
+                let (start, end) = (
+                    map.lookup_char_pos(span.lo()),
+                    map.lookup_char_pos(span.hi()),
+                );
+                (
+                    map.filename_for_diagnostics(&start.file.name).to_string(),
+                    start.line,
+                    start.col.0 + 1,
+                    end.line,
+                    end.col.0 + 1,
+                )
+            }
+            _ => (String::new(), 0, 0, 0, 0),
+        };
+        let suggested: &[CodeSuggestion] = match &diagnostic.suggestions {
+            Suggestions::Enabled(suggestions) => suggestions,
+            Suggestions::Sealed(suggestions) => suggestions,
+            Suggestions::Disabled => &[],
+        };
+        let notes = diagnostic
+            .children
+            .iter()
+            .map(|child| {
+                (
+                    child.level.to_str().to_owned(),
+                    format_diag_messages(&child.messages, args),
+                )
+            })
+            .chain(suggested.iter().map(|suggestion| {
+                (
+                    String::from("help"),
+                    format_diag_message(&suggestion.msg, args).into_owned(),
+                )
+            }))
+            .collect();
+        let notice = Notice {
+            level: diagnostic.level().to_str().to_owned(),
+            code: self.code(diagnostic),
+            message: format_diag_messages(&diagnostic.messages, args),
+            file,
+            line,
+            column,
+            end_line,
+            end_column,
+            notes,
+        };
+        self.noted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .items
+            .push(notice);
+    }
+
+    fn code(&mut self, diagnostic: &DiagInner) -> String {
+        if let Some(code) = &diagnostic.code {
+            return code.to_string();
+        }
+        let Some(lint) = &diagnostic.is_lint else {
+            return String::new();
+        };
+        let mut bare = DiagInner::new(diagnostic.level(), "");
+        bare.is_lint = Some(lint.clone());
+        self.named.emit_diagnostic(bare);
+        let written = self.sink.take();
+        Json::parse(written.trim_end())
+            .and_then(|json| Some(json.get("code")?.get("code")?.as_text()?.to_owned()))
+            .unwrap_or_default()
+    }
+}
+
+impl Emitter for Notary {
+    fn emit_diagnostic(&mut self, diagnostic: DiagInner) {
+        self.note(&diagnostic);
+        self.text.emit_diagnostic(diagnostic);
+    }
+
+    fn source_map(&self) -> Option<&SourceMap> {
+        self.text.source_map()
+    }
+
+    fn should_show_explain(&self) -> bool {
+        self.text.should_show_explain()
+    }
+
+    fn supports_color(&self) -> bool {
+        self.text.supports_color()
+    }
+}
+
 #[derive(PartialEq)]
 struct Seen {
     path: String,
@@ -9240,9 +9443,10 @@ struct Verdict {
     outcome: Outcome,
     retire: bool,
     sources: Vec<Seen>,
+    notices: Notices,
 }
 
-wire!(struct Verdict { outcome, retire, sources });
+wire!(struct Verdict { outcome, retire, sources, notices });
 
 impl<T: Wire> Wire for Option<T> {
     fn put(&self, packet: &mut Packet) {
@@ -9309,6 +9513,7 @@ struct Frontend {
     shipped: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
+    noted: Arc<Mutex<Notices>>,
     lowered: Option<Result<Program, Vec<Finding>>>,
     stock: Stock,
 }
@@ -9373,6 +9578,7 @@ impl Frontend {
             shipped: job.shipped.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
+            noted: Arc::default(),
             lowered: None,
             stock: std::mem::take(stock),
         };
@@ -9402,6 +9608,13 @@ impl Frontend {
             })
         }));
         let mut report = frontend.diagnostics.take();
+        let mut notices = std::mem::take(
+            &mut *frontend
+                .noted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+        notices.placed(&job.root);
         let refused = frontend.sources.refused();
         if !refused.is_empty() {
             let _ = write!(
@@ -9441,6 +9654,7 @@ impl Frontend {
             outcome,
             retire,
             sources: frontend.sources.take(),
+            notices,
         }
     }
 
@@ -9469,12 +9683,14 @@ impl Callbacks for Frontend {
                 .collect(),
             sources: self.sources.clone(),
         }));
-        let sink = self.diagnostics.clone();
+        let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
-            let emitter =
+            let text =
                 AnnotateSnippetEmitter::new(destination).sm(Some(session.clone_source_map()));
-            session.dcx().set_emitter(Box::new(emitter));
+            session
+                .dcx()
+                .set_emitter(Box::new(Notary::new(text, noted)));
         }));
     }
 
@@ -9707,8 +9923,14 @@ impl Workers {
         self.freed.notify_one();
     }
 
-    fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>) {
-        let failed = |report: String| (Outcome::Rejected(Trouble::Compiler, report), Vec::new());
+    fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
+        let failed = |report: String| {
+            (
+                Outcome::Rejected(Trouble::Compiler, report),
+                Vec::new(),
+                Notices::default(),
+            )
+        };
         let unserved = |path: &str| {
             failed(format!(
                 "rusterpret: no analysis process became free within the limit of {} s, so {path} was not analysed. The limit is set with {} <seconds>.",
@@ -9753,12 +9975,12 @@ impl Workers {
                 worker.end();
                 self.lose();
                 let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources)
+                (outcome, verdict.sources, verdict.notices)
             }
             Ok(verdict) => {
                 self.give(worker);
                 let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources)
+                (outcome, verdict.sources, verdict.notices)
             }
             Err(error) => {
                 let end = worker.end();
@@ -9835,6 +10057,7 @@ struct Prepared {
     source: String,
     sources: Vec<Seen>,
     outcome: Outcome,
+    notices: Arc<Notices>,
     crates: u64,
 }
 
@@ -9849,6 +10072,7 @@ impl Prepared {
             source: String::new(),
             sources: Vec::new(),
             outcome: Outcome::Rejected(trouble, report),
+            notices: Arc::default(),
             crates: 0,
         })
     }
@@ -9902,12 +10126,13 @@ struct Claim<'a> {
 }
 
 impl Claim<'_> {
-    fn settle(&self, outcome: Outcome, sources: Vec<Seen>) -> Arc<Prepared> {
+    fn settle(&self, outcome: Outcome, sources: Vec<Seen>, notices: Notices) -> Arc<Prepared> {
         let prepared = Arc::new(Prepared {
             version: self.pending.version,
             source: self.pending.source.clone(),
             sources,
             outcome,
+            notices: Arc::new(notices),
             crates: self.pending.crates,
         });
         let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
@@ -9940,6 +10165,7 @@ impl Drop for Claim<'_> {
                     String::from("rusterpret: the preparation was interrupted."),
                 ),
                 Vec::new(),
+                Notices::default(),
             );
         }
     }
@@ -10093,7 +10319,7 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources) =
+        let (outcome, sources, notices) =
             self.workers
                 .analyse(self.job(&page.name, &pending.source, &page.root, &built));
         let state = match &outcome {
@@ -10117,7 +10343,7 @@ impl Workshop {
                 page.name
             ));
         }
-        Ok((claim.settle(outcome, sources), Share::Fresh))
+        Ok((claim.settle(outcome, sources, notices), Share::Fresh))
     }
 }
 
@@ -11665,6 +11891,7 @@ struct Response {
     stream: Option<(fs::File, u64)>,
     headers: Vec<(&'static str, String)>,
     printed: Vec<u8>,
+    notices: Option<Box<(Option<u64>, Arc<Notices>)>>,
 }
 
 impl Response {
@@ -11684,6 +11911,7 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
+            notices: None,
         }
     }
 
@@ -11695,6 +11923,7 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
+            notices: None,
         }
     }
 
@@ -11723,6 +11952,7 @@ impl Response {
             stream: Some((file, length)),
             headers: Vec::new(),
             printed: Vec::new(),
+            notices: None,
         }
     }
 
@@ -11743,6 +11973,11 @@ impl Response {
         self.headers
             .iter()
             .filter(|(name, _)| *name != Self::POLICY)
+    }
+
+    fn noticed(mut self, version: Option<u64>, notices: Arc<Notices>) -> Response {
+        self.notices = Some(Box::new((version, notices)));
+        self
     }
 
     fn header(mut self, name: &'static str, value: impl Into<String>) -> Response {
@@ -13063,7 +13298,12 @@ impl Control<'_> {
     const LISTED: usize = 5_000;
     const DEPTH: usize = 32;
     const LINES: u64 = 200;
-    const ANSWER: &'static str = r#"{"type":"object","properties":{"status":{"type":"integer","description":"The HTTP status a browser gets."},"content_type":{"type":"string"},"headers":{"type":"object","additionalProperties":{"type":"string"}},"body":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `body` is written: as text, or in base64 when it is not plain text."},"bytes":{"type":"integer","description":"Length of the whole body."},"truncated":{"type":"boolean","description":"True when `body` holds only the beginning."},"printed":{"type":"string","description":"What the page wrote to standard output and standard error, at most the first 1048576 bytes of it."},"printed_bytes":{"type":"integer","description":"Length of everything the page wrote."}},"required":["status","content_type","headers","body","encoding","bytes","truncated","printed","printed_bytes"],"additionalProperties":false}"#;
+    const OUTSIDE: &'static str = "<outside>";
+    const ANSWER: &'static str = concat!(
+        r#"{"type":"object","properties":{"status":{"type":"integer","description":"The HTTP status a browser gets."},"content_type":{"type":"string"},"headers":{"type":"object","additionalProperties":{"type":"string"}},"body":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `body` is written: as text, or in base64 when it is not plain text."},"bytes":{"type":"integer","description":"Length of the whole body."},"truncated":{"type":"boolean","description":"True when `body` holds only the beginning."},"printed":{"type":"string","description":"What the page wrote to standard output and standard error, at most the first 1048576 bytes of it."},"printed_bytes":{"type":"integer","description":"Length of everything the page wrote."},"#,
+        diagnostics_schema!(),
+        r#"},"required":["status","content_type","headers","body","encoding","bytes","truncated","printed","printed_bytes"],"additionalProperties":false}"#
+    );
     const OPERATIONS: [Operation; 11] = [
         Operation {
             name: "about",
@@ -13088,7 +13328,11 @@ impl Control<'_> {
             title: "Describe a page",
             summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, or the compiler's diagnostic when it does not compile.",
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
+            output: concat!(
+                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
+                diagnostics_schema!(),
+                r#"},"required":["page","kind"],"additionalProperties":false}"#
+            ),
             changes: false,
             runs: false,
         },
@@ -13201,7 +13445,7 @@ impl Control<'_> {
                 let query = arguments.query("arguments")?;
                 if let Some(form) = arguments.form(&query)? {
                     Self::route(page, "page")?;
-                    return Self::shown(self.server.submitted(&Request::post(page, form)));
+                    return self.shown(self.server.submitted(&Request::post(page, form)));
                 }
                 let address = if query.is_empty() {
                     page.to_owned()
@@ -13506,6 +13750,10 @@ impl Control<'_> {
                 (String::from("report"), Json::text(report.clone())),
             ]),
         }
+        members.push((
+            String::from("diagnostics"),
+            self.diagnostics(Some(prepared.version), &prepared.notices),
+        ));
         Ok(Json::Object(members))
     }
 
@@ -13546,7 +13794,7 @@ impl Control<'_> {
         }
     }
 
-    fn shown(mut response: Response) -> Result<Json, Refusal> {
+    fn shown(&self, mut response: Response) -> Result<Json, Refusal> {
         let (body, bytes) = match response.stream.take() {
             Some((file, length)) => {
                 let mut body = Vec::new();
@@ -13570,27 +13818,128 @@ impl Control<'_> {
             .iter()
             .map(|(name, value)| ((*name).to_owned(), Json::text(value.clone())))
             .collect();
-        Ok(Json::object([
-            ("status", Json::whole(response.status.number())),
-            ("content_type", Json::text(response.media)),
-            ("headers", Json::Object(headers)),
-            ("body", Json::text(text)),
-            ("encoding", Json::text(encoding)),
-            ("bytes", Json::whole(bytes)),
-            ("truncated", Json::Flag(truncated)),
+        let mut answer = vec![
             (
-                "printed",
+                String::from("status"),
+                Json::whole(response.status.number()),
+            ),
+            (String::from("content_type"), Json::text(response.media)),
+            (String::from("headers"), Json::Object(headers)),
+            (String::from("body"), Json::text(text)),
+            (String::from("encoding"), Json::text(encoding)),
+            (String::from("bytes"), Json::whole(bytes)),
+            (String::from("truncated"), Json::Flag(truncated)),
+            (
+                String::from("printed"),
                 Json::text(String::from_utf8_lossy(
                     &response.printed[..response.printed.len().min(Self::LIMIT)],
                 )),
             ),
-            ("printed_bytes", Json::whole(response.printed.len())),
-        ]))
+            (
+                String::from("printed_bytes"),
+                Json::whole(response.printed.len()),
+            ),
+        ];
+        if let Some(noticed) = &response.notices {
+            let (version, notices) = noticed.as_ref();
+            answer.push((
+                String::from("diagnostics"),
+                self.diagnostics(*version, notices),
+            ));
+        }
+        Ok(Json::Object(answer))
+    }
+
+    fn diagnostics(&self, version: Option<u64>, notices: &Notices) -> Json {
+        let items = notices
+            .items
+            .iter()
+            .map(|notice| {
+                let mut members = vec![
+                    (String::from("level"), Json::text(notice.level.clone())),
+                    (
+                        String::from("code"),
+                        match notice.code.is_empty() {
+                            true => Json::Null,
+                            false => Json::text(notice.code.clone()),
+                        },
+                    ),
+                    (
+                        String::from("message"),
+                        Json::text(self.hidden(&notice.message)),
+                    ),
+                ];
+                if !notice.file.is_empty() {
+                    members.extend([
+                        (String::from("file"), Json::text(self.placed(&notice.file))),
+                        (String::from("line"), Json::whole(notice.line)),
+                        (String::from("column"), Json::whole(notice.column)),
+                        (String::from("end_line"), Json::whole(notice.end_line)),
+                        (String::from("end_column"), Json::whole(notice.end_column)),
+                    ]);
+                }
+                let notes = notice
+                    .notes
+                    .iter()
+                    .map(|(level, message)| {
+                        Json::object([
+                            ("level", Json::text(level.clone())),
+                            ("message", Json::text(self.hidden(message))),
+                        ])
+                    })
+                    .collect();
+                members.push((String::from("notes"), Json::List(notes)));
+                Json::Object(members)
+            })
+            .collect();
+        let mut members = Vec::new();
+        if let Some(version) = version {
+            members.push((String::from("version"), Json::whole(version)));
+        }
+        members.extend([
+            (String::from("items"), Json::List(items)),
+            (String::from("truncated"), Json::Flag(notices.truncated)),
+        ]);
+        Json::Object(members)
+    }
+
+    fn placed(&self, file: &str) -> String {
+        if let Ok(inner) = Path::new(file).strip_prefix(self.server.site.folder()) {
+            let parts: Vec<String> = inner
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            return parts.join("/");
+        }
+        let hidden = self.hidden(file);
+        match hidden.starts_with('<') {
+            true => hidden,
+            false => String::from(Self::OUTSIDE),
+        }
+    }
+
+    fn hidden(&self, text: &str) -> String {
+        if !text.contains('/') {
+            return text.to_owned();
+        }
+        let crates = &self.server.workshop.crates;
+        let place = crates.place(crates.root.as_deref().unwrap_or(Path::new("")));
+        let mut text = crates.masked(&place, text);
+        let toolchain = Path::new(Library::TOOLCHAIN);
+        let mut spellings = vec![toolchain.display().to_string()];
+        if let Ok(real) = fs::canonicalize(toolchain) {
+            spellings.push(real.display().to_string());
+        }
+        spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        for spelling in spellings.iter().filter(|spelling| spelling.len() > 1) {
+            text = text.replace(spelling.as_str(), "<toolchain>");
+        }
+        text
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
         Self::route(address, "address")?;
-        Self::shown(self.server.reply(&Request::get(address)))
+        self.shown(self.server.reply(&Request::get(address)))
     }
 
     fn evaluate(&self, source: &str, request: &Request, name: &str) -> Result<Json, Refusal> {
@@ -13606,27 +13955,29 @@ impl Control<'_> {
         }
         let server = self.server;
         let started = Instant::now();
-        let outcome = match server.workshop.built() {
+        let (outcome, notices) = match server.workshop.built() {
             Ok(built) => {
                 let job = server
                     .workshop
                     .job(name, source, server.site.folder(), &built);
-                server.workshop.workers.analyse(job).0
+                let (outcome, _, notices) = server.workshop.workers.analyse(job);
+                (outcome, notices)
             }
-            Err((trouble, report)) => Outcome::Rejected(trouble, report),
+            Err((trouble, report)) => (Outcome::Rejected(trouble, report), Notices::default()),
         };
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
             Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
-        };
+        }
+        .noticed(None, Arc::new(notices));
         server.journal.print(&response.printed);
         server.journal.note(format!(
             "evaluated {name} in {} ms -> {}",
             started.elapsed().as_millis(),
             response.summary()
         ));
-        Self::shown(response)
+        self.shown(response)
     }
 
     fn files(&self, file: &str) -> Result<Files, Refusal> {
@@ -15122,6 +15473,7 @@ impl Server {
             Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
         };
         let response = response
+            .noticed(Some(prepared.version), Arc::clone(&prepared.notices))
             .header("X-Rusterpret-Version", prepared.version.to_string())
             .header("X-Rusterpret-Prepared", share.name());
         match &script.hidden {
