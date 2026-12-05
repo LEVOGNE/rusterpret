@@ -616,9 +616,9 @@ her birimi hiçbirini derlemeden sıralayan `cargo check --unit-graph` planını
 
 - bir build script'i, bir prosedürel makroyu ve senin makinende çalışmak üzere onun için derlenecek
   diğer her şeyi, çünkü `cargo check` bunları native olarak çalıştırırdı;
-- crates.io dışındaki bir kaynağı: git'ten ya da başka bir registry'den bir bağımlılığı, sunulan
-  klasörün içindekiler dahil bir yol bağımlılığını (yerel bir kütüphane henüz desteklenmiyor) ve
-  `[patch]` ya da `[replace]` ile bir klasörden alınan bir paketi;
+- crates.io ve kendi kütüphanelerin dışındaki bir kaynağı: git'ten ya da başka bir registry'den bir
+  bağımlılığı, sunulan klasörün dışındaki bir yol bağımlılığını ve `[patch]` ya da `[replace]` ile
+  bir klasörden alınan bir paketi, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin);
 - üst klasördeki bir workspace'in içindeki bir projeyi ve başka üyeleri olan bir workspace'i.
 
 Bir manifestteki her `cargo-features` ifadesini, nasıl yazılırsa yazılsın, cargo'nun kendisi
@@ -648,6 +648,83 @@ klasörden ya da bağlantıdan geçiyorsa da başlamaz, çünkü o zaman bir pro
 önbelleği nereye koyacağını belirleyebilirdi. O zaman `RUSTERPRET_CACHE` ayarla. Bir playground
 oturumu bağımlılık hazırlamaz ve bir `Cargo.toml` dosyasına bunun orada desteklenmediğini yanıtlar.
 Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz.
+
+## Kendi kütüphanelerin
+
+Birden çok Rust paketinden oluşan bir uygulama kendi kütüphanelerini bir `path` ile adlandırır. Bir
+proje bunu kendi klasörünün altındaki kütüphaneler için yapabilir.
+`research/2026-12-05-local-library/project/` böyle bir projedir: `Cargo.toml` dosyası
+`mylib = { path = "mylib" }` adını verir ve sayfası onun bir fonksiyonunu çağırır.
+
+```rust
+// mylib/src/lib.rs
+pub struct Counter {
+    pub start: i32,
+}
+
+impl Counter {
+    pub fn next(&self) -> i32 {
+        self.start + 1
+    }
+}
+
+pub fn value() -> i32 {
+    Counter { start: 0 }.next()
+}
+```
+
+```rust
+// index.rs
+pub fn run() -> i32 {
+    mylib::value()
+}
+```
+
+```console
+$ cd research/2026-12-05-local-library/project
+$ rusterpret serve
+$ curl http://127.0.0.1:8787/
+1
+```
+
+`mylib/src/lib.rs` içinde `self.start + 1` ifadesini `self.start + 2` yap, sayfayı olduğu gibi
+bırak, kaydet ve yeniden yükle: `2`. Aynı projenin `cargo run` komutu da `1` ve `2` yazdırır. Bir
+program kütüphanenin dosyasını `write` ile yazıp `run` çağırdığında aynısı HTTP API, HTTP üzerinden
+MCP ve standart girdi üzerinden MCP için de geçerlidir.
+
+**Bir kütüphanenin değişikliği kütüphaneyi ve sayfayı cargo olmadan hazırlar.** Cargo yerel
+kütüphaneleri sunucu başladığında ve `Cargo.toml`, `Cargo.lock` ya da cargo'nun bir yapılandırma
+dosyası değiştiğinde planlar: `cargo check --unit-graph` planı her kütüphaneye edition'ını,
+feature'larını, profilini ve bağımlılıklarını verir. Ardından analiz süreci kütüphaneyi kendisi
+derler, `cargo check -v` komutunun aynı birim için `rustc`'ye verdiği argümanlarla; bunu bir test
+karşılaştırır. Derlenen kütüphaneyi içeriğinin bir işaretiyle adlandırır. Bu yüzden değişmiş bir
+kütüphane derleyici için yeni bir kütüphanedir ve eskisinin hiçbir çevirisi çalışmaz, aynı ad ve
+aynı imza altında yalnızca bir fonksiyonun gövdesi değişmiş olsa bile. Cargo'nun kendisi bu ikisini
+ayırt etmezdi: bir yol paketini içeriğine göre değil, yerine göre adlandırır. Zamanı geriye giden
+bir dosya da içeriğinden tanınır. Bir kütüphanenin okuduğu dosyalar bir sayfanın dosyaları gibi
+izlenir; böylece modüllerinden birinin değişikliği ya da eksik olup sonradan yazılan bir modül
+dosyası, onu bir sonraki istekte yeniden hazırlar.
+
+Çalışanlar:
+
+- projenin klasörünün altındaki, projenin `Cargo.toml` dosyasında göreli bir yolla adlandırılan
+  kütüphaneler;
+- başka bir yerel kütüphanenin kullandığı ve o kütüphanenin `Cargo.toml` dosyasında göreli bir
+  yolla adlandırılan bir kütüphane;
+- bunların crates.io'dan bağımlılıkları, projenin açtığı şekliyle feature'ları, 2021 ve 2024
+  edition'ları ve projenin taşma denetimleriyle birlikte profili.
+
+Bir test, biri edition 2021'den bir feature ve crates.io'dan `strsim` ile, diğeri edition 2024'ten
+iki kütüphaneli bir projeyi sunucu üzerinden ve `cargo run` ile çalıştırır; feature açık ve kapalı,
+bir taşma ve bir panic ile her yanıtı karşılaştırır. Her kütüphanede bir `if let` ifadesinin geçici
+değeri, kendi edition'ının belirlediği şekilde bırakılır.
+
+501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
+adlandırılan bir kütüphane, ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olarak
+kullandığı bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan bir
+kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Programlar için
+arayüz açıkken nokta ile başlayan bir adın altındaki ya da bir bağlantının sunulan klasörün dışına
+götürdüğü bir kütüphane de reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
 
 ## Fikir
 

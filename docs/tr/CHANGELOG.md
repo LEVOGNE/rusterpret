@@ -10,6 +10,151 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.17 (hazırlanıyor)
+
+0.1.17, projesi kendi kütüphanelerini `path` ile adlandıran sayfaları çalıştırır; bu, sahibin
+2026-12-05 tarihli talimatıdır: kendi kütüphanende yalnızca bir fonksiyonu değiştir, sayfaya
+dokunma, yeniden yükle ve yeni sonucu gör. 0.1.17, Linux üzerinde (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04), 0.1.16'nın üzerine geliştirilir ve test edilir.
+
+### Kendi kütüphanelerin
+
+Bir proje kendi klasörünün altındaki kütüphaneleri göreli bir `path` ile adlandırabilir ve böyle bir
+kütüphane aynı şekilde başka birini kullanabilir. Bir kütüphanenin bir fonksiyonunun, modüllerinden
+birinin ya da eksik olan bir modül dosyasının değişikliği bir sonraki istekte yeni sonucu verir ve
+cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphanelerin).
+
+- **Cargo planlar, analiz süreci derler.** Sunucu başladığında ve `Cargo.toml`, `Cargo.lock` ya da
+  cargo'nun bir yapılandırma dosyası değiştiğinde, özel kopya üzerindeki
+  `cargo check --unit-graph` planı her yerel kütüphaneye edition'ını, feature'larını, profilini ve
+  bağımlılıklarını verir ve `cargo check` yalnızca crates.io'dan gelen crate'leri hazırlar. Ardından
+  analiz süreci her yerel kütüphaneyi, kullanımlarının sırasıyla, sayfayla aynı dosya okuyucusu
+  üzerinden kendisi derler ve sayfaya `--extern` ile verir.
+- **Bir kütüphane içeriğine göre adlandırılır.** Analiz süreci, argümanların ve kütüphanenin
+  dosyalarının içeriğinin bir işaretini `-C metadata` olarak verir: ilk dosyasının ve bir önceki
+  derlemede okuduğu her dosyanın. Değişmiş bir kütüphane derleyici için yeni sembol adlarıyla yeni
+  bir crate'tir; böylece analiz sürecinin eskisinden sakladığı hiçbir çeviri çalışamaz. Bir
+  kütüphane, argümanları, dosyalarından biri ya da kullandığı bir kütüphane değiştiğinde yeniden
+  derlenir.
+- **Neden kütüphanenin `cargo check` ile değil.** Her koddan önceki yoklama
+  (`research/2026-12-05-local-library/probe.txt`) bu yolda iki hata buldu. Cargo bir yol paketini
+  içeriğine göre değil, yerine göre adlandırır; bu yüzden bir fonksiyonun yalnızca gövdesi
+  değiştikten sonra sembol adları aynı kalır ve yoklamada eski gövdenin saklanan çevirisi 2 durumun
+  2'sinde çalıştı (bulgu A). Ayrıca cargo bir dosyayı yeniden denetleyip denetlemeyeceğine dosyanın
+  zamanına göre karar verir; bu yüzden zamanı geriye giden bir dosya denetlenmedi (bulgu B). İkisinin
+  de artık bir testi var.
+- **Argümanlar cargo'nunkilerdir.** Bir test her kütüphanenin argümanlarını `cargo check -v`
+  komutunun aynı birim için `rustc`'ye verdikleriyle karşılaştırır: bir feature açık ve kapalıyken,
+  2021 ve 2024 edition'larıyla ve başka bir yerel kütüphanenin kullandığı bir kütüphaneyle.
+  `-C metadata`, `-C extra-filename`, `-C incremental`, çıktının ve `-L`'nin yolları, kaynağın yolu
+  ve mesajların biçimi dışında her fark testi başarısız kılar. crates.io'dan bir crate için olduğu
+  gibi Rusterpret, `-Zalways-encode-mir` ile hazırladığı standart kütüphanenin `--sysroot` değerini
+  ekler.
+- **Kullanılmayan bir bağımlılık, cargo'nun ele aldığı gibi.** Cargo her birime
+  `--force-warn=unused_crate_dependencies` ile birlikte `--json=unused-externs-silent` verir. Bu
+  JSON ayarıyla derleyici böyle bir lint'i hiç bildirmez; bu, sabitlenmiş derleyicinin
+  `report_unused_deps_in_crate` kodunda okundu. Bu yüzden `#![deny(unused_crate_dependencies)]`
+  taşıyan ve kullanmadığı bir bağımlılığı olan bir kütüphane ya da sayfa native olarak derlenir.
+  Rusterpret mesajlarını metin olarak yazar ve bu ayarı alamaz; bunun yerine lint'i derleyicide
+  `allow` ile sınırlar, sayfalar ve yerel kütüphaneler için aynı şekilde; bu, `deny` ve `forbid`
+  altında `cargo run` ile aynı yanıtı verir. Cargo'nun bu iki ayarı yukarıdaki karşılaştırmanın
+  dışında kalır. Düzeltme crates.io'dan bağımlılıkları olan sayfalar için de geçerlidir: 0.1.15'ten
+  beri böyle bir sayfa 500 ile yanıt veriyordu.
+- **`describe`** yerel kütüphaneleri `dependencies.libraries` altında adlandırır; her birini crate
+  adı, klasörü, argümanları ve kullandığı yerel kütüphanelerle, aracın duyurduğu şemada da. Arayüz
+  açıkken argümanlardaki yollar cargo'nun mesajlarındaki gibi maskelenir.
+- **Durdurulan bir analiz süreci geride bir şey bırakmaz.** Bir analiz sürecinin derlenmiş
+  kütüphaneleri önbellekte ona ait bir klasörde durur ve sunucu süreci durdurduğunda bu klasörü
+  kaldırır.
+
+501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
+adlandırılan bir kütüphane ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık
+olarak kullandığı bir kütüphane.
+
+### Güvenlik
+
+0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro ve
+yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil her `cargo-features` ile crates.io ve
+sunulan klasörün altındaki göreli bir yol dışındaki her kaynak. Bir kütüphanenin yolu bağlantıları
+üzerinden çözülür ve sunulan klasörün içinde olmalıdır. Programlar için arayüz açıkken nokta ile
+başlayan bir adın altındaki bir kütüphane reddedilir, derleyici bir kütüphanenin dosyalarını yalnızca
+arayüzün eriştiği yerde okur ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
+`[patch]` ya da `[replace]` ile bir klasörden alınan bir paket, sunulan klasörün içinde olsa bile
+önceden olduğu gibi reddedilir: yerel bir kütüphane yalnızca projenin bir manifestinin `path` ile
+adlandırdığı bir pakettir.
+
+### Testler
+
+14 yeni test:
+
+- sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
+  değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
+- aynısı HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile, kütüphanenin `write` ile
+  yazılması ve `run` ile;
+- içeriği değişen ve zamanı 2000 yılına geri giden bir kütüphane dosyası;
+- sunucu ve `cargo run` üzerinden iki kütüphane: `loud` ve `quiet` feature'ları ve crates.io'dan
+  `strsim` ile edition 2021, edition 2024, feature açık ve kapalı, bir taşma, bir panic ve iki
+  edition'ın farklı zamanlarda bıraktığı bir `if let` geçici değeri (`213` ve `123`), her biri on
+  girdiyle;
+- her kütüphanenin argümanları `cargo check -v` karşısında, yukarıdaki gibi;
+- başka bir yerel kütüphanenin bir feature ve `strsim` ile kullandığı, tek başına üç kez değiştirilen
+  bir kütüphane, `cargo run` karşısında, ve iç kütüphaneyi bildirmeden adlandıran, native olarak
+  olduğu gibi `E0433` ile başarısız olan bir sayfa;
+- ilk istekte eksik olan ve sonradan yazılan bir kütüphane modülü;
+- üyeleri olan bir workspace ve paketi olmayan bir workspace, arayüzle ve arayüz olmadan;
+- prosedürel makro olan, denetimi `cargo check` komutunun onu çalıştırdığını gösteren yerel bir
+  kütüphane ve manifesti `cargo-features` isteyen bir kütüphane;
+- arayüz açıkken nokta ile başlayan bir adın altındaki bir kütüphane ve sunulan klasörün dışına
+  çıkan bir bağlantının arkasındaki bir kütüphane;
+- nokta ile başlayan bir dosyayı içeri alan bir kütüphane: arayüz olmadan `cargo run` gibi yanıt
+  verir, arayüzle derleyiciye dosya gösterilmez ve yanıt ondan hiçbir şey içermez;
+- mutlak bir yolla adlandırılan bir kütüphane;
+- `#![deny(unused_crate_dependencies)]` altındaki bir sayfa ve aynı lint'in `#![forbid(...)]`
+  altındaki bir kütüphane, her biri kullanmadığı bir bağımlılıkla, `cargo run` karşısında, yanıtta
+  tanılama ve günlükte uyarı olmadan;
+- tutulan bir kapı onu bekletirken sunucunun bir analizin sınırında durdurduğu bir analiz sürecinin
+  kütüphane klasörü.
+
+Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
+script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.
+Korumaları olmadan kullanılmayan bağımlılığın testi başarısız olur (yanıt 500), durdurulan analiz
+sürecinin testi başarısız olur (klasör kalır) ve A ile B bulgularının testleri, kütüphaneyi reddeden
+0.1.16'da başarısız olur. `cargo check -v` ile karşılaştırma, kullanılmayan bağımlılıklar için
+cargo'nun iki ayarını buldu.
+
+### Ölçülenler
+
+Linux makinesinde (AMD Ryzen 9 3950X, 16 çekirdek, 32 iş parçacığı, 60 GiB bellek), 2.4 yük
+ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` projesi, her türden
+40 istek, art arda, her değişiklik isteğinden hemen önce yazılmış
+(`research/2026-12-05-local-library/results/served.txt`):
+
+| Değişiklikten yanıta | Medyan | p95 |
+| --- | ---: | ---: |
+| değişmemiş istek | 0.4 ms | 0.7 ms |
+| kütüphanenin bir fonksiyonunun değişikliği | 12.5 ms | 18.4 ms |
+| sayfanın değişikliği | 5.2 ms | 5.9 ms |
+| cargo ile `Cargo.toml` değişikliği | 189.7 ms | 200.8 ms |
+
+### 0.1.17'deki hatalar ve öğrettikleri
+
+- **Kimlik sanılan bir ad.** Bir analiz sürecinin sakladığı çeviriler sembol adıyla bulunur ve bir
+  yol paketinin sembol adı içeriğiyle değişmez. crates.io'dan bir kütüphane bunu gösteremezdi, çünkü
+  başka bir sürüm adını değiştirir. Kural: bir önbelleğin adla bulduğu şeyin, içerdiğiyle birlikte
+  değişen bir adı olmalıdır.
+- **Biçime sayılan ama yalnızca biçim olmayan bir ayar.** `cargo check -v` ile ilk karşılaştırma,
+  `--force-warn=unused_crate_dependencies` ayarını mesajların biçiminin bir parçası olarak dışarıda
+  bıraktı. Bağımsız inceleme `#![deny(unused_crate_dependencies)]` ile bir test istedi ve test
+  başarısız oldu: ayar bir crate'in derlenip derlenmeyeceğine karar verir ve 0.1.15'ten beri sayfalar
+  için de bunu yapıyordu. Kural: cargo'nun derleyiciye verdiği şey, çıktının bir biçimi gibi
+  göründüğü yerde de davranışı değiştirebilir; bu yüzden bir ayar, ancak bir test onu dışarıda
+  bırakmanın gözlemlenebilir hiçbir şeyi değiştirmediğini gösterirse bir karşılaştırmanın dışında
+  kalır.
+- **"Bir klasörden" demek "`path` ile adlandırılmış" demek değildir.** İlk sürüm, `cargo metadata`
+  içinde kaynağı olmayan her paketi, `[patch]` ile bir klasörden alınanı da yerel bir kütüphane
+  saydı ve `[patch]` testi yamalanmış kodla yanıt verdi. Kural: karar veren, projenin bildirdiğidir,
+  meta verilerde eksik olan değil.
+
 ## 0.1.16 (2026-12-05)
 
 0.1.16, bir ajanın Rusterpret'i arayüz üzerinden yönetmek için ihtiyaç duyduğu üç şeyi verir; bu,
