@@ -16097,3 +16097,34 @@ fn a_module_of_a_local_library_that_is_written_after_the_first_request_is_found_
         live.told()
     );
 }
+
+#[test]
+fn while_the_interface_is_on_the_compiler_reads_the_files_of_a_local_library_only_where_the_interface_reaches()
+ {
+    let library = "pub fn value() -> i32 {\n    include_str!(\"../../.secret\").len() as i32\n}\n";
+    for (options, suffix) in [(&[][..], "plain"), (&["--api"][..], "interface")] {
+        let project = Local::project(&format!("local-wall-{suffix}"));
+        fs::write(project.site.join(Local::LIBRARY), library).expect("the library");
+        Live::put(&project.site.join(".secret"), b"hidden-words");
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        match suffix {
+            "plain" => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, project.native().as_str()),
+                "{}",
+                live.told()
+            ),
+            _ => {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "diagnostic"),
+                    "{}",
+                    reply.body
+                );
+                assert!(reply.body.contains("It was not shown: "), "{}", reply.body);
+                assert!(!reply.body.contains("hidden-words"), "{}", reply.body);
+            }
+        }
+    }
+}

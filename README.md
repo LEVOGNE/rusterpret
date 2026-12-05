@@ -602,9 +602,9 @@ on its own. It refuses with 501:
 
 - a build script and a procedural macro, and anything else that would be built for your machine to
   run there, because `cargo check` would run it natively;
-- a source other than crates.io: a dependency from git or from another registry, a path dependency,
-  also one inside the served folder (a local library is not supported yet), and a package that
-  `[patch]` or `[replace]` takes from a folder;
+- a source other than crates.io and your own libraries: a dependency from git or from another
+  registry, a path dependency outside the served folder, and a package that `[patch]` or `[replace]`
+  takes from a folder, see [Your own libraries](#your-own-libraries);
 - a project inside the workspace of a folder above, and a workspace with other members.
 
 Cargo itself refuses every `cargo-features` of a manifest, in every spelling, because Rusterpret
@@ -633,6 +633,80 @@ of its cache folder leads through a folder or a link in the visible part of the 
 because a program could then decide where the next start puts the cache. Set `RUSTERPRET_CACHE`
 then. A session of the playground prepares no dependencies and answers a `Cargo.toml` as not
 supported there. A server that serves one file reads no `Cargo.toml`.
+
+## Your own libraries
+
+An application of several Rust packages names its own libraries with a `path`. A project may do so
+for libraries below its folder. `research/2026-12-05-local-library/project/` is such a project: its
+`Cargo.toml` names `mylib = { path = "mylib" }`, and its page calls a function of it.
+
+```rust
+// mylib/src/lib.rs
+pub struct Counter {
+    pub start: i32,
+}
+
+impl Counter {
+    pub fn next(&self) -> i32 {
+        self.start + 1
+    }
+}
+
+pub fn value() -> i32 {
+    Counter { start: 0 }.next()
+}
+```
+
+```rust
+// index.rs
+pub fn run() -> i32 {
+    mylib::value()
+}
+```
+
+```console
+$ cd research/2026-12-05-local-library/project
+$ rusterpret serve
+$ curl http://127.0.0.1:8787/
+1
+```
+
+Change `self.start + 1` to `self.start + 2` in `mylib/src/lib.rs`, leave the page as it is, save and
+reload: `2`. `cargo run` of the same project prints `1` and `2` as well. The same holds through the
+HTTP API, MCP over HTTP and MCP over standard input, when a program writes the file of the library
+with `write` and calls `run`.
+
+**A change of a library prepares the library and the page, without cargo.** Cargo plans the local
+libraries when the server starts and when `Cargo.toml`, `Cargo.lock` or a configuration file of cargo
+changes: the plan of `cargo check --unit-graph` gives the edition of each library, its features, its
+profile and its dependencies. The analysis process then compiles the library itself, with the
+arguments that `cargo check -v` passes to `rustc` for the same unit, which a test compares. It names
+the compiled library by a mark of its content. A changed library is therefore a new library for the
+compiler, and no translation of the old one runs, also when only the body of a function changed
+under the same name and signature. Cargo itself would not tell the two apart: it names a path
+package by its place, not by its content. A file whose time goes back is seen by its content as
+well. The files a library reads are watched like the files of a page, so a change of one of its
+modules, or a module file that was missing and is written, prepares it again at the next request.
+
+What runs:
+
+- libraries below the folder of the project, named by a relative path in its `Cargo.toml`;
+- a library that another local library uses, named by a relative path in the `Cargo.toml` of that
+  library;
+- their dependencies from crates.io, their features as the project turns them on, their editions
+  2021 and 2024, and the profile of the project with its overflow checks.
+
+A test runs a project of two libraries, one of edition 2021 with a feature and `strsim` from
+crates.io, one of edition 2024, through the server and through `cargo run`, with the feature on and
+off, an overflow and a panic, and compares every answer. In each library the temporary of an
+`if let` is dropped as its edition decides.
+
+What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
+a library that neither the project nor another local library uses as a normal dependency, and, as
+before, a library with a build script or one that is a procedural macro, because cargo or the
+compiler would run their code natively. While the interface for programs is on, a library below a
+name with a dot, or one that a link leads to outside the served folder, is refused as well, and a
+refusal names no package of a local library.
 
 ## The idea
 

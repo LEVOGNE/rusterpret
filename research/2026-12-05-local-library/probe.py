@@ -468,6 +468,70 @@ class Probe:
             sheet.add(f"the strsim project, after a change of the page: {Spread.of(times)}")
         sheet.write()
 
+    def served(self):
+        sheet = Sheet(self.places, "served", "Way 2 in the server: the time from a change to the answer, for a change of the library, of the page and of Cargo.toml")
+        rounds = 40
+        cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines() if line.startswith("model name")), "unknown")
+        memory = next((line.split(":", 1)[1].strip() for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemTotal")), "unknown")
+        version = next((line.split(" = ", 1)[1].strip('"') for line in (self.places.repository / "Cargo.toml").read_text().splitlines() if line.startswith("version = ")), "unknown")
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.places.repository, capture_output=True, text=True).stdout.strip()
+        sheet.add(f"hardware: {cpu}, {os.cpu_count()} logical cores, {memory} memory")
+        sheet.add(f"program: rusterpret {version} from Cargo.toml, release build of commit {commit}")
+        sheet.add(f"rounds per kind: {rounds}, one request at a time, each change written just before its request")
+        sheet.add("")
+        copy = Copy(self.places, "served")
+        page = copy.root / "index.rs"
+        manifest = copy.root / "Cargo.toml"
+        original_page = page.read_text()
+        original_manifest = manifest.read_text()
+        with Server(self.places, copy.root) as server:
+            status, body, taken = server.get()
+            sheet.add(f"first request after the start, the first analysis of library and page (cargo ran before the server listened): {status} {body.strip()} in {taken:.1f} ms")
+            times = {"unchanged": [], "library": [], "page": [], "manifest": []}
+            wrong = []
+            for turn in range(rounds):
+                status, body, taken = server.get()
+                times["unchanged"].append(taken)
+                if (status, body.strip()) != (200, "1"):
+                    wrong.append(("unchanged", status, body.strip()))
+            for turn in range(rounds):
+                step = 2 + turn % 9
+                copy.body(step)
+                status, body, taken = server.get()
+                times["library"].append(taken)
+                if (status, body.strip()) != (200, str(step)):
+                    wrong.append(("library", status, body.strip()))
+            copy.body(1)
+            server.get()
+            for turn in range(rounds):
+                added = 10 + turn
+                page.write_text(original_page.replace("mylib::value()", f"mylib::value() + {added}"))
+                status, body, taken = server.get()
+                times["page"].append(taken)
+                if (status, body.strip()) != (200, str(1 + added)):
+                    wrong.append(("page", status, body.strip()))
+            page.write_text(original_page)
+            server.get()
+            for turn in range(rounds):
+                manifest.write_text(original_manifest + f"\n# turn {turn}\n")
+                status, body, taken = server.get()
+                times["manifest"].append(taken)
+                if (status, body.strip()) != (200, "1"):
+                    wrong.append(("manifest", status, body.strip()))
+        names = {
+            "unchanged": "unchanged request",
+            "library": "change of one function of the local library",
+            "page": "change of the page",
+            "manifest": "change of Cargo.toml (a comment), with cargo",
+        }
+        for kind, taken in times.items():
+            sheet.add(f"{names[kind]}: {Spread.of(taken)}")
+        log = (self.places.run / "server.log").read_text()
+        sheet.add("")
+        sheet.add(f"preparations of the dependencies with cargo in the log: {log.count('prepared the dependencies of')}")
+        sheet.add(f"answers that differed from the expected value: {len(wrong)} {wrong[:3]}")
+        sheet.write()
+
     def main(self, steps):
         for step in steps:
             getattr(self, step)()

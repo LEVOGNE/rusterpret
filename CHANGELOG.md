@@ -10,6 +10,127 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.17 (in preparation)
+
+0.1.17 runs pages whose project names libraries of its own with `path`, the order of the owner of
+2026-12-05: change only a function of your own library, leave the page untouched, reload, and see
+the new result. 0.1.17 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04),
+on top of 0.1.16.
+
+### Your own libraries
+
+A project may name libraries below its folder with a relative `path`, and such a library may use
+another one the same way. A change of a function of a library, of one of its modules or of a module
+file that was missing gives the new result at the next request, and runs no cargo; see
+[Your own libraries](README.md#your-own-libraries).
+
+- **Cargo plans, the analysis process compiles.** When the server starts, and when `Cargo.toml`,
+  `Cargo.lock` or a configuration file of cargo changes, the plan of `cargo check --unit-graph` on
+  the private copy gives each local library its edition, its features, its profile and its
+  dependencies, and `cargo check` prepares only the crates from crates.io. The analysis process then
+  compiles each local library itself, in the order of their uses, through the same reader of files
+  as the page, and hands it to the page with `--extern`.
+- **A library is named by its content.** The analysis process passes a mark of the arguments and of
+  the content of every file the library read as `-C metadata`. A changed library is a new crate for
+  the compiler, with new symbol names, so no translation the analysis process kept from the old one
+  can run. A library is compiled again when its arguments, one of its files or a library it uses
+  changed.
+- **Why not `cargo check` of the library.** The probe before any code
+  (`research/2026-12-05-local-library/probe.txt`) found two faults in that way. Cargo names a path
+  package by its place, not by its content, so after a change of only the body of a function the
+  symbol names stay the same, and in the probe the kept translation of the old body ran in 2 of 2
+  cases (finding A). And cargo decides by the time of a file whether to check it again, so a file
+  whose time went back was not checked (finding B). Both have a test now.
+- **The arguments are cargo's.** A test compares the arguments of each library with those that
+  `cargo check -v` passes to `rustc` for the same unit: with a feature on and off, edition 2021 and
+  2024, and a library that another local library uses. Every difference fails the test except
+  `-C metadata`, `-C extra-filename`, `-C incremental`, the paths of the output and of `-L`, the
+  path of the source and the format of the messages. To the format belongs
+  `--force-warn=unused_crate_dependencies`, which cargo passes together with
+  `--json=unused-externs-silent` to collect unused dependencies without showing them; Rusterpret
+  leaves both out, which changes what is reported, not what is compiled. As for a crate from
+  crates.io, Rusterpret adds `-Zalways-encode-mir` and the `--sysroot` of its prepared standard
+  library.
+- **`describe`** names the local libraries under `dependencies.libraries`, each with its crate name,
+  its folder, its arguments and the local libraries it uses, also in the schema the tool announces.
+  While the interface is on, the paths in the arguments are masked as in the messages of cargo.
+- **A stopped analysis process leaves nothing.** The compiled libraries of an analysis process lie
+  in a folder of its own in the cache, and the server removes it when it stops the process.
+
+What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
+and a library that neither the project nor another local library uses as a normal dependency.
+
+### Security
+
+The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro and any
+`cargo-features`, also in the `Cargo.toml` of a local library, and every source but crates.io and a
+relative path below the served folder. The path of a library is resolved through its links and must
+lie in the served folder. While the interface for programs is on, a library below a name with a dot
+is refused, the compiler reads the files of a library only where the interface reaches, and a
+refusal names no package of a local library. A package that `[patch]` or `[replace]` takes from a
+folder is refused as before, also when it lies in the served folder: a local library is only a
+package that a manifest of the project names with `path`.
+
+### Tests
+
+13 new tests:
+
+- Levent's acceptance: only the body of `Counter::next` changes, three times, under the same name
+  and signature, and each answer equals `cargo run`; the page stays untouched and cargo runs once;
+- the same through the HTTP API, MCP over HTTP and MCP over standard input, with `write` of the
+  library and `run`;
+- a file of a library whose content changed and whose time went back to the year 2000;
+- two libraries through the server and `cargo run`: edition 2021 with the features `loud` and
+  `quiet` and `strsim` from crates.io, edition 2024, the feature on and off, an overflow, a panic and
+  the temporary of an `if let` that the two editions drop at different times (`213` and `123`), ten
+  inputs each;
+- the arguments of each library against `cargo check -v`, as above;
+- a library that another local library uses with a feature and with `strsim`, changed three times
+  alone, against `cargo run`, and a page that names the inner library without declaring it, which
+  fails with `E0433` as natively;
+- a module of a library that is missing at the first request and written later;
+- a workspace with members and one without a package, with and without the interface;
+- a local library that is a procedural macro, whose control shows that `cargo check` runs it, and
+  one whose manifest asks for `cargo-features`;
+- while the interface is on, a library below a name with a dot and one behind a link out of the
+  served folder;
+- a library that includes a file with a dot: without the interface it answers as `cargo run`, with
+  the interface the compiler is not shown the file and the answer holds nothing of it;
+- a library named by an absolute path;
+- the folder of the libraries of an analysis process that the server stopped at the limit of an
+  analysis while a held gate kept it.
+
+Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
+build script of their library, which they name; the test of `[patch]` from a folder expects the new
+message. Without its protection, the test of the stopped analysis process fails (the folder stays),
+the tests of findings A and B fail on 0.1.16, and the comparison with `cargo check -v` found the
+`--force-warn` above before it was counted to the format.
+
+### Measured
+
+On the Linux machine (AMD Ryzen 9 3950X, 32 logical processors, 64 GB) at a load average of 2.4,
+release build, the project of `research/2026-12-05-local-library/project/`, 40 requests of each
+kind, one after the other, each change written just before its request
+(`research/2026-12-05-local-library/results/served.txt`):
+
+| From the change to the answer | Median | p95 |
+| --- | ---: | ---: |
+| unchanged request | 0.4 ms | 0.7 ms |
+| a change of one function of the library | 12.5 ms | 18.4 ms |
+| a change of the page | 5.2 ms | 5.9 ms |
+| a change of `Cargo.toml`, with cargo | 189.7 ms | 200.8 ms |
+
+### Mistakes and what they taught in 0.1.17
+
+- **A name taken for an identity.** The translations an analysis process keeps are found by symbol
+  name, and the symbol name of a path package does not change with its content. A library from
+  crates.io could not show it, because another version changes its name. Rule: what a cache finds
+  by name must have a name that changes with what it holds.
+- **"From a folder" is not "named with `path`".** The first version took every package without a
+  source in `cargo metadata` for a local library, also one that `[patch]` takes from a folder, and
+  the test of `[patch]` answered with the patched code. Rule: what the project declares decides,
+  not what the metadata lack.
+
 ## 0.1.16 (2026-12-05)
 
 0.1.16 gives an agent three things it needs to drive Rusterpret through the interface, the first
