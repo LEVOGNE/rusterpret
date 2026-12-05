@@ -18593,3 +18593,40 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
         assert!(reply.body.contains(named), "{}", reply.body);
     }
 }
+
+#[test]
+fn a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it() {
+    let project = Local::project("calls-apart");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn name() -> &'static str {{\n    env!(\"CARGO_PKG_NAME\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {} {}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "local-page mylib 1", "natively");
+    let live = project.serve(&[], &[]);
+    for round in 0..2 {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "round {round}: the library is compiled in a process of its own with its environment\n{}",
+            live.told()
+        );
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run() -> String {{\n    format!(\"{{}} {{}} {{}}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}}\n{}",
+                "\n".repeat(round + 1)
+            )
+            .as_bytes(),
+        );
+    }
+}
