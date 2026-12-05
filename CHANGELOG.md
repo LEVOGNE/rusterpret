@@ -54,8 +54,8 @@ file that was missing gives the new result at the next request, and runs no carg
   dependency it does not use compiles natively. Rusterpret writes its messages as text and cannot
   take that setting; it caps the lint at `allow` in the compiler instead, for pages and local
   libraries alike, which under `deny` and `forbid` gives the answer of `cargo run`. The two
-  settings of cargo stay out of the comparison above. A page with such a dependency answered 500
-  since 0.1.15.
+  settings of cargo stay out of the comparison above. The correction holds for pages with
+  dependencies from crates.io as well: since 0.1.15 such a page answered 500.
 - **`describe`** names the local libraries under `dependencies.libraries`, each with its crate name,
   its folder, its arguments and the local libraries it uses, also in the schema the tool announces.
   While the interface is on, the paths in the arguments are masked as in the messages of cargo.
@@ -139,8 +139,10 @@ each kind, one after the other, each change written just before its request
 - **A setting counted to the format that was not only format.** The first comparison with
   `cargo check -v` left `--force-warn=unused_crate_dependencies` out as part of the format of the
   messages. The independent review asked for a test with `#![deny(unused_crate_dependencies)]`, and
-  it failed: the setting decides whether a crate compiles. Rule: a setting is left out of a
-  comparison only when a test shows that leaving it out changes nothing that can be observed.
+  it failed: the setting decides whether a crate compiles, and it did so for pages since 0.1.15.
+  Rule: what cargo passes to the compiler can change behaviour also where it looks like a format
+  of the output, so a setting is left out of a comparison only when a test shows that leaving it
+  out changes nothing that can be observed.
 - **"From a folder" is not "named with `path`".** The first version took every package without a
   source in `cargo metadata` for a local library, also one that `[patch]` takes from a folder, and
   the test of `[patch]` answered with the patched code. Rule: what the project declares decides,
