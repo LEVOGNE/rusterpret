@@ -11518,7 +11518,10 @@ impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
     const DISCOVERED: [&'static str; 2] = ["build.rs", "src/lib.rs"];
     const ABORTING: &'static str = "the profile sets panic = \"abort\", which is not supported yet";
-    const PAGED: [&'static str; 3] = ["overflow-checks=", "debug-assertions=", "panic="];
+    const PAGED: [(&'static str, &'static str); 2] = [
+        ("debug-assertions", "debug_assertions"),
+        ("overflow-checks", "overflow_checks"),
+    ];
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
@@ -12436,7 +12439,7 @@ impl Crates {
             );
         };
         let options = match self.arguments(top, &plan, &page, &artifacts, &folders, &sources) {
-            Ok(planned) => Self::paged(&planned.arguments),
+            Ok(planned) => Self::paged(&planned.arguments, top),
             Err((trouble, report)) => return failed(trouble, report),
         };
         let mut unordered = Vec::new();
@@ -12516,7 +12519,7 @@ impl Crates {
         }
     }
 
-    fn paged(arguments: &[String]) -> Vec<String> {
+    fn paged(arguments: &[String], unit: &Json) -> Vec<String> {
         let mut options = Vec::new();
         let mut words = arguments.iter();
         while let Some(word) = words.next() {
@@ -12526,18 +12529,19 @@ impl Crates {
                         options.extend([word.clone(), value.clone()]);
                     }
                 }
-                "-C" => {
-                    if let Some(value) = words.next().filter(|value| {
-                        Self::PAGED.iter().any(|setting| value.starts_with(setting))
-                    }) {
-                        options.extend([word.clone(), value.clone()]);
-                    }
-                }
-                "--crate-name" | "--crate-type" | "--target" | "--sysroot" => {
+                "-C" | "--crate-name" | "--crate-type" | "--target" | "--sysroot" => {
                     words.next();
                 }
                 _ => {}
             }
+        }
+        for (setting, member) in Self::PAGED {
+            let on = matches!(
+                unit.get("profile").and_then(|profile| profile.get(member)),
+                Some(Json::Flag(true))
+            );
+            let state = if on { "on" } else { "off" };
+            options.extend([String::from("-C"), format!("{setting}={state}")]);
         }
         options
     }

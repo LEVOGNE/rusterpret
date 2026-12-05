@@ -203,8 +203,10 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   et sans l'interface, et une page sans `Cargo.toml` qui n'en voit aucune ;
 - les limites connues de cette version : `[lints]` avec `dead_code = "deny"` et `--cfg fast` des
   rustflags de `[build]`, chacun en vigueur en natif et pas ici ;
-- une page sous `overflow-checks = false` et une sous `debug-assertions = false` dans le profil, face
-  à `cargo run` ;
+- une page sous `overflow-checks = false` et une sous `debug-assertions = false` dans le profil, et
+  deux sous un profil avec `opt-level`, où cargo laisse un réglage à la valeur par défaut du niveau
+  et où la page le reçoit en toutes lettres, face à `cargo run` ; les deux bibliothèques du test
+  ci-dessus tournent une fois de plus sous `opt-level = 2` sans vérifications de dépassement ;
 - `panic = "abort"` dans le profil d'un projet avec une page seule et d'un projet avec une
   bibliothèque locale ;
 - un nom de `[env]` de la configuration du dossier de cargo demandé par une page et par une

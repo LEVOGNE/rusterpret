@@ -197,8 +197,10 @@ paquete que un manifiesto del proyecto nombra con `path`.
   interfaz, y una página sin `Cargo.toml` que no ve ninguna;
 - los límites conocidos de esta versión: `[lints]` con `dead_code = "deny"` y `--cfg fast` de los
   rustflags de `[build]`, cada uno vigente de forma nativa y no aquí;
-- una página bajo `overflow-checks = false` y otra bajo `debug-assertions = false` en el perfil,
-  frente a `cargo run`;
+- una página bajo `overflow-checks = false` y otra bajo `debug-assertions = false` en el perfil, y
+  dos bajo un perfil con `opt-level`, donde cargo deja un ajuste al valor por defecto del nivel y la
+  página lo recibe escrito, frente a `cargo run`; las dos bibliotecas de la prueba de arriba se
+  ejecutan una vez más bajo `opt-level = 2` sin comprobaciones de desbordamiento;
 - `panic = "abort"` en el perfil de un proyecto con solo una página y de uno con una biblioteca
   local;
 - un nombre de `[env]` de la configuración de la carpeta de cargo por el que preguntan una página y
