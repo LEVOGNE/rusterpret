@@ -298,7 +298,11 @@ impl Site {
                 return Reply::text(Self::MISSING, &format!("{}: {error}", self.page.display()));
             }
         };
-        let fresh = self.held.as_ref().is_none_or(|held| held.source != source);
+        let changed = self.analysis.changed();
+        let fresh = !changed.is_empty() || self.held.as_ref().is_none_or(|held| held.source != source);
+        if !changed.is_empty() {
+            println!("changed since the last preparation: {}", changed.join(", "));
+        }
         if fresh {
             let name = self
                 .page
@@ -327,6 +331,7 @@ impl Site {
         };
         let millis = format!("{:.3}", began.elapsed().as_secs_f64() * 1000.0);
         let share = if fresh { "fresh" } else { "reused" };
+        let read = self.analysis.read();
         let reply = match &held.delivery {
             Delivery::Ready(program) => {
                 println!(
@@ -346,7 +351,10 @@ impl Site {
                     .header("X-Rusterpret-Error", String::from(*trouble))
             }
         };
+        let files = read.iter().filter_map(|path| Path::new(path).file_name());
+        let files: Vec<String> = files.map(|name| name.to_string_lossy().into_owned()).collect();
         reply
+            .header("X-Rusterpret-Sources", files.join(" "))
             .header("X-Rusterpret-Version", held.version.to_string())
             .header("X-Rusterpret-Prepared", String::from(share))
             .header("X-Rusterpret-Preparation", millis)

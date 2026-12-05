@@ -99,6 +99,16 @@ class Device {
     return Device.current;
   }
 
+  static get described() {
+    const info = Device.info;
+    const cores = info.hardware.cores === null ? 'an unknown number of' : String(info.hardware.cores);
+    return `${info.browserName} ${info.version} on ${info.osName}, ${info.engineName}, ${info.formName}, ${cores} logical processors, ${info.screen.width} × ${info.screen.height} CSS pixels at ${info.dpr}×`;
+  }
+
+  static get agent() {
+    return Device.ua;
+  }
+
   static os(ua, touchPoints) {
     if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1 && !navigator.userAgentData)) return 'ipados';
     if (/iPhone|iPod/.test(ua)) return 'ios';
@@ -497,6 +507,36 @@ class Animate {
   }
 }
 
+class Clipboard {
+  static async copy(text) {
+    const value = String(text);
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(value);
+        return true;
+      } catch {
+        return Clipboard.fallback(value);
+      }
+    }
+    return Clipboard.fallback(value);
+  }
+
+  static fallback(value) {
+    const area = Dom.el('textarea', { class: 'clipboard', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+    area.value = value;
+    document.body.append(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    area.remove();
+    return copied;
+  }
+}
+
 class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -806,6 +846,7 @@ class Engine {
       version: header('X-Rusterpret-Version'),
       prepared: header('X-Rusterpret-Prepared'),
       preparation: Number(header('X-Rusterpret-Preparation')),
+      sources: header('X-Rusterpret-Sources'),
       loaded: performance.now() - began
     };
     return this.program;
@@ -855,13 +896,48 @@ class Trial {
 class Panel {
   static PAUSE = 250;
   static PICTURE = 1000 / 120;
+  static TITLE = 'Rusterpret in the browser, probe of 2026-12-05';
+  static LABELS = {
+    browser: 'browser',
+    clock: 'clock of the browser',
+    module: 'interpreter',
+    program: 'program',
+    time: 'time per picture, live',
+    steps: 'steps per picture, live',
+    share: 'share of a picture, live',
+    measured: 'measurement',
+    position: 'position'
+  };
 
   constructor(root) {
     this.facts = new Map();
     for (const node of root.querySelectorAll('[data-fact]')) this.facts.set(node.dataset.fact, { node, text: node.textContent });
     this.jumps = Array.from(root.querySelectorAll('[data-action="jump"]'));
+    this.report = root.querySelector('[data-role="report"]');
+    this.copied = root.querySelector('[data-role="copied"]');
     this.section = -1;
     this.shown = 0;
+  }
+
+  text() {
+    const lines = [Panel.TITLE];
+    for (const [name, label] of Object.entries(Panel.LABELS)) {
+      const fact = this.facts.get(name);
+      if (fact) lines.push(`${label}: ${fact.text}`);
+    }
+    lines.push(`user agent: ${Device.agent}`);
+    lines.push(`address: ${location.host}, taken ${new Date().toISOString()}`);
+    return lines.join('\n');
+  }
+
+  write() {
+    const text = this.text();
+    if (this.report.value !== text) this.report.value = text;
+    return text;
+  }
+
+  said(text) {
+    if (this.copied.textContent !== text) this.copied.textContent = text;
   }
 
   static micros(time) {
@@ -909,7 +985,8 @@ class Panel {
     const program = engine.program;
     const kind = program.prepared === 'fresh' ? 'prepared for this request' : 'taken as prepared';
     const size = program.bytes ? `${Panel.bytes(program.bytes.length)}, ` : 'refused by the compiler, ';
-    this.set('program', `scroll.rs version ${program.version}, ${size}${kind} in ${program.preparation.toFixed(1)} ms, here after ${program.loaded.toFixed(1)} ms`);
+    const modules = program.sources ? ` with ${program.sources.split(' ').join(', ')}` : '';
+    this.set('program', `scroll.rs${modules}, version ${program.version}, ${size}${kind} in ${program.preparation.toFixed(1)} ms, here after ${program.loaded.toFixed(1)} ms`);
     const held = vm ? `, ${(vm.held() / 1048576).toFixed(1)} MiB of memory for the page` : '';
     this.set('module', `vm.wasm, ${Panel.bytes(engine.size)}${held}`);
   }
@@ -1095,8 +1172,14 @@ class App {
     return {
       jump: (target) => this.stage.jump(Number(target.dataset.index)),
       measure: (target) => this.measure(target),
-      reload: (target) => this.busy(target, () => this.load())
+      reload: (target) => this.busy(target, () => this.load()),
+      copy: (target) => this.busy(target, () => this.copy())
     };
+  }
+
+  async copy() {
+    const done = await Clipboard.copy(this.panel.write());
+    this.panel.said(done ? 'Copied.' : 'The browser did not copy. Select the text above and copy it by hand.');
   }
 
   bind() {
@@ -1147,6 +1230,7 @@ class App {
     const vm = await this.engine.page();
     this.stage.attach(vm);
     this.panel.program(this.engine, vm);
+    this.panel.write();
     this.say(`scroll.rs version ${program.version} runs in this browser`);
   }
 
@@ -1157,6 +1241,7 @@ class App {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const vm = await this.engine.page();
       this.panel.measured(Trial.all(vm, this.stage.count));
+      this.panel.write();
     });
   }
 
@@ -1167,6 +1252,7 @@ class App {
     }
     this.bind();
     Animate.show(this.page, { y: 8 });
+    this.panel.set('browser', Device.described);
     this.panel.set('clock', `the smallest step it shows is ${Panel.micros(Meter.resolution())}`);
     try {
       await this.engine.compile();
@@ -1174,6 +1260,7 @@ class App {
     } catch (error) {
       this.failed(error);
     }
+    this.panel.write();
   }
 }
 

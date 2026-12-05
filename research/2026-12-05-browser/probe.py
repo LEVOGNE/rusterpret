@@ -231,6 +231,7 @@ class Row:
 class Native:
     WRAPPER = """#[path = "{path}"]
 mod page;
+{root}
 
 use std::cell::RefCell;
 use std::io::{{BufRead, Write}};
@@ -272,7 +273,8 @@ fn main() {{
         folder = self.places.run / "native" / case.stem
         folder.mkdir(parents=True, exist_ok=True)
         main = folder / "main.rs"
-        main.write_text(self.WRAPPER.format(path=case, arguments=", ".join(taken)))
+        root = "use page::support;" if Libm.SUPPORT in case.read_text() else ""
+        main.write_text(self.WRAPPER.format(path=case, root=root, arguments=", ".join(taken)))
         binary = folder / "reference"
         command = ["rustc", "--edition=2024", "-C", "overflow-checks=on", "-C", "debug-assertions=on"]
         subprocess.run(command + ["-A", "warnings", "-o", str(binary), str(main)], cwd=self.places.repository, check=True)
@@ -363,8 +365,8 @@ impl Portable for f32 {{
         (self.folder / "Cargo.toml").write_text(self.MANIFEST.format(libm=libm))
         (self.folder / "math.rs").write_text(self.source(case))
         taken = [f"fields[{index}].parse::<{kind}>().unwrap()" for index, (_, kind) in enumerate(native.parameters(case))]
-        (self.folder / "system.rs").write_text(native.WRAPPER.format(path=case, arguments=", ".join(taken)))
-        (self.folder / "portable.rs").write_text(native.WRAPPER.format(path=self.folder / "math.rs", arguments=", ".join(taken)))
+        (self.folder / "system.rs").write_text(native.WRAPPER.format(path=case, root="", arguments=", ".join(taken)))
+        (self.folder / "portable.rs").write_text(native.WRAPPER.format(path=self.folder / "math.rs", root="", arguments=", ".join(taken)))
         environment = dict(os.environ, CARGO_TARGET_DIR=str(self.places.temp / "target-portable"))
         subprocess.run(["cargo", "build", "--release", "--offline"], cwd=self.folder, env=environment, check=True, capture_output=True)
         release = self.places.temp / "target-portable" / "release"
@@ -994,10 +996,14 @@ class Site:
     def __init__(self, places):
         self.places = places
         self.folder = places.run / "site"
-        self.folder.mkdir(exist_ok=True)
+        shutil.rmtree(self.folder, ignore_errors=True)
+        self.folder.mkdir()
         self.source = self.folder / "scroll.rs"
+        self.module = self.folder / "curve.rs"
         self.original = (places.here / "pages" / "scroll.rs").read_text()
+        self.curve = (places.here / "pages" / "curve.rs").read_text()
         self.source.write_text(self.original)
+        self.module.write_text(self.curve)
         self.port = places.model_port + 2
 
     def visit(self):
@@ -1024,45 +1030,64 @@ class Site:
             f"least {ordered[0]:.2f} ms, most {ordered[-1]:.2f} ms over {len(ordered)}"
         )
 
+    @staticmethod
+    def fresh(model, claim, status=200, wanted=None):
+        status_found, headers, body, taken = model.get("/program")
+        prepared = headers.get("X-Rusterpret-Prepared")
+        if status_found != status or prepared != "fresh" or (wanted and wanted not in body):
+            raise SystemExit(f"{claim}: {status_found}, {prepared}, {body[:300]!r}")
+        return headers, body, taken
+
     def change(self):
         import gzip
 
         Machine.quiet()
-        sheet = Sheet(self.places, "change", "From a saved change of pages/scroll.rs to the new program at the client")
+        sheet = Sheet(self.places, "change", "From a saved change of pages/scroll.rs or its module pages/curve.rs to the new program at the client")
         rounds = 40
         with Model(self.places, self.port, self.source) as model:
             status, headers, body, first = model.get("/program")
             sheet.add(f"the first program after the start of the server: {status}, {len(body):,} bytes, {first:.2f} ms at the client, {headers.get('X-Rusterpret-Preparation')} ms in the server")
+            sheet.add(f"the files the analysis read besides scroll.rs: {headers.get('X-Rusterpret-Sources')}")
             module = self.places.module(model.module).read_bytes()
             sheet.add(f"the program: {len(body):,} bytes, {len(gzip.compress(body, 9)):,} bytes with gzip -9; the interpreter: {len(module):,} bytes, {len(gzip.compress(module, 9)):,} bytes with gzip -9")
             sheet.add("the model server sends both without compression")
             same = [model.get("/program")[3] for _ in range(rounds)]
-            sheet.add(f"the unchanged file asked again: {self.spread(same)}")
+            sheet.add(f"both files unchanged, asked again: {self.spread(same)}")
             changed, inside = [], []
             for turn in range(rounds):
-                self.source.write_text(self.original.replace("const DAMPING: f64 = 22.0;", f"const DAMPING: f64 = {12 + turn}.5;"))
-                status, headers, body, taken = model.get("/program")
-                if status != 200 or headers.get("X-Rusterpret-Prepared") != "fresh":
-                    raise SystemExit(f"a change was not prepared: {status} {headers}")
+                self.module.write_text(self.curve.replace("const DAMPING: f64 = 22.0;", f"const DAMPING: f64 = {12 + turn}.5;"))
+                headers, _, taken = self.fresh(model, "a change of curve.rs alone was not prepared")
                 changed.append(taken)
                 inside.append(float(headers["X-Rusterpret-Preparation"]))
-            sheet.add(f"after a change of the damping, from the saved file to the whole program at the client: {self.spread(changed)}")
-            sheet.add(f"of that inside the server, reading the file, the analysis and the program: {self.spread(inside)}")
+            sheet.add(f"after a change of the damping in curve.rs alone, from the saved file to the whole program at the client: {self.spread(changed)}")
+            sheet.add(f"of that inside the server, reading the files, the analysis and the program: {self.spread(inside)}")
+            own = []
+            for turn in range(rounds // 2):
+                self.source.write_text(self.original + "\n" * (turn + 1))
+                own.append(self.fresh(model, "a change of scroll.rs was not prepared")[2])
+            self.source.write_text(self.original)
+            sheet.add(f"after a change of scroll.rs, empty lines at its end: {self.spread(own)}")
             wrong, right = [], []
             for turn in range(rounds // 2):
-                self.source.write_text(self.original.replace("let seconds = now as f64 / Scroll::SECOND;", f'let seconds: u32 = "soon {turn}";'))
-                status, headers, body, taken = model.get("/program")
-                if status != 500 or b"E0308" not in body:
-                    raise SystemExit(f"a type error was not reported: {status}")
-                wrong.append(taken)
-                self.source.write_text(self.original.replace("const DAMPING: f64 = 22.0;", f"const DAMPING: f64 = {60 + turn}.25;"))
-                status, headers, body, taken = model.get("/program")
-                if status != 200:
-                    raise SystemExit(f"the corrected file was not prepared: {status}")
-                right.append(taken)
-            sheet.add(f"after a type error, until the diagnostic of the compiler is at the client: {self.spread(wrong)}")
+                self.module.write_text(self.curve.replace("let step = left.min(Self::STEP);", f"let step: u{8 * (turn % 2 + 1)} = left.min(Self::STEP);"))
+                wrong.append(self.fresh(model, "a type error in curve.rs was not reported", 500, b"curve.rs:")[2])
+                self.module.write_text(self.curve.replace("const DAMPING: f64 = 22.0;", f"const DAMPING: f64 = {60 + turn}.25;"))
+                right.append(self.fresh(model, "the corrected curve.rs was not prepared")[2])
+            sheet.add(f"after a type error in curve.rs, until the diagnostic of the compiler, which names curve.rs, is at the client: {self.spread(wrong)}")
             sheet.add(f"after its correction, until the program is at the client: {self.spread(right)}")
+            missing, made = [], []
+            extra = self.folder / "extra.rs"
+            for turn in range(rounds // 4):
+                extra.unlink(missing_ok=True)
+                self.source.write_text(self.original.replace("mod curve;", f"mod curve;\nmod extra;\n\nconst EXTRA: u32 = extra::VALUE + {turn};"))
+                missing.append(self.fresh(model, "a missing module was not reported", 500, b"E0583")[2])
+                extra.write_text(f"pub const VALUE: u32 = {turn};\n")
+                made.append(self.fresh(model, "the module created afterwards was not prepared")[2])
+            extra.unlink(missing_ok=True)
             self.source.write_text(self.original)
+            self.module.write_text(self.curve)
+            sheet.add(f"scroll.rs names `mod extra;` and extra.rs is missing, until E0583 is at the client: {self.spread(missing)}")
+            sheet.add(f"then extra.rs is created and nothing else changes, until the program is at the client: {self.spread(made)}")
         sheet.add("after the runs:")
         for line in Machine.described()[1:]:
             sheet.add(line)
@@ -1100,8 +1125,172 @@ class Casts:
         sheet.write()
 
 
+class Seed:
+    TURNS = 3
+    COUNT = "40"
+
+    def __init__(self, places):
+        self.places = places
+        self.engines = Engines(places)
+        self.native = Native(places)
+        self.case = places.here / "cases" / "seed.rs"
+
+    def run(self):
+        sheet = Sheet(self.places, "seed", "Where a page gets its random keys: cases/seed.rs on every way, each three times")
+        program, report = self.engines.program(self.case)
+        if program is None:
+            raise SystemExit(report)
+        sheet.add("the page makes a RandomState, fills a HashMap with 40 keys and shows a hash and the first keys of the map")
+        sheet.add()
+        binary = self.native.binary(self.case)
+        for turn in range(self.TURNS):
+            row = self.native.rows(binary, [self.COUNT], True)[0]
+            sheet.add(f"  native, process {turn + 1}: {row.text}")
+        with Served(self.places, self.places.here / "cases") as served:
+            for turn in range(self.TURNS):
+                status, headers, body = served.get("seed", {"count": self.COUNT})
+                sheet.add(f"  server, request {turn + 1}: {status} {body} in {headers.get('X-Rusterpret-Steps')} steps")
+        for way in Equal.WAYS:
+            for turn in range(self.TURNS):
+                rows = self.engines.rows(way, program, "once", [Equal.CLOCK, self.COUNT, self.COUNT])
+                shown = "; ".join(f"call {index + 1}: {row.text} in {row.steps} steps" for index, row in enumerate(rows))
+                sheet.add(f"  {way}, process {turn + 1}: {shown}")
+        sheet.write()
+
+
+class Libm:
+    SAMPLES = 20000
+    BLOCK = 1000
+    FOCUS = (0, 1, 12, 21, 22)
+    TIMED = 500
+    RUNS = 5
+    SUPPORT = "pub(crate) use math::support;"
+
+    def __init__(self, places):
+        self.places = places
+        self.engines = Engines(places)
+        self.native = Native(places)
+        self.case = places.here / "cases" / "math.rs"
+        self.folder = places.run / "libm"
+        self.folder.mkdir(exist_ok=True)
+
+    def page(self):
+        libm = self.places.sysroot() / "lib" / "rustlib" / "src" / "rust" / "library" / "compiler-builtins" / "libm"
+        text = Portable(self.places).source(self.case).replace("libm::", "math::")
+        head = f'#[path = "{libm}/src/math/mod.rs"]\npub(crate) mod math;\n\n{self.SUPPORT}\n\n'
+        page = self.folder / "mathlib.rs"
+        page.write_text(head + text)
+        return page
+
+    def values(self, way, program, lines):
+        rows = self.engines.rows(way, program, "keep", lines)
+        bad = [row for row in rows if row.status != 200]
+        if bad:
+            raise SystemExit(f"{way}: {bad[0].shown()}")
+        return [int(row.text) for row in rows], [row.steps for row in rows]
+
+    def timed(self, way, program, function):
+        inputs = self.places.run / f"libm-{function}.txt"
+        inputs.write_text(f"{function} 0 {self.TIMED}\n" * 20)
+        rows = Speed(self.places).measured(way, program, "keep", inputs, self.RUNS)
+        return statistics.median(float(row["ns_mean"]) for row in rows) / self.TIMED
+
+    def run(self):
+        sheet = Sheet(self.places, "libm", "Rust's own libm interpreted from its MIR, instead of the functions of the host")
+        page = self.page()
+        began = time.monotonic()
+        program, report = self.engines.program(page)
+        sheet.add(f"cases/math.rs with every function taken from the module math, which is libm/src/math/mod.rs of rust-src, as compiler-builtins takes it")
+        sheet.add(f"the analysis of the page with libm took {time.monotonic() - began:.1f} s")
+        if program is None:
+            sheet.add(report)
+            sheet.write()
+            raise SystemExit(1)
+        host, _ = self.engines.program(self.case)
+        sheet.add(f"host: the page as it is, whose functions the interpreter hands to the host (glibc natively, Rust's libm in the module)")
+        sheet.add(f"interpreted: the page with libm, whose MIR the interpreter runs; {self.SAMPLES} inputs per function, the page kept over all calls")
+        sheet.add()
+        sheet.add(f"{'function':<14} {'interpreted engine = host wasm32':>33} {'interpreted wasm32 = host wasm32':>33} {'server = engine':>16} {'native':>14} {'steps host':>11} {'steps libm':>11} {'more':>8} {'most more':>10}")
+        with Served(self.places, self.folder) as served:
+            for function in sorted(Portable.COVERED):
+                name = Math.NAMES[function]
+                lines = [f"{function}\t{index}\t1" for index in range(self.SAMPLES)]
+                ported, steps = self.values("engine", program, lines)
+                moved, _ = self.values("wasm32", program, lines)
+                wasm, _ = self.values("wasm32", host, lines)
+                _, before = self.values("engine", host, lines)
+                native = [int(row.text) for row in self.native.rows(self.native.binary(page), lines, True)]
+                blocks = 0
+                for start in range(0, self.SAMPLES, self.BLOCK):
+                    status, _, body = served.get("mathlib", {"function": function, "start": start, "count": self.BLOCK})
+                    blocks += int(status == 200 and int(body) == Math.folded(ported[start:start + self.BLOCK]))
+                same = lambda first, second: sum(1 for one, other in zip(first, second) if one == other)
+                more = [after - earlier for after, earlier in zip(steps, before)]
+                sheet.add(
+                    f"{name:<14} {same(ported, wasm):>27}/{self.SAMPLES} {same(moved, wasm):>27}/{self.SAMPLES} "
+                    f"{blocks:>13}/{self.SAMPLES // self.BLOCK} {same(native, ported):>8}/{self.SAMPLES} "
+                    f"{statistics.mean(before):>11.0f} {statistics.mean(steps):>11.0f} {statistics.mean(more):>8.0f} {max(more):>10}"
+                )
+        sheet.add()
+        sheet.add("native: the page with libm compiled by rustc with overflow checks and debug assertions, against the interpreted engine")
+        sheet.add("steps: the mean per call of the whole page, host and interpreted; more: the mean of the difference per input")
+        sheet.add()
+        sheet.add(f"time per call in the module, wasm32 in Node: a call computes {self.TIMED} inputs, 20 calls per run, {self.RUNS} runs, median of the means")
+        for function in self.FOCUS:
+            name = Math.NAMES[function]
+            own = self.timed("wasm32", program, function)
+            given = self.timed("wasm32", host, function)
+            native = self.timed("engine", program, function)
+            sheet.add(
+                f"  {name:<8} host {given:8.1f} ns, interpreted {own:8.1f} ns, so {own - given:8.1f} ns more per call in wasm32; "
+                f"interpreted natively {native:8.1f} ns; in 8.333 ms fit {8_333_333 / max(own - given, 1):,.0f} calls more"
+            )
+        sheet.add("after the runs:")
+        for line in Machine.described()[1:]:
+            sheet.add(line)
+        sheet.write()
+
+
+class Mir:
+    NAMES = [
+        "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "exp2", "expm1", "log", "log10",
+        "log2", "log1p", "cbrt", "sqrt", "pow", "atan2", "hypot", "fma", "fmod", "round", "floor", "sinf", "cosf",
+        "expf", "logf", "powf", "tanhf", "cbrtf", "atan2f",
+    ]
+
+    def __init__(self, places):
+        self.places = places
+        self.folder = places.run / "mir"
+        self.folder.mkdir(exist_ok=True)
+
+    def run(self):
+        sheet = Sheet(self.places, "mir", "Is the MIR of Rust's own libm in the library Rusterpret prepares?")
+        sysroot = self.places.sysroot()
+        tool = self.folder / "look"
+        compile = [str(sysroot / "bin" / "rustc"), "--edition=2024", "-O", "-o", str(tool), "-C", f"link-arg=-Wl,-rpath,{sysroot}/lib"]
+        subprocess.run(compile + [str(self.places.here / "mir.rs")], check=True)
+        empty = self.folder / "empty.rs"
+        empty.write_text("")
+        host = re.search(r"host: (\S+)", subprocess.run([str(sysroot / "bin" / "rustc"), "-vV"], capture_output=True, text=True).stdout).group(1)
+        command = [str(tool), "--crate-name=look", "--crate-type=lib", "--edition=2024", "--target", host]
+        command += ["--sysroot", str(self.places.library()), str(empty), "--names", *self.NAMES]
+        done = subprocess.run(command, capture_output=True, text=True)
+        sheet.add(f"mir.rs asks the compiler, with the prepared library as its sysroot, for compiler_builtins::math::libm_math and its functions")
+        sheet.add(f"the library: {self.places.library().parent.name}, prepared with {(self.places.library().parent / 'ready').read_text().strip()}")
+        sheet.add()
+        for line in done.stdout.splitlines():
+            sheet.add("  " + line.replace("\t", "  "))
+        for line in done.stderr.splitlines()[-5:]:
+            sheet.add("  stderr: " + line)
+        sheet.add(f"the tool ended with {done.returncode}")
+        sheet.write()
+
+
 class Probe:
     COMMANDS = {
+        "seed": lambda places: Seed(places).run(),
+        "libm": lambda places: Libm(places).run(),
+        "mir": lambda places: Mir(places).run(),
         "casts": lambda places: Casts(places).run(),
         "page": lambda places: Site(places).visit(),
         "change": lambda places: Site(places).change(),

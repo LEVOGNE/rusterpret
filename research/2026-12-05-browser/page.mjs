@@ -158,6 +158,10 @@ class Part {
     this.page.active = this;
   }
 
+  select() {
+    this.page.selected = this;
+  }
+
   showModal() {
     this.open = true;
   }
@@ -333,6 +337,8 @@ class Visit {
   static async run(origin, source) {
     const check = new Check();
     const original = readFileSync(source, 'utf8');
+    const module = new URL('curve.rs', `file://${source}`).pathname;
+    const curve = readFileSync(module, 'utf8');
     const page = new Page(origin, new URL('./page/', import.meta.url));
     const stage = page.root.querySelector('[data-role="stage"]');
     const track = page.root.querySelector('[data-role="track"]');
@@ -344,7 +350,10 @@ class Visit {
       page.start();
       await page.until('the program runs', () => page.state.includes('runs in this browser'));
       check.that(page.root.querySelector('dialog') === null, 'the page starts without a dialog');
-      check.that(/scroll\.rs version \d+, [\d,]+ bytes/.test(page.fact('program')), 'the page names the program it got', page.fact('program'));
+      check.that(/scroll\.rs with curve\.rs, version \d+, [\d,]+ bytes/.test(page.fact('program')), 'the page names the program it got and the module it was built from', page.fact('program'));
+      check.that(/ on /.test(page.fact('browser')), 'the page names the browser', page.fact('browser'));
+      const text = page.root.querySelector('[data-role="report"]');
+      check.that(text.value.includes('time per picture, live: ') && text.value.includes('user agent: '), 'the numbers stand as text to copy', text.value.split('\n').length + ' lines');
       check.that(/vm\.wasm, [\d,]+ bytes, \d+\.\d MiB/.test(page.fact('module')), 'the page names the interpreter it got', page.fact('module'));
       check.that(/µs/.test(page.fact('clock')), 'the page shows the step of the clock', page.fact('clock'));
       let run = page.pictures(1000);
@@ -383,30 +392,35 @@ class Visit {
       press('measure');
       await page.until('the measurement ends', () => /per picture/.test(page.fact('measured')));
       check.that(/10,000 pictures in each of 5 runs: median \d+\.\d µs per picture/.test(page.fact('measured')), 'the measurement reports its result', page.fact('measured'));
+      check.that(text.value.includes(page.fact('measured')), 'the text to copy holds the measurement');
+      press('copy');
+      await page.until('the copy is answered', () => page.root.querySelector('[data-role="copied"]').textContent !== '');
+      check.that(page.selected !== undefined, 'without a clipboard the page copies through a hidden field', page.root.querySelector('[data-role="copied"]').textContent);
 
-      writeFileSync(source, original.replace('const DAMPING: f64 = 22.0;', 'const DAMPING: f64 = 5.0;'));
+      writeFileSync(module, curve.replace('const DAMPING: f64 = 22.0;', 'const DAMPING: f64 = 5.0;'));
       const before = page.fact('program');
       press('reload');
       await page.until('the changed program runs', () => page.fact('program') !== before && page.state.includes('runs in this browser'));
-      check.that(/prepared for this request/.test(page.fact('program')), 'the changed file is prepared again', page.fact('program'));
+      check.that(/prepared for this request/.test(page.fact('program')), 'a change of the module alone prepares the page again', page.fact('program'));
       run = page.pictures(run.now);
       stage.fire('wheel', { deltaY: 600, deltaMode: 0 });
       run = page.pictures(run.now);
       check.that(farthest(run) > 620, 'with less damping the same kind of turn passes its target and swings back', `largest ${farthest(run)} px`);
       check.that(track.style.transform === 'translate3d(0, -600px, 0)', 'and it comes to rest on the second section', track.style.transform);
 
-      writeFileSync(source, original.replace('let seconds = now as f64 / Scroll::SECOND;', 'let seconds: u32 = "soon";'));
+      writeFileSync(module, curve.replace('let step = left.min(Self::STEP);', 'let step: u32 = left.min(Self::STEP);'));
       press('reload');
       await page.until('the diagnostic shows', () => page.root.querySelector('dialog') !== null);
       const dialog = page.root.querySelector('dialog');
       const report = dialog.querySelector('pre').textContent;
       check.that(report.includes('E0308') && report.includes('mismatched types'), 'a type error shows the diagnostic of the compiler', report.split('\n').slice(0, 4).join(' / '));
+      check.that(/curve\.rs:\d+:\d+/.test(report), 'the diagnostic names the place in the module', (report.match(/curve\.rs:\d+:\d+/) ?? [''])[0]);
       check.that(page.state.includes('does not compile'), 'the page says that the file does not compile', page.state);
       check.that(dialog.querySelector('pre').getAttribute('data-selectable') !== null, 'the diagnostic can be selected');
       stage.fire('wheel', { deltaY: 300, deltaMode: 0 });
       check.that(page.frames.length === 0, 'without a program a wheel event asks for no picture');
 
-      writeFileSync(source, original);
+      writeFileSync(module, curve);
       dialog.querySelector('[data-action="modal-ok"]').fire('click');
       await page.until('the corrected program runs', () => page.root.querySelector('dialog') === null && page.state.includes('runs in this browser'));
       run = page.pictures(run.now);
@@ -415,6 +429,7 @@ class Visit {
       check.that(track.style.transform === 'translate3d(0, -600px, 0)', 'after the correction the page scrolls again', track.style.transform);
     } finally {
       writeFileSync(source, original);
+      writeFileSync(module, curve);
     }
     console.log(`${check.passed} checks passed, ${check.failed.length} failed`);
     process.exitCode = check.failed.length === 0 ? 0 : 1;

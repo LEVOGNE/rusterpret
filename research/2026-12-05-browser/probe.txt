@@ -330,10 +330,17 @@ The folder
      delivered that the machine did not build, and a server page pays nothing.
 
   c. The rules of the code.
-     - One file. The interpreter has to build for two targets. Either src/main.rs is divided
-       (the interpreter in a file of its own, about 3,800 lines, free of the compiler and of the
-       system), or it stays one file with conditions on its other parts, or the product takes
-       the interpreter out by a recipe as the probe does, which is text surgery.
+     - One file. The interpreter has to build for two targets. Three ways, none chosen:
+       1. src/main.rs is divided, the interpreter in a file of its own, about 3,800 lines, free
+          of the compiler and of the system. The owner's general rule for all projects allows
+          a file of more than about 8,000 to 10,000 lines to be divided by areas of the
+          subject, each area again one file, and a new area only by the owner's explicit
+          decision. src/main.rs has 15,450 lines. The project's own rule today is one file per
+          concern (CONTRIBUTING.md, "Rules of the code").
+       2. It stays one file, with conditions on the parts that need the compiler and the
+          system.
+       3. The product takes the interpreter out by a recipe, as the probe does, which is text
+          surgery.
      - No unsafe: one attribute on the exported function is the least a module can have.
      - No machine code in the cycle of editing: holds. The module is built once, a page is
        translated to the program of the interpreter as today.
@@ -342,12 +349,18 @@ The folder
        number and the texts of system errors behind one seam; a mark of the version in the
        wire format, which has none.
 
-  d. The interface for agents. An agent has no browser. The same page has to be run on the
-     server with the same inputs: an operation that takes a list of calls (start, events,
-     frames with their times), runs them in one machine that is kept, and returns what each
-     returned and the steps. `probe call <program> keep` is that operation in small, and the
-     scroll page gave the same 12,786 answers that way and in WebAssembly. `describe` would
-     list the functions the browser calls. This depends on the choice about `libm`.
+  d. The interface for agents, part of the smallest release and not after it. By the priority
+     of 2026-12-04 a capability counts when an agent can use it, and an agent has no browser.
+     So the first release of browser pages carries, next to the page and the module, an
+     operation of the interface that runs the same page on the server with the same inputs:
+     it takes a list of calls (start, events, frames with their times), runs them in one
+     machine that is kept, and returns what each call returned, what it printed and its
+     steps, as data, through the HTTP API and both ways of MCP. `describe` lists the functions
+     the browser calls with their parameters. Its acceptance is the one of the browser: the
+     same list of calls gives the same answers there and in the module. `probe call <program>
+     keep` is that operation in small, and the scroll page gave the same 12,786 answers that way
+     and in WebAssembly. It depends on the choice about `libm`: the server has to compute a
+     browser page with the arithmetic of the browser.
 
   e. Security. The module has no import: a page computes and the host reads. It cannot reach
      the document, the network, storage or a clock by itself. Steps, depth, heap and stack are

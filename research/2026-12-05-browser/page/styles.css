@@ -731,6 +731,42 @@ html[data-form="tv"] :focus-visible {
   border-top: 1px solid var(--color-border);
 }
 
+.textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  transition: border-color var(--dur-instant) var(--ease-standard);
+}
+
+.textarea:focus {
+  border-color: var(--color-primary);
+}
+
+.report {
+  gap: var(--space-2);
+}
+
+.clipboard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.report__text {
+  white-space: pre;
+  overflow: auto;
+}
+
 .diagnostic {
   padding: var(--space-4);
   border-radius: var(--radius-md);

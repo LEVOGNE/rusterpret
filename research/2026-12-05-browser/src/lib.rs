@@ -808,6 +808,7 @@ pub struct Analysis {
     command: PathBuf,
     library: PathBuf,
     worker: Option<(Child, ChildStdin, ChildStdout)>,
+    seen: Vec<Seen>,
 }
 
 #[cfg(not(target_family = "wasm"))]
@@ -819,7 +820,27 @@ impl Analysis {
             command: command.to_path_buf(),
             library: library.to_path_buf(),
             worker: None,
+            seen: Vec::new(),
         }
+    }
+
+    fn mark(bytes: &[u8]) -> u64 {
+        let mut hasher = std::hash::DefaultHasher::new();
+        hasher.write(bytes);
+        hasher.finish()
+    }
+
+    pub fn changed(&self) -> Vec<String> {
+        let changed = |entry: &&Seen| {
+            let found = std::fs::read(&entry.path).ok();
+            entry.refused || found.as_deref().map(Self::mark) != entry.mark
+        };
+        self.seen.iter().filter(changed).map(|entry| entry.path.clone()).collect()
+    }
+
+    pub fn read(&self) -> Vec<String> {
+        let read = self.seen.iter().filter(|entry| entry.mark.is_some());
+        read.map(|entry| entry.path.clone()).collect()
     }
 
     fn started(&mut self) -> io::Result<&mut (Child, ChildStdin, ChildStdout)> {
@@ -866,6 +887,7 @@ impl Analysis {
         if verdict.retire {
             self.end();
         }
+        self.seen = verdict.sources;
         Ok(match verdict.outcome {
             Outcome::Ready(program) => Delivery::Ready(Packet::of(&program).0),
             Outcome::Rejected(trouble, report) => Delivery::Rejected(trouble.name(), report),
