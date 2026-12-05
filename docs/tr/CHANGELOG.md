@@ -96,11 +96,14 @@ ona ne arayüz ne de bir sayfa ulaşır. Kural, bağlantıları çözülmüş yo
 bağlantı henüz hiçbir yere götürmüyorsa ya da `..` henüz var olmayan bir klasörün ardından geliyorsa
 sunucu başlamaz ve önbellek klasörü oluşturulunca yeniden karşılaştırır. Denetim yoluna bakarken
 başka bir sunucu önbellek klasörünü oluşturursa denetim yeniden bakar; son bakışında hâlâ değişen
-bir yol, başlatmayı 1 çıkış koduyla ve yeniden başlatma tavsiyesiyle bitirir. Bir yanıt ve arayüzün
-günlüğü önbelleği, kopyayı ve cargo klasörünü yer tutucularla adlandırır ve bir ret, kaynağı sunulan
-klasörün dışındaki bir yol olan hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği
-bir yolun cargo'nun okuyabildiği bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip
-içermediğini hâlâ söyler.
+bir yol, başlatmayı 1 çıkış koduyla ve yeniden başlatma tavsiyesiyle bitirir. Denetlenen önbellek
+klasörü, kullanılan klasördür: denetimden sonra yolu bir kez çözülür ve süreç yalnızca bu yolu
+kullanır. Sunulan klasörün görünür kısmındaki bir klasörden ya da bağlantıdan geçen yazılmış bir yol
+reddedilir, çünkü aksi halde bir program sonraki başlatmanın önbelleği nereye koyacağını
+belirleyebilirdi. Bir yanıt ve arayüzün günlüğü önbelleği, kopyayı ve cargo klasörünü yer
+tutucularla adlandırır ve bir ret, kaynağı sunulan klasörün dışındaki bir yol olan hiçbir paketi
+adlandırmaz. Bir hatanın türü bir programa, seçtiği bir yolun cargo'nun okuyabildiği bir
+`Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip içermediğini hâlâ söyler.
 
 ### Playground ve tek bir dosya
 
@@ -115,9 +118,15 @@ kodda olduğu gibi yön işaretlerini taşır. 0.1.14'ün İngilizce değişikli
 sayı ve bir noktayla başlıyordu ve çevirilerin denetimi onu bir liste öğesi olarak sayıyordu; satır
 artık farklı bölünüyor.
 
+README, bir sayfanın oluşturduğu bir bağlantının klasörün içine götürmek zorunda olduğunu
+söylüyordu. Bu, bağlantının oluşturulduğu an için geçerlidir: hedefi `..` içeren bir bağlantı, bir
+sayfa onu taşıdığında ya da bir sayfa veya arayüz onu içeren klasörü taşıdığında dışarı götürür;
+inceleme bunu gösterdi, 0.1.14'te de böyledir. Böyle bir bağlantı üzerinden her erişim reddedilir;
+bunu artık bir test kaydeder ve README de böyle söyler.
+
 ### Testler
 
-147 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
+152 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
 değiştirilmemiş `strsim` 0.11.1 ve `tests/crates/` içinde cargo'nun dizin kaynağı olarak testlerin
 beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
 
@@ -154,6 +163,11 @@ beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
   başlatma. Testlerin dışında: henüz var olmayan bir önbellek klasörü üzerinde aynı anda başlatılan
   32 sunucu, 300 turda hiçbiri başlatmada bitmedi; `e1536ad` programı ise 100 turun 2'sinde birini
   bitirmişti (`research/2026-12-04-first-crate/review/start-race/`).
+- sunulan klasörün görünür bir klasöründen ya da bir bağlantısından geçen bir önbellek yoluyla
+  başlatma, reddedilir; başlatmadan sonra önbelleğin yazılmış yolunda değiştirilen bir klasör,
+  önbelleği taşımaz; sistemin izleyemediği bir önbellek yolu, sistemin hatasıyla yanıtlanır; dışarı
+  götüren bir bağlantı üzerinden bir yol bağımlılığı, paketini hiçbir ret adlandırmaz; ve kendisi ya
+  da klasörü taşındıktan sonra dışarı götüren bir bağlantı, her erişimde reddedilir.
 
 Yeni testlerden on tanesi, incelemenin okuduğu ilk aday olan `ca998c4` programına karşı, her biri
 kendi bulgusunda başarısız olur
@@ -315,6 +329,23 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
   sonunda başlatıldı ve onunla birlikte, günlüklerinde üç başarısız testle bitti; yarım gün boyunca
   fark edilmedi. Aynısı daha önce, 2026-12-04 tarihinde bir ölçümün başına gelmişti. Kural: ajan,
   kendisine ait bir çalıştırma beklerken hiçbir turu bitirmez ve onu turun içinde bekler.
+- **Denetim yolun nerede bittiğine bakıyordu, kullanılan ise yolun kendisiydi.** Başlangıç denetimi,
+  önbellek klasörünün yolunun bağlantıları çözülmüş haliyle nereye götürdüğüne göre karar veriyor,
+  önbellek ise sonra yazıldığı haliyle yol üzerinden kullanılıyordu. `RUSTERPRET_CACHE` sunulan
+  klasörün görünür bir klasörü üzerinden yazıldığında, bir sayfa bu klasörü kenara çekip yerine
+  başkasını koyuyor ve cargo'nun mesajı arayüzün okuduğu yere düşüyordu; inceleme bunu bir vakayla
+  buldu. Artık yol denetimden sonra bir kez çözülür ve yalnızca bu yol kullanılır; bir programın
+  değiştirebildiği kısımdan geçen yazılmış bir yol da reddedilir. Kural: bir denetimin çözdüğü şey,
+  sonra kullanılan şeydir ve karşı tarafın yol üzerinde değiştirebildiği bir yol kabul edilmez.
+- **Bir yer, aracın yazdığı haliyle karşılaştırılıyordu.** Sunulan klasörün dışındaki bir yol
+  bağımlılığının reddi, manifestinin klasörünü cargo'nun adlandırdığı haliyle karşılaştırıyordu; bu
+  yüzden dışarı götüren bir bağlantı üzerinden gelen bir bağımlılık içeride sayılıyor ve ret onun
+  paketini adlandırıyordu. Kural: bir yol, bir sınırla karşılaştırılmadan önce çözülür.
+- **README'nin bir cümlesi yalnızca bir an için geçerliydi.** Bir sayfanın oluşturduğu bir
+  bağlantının klasörün içine götürmek zorunda olduğunu söylüyordu ve testler bunu bağlantının
+  oluşturulduğu an için gösteriyordu; sonradan taşınan bir bağlantı dışarı götürebilir. Onun
+  üzerinden her erişim reddedilir, ama cümle daha fazlasını söylüyordu. Kural: bir sınır hakkındaki
+  bir cümle geçerli olduğu anı adlandırır ve bir test diğer anlardan sonraki durumu kaydeder.
 
 ## 0.1.14 (2026-12-04)
 

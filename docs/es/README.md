@@ -530,18 +530,23 @@ la carpeta que sirve el servidor, también para una página en una subcarpeta, o
 archivo cuando el servidor sirve un solo archivo. Una ruta que sale de ella, con `..`, como ruta
 absoluta o a través de un enlace simbólico, termina la petición con 501 y nombra la ruta. No se
 responde con un error que un programa podría tomar por la respuesta del sistema. Eso vale para cada
-llamada de arriba: un enlace que crea una página también tiene que llevar a la carpeta, una copia, un
-enlace duro y un cambio de permisos solo aceptan rutas dentro de ella, y leer un enlace que lleva
-fuera, con `fs::read_link` o `fs::symlink_metadata`, termina con 501. `fs::read_dir` enumera los
-nombres de una carpeta tal como los da el sistema, entre ellos un enlace que lleva fuera. La
-frontera se mantiene también mientras cambian las carpetas de una ruta: cada ruta se recorre desde
-un descriptor abierto de la carpeta servida, una carpeta cada vez, y se usa de forma relativa a la
-carpeta abierta que contiene su último nombre, así que una carpeta que se sustituye por un enlace a
-otro lugar mientras se ejecuta una llamada no puede sacar la llamada fuera. El servidor lee del mismo
-modo un archivo que entrega y el código fuente de una página, así que un enlace que una página crea
-después de que el servidor haya comprobado una dirección tampoco puede sacar la respuesta fuera. El
-servidor no entrega ningún archivo cuya ruta tenga una parte que empiece por un punto, así que un
-navegador no puede obtener los datos de una carpeta como `.daten`.
+llamada de arriba: un enlace que crea una página también tiene que llevar a la carpeta cuando se
+crea, una copia, un enlace duro y un cambio de permisos solo aceptan rutas dentro de ella, y leer un
+enlace que lleva fuera, con `fs::read_link` o `fs::symlink_metadata`, termina con 501. Un enlace
+puede llegar a llevar fuera más tarde: cuando una página mueve un enlace cuyo destino contiene `..`,
+o una página o la interfaz mueven la carpeta que contiene un enlace así, el mismo destino se lee
+desde otro lugar. Cada acceso a través de un enlace así se rechaza como cualquier otra ruta que
+lleva fuera, por una página, por la interfaz y por el compilador. Un programa ajeno a Rusterpret que
+trabaja en la carpeta sigue el enlace como lo hace el sistema. `fs::read_dir` enumera los nombres de
+una carpeta tal como los da el sistema, entre ellos un enlace que lleva fuera. La frontera se
+mantiene también mientras cambian las carpetas de una ruta: cada ruta se recorre desde un descriptor
+abierto de la carpeta servida, una carpeta cada vez, y se usa de forma relativa a la carpeta abierta
+que contiene su último nombre, así que una carpeta que se sustituye por un enlace a otro lugar
+mientras se ejecuta una llamada no puede sacar la llamada fuera. El servidor lee del mismo modo un
+archivo que entrega y el código fuente de una página, así que un enlace que una página crea después
+de que el servidor haya comprobado una dirección tampoco puede sacar la respuesta fuera. El servidor
+no entrega ningún archivo cuya ruta tenga una parte que empiece por un punto, así que un navegador
+no puede obtener los datos de una carpeta como `.daten`.
 
 Mientras la interfaz para programas está activa, una página solo alcanza los archivos que alcanza la
 interfaz: únicamente el archivo servido cuando el servidor sirve un solo archivo y, en otro caso,
@@ -637,9 +642,11 @@ archivo de la carpeta de caché donde encuentras el mensaje. Con `--api` o `rust
 servidor no arranca cuando la carpeta servida está dentro de su carpeta de caché, o su carpeta de
 caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un primer nombre con punto,
 como `.cache` cuando sirves tu carpeta personal, la caché queda fuera del alcance de la interfaz y
-de una página. Fija entonces `RUSTERPRET_CACHE`. Una sesión del playground no prepara dependencias y
-responde a un `Cargo.toml` que allí no se admite. Un servidor que sirve un solo archivo no lee
-ningún `Cargo.toml`.
+de una página. Tampoco arranca cuando la ruta de su carpeta de caché pasa por una carpeta o un
+enlace de la parte visible de la carpeta servida, porque un programa podría decidir entonces dónde
+pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una sesión del playground no
+prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un servidor que sirve un
+solo archivo no lee ningún `Cargo.toml`.
 
 ## La idea
 

@@ -518,18 +518,22 @@ of the server says that it gave up. `--lock-limit` sets another limit, see
 **A page reaches only the files below the served folder.** A relative path starts at the folder the
 server serves, also for a page in a subfolder, or at the folder of the file when the server serves
 one file. A path out of it, with `..`, as an absolute path or through a symbolic link, ends the
-request with 501 and names the path. It is not answered with an error a program could take for
-the answer of the system. That holds for every call above: a link a page creates must lead into the
-folder too, a copy, a hard link and a change of permissions take only paths in it, and reading a
-link that leads out, with `fs::read_link` or `fs::symlink_metadata`, ends with 501. `fs::read_dir`
-lists the names of a folder as the system gives them, a link that leads out among them. The border
-also holds while the folders on a path change: every path is walked from an open descriptor of the
-served folder, one folder at a time, and used relative to the open folder that holds its last name,
-so a folder that is swapped for a link to somewhere else while a call runs cannot lead the call out.
-The server reads a file it delivers and the source of a page in the same way, so a link that a page
-makes after the server checked an address cannot lead the answer out either. The server delivers no
-file whose path has a part that starts with a dot, so data in a folder such as `.daten` cannot be
-fetched by a browser.
+request with 501 and names the path. It is not answered with an error a program could take for the
+answer of the system. That holds for every call above: a link a page creates must lead into the
+folder when it is made, a copy, a hard link and a change of permissions take only paths in it, and
+reading a link that leads out, with `fs::read_link` or `fs::symlink_metadata`, ends with 501. A link
+can come to lead out later: when a page moves a link whose target holds `..`, or a page or the
+interface moves the folder that holds such a link, the same target is read from another place. Every
+access through such a link is refused like any other path that leads out, by a page, by the
+interface and by the compiler. A program outside Rusterpret that works on the folder follows the
+link as the system does. `fs::read_dir` lists the names of a folder as the system gives them, a link
+that leads out among them. The border also holds while the folders on a path change: every path is
+walked from an open descriptor of the served folder, one folder at a time, and used relative to the
+open folder that holds its last name, so a folder that is swapped for a link to somewhere else while
+a call runs cannot lead the call out. The server reads a file it delivers and the source of a page
+in the same way, so a link that a page makes after the server checked an address cannot lead the
+answer out either. The server delivers no file whose path has a part that starts with a dot, so data
+in a folder such as `.daten` cannot be fetched by a browser.
 
 While the interface for programs is on, a page reaches only the files the interface reaches: the
 served file alone when the server serves one file, and otherwise no path with a part that starts
@@ -621,9 +625,11 @@ that a path dependency names; the answer names the kind of the failure and the f
 folder where you find the message. With `--api` or `rusterpret mcp` the server does not start when
 the served folder lies inside its cache folder, or its cache folder inside the served folder below a
 first name without a dot; below a first name with a dot, as `.cache` when you serve your home
-folder, the cache stays out of reach of the interface and of a page. Set `RUSTERPRET_CACHE` then. A
-session of the playground prepares no dependencies and answers a `Cargo.toml` as not supported
-there. A server that serves one file reads no `Cargo.toml`.
+folder, the cache stays out of reach of the interface and of a page. Nor does it start when the path
+of its cache folder leads through a folder or a link in the visible part of the served folder,
+because a program could then decide where the next start puts the cache. Set `RUSTERPRET_CACHE`
+then. A session of the playground prepares no dependencies and answers a `Cargo.toml` as not
+supported there. A server that serves one file reads no `Cargo.toml`.
 
 ## The idea
 

@@ -524,16 +524,21 @@ kilitleyen bir sayfa hemen 501 ile yanıtlanır; native bir program burada sonsu
 
 **Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır.** Göreli bir yol, alt klasördeki
 bir sayfa için de sunucunun sunduğu klasörden, sunucu tek bir dosya sunuyorsa da o dosyanın
-klasöründen başlar. Klasörün dışına çıkan bir yol, ister `..` ile, ister mutlak bir yol olarak, ister
-sembolik bir bağlantı üzerinden olsun, isteği 501 ile sonlandırır ve yolu belirtir. Bir programın
-sistemin yanıtı sanabileceği bir hatayla yanıtlanmaz. Bu, yukarıdaki her çağrı için geçerlidir: bir
-sayfanın oluşturduğu bir bağlantı da klasörün içine götürmek zorundadır; bir kopya, bir sabit
-bağlantı (hard link) ve izinlerin değiştirilmesi yalnızca klasörün içindeki yolları alır; dışarı
-götüren bir bağlantıyı `fs::read_link` ya da `fs::symlink_metadata` ile okumak da 501 ile sona erer.
-`fs::read_dir` bir klasörün adlarını, aralarında dışarı götüren bir bağlantı da olmak üzere, sistemin
-verdiği gibi listeler. Sınır, bir yoldaki klasörler değişirken de geçerlidir: her yol, sunulan
-klasörün açık bir tanımlayıcısından başlayarak klasör klasör yürünür ve son adını tutan açık klasöre
-göreli olarak kullanılır; böylece bir çağrı çalışırken başka bir yere giden bir bağlantıyla
+klasöründen başlar. Klasörün dışına çıkan bir yol, ister `..` ile, ister mutlak bir yol olarak,
+ister sembolik bir bağlantı üzerinden olsun, isteği 501 ile sonlandırır ve yolu belirtir. Bir
+programın sistemin yanıtı sanabileceği bir hatayla yanıtlanmaz. Bu, yukarıdaki her çağrı için
+geçerlidir: bir sayfanın oluşturduğu bir bağlantı da oluşturulduğu anda klasörün içine götürmek
+zorundadır; bir kopya, bir sabit bağlantı (hard link) ve izinlerin değiştirilmesi yalnızca klasörün
+içindeki yolları alır; dışarı götüren bir bağlantıyı `fs::read_link` ya da `fs::symlink_metadata`
+ile okumak da 501 ile sona erer. Bir bağlantı sonradan dışarı götürür hale gelebilir: bir sayfa,
+hedefi `..` içeren bir bağlantıyı taşıdığında ya da bir sayfa veya arayüz böyle bir bağlantıyı
+içeren klasörü taşıdığında, aynı hedef başka bir yerden okunur. Böyle bir bağlantı üzerinden her
+erişim, dışarı götüren diğer her yol gibi bir sayfa, arayüz ve derleyici tarafından reddedilir.
+Klasörde çalışan, Rusterpret dışındaki bir program bağlantıyı sistemin yaptığı gibi izler.
+`fs::read_dir` bir klasörün adlarını, aralarında dışarı götüren bir bağlantı da olmak üzere,
+sistemin verdiği gibi listeler. Sınır, bir yoldaki klasörler değişirken de geçerlidir: her yol,
+sunulan klasörün açık bir tanımlayıcısından başlayarak klasör klasör yürünür ve son adını tutan açık
+klasöre göreli olarak kullanılır; böylece bir çağrı çalışırken başka bir yere giden bir bağlantıyla
 değiştirilen bir klasör, çağrıyı dışarı götüremez. Sunucu, teslim ettiği bir dosyayı ve bir sayfanın
 kaynağını aynı şekilde okur; böylece sunucu bir adresi denetledikten sonra bir sayfanın oluşturduğu
 bir bağlantı da yanıtı dışarı götüremez. Sunucu, yolunun bir parçası nokta ile başlayan hiçbir
@@ -633,9 +638,11 @@ dosyalardan alıntı yapar; buna bir yol bağımlılığının adını verdiği,
 adlandırır. `--api` ya da `rusterpret mcp` ile sunucu, sunulan klasör kendi önbellek klasörünün
 içindeyse ya da önbellek klasörü sunulan klasörün içinde noktasız bir ilk adın altındaysa başlamaz;
 ev klasörünü sunduğunda `.cache` gibi noktalı bir ilk adın altında önbellek, arayüzün ve bir
-sayfanın erişiminin dışında kalır. O zaman `RUSTERPRET_CACHE` ayarla. Bir playground oturumu
-bağımlılık hazırlamaz ve bir `Cargo.toml` dosyasına bunun orada desteklenmediğini yanıtlar. Tek bir
-dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz.
+sayfanın erişiminin dışında kalır. Önbellek klasörünün yolu sunulan klasörün görünür kısmındaki bir
+klasörden ya da bağlantıdan geçiyorsa da başlamaz, çünkü o zaman bir program sonraki başlatmanın
+önbelleği nereye koyacağını belirleyebilirdi. O zaman `RUSTERPRET_CACHE` ayarla. Bir playground
+oturumu bağımlılık hazırlamaz ve bir `Cargo.toml` dosyasına bunun orada desteklenmediğini yanıtlar.
+Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz.
 
 ## Fikir
 

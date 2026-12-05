@@ -94,10 +94,13 @@ path with its links resolved; where a link on the way leads to nothing yet or `.
 that does not exist yet, the server does not start, and once the cache folder is made it compares
 again. When another server makes the cache folder while the check looks at its path, the check looks
 again; a path that still changes at its last look ends the start with exit code 1 and the advice to
-start again. An answer and the log of the interface name the cache, the copy and the cargo home by
-placeholders, and a refusal names no package whose source is a path outside the served folder. The
-kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
-read, one it cannot read, or none.
+start again. The cache folder that was checked is the one that is used: after the check its path is
+resolved once, and the process uses only that path. A written path that leads through a folder or a
+link in the visible part of the served folder is refused, because a program could otherwise decide
+where the next start puts the cache. An answer and the log of the interface name the cache, the copy
+and the cargo home by placeholders, and a refusal names no package whose source is a path outside
+the served folder. The kind of a failure still tells a program whether a path it chose holds a
+`Cargo.toml` that cargo can read, one it cannot read, or none.
 
 ### The playground and one file
 
@@ -112,9 +115,14 @@ The Arabic README now marks the direction around `mcp-name: io.github.LEVOGNE/ru
 every other inline code. A line of the English changelog of 0.1.14 began with a number and a full
 stop, and the check of the translations counted it as a list item; it is wrapped differently now.
 
+The README said that a link a page creates must lead into the folder. That holds at the moment the
+link is made: a link whose target holds `..` leads out once a page moves it, or a page or the
+interface moves the folder that holds it, as the review showed, in 0.1.14 as well. Every access
+through such a link is refused, which a test records now, and the README says so.
+
 ### Tests
 
-147 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
+152 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
 from crates.io unchanged and five packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
@@ -152,6 +160,11 @@ from crates.io unchanged and five packages of the tests as a directory source of
   makes it. Outside the tests: 32 servers started at once on a cache folder that does not exist yet,
   in 300 rounds none ended at the start, where the program of `e1536ad` ended one in 2 of 100 rounds
   (`research/2026-12-04-first-crate/review/start-race/`).
+- the start with a cache path through a visible folder or a link of the served folder, which is
+  refused; a folder swapped on the written path of the cache after the start, which does not move
+  the cache; a cache path the system cannot follow, answered with the error of the system; a path
+  dependency through a link that leads outside, whose package no refusal names; and a link that
+  leads outside after it or its folder was moved, refused at every access.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -305,6 +318,23 @@ Everything listed for 0.1.14 still applies. In addition:
   the agent and ended with it, with three failed tests in its logs, unnoticed for half a day; the
   same had happened to a measurement earlier on 2026-12-04. Rule: the agent ends no turn while a run
   of its own is outstanding, and waits for it inside the turn.
+- **The check looked at where the path ends, and the way was used.** The start check decided by
+  where the path of the cache folder led, with its links resolved, and the cache was then used by
+  the path as it was written. With `RUSTERPRET_CACHE` written through a visible folder of the served
+  folder, a page moved that folder away and put another in its place, and the message of cargo lay
+  where the interface reads; the review found it with a case. Now the path is resolved once after
+  the check and only that path is used, and a written path through the part a program can change is
+  refused. Rule: what a check resolved is what is used afterwards, and a path that the other side
+  can change on the way is not taken.
+- **A place was compared as the tool wrote it.** The refusal of a path dependency outside the served
+  folder compared the folder of its manifest as cargo names it, so a dependency through a link that
+  leads outside counted as inside, and the refusal named its package. Rule: a path is resolved
+  before it is compared with a border.
+- **A sentence of the README held for one moment only.** It said that a link a page creates must
+  lead into the folder, and the tests showed that for the moment the link is made; a link that is
+  moved afterwards can lead out. Every access through it is refused, but the sentence said more.
+  Rule: a sentence about a border names the moment it holds for, and a test records the state after
+  the other moments.
 
 ## 0.1.14 (2026-12-04)
 

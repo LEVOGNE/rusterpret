@@ -101,11 +101,14 @@ página. La regla vale para la ruta con sus enlaces resueltos; cuando un enlace 
 lleva a nada o `..` sigue a una carpeta que todavía no existe, el servidor no arranca, y una vez
 creada la carpeta de caché compara de nuevo. Cuando otro servidor crea la carpeta de caché mientras
 la comprobación mira su ruta, la comprobación mira de nuevo; una ruta que sigue cambiando en su
-última mirada termina el arranque con el código de salida 1 y el consejo de arrancar de nuevo. Una
-respuesta y el registro de la interfaz nombran la caché, la copia y la carpeta de cargo con
-marcadores, y un rechazo no nombra ningún paquete cuya fuente sea una ruta fuera de la carpeta
-servida. El tipo de un fallo sigue diciendo a un programa si una ruta que eligió contiene un
-`Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
+última mirada termina el arranque con el código de salida 1 y el consejo de arrancar de nuevo. La
+carpeta de caché que se comprobó es la que se usa: después de la comprobación su ruta se resuelve
+una vez, y el proceso usa solo esa ruta. Una ruta escrita que pasa por una carpeta o un enlace de la
+parte visible de la carpeta servida se rechaza, porque de otro modo un programa podría decidir dónde
+pone la caché el siguiente arranque. Una respuesta y el registro de la interfaz nombran la caché, la
+copia y la carpeta de cargo con marcadores, y un rechazo no nombra ningún paquete cuya fuente sea
+una ruta fuera de la carpeta servida. El tipo de un fallo sigue diciendo a un programa si una ruta
+que eligió contiene un `Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
 
 ### El playground y un solo archivo
 
@@ -121,9 +124,15 @@ alrededor de cualquier otro código en línea. Una línea del changelog inglés 
 por un número y un punto, y la comprobación de las traducciones la contaba como un punto de lista;
 ahora se corta de otra forma.
 
+El README decía que un enlace que crea una página tiene que llevar a la carpeta. Eso vale en el
+momento en que se crea el enlace: un enlace cuyo destino contiene `..` lleva fuera en cuanto una
+página lo mueve, o una página o la interfaz mueven la carpeta que lo contiene, como mostró la
+revisión, también en la 0.1.14. Cada acceso a través de un enlace así se rechaza, lo que ahora
+registra una prueba, y el README lo dice así.
+
 ### Pruebas
 
-147 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
+152 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
 0.11.1 de crates.io sin cambios y cinco paquetes de las pruebas como fuente de directorio de cargo
 en `tests/crates/`, para que ninguna prueba necesite la red:
 
@@ -163,6 +172,12 @@ en `tests/crates/`, para que ninguna prueba necesite la red:
   sobre una carpeta de caché que todavía no existe, en 300 rondas ninguno terminó en el arranque,
   donde el programa de `e1536ad` terminó uno en 2 de 100 rondas
   (`research/2026-12-04-first-crate/review/start-race/`).
+- el arranque con una ruta de caché que pasa por una carpeta visible o un enlace de la carpeta
+  servida, que se rechaza; una carpeta cambiada en la ruta escrita de la caché después del arranque,
+  que no mueve la caché; una ruta de caché que el sistema no puede seguir, respondida con el error
+  del sistema; una dependencia de ruta a través de un enlace que lleva fuera, cuyo paquete no nombra
+  ningún rechazo; y un enlace que lleva fuera después de que él o su carpeta se movieran, rechazado
+  en cada acceso.
 
 Diez de las pruebas nuevas fallan contra el programa de `ca998c4`, el primer candidato que leyó la
 revisión, cada una en su hallazgo
@@ -333,6 +348,24 @@ Todo lo enumerado para la 0.1.14 sigue valiendo. Además:
   notara durante medio día; lo mismo le había ocurrido a una medición antes, el 2026-12-04. Regla:
   el agente no termina ningún turno mientras quede pendiente una ejecución propia, y la espera
   dentro del turno.
+- **La comprobación miraba dónde termina la ruta, y se usaba el camino.** La comprobación de
+  arranque decidía según adónde llevaba la ruta de la carpeta de caché con sus enlaces resueltos, y
+  después la caché se usaba por la ruta tal como estaba escrita. Con `RUSTERPRET_CACHE` escrito a
+  través de una carpeta visible de la carpeta servida, una página apartaba esa carpeta y ponía otra
+  en su lugar, y el mensaje de cargo quedaba donde lee la interfaz; la revisión lo encontró con un
+  caso. Ahora la ruta se resuelve una vez después de la comprobación y solo se usa esa ruta, y una
+  ruta escrita que pasa por la parte que un programa puede cambiar se rechaza. Regla: lo que una
+  comprobación resolvió es lo que se usa después, y no se acepta una ruta que la otra parte puede
+  cambiar por el camino.
+- **Un lugar se comparaba tal como lo escribía la herramienta.** El rechazo de una dependencia de
+  ruta fuera de la carpeta servida comparaba la carpeta de su manifiesto tal como la nombra cargo,
+  así que una dependencia a través de un enlace que lleva fuera contaba como de dentro, y el rechazo
+  nombraba su paquete. Regla: una ruta se resuelve antes de compararla con una frontera.
+- **Una frase del README valía solo para un momento.** Decía que un enlace que crea una página tiene
+  que llevar a la carpeta, y las pruebas lo mostraban para el momento en que se crea el enlace; un
+  enlace que se mueve después puede llevar fuera. Cada acceso a través de él se rechaza, pero la
+  frase decía más. Regla: una frase sobre una frontera nombra el momento para el que vale, y una
+  prueba registra el estado después de los demás momentos.
 
 ## 0.1.14 (2026-12-04)
 

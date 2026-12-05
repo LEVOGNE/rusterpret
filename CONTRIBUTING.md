@@ -1156,11 +1156,25 @@ and a fixed case as well.
     part of the path and once more. A path that still changes at the last look ends the start with
     exit code 1 and the advice to start again. No test reaches that sentence, and with servers that
     only start it cannot arise: every look gets at least one part of the path further, and the bound
-    lies above the depth of the path. It is there for a folder that is deleted meanwhile. Once the
-    check passes, the start makes the cache folder and compares again (both decided by the
-    coordinator on 2026-12-04 at 22:05). No test fails without the second comparison, which guards
-    only against a change between the check and the making; no part of the path of the cache can be
-    written by the interface or a page. A cache below `work/.cache` and
+    lies above the depth of the path. It is there for a folder that is deleted meanwhile. Since
+    `5f3eec3` the cache folder that was checked is the one that is used (decided by the coordinator
+    on 2026-12-05, after the review's case S1): once the check passes, the start makes the folder,
+    resolves its path once and uses only that path (`Library::settled`), for the library, the kept
+    functions, the copies, the message of cargo, the placeholders, the analysis processes and the
+    sessions of a playground. Always, also without the interface, so that there is one path and not
+    two cases. Before, the check decided by where the path led, and the cache was used by the path
+    as it was written: with `RUSTERPRET_CACHE` written through a visible folder of the served
+    folder, a page moved that folder away, put another in its place, and the interface read the
+    message of cargo there. With the interface on, the written path may also lead through no entry
+    in the visible part of the served folder, the served folder itself excepted (`Library::passage`:
+    for every part of the absolute path the parent resolved and the name added), because a program
+    could otherwise decide where the next start puts the cache; the message names the entry and the
+    folder the path leads to. An error of the system at a look, such as a file on the way or a
+    folder without permission, is reported as that error, with exit code 1. Once the check passes,
+    the start makes the cache folder and compares again (both decided by the coordinator on
+    2026-12-04 at 22:05). No test fails without the second comparison, which guards only against a
+    change between the check and the making; no part of the path of the cache can be written by the
+    interface or a page. No case of the review forces it either. A cache below `work/.cache` and
     `~/Library/Caches/rusterpret` on macOS stay refused, and so does the served folder inside the
     cache folder. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
     answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
@@ -1177,10 +1191,12 @@ and a fixed case as well.
     (`message-of-cargo.txt`). A refusal names no package whose source is a path outside the served
     folder, also not its build script, its procedural macro or the members of a workspace, because
     the name and the version come from that outside file; the source of a package is checked before
-    its targets. What stays is an oracle, and it is named in the README: the kind of the failure
-    tells a program whether a path it chose holds a `Cargo.toml` cargo can read, one it cannot read,
-    or none. A page without a `Cargo.toml` was never open this way: the compiler sees no file
-    outside the folder while the interface is on
+    its targets. The place of a package is resolved before it is compared with the served folder
+    (`Graph::read`, since `5f3eec3`), so a path dependency through a link that leads outside names
+    nothing either; a place that cannot be resolved counts as outside. What stays is an oracle, and
+    it is named in the README: the kind of the failure tells a program whether a path it chose holds
+    a `Cargo.toml` cargo can read, one it cannot read, or none. A page without a `Cargo.toml` was
+    never open this way: the compiler sees no file outside the folder while the interface is on
     (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**
     (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
@@ -2065,6 +2081,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the dependencies again until a watched file changes or the server starts.
   When the second comparison of the cache folder with the served folder refuses the start, the
   empty folders the start made for the cache stay where they are.
+  Read in the source and not run, from the review of `cd608a3`: a page that calls
+  `std::env::set_var`.
   A cache folder below a Cargo workspace in which the standard library is not prepared yet: the
   preparation of the library fails there, because cargo takes its project for a member of that
   workspace, and the server ends with the message of cargo
@@ -2075,6 +2093,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the same folder under two spellings where a part of the path does not exist yet. Whether the
   server then starts with its cache inside the served folder is open.
   Not checked yet: anything of this on a Mac.
+- **Links that a move turns outward** (the review's case S3 of 2026-12-05, the same in 0.1.14). A
+  link a page makes must lead into the served folder when it is made. A link whose target holds `..`
+  leads out once a page moves it (`fs::rename`), or a page or the interface moves the folder that
+  holds it; only `move` on the link itself is refused. Every access through such a link is refused:
+  `read`, `write`, `move` and `remove` with 403, a request with 404, a page at run time with 501,
+  `include_str!` and `#[path]` with 500, and what lies outside stays unread and unchanged
+  (`a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access`). So the
+  wall at the access holds, and a program outside Rusterpret that works on the folder follows such a
+  link. Open is the decision whether this gets narrower, with two ways: refuse the move of a link by
+  a page as `move` does, and allow a page only links whose target holds no `..`, so that a moved
+  link never leads out. 0.1.15 changes nothing of the wall.
 - **The probe of 2026-12-05: the interpreter as WebAssembly in the browser** (see
   [Browser pages of 2026-12-05](#browser-pages-of-2026-12-05-a-probe-of-the-interpreter-as-webassembly-in-the-browser)).
   It runs next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and

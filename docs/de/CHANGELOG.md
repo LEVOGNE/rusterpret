@@ -102,8 +102,12 @@ mit aufgelösten Links; führt ein Link auf dem Weg noch ins Leere oder folgt `.
 den es noch nicht gibt, startet der Server nicht, und sobald der Cache-Ordner angelegt ist,
 vergleicht er noch einmal. Legt ein anderer Server den Cache-Ordner an, während die Prüfung seinen
 Pfad ansieht, sieht die Prüfung noch einmal hin; ein Pfad, der sich bei ihrem letzten Blick immer
-noch ändert, beendet den Start mit Exit-Code 1 und dem Rat, noch einmal zu starten. Eine Antwort und
-das Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit Platzhaltern, und
+noch ändert, beendet den Start mit Exit-Code 1 und dem Rat, noch einmal zu starten. Der
+Cache-Ordner, der geprüft wurde, ist der, der benutzt wird: Nach der Prüfung wird sein Pfad einmal
+aufgelöst, und der Prozess benutzt nur diesen Pfad. Ein geschriebener Pfad, der durch einen Ordner
+oder einen Link im sichtbaren Teil des ausgelieferten Ordners führt, wird abgelehnt, weil ein
+Programm sonst bestimmen könnte, wohin der nächste Start den Cache legt. Eine Antwort und das
+Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit Platzhaltern, und
 eine Ablehnung nennt kein Paket, dessen Quelle ein Pfad außerhalb des ausgelieferten Ordners ist.
 Die Art eines Fehlers verrät einem Programm weiterhin, ob ein Pfad, den es gewählt hat, eine
 `Cargo.toml` enthält, die cargo lesen kann, eine, die es nicht lesen kann, oder keine.
@@ -122,9 +126,15 @@ jeden anderen Inline-Code. Eine Zeile des englischen Changelogs von 0.1.14 began
 einem Punkt, und die Prüfung der Übersetzungen zählte sie als Listenpunkt; sie ist jetzt anders
 umbrochen.
 
+Die README sagte, ein Link, den eine Seite anlegt, müsse in den Ordner führen. Das gilt in dem
+Moment, in dem der Link angelegt wird: Ein Link, dessen Ziel `..` enthält, führt hinaus, sobald eine
+Seite ihn verschiebt oder eine Seite oder die Schnittstelle den Ordner verschiebt, der ihn enthält;
+das zeigte die Prüfung, in 0.1.14 ebenso. Jeder Zugriff über einen solchen Link wird abgelehnt, was
+jetzt ein Test festhält, und die README sagt es so.
+
 ### Tests
 
-147 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
+152 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
 von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von cargo in
 `tests/crates/`, sodass kein Test das Netz braucht:
 
@@ -164,6 +174,12 @@ von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von
   auf einen Cache-Ordner gestartet, den es noch nicht gibt, in 300 Runden endete keiner beim Start,
   wo das Programm von `e1536ad` in 2 von 100 Runden einen beendete
   (`research/2026-12-04-first-crate/review/start-race/`).
+- der Start mit einem Cache-Pfad durch einen sichtbaren Ordner oder einen Link des ausgelieferten
+  Ordners, der abgelehnt wird; ein Ordner, der nach dem Start auf dem geschriebenen Pfad des Caches
+  getauscht wird, was den Cache nicht verlegt; ein Cache-Pfad, dem das System nicht folgen kann,
+  beantwortet mit dem Fehler des Systems; eine Pfad-Abhängigkeit über einen Link, der hinausführt,
+  deren Paket keine Ablehnung nennt; und ein Link, der hinausführt, nachdem er oder sein Ordner
+  verschoben wurde, bei jedem Zugriff abgelehnt.
 
 Zehn der neuen Tests scheitern gegen das Programm von `ca998c4`, dem ersten Kandidaten, den die
 Prüfung las, jeder an seinem Befund
@@ -332,6 +348,25 @@ Alles, was für 0.1.14 aufgeführt ist, gilt weiterhin. Dazu kommt:
   halben Tag lang unbemerkt; dasselbe war früher am 2026-12-04 einer Messung passiert. Regel: Der
   Agent beendet keinen Arbeitsgang, solange ein eigener Lauf aussteht, und wartet innerhalb des
   Arbeitsgangs darauf.
+- **Die Prüfung sah an, wo der Pfad endet, und benutzt wurde der Weg.** Die Startprüfung entschied
+  danach, wohin der Pfad des Cache-Ordners mit aufgelösten Links führte, und der Cache wurde danach
+  über den Pfad benutzt, wie er geschrieben war. War `RUSTERPRET_CACHE` durch einen sichtbaren
+  Ordner des ausgelieferten Ordners geschrieben, schob eine Seite diesen Ordner weg und legte einen
+  anderen an seine Stelle, und die Meldung von cargo lag dort, wo die Schnittstelle liest; die
+  Prüfung fand es mit einem Fall. Jetzt wird der Pfad nach der Prüfung einmal aufgelöst und nur
+  dieser Pfad benutzt, und ein geschriebener Pfad durch den Teil, den ein Programm ändern kann, wird
+  abgelehnt. Regel: Was eine Prüfung aufgelöst hat, wird danach benutzt, und ein Pfad, den die
+  Gegenseite unterwegs ändern kann, wird nicht angenommen.
+- **Ein Ort wurde so verglichen, wie das Werkzeug ihn schrieb.** Die Ablehnung einer
+  Pfad-Abhängigkeit außerhalb des ausgelieferten Ordners verglich den Ordner ihres Manifests so, wie
+  cargo ihn nennt; eine Abhängigkeit über einen Link, der hinausführt, galt deshalb als innerhalb,
+  und die Ablehnung nannte ihr Paket. Regel: Ein Pfad wird aufgelöst, bevor er mit einer Grenze
+  verglichen wird.
+- **Ein Satz der README galt nur für einen Moment.** Er sagte, ein Link, den eine Seite anlegt,
+  müsse in den Ordner führen, und die Tests zeigten das für den Moment, in dem der Link angelegt
+  wird; ein Link, der danach verschoben wird, kann hinausführen. Jeder Zugriff darüber wird
+  abgelehnt, aber der Satz sagte mehr. Regel: Ein Satz über eine Grenze nennt den Moment, für den er
+  gilt, und ein Test hält den Zustand nach den anderen Momenten fest.
 
 ## 0.1.14 (2026-12-04)
 

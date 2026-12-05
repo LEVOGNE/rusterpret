@@ -537,18 +537,24 @@ le serveur sert, y compris pour une page dans un sous-dossier, ou du dossier du 
 serveur sert un seul fichier. Un chemin qui en sort, avec `..`, comme chemin absolu ou par un lien
 symbolique, met fin à la requête avec un 501 et nomme le chemin. Il ne reçoit pas pour réponse une
 erreur qu'un programme pourrait prendre pour la réponse du système. Cela vaut pour chaque appel
-ci-dessus : un lien qu'une page crée doit lui aussi mener dans le dossier, une copie, un lien
-physique et une modification des permissions ne prennent que des chemins qui s'y trouvent, et la
-lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou `fs::symlink_metadata`, se termine par
-un 501. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y compris un lien
-qui mène au-dehors. La frontière tient aussi pendant que les dossiers d'un chemin changent : chaque
-chemin est parcouru depuis un descripteur ouvert du dossier servi, un dossier à la fois, et utilisé
-relativement au dossier ouvert qui contient son dernier nom, de sorte qu'un dossier remplacé par un
-lien vers ailleurs pendant qu'un appel s'exécute ne peut pas mener l'appel au-dehors. Le serveur lit
-de la même manière un fichier qu'il livre et la source d'une page, de sorte qu'un lien qu'une page
-crée après que le serveur a vérifié une adresse ne peut pas non plus mener la réponse au-dehors. Le
-serveur ne livre aucun fichier dont le chemin a une partie qui commence par un point : les données
-d'un dossier comme `.daten` ne peuvent donc pas être récupérées par un navigateur.
+ci-dessus : un lien qu'une page crée doit lui aussi mener dans le dossier au moment où il est créé,
+une copie, un lien physique et une modification des permissions ne prennent que des chemins qui s'y
+trouvent, et la lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou
+`fs::symlink_metadata`, se termine par un 501. Un lien peut en venir à mener au-dehors plus tard :
+quand une page déplace un lien dont la cible contient `..`, ou qu'une page ou l'interface déplace le
+dossier qui contient un tel lien, la même cible est lue depuis un autre endroit. Chaque accès par un
+tel lien est refusé comme tout autre chemin qui mène au-dehors, par une page, par l'interface et par
+le compilateur. Un programme extérieur à Rusterpret qui travaille dans le dossier suit le lien comme
+le fait le système. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y
+compris un lien qui mène au-dehors. La frontière tient aussi pendant que les dossiers d'un chemin
+changent : chaque chemin est parcouru depuis un descripteur ouvert du dossier servi, un dossier à la
+fois, et utilisé relativement au dossier ouvert qui contient son dernier nom, de sorte qu'un dossier
+remplacé par un lien vers ailleurs pendant qu'un appel s'exécute ne peut pas mener l'appel
+au-dehors. Le serveur lit de la même manière un fichier qu'il livre et la source d'une page, de
+sorte qu'un lien qu'une page crée après que le serveur a vérifié une adresse ne peut pas non plus
+mener la réponse au-dehors. Le serveur ne livre aucun fichier dont le chemin a une partie qui
+commence par un point : les données d'un dossier comme `.daten` ne peuvent donc pas être récupérées
+par un navigateur.
 
 Tant que l'interface pour les programmes est active, une page n'atteint que les fichiers que
 l'interface atteint : le fichier servi seul quand le serveur sert un seul fichier, et sinon aucun
@@ -643,9 +649,11 @@ chemin ; la réponse nomme le type d'échec et le fichier du dossier de cache o�
 message. Avec `--api` ou `rusterpret mcp`, le serveur ne démarre pas quand le dossier servi se
 trouve dans son dossier de cache, ou son dossier de cache dans le dossier servi sous un premier nom
 sans point ; sous un premier nom avec point, comme `.cache` quand vous servez votre dossier
-personnel, le cache reste hors de portée de l'interface et d'une page. Fixez alors
-`RUSTERPRET_CACHE`. Une session du playground ne prépare pas de dépendances et répond à un
-`Cargo.toml` qu'il n'y est pas pris en charge. Un serveur qui sert un seul fichier ne lit aucun
+personnel, le cache reste hors de portée de l'interface et d'une page. Il ne démarre pas non plus
+quand le chemin de son dossier de cache passe par un dossier ou un lien de la partie visible du
+dossier servi, parce qu'un programme pourrait alors décider où le prochain démarrage place le cache.
+Fixez alors `RUSTERPRET_CACHE`. Une session du playground ne prépare pas de dépendances et répond à
+un `Cargo.toml` qu'il n'y est pas pris en charge. Un serveur qui sert un seul fichier ne lit aucun
 `Cargo.toml`.
 
 ## L'idée

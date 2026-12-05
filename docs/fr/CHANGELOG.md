@@ -102,10 +102,14 @@ mène encore nulle part ou que `..` suit un dossier qui n'existe pas encore, le 
 pas, et une fois le dossier de cache créé, il compare de nouveau. Quand un autre serveur crée le
 dossier de cache pendant que la vérification regarde son chemin, la vérification regarde de nouveau
 ; un chemin qui change encore à son dernier regard termine le démarrage avec le code de sortie 1 et
-le conseil de redémarrer. Une réponse et le journal de l'interface nomment le cache, la copie et le
-dossier de cargo par des marqueurs, et un refus ne nomme aucun paquet dont la source est un chemin
-hors du dossier servi. Le type d'un échec dit encore à un programme si un chemin qu'il a choisi
-contient un `Cargo.toml` que cargo peut lire, un qu'il ne peut pas lire, ou aucun.
+le conseil de redémarrer. Le dossier de cache qui a été vérifié est celui qui est utilisé : après la
+vérification, son chemin est résolu une fois, et le processus n'utilise que ce chemin. Un chemin
+écrit qui passe par un dossier ou un lien de la partie visible du dossier servi est refusé, parce
+qu'un programme pourrait sinon décider où le prochain démarrage place le cache. Une réponse et le
+journal de l'interface nomment le cache, la copie et le dossier de cargo par des marqueurs, et un
+refus ne nomme aucun paquet dont la source est un chemin hors du dossier servi. Le type d'un échec
+dit encore à un programme si un chemin qu'il a choisi contient un `Cargo.toml` que cargo peut lire,
+un qu'il ne peut pas lire, ou aucun.
 
 ### Le playground et un seul fichier
 
@@ -121,9 +125,15 @@ comme autour de tout autre code en ligne. Une ligne du changelog anglais de la 0
 un nombre et un point, et la vérification des traductions la comptait comme un élément de liste ;
 elle est désormais coupée autrement.
 
+Le README disait qu'un lien qu'une page crée doit mener dans le dossier. Cela vaut au moment où le
+lien est créé : un lien dont la cible contient `..` mène au-dehors dès qu'une page le déplace, ou
+qu'une page ou l'interface déplace le dossier qui le contient, comme l'a montré la revue, dans la
+0.1.14 aussi. Chaque accès par un tel lien est refusé, ce qu'un test consigne désormais, et le
+README le dit ainsi.
+
 ### Tests
 
-147 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
+152 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
 `strsim` 0.11.1 de crates.io inchangé et cinq paquets des tests comme source de répertoire de cargo
 dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
 
@@ -163,6 +173,12 @@ dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
   qui n'existe pas encore, en 300 tours aucun ne s'est terminé au démarrage, là où le programme de
   `e1536ad` en terminait un dans 2 tours sur 100
   (`research/2026-12-04-first-crate/review/start-race/`).
+- le démarrage avec un chemin de cache qui passe par un dossier visible ou un lien du dossier servi,
+  qui est refusé ; un dossier échangé sur le chemin écrit du cache après le démarrage, ce qui ne
+  déplace pas le cache ; un chemin de cache que le système ne peut pas suivre, qui reçoit l'erreur
+  du système ; une dépendance de chemin par un lien qui mène au-dehors, dont aucun refus ne nomme le
+  paquet ; et un lien qui mène au-dehors après que lui ou son dossier a été déplacé, refusé à chaque
+  accès.
 
 Dix des nouveaux tests échouent contre le programme de `ca998c4`, le premier candidat que la revue a
 lu, chacun sur sa constatation (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`)
@@ -334,6 +350,24 @@ Tout ce qui est listé pour la 0.1.14 reste valable. En plus :
   personne le remarque pendant une demi-journée ; la même chose était arrivée à une mesure plus tôt,
   le 2026-12-04. Règle : l'agent ne termine aucun tour tant qu'une exécution à lui est en attente,
   et l'attend à l'intérieur du tour.
+- **La vérification regardait où finit le chemin, et c'est le trajet qui était utilisé.** La
+  vérification au démarrage décidait d'après l'endroit où menait le chemin du dossier de cache,
+  liens résolus, et le cache était ensuite utilisé par le chemin tel qu'il était écrit. Avec
+  `RUSTERPRET_CACHE` écrit à travers un dossier visible du dossier servi, une page écartait ce
+  dossier et en mettait un autre à sa place, et le message de cargo se trouvait là où l'interface
+  lit ; la revue l'a trouvé avec un cas. Désormais le chemin est résolu une fois après la
+  vérification et seul ce chemin est utilisé, et un chemin écrit qui passe par la partie qu'un
+  programme peut modifier est refusé. Règle : ce qu'une vérification a résolu est ce qui est utilisé
+  ensuite, et un chemin que l'autre partie peut modifier en route n'est pas accepté.
+- **Un endroit était comparé tel que l'outil l'écrivait.** Le refus d'une dépendance de chemin hors
+  du dossier servi comparait le dossier de son manifeste tel que cargo le nomme ; une dépendance par
+  un lien qui mène au-dehors comptait donc comme intérieure, et le refus nommait son paquet. Règle :
+  un chemin est résolu avant d'être comparé à une frontière.
+- **Une phrase du README ne valait que pour un moment.** Elle disait qu'un lien qu'une page crée
+  doit mener dans le dossier, et les tests le montraient pour le moment où le lien est créé ; un
+  lien déplacé ensuite peut mener au-dehors. Chaque accès par ce lien est refusé, mais la phrase en
+  disait plus. Règle : une phrase sur une frontière nomme le moment pour lequel elle vaut, et un
+  test consigne l'état après les autres moments.
 
 ## 0.1.14 (2026-12-04)
 

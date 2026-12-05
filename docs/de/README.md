@@ -536,22 +536,28 @@ die sie über ein anderes `File` schon hält, was in einem nativen Programm ewig
 sofort mit 501 beantwortet.
 
 **Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners.** Ein relativer Pfad
-beginnt bei dem Ordner, den der Server ausliefert, auch für eine Seite in einem Unterordner, oder beim
-Ordner der Datei, wenn der Server eine einzelne Datei ausliefert. Ein Pfad, der hinausführt, mit `..`,
-als absoluter Pfad oder über einen symbolischen Link, beendet die Anfrage mit 501 und nennt den Pfad.
-Er wird nicht mit einem Fehler beantwortet, den ein Programm für die Antwort des Systems halten
-könnte. Das gilt für jeden Aufruf oben: Ein Link, den eine Seite anlegt, muss ebenfalls in den Ordner
-führen, eine Kopie, ein harter Link und eine Änderung der Rechte nehmen nur Pfade darin, und das
-Lesen eines Links, der hinausführt, mit `fs::read_link` oder `fs::symlink_metadata`, endet mit 501.
-`fs::read_dir` listet die Namen eines Ordners so auf, wie das System sie liefert, darunter auch einen
-Link, der hinausführt. Die Grenze hält auch, während sich die Ordner auf einem Pfad ändern: Jeder
-Pfad wird von einem offenen Deskriptor des ausgelieferten Ordners aus durchlaufen, Ordner für Ordner,
-und relativ zu dem offenen Ordner verwendet, der seinen letzten Namen enthält, sodass ein Ordner, der
-während eines Aufrufs gegen einen Link anderswohin getauscht wird, den Aufruf nicht hinausführen
-kann. Der Server liest eine Datei, die er ausliefert, und die Quelle einer Seite auf dieselbe Weise,
-sodass auch ein Link, den eine Seite anlegt, nachdem der Server eine Adresse geprüft hat, die Antwort
-nicht hinausführen kann. Der Server liefert keine Datei aus, deren Pfad einen Teil hat, der mit einem
-Punkt beginnt, Daten in einem Ordner wie `.daten` kann ein Browser also nicht abrufen.
+beginnt bei dem Ordner, den der Server ausliefert, auch für eine Seite in einem Unterordner, oder
+beim Ordner der Datei, wenn der Server eine einzelne Datei ausliefert. Ein Pfad, der hinausführt,
+mit `..`, als absoluter Pfad oder über einen symbolischen Link, beendet die Anfrage mit 501 und
+nennt den Pfad. Er wird nicht mit einem Fehler beantwortet, den ein Programm für die Antwort des
+Systems halten könnte. Das gilt für jeden Aufruf oben: Ein Link, den eine Seite anlegt, muss beim
+Anlegen ebenfalls in den Ordner führen, eine Kopie, ein harter Link und eine Änderung der Rechte
+nehmen nur Pfade darin, und das Lesen eines Links, der hinausführt, mit `fs::read_link` oder
+`fs::symlink_metadata`, endet mit 501. Ein Link kann später hinausführen: Verschiebt eine Seite
+einen Link, dessen Ziel `..` enthält, oder verschiebt eine Seite oder die Schnittstelle den Ordner,
+der einen solchen Link enthält, wird dasselbe Ziel von einer anderen Stelle aus gelesen. Jeder
+Zugriff über einen solchen Link wird abgelehnt wie jeder andere Pfad, der hinausführt, von einer
+Seite, von der Schnittstelle und vom Compiler. Ein Programm außerhalb von Rusterpret, das im Ordner
+arbeitet, folgt dem Link so, wie das System es tut. `fs::read_dir` listet die Namen eines Ordners so
+auf, wie das System sie liefert, darunter auch einen Link, der hinausführt. Die Grenze hält auch,
+während sich die Ordner auf einem Pfad ändern: Jeder Pfad wird von einem offenen Deskriptor des
+ausgelieferten Ordners aus durchlaufen, Ordner für Ordner, und relativ zu dem offenen Ordner
+verwendet, der seinen letzten Namen enthält, sodass ein Ordner, der während eines Aufrufs gegen
+einen Link anderswohin getauscht wird, den Aufruf nicht hinausführen kann. Der Server liest eine
+Datei, die er ausliefert, und die Quelle einer Seite auf dieselbe Weise, sodass auch ein Link, den
+eine Seite anlegt, nachdem der Server eine Adresse geprüft hat, die Antwort nicht hinausführen kann.
+Der Server liefert keine Datei aus, deren Pfad einen Teil hat, der mit einem Punkt beginnt, Daten in
+einem Ordner wie `.daten` kann ein Browser also nicht abrufen.
 
 Solange die Schnittstelle für Programme eingeschaltet ist, erreicht eine Seite nur die Dateien, die
 die Schnittstelle erreicht: nur die ausgelieferte Datei, wenn der Server eine einzelne Datei
@@ -651,9 +657,12 @@ des Fehlers und die Datei im Cache-Ordner, in der du die Meldung findest. Mit `-
 `rusterpret mcp` startet der Server nicht, wenn der ausgelieferte Ordner in seinem Cache-Ordner
 liegt oder sein Cache-Ordner im ausgelieferten Ordner unter einem ersten Namen ohne Punkt; unter
 einem ersten Namen mit Punkt, wie `.cache`, wenn du deinen Home-Ordner auslieferst, bleibt der Cache
-außer Reichweite der Schnittstelle und einer Seite. Setze dann `RUSTERPRET_CACHE`. Eine Sitzung des
-Playgrounds bereitet keine Abhängigkeiten vor und beantwortet eine `Cargo.toml` als dort nicht
-unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest keine `Cargo.toml`.
+außer Reichweite der Schnittstelle und einer Seite. Er startet auch nicht, wenn der Pfad seines
+Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des ausgelieferten Ordners
+führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den Cache legt. Setze dann
+`RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine Abhängigkeiten vor und beantwortet
+eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest
+keine `Cargo.toml`.
 
 ## Die Idee
 
