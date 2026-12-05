@@ -532,12 +532,15 @@ absoluta o a través de un enlace simbólico, termina la petición con 501 y nom
 responde con un error que un programa podría tomar por la respuesta del sistema. Eso vale para cada
 llamada de arriba: un enlace que crea una página también tiene que llevar a la carpeta cuando se
 crea, una copia, un enlace duro y un cambio de permisos solo aceptan rutas dentro de ella, y leer un
-enlace que lleva fuera, con `fs::read_link` o `fs::symlink_metadata`, termina con 501. Un enlace
-puede llegar a llevar fuera más tarde: cuando una página mueve un enlace cuyo destino contiene `..`,
-o una página o la interfaz mueven la carpeta que contiene un enlace así, el mismo destino se lee
-desde otro lugar. Cada acceso a través de un enlace así se rechaza como cualquier otra ruta que
-lleva fuera, por una página, por la interfaz y por el compilador. Un programa ajeno a Rusterpret que
-trabaja en la carpeta sigue el enlace como lo hace el sistema. `fs::read_dir` enumera los nombres de
+enlace que lleva fuera, con `fs::read_link` o `fs::symlink_metadata`, termina con 501. El destino
+de un enlace que crea una página tampoco puede contener `..`, aunque lleve dentro: un enlace así
+llevaría a otro lugar en cuanto una página o la interfaz lo moviera a él o a una carpeta por encima
+de él, así que la petición termina con 501. Un destino relativo sin `..` baja desde la carpeta del
+enlace, uno absoluto nombra un solo lugar, y ninguno lleva fuera después de un movimiento. Un enlace
+que creas tú mismo puede contener `..`, y un enlace de una página puede pasar a través de él. Cuando
+un movimiento hace que un enlace así lleve fuera, cada acceso a través de él se rechaza como
+cualquier otra ruta que lleva fuera, por una página, por la interfaz y por el compilador. Un
+programa ajeno a Rusterpret que trabaja en la carpeta sigue el enlace como lo hace el sistema. `fs::read_dir` enumera los nombres de
 una carpeta tal como los da el sistema, entre ellos un enlace que lleva fuera. La frontera se
 mantiene también mientras cambian las carpetas de una ruta: cada ruta se recorre desde un descriptor
 abierto de la carpeta servida, una carpeta cada vez, y se usa de forma relativa a la carpeta abierta
@@ -717,7 +720,7 @@ Rusterpret 0.1.15 interpreta Rust normal. Una página es un archivo `.rs` con lo
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
-| Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros, `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
+| Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
 | Bibliotecas | las dependencias que nombran un `Cargo.toml` y un `Cargo.lock` de la carpeta servida, de crates.io y ya presentes en la carpeta de cargo, sin scripts de compilación ni macros procedimentales, ver [Una biblioteca de crates.io](#una-biblioteca-de-cratesio). Ejecutado con `strsim` 0.11.1 |
@@ -867,8 +870,8 @@ de la página y se mide en tiempo.
 ## MCP y API
 
 Todo lo que haces a mano con Rusterpret también lo puede hacer un programa: listar las páginas, leer y
-escribir los fuentes, ejecutar una página con valores, leer el diagnóstico del compilador y leer lo que
-el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mismas once operaciones:
+escribir los fuentes, ejecutar una página con valores, leer las advertencias y los diagnósticos del
+compilador como datos y leer lo que el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mismas once operaciones:
 
 - un servidor MCP para asistentes que hablan el Model Context Protocol,
 - una API HTTP con JSON para scripts y editores.
@@ -879,7 +882,7 @@ el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mism
 | --- | --- | --- |
 | `about` | versión, toolchain, qué se sirve, dónde encuentra un navegador el sitio, los límites de una petición, cuántas páginas se mantienen preparadas | no |
 | `pages` | cada archivo de la carpeta con la dirección que responde por él, si la hay | no |
-| `describe` | prepara una página como lo haría una petición: los parámetros de `run` con sus tipos de Rust, qué devuelve, los parámetros de `post` para una página que acepta un formulario, los archivos a partir de los que se construyó, o el diagnóstico del compilador | no |
+| `describe` | prepara una página como lo haría una petición: los parámetros de `run` con sus tipos de Rust, qué devuelve, los parámetros de `post` para una página que acepta un formulario, los archivos a partir de los que se construyó, y las advertencias del compilador o su diagnóstico | no |
 | `run` | ejecuta una página con valores con nombre, exactamente igual que una petición `GET` con esos parámetros, o con `form` envía esos campos como formulario con `POST`, al que responde `pub fn post` de la página | a través de la página que ejecuta |
 | `get` | responde a cualquier dirección como se le responde a un navegador, tanto páginas como archivos | a través de la página que ejecuta |
 | `evaluate` | analiza y ejecuta un texto fuente con `pub fn run` sin escribir ningún archivo, o con `form` su `pub fn post` | a través de la página que ejecuta |
@@ -893,6 +896,25 @@ el servidor anotó en su log. Hay dos vías de entrada, y ambas ofrecen las mism
 `body`, y en `printed` lo que la página escribió en la salida estándar y en la salida de error
 estándar. Una página que no compila no es una operación fallida. Es una respuesta con el estado 500 y
 el diagnóstico en `body`, como en el navegador.
+
+Una respuesta que viene de una página lleva además `diagnostics`: lo que el compilador informó sobre
+el fuente que se ejecutó, las advertencias de una página que aceptó, y los errores y advertencias de
+una que no aceptó. Cada entrada tiene `level`, `code` (el lint, como `unused_variables`, o el código
+del error, como `E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_column` y las
+`notes` del compilador como texto. `version` nombra el estado preparado al que pertenecen, el
+contador que llevan `X-Rusterpret-Version` y `describe`, para que una advertencia sobre un fuente que
+ya se sustituyó nunca se tome por actual. Una petición que encuentra la página preparada recibe las
+mismas entradas sin un segundo análisis. `describe` lleva lo mismo, y `evaluate` lleva las entradas
+sin versión. Llegan como máximo 1,000 entradas, y `truncated` dice cuándo había más. Las entradas
+llegan en el orden en que el compilador las informó; entre funciones distintas ese orden puede
+cambiar de una preparación a la siguiente, como con el propio `rustc`, así que no te apoyes en él.
+Un archivo dentro de la carpeta servida se nombra por su ruta allí, un archivo de fuera con un
+marcador, `<toolchain>` para la biblioteca estándar, y ningún campo contiene una línea del fuente.
+El texto de `body` y del navegador es el texto del compilador, sin cambios.
+
+Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
+dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la
+respuesta 501 que rechaza otro tipo, así que un asistente conoce la regla antes de su primera página.
 
 Una página es Rust corriente y puede escribir, mover y borrar archivos en la carpeta servida, así que
 `run`, `get` y `evaluate`, que ejecutan páginas, también pueden cambiar archivos. MCP las marca, igual
@@ -1086,9 +1108,10 @@ activa, con `--api` o con `rusterpret mcp`:
 - una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
   servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
   un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta, y lo
-  mismo un listado que alcanza un nombre así, y un enlace a un nombre así. Una página crea y mueve
-  enlaces como de forma nativa, porque cada ruta que comprueban el servidor, la interfaz y el
-  compilador se usa donde se comprobó.
+  mismo un listado que alcanza un nombre así, y un enlace a un nombre así. Una página mueve enlaces
+  como de forma nativa, porque cada ruta que comprueban el servidor, la interfaz y el compilador se
+  usa donde se comprobó, y los crea como de forma nativa, salvo que un destino con `..` termina la
+  petición con 501.
 - En un proyecto con un `Cargo.toml`, cargo lee los manifiestos que nombra el proyecto, y una
   dependencia de ruta o `package.workspace` puede nombrar una carpeta fuera de la carpeta servida.
   Ninguna respuesta y ninguna línea del registro muestra una línea de un archivo así ni el nombre de
@@ -1383,6 +1406,12 @@ están en inglés.
   `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.
 - Un pánico no tiene backtrace. El texto del hook de pánico por defecto va al log del servidor, sin su
   nota sobre backtraces.
+- Un enlace que crea una página no puede contener `..` en su destino, aunque el destino esté dentro
+  de la carpeta: la petición termina con 501, donde Rust nativo crea el enlace. Un destino relativo
+  sin `..` y uno absoluto siguen dentro después de cualquier movimiento. Un enlace que creas tú mismo
+  puede contener `..`, y cada acceso a través de él se comprueba.
+- En un diagnóstico Rusterpret nombra los tipos con su ruta completa, `std::string::String` donde
+  `rustc` escribe `String`.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
   programas está activa, solo los que alcanza la interfaz. Cada ruta se usa a través de carpetas
   abiertas, en las llamadas de una página, en las operaciones de la interfaz, en la entrega de un

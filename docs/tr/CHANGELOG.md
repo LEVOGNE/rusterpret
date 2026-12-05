@@ -10,6 +10,164 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.16 (2026-12-05)
+
+0.1.16, bir ajanın Rusterpret'i arayüz üzerinden yönetmek için ihtiyaç duyduğu üç şeyi verir; bu,
+sahibin 2026-12-04'te belirlediği ilk önceliktir. Derleyicinin uyarıları ve tanılama mesajları veri
+olarak gelir, her biri dosyası, satırı, sütunu, düzeyi, kodu ve metniyle ve ait olduğu sayfanın
+hazırlanmış sürümüyle. Bir sayfanın bir parametresinin hangi tiplere sahip olabileceği ilk sayfadan
+önce söylenir: MCP sunucusunun talimatlarında, `new-page` prompt'unda ve `describe` ile `run`
+açıklamalarında. Ve bir sayfanın oluşturduğu bir bağlantının hedefinde `..` bulunmaz, böylece hiçbir
+taşıma onu sunulan klasörün dışına çıkarmaz; bu, 0.1.15 incelemesinin S3 durumunu kapatır. 0.1.16,
+0.1.15'in üzerine Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirildi ve test edildi.
+
+### Veri olarak uyarılar ve tanılama mesajları
+
+0.1.15'e kadar derleyicinin kabul ettiği bir sayfanın uyarıları sunucunun standart hatasına gidiyor
+ve hiçbir yanıta ulaşmıyordu; derlenmeyen bir sayfanın tanılama mesajı ise tek bir metindi. Artık
+`run`, `get` ve `evaluate`, `body` yanında bir `diagnostics` üyesi taşır, `describe` de onu taşır;
+HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP aynı biçimde:
+
+```json
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+```
+
+- **Bir girdinin içerdikleri:** düzey (`error` ya da `warning`), kod (lint, örneğin
+  `unused_variables`, ya da hatanın kodu, örneğin `E0308`), mesaj, ilk birincil aralığın yeri,
+  satır ve sütun `rustc --error-format=json` gibi 1'den sayılarak, ve derleyicinin notları ile
+  yardımı metin olarak. Hiçbir alan bir kaynak satırı içermez.
+- **Hangi sürüm:** `version`, `X-Rusterpret-Version` ve `describe` içindeki `version` tarafından
+  taşınan sayaçtır. Sayfayı hazırlanmış bulan ya da başka bir isteğin başlattığı bir hazırlamayı
+  bekleyen bir istek, ikinci bir analiz olmadan aynı girdileri alır. `evaluate` hazırlanmış bir
+  duruma sahip değildir, bu yüzden girdileri sürüm olmadan gelir.
+- **Kaç tane:** en fazla 1,000, sonra `truncated`. 10,000 uyarılı bir sayfa ilk 1,000 uyarıyla, 1 MB'tan
+  az bir yanıtla yanıt verir.
+- **Sunulan klasörün dışındaki yerler:** klasörün içindeki bir dosya oradaki yoluyla adlandırılır.
+  Dışarıdaki bir dosya bir yer tutucuyla adlandırılır: standart kütüphanenin kaynakları için
+  `<toolchain>`, 0.1.15'ten beri cargo mesajlarında olduğu gibi `<cache>`, `<copy>` ve
+  `<cargo-home>`, diğer her biri için `<outside>`.
+- **Metin kalır.** Derleyici metnini eskisi gibi yazar ve `body` içindeki, tarayıcıdaki ve
+  sunucunun standart hatasındaki metin bayt bayt 0.1.15'in metnidir. Analiz süreci her tanılama
+  mesajını önceki yayıcıya verir ve verileri yanında kaydeder, böylece derleyici bir kez çalışır.
+- **Sıra**, derleyicinin girdileri bildirdiği sıradır. Farklı fonksiyonlar arasında, native olarak
+  da olduğu gibi, bir hazırlamadan diğerine değişebilir: aynı iki dosya üzerinde `rustc`'nin altı
+  çalıştırmasından biri iki fonksiyonun uyarılarını başka bir sırayla verdi.
+
+Lint'ler, Rusterpret programı almadan önce derleyicinin `analysis` sorgusunun içinde çalışır; bu,
+sabitlenmiş derleyicinin kaynağından, `5f4effd57` commit'inden okunmuştur. Bir lint'in adı,
+derleyicinin tanılama mesajlarını tutan crate'ine özeldir; Rusterpret onu derleyicinin tanılama
+mesajı için ürettiği kendi JSON biçiminden alır.
+
+### İlk sayfadan önce parametrelerin tipleri
+
+`run` ve `post` tamsayıları, `bool`, `&str` ve `Option<&str>` alır. 0.1.15'e kadar bir ajan bunu
+başka bir tiple yazdığı ilk sayfasının 501'inden öğreniyordu: 2026-12-04 kabulünde Claude Code
+`Option<String>` yazdı ve yanıttan sonra düzeltti. Artık MCP sunucusunun talimatları, `new-page`
+prompt'u ve `describe` ile `run` açıklamaları kuralı taşır; kural, 501 yanıtıyla aynı metinden
+yapılır, böylece ikisi birbirinden farklı olamaz. Eklentinin skill'i kuralı tekrarlamaz, çünkü
+yalnızca eklentili Claude Code'a ulaşır.
+
+### Bir sayfanın oluşturduğu bir bağlantıda `..` bulunmaz
+
+Bir sayfanın oluşturduğu bir bağlantı, oluşturulduğu anda sunulan klasörün içine götürmek zorundadır.
+Hedefi `..` içeren bir bağlantı, sayfa bağlantıyı taşıdığı ya da bir sayfa veya arayüz onu içeren
+klasörü taşıdığı anda dışarı götürüyordu ve dışarıda olanı yalnızca her erişimdeki duvar
+reddediyordu. Artık bir sayfa, hedefi `..` içeren bir bağlantıyı, sistemin aynı okuduğu hiçbir
+yazılışta oluşturamaz: `x/../y`, `./..`, sonda `..`, birden çok eğik çizgi. Native Rust'ın bağlantıyı
+oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir hedef bağlantının klasöründen
+aşağı iner ve mutlak bir hedef tek bir yeri adlandırır; böylece bir sayfanın bağlantısı hiçbir
+taşımadan sonra sunulan klasörün dışına götürmez.
+
+- **Bu da kapandı:** henüz var olmayan bir klasör üzerinden `..` içeren bir hedef. Bir sayfa, `x` var
+  olmadan önce `x/../..` oluşturuyordu; hedef hiçbir yere götürmediği için bu denetimi geçiyordu.
+  Sonra `x`'i oluşturuyordu ve bağlantı hiçbir taşıma olmadan dışarı götürüyordu. 0.1.15'in bir
+  testi tam olarak bunu yapıyor ve bekliyordu.
+- **Kalanlar:** geliştiricinin ya da başka bir programın oluşturduğu bir bağlantı `..` içerebilir ve
+  bir sayfanın bağlantısı onun içinden geçebilir. Bir test `a/b/d → ../../c` oluşturur, bir sayfaya
+  `a/b/p → d/x.txt` oluşturtur ve `a/b`'yi klasörün en üstüne taşıtır; `p` sonra `d` üzerinden dışarı
+  götürür ve onun üzerinden her erişim, eskisi gibi, sayfa, arayüz ve bir istek tarafından
+  reddedilir.
+- **Alınmayan:** arayüzün `move` işleminin yaptığı gibi, bir sayfanın bir bağlantıyı taşımasını
+  reddetmek. Kuralla birlikte bu fazladan hiçbir şeyi korumaz ve native olarak çalışanı bozardı:
+  `fs::rename` ile tek seferde değiştirilen bir bağlantı. `..` içeren bir bağlantıyı tutan bir
+  klasörün taşınmasını da reddetmek, her taşımadan önce bütün klasörün aranmasını gerektirirdi ve
+  ikinci bir istek arama ile taşıma arasında yine de içine bir bağlantı oluşturabilirdi.
+
+### Arayüz üzerinden ilk crate
+
+İlk dış crate'in arayüz üzerinden kabulü, yani değiştirilmiş sayfanın `write` ile yazılması ve
+HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile `1` ve sonra `3` veren `run`,
+0.1.15'ten beri bir test olarak çalışır. Onun `describe` adımı artık hazırlanmış sürümün tanılama
+mesajlarını da denetler.
+
+### Testler
+
+160 test. Yeni:
+
+- HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
+  mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
+  uyarı, bir değişiklikten sonra iki dosyada üç uyarı, hazırlamayı aynı girdiler ve aynı sürümle
+  yeniden kullanan iki çalıştırma ve bir `get`, bir tip hatası, standart kütüphane hakkında notları
+  olan iki hata ve sürümsüz `evaluate`;
+- birincinin başlattığı hazırlamayı bekleyen, aynı girdileri ve aynı sürümü alan ikinci bir istek;
+- bir tanılama mesajının ve bir uyarının metni, 0.1.15'in aynı dosyalar için verdiği metne karşı;
+- 10,000 uyarılı bir sayfa;
+- standart kütüphanenin bir kaynağından `#[path]` ile alınan ve yerleri `<toolchain>` ile
+  adlandırılan bir modül, ve bir bağımlılığın kaynağının testinde `strsim`'den alınan, 25 uyarısı
+  `<outside>` adını veren bir modül;
+- talimatlardaki, `new-page` prompt'undaki ve `describe` ile `run` açıklamalarındaki parametre
+  kuralı, üç yolun hepsi üzerinden, 501 yanıtının metnine karşı;
+- sekiz yazılışta `..` içeren bağlantılar, iki noktayla biten iki ad ve bir taşımanın dışarı
+  çevirdiği, geliştiriciye ait bir bağlantının içinden geçen bir sayfa bağlantısı.
+
+Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
+501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501
+bekler; `files.rs`, 27. durumundaki yukarı giden bağlantıyı testten, geliştiricinin bağlantısı olarak
+alır ve 28. durumunda mutlak hedefler kullanır. Oluşturulan, değiştirilen ve silinen bir
+`Cargo.toml` testi, log satırlarını bir yanıttan hemen sonra sayıyordu; oysa saydığı satır durum
+serbest bırakıldıktan sonra yazılır. Artık o satırı bekler. Test, 0.1.16 geliştirilirken denetlediği
+kodda bir değişiklik olmadan `quick` içinde bir kez başarısız oldu.
+
+Her yeni test, koruması çıkarılmış bir derlemeye karşı başarısız olur: yalnızca hazırlayan isteğe
+verilen girdiler, sürüm yok, sınır yok, yer tutucular yok, `<outside>` yerine dışarıdaki bir
+dosyanın yolu, `--explain` satırını atlayan bir metin yayıcısı, talimatlarda kuralın eski bir kopyası,
+prompt'ta kural yok ve `..` denetimi yalnızca hedefin ilk parçasında.
+
+### 0.1.16'da henüz desteklenmeyenler
+
+0.1.15 için listelenen her şey hâlâ geçerlidir. Ayrıca:
+
+- **Bir sayfanın oluşturduğu, hedefinde `..` bulunan bir bağlantı.** 501 ile yanıtlanır.
+- **Tarayıcı bir uyarıdan hiçbir şey göstermez.** Ne göstermesi gerektiğine karar verilmedi.
+- **Bir 501'in bulguları** (yorumlayıcının çalıştıramadığı, satırı ve sütunuyla bir yapı) veri
+  değil, bir metindir.
+- **Tanılama mesajlarında kısaltılmış tip adları.** Rusterpret, `rustc`'nin `String` yazdığı yerde
+  `std::string::String` yazar; çünkü derleyicisi onları kısaltan ayar olmadan başlatılır ve bunu
+  değiştirmek metni değiştirirdi.
+
+### 0.1.16'daki hatalar ve öğrettikleri
+
+- **Bir bağlantının oluşturulduğu andaki denetim o an için geçerliydi.** Hiçbir yere götürmeyen bir
+  hedef denetimi geçiyordu ve `x/../..`, sayfa `x`'i oluşturduğu anda dışarı götürüyordu; 0.1.15'in
+  bir testi bunu native davranış olarak bekliyordu bile. Kural: bir bağlantının daha sonra da geçerli
+  olması gereken bir özelliği, oluşturulduğunda nereye götürdüğünün değil, metninin bir özelliğidir;
+  burada hiç `..` olmaması.
+- **Yapılmış olan açık bir madde.** "Open work", 0.1.15 testini teslim etmiş olmasına rağmen ilk
+  crate'in arayüz üzerinden ikinci kabulünü açık olarak gösteriyordu; iş testleri okuyarak başladı
+  ve onu buldu. Kural: açık bir madde inşa edilmeden önce testlerde aranır.
+- **Bir test başka bir iş parçacığının log'unu hemen okudu.** `Cargo.toml` testi, cargo iş
+  parçacığının yeni durumu serbest bıraktıktan sonra yazdığı bir satırı sayıyordu; böylece bir istek,
+  satır log'da yer almadan önce yanıtını alabiliyordu. Kural: başka bir iş parçacığının yazdığını
+  okuyan bir test onu bir sınırla bekler.
+- **Native Rust ile karşılaştırma kendi sürücümüzün bir ayarını gösterdi.** Rusterpret'in tanılama
+  mesajları tipleri tam yollarıyla adlandırır, çünkü geri çağrıları `rustc` sürücüsünün yaptığı gibi
+  `trimmed_def_paths` ayarını yapmaz; bu ancak veriler `rustc --error-format=json` ile
+  karşılaştırıldığında fark edildi. Kural: derleyicinin ürettiği bir biçim, `rustc`'nin aynı biçimiyle
+  alan alan karşılaştırılır.
+- **Sabit sanılan bir sıra.** İlk karşılaştırma başarısız oldu, çünkü `rustc`'nin kendisi iki
+  fonksiyonun uyarılarını başka bir çalıştırmada başka bir sırayla verdi. Kural: derleyicinin söz
+  vermediğini bir test karşılaştırmaz.
+
 ## 0.1.15 (2026-12-04)
 
 0.1.15, crates.io'dan bir kütüphaneyi çağıran sayfaları çalıştırır. Bir `Cargo.toml` ve bir

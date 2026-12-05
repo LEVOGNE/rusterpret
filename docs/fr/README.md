@@ -540,12 +540,15 @@ erreur qu'un programme pourrait prendre pour la réponse du système. Cela vaut 
 ci-dessus : un lien qu'une page crée doit lui aussi mener dans le dossier au moment où il est créé,
 une copie, un lien physique et une modification des permissions ne prennent que des chemins qui s'y
 trouvent, et la lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou
-`fs::symlink_metadata`, se termine par un 501. Un lien peut en venir à mener au-dehors plus tard :
-quand une page déplace un lien dont la cible contient `..`, ou qu'une page ou l'interface déplace le
-dossier qui contient un tel lien, la même cible est lue depuis un autre endroit. Chaque accès par un
-tel lien est refusé comme tout autre chemin qui mène au-dehors, par une page, par l'interface et par
-le compilateur. Un programme extérieur à Rusterpret qui travaille dans le dossier suit le lien comme
-le fait le système. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y
+`fs::symlink_metadata`, se termine par un 501. La cible d'un lien qu'une page crée ne peut pas non
+plus contenir `..`, même quand elle mène à l'intérieur : un tel lien mènerait ailleurs dès qu'une
+page ou l'interface le déplacerait, lui ou un dossier au-dessus de lui, si bien que la requête se
+termine par un 501. Une cible relative sans `..` descend depuis le dossier du lien, une cible absolue
+nomme un seul endroit, et aucune ne mène au-dehors après un déplacement. Un lien que vous posez
+vous-même peut contenir `..`, et un lien d'une page peut passer par lui. Quand un déplacement fait
+mener un tel lien au-dehors, chaque accès par lui est refusé comme tout autre chemin qui mène
+au-dehors, par une page, par l'interface et par le compilateur. Un programme extérieur à Rusterpret
+qui travaille dans le dossier suit le lien comme le fait le système. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y
 compris un lien qui mène au-dehors. La frontière tient aussi pendant que les dossiers d'un chemin
 changent : chaque chemin est parcouru depuis un descripteur ouvert du dossier servi, un dossier à la
 fois, et utilisé relativement au dossier ouvert qui contient son dernier nom, de sorte qu'un dossier
@@ -730,7 +733,7 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
-| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques, `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
+| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
 | Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio). Exécuté avec `strsim` 0.11.1 |
@@ -884,8 +887,8 @@ préparation de la page et se mesure en temps.
 ## MCP et API
 
 Tout ce que vous faites à la main avec Rusterpret, un programme peut le faire aussi : lister les
-pages, lire et écrire les sources, exécuter une page avec des valeurs, lire le diagnostic du
-compilateur et lire ce que le serveur a écrit dans son journal. Il y a deux voies d'accès, et toutes
+pages, lire et écrire les sources, exécuter une page avec des valeurs, lire les avertissements et les
+diagnostics du compilateur sous forme de données et lire ce que le serveur a écrit dans son journal. Il y a deux voies d'accès, et toutes
 deux offrent les mêmes onze opérations :
 
 - un serveur MCP pour les assistants qui parlent le Model Context Protocol,
@@ -897,7 +900,7 @@ deux offrent les mêmes onze opérations :
 | --- | --- | --- |
 | `about` | version, toolchain, ce qui est servi, où un navigateur atteint le site, les limites d'une requête, combien de pages sont gardées préparées | non |
 | `pages` | chaque fichier du dossier avec l'adresse qui répond pour lui, s'il y en a une | non |
-| `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les paramètres de `post` pour une page qui accepte un formulaire, les fichiers à partir desquels elle a été construite, ou le diagnostic du compilateur | non |
+| `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les paramètres de `post` pour une page qui accepte un formulaire, les fichiers à partir desquels elle a été construite, et les avertissements du compilateur ou son diagnostic | non |
 | `run` | exécute une page avec des valeurs nommées, exactement comme le fait une requête `GET` avec ces paramètres, ou, avec `form`, envoie ces champs comme formulaire avec `POST`, auquel répond la `pub fn post` de la page | par la page qu'elle exécute |
 | `get` | donne la réponse de n'importe quelle adresse telle qu'un navigateur la reçoit, page ou fichier | par la page qu'elle exécute |
 | `evaluate` | analyse et exécute un texte source avec `pub fn run` sans écrire de fichier, ou, avec `form`, sa `pub fn post` | par la page qu'elle exécute |
@@ -911,6 +914,27 @@ deux offrent les mêmes onze opérations :
 et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
 standard. Une page qui ne compile pas n'est pas une opération échouée. C'est une réponse avec le
 statut 500 et le diagnostic dans `body`, comme dans le navigateur.
+
+Une réponse qui vient d'une page porte aussi `diagnostics` : ce que le compilateur a signalé sur la
+source qui a été exécutée, les avertissements d'une page qu'il a acceptée, et les erreurs et
+avertissements d'une page qu'il n'a pas acceptée. Chaque entrée a `level`, `code` (le lint, comme
+`unused_variables`, ou le code de l'erreur, comme `E0308`), `message`, `file`, `line`, `column`,
+`end_line`, `end_column` et les `notes` du compilateur sous forme de texte. `version` nomme l'état
+préparé auquel elles appartiennent, le compteur que portent `X-Rusterpret-Version` et `describe`,
+afin qu'un avertissement sur une source qui a été remplacée ne soit jamais pris pour actuel. Une
+requête qui trouve la page préparée reçoit les mêmes entrées sans seconde analyse. `describe` porte
+la même chose, et `evaluate` porte les entrées sans version. Il vient au plus 1,000 entrées, et
+`truncated` dit quand il y en avait davantage. Les entrées viennent dans l'ordre où le compilateur
+les a signalées ; entre des fonctions différentes, cet ordre peut changer d'une préparation à
+l'autre, comme avec `rustc` lui-même, donc ne vous y fiez pas. Un fichier dans le dossier servi est
+nommé par son chemin là-dedans, un fichier extérieur par un marqueur, `<toolchain>` pour la
+bibliothèque standard, et aucun champ ne contient une ligne de source. Le texte de `body` et du
+navigateur est le texte du compilateur, inchangé.
+
+Les instructions du serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run`
+disent quels types peuvent avoir les paramètres de `pub fn run` et `pub fn post`, dans les termes de
+la réponse 501 qui refuse un autre type, si bien qu'un assistant connaît la règle avant sa première
+page.
 
 Une page est du Rust ordinaire et peut écrire, déplacer et supprimer des fichiers dans le dossier
 servi, si bien que `run`, `get` et `evaluate`, qui exécutent des pages, peuvent aussi modifier des
@@ -1106,8 +1130,9 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
   Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il
   en va de même pour un listage qui atteint un tel nom, et pour un lien vers un tel nom. Une page
-  crée et déplace des liens comme en natif, parce que chaque chemin que le serveur, l'interface et
-  le compilateur vérifient est utilisé là où il a été vérifié.
+  déplace des liens comme en natif, parce que chaque chemin que le serveur, l'interface et le
+  compilateur vérifient est utilisé là où il a été vérifié, et elle en crée comme en natif, sauf
+  qu'une cible avec `..` met fin à la requête avec un 501.
 - Dans un projet avec un `Cargo.toml`, cargo lit les manifestes que nomme le projet, et une
   dépendance de chemin ou `package.workspace` peut nommer un dossier hors du dossier servi. Aucune
   réponse et aucune ligne du journal ne montre une ligne d'un tel fichier ni le nom de son paquet.
@@ -1404,6 +1429,12 @@ compilateur sont en anglais.
   `application/x-www-form-urlencoded` de 64 KiB au plus, sans fichiers.
 - Une panique n'a pas de trace d'appels. Le texte du hook de panique par défaut va dans le journal du
   serveur, sans sa note sur les traces d'appels.
+- Un lien qu'une page crée ne peut pas contenir `..` dans sa cible, même quand la cible est dans le
+  dossier : la requête se termine par un 501, là où Rust natif crée le lien. Une cible relative sans
+  `..` et une cible absolue restent à l'intérieur après tout déplacement. Un lien que vous posez
+  vous-même peut contenir `..`, et chaque accès par lui est vérifié.
+- Dans un diagnostic, Rusterpret nomme les types avec leur chemin complet, `std::string::String` là
+  où `rustc` écrit `String`.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
   programmes est active, seulement ceux que l'interface atteint. Chaque chemin est utilisé par des
   dossiers ouverts, par les appels d'une page, par les opérations de l'interface, par la livraison

@@ -10,6 +10,172 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.16 (2026-12-05)
+
+0.1.16 gibt einem Agenten drei Dinge, die er braucht, um Rusterpret über die Schnittstelle zu
+steuern, die erste Priorität, die der Besitzer am 2026-12-04 gesetzt hat. Die Warnungen und die
+Diagnosen des Compilers kommen als Daten, jede mit ihrer Datei, Zeile, Spalte, Stufe, ihrem Code und
+Text und mit der vorbereiteten Version der Seite, zu der sie gehört. Welche Typen ein Parameter einer
+Seite haben darf, steht vor der ersten Seite fest, in den Anweisungen des MCP-Servers, im Prompt
+`new-page` und in den Beschreibungen von `describe` und `run`. Und ein Link, den eine Seite anlegt,
+enthält kein `..` in seinem Ziel, sodass ihn kein Verschieben aus dem ausgelieferten Ordner
+hinausführt; das schließt den Fall S3 der Prüfung von 0.1.15. 0.1.16 wurde unter Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von 0.1.15.
+
+### Warnungen und Diagnosen als Daten
+
+Bis 0.1.15 gingen die Warnungen einer Seite, die der Compiler angenommen hatte, auf die
+Standardfehlerausgabe des Servers und erreichten keine Antwort, und die Diagnose einer Seite, die
+nicht kompilierte, war ein Text. Jetzt tragen `run`, `get` und `evaluate` neben `body` ein Feld
+`diagnostics`, und `describe` trägt es ebenso, über die HTTP-API, MCP über HTTP und MCP über die
+Standardeingabe gleich:
+
+```json
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+```
+
+- **Was ein Eintrag enthält:** die Stufe (`error` oder `warning`), den Code (den Lint, etwa
+  `unused_variables`, oder den Code des Fehlers, etwa `E0308`), die Meldung, den Ort der ersten
+  primären Spanne mit Zeile und Spalte, von 1 an gezählt, wie `rustc --error-format=json` sie zählt,
+  und die Hinweise und die Hilfe des Compilers als Text. Kein Feld enthält eine Zeile Quelltext.
+- **Welche Version:** `version` ist der Zähler, den `X-Rusterpret-Version` und die `version` von
+  `describe` tragen. Eine Anfrage, die die Seite vorbereitet vorfindet oder auf eine Vorbereitung
+  wartet, die eine andere Anfrage begonnen hat, bekommt dieselben Einträge ohne zweite Analyse.
+  `evaluate` hat keinen vorbereiteten Stand, deshalb kommen seine Einträge ohne Version.
+- **Wie viele:** höchstens 1,000, danach `truncated`. Eine Seite mit 10,000 Warnungen antwortet mit
+  den ersten 1,000 in weniger als 1 MB.
+- **Orte außerhalb des ausgelieferten Ordners:** Eine Datei darin wird mit ihrem Pfad dort genannt.
+  Eine Datei außerhalb wird mit einem Platzhalter genannt, `<toolchain>` für die Quellen der
+  Standardbibliothek, `<cache>`, `<copy>` und `<cargo-home>` wie in den Meldungen von cargo seit
+  0.1.15, und `<outside>` für jede andere.
+- **Der Text bleibt.** Der Compiler schreibt seinen Text wie zuvor, und der Text in `body`, im
+  Browser und auf der Standardfehlerausgabe des Servers ist der Text von 0.1.15, Byte für Byte. Der
+  Analyseprozess gibt jede Diagnose an den bisherigen Emitter und zeichnet die Daten daneben auf,
+  sodass der Compiler einmal läuft.
+- **Die Reihenfolge** ist die, in der der Compiler die Einträge gemeldet hat. Zwischen verschiedenen
+  Funktionen kann sie sich von einer Vorbereitung zur nächsten ändern, wie nativ auch: In sechs
+  Läufen von `rustc` über dieselben zwei Dateien gab einer die Warnungen zweier Funktionen in einer
+  anderen Reihenfolge.
+
+Die Lints laufen innerhalb der Abfrage `analysis` des Compilers, bevor Rusterpret das Programm
+bekommt, gelesen in der Quelle des festgelegten Compilers, Commit `5f4effd57`. Der Name eines Lints
+ist privat in dem Crate des Compilers, das die Diagnosen hält; Rusterpret nimmt ihn aus der eigenen
+JSON-Form der Diagnose, die der Compiler erzeugt.
+
+### Die Typen der Parameter vor der ersten Seite
+
+`run` und `post` nehmen Ganzzahlen, `bool`, `&str` und `Option<&str>`. Bis 0.1.15 erfuhr ein Agent
+das aus dem 501 seiner ersten Seite mit einem anderen Typ: In der Abnahme vom 2026-12-04 schrieb
+Claude Code `Option<String>` und korrigierte es nach der Antwort. Jetzt tragen die Anweisungen des
+MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und `run` die Regel, aus
+demselben Text gemacht wie die Antwort 501, sodass beide nicht voneinander abweichen können. Der
+Skill des Plugins wiederholt sie nicht, weil er nur Claude Code mit dem Plugin erreicht.
+
+### Ein Link, den eine Seite anlegt, enthält kein `..`
+
+Ein Link, den eine Seite anlegt, muss beim Anlegen in den ausgelieferten Ordner führen. Ein Ziel mit
+`..` führte hinaus, sobald die Seite den Link verschob oder eine Seite oder die Schnittstelle den
+Ordner verschob, der ihn enthielt, und nur die Mauer bei jedem Zugriff lehnte ab, was draußen lag.
+Jetzt kann eine Seite keinen Link anlegen, dessen Ziel `..` enthält, in keiner Schreibweise, die das
+System gleich liest: `x/../y`, `./..`, `..` am Ende, mehrere Schrägstriche. Die Anfrage endet mit
+501, wo natives Rust den Link anlegt. Ein relatives Ziel ohne `..` führt vom Ordner des Links
+abwärts, und ein absolutes Ziel nennt einen Ort, sodass ein Link einer Seite nach keinem Verschieben
+aus dem ausgelieferten Ordner hinausführt.
+
+- **Ebenfalls geschlossen:** ein Ziel mit `..` durch einen Ordner, den es noch nicht gibt. Eine
+  Seite legte `x/../..` an, bevor es `x` gab, was die Prüfung bestand, weil das Ziel ins Leere
+  führte, legte `x` an, und der Link führte ohne jedes Verschieben hinaus. Ein Test von 0.1.15 tat
+  genau das und erwartete es.
+- **Was bleibt:** Ein Link, den der Entwickler oder ein anderes Programm anlegt, darf `..` enthalten,
+  und ein Link einer Seite darf durch ihn hindurchführen. Ein Test legt `a/b/d → ../../c` an, lässt
+  eine Seite `a/b/p → d/x.txt` anlegen und `a/b` an die Spitze des Ordners verschieben; `p` führt
+  dann über `d` hinaus, und jeder Zugriff über ihn wird abgelehnt, von der Seite, von der
+  Schnittstelle und von einer Anfrage, wie zuvor.
+- **Nicht übernommen:** das Verschieben eines Links durch eine Seite abzulehnen, wie `move` der
+  Schnittstelle es tut. Mit der Regel schützt es nichts weiter, und es bräche, was nativ
+  funktioniert: einen Link, der mit `fs::rename` auf einmal ersetzt wird. Auch das Verschieben eines
+  Ordners abzulehnen, der einen Link mit `..` enthält, bräuchte vor jedem Verschieben eine Suche
+  durch den ganzen Ordner, und eine zweite Anfrage könnte zwischen der Suche und dem Verschieben
+  trotzdem einen Link darin anlegen.
+
+### Das erste Crate über die Schnittstelle
+
+Die Abnahme des ersten externen Crates über die Schnittstelle, `write` der geänderten Seite und
+`run` mit `1` und dann `3` über die HTTP-API, MCP über HTTP und MCP über die Standardeingabe, läuft
+seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorbereiteten Version.
+
+### Tests
+
+160 Tests. Neu:
+
+- die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
+  Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
+  Warnung, drei Warnungen in zwei Dateien nach einer Änderung, zwei Läufe und ein `get`, die die
+  Vorbereitung wiederverwenden, mit denselben Einträgen und derselben Version, ein Typfehler, zwei
+  Fehler mit Hinweisen auf die Standardbibliothek und `evaluate` ohne Version;
+- eine zweite Anfrage, die auf die Vorbereitung wartet, die die erste begonnen hat, mit denselben
+  Einträgen und derselben Version;
+- der Text einer Diagnose und einer Warnung gegen den Text, den 0.1.15 für dieselben Dateien gab;
+- eine Seite mit 10,000 Warnungen;
+- ein Modul, das mit `#[path]` aus einer Quelle der Standardbibliothek genommen wird und dessen Orte
+  mit `<toolchain>` genannt werden, und im Test der Quelle einer Abhängigkeit ein Modul aus
+  `strsim`, dessen 25 Warnungen `<outside>` nennen;
+- die Regel der Parameter in den Anweisungen, im Prompt `new-page` und in den Beschreibungen von
+  `describe` und `run`, über alle drei Wege, gegen den Text der Antwort 501;
+- Links mit `..` in acht Schreibweisen, zwei Namen, die auf zwei Punkte enden, und ein Link einer
+  Seite durch einen Link des Entwicklers, den ein Verschieben nach draußen kehrt.
+
+Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
+für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,
+erwartet das 501; `files.rs` bekommt den Link nach oben in seinem Fall 27 vom Test, als Link des
+Entwicklers, und nimmt in seinem Fall 28 absolute Ziele. Der Test einer `Cargo.toml`, die angelegt,
+geändert und entfernt wird, zählte die Zeilen des Logs sofort nach einer Antwort, während die Zeile,
+die er zählte, erst geschrieben wird, nachdem der Zustand freigegeben ist; er wartet jetzt auf die
+Zeile. Er scheiterte einmal in `quick`, während 0.1.16 gebaut wurde, ohne eine Änderung des Codes,
+den er prüft.
+
+Jeder neue Test scheitert gegen einen Build, dem sein Schutz fehlt: Einträge nur für die Anfrage,
+die vorbereitet hat, keine Version, keine Grenze, keine Platzhalter, der Pfad einer Datei außerhalb
+anstelle von `<outside>`, ein Text-Emitter, der die Zeile zu `--explain` weglässt, eine alte Kopie
+der Regel in den Anweisungen, keine Regel im Prompt und die Prüfung auf `..` nur im ersten Teil des
+Ziels.
+
+### In 0.1.16 noch nicht unterstützt
+
+Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
+
+- **Ein Link mit `..` in seinem Ziel, den eine Seite anlegt.** Er wird mit 501 beantwortet.
+- **Der Browser zeigt nichts von einer Warnung.** Was er zeigen soll, ist nicht entschieden.
+- **Die Befunde eines 501** (ein Konstrukt, das der Interpreter nicht ausführen kann, mit Zeile und
+  Spalte) sind ein Text, keine Daten.
+- **Gekürzte Typnamen in Diagnosen.** Rusterpret nennt `std::string::String`, wo `rustc` `String`
+  schreibt, weil sein Compiler ohne die Einstellung gestartet wird, die sie kürzt, und eine Änderung
+  den Text ändern würde.
+
+### Fehler in 0.1.16 und was sie gelehrt haben
+
+- **Eine Prüfung im Moment, in dem ein Link angelegt wird, galt für diesen Moment.** Ein Ziel, das
+  ins Leere führte, bestand die Prüfung, und `x/../..` führte hinaus, sobald die Seite `x` anlegte;
+  ein Test von 0.1.15 erwartete das sogar als natives Verhalten. Regel: Eine Eigenschaft eines Links,
+  die später gelten muss, ist eine Eigenschaft seines Textes, hier kein `..`, nicht dessen, wohin er
+  beim Anlegen führt.
+- **Ein offener Punkt, der erledigt war.** „Open work“ nannte die zweite Abnahme des ersten Crates
+  über die Schnittstelle als offen, obwohl 0.1.15 ihren Test ausgeliefert hatte; die Arbeit begann
+  mit dem Lesen der Tests und fand ihn. Regel: Bevor ein offener Punkt gebaut wird, werden die Tests
+  nach ihm durchsucht.
+- **Ein Test las das Log eines anderen Threads sofort.** Der Test einer `Cargo.toml` zählte eine
+  Zeile, die der Thread von cargo schreibt, nachdem er den neuen Zustand freigegeben hat, sodass
+  eine Anfrage ihre Antwort bekommen konnte, bevor die Zeile im Log stand. Regel: Ein Test, der
+  liest, was ein anderer Thread schreibt, wartet darauf, mit einer Grenze.
+- **Der Vergleich mit nativem Rust zeigte eine Einstellung unseres eigenen Treibers.** Die
+  Diagnosen von Rusterpret nennen Typen mit ihrem ganzen Pfad, weil seine Callbacks
+  `trimmed_def_paths` nicht setzen, wie der Treiber von `rustc` es tut; das fiel erst auf, als die
+  Daten mit `rustc --error-format=json` verglichen wurden. Regel: Ein Format, das der Compiler
+  erzeugt, wird mit demselben Format von `rustc` verglichen, Feld für Feld.
+- **Eine Reihenfolge, die für fest gehalten wurde.** Der erste Vergleich scheiterte, weil `rustc`
+  selbst die Warnungen zweier Funktionen in einem anderen Lauf in anderer Reihenfolge gab. Regel:
+  Was der Compiler nicht verspricht, vergleicht ein Test nicht.
+
 ## 0.1.15 (2026-12-04)
 
 0.1.15 führt Seiten aus, die eine Bibliothek von crates.io aufrufen. Ein ausgelieferter Ordner mit

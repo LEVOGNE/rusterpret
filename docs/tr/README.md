@@ -530,11 +530,15 @@ programın sistemin yanıtı sanabileceği bir hatayla yanıtlanmaz. Bu, yukarı
 geçerlidir: bir sayfanın oluşturduğu bir bağlantı da oluşturulduğu anda klasörün içine götürmek
 zorundadır; bir kopya, bir sabit bağlantı (hard link) ve izinlerin değiştirilmesi yalnızca klasörün
 içindeki yolları alır; dışarı götüren bir bağlantıyı `fs::read_link` ya da `fs::symlink_metadata`
-ile okumak da 501 ile sona erer. Bir bağlantı sonradan dışarı götürür hale gelebilir: bir sayfa,
-hedefi `..` içeren bir bağlantıyı taşıdığında ya da bir sayfa veya arayüz böyle bir bağlantıyı
-içeren klasörü taşıdığında, aynı hedef başka bir yerden okunur. Böyle bir bağlantı üzerinden her
-erişim, dışarı götüren diğer her yol gibi bir sayfa, arayüz ve derleyici tarafından reddedilir.
-Klasörde çalışan, Rusterpret dışındaki bir program bağlantıyı sistemin yaptığı gibi izler.
+ile okumak da 501 ile sona erer. Bir sayfanın oluşturduğu bir bağlantının hedefi, içeri götürse
+bile `..` da içeremez: böyle bir bağlantı, bir sayfa ya da arayüz onu veya üstündeki bir klasörü
+taşıdığı anda başka bir yere götürürdü, bu yüzden istek 501 ile sona erer. `..` içermeyen göreli bir
+hedef bağlantının klasöründen aşağı iner, mutlak bir hedef tek bir yeri adlandırır ve hiçbiri bir
+taşımadan sonra dışarı götürmez. Kendin oluşturduğun bir bağlantı `..` içerebilir ve bir sayfanın
+bağlantısı onun içinden geçebilir. Bir taşıma böyle bir bağlantıyı dışarı götürür hale getirdiğinde,
+onun üzerinden her erişim, dışarı götüren diğer her yol gibi bir sayfa, arayüz ve derleyici
+tarafından reddedilir. Klasörde çalışan, Rusterpret dışındaki bir program bağlantıyı sistemin
+yaptığı gibi izler.
 `fs::read_dir` bir klasörün adlarını, aralarında dışarı götüren bir bağlantı da olmak üzere,
 sistemin verdiği gibi listeler. Sınır, bir yoldaki klasörler değişirken de geçerlidir: her yol,
 sunulan klasörün açık bir tanımlayıcısından başlayarak klasör klasör yürünür ve son adını tutan açık
@@ -714,7 +718,7 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın kendi `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
-| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar, `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
+| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
 | Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane). `strsim` 0.11.1 ile çalıştırıldı |
@@ -861,8 +865,8 @@ saymaz, çünkü sayfa beklerken hiçbir iş yapmaz; onun zamanla ölçülen ken
 ## MCP ve API
 
 Rusterpret ile elle yaptığın her şeyi bir program da yapabilir: sayfaları listelemek, kaynak
-dosyalarını okuyup yazmak, bir sayfayı değerlerle çalıştırmak, derleyicinin tanılama mesajını okumak
-ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de aynı on bir işlemi sunar:
+dosyalarını okuyup yazmak, bir sayfayı değerlerle çalıştırmak, derleyicinin uyarılarını ve tanılama
+mesajlarını veri olarak okumak ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de aynı on bir işlemi sunar:
 
 - Model Context Protocol konuşan asistanlar için bir MCP sunucusu,
 - betikler ve editörler için JSON kullanan bir HTTP API'si.
@@ -873,7 +877,7 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 | --- | --- | --- |
 | `about` | sürüm, toolchain, neyin sunulduğu, bir tarayıcının siteye hangi adresten ulaştığı, bir isteğin sınırları, kaç sayfanın hazırlanmış olarak tutulduğu | hayır |
 | `pages` | klasörün her dosyası ve varsa onun için yanıt veren adres | hayır |
-| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
+| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ve derleyicinin uyarıları ya da tanılama mesajı | hayır |
 | `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi; ya da `form` ile bu alanları `POST` kullanarak bir form olarak gönderir ve buna sayfanın `pub fn post` fonksiyonu yanıt verir | çalıştırdığı sayfa üzerinden |
 | `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | çalıştırdığı sayfa üzerinden |
 | `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır; `form` ile ise metnin `pub fn post` fonksiyonunu çalıştırır | çalıştırdığı sayfa üzerinden |
@@ -887,6 +891,25 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 `body`, ayrıca `printed` içinde sayfanın standart çıktıya ve standart hataya yazdıkları. Derlenmeyen
 bir sayfa başarısız bir işlem değildir. Tarayıcıdaki gibi, 500 durum kodunu ve `body` içinde tanılama
 mesajını taşıyan bir yanıttır.
+
+Bir sayfadan gelen bir yanıt ayrıca `diagnostics` taşır: derleyicinin çalışan kaynak hakkında
+bildirdikleri, kabul ettiği bir sayfanın uyarıları ve kabul etmediği bir sayfanın hataları ve
+uyarıları. Her girdide `level`, `code` (lint, örneğin `unused_variables`, ya da hatanın kodu, örneğin
+`E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_column` ve derleyicinin `notes`
+alanı metin olarak bulunur. `version`, girdilerin ait olduğu hazırlanmış durumu, yani
+`X-Rusterpret-Version` ve `describe` tarafından taşınan sayacı adlandırır; böylece yerine başkası
+konmuş kaynak hakkındaki bir uyarı hiçbir zaman güncel sanılmaz. Sayfayı hazırlanmış bulan bir istek,
+ikinci bir analiz olmadan aynı girdileri alır. `describe` aynısını taşır, `evaluate` ise girdileri
+sürüm olmadan taşır. En fazla 1,000 girdi gelir ve daha fazlası olduğunda `truncated` bunu söyler.
+Girdiler derleyicinin onları bildirdiği sırayla gelir; farklı fonksiyonlar arasında bu sıra, `rustc`
+ile de olduğu gibi, bir hazırlamadan diğerine değişebilir, bu yüzden ona güvenme. Sunulan klasörün
+içindeki bir dosya oradaki yoluyla, dışarıdaki bir dosya bir yer tutucuyla adlandırılır, standart
+kütüphane için `<toolchain>`; hiçbir alan bir kaynak satırı içermez. `body` içindeki ve tarayıcıdaki
+metin, derleyicinin değiştirilmemiş metnidir.
+
+MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
+ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
+yanıtının sözleriyle söyler; böylece bir asistan kuralı ilk sayfasından önce öğrenir.
 
 Bir sayfa sıradan Rust'tır ve sunulan klasörde dosya yazabilir, taşıyabilir ve silebilir; bu yüzden
 sayfa çalıştıran `run`, `get` ve `evaluate` da dosyaları değiştirebilir. MCP bunları `write`, `move`
@@ -1077,8 +1100,9 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   sunulan dosyaya; aksi halde bir parçası nokta ile başlayan hiçbir yol buna dahil değildir. Başka
   bir yol, klasörün dışındaki bir yol gibi, isteği 501 ile sonlandırır; böyle bir ada ulaşan bir
   listeleme ve böyle bir ada götüren bir bağlantı da öyle. Bir sayfa bağlantıları native olarak
-  olduğu gibi oluşturur ve taşır, çünkü sunucunun, arayüzün ve derleyicinin denetlediği her yol
-  denetlendiği yerde kullanılır.
+  olduğu gibi taşır, çünkü sunucunun, arayüzün ve derleyicinin denetlediği her yol denetlendiği yerde
+  kullanılır; onları native olarak olduğu gibi oluşturur da, yalnızca `..` içeren bir hedef isteği
+  501 ile sonlandırır.
 - Bir `Cargo.toml` içeren bir projede cargo, projenin adını verdiği manifestleri okur ve bir yol
   bağımlılığı ya da `package.workspace` sunulan klasörün dışındaki bir klasörü adlandırabilir.
   Hiçbir yanıt ve hiçbir günlük satırı böyle bir dosyanın bir satırını ya da paketinin adını
@@ -1368,6 +1392,12 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.
 - Bir panic'in backtrace'i yok. Varsayılan panic hook'unun metni, backtrace'lerle ilgili notu olmadan
   sunucunun log'una gider.
+- Bir sayfanın oluşturduğu bir bağlantının hedefi, hedef klasörün içinde olsa bile `..` içeremez:
+  native Rust'ın bağlantıyı oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir
+  hedef ve mutlak bir hedef her taşımadan sonra içeride kalır. Kendin oluşturduğun bir bağlantı `..`
+  içerebilir ve onun üzerinden her erişim denetlenir.
+- Bir tanılama mesajında Rusterpret tipleri tam yollarıyla adlandırır; `rustc` `String` yazarken
+  Rusterpret `std::string::String` yazar.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de
   yalnızca arayüzün ulaştığı dosyalara. Her yol, bir sayfanın çağrılarında, arayüzün işlemlerinde,
   bir dosyanın teslim edilmesinde ve arayüz açıkken derleyicide açık klasörler üzerinden kullanılır;

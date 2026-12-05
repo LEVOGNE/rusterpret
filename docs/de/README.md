@@ -543,12 +543,15 @@ nennt den Pfad. Er wird nicht mit einem Fehler beantwortet, den ein Programm fü
 Systems halten könnte. Das gilt für jeden Aufruf oben: Ein Link, den eine Seite anlegt, muss beim
 Anlegen ebenfalls in den Ordner führen, eine Kopie, ein harter Link und eine Änderung der Rechte
 nehmen nur Pfade darin, und das Lesen eines Links, der hinausführt, mit `fs::read_link` oder
-`fs::symlink_metadata`, endet mit 501. Ein Link kann später hinausführen: Verschiebt eine Seite
-einen Link, dessen Ziel `..` enthält, oder verschiebt eine Seite oder die Schnittstelle den Ordner,
-der einen solchen Link enthält, wird dasselbe Ziel von einer anderen Stelle aus gelesen. Jeder
-Zugriff über einen solchen Link wird abgelehnt wie jeder andere Pfad, der hinausführt, von einer
-Seite, von der Schnittstelle und vom Compiler. Ein Programm außerhalb von Rusterpret, das im Ordner
-arbeitet, folgt dem Link so, wie das System es tut. `fs::read_dir` listet die Namen eines Ordners so
+`fs::symlink_metadata`, endet mit 501. Auch das Ziel eines Links, den eine Seite anlegt, darf kein
+`..` enthalten, auch wenn es hineinführt: Ein solcher Link führte anderswohin, sobald eine Seite
+oder die Schnittstelle ihn oder einen Ordner über ihm verschiebt, deshalb endet die Anfrage mit 501.
+Ein relatives Ziel ohne `..` führt vom Ordner des Links abwärts, ein absolutes nennt einen Ort, und
+keines führt nach einem Verschieben hinaus. Ein Link, den du selbst anlegst, darf `..` enthalten,
+und ein Link einer Seite darf durch ihn hindurchführen. Führt ein solcher Link nach einem
+Verschieben hinaus, wird jeder Zugriff über ihn abgelehnt wie jeder andere Pfad, der hinausführt,
+von einer Seite, von der Schnittstelle und vom Compiler. Ein Programm außerhalb von Rusterpret, das
+im Ordner arbeitet, folgt dem Link so, wie das System es tut. `fs::read_dir` listet die Namen eines Ordners so
 auf, wie das System sie liefert, darunter auch einen Link, der hinausführt. Die Grenze hält auch,
 während sich die Ordner auf einem Pfad ändern: Jeder Pfad wird von einem offenen Deskriptor des
 ausgelieferten Ordners aus durchlaufen, Ordner für Ordner, und relativ zu dem offenen Ordner
@@ -737,7 +740,7 @@ sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
-| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links, `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
+| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
 | Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio). Ausgeführt mit `strsim` 0.11.1 |
@@ -888,8 +891,8 @@ zur Vorbereitung der Seite und wird in Zeit gemessen.
 ## MCP und API
 
 Alles, was du mit Rusterpret von Hand tust, kann auch ein Programm tun: die Seiten auflisten, die
-Quellen lesen und schreiben, eine Seite mit Werten ausführen, die Diagnose des Compilers lesen und
-lesen, was der Server ins Log geschrieben hat. Es gibt zwei Zugänge, und beide bieten dieselben elf
+Quellen lesen und schreiben, eine Seite mit Werten ausführen, die Warnungen und Diagnosen des
+Compilers als Daten lesen und lesen, was der Server ins Log geschrieben hat. Es gibt zwei Zugänge, und beide bieten dieselben elf
 Operationen:
 
 - einen MCP-Server für Assistenten, die das Model Context Protocol sprechen,
@@ -901,7 +904,7 @@ Operationen:
 | --- | --- | --- |
 | `about` | Version, Toolchain, was ausgeliefert wird, wo ein Browser die Website erreicht, die Limits einer Anfrage, wie viele Seiten vorbereitet gehalten werden | nein |
 | `pages` | jede Datei des Ordners mit der Adresse, die für sie antwortet, sofern es eine gibt | nein |
-| `describe` | bereitet eine Seite so vor, wie eine Anfrage es täte: die Parameter von `run` mit ihren Rust-Typen, was die Funktion zurückgibt, die Parameter von `post` bei einer Seite, die ein Formular annimmt, die Dateien, aus denen die Seite gebaut wurde, oder die Diagnose des Compilers | nein |
+| `describe` | bereitet eine Seite so vor, wie eine Anfrage es täte: die Parameter von `run` mit ihren Rust-Typen, was die Funktion zurückgibt, die Parameter von `post` bei einer Seite, die ein Formular annimmt, die Dateien, aus denen die Seite gebaut wurde, und die Warnungen des Compilers oder seine Diagnose | nein |
 | `run` | führt eine Seite mit benannten Werten aus, genau wie eine `GET`-Anfrage mit diesen Parametern, oder schickt mit `form` diese Felder als Formular mit `POST`, das `pub fn post` der Seite beantwortet | über die Seite, die sie ausführt |
 | `get` | beantwortet jede Adresse so, wie ein Browser die Antwort bekommt, Seiten ebenso wie Dateien | über die Seite, die sie ausführt |
 | `evaluate` | analysiert einen Quelltext mit `pub fn run` und führt ihn aus, ohne eine Datei zu schreiben, oder führt mit `form` seine `pub fn post` aus | über die Seite, die sie ausführt |
@@ -915,6 +918,27 @@ Operationen:
 und `body`, dazu in `printed`, was die Seite auf Standardausgabe und Standardfehlerausgabe geschrieben
 hat. Eine Seite, die nicht kompiliert, ist keine fehlgeschlagene Operation. Sie ist eine Antwort mit
 Status 500 und der Diagnose in `body`, wie im Browser.
+
+Eine Antwort, die von einer Seite kommt, trägt außerdem `diagnostics`: was der Compiler über die
+Quelle gemeldet hat, die lief, die Warnungen einer Seite, die er angenommen hat, und die Fehler und
+Warnungen einer, die er nicht angenommen hat. Jeder Eintrag hat `level`, `code` (den Lint, etwa
+`unused_variables`, oder den Code des Fehlers, etwa `E0308`), `message`, `file`, `line`, `column`,
+`end_line`, `end_column` und die `notes` des Compilers als Text. `version` nennt den vorbereiteten
+Stand, zu dem sie gehören, den Zähler, den `X-Rusterpret-Version` und `describe` tragen, damit eine
+Warnung über inzwischen ersetzten Quelltext nie für aktuell gehalten wird. Eine Anfrage, die die
+Seite vorbereitet vorfindet, bekommt dieselben Einträge ohne zweite Analyse. `describe` trägt
+dasselbe, und `evaluate` trägt die Einträge ohne Version. Es kommen höchstens 1,000 Einträge, und
+`truncated` sagt, wenn es mehr waren. Die Einträge kommen in der Reihenfolge, in der der Compiler
+sie gemeldet hat; zwischen verschiedenen Funktionen kann sich diese Reihenfolge von einer
+Vorbereitung zur nächsten ändern, wie bei `rustc` selbst, verlass dich also nicht darauf. Eine
+Datei im ausgelieferten Ordner wird mit ihrem Pfad dort genannt, eine Datei außerhalb mit einem
+Platzhalter, `<toolchain>` für die Standardbibliothek, und kein Feld enthält eine Zeile Quelltext.
+Der Text in `body` und im Browser ist der Text des Compilers, unverändert.
+
+Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
+`run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
+Worten der Antwort 501, die einen anderen Typ ablehnt, sodass ein Assistent die Regel vor seiner
+ersten Seite kennt.
 
 Eine Seite ist gewöhnliches Rust und kann im ausgelieferten Ordner Dateien schreiben, verschieben und
 löschen. Deshalb können auch `run`, `get` und `evaluate`, die Seiten ausführen, Dateien ändern. MCP
@@ -1112,8 +1136,9 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und
   ebenso ein Auflisten, das einen solchen Namen erreicht, und ein Link zu einem solchen Namen. Eine
-  Seite legt Links an und verschiebt sie wie nativ, weil jeder Pfad, den der Server, die
-  Schnittstelle und der Compiler prüfen, dort verwendet wird, wo er geprüft wurde.
+  Seite verschiebt Links wie nativ, weil jeder Pfad, den der Server, die Schnittstelle und der
+  Compiler prüfen, dort verwendet wird, wo er geprüft wurde, und sie legt sie wie nativ an, nur
+  dass ein Ziel mit `..` die Anfrage mit 501 beendet.
 - In einem Projekt mit einer `Cargo.toml` liest cargo die Manifeste, die das Projekt nennt, und eine
   Pfad-Abhängigkeit oder `package.workspace` kann einen Ordner außerhalb des ausgelieferten Ordners
   nennen. Keine Antwort und keine Zeile des Protokolls zeigt eine Zeile einer solchen Datei oder den
@@ -1411,6 +1436,12 @@ Compilers sind englisch.
   `application/x-www-form-urlencoded` von höchstens 64 KiB gelesen, ohne Dateien.
 - Eine Panic hat keinen Backtrace. Der Text des Standard-Hooks für Panics geht ins Log des Servers,
   ohne dessen Hinweis zu Backtraces.
+- Ein Link, den eine Seite anlegt, darf kein `..` in seinem Ziel enthalten, auch wenn das Ziel im
+  Ordner liegt: Die Anfrage endet mit 501, wo natives Rust den Link anlegt. Ein relatives Ziel ohne
+  `..` und ein absolutes bleiben nach jedem Verschieben drinnen. Ein Link, den du selbst anlegst,
+  darf `..` enthalten, und jeder Zugriff über ihn wird geprüft.
+- In einer Diagnose nennt Rusterpret Typen mit ihrem ganzen Pfad, `std::string::String`, wo `rustc`
+  `String` schreibt.
 - Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners, und solange die
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Jeder Pfad
   wird über offene Ordner verwendet, von den Aufrufen einer Seite, von den Operationen der
