@@ -11844,6 +11844,14 @@ fn the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp(
     fs::write(project.site.join("index.rs"), Project::origin("index.rs")).expect("the page");
     let expected = [(200, one), (200, three)];
     let ready = |described: &Parsed, way: &str| {
+        let diagnostics = described.get("diagnostics");
+        assert_eq!(
+            diagnostics.get("version"),
+            described.get("version"),
+            "{way}"
+        );
+        assert_eq!(diagnostics.get("items").items(), [], "{way}");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(false), "{way}");
         let dependencies = described.get("dependencies");
         assert_eq!(dependencies.get("state").text(), "ready", "{way}");
         assert_eq!(
