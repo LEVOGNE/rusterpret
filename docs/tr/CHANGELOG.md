@@ -30,12 +30,16 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   bağımlılıklarını verir ve `cargo check` yalnızca crates.io'dan gelen crate'leri hazırlar. Ardından
   analiz süreci her yerel kütüphaneyi, kullanımlarının sırasıyla, sayfayla aynı dosya okuyucusu
   üzerinden kendisi derler ve sayfaya `--extern` ile verir.
-- **Bir kütüphane içeriğine göre adlandırılır.** Analiz süreci, argümanların ve kütüphanenin
-  dosyalarının içeriğinin bir işaretini `-C metadata` olarak verir: ilk dosyasının ve bir önceki
-  derlemede okuduğu her dosyanın. Değişmiş bir kütüphane derleyici için yeni sembol adlarıyla yeni
-  bir crate'tir; böylece analiz sürecinin eskisinden sakladığı hiçbir çeviri çalışamaz. Bir
-  kütüphane, argümanları, dosyalarından biri ya da kullandığı bir kütüphane değiştiğinde yeniden
-  derlenir.
+- **Bir kütüphane her derlemede yeni bir ad alır.** Analiz süreci `-C metadata` olarak kendine ait
+  rastgele bir değer ve bir sayaç verir; böylece yerel bir kütüphanenin bir sembol adı hiçbir zaman
+  iki farklı içeriği temsil etmez ve analiz sürecinin önceki bir derlemeden sakladığı hiçbir çeviri
+  çalışamaz. Bir kütüphanenin yeniden derlenip derlenmeyeceğine bir sayfada olduğu gibi derleyicinin
+  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan biri
+  ya da kullandığı bir kütüphane değiştiğinde yeniden derlenir.
+- **Bir analiz sürecinin sakladıkları.** Yerel bir kütüphanenin fonksiyonları ve static'leri ile
+  başka crate'lerin onun tipleriyle örneklenen fonksiyonları sayfayla birlikte çevrilir ve sayfanın
+  fonksiyonları gibi hazırlıklar arasında saklanmaz. Bir analiz sürecinin sakladığı kütüphane
+  fonksiyonları bir kütüphanenin değişiklikleriyle büyümez.
 - **Neden kütüphanenin `cargo check` ile değil.** Her koddan önceki yoklama
   (`research/2026-12-05-local-library/probe.txt`) bu yolda iki hata buldu. Cargo bir yol paketini
   içeriğine göre değil, yerine göre adlandırır; bu yüzden bir fonksiyonun yalnızca gövdesi
@@ -47,9 +51,24 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   komutunun aynı birim için `rustc`'ye verdikleriyle karşılaştırır: bir feature açık ve kapalıyken,
   2021 ve 2024 edition'larıyla ve başka bir yerel kütüphanenin kullandığı bir kütüphaneyle.
   `-C metadata`, `-C extra-filename`, `-C incremental`, çıktının ve `-L`'nin yolları, kaynağın yolu
-  ve mesajların biçimi dışında her fark testi başarısız kılar. crates.io'dan bir crate için olduğu
-  gibi Rusterpret, `-Zalways-encode-mir` ayarını ve hazırladığı standart kütüphanenin `--sysroot`
-  değerini ekler.
+  ve mesajların biçimi, bir analize etki etmeyen `-C linker=` ve `-C strip=` ile Rusterpret'in kendi
+  ayarları olan `--sysroot`, `-Zalways-encode-mir` ve `-Zallow-features=` dışında her fark testi
+  başarısız kılar: crates.io'dan bir crate için olduğu gibi `-Zalways-encode-mir` ayarını ve
+  hazırladığı standart kütüphanenin `--sysroot` değerini ekler, `-Zallow-features=` ise cargo'yu
+  başlatma biçiminden gelir.
+- **Sayfa, paketinin ayarlarını alır.** Sayfanın ayarları aynı plandaki paketinin biriminden, bir
+  kütüphanedekiyle aynı fonksiyon üzerinden gelir: özelliklerinin `--cfg` değerleri, `--check-cfg`,
+  `-C overflow-checks`, `-C debug-assertions` ve crates.io'dan gelen kütüphaneler. Yukarıdaki test
+  bunları da taşma denetimlerini, hata ayıklama doğrulamalarını ve hata ayıklama bilgisini kapatan bir
+  profille `cargo check -v` karşısında karşılaştırır. Şimdiye kadar bir sayfa, profil ne derse desin
+  taşma denetimleri ve hata ayıklama doğrulamalarıyla çalışıyordu; bu yüzden
+  `[profile.dev] overflow-checks = false`, `cargo run` komutunun sarmalanmış değeri verdiği yerde bir
+  panic veriyordu; bu, sayfalar için 0.1.15'ten beri geçerlidir.
+- **`panic = "abort"` reddedilir.** `panic = "abort"` içeren bir profil, bir sayfa ve yerel bir
+  kütüphane için 501 ile yanıtlanır. Native olarak bir panic o zaman süreci geri sarmadan sonlandırır
+  ve hiçbir test yorumlayıcının aynısını yaptığını göstermez. Şimdiye kadar bir kütüphane
+  `-C panic=abort` alıyordu, sayfa almıyordu; bu yüzden `cfg!(panic = "abort")` aralarında
+  farklıydı.
 - **Kullanılmayan bir bağımlılık, cargo'nun ele aldığı gibi.** Cargo her birime
   `--force-warn=unused_crate_dependencies` ile birlikte `--json=unused-externs-silent` verir. Bu
   JSON ayarıyla derleyici böyle bir lint'i hiç bildirmez; bu, sabitlenmiş derleyicinin
@@ -63,21 +82,62 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
 - **`describe`** yerel kütüphaneleri `dependencies.libraries` altında adlandırır; her birini crate
   adı, klasörü, argümanları ve kullandığı yerel kütüphanelerle, aracın duyurduğu şemada da. Arayüz
   açıkken argümanlardaki yollar cargo'nun mesajlarındaki gibi maskelenir.
+- **Bir dosya hakkındaki her yanıt sayılır.** Derleyici bir dosyanın var olup olmadığını sorup
+  okumadan evet yanıtını aldığında, örneğin `a.rs` ve `a/mod.rs` ile `mod a;` için, o dosya artık
+  sayfanın ya da kütüphanenin kaynaklarından biridir. Şimdiye kadar bir sayfa, `a/mod.rs`
+  kaldırıldıktan sonra başka bir dosya değişene kadar `E0761` hatasını koruyordu; bu, sayfalar için
+  0.1.15'ten önceden beri geçerlidir.
+- **Sonradan beliren bir build script'i.** Sayfanın paketinin ve her yerel kütüphanenin klasöründe
+  `build.rs` ve `src/lib.rs` dosyalarının varlığı manifestler gibi izlenir, çünkü cargo onları bir
+  manifestte bir satır olmadan bulur. Sunucu çalışırken yazılan bir `build.rs` bağımlılıkları
+  yeniden hazırlatır ve 501 ile reddedilir; ondan hiçbir şey çalışmaz.
 - **Durdurulan bir analiz süreci geride bir şey bırakmaz.** Bir analiz sürecinin derlenmiş
   kütüphaneleri önbellekte ona ait bir klasörde durur ve sunucu süreci durdurduğunda bu klasörü
   kaldırır.
 
 501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
-adlandırılan bir kütüphane ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık
-olarak kullandığı bir kütüphane.
+adlandırılan bir kütüphane, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane
+ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olarak kullandığı bir kütüphane.
+
+### Cargo'nun bir pakete verdiği ortam
+
+Cargo bir paketi derlerken `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`, `CARGO_MANIFEST_DIR` ve
+`CARGO_CRATE_NAME` gibi değişkenler (sabitlenmiş cargo'nun kaynağında `fill_env`) ve
+yapılandırmasının `[env]` değişkenlerini ayarlar. Şimdiye
+kadar bir projenin bir sayfası ya da yerel bir kütüphane bunlardan birini `option_env!` ile
+sorduğunda `None`, `env!` ile bir tanılama alıyordu; `cargo run` ise değeri verir. `cargo test`
+altında sunucu bunları cargo'dan miras alıyordu, bu yüzden testler bunu görmedi. Artık analiz,
+makroların genişletilmesinden sonra sayfanın ya da kütüphanenin hangi değişkenleri sorduğuna bakar
+ve bu listedeki bir değişken ya da `cargo config get env` komutunun geçerli yapılandırma için
+verdiği bir ad, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
+yalnızca `rustc` ile olduğu gibi `None` alır. Programlar için arayüz açıkken `[env]` adları sorulmaz
+ve böyle bir değişken yalnızca `rustc` ile olduğu gibi yoktur: bir 501, bir programa geliştiricinin
+yapılandırmasının hangi adları ayarladığını söylerdi. Testlerin sunucuları cargo'dan miras kalan
+hiçbir değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir.
+
+### 0.1.17'de henüz desteklenmeyenler
+
+0.1.16 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Cargo'nun bir
+pakete native olarak verdiği üç şey henüz bir sayfaya ya da yerel bir kütüphaneye ulaşmaz ve sonraki
+sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır:
+
+- **`Cargo.toml` içindeki `[lints]`.** Düzeyler uygulanmaz: `dead_code = "deny"` native olarak bir
+  hata, burada bir yanıt verir.
+- **Bir yapılandırmanın ve ortamın rustflags değerleri** sessizce dışarıda bırakılır. `[build]`
+  rustflags içindeki bir `--cfg fast` native olarak her birim için, burada hiçbiri için geçerlidir;
+  bu yüzden `cfg!(fast)` yanlıştır, 0.1.15'te olduğu gibi.
+- **Cargo'nun bir paket için ayarladığı ortam,** artık yukarıdaki gibi 501 ile yanıtlanır.
 
 ### Güvenlik
 
 0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro,
-yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil her `cargo-features`, derleyicinin
-`#![feature]` ile açılan kararsız bir özelliği ve crates.io ile sunulan klasörün altındaki göreli
-bir yol dışındaki her kaynak. Bir kütüphanenin yolu bağlantıları
-üzerinden çözülür ve sunulan klasörün içinde olmalıdır. Programlar için arayüz açıkken nokta ile
+yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil `cargo-features` ile istenen kararsız bir
+cargo özelliği, derleyicinin `#![feature]` ile açılan kararsız bir özelliği ve crates.io ile sunulan
+klasörün altındaki göreli bir yol dışındaki her kaynak. 0.1.15, cargo'nun her `cargo-features`
+ifadesini reddettiğini söylüyordu; yalnızca kararsız olanları reddeder ve kararlı hâle getirdiği
+birini, örneğin `edition2024`'ü, native olarak olduğu gibi kabul eder. Bir kütüphanenin yolu
+bağlantıları üzerinden çözülür ve sunulan klasörün içinde olmalıdır; sunulan klasörün içindeki bir
+bağlantının götürdüğü bir kütüphane, cargo çalışmadan önce reddedilir. Programlar için arayüz açıkken nokta ile
 başlayan bir adın altındaki bir kütüphane reddedilir, derleyici bir kütüphanenin dosyalarını yalnızca
 arayüzün eriştiği yerde okur ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
 `[patch]` ya da `[replace]` ile bir klasörden alınan bir paket, sunulan klasörün içinde olsa bile
@@ -86,7 +146,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-15 yeni test:
+35 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -97,7 +157,7 @@ adlandırdığı bir pakettir.
   `strsim` ile edition 2021, edition 2024, feature açık ve kapalı, bir taşma, bir panic ve iki
   edition'ın farklı zamanlarda bıraktığı bir `if let` geçici değeri (`213` ve `123`), her biri on
   girdiyle;
-- her kütüphanenin argümanları `cargo check -v` karşısında, yukarıdaki gibi;
+- her kütüphanenin argümanları ve sayfanın ayarları `cargo check -v` karşısında, yukarıdaki gibi;
 - başka bir yerel kütüphanenin bir feature ve `strsim` ile kullandığı, tek başına üç kez değiştirilen
   bir kütüphane, `cargo run` karşısında, ve iç kütüphaneyi bildirmeden adlandıran, native olarak
   olduğu gibi `E0433` ile başarısız olan bir sayfa;
@@ -115,14 +175,57 @@ adlandırdığı bir pakettir.
   altındaki bir kütüphane, her biri kullanmadığı bir bağımlılıkla, `cargo run` karşısında, yanıtta
   tanılama ve günlükte uyarı olmadan;
 - tutulan bir kapı onu bekletirken sunucunun bir analizin sınırında durdurduğu bir analiz sürecinin
-  kütüphane klasörü.
+  kütüphane klasörü;
+- bir modülü ekleyen, çıkaran ve başka bir gövdeyle yeniden ekleyen bir kütüphane, bağımsız
+  incelemenin durumu, ardından aynısı `#[path]` ile, `include_str!` ile, önce eksik olan bir modül
+  dosyasıyla ve dıştaki bir kütüphanenin altındaki içteki bir kütüphanede, her adım `cargo run`
+  karşısında;
+- bir kütüphanenin üç modülünde rastgele değişiklikler (bir gövde, eklenen ya da çıkarılan bir
+  modül, kaldırılan ya da yazılan bir dosya, yeniden önceki bir durum), `quick` içinde sabit bir
+  tohumla ve `full` içinde yeni bir tohumla, her adım `cargo run` karşısında;
+- bir kütüphanenin altı değişikliği; ardından analiz süreci ikinci hazırlıktan sonraki kadar
+  kütüphane fonksiyonu saklar;
+- `a.rs` ve `a/mod.rs` ile `mod a;`, ardından `a/mod.rs` kaldırılmış hâlde, bir kütüphanede ve bir
+  sayfanın yanında;
+- bir kütüphanede ve sayfanın paketinde sonradan yazılan, işaret dosyası oluşmayan bir `build.rs`
+  ve `cargo check` komutunun onu çalıştırdığını gösteren denetim;
+- sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane, arayüzle ve arayüz
+  olmadan;
+- cargo'nun kabul ettiği `cargo-features = ["edition2024"]`;
+- bir sayfada ve bir kütüphanede cargo değişkenleri için `env!` ve `option_env!`, arayüzle ve arayüz
+  olmadan, ve bunların hiçbirini görmeyen `Cargo.toml` içermeyen bir sayfa;
+- bu sürümün bilinen sınırları: `dead_code = "deny"` ile `[lints]` ve `[build]` rustflags içindeki
+  `--cfg fast`, her biri native olarak etkili, burada değil;
+- profilde `overflow-checks = false` altında bir sayfa ve `debug-assertions = false` altında bir
+  sayfa, `cargo run` karşısında;
+- yalnızca bir sayfası olan bir projenin ve yerel bir kütüphanesi olan bir projenin profilinde
+  `panic = "abort"`;
+- bir sayfanın ve bir kütüphanenin sorduğu, cargo klasörünün yapılandırmasının `[env]` içindeki bir
+  ad: arayüz olmadan 501, arayüzle yok;
+- paketi kütüphanesini `cdylib` olarak adlandıran, o birimin feature'larıyla çalışan bir sayfa ve
+  aynı paketin prosedürel makro olarak reddedilmesi;
+- arayüz açıkken, bir sayfada ve bir kütüphanede `[env]` ile ayarlanan bir ad ve hiçbir şeyin
+  ayarlamadığı bir ad için `env!` ve `option_env!`: durum, gövde ve tanılamalar ad dışında bayt bayt
+  aynıdır;
+- kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin iki değişikliği;
+  her birinin ardından ikisi de yeniden yanıt verir;
+- bir kütüphanenin genel bir fonksiyonu, genel bir metodu, bir const'u, iki static'i ve `Drop`
+  içeren bir tipi, her biri tek başına değiştirilip sonra geri alınarak, `cargo run` karşısında;
+- sayfanın paketinin, `..` içeren bir yolun klasörünün dışına koyduğu bir kütüphane hedefi; 501 ile
+  yanıt verir ve dışarıya hiçbir şey yazmaz.
 
 Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
 script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.
 Korumaları olmadan kullanılmayan bağımlılığın testi başarısız olur (yanıt 500), durdurulan analiz
 sürecinin testi başarısız olur (klasör kalır) ve A ile B bulgularının testleri, kütüphaneyi reddeden
 0.1.16'da başarısız olur. `cargo check -v` ile karşılaştırma, kullanılmayan bağımlılıklar için
-cargo'nun iki ayarını buldu.
+cargo'nun iki ayarını buldu. Bağımsız incelemeden sonraki düzeltmelerin her biri ayrı bir derlemede
+çıkarıldı ve her birinin testi başarısız oldu: on koruma
+`research/2026-12-05-local-library/results/mutations-delta.txt` içinde, yeni adın iki koruması da
+yanındaki `mutations-f1.txt` içinde. Orada eski adlandırma tek başına hiçbir yanıtı değiştirmez,
+çünkü bir kütüphaneden hiçbir şey saklanmaz; iki koruma da olmadan beş testin hepsi başarısız olur,
+bunların dördü yanıt testidir ve yalnızca ikincisi eksik olduğunda saklanan fonksiyonların sayımı
+başarısız olur.
 
 ### Ölçülenler
 
@@ -140,6 +243,13 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 
+- **Bir önceki seferde okunandan oluşturulan bir işaret bir tahmindir.** İlk aday bir kütüphaneyi
+  argümanlarına, ilk dosyasına ve bir önceki derlemede okuduğu dosyalara göre adlandırıyordu.
+  Bağımsız inceleme bir modülü ekledi, çıkardı ve başka bir gövdeyle yeniden ekledi: üçüncü derleme
+  modülü okumamıştı, bu yüzden dördüncüsü ikincinin adını aldı ve sayfa, `cargo run` komutunun `20`
+  verdiği yerde `10` yanıtını verdi. Kural: bir içeriği temsil etmesi gereken bir ad hiçbir zaman
+  neyin okunacağına dair bir tahminden türetilmez; her derlemede yenidir ve okunanlar yalnızca
+  derlenip derlenmeyeceğine karar verir.
 - **Kimlik sanılan bir ad.** Bir analiz sürecinin sakladığı çeviriler sembol adıyla bulunur ve bir
   yol paketinin sembol adı içeriğiyle değişmez. crates.io'dan bir kütüphane bunu gösteremezdi, çünkü
   başka bir sürüm adını değiştirir. Kural: bir önbelleğin adla bulduğu şeyin, içerdiğiyle birlikte
@@ -268,11 +378,15 @@ taşımadan sonra sunulan klasörün dışına götürmez. Bir sayfanın bir ba�
 bağlantı aynı denetimi alır, çünkü bağlantıyı hedefiyle birlikte kopyalar: inceleme, geliştiricinin
 `a/up → ../c` bağlantısının sabit bir bağlantısını klasörün en üstünde oluşturdu ve orada hemen
 dışarı götürdü. Rusterpret, var olan bir adı native Rust gibi hiçbir şey bağlamadan önce `EEXIST` ile
-reddeder; sonra kaynağı aynı klasörde, nokta ile başlayan ve arayüz açıkken ne bir sayfanın ne de
+reddeder. Kaynak bir bağlantıysa, hiçbir şey oluşturmadan önce hedefini okuyup denetler; böylece
+`..` içeren bir bağlantı hiç girdi bırakmaz. Sonra kaynağı aynı klasörde, nokta ile başlayan ve arayüz açıkken ne bir sayfanın ne de
 arayüzün ulaştığı kendine ait bir adla bağlar, hedefi değişemeyen bu girdiyi denetler ve ancak ondan
 sonra onu sayfanın istediği adla bağlar. İlk düzeltme girdiyi oluşturduktan sonra son adıyla
 denetliyordu ve yeni inceleme onu tam o anda bir sayfaya yeniden adlandırttı: 1,000 denemeden biri
-denetimi geçti. Bir sayfanın taşıdığı, geliştiriciye ait bir bağlantı sonra dışarı götürebilir ve
+denetimi geçti. Bu incelemenin ikinci turu klasörün izinlerini bir döngüde değiştirdi; böylece
+noktalı ad oluşturulabiliyor ama silinemiyordu ve geride kalmış 92 ile 108 arasında böyle ad buldu,
+aralarında `..` içeren bağlantılar da vardı; artık böyle bir bağlantı oluşturulmaz ve silinemeyen
+noktalı bir ad, sistemin hatasıyla birlikte sunucunun log'unda adlandırılır. Bir sayfanın taşıdığı, geliştiriciye ait bir bağlantı sonra dışarı götürebilir ve
 duvar onun üzerinden her erişimi reddeder.
 
 - **Bu da kapandı:** henüz var olmayan bir klasör üzerinden `..` içeren bir hedef. Bir sayfa, `x` var
@@ -299,7 +413,7 @@ mesajlarını da denetler.
 
 ### Testler
 
-169 test. Yeni:
+170 test. Yeni:
 
 - HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
   mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
@@ -331,7 +445,10 @@ mesajlarını da denetler.
   bağlantısı, hiçbiri oluşturulmaz, ve var olan ya da olmayan adlara yedi sabit bağlantı, native
   gibi yanıtlanır;
 - bir bağlantıyı izleyen (`AT_SYMLINK_FOLLOW`) ve dosyayı bağlayan bir sabit bağlantı, native Rust
-  ile karşılaştırılarak.
+  ile karşılaştırılarak;
+- bir sayfa klasörlerinin izinlerini bir döngüde değiştirirken `..` içeren bir bağlantının 300 ve bir
+  dosyanın 300 sabit bağlantısı; sonrasında hiçbir noktalı ad bir bağlantı değildir ve geride kalan
+  her biri log'dadır.
 
 Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
 501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501
@@ -347,8 +464,9 @@ dosyanın yolu, bir mesajda yer tutucu yok, `--explain` satırını atlayan bir 
 talimatlarda kuralın eski bir kopyası, prompt'ta kural yok, `..` denetimi yalnızca hedefin ilk
 parçasında, sabit bağlantı denetimi yok, `&mut str` kabul ediliyor, 128 bit tamsayılar kabul
 ediliyor, uzun tipler bir dosyaya yazılıyor, bayt cinsinden üç sınırın her biri yükseltilmiş,
-sınırlar JSON yerine metnin baytlarıyla sayılıyor ve bir sabit bağlantı adını aldıktan sonra
-denetleniyor.
+sınırlar JSON yerine metnin baytlarıyla sayılıyor, bir sabit bağlantı adını aldıktan sonra
+denetleniyor, bir sabit bağlantının kaynağı hiçbir şey oluşturulmadan önce denetlenmiyor ve bir
+artık için log satırı yok.
 
 ### 0.1.16'da henüz desteklenmeyenler
 

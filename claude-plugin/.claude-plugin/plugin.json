@@ -1,7 +1,7 @@
 {
   "name": "rusterpret",
   "displayName": "Rusterpret",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Write Rust pages for a local site, read the compiler's diagnostics and run each change without a build step.",
   "author": {
     "name": "LEVOGNE",

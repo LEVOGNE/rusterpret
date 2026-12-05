@@ -31,12 +31,17 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   crates.io vor. Der Analyseprozess kompiliert dann jede lokale Bibliothek selbst, in der Reihenfolge
   ihrer Verwendungen, über denselben Leser von Dateien wie die Seite, und gibt sie der Seite mit
   `--extern`.
-- **Eine Bibliothek wird nach ihrem Inhalt benannt.** Der Analyseprozess übergibt eine Marke der
-  Argumente und des Inhalts der Dateien der Bibliothek als `-C metadata`: ihrer ersten Datei und
-  jeder Datei, die sie beim vorigen Kompilieren gelesen hat. Eine geänderte Bibliothek ist für den
-  Compiler ein neues Crate mit neuen Symbolnamen, sodass keine Übersetzung, die der Analyseprozess
-  von der alten behalten hat, laufen kann. Eine Bibliothek wird erneut kompiliert, wenn sich ihre
-  Argumente, eine ihrer Dateien oder eine Bibliothek, die sie verwendet, geändert haben.
+- **Eine Bibliothek bekommt bei jedem Kompilieren einen neuen Namen.** Der Analyseprozess übergibt
+  als `-C metadata` einen eigenen Zufallswert und einen Zähler, sodass ein Symbolname einer lokalen
+  Bibliothek nie für zwei verschiedene Inhalte steht und keine Übersetzung, die der Analyseprozess
+  von einem früheren Kompilieren behalten hat, laufen kann. Ob eine Bibliothek erneut kompiliert
+  wird, entscheidet sich wie bei einer Seite an den Dateien, die der Compiler gelesen hat, und an
+  denen, nach denen er vergeblich gesucht hat: Eine Bibliothek wird erneut kompiliert, wenn sich
+  ihre Argumente, eine dieser Dateien oder eine Bibliothek, die sie verwendet, geändert haben.
+- **Was ein Analyseprozess behält.** Die Funktionen und Statics einer lokalen Bibliothek und die
+  Funktionen anderer Crates, die mit ihren Typen instanziiert werden, werden mit der Seite übersetzt
+  und zwischen Vorbereitungen nicht behalten, wie die der Seite. Die Bibliotheksfunktionen, die ein
+  Analyseprozess behält, wachsen nicht mit den Änderungen einer Bibliothek.
 - **Warum nicht `cargo check` der Bibliothek.** Die Probe vor jedem Code
   (`research/2026-12-05-local-library/probe.txt`) fand auf diesem Weg zwei Fehler. Cargo benennt
   ein Pfad-Paket nach seinem Ort, nicht nach seinem Inhalt, sodass nach einer Änderung nur des
@@ -48,9 +53,24 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   denen, die `cargo check -v` für dieselbe Einheit an `rustc` übergibt: mit einem Feature an und
   aus, Edition 2021 und 2024 und einer Bibliothek, die eine andere lokale Bibliothek verwendet. Jeder
   Unterschied lässt den Test scheitern außer `-C metadata`, `-C extra-filename`, `-C incremental`,
-  den Pfaden der Ausgabe und von `-L`, dem Pfad der Quelle und dem Format der Meldungen. Wie für ein
-  Crate von crates.io fügt Rusterpret `-Zalways-encode-mir` und den `--sysroot` seiner vorbereiteten
-  Standardbibliothek hinzu.
+  den Pfaden der Ausgabe und von `-L`, dem Pfad der Quelle und dem Format der Meldungen, `-C linker=`
+  und `-C strip=`, die auf eine Analyse nicht wirken, und `--sysroot`, `-Zalways-encode-mir` und
+  `-Zallow-features=`, die Rusterprets eigene sind: Wie für ein Crate von crates.io fügt es
+  `-Zalways-encode-mir` und den `--sysroot` seiner vorbereiteten Standardbibliothek hinzu, und
+  `-Zallow-features=` stammt aus der Art, wie es cargo startet.
+- **Die Seite nimmt die Einstellungen ihres Pakets.** Die Einstellungen der Seite kommen aus der
+  Einheit ihres Pakets im selben Plan, über dieselbe Funktion wie bei einer Bibliothek: `--cfg` ihrer
+  Features, `--check-cfg`, `-C overflow-checks`, `-C debug-assertions` und die Bibliotheken von
+  crates.io. Der Test oben vergleicht sie ebenfalls mit `cargo check -v`, mit einem Profil, das
+  Überlaufprüfungen, Debug-Assertions und Debug-Informationen abschaltet. Bisher lief eine Seite mit
+  Überlaufprüfungen und Debug-Assertions, gleich was das Profil sagte, sodass
+  `[profile.dev] overflow-checks = false` einen Panic gab, wo `cargo run` den umgebrochenen Wert
+  gibt; das gilt für Seiten seit 0.1.15.
+- **`panic = "abort"` wird abgelehnt.** Ein Profil mit `panic = "abort"` wird mit 501 beantwortet,
+  für eine Seite und für eine lokale Bibliothek. Nativ beendet ein Panic dann den Prozess ohne
+  Abwickeln, und kein Test zeigt, dass der Interpreter dasselbe tut. Bisher bekam eine Bibliothek
+  `-C panic=abort` und die Seite nicht, sodass `cfg!(panic = "abort")` sich zwischen ihnen
+  unterschied.
 - **Eine unbenutzte Abhängigkeit, wie cargo sie behandelt.** Cargo übergibt jeder Einheit
   `--force-warn=unused_crate_dependencies` zusammen mit `--json=unused-externs-silent`. Mit dieser
   JSON-Einstellung meldet der Compiler einen solchen Lint gar nicht, gelesen in
@@ -65,21 +85,63 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   Crate-Namen, ihrem Ordner, ihren Argumenten und den lokalen Bibliotheken, die sie verwendet, auch
   im Schema, das das Werkzeug ankündigt. Solange die Schnittstelle eingeschaltet ist, sind die Pfade
   in den Argumenten maskiert wie in den Meldungen von cargo.
+- **Jede Auskunft über eine Datei zählt.** Fragt der Compiler, ob eine Datei existiert, und bekommt
+  ja, ohne sie zu lesen, wie bei `mod a;` mit `a.rs` und `a/mod.rs`, gehört diese Datei jetzt auch
+  zu den Quellen der Seite oder Bibliothek. Bisher behielt eine Seite den Fehler `E0761`, nachdem
+  `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor 0.1.15.
+- **Ein Build-Skript, das später erscheint.** Das Dasein von `build.rs` und von `src/lib.rs` im
+  Ordner des Pakets der Seite und jeder lokalen Bibliothek wird wie die Manifeste beobachtet, weil
+  cargo sie ohne eine Zeile in einem Manifest findet. Ein `build.rs`, das geschrieben wird, während
+  der Server läuft, bereitet die Abhängigkeiten erneut vor und wird mit 501 abgelehnt; nichts davon
+  läuft.
 - **Ein gestoppter Analyseprozess hinterlässt nichts.** Die kompilierten Bibliotheken eines
   Analyseprozesses liegen in einem eigenen Ordner im Cache, und der Server entfernt ihn, wenn er den
   Prozess stoppt.
 
 Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
-ein absoluter Pfad nennt, und eine Bibliothek, die weder das Projekt noch eine andere lokale
-Bibliothek als normale Abhängigkeit verwendet.
+ein absoluter Pfad nennt, eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners
+erreicht wird, und eine Bibliothek, die weder das Projekt noch eine andere lokale Bibliothek als
+normale Abhängigkeit verwendet.
+
+### Die Umgebung, die cargo einem Paket gibt
+
+Wenn cargo ein Paket kompiliert, setzt es Variablen wie `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
+`CARGO_MANIFEST_DIR` und `CARGO_CRATE_NAME` (`fill_env` in der Quelle des festgelegten cargo) und die
+Variablen von `[env]` seiner Konfiguration. Bisher
+bekam eine Seite eines Projekts oder eine lokale Bibliothek, die mit `option_env!` nach einer davon
+fragte, `None`, und mit `env!` eine Diagnose, wo `cargo run` den Wert gibt; unter `cargo test` erbte
+der Server sie von cargo, sodass die Tests es nicht sahen. Jetzt schaut die Analyse nach der
+Expansion der Makros nach, nach welchen Variablen die Seite oder die Bibliothek gefragt hat, und eine
+Variable dieser Liste oder ein Name, den `cargo config get env` für die wirksame Konfiguration nennt,
+wird mit einer 501 beantwortet, die sie nennt. Eine Seite ohne `Cargo.toml`
+bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme eingeschaltet ist,
+werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie mit `rustc` allein:
+Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des Entwicklers setzt. Die Server
+der Tests starten ohne eine geerbte Variable von cargo. Das gilt für Seiten seit 0.1.15.
+
+### In 0.1.17 noch nicht unterstützt
+
+Alles, was für 0.1.16 aufgeführt ist, gilt weiter, außer dem, was diese Version berichtigt. Drei
+Dinge, die cargo einem Paket nativ gibt, erreichen eine Seite oder eine lokale Bibliothek noch
+nicht, und die nächste Version holt alle drei aus cargos eigenen Aufrufen des Compilers:
+
+- **`[lints]` in `Cargo.toml`.** Die Stufen werden nicht angewandt: `dead_code = "deny"` gibt nativ
+  einen Fehler und hier eine Antwort.
+- **Die rustflags einer Konfiguration und der Umgebung** werden still weggelassen. Ein `--cfg fast`
+  in den rustflags von `[build]` gilt nativ für jede Einheit und hier für keine, sodass `cfg!(fast)`
+  falsch ist, wie in 0.1.15.
+- **Die Umgebung, die cargo für ein Paket setzt,** jetzt wie oben mit 501 beantwortet.
 
 ### Sicherheit
 
 Die Ablehnungen von 0.1.15 gelten auch für lokale Bibliotheken: ein Build-Skript, ein prozedurales
-Makro, jedes `cargo-features`, auch in der `Cargo.toml` einer lokalen Bibliothek, eine instabile
-Funktion des Compilers, die `#![feature]` einschaltet, und jede Quelle außer crates.io und einem
-relativen Pfad unterhalb des ausgelieferten Ordners. Der Pfad einer
-Bibliothek wird durch ihre Links aufgelöst und muss im ausgelieferten Ordner liegen. Solange die
+Makro, eine instabile Funktion von cargo, die `cargo-features` verlangt, auch in der `Cargo.toml`
+einer lokalen Bibliothek, eine instabile Funktion des Compilers, die `#![feature]` einschaltet, und
+jede Quelle außer crates.io und einem relativen Pfad unterhalb des ausgelieferten Ordners. 0.1.15
+sagte, cargo lehne jedes `cargo-features` ab; es lehnt nur die instabilen ab, und eine, die es
+stabilisiert hat, wie `edition2024`, nimmt es an, wie nativ. Der Pfad einer Bibliothek wird durch
+ihre Links aufgelöst und muss im ausgelieferten Ordner liegen, und eine Bibliothek, zu der ein Link
+innerhalb des ausgelieferten Ordners führt, wird abgelehnt, bevor cargo läuft. Solange die
 Schnittstelle für Programme eingeschaltet ist, wird eine Bibliothek unter einem Namen mit Punkt
 abgelehnt, der Compiler liest die Dateien einer Bibliothek nur dort, wohin die Schnittstelle reicht,
 und eine Ablehnung nennt kein Paket einer lokalen Bibliothek. Ein Paket, das `[patch]` oder
@@ -88,7 +150,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-15 neue Tests:
+35 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -101,7 +163,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   `quiet` und `strsim` von crates.io, Edition 2024, das Feature an und aus, ein Überlauf, ein Panic
   und der temporäre Wert eines `if let`, den die beiden Editionen zu verschiedenen Zeiten verwerfen
   (`213` und `123`), je zehn Eingaben;
-- die Argumente jeder Bibliothek gegen `cargo check -v`, wie oben;
+- die Argumente jeder Bibliothek und die Einstellungen der Seite gegen `cargo check -v`, wie oben;
 - eine Bibliothek, die eine andere lokale Bibliothek mit einem Feature und mit `strsim` verwendet,
   dreimal allein geändert, gegen `cargo run`, und eine Seite, die die innere Bibliothek nennt, ohne
   sie zu deklarieren, was wie nativ mit `E0433` scheitert;
@@ -120,7 +182,44 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   `#![forbid(...)]` desselben Lints, jede mit einer Abhängigkeit, die sie nicht verwendet, gegen
   `cargo run`, ohne Diagnose in der Antwort und ohne Warnung im Protokoll;
 - der Ordner der Bibliotheken eines Analyseprozesses, den der Server an der Grenze einer Analyse
-  stoppte, während ein gehaltenes Tor ihn aufhielt.
+  stoppte, während ein gehaltenes Tor ihn aufhielt;
+- eine Bibliothek, die ein Modul hinein-, heraus- und mit anderem Rumpf wieder hineinnimmt, der Fall
+  der unabhängigen Prüfung, dann dasselbe mit `#[path]`, mit `include_str!`, mit einer Moduldatei,
+  die zuerst fehlt, und in einer inneren Bibliothek unter einer äußeren, jeder Schritt gegen
+  `cargo run`;
+- zufällige Änderungen der drei Module einer Bibliothek (ein Rumpf, ein Modul hinein oder heraus,
+  eine Datei entfernt oder geschrieben, ein früherer Stand wieder), mit festem Samen in `quick` und
+  neuem in `full`, jeder Schritt gegen `cargo run`;
+- sechs Änderungen einer Bibliothek, nach denen der Analyseprozess so viele Bibliotheksfunktionen
+  behält wie nach der zweiten Vorbereitung;
+- `mod a;` mit `a.rs` und `a/mod.rs`, dann `a/mod.rs` entfernt, in einer Bibliothek und neben einer
+  Seite;
+- ein später geschriebenes `build.rs` in einer Bibliothek und im Paket der Seite, dessen
+  Markierungsdatei ausbleibt, und die Kontrolle, dass `cargo check` es ausführt;
+- eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners erreicht wird, mit und
+  ohne Schnittstelle;
+- `cargo-features = ["edition2024"]`, das cargo annimmt;
+- `env!` und `option_env!` für Variablen von cargo in einer Seite und in einer Bibliothek, mit und
+  ohne Schnittstelle, und eine Seite ohne `Cargo.toml`, die keine davon sieht;
+- die bekannten Grenzen dieser Version: `[lints]` mit `dead_code = "deny"` und `--cfg fast` aus den
+  rustflags von `[build]`, beide nativ wirksam und hier nicht;
+- eine Seite unter `overflow-checks = false` und eine unter `debug-assertions = false` im Profil,
+  gegen `cargo run`;
+- `panic = "abort"` im Profil eines Projekts nur mit einer Seite und eines mit einer lokalen
+  Bibliothek;
+- ein Name aus `[env]` der Konfiguration des Cargo-Homes, nach dem eine Seite und eine Bibliothek
+  fragen: 501 ohne Schnittstelle, fehlend mit ihr;
+- eine Seite, deren Paket seine Bibliothek ein `cdylib` nennt, die mit den Features dieser Einheit
+  läuft, und dasselbe Paket als prozedurales Makro, das abgelehnt wird;
+- solange die Schnittstelle eingeschaltet ist, `env!` und `option_env!` für einen Namen, den `[env]`
+  setzt, und für einen Namen, den nichts setzt, in einer Seite und in einer Bibliothek: Status,
+  Körper und Diagnosen sind Byte für Byte gleich, bis auf den Namen;
+- zwei Seiten in zwei Analyseprozessen, gemeinsam am Tor gehalten, und zwei Änderungen ihrer
+  Bibliothek, nach denen jeweils beide neu antworten;
+- eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`
+  einer Bibliothek, jeweils allein geändert und dann zurück, gegen `cargo run`;
+- ein Bibliotheksziel des Pakets der Seite, das ein Pfad mit `..` außerhalb seines Ordners legt, was
+  mit 501 antwortet und nichts außerhalb schreibt.
 
 Geändert: Die beiden Tests einer Pfad-Abhängigkeit innerhalb des ausgelieferten Ordners treffen
 jetzt auf die Ablehnung des Build-Skripts ihrer Bibliothek, die sie nennen; der Test von `[patch]`
@@ -128,7 +227,13 @@ aus einem Ordner erwartet die neue Meldung. Ohne seinen Schutz scheitert der Tes
 Abhängigkeit (die Antwort ist 500), der Test des gestoppten Analyseprozesses scheitert (der Ordner
 bleibt), und die Tests der Befunde A und B scheitern auf 0.1.16, das die Bibliothek ablehnt. Der
 Vergleich mit `cargo check -v` fand die beiden Einstellungen von cargo für unbenutzte
-Abhängigkeiten.
+Abhängigkeiten. Die Korrekturen nach der unabhängigen Prüfung wurden jede in einem eigenen Bau
+weggelassen, und der Test jeder scheiterte: zehn Schutzstellen in
+`research/2026-12-05-local-library/results/mutations-delta.txt` und die zwei des neuen Namens in
+`mutations-f1.txt` daneben. Dort ändert die alte Benennung allein keine Antwort, weil nichts von
+einer Bibliothek behalten wird; ohne beide Schutzstellen scheitern alle fünf Tests, vier davon
+Tests von Antworten, und die Zählung der behaltenen Funktionen scheitert, wenn nur die zweite
+fehlt.
 
 ### Gemessen
 
@@ -146,6 +251,14 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
+- **Eine Marke aus dem, was beim vorigen Mal gelesen wurde, ist eine Vorhersage.** Der erste
+  Kandidat benannte eine Bibliothek nach ihren Argumenten, ihrer ersten Datei und den Dateien, die sie
+  beim vorigen Kompilieren gelesen hatte. Die unabhängige Prüfung nahm ein Modul hinein, heraus und
+  mit einem anderen Rumpf wieder hinein: Das dritte Kompilieren hatte das Modul nicht gelesen, also
+  bekam das vierte den Namen des zweiten, und die Seite antwortete `10`, wo `cargo run` `20` gibt.
+  Regel: Ein Name, der für einen Inhalt stehen muss, wird nie aus einer Vermutung abgeleitet, was
+  gelesen wird; er ist bei jedem Kompilieren neu, und was gelesen wurde, entscheidet nur, ob
+  kompiliert wird.
 - **Ein Name, für eine Identität gehalten.** Die Übersetzungen, die ein Analyseprozess behält,
   werden über den Symbolnamen gefunden, und der Symbolname eines Pfad-Pakets ändert sich nicht mit
   seinem Inhalt. Eine Bibliothek von crates.io konnte es nicht zeigen, weil eine andere Version
@@ -283,12 +396,17 @@ aus dem ausgelieferten Ordner hinausführt. Ein harter Link, den eine Seite von 
 bekommt dieselbe Prüfung, weil er den Link mit seinem Ziel kopiert: Die Prüfung legte einen harten
 Link vom Link des Entwicklers `a/up → ../c` an der Spitze des Ordners an, wo er sofort hinausführte.
 Rusterpret lehnt einen Namen, den es schon gibt, mit `EEXIST` ab, wie natives Rust, bevor es
-irgendetwas verlinkt, verlinkt dann die Quelle unter einem eigenen Namen, der mit einem Punkt
+irgendetwas verlinkt. Ist die Quelle ein Link, liest und prüft es sein Ziel, bevor irgendetwas
+angelegt wird, sodass ein Link mit `..` gar keinen Eintrag hinterlässt. Dann verlinkt es die Quelle unter einem eigenen Namen, der mit einem Punkt
 beginnt, im selben Ordner, den bei eingeschalteter Schnittstelle weder eine Seite noch die
 Schnittstelle erreicht, prüft diesen Eintrag, dessen Ziel sich nicht ändern kann, und verlinkt ihn
 erst dann unter dem Namen, den die Seite verlangt hat. Die erste Korrektur prüfte den Eintrag unter
 seinem endgültigen Namen, nachdem er angelegt war, und die Nachprüfung ließ ihn in diesem Moment von
-einer Seite umbenennen: Einer von 1,000 Versuchen kam an der Prüfung vorbei. Ein Link des
+einer Seite umbenennen: Einer von 1,000 Versuchen kam an der Prüfung vorbei. Eine zweite Runde
+dieser Prüfung wechselte die Rechte des Ordners in einer Schleife, sodass der Name mit Punkt angelegt,
+aber nicht entfernt werden konnte, und fand 92 bis 108 davon liegen gelassen, darunter Links mit
+`..`; jetzt entsteht kein solcher Link, und ein Name mit Punkt, der sich nicht entfernen lässt, wird
+im Log des Servers mit dem Fehler des Systems genannt. Ein Link des
 Entwicklers, den eine Seite verschiebt, kann danach hinausführen, und die Mauer lehnt jeden Zugriff
 über ihn ab.
 
@@ -316,7 +434,7 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 
 ### Tests
 
-169 Tests. Neu:
+170 Tests. Neu:
 
 - die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
   Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
@@ -350,7 +468,10 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
   von denen keiner angelegt wird, und sieben harte Links auf Namen, die es gibt oder nicht, beantwortet
   wie nativ;
 - ein harter Link, der einem Link folgt (`AT_SYMLINK_FOLLOW`) und die Datei verlinkt, verglichen mit
-  nativem Rust.
+  nativem Rust;
+- 300 harte Links eines Links mit `..` und 300 einer Datei, während eine Seite die Rechte ihres
+  Ordners in einer Schleife wechselt, wonach kein Name mit Punkt ein Link ist und jeder übrige im Log
+  steht.
 
 Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
 für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,
@@ -367,8 +488,9 @@ anstelle von `<outside>`, keine Platzhalter in einer Meldung, ein Text-Emitter, 
 `--explain` weglässt, eine alte Kopie der Regel in den Anweisungen, keine Regel im Prompt, die
 Prüfung auf `..` nur im ersten Teil des Ziels, keine Prüfung eines harten Links, `&mut str`
 angenommen, 128-Bit-Ganzzahlen angenommen, die langen Typen in eine Datei geschrieben, jede der drei
-Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezählt und die Prüfung
-eines harten Links, nachdem er seinen Namen bekommen hat.
+Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezählt, die Prüfung eines
+harten Links, nachdem er seinen Namen bekommen hat, die Prüfung der Quelle eines harten Links, bevor
+etwas angelegt wird, und die Zeile des Logs zu einem Rest.
 
 ### In 0.1.16 noch nicht unterstützt
 

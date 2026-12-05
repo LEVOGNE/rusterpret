@@ -31,7 +31,7 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-169 tests and two ignored measurements, about 75 seconds on the Linux machine. Most of them start the
+170 tests and two ignored measurements, about 75 seconds on the Linux machine. Most of them start the
 real server as a separate process on a free port and talk to it over real HTTP or over its standard
 input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
@@ -102,6 +102,7 @@ $ cargo test
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
+| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the step `served`, which measures the server from a change to the answer, `results/` with what each step wrote, and `probe.txt` the report of the probe |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -204,7 +205,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11, and the code of 0.1.12 before its publication, by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 169 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 170 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | Page of the playground | `tests/playground/page.mjs`, 40 checks in two playgrounds: the start, a save, a diagnostic, the tab key, a reset that is cancelled and one that is confirmed, a save after the session ended when idle, and after each the address the frame shows and the number of entries in the history of the tab; then, in a playground with a lifetime of 3 seconds, a save after the session reached it. After both ends the notice has to be the one text that names no reason. Node is not part of the repository, so the area runs only where it is installed. The Linux machine has no browser: what a browser does with the page is seen only in a visit, so far by the debugger on a Mac |
@@ -971,11 +972,17 @@ and a fixed case as well.
   review of the first candidate made a hard link of the developer's `a/up → ../c` at the top of the
   folder, where it led out at once (finding B1). `Files::aimed` is the one check, which `make_link`
   calls before it makes a link and `Files::unclimbed` for the entry `hard_link` makes. `hard_link`
-  refuses a name that exists with `EEXIST` first, as natively, then links the source under a name of
-  its own in the same folder, `.rusterpret-link-` and 16 random hexadecimal digits, which neither a
+  refuses a name that exists with `EEXIST` first, as natively. When the source is a link (by
+  `lstat`), its target is read and checked with `Files::aimed` before anything is made, so a link
+  with `..` leaves no entry at all; the follow-up review had changed the mode of the folder in a loop
+  while a page made hard links, so that the name with the dot was made and could not be removed,
+  and found 92 to 108 such names with `..` left behind (finding G). Then it links the source under a
+  name of its own in the same folder, `.rusterpret-link-` and 16 random hexadecimal digits, which neither a
   page nor the interface reaches while the interface is on, checks that entry, whose target cannot
-  change once it exists, links the checked entry under the name the page asked for, and removes its
-  own name in every case. The first correction linked under the final name and checked afterwards,
+  change once it exists, so a source swapped after the first check is caught, links the checked
+  entry under the name the page asked for, and removes its own name in every case. When the removal
+  fails, a line of the log names the rest by its path in the served folder with the error of the
+  system, and the page gets the answer of its link. The first correction linked under the final name and checked afterwards,
   and the follow-up review had a second page rename the entry in that moment, so that one of 1,000
   attempts left a link with `..` (finding F2); the test of that race fails with the first correction
   in three of three runs. `linkat` on a descriptor of the source would close it as well, but
@@ -1323,6 +1330,63 @@ and a fixed case as well.
   - Build scripts and procedural macros come later as a step of their own, named as native
     execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
     is answered as not supported there.
+- **Local libraries (0.1.17).** A library of the project that its `Cargo.toml` names with a
+  relative `path` below the served folder is compiled by the analysis process itself, not by
+  `cargo check` (way 2 of `research/2026-12-05-local-library/probe.txt`, decided by the coordinator
+  on 2026-12-05). Cargo plans it: edition, features, profile and dependencies come from
+  `cargo check --unit-graph` on the private copy, and a test compares the arguments with those of
+  `cargo check -v`. Way 1 would have run the old translation of a changed body (finding A: cargo
+  names a path package by its place) and would have missed a file whose time went back (finding
+  B).
+  - **A new name for every compile.** The `-C metadata` of a local library is a random value of the
+    analysis process and a counter, never reused, so a symbol name never stands for two contents.
+    The first candidate derived it from the files read the time before, which is a prediction:
+    the independent review found a module taken in, out and in again with another body that ran
+    in its old form. Whether a library is compiled again is decided by `Sources::unchanged` over
+    the files the compiler read and the ones it looked for in vain, as for a page.
+  - **Nothing of a local library is kept.** Its functions and statics, and functions of other
+    crates instantiated with its types, are translated with the page and not kept in the stock of
+    the analysis process or the holdings of the server. The coordinator first asked to drop the
+    entries of the previous name; the stock is a list whose entries refer to each other by index,
+    so they cannot be dropped from its middle, and not keeping them needs no bookkeeping. A
+    changed library therefore costs a translation of what the page uses of it, and the stock does
+    not grow with the changes. It is the mechanism that has always kept the code of the page out
+    of the stock.
+  - **Two layers, each enough alone in the cases of the tests**
+    (`research/2026-12-05-local-library/results/mutations-f1.txt`): with nothing kept and the old
+    name, every answer is right; with libraries kept and the new name, every answer is right and
+    only the count of kept functions fails; with both gone, all five tests fail. The new name is
+    the safeguard for the case that the rule of what is kept (`Lowering::pure`, `Lowering::own`)
+    overlooks a form: a type of a library deep in the arguments of a foreign function, a closure,
+    drop glue, a vtable, a static, `track_caller`. A case found there narrows the rule and becomes
+    a test.
+  - **Every answer about a file counts.** A file the compiler only asked for and found is one of
+    the sources too, so the error `E0761` of a module found twice goes when one of the two files
+    goes. The file loader of the pinned compiler (`FileLoader` in `rustc_span/src/source_map.rs`)
+    gives three answers about a file, whether it exists, its text and its bytes, and each of the
+    three is recorded with the content or the absence it saw. Since the name of a library no
+    longer says anything about its content, `Sources::unchanged` alone decides whether a page or a
+    library is compiled again.
+  - **The unused dependency.** cargo passes `--force-warn=unused_crate_dependencies` with
+    `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
+    analysis caps the lint at `allow` in the configuration of the compiler instead, for pages and
+    libraries alike, because the text emitter cannot take the JSON setting.
+  - **The page is a unit of the plan too.** Its `--cfg`, `--check-cfg`, `-C overflow-checks`,
+    `-C debug-assertions` and libraries from crates.io come from the unit of its package in
+    `cargo check --unit-graph`, through the same function as a library's; for that the copy for
+    cargo holds an empty file at the library target of the page's package, which must lie inside
+    its folder. `panic = "abort"` is refused with 501 for both, because no test shows that the
+    interpreter ends a panic as natively without unwinding.
+  - **What 0.1.17 does not take from cargo yet,** decided on 2026-12-05: `[lints]`, the rustflags
+    of a configuration and of the environment, which are silently left out, and the environment
+    cargo sets for a package, also the variables of `[env]` of its configuration. A page or library
+    that asks for such a variable gets 501 with its name; the names of `[env]` come from
+    `cargo config get env`, not from reading the file. While the interface is on they are not
+    asked for, and a name of `[env]` is absent as with `rustc` alone: the 501 would be an oracle
+    that tells a program which names the configuration of the developer sets, a file it cannot
+    read. 0.1.18 takes all three
+    from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
+    the draft lies on the branch `cargo-calls`.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -2045,12 +2109,35 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
-  Open, in this order: the acceptance of the first external crate on a Mac with the published
-  0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the debugger when
-  it works again; then a local library as a path dependency inside the served folder, whose
-  acceptance changes one function of the library alone and gets the new result at the next
-  request, natively equal, over HTTP and through the interface, with the first request after the
-  edit measured. Today 0.1.15 answers a path dependency with 501.
+  The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with
+  the published 0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the
+  debugger when it works again.
+- **0.1.18: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
+  2026-12-05. Rusterpret is `RUSTC_WRAPPER` for every unit: it appends its own two settings
+  instead of `CARGO_ENCODED_RUSTFLAGS`, so cargo resolves the rustflags as natively; it refuses
+  with 501 and the name every setting outside the two lists of what the analysis takes over and
+  what has no effect on it, and every call that would link, a build script and a procedural macro;
+  it records the arguments and the environment cargo gives the page's package and each local
+  library and gives them to the analysis (`[lints]`, rustflags, `CARGO_*`), with the analysis
+  processes started in the environment of the page's package and a library compiled in a process
+  of its own when it asks for a variable its environment sets otherwise. The draft lies on the
+  branch `cargo-calls`; it gets an independent review of its own.
+- **Local libraries, not supported yet:** a workspace with members, a library named by an absolute
+  path, a library reached through a link inside the served folder, and a library that only a
+  build script or a test uses.
+- **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
+  the folder of each package is watched, the two files cargo finds without a line in a manifest
+  (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).
+  For edition 2015 cargo also accepts `src/<name>.rs` with a warning; that file is not watched, so
+  a library of edition 2015 without `src/lib.rs` that gets such a file later keeps its error until
+  a manifest changes.
+- **A folder of compiled libraries after a hard end.** When the server and its analysis processes
+  are killed together, the folder `locals/<process>` of each analysis process stays in the cache,
+  and nothing removes it at the next start. It holds the `.rmeta` of the local libraries of that
+  process.
+- **Memory over many changes of a library.** The stock does not grow with them (a test counts the
+  kept functions over six changes); the memory of the server and of the analysis process over
+  1,000 changes has not been measured yet.
 - **First in 0.1.15: the checks of the published 0.1.13 and 0.1.14 on the Mac.**
   - **The check of both on the Mac the way a user installs them**, by the agent "Rusterpret
     Debugger" when it works again: the one-line installer, the first start, the playground and
@@ -2452,6 +2539,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   acceptance of the first external crate through the interface (a test since 0.1.15), the
   warnings and the diagnostics as data and the types of the parameters of a page before a first
   501 (0.1.16).
+- **A lint that cargo keeps quiet.** A page of a project with `#![deny(unused_crate_dependencies)]`
+  that does not use a dependency of its `Cargo.toml` answers 500 with the lint, in 0.1.15 and 0.1.16
+  alike, while `cargo run` of the same project runs: cargo gives every unit
+  `--force-warn=unused_crate_dependencies` with `--json=unused-externs-silent`, and rustc then
+  reports nothing. Found on the branch `local-library` on 2026-12-05, not reproduced in the work on
+  0.1.16. The correction, a cap of this lint to allow in the callbacks of the analysis, comes with
+  the local library in the next version, so that the reviewed 0.1.16 is not opened again.
+- **A name with a dot left by a hard link when the server ends.** When the server is killed between
+  the two links of `Files::hard_link`, its name `.rusterpret-link-…` stays in the folder; a link
+  with `..` is never among them, because the source was checked before. Read, not checked.
 - **Parameters of 128-bit integer types.** `run` and `post` take integers up to 64 bits; a page
   with a `u128` or `i128` parameter answers 501, also natively valid. Returning them works.
 - **What 0.1.16 leaves open around the diagnostics as data.** What the browser shows of a
