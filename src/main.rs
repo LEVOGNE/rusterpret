@@ -9930,15 +9930,18 @@ impl Workbench {
     const FOLDER: &'static str = "locals";
 
     fn new(library: &str) -> Workbench {
-        let folder = Path::new(library)
-            .parent()
-            .unwrap_or(Path::new(library))
-            .join(Self::FOLDER)
-            .join(std::process::id().to_string());
         Workbench {
-            folder,
+            folder: Self::of(Path::new(library), std::process::id()),
             crafted: HashMap::new(),
         }
+    }
+
+    fn of(library: &Path, process: u32) -> PathBuf {
+        library
+            .parent()
+            .unwrap_or(library)
+            .join(Self::FOLDER)
+            .join(process.to_string())
     }
 
     fn mark(local: &Local, arguments: &[String], root: &Path, earlier: Option<&Crafted>) -> u64 {
@@ -10141,6 +10144,7 @@ struct Worker {
     input: ChildStdin,
     output: ChildStdout,
     serial: u64,
+    bench: PathBuf,
 }
 
 impl Worker {
@@ -10166,12 +10170,14 @@ impl Worker {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
+        let bench = Workbench::of(library, child.id());
         match (child.stdin.take(), child.stdout.take()) {
             (Some(input), Some(output)) => Ok(Worker {
                 child,
                 input,
                 output,
                 serial,
+                bench,
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -10215,10 +10221,12 @@ impl Worker {
 
     fn end(mut self) -> String {
         let _ = self.child.kill();
-        match self.child.wait() {
+        let ended = match self.child.wait() {
             Ok(status) => status.to_string(),
-            Err(error) => error.to_string(),
-        }
+            Err(error) => return error.to_string(),
+        };
+        let _ = fs::remove_dir_all(&self.bench);
+        ended
     }
 }
 
@@ -10933,6 +10941,7 @@ struct Graph {
 impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
+    const ABSOLUTE: &'static str = "a local library is named by an absolute path, and only local libraries named by a path relative to the manifest that names them are prepared yet";
     const INDIRECT: &'static str = "a local library that neither the package of the page nor another local library uses as a normal dependency is not supported yet";
     const SPREAD: &'static str =
         "a target of a local library lies outside the folder of its package";
@@ -10983,14 +10992,16 @@ impl Graph {
         name: String,
         title: &str,
         place: &Path,
-        root: &Path,
+        grounds: &(PathBuf, PathBuf),
     ) -> Result<Own, String> {
         let real = fs::canonicalize(place).map_err(|_| String::from(Self::OUTSIDE))?;
-        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let relative = real
-            .strip_prefix(&ground)
+            .strip_prefix(&grounds.0)
             .map(Path::to_path_buf)
-            .map_err(|_| String::from(Self::OUTSIDE))?;
+            .map_err(|_| match real.starts_with(&grounds.1) {
+                true => String::from(Self::ABSOLUTE),
+                false => String::from(Self::OUTSIDE),
+            })?;
         let mut targets = Vec::new();
         let mut library = None;
         for target in Self::items(Some(found), "targets") {
@@ -11204,7 +11215,7 @@ impl Graph {
                         extern_name.unwrap_or_default(),
                         &title,
                         &place,
-                        root,
+                        &grounds,
                     ) {
                         Ok(own) => owned.push(own),
                         Err(finding) => say(finding),

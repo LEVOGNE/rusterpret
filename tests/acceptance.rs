@@ -15936,3 +15936,119 @@ impl Chain {
             .expect("the change of the inner library");
     }
 }
+
+#[test]
+fn the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed() {
+    let project = Project::lay(
+        "local-stopped",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"stopped-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstoppedlib = { path = \"stoppedlib\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    stoppedlib::value()\n}\n",
+            ),
+            (
+                "stoppedlib/Cargo.toml",
+                "[package]\nname = \"stoppedlib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            (
+                "stoppedlib/src/lib.rs",
+                "pub fn value() -> i32 {\n    1\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let gate = Gate::open();
+    let live = project.serve(
+        &["--analysis-limit", "2"],
+        &[("RUSTERPRET_GATE", gate.address.as_str())],
+    );
+    let crafted = || -> Vec<PathBuf> {
+        fs::read_dir(Live::CACHE)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path().join("locals"))
+            .flat_map(|locals| fs::read_dir(locals).into_iter().flatten().flatten())
+            .map(|entry| entry.path())
+            .filter(|folder| {
+                fs::read_dir(folder)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .any(|file| {
+                        file.file_name()
+                            .to_string_lossy()
+                            .starts_with("libstoppedlib-")
+                    })
+            })
+            .collect()
+    };
+    let earlier = crafted();
+    thread::scope(|scope| {
+        let asked = scope.spawn(|| live.get("/"));
+        let held = loop {
+            let held = gate.any();
+            match held.page.starts_with("dependencies ") || held.page.starts_with("checking ") {
+                true => held.release(),
+                false => break held,
+            }
+        };
+        let folders: Vec<PathBuf> = crafted()
+            .into_iter()
+            .filter(|folder| !earlier.contains(folder))
+            .collect();
+        assert_eq!(folders.len(), 1, "{folders:?}");
+        let reply = asked.join().expect("the request");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("was not prepared within the limit of 2 s"),
+            "{}",
+            reply.body
+        );
+        assert!(
+            !folders[0].exists(),
+            "the folder {} of the stopped analysis process stays\n{}",
+            folders[0].display(),
+            live.told()
+        );
+        drop(held);
+    });
+}
+
+#[test]
+fn a_local_library_named_by_an_absolute_path_is_refused_as_not_supported_yet() {
+    let project = Local::project("local-absolute");
+    let absolute = project.site.join("mylib").display().to_string();
+    project.manifest(&Local::origin("Cargo.toml").replace(
+        "{ path = \"mylib\" }",
+        &format!("{{ path = {absolute:?} }}"),
+    ));
+    project.locked();
+    assert_eq!(project.native(), "1", "natively the absolute path works");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("a local library is named by an absolute path"),
+        "{}",
+        reply.body
+    );
+}
