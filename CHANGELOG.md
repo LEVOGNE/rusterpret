@@ -185,7 +185,7 @@ tests of the last corrections fail in the same way without theirs.
 The numbers were measured on the Linux test machine with `measure.py` on 2026-12-04 from 21:49 to
 22:30, after the same start of the machine as the numbers of 0.1.1 to 0.1.14, on the commit
 `cf1472e`, whose program is the published one apart from the start check of the cache folder of
-`eba339b`, at a load of 0.07 to 3.26, with 0.02 to 0.09 processors of other processes in the kept
+`7d48808`, at a load of 0.07 to 3.26, with 0.02 to 0.09 processors of other processes in the kept
 runs. The benchmark, the first starts and the phases `pause` and `pages` ran in turn against
 `rusterpret` 0.1.14 as installed from crates.io. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md)
 with their method, and the raw output is in `research/2026-12-04-first-crate/measurement/`.
@@ -207,11 +207,15 @@ with their method, and the raw output is in `research/2026-12-04-first-crate/mea
   44.7 seconds for 0.1.14, and the first start 14.3 to 14.6 s. The first starts in turn with 0.1.14
   overlap: 14.64 to 14.83 s against 14.03 to 14.71 s.
 - **The program is 130,216 bytes larger,** 1,864,200 bytes against 1,733,984 bytes of 0.1.14 as
-  installed, 7.5 percent; with the start check the published program has 1,867,544 bytes.
+  installed, 7.5 percent; with the start check the published program has 1,881,248 bytes.
 - **The check of the port of `measure.py` stopped the phase `crates` twice:** a server that was
   killed and waited for can leave its port bound for less than a millisecond. The phases `crates`
   and `install` ran through a wrapper whose check waits up to 2 seconds, and `measure.py` does the
   same since `e1536ad`.
+- **The start check changed after the measurement and was measured again on `7d48808` on
+  2026-12-05,** with the phases `interface` and `playground`, after a restart of the machine: no
+  request was slower than in the tables, and the start of a session took 8.37 to 8.42 ms against
+  7.72 to 8.35 ms.
 
 ### Verification of 0.1.15
 

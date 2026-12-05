@@ -200,7 +200,7 @@ ensemble, le script de build de la course s'exécute, et sans les refus du graph
 Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py` le 2026-12-04 de 21:49 à
 22:30, après le même démarrage de la machine que les chiffres de la 0.1.1 à la 0.1.14, sur le commit
 `cf1472e`, dont le programme est celui qui est publié à part la vérification au démarrage du dossier
-de cache de `eba339b`, avec une charge de 0.07 à 3.26 et de 0.02 à 0.09 processeurs d'autres
+de cache de `7d48808`, avec une charge de 0.07 à 3.26 et de 0.02 à 0.09 processeurs d'autres
 processus dans les exécutions conservées. Le benchmark, les premiers démarrages et les phases
 `pause` et `pages` ont tourné en alternance contre `rusterpret` 0.1.14 tel qu'installé depuis
 crates.io. Les chiffres se trouvent dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode, et la
@@ -225,11 +225,15 @@ sortie brute dans `research/2026-12-04-first-crate/measurement/`.
   s.
 - **Le programme est plus grand de 130,216 octets,** 1,864,200 octets contre 1,733,984 octets de la
   0.1.14 telle qu'installée, 7.5 pour cent ; avec la vérification au démarrage, le programme publié
-  a 1,867,544 octets.
+  a 1,881,248 octets.
 - **La vérification du port de `measure.py` a arrêté la phase `crates` deux fois :** un serveur
   arrêté et attendu peut laisser son port lié pendant moins d'une milliseconde. Les phases `crates`
   et `install` ont tourné à travers une enveloppe dont la vérification attend jusqu'à 2 secondes, et
   `measure.py` fait de même depuis `e1536ad`.
+- **La vérification au démarrage a changé après la mesure et a été mesurée de nouveau sur `7d48808`
+  le 2026-12-05,** avec les phases `interface` et `playground`, après un redémarrage de la machine :
+  aucune requête n'a été plus lente que dans les tableaux, et le démarrage d'une session a pris de
+  8.37 à 8.42 ms contre 7.72 à 8.35 ms.
 
 ### Vérification de la 0.1.15
 

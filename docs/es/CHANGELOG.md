@@ -200,7 +200,7 @@ script de compilación, una macro procedimental y git (`review/race-mutants-*.tx
 Los números se midieron en la máquina de pruebas Linux con `measure.py` el 2026-12-04 de 21:49 a
 22:30, después del mismo arranque de la máquina que los números de la 0.1.1 a la 0.1.14, en el
 commit `cf1472e`, cuyo programa es el publicado salvo la comprobación de arranque de la carpeta de
-caché de `eba339b`, con una carga de 0.07 a 3.26 y de 0.02 a 0.09 procesadores de otros procesos en
+caché de `7d48808`, con una carga de 0.07 a 3.26 y de 0.02 a 0.09 procesadores de otros procesos en
 las ejecuciones conservadas. El benchmark, los primeros arranques y las fases `pause` y `pages` se
 ejecutaron por turnos contra `rusterpret` 0.1.14 tal como se instala desde crates.io. Los números
 están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida sin procesar en
@@ -224,11 +224,15 @@ están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida sin proce
   por turnos con la 0.1.14 se solapan: de 14.64 a 14.83 s frente a 14.03 a 14.71 s.
 - **El programa es 130,216 bytes mayor,** 1,864,200 bytes frente a 1,733,984 bytes de la 0.1.14 tal
   como se instala, un 7.5 por ciento; con la comprobación de arranque, el programa publicado tiene
-  1,867,544 bytes.
+  1,881,248 bytes.
 - **La comprobación del puerto de `measure.py` detuvo la fase `crates` dos veces:** un servidor
   terminado y esperado puede dejar su puerto enlazado durante menos de un milisegundo. Las fases
   `crates` e `install` se ejecutaron a través de un envoltorio cuya comprobación espera hasta 2
   segundos, y `measure.py` hace lo mismo desde `e1536ad`.
+- **La comprobación de arranque cambió después de la medición y se midió de nuevo en `7d48808` el
+  2026-12-05,** con las fases `interface` y `playground`, después de un reinicio de la máquina:
+  ninguna petición fue más lenta que en las tablas, y el arranque de una sesión tardó de 8.37 a 8.42
+  ms frente a 7.72 a 8.35 ms.
 
 ### Verificación de la 0.1.15
 

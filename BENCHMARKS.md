@@ -57,7 +57,7 @@ benchmark and the phases `pause`, `pages`, `interface` and `playground` compare 
 | Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, running since the restart of 2026-11-28 at 17:40 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | `release` profile with cargo defaults, binary of 1,864,200 bytes as measured; the published program, with the start check of `eba339b`, has 1,867,544 bytes |
+| Build | `release` profile with cargo defaults, binary of 1,864,200 bytes as measured; the published program, with the start check of `7d48808`, has 1,881,248 bytes |
 | Compared with | `rusterpret` 0.1.14 as installed from crates.io, 1,733,984 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
 | Load | one pass, from 21:49 to 22:30, at a load of 0.07 to 3.26 in the lines of its log; all 28 waits of `measure.py` for a load below 0.9 reached it, and the kept runs met 0.02 to 0.09 processors of other processes. The check of the port stopped the phase `crates` twice, at 22:14 and at 22:16, see the last part of this section |
@@ -66,14 +66,15 @@ benchmark and the phases `pause`, `pages`, `interface` and `playground` compare 
 Everything in this section was measured with `measure.py` of the repository on the commit `cf1472e`;
 when the measurement began, the checkout stood at `1565303`, which differs from it only in
 `README.md` and `CHANGELOG.md`. Its program is the published one apart from the start check of the
-cache folder of `eba339b`, which came after the measurement and runs only when a server starts with
-the interface on. Every table gives the lowest and the highest value of three runs, in milliseconds
-unless a column says otherwise, except the table of the one-time setup, with one value per run, the
-table of the phase `pause`, with 15 starts per line, and the one with 24 pages, with one run per
-version. The prepared libraries were dropped from the page cache before every run of the benchmark.
-The phases `written`, `older_written`, `reread`, `long` and `endurance` were not run, as for 0.1.14.
-The phases `crates` and `install` ran through a wrapper around `measure.py`, as the last part of
-this section describes. The raw output, the wrapper and the reproduction of the port are in
+cache folder of `7d48808`, which came after the measurement and runs once when a server starts; the
+phases `interface` and `playground` were run again with it, see the part on the start check below.
+Every table gives the lowest and the highest value of three runs, in milliseconds unless a column
+says otherwise, except the table of the one-time setup, with one value per run, the table of the
+phase `pause`, with 15 starts per line, and the one with 24 pages, with one run per version. The
+prepared libraries were dropped from the page cache before every run of the benchmark. The phases
+`written`, `older_written`, `reread`, `long` and `endurance` were not run, as for 0.1.14. The phases
+`crates` and `install` ran through a wrapper around `measure.py`, as the last part of this section
+describes. The raw output, the wrapper and the reproduction of the port are in
 `research/2026-12-04-first-crate/measurement/`.
 
 ### Requests in 0.1.15
@@ -350,6 +351,26 @@ The phase `pages`, as in the section of 0.1.4, one run per version, at 22:10, at
 - **The server takes as much memory as in 0.1.14.** The analysis process lay 5.2 MiB below 0.1.14
   after the first preparation of the 24 pages and 1.6 and 1.3 MiB above it after the two edits, with
   one run each; in 0.1.14 the same lines had lain between 2.7 MiB below and 8.5 MiB above 0.1.13.
+
+### The start check, measured again in 0.1.15
+
+The start check of the cache folder changed after the measurement, up to `7d48808`: every start now
+resolves the path of the cache folder once, and a start with the interface on walks it part by part.
+The phases `interface` and `playground` start servers and sessions with the interface on and were
+run again on `7d48808` on 2026-12-05, from 13:27 to 13:31, three runs each, with 0.02 to 0.04
+processors of other processes. The machine had been restarted at 05:31 that day, so these runs do
+not share the start of the machine with the tables above and do not replace them. The raw output is
+in `research/2026-12-04-first-crate/measurement/start-check/`.
+
+- **No request was slower.** Every line of the phase `interface` overlapped its table or lay below
+  it: the first request after a change took 6.13 to 6.78 ms for the small page and 34.00 to 34.74 ms
+  for the large one, against 6.76 to 7.58 ms and 36.64 to 37.65 ms. The same page from `serve`,
+  without the interface, was faster as well, 21.15 to 21.40 ms for a save and a `GET` against 23.35
+  to 23.50 ms, so the difference comes with the restart of the machine and not with the code.
+- **The start of a session took 8.37 to 8.42 ms in the median,** against 7.72 to 8.35 ms, and a
+  reset 10.87 to 10.90 ms against 10.75 to 10.76 ms. A session starts a server with the interface
+  on, which makes the check. Whether the check or the restart of the machine accounts for the
+  difference was not measured apart.
 
 ### The check of the port in 0.1.15
 

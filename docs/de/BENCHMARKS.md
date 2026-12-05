@@ -62,7 +62,7 @@ Adresse ausgibt, und nach einer Änderung einer dieser Dateien erneut; das misst
 | Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-11-28 um 17:40 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | Profil `release` mit den Voreinstellungen von cargo, Binärdatei mit 1,864,200 Bytes wie gemessen; das veröffentlichte Programm, mit der Startprüfung von `eba339b`, hat 1,867,544 Bytes |
+| Build | Profil `release` mit den Voreinstellungen von cargo, Binärdatei mit 1,864,200 Bytes wie gemessen; das veröffentlichte Programm, mit der Startprüfung von `7d48808`, hat 1,881,248 Bytes |
 | Verglichen mit | `rusterpret` 0.1.14 wie von crates.io installiert, 1,733,984 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
 | Last | ein Durchgang, von 21:49 bis 22:30, bei einer Last von 0.07 bis 3.26 in den Zeilen seines Logs; alle 28 Wartezeiten von `measure.py` auf eine Last unter 0.9 erreichten sie, und die behaltenen Läufe trafen auf 0.02 bis 0.09 Prozessoren anderer Prozesse. Die Prüfung des Ports hielt die Phase `crates` zweimal an, um 22:14 und um 22:16, siehe den letzten Teil dieses Abschnitts |
@@ -71,15 +71,16 @@ Adresse ausgibt, und nach einer Änderung einer dieser Dateien erneut; das misst
 Alles in diesem Abschnitt wurde mit `measure.py` aus dem Repository auf dem Commit `cf1472e`
 gemessen; als die Messung begann, stand der Checkout auf `1565303`, der sich davon nur in
 `README.md` und `CHANGELOG.md` unterscheidet. Sein Programm ist das veröffentlichte, abgesehen von
-der Startprüfung des Cache-Ordners aus `eba339b`, die nach der Messung kam und nur läuft, wenn ein
-Server mit eingeschalteter Schnittstelle startet. Jede Tabelle nennt den niedrigsten und den
-höchsten Wert von drei Läufen, in Millisekunden, sofern eine Spalte nichts anderes angibt, außer der
-Tabelle der einmaligen Einrichtung mit einem Wert pro Lauf, der Tabelle der Phase `pause` mit 15
-Starts pro Zeile und der mit 24 Seiten mit einem Lauf pro Version. Die vorbereiteten Bibliotheken
-wurden vor jedem Lauf des Benchmarks aus dem Page Cache verdrängt. Die Phasen `written`,
-`older_written`, `reread`, `long` und `endurance` liefen nicht, wie bei 0.1.14. Die Phasen `crates`
-und `install` liefen über eine Hülle um `measure.py`, wie der letzte Teil dieses Abschnitts
-beschreibt. Die Rohausgabe, die Hülle und die Nachstellung des Ports liegen in
+der Startprüfung des Cache-Ordners aus `7d48808`, die nach der Messung kam und einmal läuft, wenn
+ein Server startet; die Phasen `interface` und `playground` liefen mit ihr noch einmal, siehe den
+Teil zur Startprüfung weiter unten. Jede Tabelle nennt den niedrigsten und den höchsten Wert von
+drei Läufen, in Millisekunden, sofern eine Spalte nichts anderes angibt, außer der Tabelle der
+einmaligen Einrichtung mit einem Wert pro Lauf, der Tabelle der Phase `pause` mit 15 Starts pro
+Zeile und der mit 24 Seiten mit einem Lauf pro Version. Die vorbereiteten Bibliotheken wurden vor
+jedem Lauf des Benchmarks aus dem Page Cache verdrängt. Die Phasen `written`, `older_written`,
+`reread`, `long` und `endurance` liefen nicht, wie bei 0.1.14. Die Phasen `crates` und `install`
+liefen über eine Hülle um `measure.py`, wie der letzte Teil dieses Abschnitts beschreibt. Die
+Rohausgabe, die Hülle und die Nachstellung des Ports liegen in
 `research/2026-12-04-first-crate/measurement/`.
 
 ### Anfragen in 0.1.15
@@ -364,6 +365,28 @@ Die Phase `pages`, wie im Abschnitt von 0.1.4, ein Lauf pro Version, um 22:10, b
   Vorbereitung der 24 Seiten 5.2 MiB unter 0.1.14 und nach den beiden Änderungen 1.6 und 1.3 MiB
   darüber, mit je einem Lauf; in 0.1.14 hatten dieselben Zeilen zwischen 2.7 MiB unter und 8.5 MiB
   über 0.1.13 gelegen.
+
+### Die Startprüfung, noch einmal gemessen in 0.1.15
+
+Die Startprüfung des Cache-Ordners hat sich nach der Messung geändert, bis `7d48808`: Jeder Start
+löst den Pfad des Cache-Ordners jetzt einmal auf, und ein Start mit eingeschalteter Schnittstelle
+geht ihn Teil für Teil ab. Die Phasen `interface` und `playground` starten Server und Sitzungen mit
+eingeschalteter Schnittstelle und liefen am 2026-12-05 von 13:27 bis 13:31 noch einmal auf
+`7d48808`, je drei Läufe, bei 0.02 bis 0.04 Prozessoren anderer Prozesse. Die Maschine war an dem
+Tag um 05:31 neu gestartet worden; diese Läufe teilen den Start der Maschine also nicht mit den
+Tabellen oben und ersetzen sie nicht. Die Rohausgabe liegt in
+`research/2026-12-04-first-crate/measurement/start-check/`.
+
+- **Keine Anfrage war langsamer.** Jede Zeile der Phase `interface` überlappte ihre Tabelle oder lag
+  darunter: Die erste Anfrage nach einer Änderung dauerte 6.13 bis 6.78 ms für die kleine Seite und
+  34.00 bis 34.74 ms für die große, gegenüber 6.76 bis 7.58 ms und 36.64 bis 37.65 ms. Dieselbe
+  Seite aus `serve`, ohne Schnittstelle, war ebenfalls schneller, 21.15 bis 21.40 ms für ein
+  Speichern und ein `GET` gegenüber 23.35 bis 23.50 ms; der Unterschied kommt also mit dem Neustart
+  der Maschine und nicht mit dem Code.
+- **Der Start einer Sitzung dauerte im Median 8.37 bis 8.42 ms,** gegenüber 7.72 bis 8.35 ms, und
+  ein Zurücksetzen 10.87 bis 10.90 ms gegenüber 10.75 bis 10.76 ms. Eine Sitzung startet einen
+  Server mit eingeschalteter Schnittstelle, der die Prüfung macht. Ob die Prüfung oder der Neustart
+  der Maschine den Unterschied ausmacht, wurde nicht gesondert gemessen.
 
 ### Die Prüfung des Ports in 0.1.15
 

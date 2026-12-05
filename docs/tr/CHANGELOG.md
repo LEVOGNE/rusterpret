@@ -187,7 +187,7 @@ düzeltmeleri olmadan aynı şekilde başarısız olur.
 ### Ölçülenler
 
 Sayılar Linux test makinesinde `measure.py` ile 2026-12-04 tarihinde 21:49'dan 22:30'a ölçüldü;
-0.1.1'den 0.1.14'e kadarki sayılarla makinenin aynı başlatılmasından sonra, programı `eba339b`
+0.1.1'den 0.1.14'e kadarki sayılarla makinenin aynı başlatılmasından sonra, programı `7d48808`
 önbellek klasörü başlangıç denetimi dışında yayımlanan program olan `cf1472e` commit'inde, 0.07 ila
 3.26 yükte, tutulan çalıştırmalarda başka süreçlerin 0.02 ila 0.09 işlemcisiyle. Benchmark, ilk
 başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan kurulduğu haliyle `rusterpret` 0.1.14'e
@@ -211,11 +211,15 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
   yerine 42.9 ila 44.3 saniye, ilk başlatma 14.3 ila 14.6 s sürdü. 0.1.14 ile dönüşümlü ilk
   başlatmalar örtüşür: 14.03 ila 14.71 s yerine 14.64 ila 14.83 s.
 - **Program 130,216 bayt daha büyüktür,** kurulduğu haliyle 0.1.14'ün 1,733,984 baytı yerine
-  1,864,200 bayt, yüzde 7.5; başlangıç denetimiyle yayımlanan program 1,867,544 bayttır.
+  1,864,200 bayt, yüzde 7.5; başlangıç denetimiyle yayımlanan program 1,881,248 bayttır.
 - **`measure.py`'nin port denetimi `crates` aşamasını iki kez durdurdu:** sonlandırılıp beklenen bir
   sunucu portunu bir milisaniyeden kısa süre bağlı bırakabilir. `crates` ve `install` aşamaları,
   denetimi 2 saniyeye kadar bekleyen bir sarmalayıcı üzerinden çalıştı; `measure.py` de
   `e1536ad`'den beri aynısını yapar.
+- **Başlangıç denetimi ölçümden sonra değişti ve 2026-12-05 tarihinde `7d48808` üzerinde yeniden
+  ölçüldü;** `interface` ve `playground` aşamalarıyla, makinenin yeniden başlatılmasından sonra:
+  hiçbir istek tablolardakinden daha yavaş değildi ve bir oturumun başlatılması 7.72 ila 8.35 ms
+  yerine 8.37 ila 8.42 ms sürdü.
 
 ### 0.1.15'in doğrulanması
 

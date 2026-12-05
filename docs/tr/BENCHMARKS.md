@@ -61,7 +61,7 @@ klasör için benchmark ile `pause`, `pages`, `interface` ve `playground` aşama
 | Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
 | Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, 2026-11-28 günü saat 17:40'taki yeniden başlatmadan beri çalışıyor |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Derleme | cargo varsayılanlarıyla `release` profili, ölçüldüğü haliyle 1,864,200 baytlık ikili dosya; `eba339b` başlangıç denetimiyle yayımlanan program 1,867,544 bayttır |
+| Derleme | cargo varsayılanlarıyla `release` profili, ölçüldüğü haliyle 1,864,200 baytlık ikili dosya; `7d48808` başlangıç denetimiyle yayımlanan program 1,881,248 bayttır |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.14, 1,733,984 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
 | Yük | tek geçiş, 21:49'dan 22:30'a, günlüğünün satırlarında 0.07 ila 3.26 yükte; `measure.py`'nin 0.9'un altında bir yük için 28 beklemesinin hepsi buna ulaştı ve tutulan çalıştırmalar başka süreçlerin 0.02 ila 0.09 işlemcisiyle karşılaştı. Port denetimi `crates` aşamasını iki kez, 22:14'te ve 22:16'da durdurdu; bu bölümün son kısmına bakın |
@@ -69,12 +69,13 @@ klasör için benchmark ile `pause`, `pages`, `interface` ve `playground` aşama
 
 Bu bölümdeki her şey deponun `measure.py` betiğiyle `cf1472e` commit'inde ölçüldü; ölçüm
 başladığında çalışma kopyası `1565303` noktasındaydı ve bu, ondan yalnızca `README.md` ve
-`CHANGELOG.md` dosyalarında ayrılır. Bunun programı, ölçümden sonra gelen ve yalnızca bir sunucu
-arayüz açıkken başladığında çalışan `eba339b` önbellek klasörü başlangıç denetimi dışında yayımlanan
-programdır. Her tablo üç çalıştırmanın en düşük ve en yüksek değerini verir, bir sütun başka bir şey
-söylemedikçe milisaniye olarak; çalıştırma başına bir değer veren tek seferlik kurulum tablosu,
-satır başına 15 başlatma veren `pause` aşamasının tablosu ve sürüm başına bir çalıştırma veren 24
-sayfalık tablo hariç. Hazırlanmış kütüphaneler benchmark'ın her çalıştırmasından önce sayfa
+`CHANGELOG.md` dosyalarında ayrılır. Bunun programı, ölçümden sonra gelen ve bir sunucu başladığında
+bir kez çalışan `7d48808` önbellek klasörü başlangıç denetimi dışında yayımlanan programdır;
+`interface` ve `playground` aşamaları onunla yeniden çalıştırıldı, aşağıda başlangıç denetimiyle
+ilgili kısma bakın. Her tablo üç çalıştırmanın en düşük ve en yüksek değerini verir, bir sütun başka
+bir şey söylemedikçe milisaniye olarak; çalıştırma başına bir değer veren tek seferlik kurulum
+tablosu, satır başına 15 başlatma veren `pause` aşamasının tablosu ve sürüm başına bir çalıştırma
+veren 24 sayfalık tablo hariç. Hazırlanmış kütüphaneler benchmark'ın her çalıştırmasından önce sayfa
 önbelleğinden çıkarıldı. `written`, `older_written`, `reread`, `long` ve `endurance` aşamaları,
 0.1.14'te olduğu gibi çalıştırılmadı. `crates` ve `install` aşamaları, bu bölümün son kısmının
 anlattığı gibi `measure.py` çevresindeki bir sarmalayıcı üzerinden çalıştı. Ham çıktı, sarmalayıcı
@@ -352,6 +353,27 @@ büyümedi.
 - **Sunucu 0.1.14'teki kadar bellek alır.** Analiz süreci, 24 sayfanın ilk hazırlığından sonra
   0.1.14'ün 5.2 MiB altında, iki değişiklikten sonra da 1.6 ve 1.3 MiB üstünde kaldı, her biri bir
   çalıştırmayla; 0.1.14'te aynı satırlar 0.1.13'ün 2.7 MiB altı ile 8.5 MiB üstü arasında kalmıştı.
+
+### 0.1.15'te başlangıç denetimi, yeniden ölçüldü
+
+Önbellek klasörünün başlangıç denetimi ölçümden sonra, `7d48808` noktasına kadar değişti: artık her
+başlatma önbellek klasörünün yolunu bir kez çözer ve arayüz açıkken bir başlatma onu parça parça
+yürür. `interface` ve `playground` aşamaları sunucuları ve oturumları arayüz açıkken başlatır;
+2026-12-05 tarihinde 13:27'den 13:31'e `7d48808` üzerinde, her biri üç çalıştırmayla, başka
+süreçlerin 0.02 ila 0.04 işlemcisiyle yeniden çalıştırıldılar. Makine o gün 05:31'de yeniden
+başlatılmıştı; bu yüzden bu çalıştırmalar makinenin başlatılmasını yukarıdaki tablolarla paylaşmaz
+ve onların yerini almaz. Ham çıktı `research/2026-12-04-first-crate/measurement/start-check/`
+içindedir.
+
+- **Hiçbir istek daha yavaş değildi.** `interface` aşamasının her satırı tablosuyla örtüştü ya da
+  altında kaldı: bir değişiklikten sonraki ilk istek küçük sayfa için 6.76 ila 7.58 ms yerine 6.13
+  ila 6.78 ms, büyük sayfa için 36.64 ila 37.65 ms yerine 34.00 ila 34.74 ms sürdü. Arayüz olmadan
+  `serve` üzerinden aynı sayfa da daha hızlıydı; bir kaydetme ve bir `GET` için 23.35 ila 23.50 ms
+  yerine 21.15 ila 21.40 ms. Yani fark kodla değil, makinenin yeniden başlatılmasıyla gelir.
+- **Bir oturumun başlatılması medyanda 8.37 ila 8.42 ms sürdü,** 7.72 ila 8.35 ms yerine, bir
+  sıfırlama da 10.75 ila 10.76 ms yerine 10.87 ila 10.90 ms. Bir oturum, denetimi yapan, arayüzü
+  açık bir sunucu başlatır. Farkın denetimden mi yoksa makinenin yeniden başlatılmasından mı
+  kaynaklandığı ayrıca ölçülmedi.
 
 ### 0.1.15'te port denetimi
 

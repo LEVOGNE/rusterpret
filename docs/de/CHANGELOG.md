@@ -203,7 +203,7 @@ Build-Skript, ein prozedurales Makro und git ab (`review/race-mutants-*.txt`,
 Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-04 von 21:49 bis 22:30
 gemessen, nach demselben Start der Maschine wie die Zahlen von 0.1.1 bis 0.1.14, auf dem Commit
 `cf1472e`, dessen Programm das veröffentlichte ist, abgesehen von der Startprüfung des Cache-Ordners
-aus `eba339b`, bei einer Last von 0.07 bis 3.26, mit 0.02 bis 0.09 Prozessoren anderer Prozesse in
+aus `7d48808`, bei einer Last von 0.07 bis 3.26, mit 0.02 bis 0.09 Prozessoren anderer Prozesse in
 den behaltenen Läufen. Der Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen
 abwechselnd gegen `rusterpret` 0.1.14 wie von crates.io installiert. Die Zahlen stehen mit ihrer
 Methode in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
@@ -226,12 +226,16 @@ Methode in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
   gegenüber 43.9 bis 44.7 Sekunden für 0.1.14, und der erste Start 14.3 bis 14.6 s. Die ersten
   Starts abwechselnd mit 0.1.14 überlappen sich: 14.64 bis 14.83 s gegenüber 14.03 bis 14.71 s.
 - **Das Programm ist 130,216 Bytes größer,** 1,864,200 Bytes gegenüber 1,733,984 Bytes von 0.1.14
-  wie installiert, 7.5 Prozent; mit der Startprüfung hat das veröffentlichte Programm 1,867,544
+  wie installiert, 7.5 Prozent; mit der Startprüfung hat das veröffentlichte Programm 1,881,248
   Bytes.
 - **Die Prüfung des Ports von `measure.py` hielt die Phase `crates` zweimal an:** Ein Server, der
   beendet und abgewartet wurde, kann seinen Port weniger als eine Millisekunde lang gebunden lassen.
   Die Phasen `crates` und `install` liefen über eine Hülle, deren Prüfung bis zu 2 Sekunden wartet,
   und `measure.py` tut seit `e1536ad` dasselbe.
+- **Die Startprüfung änderte sich nach der Messung und wurde am 2026-12-05 auf `7d48808` noch einmal
+  gemessen,** mit den Phasen `interface` und `playground`, nach einem Neustart der Maschine: Keine
+  Anfrage war langsamer als in den Tabellen, und der Start einer Sitzung dauerte 8.37 bis 8.42 ms
+  gegenüber 7.72 bis 8.35 ms.
 
 ### Überprüfung von 0.1.15
 

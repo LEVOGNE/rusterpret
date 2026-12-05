@@ -59,7 +59,7 @@ programa nuevo con la 0.1.14 y la 0.1.13.
 | Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
 | Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-11-28 a las 17:40 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilación | perfil `release` con los valores por defecto de cargo, binario de 1,864,200 bytes tal como se midió; el programa publicado, con la comprobación de arranque de `eba339b`, tiene 1,867,544 bytes |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 1,864,200 bytes tal como se midió; el programa publicado, con la comprobación de arranque de `7d48808`, tiene 1,881,248 bytes |
 | Comparado con | `rusterpret` 0.1.14 tal como se instala desde crates.io, 1,733,984 bytes |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
 | Carga | una pasada, de 21:49 a 22:30, con una carga de 0.07 a 3.26 en las líneas de su registro; las 28 esperas de `measure.py` a una carga por debajo de 0.9 la alcanzaron, y las ejecuciones conservadas encontraron de 0.02 a 0.09 procesadores de otros procesos. La comprobación del puerto detuvo la fase `crates` dos veces, a las 22:14 y a las 22:16; ver la última parte de esta sección |
@@ -68,15 +68,17 @@ programa nuevo con la 0.1.14 y la 0.1.13.
 Todo lo de esta sección se midió con `measure.py` del repositorio en el commit `cf1472e`; cuando
 empezó la medición, la copia de trabajo estaba en `1565303`, que solo se diferencia de él en
 `README.md` y `CHANGELOG.md`. Su programa es el publicado, salvo la comprobación de arranque de la
-carpeta de caché de `eba339b`, que llegó después de la medición y solo se ejecuta cuando un servidor
-arranca con la interfaz activa. Cada tabla da el valor más bajo y el más alto de tres ejecuciones,
-en milisegundos salvo que una columna diga otra cosa, excepto la tabla de la instalación única, con
-un valor por ejecución, la tabla de la fase `pause`, con 15 arranques por línea, y la de 24 páginas,
-con una ejecución por versión. Las bibliotecas preparadas se sacaron de la caché de páginas antes de
-cada ejecución del benchmark. Las fases `written`, `older_written`, `reread`, `long` y `endurance`
-no se ejecutaron, como en la 0.1.14. Las fases `crates` e `install` se ejecutaron a través de un
-envoltorio de `measure.py`, como describe la última parte de esta sección. La salida sin procesar,
-el envoltorio y la reproducción del puerto están en `research/2026-12-04-first-crate/measurement/`.
+carpeta de caché de `7d48808`, que llegó después de la medición y se ejecuta una vez cuando un
+servidor arranca; las fases `interface` y `playground` se ejecutaron de nuevo con ella, ver más
+abajo la parte sobre la comprobación de arranque. Cada tabla da el valor más bajo y el más alto de
+tres ejecuciones, en milisegundos salvo que una columna diga otra cosa, excepto la tabla de la
+instalación única, con un valor por ejecución, la tabla de la fase `pause`, con 15 arranques por
+línea, y la de 24 páginas, con una ejecución por versión. Las bibliotecas preparadas se sacaron de
+la caché de páginas antes de cada ejecución del benchmark. Las fases `written`, `older_written`,
+`reread`, `long` y `endurance` no se ejecutaron, como en la 0.1.14. Las fases `crates` e `install`
+se ejecutaron a través de un envoltorio de `measure.py`, como describe la última parte de esta
+sección. La salida sin procesar, el envoltorio y la reproducción del puerto están en
+`research/2026-12-04-first-crate/measurement/`.
 
 ### Peticiones en la 0.1.15
 
@@ -358,6 +360,28 @@ carga de 0.6 a 0.7.
   debajo de la 0.1.14 después de la primera preparación de las 24 páginas y 1.6 y 1.3 MiB por encima
   después de los dos cambios, con una ejecución cada uno; en la 0.1.14 las mismas líneas habían
   quedado entre 2.7 MiB por debajo y 8.5 MiB por encima de la 0.1.13.
+
+### La comprobación de arranque, medida de nuevo en la 0.1.15
+
+La comprobación de arranque de la carpeta de caché cambió después de la medición, hasta `7d48808`:
+cada arranque resuelve ahora una vez la ruta de la carpeta de caché, y un arranque con la interfaz
+activa la recorre parte por parte. Las fases `interface` y `playground` arrancan servidores y
+sesiones con la interfaz activa y se ejecutaron de nuevo en `7d48808` el 2026-12-05, de 13:27 a
+13:31, tres ejecuciones cada una, con 0.02 a 0.04 procesadores de otros procesos. La máquina se
+había reiniciado ese día a las 05:31, así que estas ejecuciones no comparten el arranque de la
+máquina con las tablas de arriba y no las sustituyen. La salida sin procesar está en
+`research/2026-12-04-first-crate/measurement/start-check/`.
+
+- **Ninguna petición fue más lenta.** Todas las líneas de la fase `interface` se solaparon con su
+  tabla o quedaron por debajo: la primera petición después de un cambio tardó de 6.13 a 6.78 ms para
+  la página pequeña y de 34.00 a 34.74 ms para la grande, frente a 6.76 a 7.58 ms y 36.64 a 37.65
+  ms. La misma página desde `serve`, sin la interfaz, también fue más rápida, de 21.15 a 21.40 ms
+  para un guardado y un `GET` frente a 23.35 a 23.50 ms, así que la diferencia viene con el reinicio
+  de la máquina y no con el código.
+- **El arranque de una sesión tardó de 8.37 a 8.42 ms de mediana,** frente a 7.72 a 8.35 ms, y un
+  reinicio de 10.87 a 10.90 ms frente a 10.75 a 10.76 ms. Una sesión arranca un servidor con la
+  interfaz activa, que hace la comprobación. Si la diferencia se debe a la comprobación o al
+  reinicio de la máquina no se midió por separado.
 
 ### La comprobación del puerto en la 0.1.15
 

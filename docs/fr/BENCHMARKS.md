@@ -63,7 +63,7 @@ comparent le nouveau programme avec la 0.1.14 et la 0.1.13.
 | Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
 | Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-11-28 à 17:40 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 1,864,200 octets tel que mesuré ; le programme publié, avec la vérification au démarrage de `eba339b`, a 1,867,544 octets |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 1,864,200 octets tel que mesuré ; le programme publié, avec la vérification au démarrage de `7d48808`, a 1,881,248 octets |
 | Comparé avec | `rusterpret` 0.1.14 tel qu'installé depuis crates.io, 1,733,984 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
 | Charge | une passe, de 21:49 à 22:30, avec une charge de 0.07 à 3.26 dans les lignes de son journal ; les 28 attentes de `measure.py` d'une charge inférieure à 0.9 l'ont atteinte, et les exécutions conservées ont rencontré de 0.02 à 0.09 processeurs d'autres processus. La vérification du port a arrêté la phase `crates` deux fois, à 22:14 et à 22:16 ; voir la dernière partie de cette section |
@@ -72,9 +72,10 @@ comparent le nouveau programme avec la 0.1.14 et la 0.1.13.
 Tout dans cette section a été mesuré avec `measure.py` du dépôt sur le commit `cf1472e` ; quand la
 mesure a commencé, la copie de travail était à `1565303`, qui n'en diffère que par `README.md` et
 `CHANGELOG.md`. Son programme est celui qui est publié, à part la vérification au démarrage du
-dossier de cache de `eba339b`, qui est venue après la mesure et ne tourne que lorsqu'un serveur
-démarre avec l'interface active. Chaque tableau donne la valeur la plus basse et la plus haute de
-trois exécutions, en millisecondes sauf si une colonne dit autre chose, sauf le tableau de
+dossier de cache de `7d48808`, qui est venue après la mesure et tourne une fois quand un serveur
+démarre ; les phases `interface` et `playground` ont tourné de nouveau avec elle, voir plus bas la
+partie sur la vérification au démarrage. Chaque tableau donne la valeur la plus basse et la plus
+haute de trois exécutions, en millisecondes sauf si une colonne dit autre chose, sauf le tableau de
 l'installation unique, avec une valeur par exécution, le tableau de la phase `pause`, avec 15
 démarrages par ligne, et celui des 24 pages, avec une exécution par version. Les bibliothèques
 préparées ont été retirées du cache de pages avant chaque exécution du benchmark. Les phases
@@ -367,6 +368,28 @@ charge de 0.6 à 0.7.
   dessous de la 0.1.14 après la première préparation des 24 pages et 1.6 et 1.3 MiB au-dessus après
   les deux modifications, avec une exécution chacune ; dans la 0.1.14, les mêmes lignes étaient
   entre 2.7 MiB en dessous et 8.5 MiB au-dessus de la 0.1.13.
+
+### La vérification au démarrage, mesurée de nouveau dans la 0.1.15
+
+La vérification au démarrage du dossier de cache a changé après la mesure, jusqu'à `7d48808` :
+chaque démarrage résout désormais une fois le chemin du dossier de cache, et un démarrage avec
+l'interface active le parcourt partie par partie. Les phases `interface` et `playground` démarrent
+des serveurs et des sessions avec l'interface active et ont tourné de nouveau sur `7d48808` le
+2026-12-05, de 13:27 à 13:31, trois exécutions chacune, avec 0.02 à 0.04 processeurs d'autres
+processus. La machine avait été redémarrée ce jour-là à 05:31 ; ces exécutions ne partagent donc pas
+le démarrage de la machine avec les tableaux ci-dessus et ne les remplacent pas. La sortie brute se
+trouve dans `research/2026-12-04-first-crate/measurement/start-check/`.
+
+- **Aucune requête n'a été plus lente.** Chaque ligne de la phase `interface` a chevauché son
+  tableau ou est restée en dessous : la première requête après une modification a pris de 6.13 à
+  6.78 ms pour la petite page et de 34.00 à 34.74 ms pour la grande, contre 6.76 à 7.58 ms et 36.64
+  à 37.65 ms. La même page depuis `serve`, sans l'interface, a été plus rapide elle aussi, de 21.15
+  à 21.40 ms pour un enregistrement et un `GET` contre 23.35 à 23.50 ms ; la différence vient donc
+  avec le redémarrage de la machine et non avec le code.
+- **Le démarrage d'une session a pris de 8.37 à 8.42 ms en médiane,** contre 7.72 à 8.35 ms, et une
+  réinitialisation de 10.87 à 10.90 ms contre 10.75 à 10.76 ms. Une session démarre un serveur avec
+  l'interface active, qui fait la vérification. Si la différence tient à la vérification ou au
+  redémarrage de la machine n'a pas été mesuré à part.
 
 ### La vérification du port dans la 0.1.15
 
