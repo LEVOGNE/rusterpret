@@ -631,9 +631,10 @@ bauen, und nie den Text von `Cargo.toml` für sich allein. Es lehnt mit 501 ab:
 
 - ein Build-Skript und ein prozedurales Makro und alles andere, was für deinen Rechner gebaut würde,
   um dort zu laufen, weil `cargo check` es nativ ausführen würde;
-- eine andere Quelle als crates.io: eine Abhängigkeit aus git oder aus einer anderen Registry, eine
-  Pfad-Abhängigkeit, auch eine innerhalb des ausgelieferten Ordners (eine lokale Bibliothek wird
-  noch nicht unterstützt), und ein Paket, das `[patch]` oder `[replace]` aus einem Ordner nimmt;
+- eine andere Quelle als crates.io und deine eigenen Bibliotheken: eine Abhängigkeit aus git oder
+  aus einer anderen Registry, eine Pfad-Abhängigkeit außerhalb des ausgelieferten Ordners und ein
+  Paket, das `[patch]` oder `[replace]` aus einem Ordner nimmt, siehe
+  [Eigene Bibliotheken](#eigene-bibliotheken);
 - ein Projekt innerhalb des Workspace eines darüberliegenden Ordners und einen Workspace mit
   weiteren Mitgliedern.
 
@@ -667,6 +668,85 @@ führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den C
 `RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine Abhängigkeiten vor und beantwortet
 eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest
 keine `Cargo.toml`.
+
+## Eigene Bibliotheken
+
+Eine Anwendung aus mehreren Rust-Paketen nennt ihre eigenen Bibliotheken mit einem `path`. Ein
+Projekt darf das für Bibliotheken unterhalb seines Ordners tun.
+`research/2026-12-05-local-library/project/` ist ein solches Projekt: Seine `Cargo.toml` nennt
+`mylib = { path = "mylib" }`, und seine Seite ruft eine Funktion daraus auf.
+
+```rust
+// mylib/src/lib.rs
+pub struct Counter {
+    pub start: i32,
+}
+
+impl Counter {
+    pub fn next(&self) -> i32 {
+        self.start + 1
+    }
+}
+
+pub fn value() -> i32 {
+    Counter { start: 0 }.next()
+}
+```
+
+```rust
+// index.rs
+pub fn run() -> i32 {
+    mylib::value()
+}
+```
+
+```console
+$ cd research/2026-12-05-local-library/project
+$ rusterpret serve
+$ curl http://127.0.0.1:8787/
+1
+```
+
+Ändere in `mylib/src/lib.rs` `self.start + 1` zu `self.start + 2`, lass die Seite, wie sie ist,
+speichere und lade neu: `2`. `cargo run` desselben Projekts gibt ebenfalls `1` und `2` aus. Dasselbe
+gilt über die HTTP API, MCP über HTTP und MCP über die Standardeingabe, wenn ein Programm die Datei
+der Bibliothek mit `write` schreibt und `run` aufruft.
+
+**Eine Änderung einer Bibliothek bereitet die Bibliothek und die Seite vor, ohne cargo.** Cargo
+plant die lokalen Bibliotheken, wenn der Server startet und wenn sich `Cargo.toml`, `Cargo.lock`
+oder eine Konfigurationsdatei von cargo ändert: Der Plan von `cargo check --unit-graph` gibt jeder
+Bibliothek ihre Edition, ihre Features, ihr Profil und ihre Abhängigkeiten. Der Analyseprozess
+kompiliert die Bibliothek dann selbst, mit den Argumenten, die `cargo check -v` für dieselbe Einheit
+an `rustc` übergibt, was ein Test vergleicht. Er benennt die kompilierte Bibliothek nach einer Marke
+ihres Inhalts. Eine geänderte Bibliothek ist für den Compiler deshalb eine neue Bibliothek, und
+keine Übersetzung der alten läuft, auch wenn sich nur der Rumpf einer Funktion unter demselben Namen
+und derselben Signatur geändert hat. Cargo selbst würde die beiden nicht unterscheiden: Es benennt
+ein Pfad-Paket nach seinem Ort, nicht nach seinem Inhalt. Eine Datei, deren Zeit zurückgeht, wird
+ebenso an ihrem Inhalt erkannt. Die Dateien, die eine Bibliothek liest, werden wie die Dateien einer
+Seite beobachtet, sodass eine Änderung eines ihrer Module, oder eine Moduldatei, die fehlte und
+geschrieben wird, sie bei der nächsten Anfrage erneut vorbereitet.
+
+Was läuft:
+
+- Bibliotheken unterhalb des Ordners des Projekts, die ein relativer Pfad in seiner `Cargo.toml`
+  nennt;
+- eine Bibliothek, die eine andere lokale Bibliothek verwendet und die ein relativer Pfad in der
+  `Cargo.toml` jener Bibliothek nennt;
+- ihre Abhängigkeiten von crates.io, ihre Features, wie das Projekt sie einschaltet, ihre Editionen
+  2021 und 2024 und das Profil des Projekts mit seinen Überlaufprüfungen.
+
+Ein Test führt ein Projekt mit zwei Bibliotheken, eine der Edition 2021 mit einem Feature und
+`strsim` von crates.io, eine der Edition 2024, über den Server und über `cargo run` aus, mit dem
+Feature an und aus, einem Überlauf und einem Panic, und vergleicht jede Antwort. In jeder Bibliothek
+wird der temporäre Wert eines `if let` so verworfen, wie ihre Edition es bestimmt.
+
+Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
+ein absoluter Pfad nennt, eine Bibliothek, die weder das Projekt noch eine andere lokale Bibliothek
+als normale Abhängigkeit verwendet, und wie bisher eine Bibliothek mit einem Build-Skript oder eine,
+die ein prozedurales Makro ist, weil cargo oder der Compiler ihren Code nativ ausführen würden.
+Solange die Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem
+Namen mit Punkt abgelehnt oder eine, zu der ein Link außerhalb des ausgelieferten Ordners führt, und
+eine Ablehnung nennt kein Paket einer lokalen Bibliothek.
 
 ## Die Idee
 
