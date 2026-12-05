@@ -617,9 +617,9 @@ ninguna, y nunca el texto de `Cargo.toml` por sí solo. Rechaza con 501:
 
 - un script de compilación y una macro procedimental, y cualquier otra cosa que se construiría para
   tu máquina para ejecutarse allí, porque `cargo check` la ejecutaría de forma nativa;
-- una fuente distinta de crates.io: una dependencia de git o de otro registry, una dependencia de
-  ruta, también una dentro de la carpeta servida (una biblioteca local todavía no se admite), y un
-  paquete que `[patch]` o `[replace]` toma de una carpeta;
+- una fuente distinta de crates.io y de tus propias bibliotecas: una dependencia de git o de otro
+  registry, una dependencia de ruta fuera de la carpeta servida y un paquete que `[patch]` o
+  `[replace]` toma de una carpeta, véase [Tus propias bibliotecas](#tus-propias-bibliotecas);
 - un proyecto dentro del workspace de una carpeta superior, y un workspace con otros miembros.
 
 El propio cargo rechaza cada `cargo-features` de un manifiesto, en cualquier forma de escribirlo,
@@ -650,6 +650,83 @@ enlace de la parte visible de la carpeta servida, porque un programa podría dec
 pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una sesión del playground no
 prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un servidor que sirve un
 solo archivo no lee ningún `Cargo.toml`.
+
+## Tus propias bibliotecas
+
+Una aplicación de varios paquetes de Rust nombra sus propias bibliotecas con un `path`. Un proyecto
+puede hacerlo para bibliotecas que están debajo de su carpeta.
+`research/2026-12-05-local-library/project/` es un proyecto así: su `Cargo.toml` nombra
+`mylib = { path = "mylib" }`, y su página llama a una función de ella.
+
+```rust
+// mylib/src/lib.rs
+pub struct Counter {
+    pub start: i32,
+}
+
+impl Counter {
+    pub fn next(&self) -> i32 {
+        self.start + 1
+    }
+}
+
+pub fn value() -> i32 {
+    Counter { start: 0 }.next()
+}
+```
+
+```rust
+// index.rs
+pub fn run() -> i32 {
+    mylib::value()
+}
+```
+
+```console
+$ cd research/2026-12-05-local-library/project
+$ rusterpret serve
+$ curl http://127.0.0.1:8787/
+1
+```
+
+Cambia `self.start + 1` por `self.start + 2` en `mylib/src/lib.rs`, deja la página como está, guarda
+y recarga: `2`. `cargo run` del mismo proyecto imprime también `1` y `2`. Lo mismo vale a través de
+la HTTP API, MCP sobre HTTP y MCP sobre la entrada estándar, cuando un programa escribe el archivo de
+la biblioteca con `write` y llama a `run`.
+
+**Un cambio de una biblioteca prepara la biblioteca y la página, sin cargo.** Cargo planifica las
+bibliotecas locales cuando arranca el servidor y cuando cambian `Cargo.toml`, `Cargo.lock` o un
+archivo de configuración de cargo: el plan de `cargo check --unit-graph` da a cada biblioteca su
+edición, sus features, su perfil y sus dependencias. Después el proceso de análisis compila la
+biblioteca él mismo, con los argumentos que `cargo check -v` pasa a `rustc` para la misma unidad, lo
+que compara una prueba. Nombra la biblioteca compilada con una marca de su contenido. Por eso una
+biblioteca cambiada es una biblioteca nueva para el compilador, y no se ejecuta ninguna traducción
+de la antigua, tampoco cuando solo cambió el cuerpo de una función con el mismo nombre y la misma
+firma. El propio cargo no distinguiría las dos: nombra un paquete de ruta por su lugar, no por su
+contenido. Un archivo cuya hora retrocede también se reconoce por su contenido. Los archivos que lee
+una biblioteca se vigilan como los archivos de una página, así que un cambio de uno de sus módulos, o
+un archivo de módulo que faltaba y se escribe, la prepara de nuevo en la siguiente petición.
+
+Lo que se ejecuta:
+
+- bibliotecas debajo de la carpeta del proyecto, nombradas con una ruta relativa en su `Cargo.toml`;
+- una biblioteca que usa otra biblioteca local, nombrada con una ruta relativa en el `Cargo.toml` de
+  esa biblioteca;
+- sus dependencias de crates.io, sus features tal como el proyecto las activa, sus ediciones 2021 y
+  2024, y el perfil del proyecto con sus comprobaciones de desbordamiento.
+
+Una prueba ejecuta un proyecto de dos bibliotecas, una de la edición 2021 con una feature y `strsim`
+de crates.io, otra de la edición 2024, a través del servidor y a través de `cargo run`, con la
+feature activada y desactivada, un desbordamiento y un pánico, y compara cada respuesta. En cada
+biblioteca el valor temporal de un `if let` se descarta como decide su edición.
+
+Lo que responde 501, todavía no admitido: un workspace con miembros, una biblioteca nombrada con una
+ruta absoluta, una biblioteca que ni el proyecto ni otra biblioteca local usan como dependencia
+normal y, como antes, una biblioteca con un script de compilación o una que es una macro
+procedimental, porque cargo o el compilador ejecutarían su código de forma nativa. Mientras la
+interfaz para programas está activada, también se rechaza una biblioteca debajo de un nombre con
+punto, o una a la que lleva un enlace fuera de la carpeta servida, y un rechazo no nombra ningún
+paquete de una biblioteca local.
 
 ## La idea
 
