@@ -1,0 +1,10 @@
+---- while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start stdout ----
+
+thread 'while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start' (203446) panicked at tests/acceptance.rs:13069:9:
+assertion `left == right` failed
+  left: "dependencies <checkout>/target/tmp/rusterpret-203445-crate-cache-raced/site"
+ right: "start <checkout>/target/tmp/rusterpret-203445-crate-cache-raced/apart"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:

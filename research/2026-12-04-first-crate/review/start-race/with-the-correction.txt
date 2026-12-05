@@ -1,0 +1,2 @@
+300 rounds, each 32 servers of <T>/crate/target/release/rusterpret started at once with --api and a cache folder that does not exist yet, each looked at for half a second and then stopped
+0 of 300 rounds had a server that ended at the start

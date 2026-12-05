@@ -1,0 +1,5 @@
+3 rounds, each 32 servers of <T>/crate/target/release/rusterpret started at once with --api and a cache folder that does not exist yet, each waited for until every server answered a request with 1
+round 1: 32 of 32 servers answered 1, the last after 15.0 s
+round 2: 32 of 32 servers answered 1, the last after 14.6 s
+round 3: 32 of 32 servers answered 1, the last after 14.9 s
+0 of 3 rounds had a server that ended at the start

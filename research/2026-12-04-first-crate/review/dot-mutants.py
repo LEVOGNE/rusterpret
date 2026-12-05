@@ -9,18 +9,23 @@ MAIN = ROOT / "src/main.rs"
 MUTANTS = [
     (
         "every cache inside the served folder refused, also below a first name with a dot",
-        "(!name.as_encoded_bytes().starts_with(b\".\")).then(|| {",
-        "true.then(|| {",
+        "        match name.as_encoded_bytes().starts_with(b\".\") {\n            true => None,\n",
+        "        match name.as_encoded_bytes().starts_with(b\".\") {\n            true => refused(String::from(\"refused by the mutant\")),\n",
     ),
     (
         "`..` after a folder that does not exist yet is joined as it is written",
-        "        let plain = rest\n            .iter()\n            .all(|part| matches!(part, std::path::Component::Normal(_)));\n",
-        "        let plain = !rest.is_empty() || rest.is_empty();\n",
+        "                let plain = rest\n                    .iter()\n                    .all(|part| matches!(part, std::path::Component::Normal(_)));\n",
+        "                let plain = !rest.is_empty() || rest.is_empty();\n",
     ),
     (
-        "a link on the way that leads to nothing yet is not looked at",
-        "        let unseen = rest.first().is_none_or(|first| {\n            fs::symlink_metadata(real.join(first))\n                .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)\n        });\n",
-        "        let unseen = !rest.is_empty() || rest.is_empty();\n",
+        "a link on the way that leads to nothing yet is taken as a folder that is not there yet",
+        "            Ok(entry) if entry.is_symlink() => Err(Whereabouts::Untold),\n",
+        "            Ok(entry) if entry.is_symlink() => Ok(Whereabouts::Known(\n                rest.iter().fold(real, |whole, part| whole.join(part)),\n            )),\n",
+    ),
+    (
+        "a folder that appeared between the two looks is not looked at again",
+        "            Ok(_) => Err(Whereabouts::Changing),\n",
+        "            Ok(_) => Ok(Whereabouts::Untold),\n",
     ),
     (
         "no second comparison after the cache folder is made",
@@ -65,6 +70,9 @@ class Mutants:
         for name, state in results:
             print(f"  {state:6} {name}")
         print(f"  {len(failed)} of {len(results)} failed")
+        said = [line for line in (done.stdout + done.stderr).splitlines() if line.startswith("rusterpret: ") or "panicked at" in line]
+        for line in dict.fromkeys(said):
+            print(f"    {line[:300]}".replace(str(ROOT), "<checkout>"))
 
 
 Mutants().run()

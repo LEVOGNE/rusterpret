@@ -250,6 +250,37 @@ impl Held {
     }
 }
 
+struct Said {
+    lines: Arc<Mutex<Vec<String>>>,
+    reader: thread::JoinHandle<()>,
+}
+
+impl Said {
+    fn of(stream: impl Read + Send + 'static) -> Said {
+        let lines = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&lines);
+        let reader = thread::spawn(move || {
+            for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                kept.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line);
+            }
+        });
+        Said { lines, reader }
+    }
+
+    fn shown(&self) -> String {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !self.reader.is_finished() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.lines
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .join("\n")
+    }
+}
+
 struct Gate {
     address: String,
     held: Mutex<Receiver<Held>>,
@@ -283,6 +314,18 @@ impl Gate {
         self.held.lock().expect("gate").recv_timeout(patience).ok()
     }
 
+    fn waved<T: Send>(&self, work: impl FnOnce() -> T + Send) -> T {
+        thread::scope(|scope| {
+            let done = scope.spawn(work);
+            while !done.is_finished() {
+                if let Some(held) = self.within(Duration::from_millis(20)) {
+                    held.release();
+                }
+            }
+            done.join().expect("the work behind the gate")
+        })
+    }
+
     fn any(&self) -> Held {
         self.held
             .lock()
@@ -305,6 +348,7 @@ struct Live {
     file: PathBuf,
     log: Mutex<Receiver<String>>,
     record: Arc<Mutex<Vec<String>>>,
+    errors: Said,
 }
 
 impl Live {
@@ -613,18 +657,23 @@ impl Live {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let mut address = String::new();
         let mut started = Vec::new();
         while address.is_empty() {
             let mut line = String::new();
-            assert!(
-                output.read_line(&mut line).expect("startup output") > 0,
-                "rusterpret ended during startup"
-            );
+            if output.read_line(&mut line).expect("startup output") == 0 {
+                let status = child.wait().expect("the end of the server");
+                panic!(
+                    "rusterpret ended during startup with {status}\nits standard output:\n{}\nits standard error:\n{}",
+                    started.join("\n"),
+                    errors.shown()
+                );
+            }
             if let Some(rest) = line.trim().strip_prefix("http://") {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
@@ -648,6 +697,7 @@ impl Live {
             file,
             log: Mutex::new(receiver),
             record,
+            errors,
         }
     }
 
@@ -882,9 +932,10 @@ impl Drop for Live {
         let _ = self.child.wait();
         if thread::panicking() {
             eprintln!(
-                "the log of the server at {}:\n{}",
+                "the log of the server at {}:\n{}\nits standard error:\n{}",
                 self.address,
-                self.told()
+                self.told(),
+                self.errors.shown()
             );
         }
         let _ = fs::remove_dir_all(&self.directory);
@@ -6129,6 +6180,7 @@ struct Pipe {
     input: Option<ChildStdin>,
     lines: Receiver<String>,
     site: PathBuf,
+    errors: Said,
 }
 
 impl Pipe {
@@ -6178,9 +6230,10 @@ impl Pipe {
             .env("RUSTERPRET_PROBE", "visible")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let (sender, lines) = mpsc::channel();
         thread::spawn(move || {
@@ -6193,6 +6246,7 @@ impl Pipe {
             child,
             lines,
             site,
+            errors,
         }
     }
 
@@ -6208,7 +6262,12 @@ impl Pipe {
         let reply = self
             .lines
             .recv_timeout(Duration::from_secs(60))
-            .unwrap_or_else(|_| panic!("no answer to {line}"));
+            .unwrap_or_else(|_| {
+                panic!(
+                    "no answer to {line}\nthe standard error of the server:\n{}",
+                    self.errors.shown()
+                )
+            });
         assert!(
             reply
                 .trim_start_matches('[')
@@ -12703,16 +12762,42 @@ impl Project {
         }
     }
 
-    fn cache_below(&self, folder: &Path) -> PathBuf {
+    fn warmed(&self) {
+        let own = format!("rusterpret-{}-", std::process::id());
+        let name = self
+            .directory
+            .file_name()
+            .expect("the name of the folder of the test")
+            .to_string_lossy()
+            .into_owned();
+        let tag = name.strip_prefix(&own).unwrap_or(&name);
+        drop(Live::start(&format!("{tag}-library"), Live::DOUBLED));
+    }
+
+    fn mirror(folder: &Path) -> PathBuf {
         let version = format!("{}-", env!("CARGO_PKG_VERSION"));
-        let prepared = fs::read_dir(Live::CACHE)
+        let cache = folder.join("cache");
+        let ready: Vec<fs::DirEntry> = fs::read_dir(Live::CACHE)
             .expect("the cache of the tests")
             .flatten()
-            .find(|entry| entry.file_name().to_string_lossy().starts_with(&version))
-            .expect("the standard library prepared for this version");
-        let cache = folder.join("cache");
-        Self::mirrored(&prepared.path(), &cache.join(prepared.file_name()));
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(&version))
+            .filter(|entry| entry.path().join("ready").is_file())
+            .collect();
+        assert!(
+            !ready.is_empty(),
+            "no standard library is prepared for this version"
+        );
+        for entry in ready {
+            let (from, to) = (entry.path(), cache.join(entry.file_name()));
+            Self::mirrored(&from.join("library"), &to.join("library"));
+            fs::copy(from.join("ready"), to.join("ready")).expect("the mark of a prepared library");
+        }
         cache
+    }
+
+    fn cache_below(&self, folder: &Path) -> PathBuf {
+        self.warmed();
+        Self::mirror(folder)
     }
 }
 
@@ -12958,6 +13043,50 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
             .flatten()
             .any(|entry| entry.path().join("crates").is_dir()),
         "the dependencies were not prepared in the folder outside"
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start()
+ {
+    let project = Project::copied("crate-cache-raced");
+    project.warmed();
+    let gate = Gate::open();
+    let apart = project.directory.join("apart");
+    let first = fs::canonicalize(&project.directory)
+        .expect("the folder of the test")
+        .join("apart");
+    let shown = apart.join("cache").display().to_string();
+    let settings = [
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+        ("RUSTERPRET_CACHE", shown.as_str()),
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_STARTS", "1"),
+    ];
+    let live = thread::scope(|scope| {
+        let started = scope.spawn(|| project.serve(&["--api"], &settings));
+        let held = gate.any();
+        assert_eq!(held.page, format!("start {}", first.display()));
+        assert!(
+            !apart.exists(),
+            "the check looked after the folder was made"
+        );
+        Project::mirror(&apart);
+        held.release();
+        while !started.is_finished() {
+            if let Some(later) = gate.within(Duration::from_millis(20)) {
+                assert!(!later.page.starts_with("start "), "{}", later.page);
+                later.release();
+            }
+        }
+        started.join().expect("the server starts")
+    });
+    let reply = gate.waved(|| live.get("/"));
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
     );
 }
 

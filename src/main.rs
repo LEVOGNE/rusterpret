@@ -9266,10 +9266,17 @@ struct Gate;
 impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
+    const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
 
     fn read(path: &Path) {
         if std::env::var_os(Self::READS).is_some() {
             Self::pass("read", &path.display().to_string());
+        }
+    }
+
+    fn start(path: &Path) {
+        if std::env::var_os(Self::STARTS).is_some() {
+            Self::pass("start", &path.display().to_string());
         }
     }
 
@@ -16312,6 +16319,12 @@ impl Playground {
     }
 }
 
+enum Whereabouts {
+    Known(PathBuf),
+    Untold,
+    Changing,
+}
+
 struct Library;
 
 impl Library {
@@ -16337,35 +16350,83 @@ impl Library {
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
-    fn resolved(path: &Path) -> Option<PathBuf> {
-        let whole = std::path::absolute(path).ok()?;
+    const APART: &'static str = "While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot.";
+
+    fn resolved(path: &Path) -> Whereabouts {
+        let Ok(whole) = std::path::absolute(path) else {
+            return Whereabouts::Untold;
+        };
         let parts: Vec<std::path::Component<'_>> = whole.components().collect();
-        let (real, rest) = (1..=parts.len()).rev().find_map(|kept| {
+        let looks =
+            (0..=parts.len()).try_fold(Whereabouts::Changing, |_, _| match Self::looked(&parts) {
+                Ok(decided) => Err(decided),
+                Err(open) => Ok(open),
+            });
+        match looks {
+            Ok(place) | Err(place) => place,
+        }
+    }
+
+    fn looked(parts: &[std::path::Component<'_>]) -> Result<Whereabouts, Whereabouts> {
+        let found = (1..=parts.len()).rev().find_map(|kept| {
             let base: PathBuf = parts[..kept].iter().collect();
             fs::canonicalize(base)
                 .ok()
                 .map(|real| (real, &parts[kept..]))
-        })?;
-        let plain = rest
-            .iter()
-            .all(|part| matches!(part, std::path::Component::Normal(_)));
-        let unseen = rest.first().is_none_or(|first| {
-            fs::symlink_metadata(real.join(first))
-                .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
         });
-        (plain && unseen).then(|| rest.iter().fold(real, |whole, part| whole.join(part)))
+        let Some((real, rest)) = found else {
+            return Ok(Whereabouts::Untold);
+        };
+        let Some(first) = rest.first() else {
+            return Ok(Whereabouts::Known(real));
+        };
+        let next = real.join(first);
+        Gate::start(&next);
+        match fs::symlink_metadata(&next) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                let plain = rest
+                    .iter()
+                    .all(|part| matches!(part, std::path::Component::Normal(_)));
+                Ok(match plain {
+                    true => {
+                        Whereabouts::Known(rest.iter().fold(real, |whole, part| whole.join(part)))
+                    }
+                    false => Whereabouts::Untold,
+                })
+            }
+            Ok(entry) if entry.is_symlink() => Err(Whereabouts::Untold),
+            Ok(_) => Err(Whereabouts::Changing),
+            Err(_) => Ok(Whereabouts::Untold),
+        }
     }
 
-    fn crossed(home: &Path, folder: &Path) -> Option<String> {
-        let Some(cache) = Self::resolved(home) else {
-            return Some(format!(
-                "where the cache folder {} ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet",
-                home.display()
-            ));
+    fn crossed(home: &Path, folder: &Path) -> Option<(ExitCode, String)> {
+        let refused =
+            |reason: String| Some((ExitCode::from(2), format!("{reason}. {}", Self::APART)));
+        let cache = match Self::resolved(home) {
+            Whereabouts::Known(cache) => cache,
+            Whereabouts::Untold => {
+                return refused(format!(
+                    "where the cache folder {} ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet",
+                    home.display()
+                ));
+            }
+            Whereabouts::Changing => {
+                return Some((
+                    ExitCode::FAILURE,
+                    format!(
+                        "the path of the cache folder {} changed while Rusterpret looked where it leads, as it does when another server makes the folder at the same moment. Start again.",
+                        home.display()
+                    ),
+                ));
+            }
         };
-        let served = Self::resolved(folder).unwrap_or_else(|| folder.to_path_buf());
+        let served = match Self::resolved(folder) {
+            Whereabouts::Known(served) => served,
+            Whereabouts::Untold | Whereabouts::Changing => folder.to_path_buf(),
+        };
         if served.starts_with(&cache) {
-            return Some(format!(
+            return refused(format!(
                 "the served folder {} lies inside the cache folder {}",
                 folder.display(),
                 home.display()
@@ -16373,14 +16434,15 @@ impl Library {
         }
         let first = cache.strip_prefix(&served).ok()?.components().next()?;
         let name = first.as_os_str();
-        (!name.as_encoded_bytes().starts_with(b".")).then(|| {
-            format!(
+        match name.as_encoded_bytes().starts_with(b".") {
+            true => None,
+            false => refused(format!(
                 "the cache folder {} lies inside the served folder {} below {}, a name that does not start with a dot",
                 home.display(),
                 folder.display(),
                 name.display()
-            )
-        })
+            )),
+        }
     }
 
     fn home() -> Option<PathBuf> {
@@ -16622,11 +16684,9 @@ impl Cli {
                 Library::crossed(&home, site.folder())
             })
         });
-        if let Some(crossed) = crossed {
-            eprintln!(
-                "rusterpret: {crossed}. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
-            );
-            return ExitCode::from(2);
+        if let Some((code, crossed)) = crossed {
+            eprintln!("rusterpret: {crossed}");
+            return code;
         }
         let library = match Library::prepare(&journal) {
             Ok(library) => library,
