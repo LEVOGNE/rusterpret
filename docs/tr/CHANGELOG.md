@@ -73,9 +73,10 @@ olarak kullandığı bir kütüphane.
 
 ### Güvenlik
 
-0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro ve
-yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil her `cargo-features` ile crates.io ve
-sunulan klasörün altındaki göreli bir yol dışındaki her kaynak. Bir kütüphanenin yolu bağlantıları
+0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro,
+yerel bir kütüphanenin `Cargo.toml` dosyasındakiler dahil her `cargo-features`, derleyicinin
+`#![feature]` ile açılan kararsız bir özelliği ve crates.io ile sunulan klasörün altındaki göreli
+bir yol dışındaki her kaynak. Bir kütüphanenin yolu bağlantıları
 üzerinden çözülür ve sunulan klasörün içinde olmalıdır. Programlar için arayüz açıkken nokta ile
 başlayan bir adın altındaki bir kütüphane reddedilir, derleyici bir kütüphanenin dosyalarını yalnızca
 arayüzün eriştiği yerde okur ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz.
@@ -85,7 +86,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-14 yeni test:
+15 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -109,6 +110,7 @@ adlandırdığı bir pakettir.
 - nokta ile başlayan bir dosyayı içeri alan bir kütüphane: arayüz olmadan `cargo run` gibi yanıt
   verir, arayüzle derleyiciye dosya gösterilmez ve yanıt ondan hiçbir şey içermez;
 - mutlak bir yolla adlandırılan bir kütüphane;
+- `-Zallow-features=` ayarının reddettiği `#![feature(rustc_attrs)]` özelliğini açan bir kütüphane;
 - `#![deny(unused_crate_dependencies)]` altındaki bir sayfa ve aynı lint'in `#![forbid(...)]`
   altındaki bir kütüphane, her biri kullanmadığı bir bağımlılıkla, `cargo run` karşısında, yanıtta
   tanılama ve günlükte uyarı olmadan;

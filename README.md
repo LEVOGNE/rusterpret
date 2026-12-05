@@ -775,7 +775,7 @@ Rusterpret 0.1.15 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes, also as a hard link of a link, holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
-| Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio). Run with `strsim` 0.11.1 |
+| Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio), and your own libraries below that folder, see [Your own libraries](#your-own-libraries). Run with `strsim` 0.11.1 and with local libraries of the editions 2021 and 2024 |
 | Entry point | `pub fn run`, with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
 | Results | an integer as plain text, text as HTML, a page answer with its own status and `Location` |
 
@@ -797,7 +797,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Not supported yet: parameters of 128-bit integer types, files outside the served folder, the owner
 of a file, the environment,
 processes and sockets, threads, `async` closures, crates with a build script or a procedural macro,
-local libraries, crates from git or from another registry than crates.io, foreign functions,
+workspaces with members, crates from git or from another registry than crates.io, foreign functions,
 inline assembly, vector operations beyond the ones the library uses for text, `f16`, `f128` and the
 fast-math intrinsics.
 
@@ -1515,9 +1515,10 @@ English.
 - The first request after an edit takes 6 to 38 ms on the Linux test machine, depending on the
   page. A request that arrives at the moment the server has started takes about 36 ms, and one
   that arrives 0.2 seconds later 28 ms. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md).
-- A project may depend only on crates from crates.io without a build script, without a procedural
-  macro and without `#![feature]`, which cargo forbids them because Rusterpret starts it with
-  `-Zallow-features=`. A local library, a crate from git or from another registry and a workspace
+- A project may depend only on crates from crates.io and on its own libraries below its folder,
+  without a build script, without a procedural macro and without `#![feature]`, which is forbidden
+  them because Rusterpret starts cargo and compiles its own libraries with `-Zallow-features=`. A
+  local library named by an absolute path, a crate from git or from another registry and a workspace
   with members are refused. Cargo runs offline: what is not in the cargo home is fetched with
   `cargo fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no

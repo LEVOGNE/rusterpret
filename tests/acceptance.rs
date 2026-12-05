@@ -16177,3 +16177,32 @@ fn an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_an
     let told = live.told();
     assert!(!told.contains("is unused in crate"), "{told}");
 }
+
+#[test]
+fn a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_is_refused_as_a_crate_from_crates_io_is()
+ {
+    let project = Local::project("local-feature");
+    fs::write(
+        project.site.join(Local::LIBRARY),
+        format!(
+            "#![feature(rustc_attrs)]\n\n{}",
+            Local::origin(Local::LIBRARY)
+        ),
+    )
+    .expect("the library with a feature of the compiler");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("the feature `rustc_attrs` is not in the list of allowed features"),
+        "{}",
+        reply.body
+    );
+}

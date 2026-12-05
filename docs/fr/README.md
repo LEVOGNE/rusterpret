@@ -814,7 +814,7 @@ déclare.
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
-| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio). Exécuté avec `strsim` 0.11.1 |
+| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024 |
 | Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
@@ -838,7 +838,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du dossier
 servi, le propriétaire d'un fichier,
 l'environnement, les processus et les sockets, les threads, les fermetures `async`, les crates avec
-un script de build ou une macro procédurale, les bibliothèques locales, les crates de git ou d'un
+un script de build ou une macro procédurale, les workspaces avec des membres, les crates de git ou d'un
 registre autre que crates.io, les fonctions externes, l'assembleur en ligne, les opérations
 vectorielles au-delà de celles que la bibliothèque utilise pour le texte, `f16`, `f128` et les
 intrinsèques fast-math.
@@ -1592,9 +1592,10 @@ compilateur sont en anglais.
   page. Une requête qui arrive au moment où le serveur a démarré prend environ 36 ms, et une requête
   qui arrive 0.2 seconde plus tard 28 ms. Les chiffres se trouvent dans
   [`BENCHMARKS.md`](BENCHMARKS.md).
-- Un projet ne peut dépendre que de crates de crates.io sans script de build, sans macro procédurale
-  et sans `#![feature]`, que cargo leur interdit parce que Rusterpret le lance avec
-  `-Zallow-features=`. Une bibliothèque locale, un crate de git ou d'un autre registre et un
+- Un projet ne peut dépendre que de crates de crates.io et de ses propres bibliothèques sous son
+  dossier, sans script de build, sans macro procédurale et sans `#![feature]`, qui leur est interdit
+  parce que Rusterpret lance cargo et compile ses propres bibliothèques avec `-Zallow-features=`.
+  Une bibliothèque locale nommée par un chemin absolu, un crate de git ou d'un autre registre et un
   workspace avec des membres sont refusés. Cargo tourne hors ligne : ce qui n'est pas dans le
   dossier de cargo, vous le téléchargez avec `cargo fetch`. Une préparation qui a échoué est
   conservée jusqu'à ce que `Cargo.toml`, `Cargo.lock` ou un fichier de configuration de cargo

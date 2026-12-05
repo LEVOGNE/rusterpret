@@ -800,7 +800,7 @@ Rusterpret 0.1.15 interpreta Rust normal. Una página es un archivo `.rs` con lo
 | Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
-| Bibliotecas | las dependencias que nombran un `Cargo.toml` y un `Cargo.lock` de la carpeta servida, de crates.io y ya presentes en la carpeta de cargo, sin scripts de compilación ni macros procedimentales, ver [Una biblioteca de crates.io](#una-biblioteca-de-cratesio). Ejecutado con `strsim` 0.11.1 |
+| Bibliotecas | las dependencias que nombran un `Cargo.toml` y un `Cargo.lock` de la carpeta servida, de crates.io y ya presentes en la carpeta de cargo, sin scripts de compilación ni macros procedimentales, ver [Una biblioteca de crates.io](#una-biblioteca-de-cratesio), y tus propias bibliotecas debajo de esa carpeta, ver [Tus propias bibliotecas](#tus-propias-bibliotecas). Ejecutado con `strsim` 0.11.1 y con bibliotecas locales de las ediciones 2021 y 2024 |
 | Punto de entrada | `pub fn run`, con parámetros de tipos enteros de hasta 64 bits, `bool`, `&str` u `Option<&str>`, que devuelve un entero, `String`, `&'static str` o una respuesta de página, un struct con `status`, `location` y `body`. `pub fn post` para un formulario, con las mismas reglas |
 | Resultados | un entero como texto plano, texto como HTML, una respuesta de página con su propio estado y `Location` |
 
@@ -823,7 +823,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Todavía no se admite: parámetros de tipos enteros de 128 bits, archivos fuera de la carpeta servida,
 el propietario de un archivo, el
 entorno, procesos y sockets, hilos, closures `async`, crates con un script de compilación o una
-macro procedimental, bibliotecas locales, crates de git o de un registry distinto de crates.io,
+macro procedimental, workspaces con miembros, crates de git o de un registry distinto de crates.io,
 funciones externas, ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca
 usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
 
@@ -1566,11 +1566,12 @@ están en inglés.
 - La primera petición tras una edición tarda de 6 a 38 ms en la máquina de pruebas con Linux, según
   la página. Una petición que llega en el momento en que el servidor ha arrancado tarda unos 36 ms,
   y una que llega 0.2 segundos más tarde, 28 ms. Las cifras están en [`BENCHMARKS.md`](BENCHMARKS.md).
-- Un proyecto solo puede depender de crates de crates.io sin script de compilación, sin macro
-  procedimental y sin `#![feature]`, que cargo les prohíbe porque Rusterpret lo arranca con
-  `-Zallow-features=`. Se rechazan una biblioteca local, un crate de git o de otro registry y un
-  workspace con miembros. Cargo se ejecuta sin conexión: lo que no está en la carpeta de cargo lo
-  descargas tú con `cargo fetch`. Una preparación que falló se conserva hasta que cambia
+- Un proyecto solo puede depender de crates de crates.io y de sus propias bibliotecas debajo de su
+  carpeta, sin script de compilación, sin macro procedimental y sin `#![feature]`, que se les
+  prohíbe porque Rusterpret arranca cargo y compila sus propias bibliotecas con `-Zallow-features=`.
+  Se rechazan una biblioteca local nombrada con una ruta absoluta, un crate de git o de otro
+  registry y un workspace con miembros. Cargo se ejecuta sin conexión: lo que no está en la carpeta
+  de cargo lo descargas tú con `cargo fetch`. Una preparación que falló se conserva hasta que cambia
   `Cargo.toml`, `Cargo.lock` o un archivo de configuración de cargo, o hasta que arranca el
   servidor. Un servidor que sirve un solo archivo no lee ningún `Cargo.toml`. Con la interfaz
   activa, el servidor no arranca cuando la carpeta de caché está dentro de la carpeta servida bajo

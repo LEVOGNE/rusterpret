@@ -78,8 +78,9 @@ n'utilise comme dépendance normale.
 ### Sécurité
 
 Les refus de la 0.1.15 valent aussi pour les bibliothèques locales : un script de build, une macro
-procédurale et tout `cargo-features`, y compris dans le `Cargo.toml` d'une bibliothèque locale, et
-toute source autre que crates.io et un chemin relatif sous le dossier servi. Le chemin d'une
+procédurale, tout `cargo-features`, y compris dans le `Cargo.toml` d'une bibliothèque locale, une
+fonctionnalité instable du compilateur activée avec `#![feature]`, et toute source autre que
+crates.io et un chemin relatif sous le dossier servi. Le chemin d'une
 bibliothèque est résolu à travers ses liens et doit se trouver dans le dossier servi. Tant que
 l'interface pour les programmes est activée, une bibliothèque sous un nom commençant par un point
 est refusée, le compilateur ne lit les fichiers d'une bibliothèque que là où l'interface parvient,
@@ -89,7 +90,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-14 nouveaux tests :
+15 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -115,6 +116,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   comme `cargo run`, avec l'interface le fichier n'est pas montré au compilateur et la réponse n'en
   contient rien ;
 - une bibliothèque nommée par un chemin absolu ;
+- une bibliothèque qui active `#![feature(rustc_attrs)]`, ce que `-Zallow-features=` refuse ;
 - une page sous `#![deny(unused_crate_dependencies)]` et une bibliothèque sous `#![forbid(...)]` du
   même lint, chacune avec une dépendance qu'elle n'utilise pas, face à `cargo run`, sans diagnostic
   dans la réponse et sans avertissement dans le journal ;

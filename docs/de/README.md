@@ -824,7 +824,7 @@ sie deklariert.
 | Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
-| Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio). Ausgeführt mit `strsim` 0.11.1 |
+| Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio), und deine eigenen Bibliotheken unterhalb dieses Ordners, siehe [Eigene Bibliotheken](#eigene-bibliotheken). Ausgeführt mit `strsim` 0.11.1 und mit lokalen Bibliotheken der Editionen 2021 und 2024 |
 | Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen bis 64 Bit, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
 | Ergebnisse | eine Ganzzahl als reiner Text, Text als HTML, eine Seitenantwort mit eigenem Status und `Location` |
 
@@ -847,7 +847,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Noch nicht unterstützt: Parameter von 128-Bit-Ganzzahltypen, Dateien außerhalb des ausgelieferten
 Ordners, der Eigentümer einer Datei,
 die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, Crates mit einem Build-Skript oder
-einem prozeduralen Makro, lokale Bibliotheken, Crates aus git oder aus einer anderen Registry als
+einem prozeduralen Makro, Workspaces mit Mitgliedern, Crates aus git oder aus einer anderen Registry als
 crates.io, fremde Funktionen, Inline-Assembler, Vektoroperationen über die hinaus, die die
 Bibliothek für Text verwendet, `f16`, `f128` und die Fast-Math-Intrinsics.
 
@@ -1606,17 +1606,19 @@ Compilers sind englisch.
   Eine Anfrage, die in dem Moment eintrifft, in dem der Server gestartet ist, dauert etwa 36 ms, und
   eine, die 0.2 Sekunden später eintrifft, 28 ms. Die Zahlen stehen in
   [`BENCHMARKS.md`](BENCHMARKS.md).
-- Ein Projekt darf nur von Crates von crates.io abhängen, ohne Build-Skript, ohne prozedurales Makro
-  und ohne `#![feature]`, das cargo ihnen verbietet, weil Rusterpret es mit `-Zallow-features=`
-  startet. Eine lokale Bibliothek, ein Crate aus git oder aus einer anderen Registry und ein
-  Workspace mit Mitgliedern werden abgelehnt. Cargo läuft offline: Was nicht im Cargo-Home liegt,
-  holst du selbst mit `cargo fetch`. Eine gescheiterte Vorbereitung bleibt bestehen, bis sich
-  `Cargo.toml`, `Cargo.lock` oder eine Konfigurationsdatei von cargo ändert oder der Server startet.
-  Ein Server, der eine einzelne Datei ausliefert, liest keine `Cargo.toml`. Mit eingeschalteter
-  Schnittstelle startet der Server nicht, wenn der Cache-Ordner im ausgelieferten Ordner unter einem
-  ersten Namen ohne Punkt liegt, wie `~/Library/Caches/rusterpret` unter macOS, wenn der Home-Ordner
-  selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen anderen Ordner. Was cargo geprüft
-  hat, bleibt im Cache-Ordner, in einem Ordner je Projekt. Nichts davon ist auf einem Mac gelaufen.
+- Ein Projekt darf nur von Crates von crates.io und von seinen eigenen Bibliotheken unterhalb seines
+  Ordners abhängen, ohne Build-Skript, ohne prozedurales Makro und ohne `#![feature]`, das ihnen
+  verboten ist, weil Rusterpret cargo mit `-Zallow-features=` startet und seine eigenen Bibliotheken
+  damit kompiliert. Eine lokale Bibliothek, die ein absoluter Pfad nennt, ein Crate aus git oder aus
+  einer anderen Registry und ein Workspace mit Mitgliedern werden abgelehnt. Cargo läuft offline:
+  Was nicht im Cargo-Home liegt, holst du selbst mit `cargo fetch`. Eine gescheiterte Vorbereitung
+  bleibt bestehen, bis sich `Cargo.toml`, `Cargo.lock` oder eine Konfigurationsdatei von cargo
+  ändert oder der Server startet. Ein Server, der eine einzelne Datei ausliefert, liest keine
+  `Cargo.toml`. Mit eingeschalteter Schnittstelle startet der Server nicht, wenn der Cache-Ordner im
+  ausgelieferten Ordner unter einem ersten Namen ohne Punkt liegt, wie `~/Library/Caches/rusterpret`
+  unter macOS, wenn der Home-Ordner selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen
+  anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt. Nichts
+  davon ist auf einem Mac gelaufen.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
   und 15 Sekunden beim ersten Start.
 - Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der

@@ -76,8 +76,9 @@ Bibliothek als normale Abhängigkeit verwendet.
 ### Sicherheit
 
 Die Ablehnungen von 0.1.15 gelten auch für lokale Bibliotheken: ein Build-Skript, ein prozedurales
-Makro und jedes `cargo-features`, auch in der `Cargo.toml` einer lokalen Bibliothek, und jede Quelle
-außer crates.io und einem relativen Pfad unterhalb des ausgelieferten Ordners. Der Pfad einer
+Makro, jedes `cargo-features`, auch in der `Cargo.toml` einer lokalen Bibliothek, eine instabile
+Funktion des Compilers, die `#![feature]` einschaltet, und jede Quelle außer crates.io und einem
+relativen Pfad unterhalb des ausgelieferten Ordners. Der Pfad einer
 Bibliothek wird durch ihre Links aufgelöst und muss im ausgelieferten Ordner liegen. Solange die
 Schnittstelle für Programme eingeschaltet ist, wird eine Bibliothek unter einem Namen mit Punkt
 abgelehnt, der Compiler liest die Dateien einer Bibliothek nur dort, wohin die Schnittstelle reicht,
@@ -87,7 +88,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-14 neue Tests:
+15 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -114,6 +115,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   `cargo run`, mit Schnittstelle wird dem Compiler die Datei nicht gezeigt, und die Antwort enthält
   nichts davon;
 - eine Bibliothek, die ein absoluter Pfad nennt;
+- eine Bibliothek, die `#![feature(rustc_attrs)]` einschaltet, was `-Zallow-features=` ablehnt;
 - eine Seite unter `#![deny(unused_crate_dependencies)]` und eine Bibliothek unter
   `#![forbid(...)]` desselben Lints, jede mit einer Abhängigkeit, die sie nicht verwendet, gegen
   `cargo run`, ohne Diagnose in der Antwort und ohne Warnung im Protokoll;

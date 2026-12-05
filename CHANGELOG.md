@@ -67,9 +67,10 @@ and a library that neither the project nor another local library uses as a norma
 
 ### Security
 
-The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro and any
-`cargo-features`, also in the `Cargo.toml` of a local library, and every source but crates.io and a
-relative path below the served folder. The path of a library is resolved through its links and must
+The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, any
+`cargo-features`, also in the `Cargo.toml` of a local library, an unstable feature of the compiler
+turned on with `#![feature]`, and every source but crates.io and a relative path below the served
+folder. The path of a library is resolved through its links and must
 lie in the served folder. While the interface for programs is on, a library below a name with a dot
 is refused, the compiler reads the files of a library only where the interface reaches, and a
 refusal names no package of a local library. A package that `[patch]` or `[replace]` takes from a
@@ -78,7 +79,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-14 new tests:
+15 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -103,6 +104,7 @@ package that a manifest of the project names with `path`.
 - a library that includes a file with a dot: without the interface it answers as `cargo run`, with
   the interface the compiler is not shown the file and the answer holds nothing of it;
 - a library named by an absolute path;
+- a library that turns on `#![feature(rustc_attrs)]`, which `-Zallow-features=` refuses;
 - a page under `#![deny(unused_crate_dependencies)]` and a library under `#![forbid(...)]` of the
   same lint, each with a dependency it does not use, against `cargo run`, with no diagnostic in the
   answer and no warning in the log;

@@ -75,8 +75,9 @@ normal.
 ### Seguridad
 
 Los rechazos de la 0.1.15 valen también para las bibliotecas locales: un script de compilación, una
-macro procedimental y cualquier `cargo-features`, también en el `Cargo.toml` de una biblioteca
-local, y toda fuente salvo crates.io y una ruta relativa debajo de la carpeta servida. La ruta de
+macro procedimental, cualquier `cargo-features`, también en el `Cargo.toml` de una biblioteca local,
+una característica inestable del compilador activada con `#![feature]`, y toda fuente salvo
+crates.io y una ruta relativa debajo de la carpeta servida. La ruta de
 una biblioteca se resuelve a través de sus enlaces y debe estar en la carpeta servida. Mientras la
 interfaz para programas está activada, se rechaza una biblioteca debajo de un nombre con punto, el
 compilador lee los archivos de una biblioteca solo donde llega la interfaz, y un rechazo no nombra
@@ -86,7 +87,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-14 pruebas nuevas:
+15 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -111,6 +112,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 - una biblioteca que incluye un archivo con punto: sin la interfaz responde como `cargo run`, con la
   interfaz al compilador no se le muestra el archivo y la respuesta no contiene nada de él;
 - una biblioteca nombrada con una ruta absoluta;
+- una biblioteca que activa `#![feature(rustc_attrs)]`, lo que `-Zallow-features=` rechaza;
 - una página bajo `#![deny(unused_crate_dependencies)]` y una biblioteca bajo `#![forbid(...)]` del
   mismo lint, cada una con una dependencia que no usa, frente a `cargo run`, sin diagnóstico en la
   respuesta y sin advertencia en el log;

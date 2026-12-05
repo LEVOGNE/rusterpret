@@ -799,7 +799,7 @@ dosyasıdır.
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
-| Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane). `strsim` 0.11.1 ile çalıştırıldı |
+| Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane), ve o klasörün altındaki kendi kütüphanelerin, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin). `strsim` 0.11.1 ile ve 2021 ve 2024 edition'larından yerel kütüphanelerle çalıştırıldı |
 | Giriş noktası | 64 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
 | Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
@@ -822,7 +822,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
 dosyalar, bir dosyanın sahibi, ortam, süreçler
 ve soketler, thread'ler, `async` closure'lar, build script'i ya da prosedürel makrosu olan
-crate'ler, yerel kütüphaneler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
+crate'ler, üyeleri olan workspace'ler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
 yabancı fonksiyonlar, satır içi assembly, kütüphanenin metin için kullandıklarının ötesindeki vektör
 işlemleri, `f16`, `f128` ve fast-math intrinsic'leri.
 
@@ -1553,16 +1553,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   başladığı anda gelen bir istek yaklaşık 36 ms, 0.2 saniye sonra gelen bir istek ise 28 ms
   sürer. Sayılar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 - Bir proje yalnızca build script'i, prosedürel makrosu ve `#![feature]` kullanımı olmayan crates.io
-  crate'lerine bağımlı olabilir; Rusterpret cargo'yu `-Zallow-features=` ile başlattığı için cargo
-  bunu onlara yasaklar. Yerel bir kütüphane, git'ten ya da başka bir registry'den bir crate ve
-  üyeleri olan bir workspace reddedilir. Cargo çevrimdışı çalışır: cargo klasöründe olmayanı
-  `cargo fetch` ile sen indirirsin. Başarısız olan bir hazırlık, `Cargo.toml`, `Cargo.lock` ya da
-  bir cargo yapılandırma dosyası değişene ya da sunucu başlayana kadar saklanır. Tek bir dosya sunan
-  bir sunucu hiçbir `Cargo.toml` okumaz. Arayüz açıkken, önbellek klasörü sunulan klasörün içinde
-  noktasız bir ilk adın altındaysa sunucu başlamaz; örneğin macOS'te kişi kendi ev klasörünü
-  sunduğunda `~/Library/Caches/rusterpret` böyledir ve `RUSTERPRET_CACHE` o zaman başka bir klasörü
-  adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir klasörde kalır.
-  Bunların hiçbiri bir Mac'te çalışmadı.
+  crate'lerine ve kendi klasörünün altındaki kendi kütüphanelerine bağımlı olabilir; Rusterpret
+  cargo'yu `-Zallow-features=` ile başlattığı ve kendi kütüphanelerini bununla derlediği için bu
+  onlara yasaktır. Mutlak bir yolla adlandırılan yerel bir kütüphane, git'ten ya da başka bir
+  registry'den bir crate ve üyeleri olan bir workspace reddedilir. Cargo çevrimdışı çalışır: cargo
+  klasöründe olmayanı `cargo fetch` ile sen indirirsin. Başarısız olan bir hazırlık, `Cargo.toml`,
+  `Cargo.lock` ya da bir cargo yapılandırma dosyası değişene ya da sunucu başlayana kadar saklanır.
+  Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz. Arayüz açıkken, önbellek klasörü
+  sunulan klasörün içinde noktasız bir ilk adın altındaysa sunucu başlamaz; örneğin macOS'te kişi
+  kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir ve `RUSTERPRET_CACHE` o zaman
+  başka bir klasörü adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir
+  klasörde kalır. Bunların hiçbiri bir Mac'te çalışmadı.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.
 - Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen
