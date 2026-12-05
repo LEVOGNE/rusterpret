@@ -2101,6 +2101,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   resolved paths byte for byte, and a file system that does not tell upper from lower case may hold
   the same folder under two spellings where a part of the path does not exist yet. Whether the
   server then starts with its cache inside the served folder is open.
+  Also not run: the same folder under two names without a link, as a bind mount gives it or
+  spellings that differ only in upper and lower case. The start check compares paths, not the
+  identity of folders.
   Not checked yet: anything of this on a Mac.
 - **Links that a move turns outward** (the review's case S3 of 2026-12-05, the same in 0.1.14). A
   link a page makes must lead into the served folder when it is made. A link whose target holds `..`

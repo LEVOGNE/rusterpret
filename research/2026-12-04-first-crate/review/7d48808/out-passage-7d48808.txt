@@ -1,0 +1,282 @@
+{
+  "case": "X2 through a link that lies directly in the served folder and leads outside",
+  "served": "T/probe/runs/7d48808/passage/x2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x2/site/rootlink/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/x2/site/rootlink/rusterpret leads through T/probe/runs/7d48808/passage/x2/site/rootlink, which lies in the part of the served folder /"
+  ]
+}
+{
+  "case": "X2 after",
+  "outside_holds": []
+}
+{
+  "case": "X3a relative cache ../rel-cache with the working folder in the served folder itself",
+  "served": "T/probe/runs/7d48808/passage/x3/site",
+  "cwd": "T/probe/runs/7d48808/passage/x3/site",
+  "RUSTERPRET_CACHE": "../rel-cache",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "X3a after",
+  "rel_cache_holds": [
+    "0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu"
+  ]
+}
+{
+  "case": "X3b relative cache ../../rel-cache2 with the working folder in site/visible",
+  "served": "T/probe/runs/7d48808/passage/x3/site",
+  "cwd": "T/probe/runs/7d48808/passage/x3/site/visible",
+  "RUSTERPRET_CACHE": "../../rel-cache2",
+  "expected": "refused, exit 2: the path leads through site/visible",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder ../../rel-cache2 leads through T/probe/runs/7d48808/passage/x3/site/visible, which lies in the part of the served folder T/probe/runs/7d48808/passage/x3/site that "
+  ]
+}
+{
+  "case": "X3b after",
+  "rel_cache2_holds": "absent"
+}
+{
+  "case": "X4a S1 written with ., // and a trailing slash",
+  "served": "T/probe/runs/7d48808/passage/x4/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x4/site/./vis//out/rusterpret/",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/x4/site/./vis//out/rusterpret/ leads through T/probe/runs/7d48808/passage/x4/site/vis, which lies in the part of the served folder /sr"
+  ]
+}
+{
+  "case": "X4b a folder outside written with //, . and a trailing slash",
+  "served": "T/probe/runs/7d48808/passage/x4/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x4//plain-cache/./r/",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "X4 after",
+  "outside_holds": [],
+  "plain_cache_holds": [
+    "r"
+  ]
+}
+{
+  "case": "X5a the served folder is named through a link, the cache through the same link and a visible folder",
+  "served": "T/probe/runs/7d48808/passage/x5/sitelink",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x5/sitelink/vis/out/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/x5/sitelink/vis/out/rusterpret leads through T/probe/runs/7d48808/passage/x5/site/vis, which lies in the part of the served folder /sr"
+  ]
+}
+{
+  "case": "X5c the served folder by its own name, the cache through the link to it and a visible folder",
+  "served": "T/probe/runs/7d48808/passage/x5/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x5/sitelink/vis/out/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/x5/sitelink/vis/out/rusterpret leads through T/probe/runs/7d48808/passage/x5/site/vis, which lies in the part of the served folder /sr"
+  ]
+}
+{
+  "case": "X5b the served folder is named through a link, the cache below a dot name through the same link",
+  "served": "T/probe/runs/7d48808/passage/x5/sitelink",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x5/sitelink/.cache/rusterpret",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "X5 after",
+  "outside_holds": [],
+  "dot_cache_holds": [
+    "rusterpret"
+  ]
+}
+{
+  "case": "X6 a file on the way of the cache path",
+  "served": "T/probe/runs/7d48808/passage/x6/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/x6/file.txt/rusterpret",
+  "expected": "exit 1 with the kind of the error of the system",
+  "outcome": "ended with exit 1",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/x6/file.txt/rusterpret cannot be followed: T/probe/runs/7d48808/passage/x6/file.txt/rusterpret: Not a directory (os error 20)"
+  ]
+}
+{
+  "case": "T2 start: the cache is named through a link outside the served folder whose target is the visible link site/vis/out",
+  "expected": "refused at the first start, nothing made",
+  "outcome": "the server did not start",
+  "said": "ds through T/probe/runs/7d48808/passage/t2/site/vis, which lies in the part of the served folder T/probe/runs/7d48808/passage/t2/site that a program can change while the interface for programs is on. A program could then decide where the next start puts ",
+  "outside2_holds": []
+}
+{
+  "case": "N2 first start through a dot name: RUSTERPRET_CACHE=site/.c/rusterpret, .c is a link of the developer to the visible link vis/out",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/site/.c/rusterpret",
+  "expected": "refused, exit 2, nothing made",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/t2/site/.c/rusterpret leads through T/probe/runs/7d48808/passage/t2/site/vis, which lies in the part of the served folder /srv/az5-run"
+  ]
+}
+{
+  "case": "N2 after",
+  "outside2_holds": [],
+  "chosen_holds": []
+}
+{
+  "case": "Y1 outer/hop/../out2/rusterpret: hop is a link to the visible folder vis/deep, so .. leads to vis for the system and to outer by the letters",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/hop/../out2/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/t2/outer/hop/../out2/rusterpret leads through T/probe/runs/7d48808/passage/t2/site/vis, which lies in the part of the served folder /s"
+  ]
+}
+{
+  "case": "Y2 a link outside with the relative target ../site/vis/out",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/rel/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/t2/outer/rel/rusterpret leads through T/probe/runs/7d48808/passage/t2/site/vis, which lies in the part of the served folder /srv/az5-r"
+  ]
+}
+{
+  "case": "Y3a a link outside to the served folder itself, then on through vis/out",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/tosite/vis/out/rusterpret",
+  "expected": "refused, exit 2",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/t2/outer/tosite/vis/out/rusterpret leads through T/probe/runs/7d48808/passage/t2/site/vis, which lies in the part of the served folder"
+  ]
+}
+{
+  "case": "Y4a a missing part on the way with .. behind it",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/missing/../real-cache",
+  "expected": "refused: where it ends cannot be told",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: where the cache folder T/probe/runs/7d48808/passage/t2/outer/missing/../real-cache ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is o"
+  ]
+}
+{
+  "case": "Y4b a link whose target has a missing part with .. behind it",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/dang/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: where the cache folder T/probe/runs/7d48808/passage/t2/outer/dang/rusterpret ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is on, a p"
+  ]
+}
+{
+  "case": "Y6 two links that lead to each other",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/a/rusterpret",
+  "expected": "refused, exit 2, named as a path that does not end",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the path of the cache folder T/probe/runs/7d48808/passage/t2/outer/a/rusterpret does not end: after 40 links it leads through one more, T/probe/runs/7d48808/passage/t2/outer/a, as links that l"
+  ]
+}
+{
+  "case": "after the refusals",
+  "outside2_holds": [],
+  "outer_holds": [
+    "a",
+    "b",
+    "dang",
+    "hop",
+    "link",
+    "rel",
+    "tosite"
+  ],
+  "vis_holds": [
+    "deep",
+    "out",
+    "out2"
+  ],
+  "vis_deep_holds": []
+}
+{
+  "case": "Y3b the same link to the served folder, then on below a dot name",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/tosite/.cache/rusterpret",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "Y3b after",
+  "dot_cache_holds": [
+    "rusterpret"
+  ]
+}
+{
+  "case": "Y5 a chain of two links outside that ends outside",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/l1/chain-cache",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "Y7 outer/hop2/../up-cache: hop2 is a link to outside2/deep, so .. leads to outside2 for the system",
+  "served": "T/probe/runs/7d48808/passage/t2/site",
+  "cwd": "the folder of the probe",
+  "RUSTERPRET_CACHE": "T/probe/runs/7d48808/passage/t2/outer/hop2/../up-cache",
+  "expected": "started and serves, the cache in outside2/up-cache as the system walks",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "after the starts",
+  "outside2_holds": [
+    "chain-cache",
+    "deep",
+    "up-cache"
+  ],
+  "outer_holds": [
+    "a",
+    "b",
+    "dang",
+    "hop",
+    "hop2",
+    "l1",
+    "l2",
+    "link",
+    "rel",
+    "tosite"
+  ]
+}
