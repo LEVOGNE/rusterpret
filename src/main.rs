@@ -13368,7 +13368,9 @@ impl Crates {
                 )),
             }
         };
-        let paged = recorded(&inner).and_then(|record| Taken::of(record, &sources, &self.library));
+        let (from, to) = (inner.display().to_string(), root.display().to_string());
+        let paged = recorded(&inner)
+            .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
         let (edition, options, environment) = match paged {
             Ok(taken) => (taken.edition.clone(), taken.paged(), taken.environment),
             Err((trouble, report)) => return failed(trouble, report),
@@ -13376,7 +13378,7 @@ impl Crates {
         let mut unordered = Vec::new();
         for (own, (_, source)) in graph.owned.iter().zip(&sources) {
             let taken = recorded(&inner.join(&own.relative))
-                .and_then(|record| Taken::of(record, &sources, &self.library));
+                .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
             match taken {
                 Ok(taken) => unordered.push(Local {
                     name: own.name.clone(),
@@ -13516,6 +13518,7 @@ impl Taken {
         record: &Record,
         placed: &[(String, String)],
         library: &Path,
+        moved: (&str, &str),
     ) -> Result<Taken, (Trouble, String)> {
         let unread = |name: String| {
             let report = format!(
@@ -13529,7 +13532,11 @@ impl Taken {
             edition: String::from(Job::EDITION),
             settings: Vec::new(),
             uses: Vec::new(),
-            environment: record.environment.clone(),
+            environment: record
+                .environment
+                .iter()
+                .map(|entry| Self::moved(entry, moved))
+                .collect(),
             library: library.display().to_string(),
         };
         for setting in read {
@@ -13558,6 +13565,16 @@ impl Taken {
             }
         }
         Ok(taken)
+    }
+
+    fn moved(entry: &str, (from, to): (&str, &str)) -> String {
+        let Some((name, value)) = entry.split_once('=') else {
+            return entry.to_owned();
+        };
+        match value.strip_prefix(from) {
+            Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("{name}={to}{rest}"),
+            _ => entry.to_owned(),
+        }
     }
 
     fn profiled(setting: &Setting) -> bool {

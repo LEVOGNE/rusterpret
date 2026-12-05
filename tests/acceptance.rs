@@ -18630,3 +18630,32 @@ fn a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_
         );
     }
 }
+
+#[test]
+fn the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo()
+ {
+    let project = Local::project("calls-manifest-folder");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn folder() -> &'static str {{\n    env!(\"CARGO_MANIFEST_DIR\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_MANIFEST_DIR\"), mylib::folder())\n}\n",
+    );
+    let native = project.native();
+    let site = project.site.display().to_string();
+    assert_eq!(native, format!("{site} {site}/mylib"), "natively");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "{}",
+        live.told()
+    );
+}
