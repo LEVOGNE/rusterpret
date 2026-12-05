@@ -12594,33 +12594,50 @@ fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
 
 #[test]
 fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
-    let project = Project::copied("crate-patch");
-    Live::put(
-        &project.site.join("local-strsim/Cargo.toml"),
-        b"[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n",
-    );
-    Live::put(
-        &project.site.join("local-strsim/src/lib.rs"),
-        b"pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n",
-    );
-    project.manifest(&format!(
-        "{}\n[patch.crates-io]\nstrsim = {{ path = \"local-strsim\" }}\n",
-        Project::origin("Cargo.toml")
-    ));
-    project.locked();
-    let live = project.serve(&["--api"], &Project::TOKEN);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "{}",
-        reply.body
-    );
-    assert!(
-        reply.body.contains("strsim 0.11.1 is a path dependency"),
-        "{}",
-        reply.body
-    );
+    for (name, options, said, named) in [
+        (
+            "crate-patch",
+            &[][..],
+            "strsim 0.11.1 is a path dependency",
+            true,
+        ),
+        (
+            "crate-patch-interface",
+            &["--api"][..],
+            "a path dependency: a local library is not supported yet",
+            false,
+        ),
+    ] {
+        let project = Project::copied(name);
+        Live::put(
+            &project.site.join("local-strsim/Cargo.toml"),
+            b"[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n",
+        );
+        Live::put(
+            &project.site.join("local-strsim/src/lib.rs"),
+            b"pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n",
+        );
+        project.manifest(&format!(
+            "{}\n[patch.crates-io]\nstrsim = {{ path = \"local-strsim\" }}\n",
+            Project::origin("Cargo.toml")
+        ));
+        project.locked();
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains(said), "{}", reply.body);
+        assert_eq!(
+            reply.body.contains("strsim 0.11.1"),
+            named,
+            "{}",
+            reply.body
+        );
+    }
 }
 
 #[test]
@@ -12978,7 +12995,9 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
     fs::create_dir_all(site.join(".deep")).expect("a folder with a dot");
     fs::create_dir_all(&outside).expect("a folder outside");
     std::os::unix::fs::symlink(site.join("visible"), site.join(".linked")).expect("a link");
-    std::os::unix::fs::symlink(&outside, site.join(".outer")).expect("a link");
+    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
+    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
+        .expect("a link to a link that leads outside");
     std::os::unix::fs::symlink(site.join("visible/store"), site.join(".deep/rusterpret"))
         .expect("a link to nothing yet");
     let refused = |inner: &str, said: &str, unmade: &[&str]| {
@@ -13102,17 +13121,46 @@ fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_
     std::os::unix::fs::symlink(&outside, site.join("rooted")).expect("a link in the folder");
     let real = fs::canonicalize(&outside).expect("the folder outside");
     let seen = fs::canonicalize(site).expect("the served folder");
+    let beside = project.directory.join("beside");
+    fs::create_dir_all(&beside).expect("a folder beside the served folder");
+    std::os::unix::fs::symlink(site.join("vis/out"), beside.join("link"))
+        .expect("a link outside to a link in a visible folder");
+    std::os::unix::fs::symlink("vis/out", site.join(".c"))
+        .expect("a link with a dot to a link in a visible folder");
+    std::os::unix::fs::symlink("second", beside.join("first")).expect("the first link of a chain");
+    std::os::unix::fs::symlink(site.join("vis/out"), beside.join("second"))
+        .expect("the second link of a chain");
     for (written, through, leads) in [
-        ("vis/out/rusterpret", "vis", real.join("rusterpret")),
-        ("rooted/rusterpret", "rooted", real.join("rusterpret")),
-        ("rooted", "rooted", real.clone()),
         (
-            "vis/../.cache/rusterpret",
+            site.join("vis/out/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
+        (
+            site.join("rooted/rusterpret"),
+            "rooted",
+            real.join("rusterpret"),
+        ),
+        (site.join("rooted"), "rooted", real.clone()),
+        (
+            site.join("vis/../.cache/rusterpret"),
             "vis",
             seen.join(".cache/rusterpret"),
         ),
+        (
+            beside.join("link/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
+        (site.join(".c/rusterpret"), "vis", real.join("rusterpret")),
+        (
+            beside.join("first/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
     ] {
-        let (code, error) = Project::unstarted(site, &site.join(written));
+        let written = written.display().to_string();
+        let (code, error) = Project::unstarted(site, Path::new(&written));
         assert_eq!(code, Some(2), "{written}: {error}");
         let passage = format!(
             "leads through {}, which lies in the part of the served folder",
@@ -13125,6 +13173,14 @@ fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_
         );
         assert!(error.trim_end().ends_with(&advice), "{written}: {error}");
     }
+    std::os::unix::fs::symlink("round", beside.join("around")).expect("a link of a circle");
+    std::os::unix::fs::symlink("around", beside.join("round")).expect("the other link of it");
+    let (code, error) = Project::unstarted(site, &beside.join("around/rusterpret"));
+    assert_eq!(code, Some(2), "{error}");
+    assert!(
+        error.contains("does not end") && error.contains("links that lead to each other"),
+        "{error}"
+    );
     assert_eq!(
         fs::read_dir(&outside).expect("the folder outside").count(),
         0,
@@ -13261,6 +13317,42 @@ fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_t
     }
     let logged = live.api("log", "{}");
     assert!(!logged.body.contains("secret-name"), "{}", logged.body);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder()
+ {
+    let project = Project::lay(
+        "crate-named-inside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"inside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nsecret-inside = { path = \"local\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"secret-inside\"\nversion = \"7.7.7\"\nedition = \"2021\"\n",
+            ),
+            (
+                "local/build.rs",
+                "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script inside ran\");\n    }\n}\n",
+            ),
+            ("local/src/lib.rs", ""),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(
+        &live,
+        "a path dependency: a local library is not supported yet",
+    );
+    let reply = live.get("/");
+    for kept in ["secret-inside", "7.7.7", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-inside"), "{}", logged.body);
 }
 
 #[test]

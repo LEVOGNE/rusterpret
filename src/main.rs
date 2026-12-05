@@ -10229,6 +10229,7 @@ struct Graph {
 
 impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
+    const LOCAL: &'static str = "a path dependency: a local library is not supported yet";
     const CRATES_IO: [&'static str; 2] = [
         "registry+https://github.com/rust-lang/crates.io-index",
         "sparse+https://index.crates.io/",
@@ -10250,7 +10251,7 @@ impl Graph {
             .map(|kind| kind.get("kind").and_then(Json::as_text))
     }
 
-    fn read(metadata: &Json, root: &Path, served: &Path) -> Result<Graph, Vec<String>> {
+    fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
         let workspace = Self::text(metadata.get("workspace_root"));
         if Path::new(&workspace) != root {
             return Err(vec![format!(
@@ -10324,10 +10325,11 @@ impl Graph {
                 .filter_map(Json::as_text)
                 .collect();
             let source = found.get("source").and_then(Json::as_text);
-            if *id != top_id && source.is_none() && !inside {
-                let outside = String::from(Self::OUTSIDE);
-                if !findings.contains(&outside) {
-                    findings.push(outside);
+            let pathed = *id != top_id && source.is_none();
+            if pathed && (bare || !inside) {
+                let said = String::from(if inside { Self::LOCAL } else { Self::OUTSIDE });
+                if !findings.contains(&said) {
+                    findings.push(said);
                 }
                 continue;
             }
@@ -11071,7 +11073,7 @@ impl Crates {
             Ok(seen) => seen,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        if let Err(findings) = Graph::read(&seen, root, root) {
+        if let Err(findings) = Graph::read(&seen, root, root, self.bare) {
             return failed(Trouble::Unsupported, Self::refusal(&findings));
         }
         let scratch = Scratch(
@@ -11112,7 +11114,7 @@ impl Crates {
                 return failed(trouble, report);
             }
         };
-        let graph = match Graph::read(&metadata, &inner, root) {
+        let graph = match Graph::read(&metadata, &inner, root, self.bare) {
             Ok(graph) => graph,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
         };
@@ -16332,6 +16334,12 @@ impl Playground {
     }
 }
 
+enum Passage {
+    Clear,
+    Through(PathBuf),
+    Endless(PathBuf),
+}
+
 enum Whereabouts {
     Known(PathBuf),
     Untold,
@@ -16365,6 +16373,7 @@ impl Library {
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
     const CACHE: &'static str = "RUSTERPRET_CACHE";
+    const LINKS: usize = 40;
     const APART: &'static str = "While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot.";
 
     fn resolved(path: &Path) -> Whereabouts {
@@ -16425,26 +16434,48 @@ impl Library {
         (!name.as_encoded_bytes().starts_with(b".")).then(|| name.to_owned())
     }
 
-    fn passage(home: &Path, served: &Path) -> Option<PathBuf> {
-        let whole = std::path::absolute(home).ok()?;
-        let mut reached = PathBuf::new();
-        for part in whole.components() {
-            match part {
-                std::path::Component::ParentDir => {
+    fn passage(home: &Path, served: &Path) -> Passage {
+        let Ok(whole) = std::path::absolute(home) else {
+            return Passage::Clear;
+        };
+        let parted = |path: &Path| -> Vec<std::ffi::OsString> {
+            path.components()
+                .rev()
+                .map(|part| part.as_os_str().to_owned())
+                .collect()
+        };
+        let (mut ahead, mut reached, mut links) = (parted(&whole), PathBuf::new(), 0);
+        while let Some(part) = ahead.pop() {
+            match part.as_encoded_bytes() {
+                b"/" => reached = PathBuf::from("/"),
+                b"." => {}
+                b".." => {
                     reached.pop();
                 }
-                std::path::Component::CurDir => {}
-                std::path::Component::Normal(name) => {
-                    let entry = reached.join(name);
+                _ => {
+                    let entry = reached.join(&part);
                     if Self::open(&entry, served).is_some() {
-                        return Some(entry);
+                        return Passage::Through(entry);
                     }
-                    reached = fs::canonicalize(&entry).unwrap_or(entry);
+                    match fs::read_link(&entry) {
+                        Ok(_) if links == Self::LINKS => return Passage::Endless(entry),
+                        Ok(target) => {
+                            links += 1;
+                            ahead.extend(parted(&target));
+                        }
+                        Err(_) => {
+                            let plain =
+                                fs::symlink_metadata(&entry).is_ok_and(|found| !found.is_symlink());
+                            reached = match plain {
+                                true => fs::canonicalize(&entry).unwrap_or(entry),
+                                false => entry,
+                            };
+                        }
+                    }
                 }
-                other => reached.push(other),
             }
         }
-        None
+        Passage::Clear
     }
 
     fn settled(served: Option<&Path>) -> Result<PathBuf, (ExitCode, String)> {
@@ -16478,6 +16509,24 @@ impl Library {
     fn crossed(home: &Path, folder: &Path) -> Option<(ExitCode, String)> {
         let refused =
             |reason: String| Some((ExitCode::from(2), format!("{reason}. {}", Self::APART)));
+        let served = match Self::resolved(folder) {
+            Whereabouts::Known(served) => served,
+            Whereabouts::Untold | Whereabouts::Changing | Whereabouts::Barred(_) => {
+                folder.to_path_buf()
+            }
+        };
+        let walked = Self::passage(home, &served);
+        if let Passage::Endless(entry) = &walked {
+            return Some((
+                ExitCode::from(2),
+                format!(
+                    "the path of the cache folder {} does not end: after {} links it leads through one more, {}, as links that lead to each other do. Set RUSTERPRET_CACHE to a folder",
+                    home.display(),
+                    Self::LINKS,
+                    entry.display()
+                ),
+            ));
+        }
         let cache = match Self::resolved(home) {
             Whereabouts::Known(cache) => cache,
             Whereabouts::Untold => {
@@ -16505,12 +16554,6 @@ impl Library {
                 ));
             }
         };
-        let served = match Self::resolved(folder) {
-            Whereabouts::Known(served) => served,
-            Whereabouts::Untold | Whereabouts::Changing | Whereabouts::Barred(_) => {
-                folder.to_path_buf()
-            }
-        };
         if served.starts_with(&cache) {
             return refused(format!(
                 "the served folder {} lies inside the cache folder {}",
@@ -16526,7 +16569,9 @@ impl Library {
                 name.display()
             ));
         }
-        let entry = Self::passage(home, &served)?;
+        let Passage::Through(entry) = walked else {
+            return None;
+        };
         Some((
             ExitCode::from(2),
             format!(

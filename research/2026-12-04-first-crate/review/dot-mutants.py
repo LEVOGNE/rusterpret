@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1])
 MAIN = ROOT / "src/main.rs"
-FILTERS = ["cache_folder", "cache_path", "written_path_of_the_cache", "reached_through_a_link"]
+FILTERS = ["cache_folder", "cache_path", "written_path_of_the_cache", "names_no_package"]
 
 MUTANTS = [
     (
@@ -50,8 +50,23 @@ MUTANTS = [
     ),
     (
         "the written path may lead through the part of the served folder a program can change",
-        "        let entry = Self::passage(home, &served)?;\n",
-        "        let entry = Self::passage(home, &served).filter(|_| false)?;\n",
+        "                    if Self::open(&entry, served).is_some() {\n",
+        "                    if Self::open(&entry, served).is_some() && links > Self::LINKS {\n",
+    ),
+    (
+        "a link on the way is resolved in one step, and the stations of its target are not looked at",
+        "                        Ok(target) => {\n                            links += 1;\n                            ahead.extend(parted(&target));\n                        }\n",
+        "                        Ok(_) => reached = fs::canonicalize(&entry).unwrap_or(entry),\n",
+    ),
+    (
+        "links that lead to each other are not reported",
+        "        if let Passage::Endless(entry) = &walked {\n",
+        "        if let Passage::Endless(entry) = &walked\n            && entry.as_os_str().is_empty()\n        {\n",
+    ),
+    (
+        "with the interface on, a path dependency inside the served folder is named like without it",
+        "            if pathed && (bare || !inside) {\n",
+        "            if pathed && !inside {\n",
     ),
     (
         "the place of a package is compared as cargo writes it, with its links not resolved",
