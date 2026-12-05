@@ -11769,7 +11769,7 @@ fn a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_go
 }
 
 #[test]
-fn a_path_dependency_inside_the_served_folder_is_refused_before_cargo_checks_anything() {
+fn a_local_library_with_a_build_script_is_refused_before_cargo_checks_anything() {
     let project = Project::lay(
         "crate-inside",
         &[
@@ -11793,7 +11793,7 @@ fn a_path_dependency_inside_the_served_folder_is_refused_before_cargo_checks_any
     let live = project.serve(&[], &[]);
     project.refused(
         &live,
-        "local 0.1.0 is a path dependency, and a local library is not supported yet",
+        "local 0.1.0 has a build script, which cargo would run natively",
     );
     project.control();
 }
@@ -12714,13 +12714,13 @@ fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
         (
             "crate-patch",
             &[][..],
-            "strsim 0.11.1 is a path dependency",
+            "strsim 0.11.1 is taken from a folder by [patch] or [replace]",
             true,
         ),
         (
             "crate-patch-interface",
             &["--api"][..],
-            "a path dependency: a local library is not supported yet",
+            "a package that [patch] or [replace] takes from a folder is not supported yet",
             false,
         ),
     ] {
@@ -13436,7 +13436,7 @@ fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_t
 }
 
 #[test]
-fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder()
+fn while_the_interface_is_on_a_refusal_names_no_package_of_a_local_library_inside_the_served_folder()
  {
     let project = Project::lay(
         "crate-named-inside",
@@ -13461,10 +13461,10 @@ fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_ins
     let live = project.serve(&["--api"], &Project::TOKEN);
     project.refused(
         &live,
-        "a path dependency: a local library is not supported yet",
+        "a local library has a build script, which cargo would run natively",
     );
     let reply = live.get("/");
-    for kept in ["secret-inside", "7.7.7", "build script"] {
+    for kept in ["secret-inside", "7.7.7"] {
         assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
     }
     let logged = live.api("log", "{}");

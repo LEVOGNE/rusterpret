@@ -9931,7 +9931,7 @@ impl Workbench {
         }
     }
 
-    fn mark(local: &Local, earlier: Option<&Crafted>) -> u64 {
+    fn mark(local: &Local, root: &Path, earlier: Option<&Crafted>) -> u64 {
         let mut hasher = DefaultHasher::new();
         local.arguments.hash(&mut hasher);
         local.source.hash(&mut hasher);
@@ -9941,7 +9941,7 @@ impl Workbench {
         }
         for file in files {
             file.hash(&mut hasher);
-            match fs::read(file) {
+            match fs::read(root.join(file)) {
                 Ok(bytes) => {
                     hasher.write_u8(1);
                     hasher.write(&bytes);
@@ -9966,7 +9966,7 @@ impl Workbench {
         }) {
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
-        let mark = format!("{:016x}", Self::mark(local, earlier));
+        let mark = format!("{:016x}", Self::mark(local, Path::new(&job.root), earlier));
         if let Err(error) = fs::create_dir_all(&self.folder) {
             let report = format!(
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
@@ -10870,7 +10870,6 @@ impl Drop for Scratch {
 struct Own {
     id: String,
     name: String,
-    folder: PathBuf,
     relative: PathBuf,
     manifest: PathBuf,
     library: PathBuf,
@@ -10894,6 +10893,7 @@ impl Graph {
     const NESTED: &'static str = "a local library that another local library uses is not supported yet";
     const SPREAD: &'static str = "a target of a local library lies outside the folder of its package";
     const ANONYMOUS: &'static str = "a local library";
+    const PATCHED: &'static str = "a package that [patch] or [replace] takes from a folder is not supported yet";
     const CRATES_IO: [&'static str; 2] = [
         "registry+https://github.com/rust-lang/crates.io-index",
         "sparse+https://index.crates.io/",
@@ -10979,7 +10979,6 @@ impl Graph {
             id: id.to_owned(),
             name,
             manifest: real.join(Crates::MANIFEST),
-            folder: real,
             relative,
             library,
             targets,
@@ -11107,6 +11106,18 @@ impl Graph {
                 continue;
             }
             match source {
+                None if !Self::items(Some(top), "dependencies").iter().any(|declared| {
+                    Self::text(declared.get("name")) == Self::text(found.get("name"))
+                        && declared.get("path").and_then(Json::as_text).is_some()
+                }) =>
+                {
+                    say(match bare {
+                        true => String::from(Self::PATCHED),
+                        false => format!(
+                            "{name} is taken from a folder by [patch] or [replace], and only dependencies from crates.io and local libraries named with `path` are prepared"
+                        ),
+                    });
+                }
                 None => {
                     let nested = Self::items(node(id), "deps")
                         .iter()
@@ -12070,7 +12081,7 @@ impl Crates {
                 Ok((crate_name, arguments)) => locals.push(Local {
                     name: own.name.clone(),
                     path: own.relative.display().to_string(),
-                    source: origin.folder.join(&origin.library).display().to_string(),
+                    source: origin.relative.join(&origin.library).display().to_string(),
                     crate_name,
                     arguments,
                 }),
