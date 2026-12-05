@@ -35,8 +35,9 @@ file that was missing gives the new result at the next request, and runs no carg
   different contents, and no translation the analysis process kept from an earlier compile can run.
   Whether a library is compiled again is decided as for a page, by the files the compiler read and
   the ones it looked for in vain: a library is compiled again when its arguments, one of those
-  files, a library it uses or the names that `[env]` sets changed, which is everything that goes
-  into its result.
+  files, the compile of a library it uses or the names that `[env]` sets changed, which is
+  everything that goes into its result. The compile of a library it uses is compared by its number,
+  not by the name of its file.
 - **What an analysis process keeps.** The functions and statics of a local library, and the
   functions of other crates that are instantiated with its types, are translated with the page and
   not kept between preparations, as those of the page are. The library functions an analysis
@@ -83,13 +84,51 @@ file that was missing gives the new result at the next request, and runs no carg
   sources of the page or library too. Until now a page kept the error `E0761` after `a/mod.rs` was
   removed, until another file changed; this holds for pages since before 0.1.15. An answer, a
   result and a diagnostic alike, depends on the files of every library compiled for it, so the
-  diagnostic of one library goes when a file of a library compiled before it changes.
+  diagnostic of one library goes when a file of a library compiled before it changes. A folder
+  counts as the compiler counts it: its reader of files asks `path.exists()`, which a folder answers
+  with yes, so a folder `part.rs` beside `part/mod.rs` gives `E0761` as natively, where until now
+  the answer was 200, for pages since 0.1.16 as well, and the removal of that folder is seen. Cargo
+  itself does not see such a folder, because the files of its fingerprints are files: `cargo run`
+  on a target built before keeps the old program, and a fresh build gives `E0761`.
 - **A build script that appears later.** The existence of `build.rs` and of `src/lib.rs` in the
   folder of the page's package and of each local library is watched like the manifests, because
   cargo finds them without a line in a manifest. A `build.rs` written while the server runs
   prepares the dependencies again and is refused with 501; nothing of it runs.
 - **A stopped analysis process leaves nothing.** The compiled libraries of an analysis process lie
-  in a folder of its own in the cache, and the server removes it when it stops the process.
+  in a folder of its own in the cache, and the server removes it when it stops the process. Each
+  compile leaves one library and one file of dependencies there; until now the file of dependencies
+  of every earlier compile stayed, because the compiler names it `mylib-<name>.d` and the removal
+  looked for `libmylib-<name>.d`.
+- **A global allocator anywhere in the program.** Whether the program has a `#[global_allocator]` is
+  asked of every crate of the program, as the compiler asks it (`has_global_allocator` of each
+  crate, read in `inject_allocator_crate` of the pinned compiler), and no longer of the page alone.
+  A counting allocator in a local library or in a crate from crates.io now runs as one in the page
+  does. Until now it was silently left out: the page answered `12345 0` where `cargo run` gives
+  `12345 1`, and for a crate from crates.io this held since 0.1.15. Two global allocators in the
+  program, or an `#[alloc_error_handler]` beside the one of the standard library, give the error of
+  the compiler with its words, which the compiler raises only where it links a program and so not
+  when it compiles a library. An allocator of another crate whose functions come without MIR is
+  answered with 501 that names the crate.
+- **A function the loader runs before or after `main` is refused.** A static that puts a function
+  into a section the loader of the system runs, such as `#[used] #[link_section = ".init_array"]`
+  as the crate `ctor` writes it, makes the function run natively before `main`, or after it for
+  `.fini_array`. Rusterpret never ran it: a probe answered `0` where `cargo run` prints `5`,
+  silently, since 0.1.0. Now such a static in the page, in a local library or in a crate from
+  crates.io is answered with 501 when the page is prepared, naming the section, the static and the
+  crate. The compiler is asked for the attribute (`link_section` of `codegen_fn_attrs`), not the
+  text. The sections are those a native program of the pinned toolchain runs, tried one by one
+  against `cargo run`: `.preinit_array`, `.init_array` and `.init_array.<n>` before `main`,
+  `.fini_array` and `.fini_array.<n>` after it, the arrays the loader reads (`DT_PREINIT_ARRAY`,
+  `DT_INIT_ARRAY`, `DT_FINI_ARRAY` in `elf.h`). `.ctors` and `.dtors` do not run with the linker of
+  the toolchain (`rust-lld`), so they stay allowed and answer as natively, as does any other
+  section, such as `.data.mine`. On macOS `__mod_init_func` and `__mod_term_func` are refused; that
+  list is not checked on a Mac yet. The crates of the toolchain are left out, because the standard
+  library itself puts a function into `.init_array` on Linux to read the arguments of the process.
+- **The warnings of a library that is taken over.** A library compiled before and taken over brings
+  its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
+  of the server, as `cargo run` shows them every time. Until now they came only with the compile.
+  The limits of 0.1.16 for the diagnostics, 1,000 entries and 128 KiB of JSON, hold for the page and
+  its libraries together, where the 128 KiB held for each compile alone.
 
 What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
 a library reached through a link inside the served folder, and a library that neither the project
@@ -104,11 +143,15 @@ asked for one with `option_env!` got `None`, and with `env!` a diagnostic, where
 the value; under `cargo test` the server inherited them from cargo, so the tests did not see it. Now
 the analysis looks after the expansion of the macros which variables the page or the library asked
 for, and a variable of that list, or a name that `cargo config get env` gives for the configuration
-in effect, is answered with 501 that names it. A page without a `Cargo.toml` gets `None`, as with
-`rustc` alone. While the interface for programs is on, the names of `[env]` are not asked for and
-such a variable is absent, as with `rustc` alone: a 501 would tell a program which names the
-configuration of the developer sets. The servers of the tests start without an inherited variable
-of cargo. This holds for pages since 0.1.15.
+in effect, is answered with 501 that names it. The list holds every variable that `cargo check -vv`
+shows for a library unit, among them the search path of dynamic libraries (`LD_LIBRARY_PATH` on
+Linux, the name of `dylib_path_envvar` in cargo), and `CARGO_MAKEFLAGS`, which the jobserver of
+cargo sets; a test reads the variables from `cargo check -vv` and fails at each one that is not
+answered with 501. Until now these two answered with the value of the server. A page without a
+`Cargo.toml` gets `None`, as with `rustc` alone. While the interface for programs is on, the names
+of `[env]` are not asked for and such a variable is absent, as with `rustc` alone: a 501 would tell
+a program which names the configuration of the developer sets. The servers of the tests start
+without an inherited variable of cargo. This holds for pages since 0.1.15.
 
 ### Not supported yet in 0.1.17
 
@@ -140,7 +183,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-37 new tests:
+47 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -209,7 +252,36 @@ package that a manifest of the project names with `path`.
 - a generic function, a generic method, a const, two statics and a type with `Drop` of a library,
   each changed alone and then back, against `cargo run`;
 - a library target of the page's package that a path with `..` puts outside its folder, which
-  answers 501 and writes nothing outside.
+  answers 501 and writes nothing outside;
+- a counting global allocator in a local library and in a test crate of the directory source,
+  against `cargo run`, and two global allocators in the program, of the page and a library and of a
+  library and a crate from crates.io, and an `#[alloc_error_handler]` in a page, each of which gives
+  the error of the compiler, as natively;
+- every variable that `cargo check -vv` shows for a library unit, and `CARGO_MAKEFLAGS`, each asked
+  for by a page and answered with 501;
+- five compiles of a library, one of them with an error, after which its folder holds one library
+  and one file of dependencies;
+- a folder `part.rs` beside `part/mod.rs` in a library and beside a page, against a freshly started
+  compiler, and the folder removed again;
+- a library with a warning and three changes of the page alone, each against `cargo run`, with the
+  same entry in `run` and `describe` and the warning in the log each time, and the same with an
+  inner library with a warning under an outer one without;
+- 400 warnings of a library and 400 of the page, which share the room of 128 KiB;
+- a function in `.init_array` of the page, in `.preinit_array` of a local library, in
+  `.init_array.00200` of a test crate of the directory source and in `.fini_array` of the page, each
+  of which runs natively and is refused here, and a static in `.data.mine` and one in `.ctors`,
+  which answer as `cargo run`;
+- while the interface is on, a library that includes a file of a crate from crates.io by its path,
+  after which the configuration takes that crate from a copy of the directory source: the first
+  folder is no longer one whose sources may be shown, while the arguments of the library stay the
+  same, so the library is compiled again only because of that comparison and is not shown the file;
+- an outer library under an inner one whose name stays the same at every compile, through a switch
+  of the tests, with three changes of the inner one, against `cargo run`;
+- the thirteen pages of the delta review (arrays and slices, function pointers and raw pointers,
+  `dyn`, closures, consts, statics, a thread local, `#[track_caller]`, `Drop`, `Clone`, a crate from
+  crates.io, an enum) over the states of a library whose types change their size and layout, each
+  page against `cargo run`, once with a new name at every compile and once with a fixed name: six
+  states in `quick`, all eleven in `full`.
 
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new
@@ -221,7 +293,9 @@ left out in a build of their own, and the test of each failed: ten guards in
 `research/2026-12-05-local-library/results/mutations-delta.txt`, and the two of the new name in
 `mutations-f1.txt` beside it. There the old way of naming alone changes no answer, because nothing
 of a library is kept; with both guards left out all five tests fail, four of them tests of answers,
-and the count of kept functions fails when only the second is left out.
+and the count of kept functions fails when only the second is left out. The corrections of the
+delta review were left out in the same way, each in a build of its own:
+`research/2026-12-05-local-library/results/mutations-delta2.txt`.
 
 ### Measured
 
@@ -261,6 +335,23 @@ each kind, one after the other, each change written just before its request
   source in `cargo metadata` for a local library, also one that `[patch]` takes from a folder, and
   the test of `[patch]` answered with the patched code. Rule: what the project declares decides,
   not what the metadata lack.
+- **A question about the program asked of the page.** Whether the program has an allocator of its
+  own was asked of the functions of the page alone, so the allocator of a library was silently left
+  out. Rule: a property of the whole program is asked of every crate of the program, the way the
+  compiler asks it.
+- **What a step gives, it gives also when its result is taken over.** A library that was taken over
+  gave back its file and its sources but not its warnings, so what a program learnt about its code
+  depended on whether a library had been compiled anew. Rule: a result that is taken over brings
+  everything the first compile brought, its messages as well.
+- **What runs before `main` was never asked.** Since 0.1.0 a page runs from its entry point, and
+  nobody asked what a native program runs before `main` or after it. A static in `.init_array`
+  gave a silent wrong answer in a page as well as in a library. Rule: everything a native program
+  does outside the functions that are called belongs to the questions of a new kind of code, the
+  loader as well as the allocator.
+- **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
+  when the rule for type arguments in what an analysis process keeps was taken back; only with a
+  fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets
+  a test that runs it alone.
 
 ## 0.1.16 (2026-12-05)
 

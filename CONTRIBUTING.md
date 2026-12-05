@@ -84,7 +84,8 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and five packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, and `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and nine packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/lab/` | the thirteen pages of the delta review of 2026-12-05, the template of their local library and the native program that calls all of them (`driver.rs`, not `main.rs`, so that cargo does not take the folder for a test of its own); the acceptance tests read them with `include_str!` |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
 | `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader, for whole messages to the interface and for the values of parameters, with their seed corpora, a package of its own, in the repository but not in the published crate |
@@ -1360,6 +1361,64 @@ and a fixed case as well.
     overlooks a form: a type of a library deep in the arguments of a foreign function, a closure,
     drop glue, a vtable, a static, `track_caller`. A case found there narrows the rule and becomes
     a test.
+  - **Each layer has a test that runs it alone.** The delta review took the rule for type
+    arguments back to `is_local` and all tests stayed green, because the new name hid the loss.
+    A switch of the tests fixes the name of a local library: it acts only with `RUSTERPRET_GATE`
+    and `RUSTERPRET_GATE_FIXED`, the way of the gates, and gives every library the name `fixed`.
+    The thirteen pages of the delta review (`tests/lab/`) run against `cargo run` over the states
+    of their library, once with a new name at every compile and once with the fixed name: six
+    states in `quick`, all eleven in `full`. The matrix
+    (`research/2026-12-05-local-library/results/mutations-delta2.txt`): the rule for type
+    arguments taken back fails both runs, the run with the new name as well, because a function
+    kept by the wrong rule breaks the first preparation of a page with closures; the old way of
+    naming alone fails neither run; both together fail both.
+  - **The compile of a library a library uses is compared by its number.** `Crafted` keeps for
+    each local library a library uses the number of its compile, and a library is taken over only
+    when those numbers are the same. Until now this hung on the new name of the file in
+    `--extern`, so on the mark alone; with the fixed name a test changes an inner library three
+    times under an outer one.
+  - **What a compile gives comes with a library taken over.** `Crafted` keeps the text and the
+    entries of the messages of the compile, and taking a library over prints the text and adds the
+    entries as the compile did. The limits of the diagnostics, 1,000 entries and 128 KiB of JSON,
+    hold for the page and its libraries together: each compile counts in a list of its own, and the
+    list of the answer takes from it what the sum allows.
+  - **A property of the whole program is asked of every crate.** Whether the program has a global
+    allocator is answered by `has_global_allocator` of the page's crate and of every crate in
+    `tcx.crates(())`, as `inject_allocator_crate` of the pinned compiler asks it
+    (`rustc_metadata/src/creader.rs`, from line 1174). There is no other way to the functions of
+    an allocator in another crate than walking the definitions of that crate
+    (`CStore::num_def_ids_untracked`, which its comment calls the only public way to traverse all
+    definitions of a non-local crate, `rustc_metadata/src/rmeta/decoder/cstore_impl.rs` line 678):
+    the list of exported symbols, the usual way, is empty for a crate compiled without code
+    generation (`exported_non_generic_symbols` returns nothing unless `should_codegen()`,
+    `rustc_codegen_ssa/src/back/symbol_export.rs` line 56), and cargo checks every crate with
+    `--emit=metadata`. Two allocators, or an `#[alloc_error_handler]` beside the one of the
+    standard library (`std/src/alloc.rs` line 441), give the error with the words of the compiler:
+    its types of these errors are `pub(crate)` (`rustc_metadata/src/diagnostics.rs`), and the
+    compiler raises them only in a session that links, because `inject_allocator_crate` returns
+    early when every crate type is `rlib` (line 1210), and a page is compiled as a library.
+  - **What the loader runs is refused.** A static with a `link_section` whose content the loader
+    of the system runs is answered with 501 when the page is prepared, decided by the coordinator
+    on 2026-12-05 because the answer was silently wrong. The compiler is asked for the attribute,
+    for the page through its items and for every crate outside the toolchain through its
+    definitions, as for the allocator; the crates of the toolchain, those loaded from its library
+    folder, are left out, because the standard library puts a function into `.init_array` itself
+    (`std/src/env.rs`). The list was tried against `cargo run` of the pinned toolchain, whose linker
+    is `rust-lld` (`linker-flavor` `gnu-lld-cc` in its target): `.preinit_array` runs, `.init_array`
+    and `.fini_array` run with and without a suffix `.<n>`, and `.ctors`, `.dtors`,
+    `.preinit_array.<n>` and `.init_arrayx` do not. The default script of GNU ld on the machine
+    would put `.ctors` and `.dtors` into the arrays as well (`ld --verbose`); a project that links
+    with it is not the case of the toolchain, and the analysis follows the toolchain. The names for
+    macOS, `__mod_init_func` and `__mod_term_func` as the section of a `link_section`, come from the
+    coordinator's decision; their source, the Mach-O support of LLVM, is not in the sources of the
+    toolchain on this machine, and no Mac has checked them yet.
+  - **The reader of files answers as the compiler's.** Whether a file exists is answered as
+    `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
+    a path that exists but cannot be read is recorded with a mark of its own, so that the folder
+    going away prepares the page again. Behind the wall the same question goes through it.
+  - **The folders whose sources may be shown stand in the comparison.** A test changes only the
+    folder of a directory source, with the same packages and so the same arguments of the library,
+    and the library is compiled again only because of that comparison.
   - **Every answer about a file counts.** A file the compiler only asked for and found is one of
     the sources too, so the error `E0761` of a module found twice goes when one of the two files
     goes. The file loader of the pinned compiler (`FileLoader` in `rustc_span/src/source_map.rs`)
@@ -2134,6 +2193,20 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 - **Local libraries, not supported yet:** a workspace with members, a library named by an absolute
   path, a library reached through a link inside the served folder, and a library that only a
   build script or a test uses.
+- **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
+  every place that asks the page for a property of the whole program. Besides the allocator,
+  corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the
+  rule of a page. A call through an `extern` block to a function that another crate or the page
+  defines with `#[no_mangle]` or `#[export_name]` is answered with 501 when the call is reached ("a
+  call to the foreign function"), where the native program links it; loud, not wrong. A function in
+  `.init_array`, which ran natively before `main` and here not at all, is refused since 0.1.17.
+  Asked along with it: `#[used]` without `link_section` changes nothing natively and answers as
+  natively; `atexit` through an `extern` block is answered with 501 when it is reached; the
+  destructor of a thread local runs at the end of the request, its output in the log, as at the end
+  of the native process. And an operation that is not supported yet, such as inline assembly,
+  refuses a page with 501 when it is prepared, but a local library only when the operation is
+  reached, also with 501, because `Scope` reports at preparation only for the page's crate
+  (`is_local`).
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
   the folder of each package is watched, the two files cargo finds without a line in a manifest
   (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).

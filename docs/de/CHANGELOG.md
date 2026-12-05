@@ -37,8 +37,9 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   von einem früheren Kompilieren behalten hat, laufen kann. Ob eine Bibliothek erneut kompiliert
   wird, entscheidet sich wie bei einer Seite an den Dateien, die der Compiler gelesen hat, und an
   denen, nach denen er vergeblich gesucht hat: Eine Bibliothek wird erneut kompiliert, wenn sich
-  ihre Argumente, eine dieser Dateien, eine Bibliothek, die sie verwendet, oder die Namen, die
-  `[env]` setzt, geändert haben, also alles, was in ihr Ergebnis eingeht.
+  ihre Argumente, eine dieser Dateien, das Übersetzen einer Bibliothek, die sie verwendet, oder die
+  Namen, die `[env]` setzt, geändert haben, also alles, was in ihr Ergebnis eingeht. Das Übersetzen
+  einer Bibliothek, die sie verwendet, wird an seiner Nummer verglichen, nicht am Namen ihrer Datei.
 - **Was ein Analyseprozess behält.** Die Funktionen und Statics einer lokalen Bibliothek und die
   Funktionen anderer Crates, die mit ihren Typen instanziiert werden, werden mit der Seite übersetzt
   und zwischen Vorbereitungen nicht behalten, wie die der Seite. Die Bibliotheksfunktionen, die ein
@@ -89,10 +90,15 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
 - **Jede Auskunft über eine Datei zählt.** Fragt der Compiler, ob eine Datei existiert, und bekommt
   ja, ohne sie zu lesen, wie bei `mod a;` mit `a.rs` und `a/mod.rs`, gehört diese Datei jetzt auch
   zu den Quellen der Seite oder Bibliothek. Bisher behielt eine Seite den Fehler `E0761`, nachdem
-  `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor 0.1.15.
-  Eine Antwort, ob Ergebnis oder Diagnose, hängt an den Dateien jeder Bibliothek, die für sie
-  kompiliert wurde; die Diagnose einer Bibliothek verschwindet also, wenn sich eine Datei einer vor
-  ihr kompilierten Bibliothek ändert.
+  `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor
+  0.1.15. Eine Antwort, ob Ergebnis oder Diagnose, hängt an den Dateien jeder Bibliothek, die für
+  sie kompiliert wurde; die Diagnose einer Bibliothek verschwindet also, wenn sich eine Datei einer
+  vor ihr kompilierten Bibliothek ändert. Ein Ordner zählt, wie der Compiler ihn zählt: Sein Leser
+  der Dateien fragt `path.exists()`, was ein Ordner mit ja beantwortet, also gibt ein Ordner
+  `part.rs` neben `part/mod.rs` wie nativ `E0761`, wo die Antwort bisher 200 war, für Seiten auch
+  seit 0.1.16, und das Entfernen dieses Ordners wird gesehen. Cargo selbst sieht einen solchen
+  Ordner nicht, weil die Dateien seiner Fingerabdrücke Dateien sind: `cargo run` auf einem vorher
+  gebauten Ziel behält das alte Programm, und ein frischer Bau gibt `E0761`.
 - **Ein Build-Skript, das später erscheint.** Das Dasein von `build.rs` und von `src/lib.rs` im
   Ordner des Pakets der Seite und jeder lokalen Bibliothek wird wie die Manifeste beobachtet, weil
   cargo sie ohne eine Zeile in einem Manifest findet. Ein `build.rs`, das geschrieben wird, während
@@ -100,7 +106,43 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   läuft.
 - **Ein gestoppter Analyseprozess hinterlässt nichts.** Die kompilierten Bibliotheken eines
   Analyseprozesses liegen in einem eigenen Ordner im Cache, und der Server entfernt ihn, wenn er den
-  Prozess stoppt.
+  Prozess stoppt. Jedes Übersetzen hinterlässt dort eine Bibliothek und eine Datei der
+  Abhängigkeiten; bisher blieb die Datei der Abhängigkeiten jedes früheren Übersetzens liegen, weil
+  der Compiler sie `mylib-<name>.d` nennt und das Entfernen `libmylib-<name>.d` suchte.
+- **Ein globaler Allokator irgendwo im Programm.** Ob das Programm einen `#[global_allocator]` hat,
+  wird jede Crate des Programms gefragt, wie der Compiler es fragt (`has_global_allocator` jeder
+  Crate, nachgelesen in `inject_allocator_crate` des festgelegten Compilers), und nicht mehr die
+  Seite allein. Ein zählender Allokator in einer lokalen Bibliothek oder in einer Crate von
+  crates.io läuft jetzt wie einer in der Seite. Bisher wurde er still übergangen: Die Seite
+  antwortete `12345 0`, wo `cargo run` `12345 1` gibt, und für eine Crate von crates.io galt das
+  seit 0.1.15. Zwei globale Allokatoren im Programm oder ein `#[alloc_error_handler]` neben dem der
+  Standardbibliothek geben den Fehler des Compilers mit seinen Worten, den der Compiler nur dort
+  meldet, wo er ein Programm linkt, also nicht, wenn er eine Bibliothek kompiliert. Ein Allokator
+  einer anderen Crate, deren Funktionen ohne MIR kommen, wird mit einer 501 beantwortet, die die
+  Crate nennt.
+- **Eine Funktion, die der Lader vor oder nach `main` ausführt, wird abgelehnt.** Ein Static, das
+  eine Funktion in einen Abschnitt legt, den der Lader des Systems ausführt, etwa
+  `#[used] #[link_section = ".init_array"]`, wie die Crate `ctor` es schreibt, lässt die Funktion
+  nativ vor `main` laufen, oder bei `.fini_array` danach. Rusterpret führte sie nie aus: Eine Probe
+  antwortete `0`, wo `cargo run` `5` ausgibt, still, seit 0.1.0. Jetzt wird ein solches Static in
+  der Seite, in einer lokalen Bibliothek oder in einer Crate von crates.io bei der Vorbereitung der
+  Seite mit einer 501 beantwortet, die den Abschnitt, das Static und die Crate nennt. Gefragt wird
+  der Compiler nach dem Attribut (`link_section` von `codegen_fn_attrs`), nicht der Text. Die
+  Abschnitte sind die, die ein natives Programm der festgelegten Toolchain ausführt, einzeln gegen
+  `cargo run` ausprobiert: `.preinit_array`, `.init_array` und `.init_array.<n>` vor `main`,
+  `.fini_array` und `.fini_array.<n>` danach, die Felder, die der Lader liest (`DT_PREINIT_ARRAY`,
+  `DT_INIT_ARRAY`, `DT_FINI_ARRAY` in `elf.h`). `.ctors` und `.dtors` laufen mit dem Linker der
+  Toolchain (`rust-lld`) nicht, also bleiben sie erlaubt und antworten wie nativ, wie jeder andere
+  Abschnitt, etwa `.data.mine`. Auf macOS werden `__mod_init_func` und `__mod_term_func` abgelehnt;
+  diese Liste ist auf einem Mac noch nicht geprüft. Die Crates der Toolchain sind ausgenommen, weil
+  die Standardbibliothek selbst auf Linux eine Funktion in `.init_array` legt, um die Argumente des
+  Prozesses zu lesen.
+- **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
+  Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
+  `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
+  mit dem Übersetzen. Die Grenzen von 0.1.16 für die Diagnosen, 1,000 Einträge und 128 KiB JSON,
+  gelten für die Seite und ihre Bibliotheken zusammen, wo die 128 KiB bisher für jedes Übersetzen
+  allein galten.
 
 Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
 ein absoluter Pfad nennt, eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners
@@ -110,18 +152,23 @@ normale Abhängigkeit verwendet.
 ### Die Umgebung, die cargo einem Paket gibt
 
 Wenn cargo ein Paket kompiliert, setzt es Variablen wie `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
-`CARGO_MANIFEST_DIR` und `CARGO_CRATE_NAME` (`fill_env` in der Quelle des festgelegten cargo) und die
-Variablen von `[env]` seiner Konfiguration. Bisher
-bekam eine Seite eines Projekts oder eine lokale Bibliothek, die mit `option_env!` nach einer davon
-fragte, `None`, und mit `env!` eine Diagnose, wo `cargo run` den Wert gibt; unter `cargo test` erbte
-der Server sie von cargo, sodass die Tests es nicht sahen. Jetzt schaut die Analyse nach der
-Expansion der Makros nach, nach welchen Variablen die Seite oder die Bibliothek gefragt hat, und eine
-Variable dieser Liste oder ein Name, den `cargo config get env` für die wirksame Konfiguration nennt,
-wird mit einer 501 beantwortet, die sie nennt. Eine Seite ohne `Cargo.toml`
-bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme eingeschaltet ist,
-werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie mit `rustc` allein:
-Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des Entwicklers setzt. Die Server
-der Tests starten ohne eine geerbte Variable von cargo. Das gilt für Seiten seit 0.1.15.
+`CARGO_MANIFEST_DIR` und `CARGO_CRATE_NAME` (`fill_env` in der Quelle des festgelegten cargo) und
+die Variablen von `[env]` seiner Konfiguration. Bisher bekam eine Seite eines Projekts oder eine
+lokale Bibliothek, die mit `option_env!` nach einer davon fragte, `None`, und mit `env!` eine
+Diagnose, wo `cargo run` den Wert gibt; unter `cargo test` erbte der Server sie von cargo, sodass
+die Tests es nicht sahen. Jetzt schaut die Analyse nach der Expansion der Makros nach, nach welchen
+Variablen die Seite oder die Bibliothek gefragt hat, und eine Variable dieser Liste oder ein Name,
+den `cargo config get env` für die wirksame Konfiguration nennt, wird mit einer 501 beantwortet, die
+sie nennt. Die Liste enthält jede Variable, die `cargo check -vv` für eine Bibliothekseinheit zeigt,
+darunter den Suchpfad der dynamischen Bibliotheken (`LD_LIBRARY_PATH` auf Linux, der Name aus
+`dylib_path_envvar` in cargo), und `CARGO_MAKEFLAGS`, das der Jobserver von cargo setzt; ein Test
+liest die Variablen aus `cargo check -vv` und scheitert an jeder, die nicht mit einer 501
+beantwortet wird. Bisher antworteten diese beiden mit dem Wert des Servers. Eine Seite ohne
+`Cargo.toml` bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme
+eingeschaltet ist, werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie
+mit `rustc` allein: Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des
+Entwicklers setzt. Die Server der Tests starten ohne eine geerbte Variable von cargo. Das gilt für
+Seiten seit 0.1.15.
 
 ### In 0.1.17 noch nicht unterstützt
 
@@ -154,7 +201,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-37 neue Tests:
+47 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -229,7 +276,37 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`
   einer Bibliothek, jeweils allein geändert und dann zurück, gegen `cargo run`;
 - ein Bibliotheksziel des Pakets der Seite, das ein Pfad mit `..` außerhalb seines Ordners legt, was
-  mit 501 antwortet und nichts außerhalb schreibt.
+  mit 501 antwortet und nichts außerhalb schreibt;
+- ein zählender globaler Allokator in einer lokalen Bibliothek und in einer Test-Crate der
+  Verzeichnisquelle, gegen `cargo run`, und zwei globale Allokatoren im Programm, der Seite und
+  einer Bibliothek und einer Bibliothek und einer Crate von crates.io, und ein
+  `#[alloc_error_handler]` in einer Seite, die jeweils wie nativ den Fehler des Compilers geben;
+- jede Variable, die `cargo check -vv` für eine Bibliothekseinheit zeigt, und `CARGO_MAKEFLAGS`,
+  nach denen jeweils eine Seite fragt und die mit 501 beantwortet werden;
+- fünf Übersetzungen einer Bibliothek, eine davon mit einem Fehler, nach denen ihr Ordner eine
+  Bibliothek und eine Datei der Abhängigkeiten enthält;
+- ein Ordner `part.rs` neben `part/mod.rs` in einer Bibliothek und neben einer Seite, gegen einen
+  frisch gestarteten Compiler, und der Ordner wieder entfernt;
+- eine Bibliothek mit einer Warnung und drei Änderungen allein der Seite, jede gegen `cargo run`,
+  mit demselben Eintrag in `run` und `describe` und der Warnung im Protokoll jedes Mal, und dasselbe
+  mit einer inneren Bibliothek mit einer Warnung unter einer äußeren ohne;
+- 400 Warnungen einer Bibliothek und 400 der Seite, die sich den Raum von 128 KiB teilen;
+- eine Funktion in `.init_array` der Seite, in `.preinit_array` einer lokalen Bibliothek, in
+  `.init_array.00200` einer Test-Crate der Verzeichnisquelle und in `.fini_array` der Seite, die
+  jeweils nativ laufen und hier abgelehnt werden, und ein Static in `.data.mine` und eines in
+  `.ctors`, die wie `cargo run` antworten;
+- solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
+  crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
+  Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,
+  während die Argumente der Bibliothek gleich bleiben, also wird die Bibliothek nur wegen dieses
+  Vergleichs erneut übersetzt, und die Datei wird ihr nicht gezeigt;
+- eine äußere Bibliothek über einer inneren, deren Name bei jedem Übersetzen gleich bleibt, durch
+  einen Schalter der Tests, mit drei Änderungen der inneren, gegen `cargo run`;
+- die dreizehn Seiten der Delta-Prüfung (Arrays und Slices, Funktionszeiger und rohe Zeiger, `dyn`,
+  Closures, Konstanten, Statics, ein Thread-lokaler Wert, `#[track_caller]`, `Drop`, `Clone`, eine
+  Crate von crates.io, ein Enum) über die Stände einer Bibliothek, deren Typen ihre Größe und ihr
+  Layout ändern, jede Seite gegen `cargo run`, einmal mit einem neuen Namen bei jedem Übersetzen und
+  einmal mit einem festen Namen: sechs Stände in `quick`, alle elf in `full`.
 
 Geändert: Die beiden Tests einer Pfad-Abhängigkeit innerhalb des ausgelieferten Ordners treffen
 jetzt auf die Ablehnung des Build-Skripts ihrer Bibliothek, die sie nennen; der Test von `[patch]`
@@ -243,7 +320,8 @@ weggelassen, und der Test jeder scheiterte: zehn Schutzstellen in
 `mutations-f1.txt` daneben. Dort ändert die alte Benennung allein keine Antwort, weil nichts von
 einer Bibliothek behalten wird; ohne beide Schutzstellen scheitern alle fünf Tests, vier davon
 Tests von Antworten, und die Zählung der behaltenen Funktionen scheitert, wenn nur die zweite
-fehlt.
+fehlt. Die Korrekturen der Delta-Prüfung wurden ebenso weggelassen, jede in einem eigenen Bau:
+`research/2026-12-05-local-library/results/mutations-delta2.txt`.
 
 ### Gemessen
 
@@ -285,6 +363,24 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
   Quelle in `cargo metadata` für eine lokale Bibliothek, auch eines, das `[patch]` aus einem Ordner
   nimmt, und der Test von `[patch]` antwortete mit dem gepatchten Code. Regel: Was das Projekt
   deklariert, entscheidet, nicht was den Metadaten fehlt.
+- **Eine Frage an das Programm, gestellt an die Seite.** Ob das Programm einen eigenen Allokator
+  hat, wurde allein die Funktionen der Seite gefragt, also wurde der Allokator einer Bibliothek
+  still übergangen. Regel: Eine Eigenschaft des ganzen Programms wird jede Crate des Programms
+  gefragt, so wie der Compiler fragt.
+- **Was ein Schritt gibt, gibt er auch, wenn sein Ergebnis übernommen wird.** Eine übernommene
+  Bibliothek gab ihre Datei und ihre Quellen zurück, aber nicht ihre Warnungen, also hing, was ein
+  Programm über seinen Code erfuhr, davon ab, ob eine Bibliothek neu übersetzt worden war. Regel:
+  Ein übernommenes Ergebnis bringt alles mit, was das erste Übersetzen brachte, auch seine
+  Meldungen.
+- **Was vor `main` läuft, wurde nie gefragt.** Seit 0.1.0 läuft eine Seite ab ihrem Einstiegspunkt,
+  und niemand fragte, was ein natives Programm vor `main` oder danach ausführt. Ein Static in
+  `.init_array` gab eine still falsche Antwort, in einer Seite wie in einer Bibliothek. Regel:
+  Alles, was ein natives Programm außerhalb der aufgerufenen Funktionen tut, gehört zu den Fragen an
+  eine neue Art von Code, der Lader wie der Allokator.
+- **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
+  Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
+  behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der
+  Delta-Prüfung. Regel: Jede Schicht einer Abwehr bekommt einen Test, der sie allein laufen lässt.
 
 ## 0.1.16 (2026-12-05)
 

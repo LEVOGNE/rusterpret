@@ -34,9 +34,10 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   rastgele bir değer ve bir sayaç verir; böylece yerel bir kütüphanenin bir sembol adı hiçbir zaman
   iki farklı içeriği temsil etmez ve analiz sürecinin önceki bir derlemeden sakladığı hiçbir çeviri
   çalışamaz. Bir kütüphanenin yeniden derlenip derlenmeyeceğine bir sayfada olduğu gibi derleyicinin
-  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan biri,
-  kullandığı bir kütüphane ya da `[env]` ile ayarlanan adlar, yani sonucuna giren her şey
-  değiştiğinde yeniden derlenir.
+  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan
+  biri, kullandığı bir kütüphanenin derlenmesi ya da `[env]` ile ayarlanan adlar, yani sonucuna
+  giren her şey değiştiğinde yeniden derlenir. Kullandığı bir kütüphanenin derlenmesi, dosyasının
+  adıyla değil numarasıyla karşılaştırılır.
 - **Bir analiz sürecinin sakladıkları.** Yerel bir kütüphanenin fonksiyonları ve static'leri ile
   başka crate'lerin onun tipleriyle örneklenen fonksiyonları sayfayla birlikte çevrilir ve sayfanın
   fonksiyonları gibi hazırlıklar arasında saklanmaz. Bir analiz sürecinin sakladığı kütüphane
@@ -87,16 +88,57 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   okumadan evet yanıtını aldığında, örneğin `a.rs` ve `a/mod.rs` ile `mod a;` için, o dosya artık
   sayfanın ya da kütüphanenin kaynaklarından biridir. Şimdiye kadar bir sayfa, `a/mod.rs`
   kaldırıldıktan sonra başka bir dosya değişene kadar `E0761` hatasını koruyordu; bu, sayfalar için
-  0.1.15'ten önceden beri geçerlidir. Bir yanıt, ister sonuç ister tanılama olsun, onun için derlenen
-  her kütüphanenin dosyalarına bağlıdır; bu yüzden bir kütüphanenin tanılaması, ondan önce derlenen
-  bir kütüphanenin bir dosyası değiştiğinde kaybolur.
+  0.1.15'ten önceden beri geçerlidir. Bir yanıt, ister sonuç ister tanılama olsun, onun için
+  derlenen her kütüphanenin dosyalarına bağlıdır; bu yüzden bir kütüphanenin tanılaması, ondan önce
+  derlenen bir kütüphanenin bir dosyası değiştiğinde kaybolur. Bir klasör, derleyicinin saydığı gibi
+  sayılır: derleyicinin dosya okuyucusu `path.exists()` sorar ve bir klasör buna evet der; bu yüzden
+  `part/mod.rs` yanındaki bir `part.rs` klasörü native olarak olduğu gibi `E0761` verir, oysa yanıt
+  şimdiye kadar 200 idi, sayfalar için de 0.1.16'dan beri; bu klasörün kaldırılması da görülür.
+  Cargo'nun kendisi böyle bir klasörü görmez, çünkü parmak izlerinin dosyaları dosyalardır: daha
+  önce derlenmiş bir hedef üzerinde `cargo run` eski programı korur, yeni bir derleme ise `E0761`
+  verir.
 - **Sonradan beliren bir build script'i.** Sayfanın paketinin ve her yerel kütüphanenin klasöründe
   `build.rs` ve `src/lib.rs` dosyalarının varlığı manifestler gibi izlenir, çünkü cargo onları bir
   manifestte bir satır olmadan bulur. Sunucu çalışırken yazılan bir `build.rs` bağımlılıkları
   yeniden hazırlatır ve 501 ile reddedilir; ondan hiçbir şey çalışmaz.
 - **Durdurulan bir analiz süreci geride bir şey bırakmaz.** Bir analiz sürecinin derlenmiş
   kütüphaneleri önbellekte ona ait bir klasörde durur ve sunucu süreci durdurduğunda bu klasörü
-  kaldırır.
+  kaldırır. Her derleme orada bir kütüphane ve bir bağımlılık dosyası bırakır; şimdiye kadar her
+  önceki derlemenin bağımlılık dosyası kalıyordu, çünkü derleyici onu `mylib-<name>.d` diye
+  adlandırır ve kaldırma işlemi `libmylib-<name>.d` arıyordu.
+- **Programın herhangi bir yerinde global bir ayırıcı.** Programın bir `#[global_allocator]`
+  ayırıcısı olup olmadığı, derleyicinin sorduğu gibi programın her crate'ine sorulur (her crate'in
+  `has_global_allocator` değeri, sabitlenmiş derleyicinin `inject_allocator_crate` kısmında
+  okundu), artık yalnızca sayfaya değil. Yerel bir kütüphanede ya da crates.io'dan bir crate'te
+  sayan bir ayırıcı artık sayfadaki bir ayırıcı gibi çalışır. Şimdiye kadar sessizce atlanıyordu:
+  sayfa, `cargo run` `12345 1` verirken `12345 0` yanıtını veriyordu, crates.io'dan bir crate için
+  bu 0.1.15'ten beri geçerliydi. Programda iki global ayırıcı ya da standart kütüphanenin
+  ayırıcısının yanında bir `#[alloc_error_handler]`, derleyicinin hatasını onun sözleriyle verir;
+  derleyici bu hatayı yalnızca bir programı bağladığı yerde bildirir, yani bir kütüphaneyi
+  derlerken bildirmez. Fonksiyonları MIR olmadan gelen başka bir crate'in ayırıcısı, crate'i
+  adlandıran bir 501 ile yanıtlanır.
+- **Yükleyicinin `main`'den önce ya da sonra çalıştırdığı bir fonksiyon reddedilir.** Bir fonksiyonu
+  sistemin yükleyicisinin çalıştırdığı bir bölüme koyan bir static, örneğin `ctor` crate'inin
+  yazdığı gibi `#[used] #[link_section = ".init_array"]`, fonksiyonu native olarak `main`'den önce,
+  `.fini_array` için de sonra çalıştırır. Rusterpret onu hiç çalıştırmadı: bir deneme, `cargo run`
+  `5` yazarken `0` yanıtını verdi, sessizce, 0.1.0'dan beri. Artık sayfada, yerel bir kütüphanede ya
+  da crates.io'dan bir crate'te böyle bir static, sayfa hazırlanırken bölümü, static'i ve crate'i
+  adlandıran bir 501 ile yanıtlanır. Derleyiciye metin değil öznitelik sorulur (`codegen_fn_attrs`
+  içindeki `link_section`). Bölümler, sabitlenmiş araç zincirinin native bir programının
+  çalıştırdıklarıdır, `cargo run`'a karşı tek tek denendi: `main`'den önce `.preinit_array`,
+  `.init_array` ve `.init_array.<n>`, sonra `.fini_array` ve `.fini_array.<n>`; bunlar yükleyicinin
+  okuduğu dizilerdir (`elf.h` içinde `DT_PREINIT_ARRAY`, `DT_INIT_ARRAY`, `DT_FINI_ARRAY`). `.ctors`
+  ve `.dtors` araç zincirinin bağlayıcısıyla (`rust-lld`) çalışmaz; bu yüzden izinli kalırlar ve
+  `.data.mine` gibi başka her bölüm gibi native olarak olduğu gibi yanıt verirler. macOS'ta
+  `__mod_init_func` ve `__mod_term_func` reddedilir; bu liste henüz bir Mac'te denetlenmedi. Araç
+  zincirinin crate'leri hariç tutulur, çünkü standart kütüphanenin kendisi Linux'ta sürecin
+  argümanlarını okumak için `.init_array` içine bir fonksiyon koyar.
+- **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
+  kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
+  alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
+  yalnızca derlemeyle geliyorlardı. 0.1.16'nın tanılamalar için sınırları, 1,000 girdi ve 128 KiB
+  JSON, sayfa ve kütüphaneleri için birlikte geçerlidir; 128 KiB şimdiye kadar her derleme için ayrı
+  ayrı geçerliydi.
 
 501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, mutlak bir yolla
 adlandırılan bir kütüphane, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane
@@ -112,7 +154,12 @@ sorduğunda `None`, `env!` ile bir tanılama alıyordu; `cargo run` ise değeri 
 altında sunucu bunları cargo'dan miras alıyordu, bu yüzden testler bunu görmedi. Artık analiz,
 makroların genişletilmesinden sonra sayfanın ya da kütüphanenin hangi değişkenleri sorduğuna bakar
 ve bu listedeki bir değişken ya da `cargo config get env` komutunun geçerli yapılandırma için
-verdiği bir ad, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
+verdiği bir ad, onu adlandıran bir 501 ile yanıtlanır. Liste, `cargo check -vv` komutunun bir
+kütüphane birimi için gösterdiği her değişkeni içerir; aralarında dinamik kütüphanelerin arama yolu
+(Linux'ta `LD_LIBRARY_PATH`, cargo'daki `dylib_path_envvar` adı) ve cargo'nun jobserver'ının
+ayarladığı `CARGO_MAKEFLAGS` vardır; bir test değişkenleri `cargo check -vv` çıktısından okur ve 501
+ile yanıtlanmayan her birinde başarısız olur. Şimdiye kadar bu ikisi sunucunun değeriyle yanıt
+veriyordu. `Cargo.toml` olmayan bir sayfa,
 yalnızca `rustc` ile olduğu gibi `None` alır. Programlar için arayüz açıkken `[env]` adları sorulmaz
 ve böyle bir değişken yalnızca `rustc` ile olduğu gibi yoktur: bir 501, bir programa geliştiricinin
 yapılandırmasının hangi adları ayarladığını söylerdi. Testlerin sunucuları cargo'dan miras kalan
@@ -149,7 +196,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-37 yeni test:
+47 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -221,7 +268,36 @@ adlandırdığı bir pakettir.
 - bir kütüphanenin genel bir fonksiyonu, genel bir metodu, bir const'u, iki static'i ve `Drop`
   içeren bir tipi, her biri tek başına değiştirilip sonra geri alınarak, `cargo run` karşısında;
 - sayfanın paketinin, `..` içeren bir yolun klasörünün dışına koyduğu bir kütüphane hedefi; 501 ile
-  yanıt verir ve dışarıya hiçbir şey yazmaz.
+  yanıt verir ve dışarıya hiçbir şey yazmaz;
+- yerel bir kütüphanede ve dizin kaynağının bir test crate'inde sayan bir global ayırıcı,
+  `cargo run`'a karşı, ve programda iki global ayırıcı, sayfanın ve bir kütüphanenin, bir
+  kütüphanenin ve crates.io'dan bir crate'in, ve bir sayfada bir `#[alloc_error_handler]`; her biri
+  native olarak olduğu gibi derleyicinin hatasını verir;
+- `cargo check -vv` komutunun bir kütüphane birimi için gösterdiği her değişken ve
+  `CARGO_MAKEFLAGS`; her birini bir sayfa sorar ve 501 ile yanıtlanır;
+- bir kütüphanenin, biri hatalı beş derlemesi; ardından klasöründe bir kütüphane ve bir bağımlılık
+  dosyası bulunur;
+- bir kütüphanede ve bir sayfanın yanında `part/mod.rs` yanındaki bir `part.rs` klasörü, yeni
+  başlatılmış bir derleyiciye karşı, ve klasörün yeniden kaldırılması;
+- uyarılı bir kütüphane ve yalnızca sayfanın üç değişikliği, her biri `cargo run`'a karşı, her
+  seferinde `run` ve `describe` içinde aynı girdi ve günlükte uyarı; aynısı uyarısız bir dış
+  kütüphanenin altındaki uyarılı bir iç kütüphaneyle;
+- bir kütüphanenin 400 ve sayfanın 400 uyarısı; 128 KiB alanını paylaşırlar;
+- sayfanın `.init_array` bölümünde, yerel bir kütüphanenin `.preinit_array` bölümünde, dizin
+  kaynağının bir test crate'inin `.init_array.00200` bölümünde ve sayfanın `.fini_array` bölümünde
+  birer fonksiyon; her biri native olarak çalışır ve burada reddedilir; ayrıca `.data.mine` ve
+  `.ctors` içinde birer static, bunlar `cargo run` gibi yanıt verir;
+- arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
+  ardından yapılandırma bu crate'i dizin kaynağının bir kopyasından alır: ilk klasör artık
+  kaynakları gösterilebilecek bir klasör değildir, kütüphanenin argümanları ise aynı kalır; bu
+  yüzden kütüphane yalnızca bu karşılaştırma yüzünden yeniden derlenir ve dosya ona gösterilmez;
+- adı her derlemede aynı kalan bir iç kütüphanenin üstündeki bir dış kütüphane, testlerin bir
+  anahtarıyla, iç kütüphanenin üç değişikliğiyle, `cargo run`'a karşı;
+- delta incelemesinin on üç sayfası (diziler ve dilimler, fonksiyon işaretçileri ve ham işaretçiler,
+  `dyn`, closure'lar, sabitler, static'ler, thread'e yerel bir değer, `#[track_caller]`, `Drop`,
+  `Clone`, crates.io'dan bir crate, bir enum), tipleri boyutunu ve yerleşimini değiştiren bir
+  kütüphanenin durumları üzerinde, her sayfa `cargo run`'a karşı, bir kez her derlemede yeni bir
+  adla ve bir kez sabit bir adla: `quick` içinde altı durum, `full` içinde on birinin hepsi.
 
 Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
 script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.
@@ -234,7 +310,8 @@ cargo'nun iki ayarını buldu. Bağımsız incelemeden sonraki düzeltmelerin he
 yanındaki `mutations-f1.txt` içinde. Orada eski adlandırma tek başına hiçbir yanıtı değiştirmez,
 çünkü bir kütüphaneden hiçbir şey saklanmaz; iki koruma da olmadan beş testin hepsi başarısız olur,
 bunların dördü yanıt testidir ve yalnızca ikincisi eksik olduğunda saklanan fonksiyonların sayımı
-başarısız olur.
+başarısız olur. Delta incelemesinin düzeltmeleri de aynı şekilde, her biri kendi derlemesinde
+dışarıda bırakıldı: `research/2026-12-05-local-library/results/mutations-delta2.txt`.
 
 ### Ölçülenler
 
@@ -275,6 +352,22 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
   içinde kaynağı olmayan her paketi, `[patch]` ile bir klasörden alınanı da yerel bir kütüphane
   saydı ve `[patch]` testi yamalanmış kodla yanıt verdi. Kural: karar veren, projenin bildirdiğidir,
   meta verilerde eksik olan değil.
+- **Programa ait bir soru sayfaya soruldu.** Programın kendi ayırıcısı olup olmadığı yalnızca
+  sayfanın fonksiyonlarına soruldu, bu yüzden bir kütüphanenin ayırıcısı sessizce atlandı. Kural:
+  bütün programın bir özelliği, derleyicinin sorduğu gibi programın her crate'ine sorulur.
+- **Bir adımın verdiğini, sonucu yeniden kullanıldığında da verir.** Yeniden kullanılan bir
+  kütüphane dosyasını ve kaynaklarını geri veriyordu ama uyarılarını vermiyordu; bu yüzden bir
+  programın kodu hakkında öğrendikleri, bir kütüphanenin yeniden derlenip derlenmediğine bağlıydı.
+  Kural: yeniden kullanılan bir sonuç, ilk derlemenin getirdiği her şeyi, iletilerini de getirir.
+- **`main`'den önce neyin çalıştığı hiç sorulmadı.** 0.1.0'dan beri bir sayfa giriş noktasından
+  çalışır ve kimse native bir programın `main`'den önce ya da sonra neyi çalıştırdığını sormadı.
+  `.init_array` içindeki bir static, bir sayfada da bir kütüphanede de sessizce yanlış bir yanıt
+  verdi. Kural: native bir programın çağrılan fonksiyonların dışında yaptığı her şey, yeni türde bir
+  kodun sorularına aittir, yükleyici de ayırıcı da.
+- **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
+  sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
+  bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın
+  her katmanı, onu tek başına çalıştıran bir test alır.
 
 ## 0.1.16 (2026-12-05)
 

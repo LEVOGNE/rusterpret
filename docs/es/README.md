@@ -740,6 +740,10 @@ cargo, recibe un 501 que nombra la variable; `[lints]` de `Cargo.toml` y
 los rustflags de una configuración todavía no se aplican, como dicen los límites conocidos más
 abajo.
 
+Una biblioteca compilada antes y reutilizada trae sus advertencias en cada preparación, en
+`diagnostics` y en el registro del servidor, como `cargo run` las muestra cada vez, y los límites de
+los diagnósticos valen para la página y sus bibliotecas juntas.
+
 ## La idea
 
 Algunos lenguajes se ganaron su lugar en la web por ser inmediatos. Pones un archivo en un servidor,
@@ -810,7 +814,7 @@ Rusterpret 0.1.16 interpreta Rust normal. Una página es un archivo `.rs` con lo
 | Expresiones | todos los operadores, conversiones con `as`, `match` con rangos, guardas y enlaces, `if let`, `let else`, closures de las tres clases, `?` |
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
-| Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
+| Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, de una biblioteca local o de un crate de crates.io, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
 | Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
@@ -839,7 +843,10 @@ el propietario de un archivo, el
 entorno, procesos y sockets, hilos, closures `async`, crates con un script de compilación o una
 macro procedimental, workspaces con miembros, crates de git o de un registry distinto de crates.io,
 funciones externas, ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca
-usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
+usa para el texto, `f16`, `f128` y los intrínsecos de fast-math, y una función que el cargador del
+sistema ejecuta antes o después de `main` porque un static la pone en `.preinit_array`,
+`.init_array` o `.fini_array` (en macOS `__mod_init_func` y `__mod_term_func`), en la página, una
+biblioteca local o un crate de crates.io; esa se rechaza ya al preparar la página.
 
 ## Cómo funciona
 

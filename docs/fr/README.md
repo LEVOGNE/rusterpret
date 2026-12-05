@@ -746,6 +746,10 @@ variable que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, ou sans l'in
 `[env]` de la configuration de cargo, reçoit un 501 qui nomme la variable ; `[lints]` dans `Cargo.toml` et les rustflags d'une configuration ne sont pas encore
 appliqués, comme le disent les limites connues plus bas.
 
+Une bibliothèque compilée auparavant et reprise apporte ses avertissements à chaque préparation,
+dans `diagnostics` et dans le journal du serveur, comme `cargo run` les montre à chaque fois, et les
+limites des diagnostics valent pour la page et ses bibliothèques ensemble.
+
 ## L'idée
 
 Certains langages ont gagné leur place sur le web par leur immédiateté. Vous déposez un fichier sur un
@@ -821,7 +825,7 @@ déclare.
 | Expressions | tous les opérateurs, conversions `as`, `match` avec intervalles, gardes et liaisons, `if let`, `let else`, fermetures des trois sortes, `?` |
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
-| Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
+| Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, d'une bibliothèque locale ou d'une crate de crates.io, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
@@ -852,7 +856,10 @@ l'environnement, les processus et les sockets, les threads, les fermetures `asyn
 un script de build ou une macro procédurale, les workspaces avec des membres, les crates de git ou d'un
 registre autre que crates.io, les fonctions externes, l'assembleur en ligne, les opérations
 vectorielles au-delà de celles que la bibliothèque utilise pour le texte, `f16`, `f128` et les
-intrinsèques fast-math.
+intrinsèques fast-math, et une fonction que le chargeur du système exécute avant ou après `main`
+parce qu'un static la place dans `.preinit_array`, `.init_array` ou `.fini_array` (sur macOS
+`__mod_init_func` et `__mod_term_func`), dans la page, une bibliothèque locale ou une crate de
+crates.io ; celle-là est refusée dès la préparation de la page.
 
 ## Fonctionnement
 

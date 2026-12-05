@@ -736,6 +736,10 @@ kütüphane, değişkeni adlandıran bir 501 alır; `Cargo.toml` içindeki `[lin
 ve bir yapılandırmanın rustflags değerleri, aşağıdaki bilinen sınırların dediği gibi henüz
 uygulanmaz.
 
+Daha önce derlenip yeniden kullanılan bir kütüphane, uyarılarını her hazırlıkta `diagnostics`
+içinde ve sunucunun günlüğünde getirir, `cargo run`'ın her seferinde gösterdiği gibi; tanılamaların
+sınırları sayfa ve kütüphaneleri için birlikte geçerlidir.
+
 ## Fikir
 
 Bazı diller web'deki yerini, sonucu anında göstererek kazandı. Bir dosyayı sunucuya koyarsın, onu
@@ -806,7 +810,7 @@ dosyasıdır.
 | İfadeler | her operatör, `as` dönüşümleri, aralıklar, guard'lar ve bağlamalar içeren `match`, `if let`, `let else`, üç türün her birinden closure'lar, `?` |
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
-| Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın kendi `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
+| Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın, yerel bir kütüphanenin ya da crates.io'dan bir crate'in `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
 | Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
@@ -835,7 +839,10 @@ dosyalar, bir dosyanın sahibi, ortam, süreçler
 ve soketler, thread'ler, `async` closure'lar, build script'i ya da prosedürel makrosu olan
 crate'ler, üyeleri olan workspace'ler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
 yabancı fonksiyonlar, satır içi assembly, kütüphanenin metin için kullandıklarının ötesindeki vektör
-işlemleri, `f16`, `f128` ve fast-math intrinsic'leri.
+işlemleri, `f16`, `f128` ve fast-math intrinsic'leri, ve bir static onu `.preinit_array`,
+`.init_array` ya da `.fini_array` içine koyduğu için (macOS'ta `__mod_init_func` ve
+`__mod_term_func`) sistemin yükleyicisinin `main`'den önce ya da sonra çalıştırdığı bir fonksiyon,
+sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te; bu, sayfa hazırlanırken reddedilir.
 
 ## Nasıl çalışır
 

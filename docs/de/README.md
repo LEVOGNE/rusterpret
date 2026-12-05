@@ -758,6 +758,10 @@ ohne Schnittstelle nach einem Namen aus `[env]` der Konfiguration von cargo, bek
 die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
 werden noch nicht angewandt, wie die bekannten Grenzen unten sagen.
 
+Eine früher übersetzte und übernommene Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit,
+in `diagnostics` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt, und die Grenzen
+der Diagnosen gelten für die Seite und ihre Bibliotheken zusammen.
+
 ## Die Idee
 
 Manche Sprachen haben sich ihren Platz im Web durch Unmittelbarkeit verdient. Du legst eine Datei auf
@@ -831,7 +835,7 @@ sie deklariert.
 | Ausdrücke | jeder Operator, `as`-Casts, `match` mit Bereichen, Guards und Bindungen, `if let`, `let else`, Closures aller drei Arten, `?` |
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
-| Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
+| Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, einer lokalen Bibliothek oder einer Crate von crates.io, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
 | Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
@@ -860,7 +864,11 @@ Ordners, der Eigentümer einer Datei,
 die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, Crates mit einem Build-Skript oder
 einem prozeduralen Makro, Workspaces mit Mitgliedern, Crates aus git oder aus einer anderen Registry als
 crates.io, fremde Funktionen, Inline-Assembler, Vektoroperationen über die hinaus, die die
-Bibliothek für Text verwendet, `f16`, `f128` und die Fast-Math-Intrinsics.
+Bibliothek für Text verwendet, `f16`, `f128` und die Fast-Math-Intrinsics, und eine Funktion, die
+der Lader des Systems vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`,
+`.init_array` oder `.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), in der
+Seite, einer lokalen Bibliothek oder einer Crate von crates.io; diese wird schon bei der
+Vorbereitung der Seite abgelehnt.
 
 ## So funktioniert es
 

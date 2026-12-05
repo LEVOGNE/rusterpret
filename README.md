@@ -717,6 +717,10 @@ such as `CARGO_PKG_NAME`, or without the interface a name from `[env]` of the co
 cargo, is answered with 501 that names the variable; `[lints]` in `Cargo.toml` and the rustflags of a configuration are not
 applied yet, as the known limits below say.
 
+A library compiled before and taken over brings its warnings at every preparation, in
+`diagnostics` and in the log of the server, as `cargo run` shows them every time, and the limits of
+the diagnostics hold for the page and its libraries together.
+
 ## The idea
 
 Some languages earned their place on the web by being immediate. You put a file on a server, request
@@ -782,7 +786,7 @@ Rusterpret 0.1.16 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Expressions | every operator, `as` casts, `match` with ranges, guards and bindings, `if let`, `let else`, closures of all three kinds, `?` |
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
-| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
+| Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, of a local library or of a crate from crates.io, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
 | Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes, also as a hard link of a link, holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
@@ -810,7 +814,10 @@ of a file, the environment,
 processes and sockets, threads, `async` closures, crates with a build script or a procedural macro,
 workspaces with members, crates from git or from another registry than crates.io, foreign functions,
 inline assembly, vector operations beyond the ones the library uses for text, `f16`, `f128` and the
-fast-math intrinsics.
+fast-math intrinsics, and a function that the loader of the system runs before or after `main`
+because a static puts it into `.preinit_array`, `.init_array` or `.fini_array` (on macOS
+`__mod_init_func` and `__mod_term_func`), in the page, a local library or a crate from crates.io;
+that one is refused when the page is prepared.
 
 ## How it works
 
