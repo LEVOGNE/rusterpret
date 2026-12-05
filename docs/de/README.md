@@ -1232,7 +1232,10 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden. Die Quellen der
   Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
 - Die Analyse läuft mit einer leeren Umgebung, `option_env!` findet also nichts, und `env!`
-  kompiliert nicht.
+  kompiliert nicht. Ein Name, den `[env]` einer Konfiguration von cargo setzt, ist keine Ausnahme:
+  Er ist dort nicht gesetzt, und die Antwort ist die für jeden anderen Namen. In einem Projekt wird
+  eine Variable aus cargos eigener Liste, wie `CARGO_PKG_NAME`, in beiden Lagen mit einer 501
+  beantwortet, die sie nennt, und ohne Schnittstelle auch ein Name aus `[env]`.
 - Eine laufende Seite erreicht mit `std::fs` nur dieselben Dateien: nur die ausgelieferte Datei, wenn
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und

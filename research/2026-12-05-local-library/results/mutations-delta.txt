@@ -20,5 +20,6 @@ Two more on 2026-12-05, after the developer's own reading of the candidate:
 
   the library of the page counts only as lib or rlib           a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit
   the names of [env] are asked for also with the interface on  a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it
+                                                               while_the_interface_is_on_a_name_from_env_of_the_configuration_answers_like_any_name_that_is_not_set
 
 The two guards of finding F1 are in mutations-f1.txt.

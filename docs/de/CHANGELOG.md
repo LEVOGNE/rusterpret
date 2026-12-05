@@ -150,7 +150,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-34 neue Tests:
+35 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -210,7 +210,10 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - ein Name aus `[env]` der Konfiguration des Cargo-Homes, nach dem eine Seite und eine Bibliothek
   fragen: 501 ohne Schnittstelle, fehlend mit ihr;
 - eine Seite, deren Paket seine Bibliothek ein `cdylib` nennt, die mit den Features dieser Einheit
-  läuft;
+  läuft, und dasselbe Paket als prozedurales Makro, das abgelehnt wird;
+- solange die Schnittstelle eingeschaltet ist, `env!` und `option_env!` für einen Namen, den `[env]`
+  setzt, und für einen Namen, den nichts setzt, in einer Seite und in einer Bibliothek: Status,
+  Körper und Diagnosen sind Byte für Byte gleich, bis auf den Namen;
 - zwei Seiten in zwei Analyseprozessen, gemeinsam am Tor gehalten, und zwei Änderungen ihrer
   Bibliothek, nach denen jeweils beide neu antworten;
 - eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`

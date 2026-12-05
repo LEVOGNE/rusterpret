@@ -151,7 +151,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-34 nouveaux tests :
+35 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -210,7 +210,10 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 - un nom de `[env]` de la configuration du dossier de cargo demandé par une page et par une
   bibliothèque : 501 sans l'interface, absent avec elle ;
 - une page dont le paquet nomme sa bibliothèque un `cdylib`, qui s'exécute avec les features de
-  cette unité ;
+  cette unité, et le même paquet comme macro procédurale, qui est refusé ;
+- tant que l'interface est activée, `env!` et `option_env!` pour un nom que `[env]` définit et pour
+  un nom que rien ne définit, dans une page et dans une bibliothèque : le statut, le corps et les
+  diagnostics sont identiques octet pour octet, au nom près ;
 - deux pages dans deux processus d'analyse, retenues ensemble à la barrière, et deux modifications
   de leur bibliothèque, après chacune desquelles les deux répondent de nouveau ;
 - une fonction générique, une méthode générique, un const, deux statics et un type avec `Drop` d'une

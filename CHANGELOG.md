@@ -137,7 +137,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-34 new tests:
+35 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -190,7 +190,11 @@ package that a manifest of the project names with `path`.
 - `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
 - a name from `[env]` of the configuration of the cargo home asked for by a page and by a library:
   501 without the interface, absent with it;
-- a page whose package names its library a `cdylib`, which runs with the features of that unit;
+- a page whose package names its library a `cdylib`, which runs with the features of that unit,
+  and the same package as a procedural macro, which is refused;
+- while the interface is on, `env!` and `option_env!` for a name that `[env]` sets and for a name
+  nothing sets, in a page and in a library: the status, the body and the diagnostics are the same
+  byte for byte, apart from the name;
 - two pages in two analysis processes, held at the gate together, and two changes of their library,
   after each of which both answer anew;
 - a generic function, a generic method, a const, two statics and a type with `Drop` of a library,

@@ -17253,4 +17253,59 @@ fn a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_tha
         "{}",
         live.told()
     );
+    project.manifest(&format!("{}proc-macro = true\n", Profiled::TOP));
+    project.refused(
+        &live,
+        "profiled-page 0.1.0 is a procedural macro, which the compiler would run natively",
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_name_from_env_of_the_configuration_answers_like_any_name_that_is_not_set()
+ {
+    let asked = |number: usize, name: &str, call: &str, library: bool| -> String {
+        let project = Local::project(&format!("local-oracle-{number}-{name}"));
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "{}\n[env]\nGREETING = \"hallo\"\n",
+                fs::read_to_string(project.home.join("config.toml")).expect("the configuration")
+            )
+            .as_bytes(),
+        );
+        let question = format!("{call}(\"{name}\")");
+        let (file, content) = match library {
+            true => (
+                Local::LIBRARY,
+                format!(
+                    "pub fn value() -> i32 {{\n    format!(\"{{:?}}\", {question}).len() as i32\n}}\n"
+                ),
+            ),
+            false => (
+                "index.rs",
+                format!(
+                    "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", {question}, mylib::value())\n}}\n"
+                ),
+            ),
+        };
+        fs::write(project.site.join(file), content).expect("the question");
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let reply = live.api("run", Local::PAGE);
+        format!("{} {}", reply.status, reply.body).replace(name, "THE_NAME")
+    };
+    let mut number = 0;
+    for call in ["env!", "option_env!"] {
+        for library in [false, true] {
+            number += 1;
+            let set = asked(number, "GREETING", call, library);
+            let unset = asked(number, "GREETINH", call, library);
+            assert_eq!(set, unset, "{call} in the library: {library}");
+            assert!(!set.contains("hallo"), "{set}");
+            assert_eq!(
+                set.contains("not defined at compile time"),
+                call == "env!",
+                "{set}"
+            );
+        }
+    }
 }

@@ -1165,7 +1165,10 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   files that were not read. The sources of the standard library stay readable, because
   diagnostics quote them,
 - the analysis runs with an empty environment, so `option_env!` finds nothing and `env!` does not
-  compile,
+  compile. A name that `[env]` of a configuration of cargo sets is no exception: it is not set
+  there, and the answer is the one for any other name. In a project, a variable of cargo's own
+  list, such as `CARGO_PKG_NAME`, is answered with 501 that names it in both modes, and without
+  the interface a name from `[env]` is as well,
 - a running page reaches with `std::fs` only the same files: the served file alone when one file
   is served, and otherwise no path with a part that starts with a dot. Another path ends the request
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a

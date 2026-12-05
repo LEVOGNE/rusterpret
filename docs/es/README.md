@@ -1204,7 +1204,10 @@ activa, con `--api` o con `rusterpret mcp`:
   carpeta lleva hasta él, y el diagnóstico termina con los archivos que no se leyeron. Los fuentes de
   la biblioteca estándar siguen siendo legibles, porque los diagnósticos los citan,
 - el análisis se ejecuta con un entorno vacío, así que `option_env!` no encuentra nada y `env!` no
-  compila,
+  compila. Un nombre que fija `[env]` de una configuración de cargo no es una excepción: allí no
+  está fijado, y la respuesta es la de cualquier otro nombre. En un proyecto, una variable de la
+  lista propia de cargo, como `CARGO_PKG_NAME`, se responde en ambos modos con un 501 que la nombra,
+  y sin la interfaz también un nombre de `[env]`,
 - una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
   servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
   un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta, y lo

@@ -1193,7 +1193,11 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   bir bağlantı oraya götürse bile, onu okuyamadığını bildirir ve tanılama mesajı okunmayan dosyaların
   listesiyle biter. Standart kütüphanenin kaynakları okunabilir kalır, çünkü tanılama mesajları
   onlardan alıntı yapar,
-- analiz boş bir ortamla çalışır; bu yüzden `option_env!` hiçbir şey bulmaz ve `env!` derlenmez,
+- analiz boş bir ortamla çalışır; bu yüzden `option_env!` hiçbir şey bulmaz ve `env!` derlenmez.
+  Cargo'nun bir yapılandırmasının `[env]` ile ayarladığı bir ad istisna değildir: orada ayarlı
+  değildir ve yanıt, başka herhangi bir ad için verilenle aynıdır. Bir projede cargo'nun kendi
+  listesindeki bir değişken, örneğin `CARGO_PKG_NAME`, her iki kipte de onu adlandıran bir 501 ile
+  yanıtlanır; arayüz kapalıyken `[env]` içindeki bir ad da öyle,
 - çalışan bir sayfa `std::fs` ile yalnızca aynı dosyalara ulaşır: tek bir dosya sunuluyorsa yalnızca
   sunulan dosyaya; aksi halde bir parçası nokta ile başlayan hiçbir yol buna dahil değildir. Başka
   bir yol, klasörün dışındaki bir yol gibi, isteği 501 ile sonlandırır; böyle bir ada ulaşan bir

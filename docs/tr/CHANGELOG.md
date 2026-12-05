@@ -146,7 +146,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-34 yeni test:
+35 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -202,7 +202,11 @@ adlandırdığı bir pakettir.
   `panic = "abort"`;
 - bir sayfanın ve bir kütüphanenin sorduğu, cargo klasörünün yapılandırmasının `[env]` içindeki bir
   ad: arayüz olmadan 501, arayüzle yok;
-- paketi kütüphanesini `cdylib` olarak adlandıran, o birimin feature'larıyla çalışan bir sayfa;
+- paketi kütüphanesini `cdylib` olarak adlandıran, o birimin feature'larıyla çalışan bir sayfa ve
+  aynı paketin prosedürel makro olarak reddedilmesi;
+- arayüz açıkken, bir sayfada ve bir kütüphanede `[env]` ile ayarlanan bir ad ve hiçbir şeyin
+  ayarlamadığı bir ad için `env!` ve `option_env!`: durum, gövde ve tanılamalar ad dışında bayt bayt
+  aynıdır;
 - kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin iki değişikliği;
   her birinin ardından ikisi de yeniden yanıt verir;
 - bir kütüphanenin genel bir fonksiyonu, genel bir metodu, bir const'u, iki static'i ve `Drop`

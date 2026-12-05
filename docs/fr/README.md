@@ -1222,7 +1222,10 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   dossier y mène, et le diagnostic se termine par les fichiers qui n'ont pas été lus. Les sources de
   la bibliothèque standard restent lisibles, parce que les diagnostics les citent,
 - l'analyse s'exécute avec un environnement vide, `option_env!` ne trouve donc rien et `env!` ne
-  compile pas,
+  compile pas. Un nom que définit `[env]` d'une configuration de cargo ne fait pas exception : il
+  n'y est pas défini, et la réponse est celle de tout autre nom. Dans un projet, une variable de la
+  liste propre à cargo, comme `CARGO_PKG_NAME`, reçoit dans les deux modes un 501 qui la nomme, et
+  sans l'interface un nom de `[env]` aussi,
 - une page en cours d'exécution n'atteint avec `std::fs` que ces mêmes fichiers : le fichier servi
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
   Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il

@@ -146,7 +146,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-34 pruebas nuevas:
+35 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -204,7 +204,10 @@ paquete que un manifiesto del proyecto nombra con `path`.
 - un nombre de `[env]` de la configuración de la carpeta de cargo por el que preguntan una página y
   una biblioteca: 501 sin la interfaz, ausente con ella;
 - una página cuyo paquete llama a su biblioteca un `cdylib`, que se ejecuta con las features de esa
-  unidad;
+  unidad, y el mismo paquete como macro procedimental, que se rechaza;
+- mientras la interfaz está activada, `env!` y `option_env!` para un nombre que fija `[env]` y para
+  un nombre que nada fija, en una página y en una biblioteca: el estado, el cuerpo y los diagnósticos
+  son iguales byte por byte, salvo el nombre;
 - dos páginas en dos procesos de análisis, retenidas juntas en la compuerta, y dos cambios de su
   biblioteca, tras cada uno de los cuales ambas responden de nuevo;
 - una función genérica, un método genérico, un const, dos statics y un tipo con `Drop` de una
