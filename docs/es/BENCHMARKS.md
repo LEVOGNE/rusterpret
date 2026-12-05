@@ -62,7 +62,7 @@ la 0.1.15 por turnos donde `measure.py` ejecuta los dos programas, en el benchma
 | Compilación | perfil `release` con los valores por defecto de cargo, binario de 1,945,056 bytes |
 | Comparado con | `rusterpret` 0.1.15 tal como se instala desde crates.io, 1,881,296 bytes |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
-| Carga | una pasada, de 16:42 a 17:34, con una carga de 1.17 a 4.47 en las líneas de su registro; ninguna de las 25 esperas de `measure.py` a una carga por debajo de 0.9 la alcanzó. Una ejecución de Miri de otro agente ocupó un procesador más o menos durante el benchmark: sus ejecuciones conservadas encontraron de 1.02 a 1.08 procesadores de otros procesos, las fases posteriores de 0.10 a 0.14 |
+| Carga | una pasada, de 16:42 a 17:34, con una carga de 1.17 a 4.47 en las líneas de su registro; ninguna de las 25 esperas de `measure.py` a una carga por debajo de 0.9 la alcanzó. Una ejecución de Miri de otro agente ocupó un procesador más o menos durante el benchmark: sus ejecuciones conservadas encontraron de 1.02 a 1.08 procesadores de otros procesos, las fases posteriores de 0.10 a 0.14; la fase `crates` otra vez a solas de 19:20 a 19:21, con una carga de 0.85 a 0.91, con `measure.py` de `2c629d6`, que solo cambió la fase `interface` |
 | Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
 
 Todo en esta sección se midió con `measure.py` del repositorio sobre el commit `a97e2db`, cuyo
@@ -252,27 +252,29 @@ procesadores de otros procesos.
 
 ### Un proyecto con una biblioteca de crates.io en la 0.1.16
 
-La fase `crates`, como en la sección de la 0.1.15, tres ejecuciones, de 17:25 a 17:27, con 0.12 a
-0.14 procesadores de otros procesos.
+La fase `crates`, como en la sección de la 0.1.15, tres ejecuciones a solas el 2026-12-05 de 19:20 a
+19:21, con una carga de 0.85 a 0.91, con 0.03 a 0.04 procesadores de otros procesos. En la pasada se
+ejecutó de 17:25 a 17:27, en la ventana en la que un guardado era lento, véase la fase `interface`
+más arriba; los puntos de abajo dan también esas ejecuciones.
 
 | Medición | Muestras por ejecución | Mediana | p95 | Más alto |
 | --- | ---: | ---: | ---: | ---: |
-| El primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 505.51 a 536.18 |  |  |
-| De él, la preparación de las dependencias, según el registro | 1 | 494 a 528 |  |  |
-| Los arranques posteriores sobre el mismo proyecto | 4 | 266.77 a 274.51 | 268.73 a 277.42 |  |
-| De ellos, la preparación de las dependencias, según el registro | 4 | 250 a 257 | 251 a 260 |  |
-| Una petición sin cambios | 2000 | 0.35 a 0.46 | 0.50 a 0.52 | 34.62 a 36.07 |
-| Guardar y `GET`, la primera petición después de un cambio de la página | 200 | 22.04 a 24.79 | 34.86 a 43.69 | 63.41 a 95.23 |
-| Guardar y `GET`, la primera petición después de un cambio de `Cargo.toml` | 20 | 257.95 a 261.33 | 265.71 a 269.13 | 272.47 a 331.73 |
+| El primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 465.90 a 493.00 |  |  |
+| De él, la preparación de las dependencias, según el registro | 1 | 458 a 485 |  |  |
+| Los arranques posteriores sobre el mismo proyecto | 4 | 259.05 a 265.04 | 260.11 a 268.00 |  |
+| De ellos, la preparación de las dependencias, según el registro | 4 | 248 a 252 | 250 a 253 |  |
+| Una petición sin cambios | 2000 | 0.36 a 0.48 | 0.51 a 0.53 | 35.16 a 35.30 |
+| Guardar y `GET`, la primera petición después de un cambio de la página | 200 | 6.88 a 7.23 | 8.19 a 8.50 | 11.09 a 41.62 |
+| Guardar y `GET`, la primera petición después de un cambio de `Cargo.toml` | 20 | 260.19 a 263.49 | 265.82 a 268.54 | 270.21 a 275.04 |
 
 - **Los arranques posteriores y un cambio de `Cargo.toml` tardaron lo mismo que en la 0.1.15:** de
-  267 a 275 ms frente a 265 a 279 ms, y de 258 a 261 ms frente a 262 a 265 ms.
-- **Un cambio de la página tardó de 22.0 a 24.8 ms,** frente a 7.03 a 7.08 ms en la 0.1.15. La fase
-  se ejecutó en la ventana en la que un guardado era lento, véase la fase `interface` más arriba.
-  @CRATES@
-- **El primer arranque sobre el proyecto tardó de 506 a 536 ms,** frente a 405 a 467 ms en la
-  0.1.15, con una carpeta nueva del proyecto en la carpeta de caché en cada ejecución. No se
-  investigó por qué.
+  259 a 265 ms frente a 265 a 279 ms, y de 260 a 263 ms frente a 262 a 265 ms; en la pasada, de 267
+  a 275 ms y de 258 a 261 ms.
+- **Un cambio de la página tardó de 6.88 a 7.23 ms,** frente a 7.03 a 7.08 ms en la 0.1.15. En la
+  pasada tardó de 22.04 a 24.79 ms en la mediana y de 34.86 a 43.69 ms en el p95.
+- **El primer arranque sobre el proyecto tardó de 466 a 493 ms,** frente a 405 a 467 ms en la
+  0.1.15 y 506 a 536 ms en la pasada, con una carpeta nueva del proyecto en la carpeta de caché en
+  cada ejecución. No se investigó por qué.
 
 ### Una instalación nueva en Linux en la 0.1.16
 

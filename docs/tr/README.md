@@ -1310,7 +1310,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.6 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1331,7 +1331,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 987 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 383 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
 | bu `curl` satırlarının ilki, bir kez token olmadan, bir kez de token ve `Origin: http://example.com` ile | 401 durum kodu ve 403 durum kodu |
@@ -1431,6 +1431,10 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kullanmayan bir crate, `cargo run` çalışırken bu lint ile 500 yanıtını verir. Yerel bir kütüphane
   getiren sürüm profili ve son durumu düzeltir; cargo'nun değişkenleri, `[lints]` ve `rustflags`
   daha sonra, cargo'nun kendisinin yaptığı derleyici çağrıları üzerinden gelir.
+- Bir bağımlılığın bildirdiği `#[global_allocator]` kullanılmaz ve sayfa `cargo run`'dan farklı
+  bir değerle 200 yanıtını verir: 12,345 baytlık ayırmaları sayan bir ayırıcıyla, `cargo run`
+  `12345 1` yazdırırken sayfa `12345 0` yanıtını verir. Sayfanın kendisindeki bir
+  `#[global_allocator]` kullanılır. Yerel bir kütüphane getiren sürüm bunu düzeltir.
 - Bir modül iki kez, `a.rs` ve `a/mod.rs` olarak bulunduğunda sayfa E0761 ile 500 yanıtını verir
   ve iki dosyadan biri kaldırıldıktan sonra da vermeye devam eder; `Cargo.toml` olmadan da. Sunucu
   başladıktan sonra bir projede ortaya çıkan bir `build.rs`, sunucu yeniden başlayana ya da

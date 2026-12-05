@@ -230,9 +230,10 @@ içindedir.
   `interface` fazının kendisi bunları ayırmadı. Artık ayırıyor ve ayırmalı bir çalıştırma küçük sayfa
   için 6.7 ila 7.6 ms verdi, bunun 0.1 ila 0.5 ms'si kaydetme için. Bir kaydetmenin o zaman diliminde
   neden yaklaşık 20 ms sürdüğü belirlenmedi.
-- **`strsim` ile bir proje:** sonraki başlatmalar 267 ila 275 ms, bir `Cargo.toml` değişikliği 258
-  ila 261 ms sürdü, 0.1.15'teki gibi; sayfanın bir değişikliği aynı zaman diliminde 7.03 ila 7.08
-  ms'ye karşı 22.0 ila 24.8 ms sürdü. @CRATES@
+- **`strsim` ile bir proje:** fazın 19:20'deki tek başına bir çalıştırmasında sonraki başlatmalar
+  259 ila 265 ms, bir `Cargo.toml` değişikliği 260 ila 263 ms sürdü, 0.1.15'teki gibi, sayfanın bir
+  değişikliği ise 7.03 ila 7.08 ms'ye karşı 6.88 ila 7.23 ms. Geçişte, yavaş kaydetmenin zaman
+  diliminde, sayfanın bir değişikliği 22.0 ila 24.8 ms sürdü.
 - **Linux'ta sıfırdan bir kurulum** 0.1.15'in 42.9 ila 44.3 saniyesine karşı 46.0 ila 48.4 saniyelik
   tek seferlik kurulum sürdü, bunun 20.6 ila 22.6 s'si toolchain'in indirilmesi; ilk başlatma 14.3 ila
   14.6 s sürdü.
@@ -266,8 +267,9 @@ içindedir.
   `cargo run` çıktısına karşı 0.1.16 programıyla ve kurulduğu haliyle 0.1.15 ile çalıştırıldı; ikisinde
   de yanıtlar aynıydı (`research/2026-12-05-0.1.16/probes/`).
 - Ölçüm `measure.py` ile 2026-12-05'te 16:42'den 17:34'e, yukarıda anlatıldığı gibi çalıştı ve
-  `interface` fazı, onu neyin yavaşlattığını bulmak için 18:31'e kadar dört kez daha çalıştı; tüm
-  çalıştırmalar `research/2026-12-05-0.1.16/measurement/` içindedir.
+  `interface` fazı, onu neyin yavaşlattığını bulmak için 18:31'e kadar dört kez daha çalıştı,
+  `crates` fazı da 19:20'de bir kez daha tek başına; tüm çalıştırmalar
+  `research/2026-12-05-0.1.16/measurement/` içindedir.
 - README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, kodu son kod olan `a97e2db`
   commit'inin programıyla çalıştırıldı ve tablonun adlandırdığı sonucu verdi; `cargo package` ve
   paketlenen crate'in kurulumu son adayın belgeleri üzerinde çalıştı. Tablodaki süreler, yükün
@@ -295,6 +297,8 @@ içindedir.
   `cargo run`'dan farklı bir değerle 200 yanıtını verir. Ayrıca iki kez bulunan bir modülden sonra
   kalan bir tanılama mesajı, başlatmadan sonra ortaya çıkan bir `build.rs` ve
   `unused_crate_dependencies` lint'ini yasaklayan bir crate. README bunları sıralar.
+- **Bir bağımlılığın bildirdiği `#[global_allocator]`,** 0.1.15'teki gibi: sayfa `cargo run`'dan
+  farklı bir değerle 200 yanıtını verir.
 - **Tarayıcı bir uyarıdan hiçbir şey göstermez.** Ne göstermesi gerektiğine karar verilmedi.
 - **Bir 501'in bulguları** (yorumlayıcının çalıştıramadığı, satırı ve sütunuyla bir yapı) veri
   değil, bir metindir.

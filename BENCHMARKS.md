@@ -60,7 +60,7 @@ with the section of 0.1.15 for `crates` and `install`.
 | Build | `release` profile with cargo defaults, binary of 1,945,056 bytes |
 | Compared with | `rusterpret` 0.1.15 as installed from crates.io, 1,881,296 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
-| Load | one pass, from 16:42 to 17:34, at a load of 1.17 to 4.47 in the lines of its log; none of the 25 waits of `measure.py` for a load below 0.9 reached it. A run of Miri of another agent took about one processor during the benchmark: its kept runs met 1.02 to 1.08 processors of other processes, the later phases 0.10 to 0.14 |
+| Load | one pass, from 16:42 to 17:34, at a load of 1.17 to 4.47 in the lines of its log; none of the 25 waits of `measure.py` for a load below 0.9 reached it. A run of Miri of another agent took about one processor during the benchmark: its kept runs met 1.02 to 1.08 processors of other processes, the later phases 0.10 to 0.14; the phase `crates` again alone from 19:20 to 19:21, at a load of 0.85 to 0.91, with `measure.py` of `2c629d6`, which changed only the phase `interface` |
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 Everything in this section was measured with `measure.py` of the repository on the commit `a97e2db`,
@@ -245,25 +245,29 @@ without a border, with its previews at a second port. The page is `examples/play
 
 ### A project with a library from crates.io in 0.1.16
 
-The phase `crates`, as in the section of 0.1.15, three runs, from 17:25 to 17:27, with 0.12 to 0.14
-processors of other processes.
+The phase `crates`, as in the section of 0.1.15, three runs alone on 2026-12-05 from 19:20 to 19:21,
+at a load of 0.85 to 0.91, with 0.03 to 0.04 processors of other processes. In the pass it ran from
+17:25 to 17:27, in the window in which a save was slow, see the phase `interface` above; the points
+below give those runs too.
 
 | Measurement | Samples per run | Median | p95 | Highest |
 | --- | ---: | ---: | ---: | ---: |
-| The first start on the project, until the address is printed | 1 | 505.51 to 536.18 | | |
-| Of it the preparation of the dependencies, as logged | 1 | 494 to 528 | | |
-| The later starts on the same project | 4 | 266.77 to 274.51 | 268.73 to 277.42 | |
-| Of them the preparation of the dependencies, as logged | 4 | 250 to 257 | 251 to 260 | |
-| An unchanged request | 2000 | 0.35 to 0.46 | 0.50 to 0.52 | 34.62 to 36.07 |
-| Save and `GET`, the first request after a change of the page | 200 | 22.04 to 24.79 | 34.86 to 43.69 | 63.41 to 95.23 |
-| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 257.95 to 261.33 | 265.71 to 269.13 | 272.47 to 331.73 |
+| The first start on the project, until the address is printed | 1 | 465.90 to 493.00 | | |
+| Of it the preparation of the dependencies, as logged | 1 | 458 to 485 | | |
+| The later starts on the same project | 4 | 259.05 to 265.04 | 260.11 to 268.00 | |
+| Of them the preparation of the dependencies, as logged | 4 | 248 to 252 | 250 to 253 | |
+| An unchanged request | 2000 | 0.36 to 0.48 | 0.51 to 0.53 | 35.16 to 35.30 |
+| Save and `GET`, the first request after a change of the page | 200 | 6.88 to 7.23 | 8.19 to 8.50 | 11.09 to 41.62 |
+| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 260.19 to 263.49 | 265.82 to 268.54 | 270.21 to 275.04 |
 
-- **The later starts and a change of `Cargo.toml` took as long as in 0.1.15:** 267 to 275 ms against
-  265 to 279 ms, and 258 to 261 ms against 262 to 265 ms.
-- **A change of the page took 22.0 to 24.8 ms,** against 7.03 to 7.08 ms in 0.1.15. The phase ran in
-  the window in which a save was slow, see the phase `interface` above. @CRATES@
-- **The first start on the project took 506 to 536 ms,** against 405 to 467 ms in 0.1.15, with a new
-  folder of the project in the cache folder in every run. Why was not looked into.
+- **The later starts and a change of `Cargo.toml` took as long as in 0.1.15:** 259 to 265 ms
+  against 265 to 279 ms, and 260 to 263 ms against 262 to 265 ms; in the pass 267 to 275 ms and 258
+  to 261 ms.
+- **A change of the page took 6.88 to 7.23 ms,** against 7.03 to 7.08 ms in 0.1.15. In the pass it
+  took 22.04 to 24.79 ms in the median and 34.86 to 43.69 ms in the p95.
+- **The first start on the project took 466 to 493 ms,** against 405 to 467 ms in 0.1.15 and 506
+  to 536 ms in the pass, with a new folder of the project in the cache folder in every run. Why was
+  not looked into.
 
 ### A fresh installation on Linux in 0.1.16
 

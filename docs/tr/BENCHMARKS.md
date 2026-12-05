@@ -64,7 +64,7 @@ sırayla karşılaştırılır; `interface` ve `playground` için 0.1.15'in ayn�
 | Derleme | cargo varsayılanlarıyla `release` profili, 1,945,056 baytlık çalıştırılabilir dosya |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.15, 1,881,296 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
-| Yük | tek geçiş, 16:42'den 17:34'e, günlüğünün satırlarında 1.17 ila 4.47 yükte; `measure.py`'nin 0.9'un altında bir yük için 25 beklemesinin hiçbiri ona ulaşmadı. Başka bir ajanın bir Miri çalıştırması benchmark sırasında yaklaşık bir işlemci aldı: benchmark'ın tutulan çalıştırmaları 1.02 ila 1.08 işlemcilik başka süreçlerle karşılaştı, sonraki fazlar 0.10 ila 0.14 |
+| Yük | tek geçiş, 16:42'den 17:34'e, günlüğünün satırlarında 1.17 ila 4.47 yükte; `measure.py`'nin 0.9'un altında bir yük için 25 beklemesinin hiçbiri ona ulaşmadı. Başka bir ajanın bir Miri çalıştırması benchmark sırasında yaklaşık bir işlemci aldı: benchmark'ın tutulan çalıştırmaları 1.02 ila 1.08 işlemcilik başka süreçlerle karşılaştı, sonraki fazlar 0.10 ila 0.14; `crates` fazı 19:20'den 19:21'e yeniden tek başına, 0.85 ila 0.91 yükte, yalnızca `interface` fazını değiştiren `2c629d6` sürümündeki `measure.py` ile |
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 Bu bölümdeki her şey, depodaki `measure.py` ile, programı yayımlanan program olan `a97e2db`
@@ -249,26 +249,29 @@ playground, önizlemeleri ikinci bir portta. Sayfa 124 satırlık `examples/play
 
 ### 0.1.16'da crates.io'dan bir kütüphaneyle bir proje
 
-`crates` fazı, 0.1.15 bölümündeki gibi, üç çalıştırma, 17:25'ten 17:27'ye, başka süreçlerden 0.12
-ila 0.14 işlemcilik yükle.
+`crates` fazı, 0.1.15 bölümündeki gibi, 2026-12-05'te 19:20'den 19:21'e tek başına üç çalıştırma,
+0.85 ila 0.91 yükte, başka süreçlerden 0.03 ila 0.04 işlemcilik yükle. Geçişte 17:25'ten 17:27'ye,
+bir kaydetmenin yavaş olduğu zaman diliminde çalıştı, yukarıdaki `interface` fazına bakın; aşağıdaki
+maddeler o çalıştırmaları da verir.
 
 | Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
 | --- | ---: | ---: | ---: | ---: |
-| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 505.51 ila 536.18 |  |  |
-| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 494 ila 528 |  |  |
-| Aynı proje üzerinde sonraki başlatmalar | 4 | 266.77 ila 274.51 | 268.73 ila 277.42 |  |
-| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 250 ila 257 | 251 ila 260 |  |
-| Değişmemiş bir istek | 2000 | 0.35 ila 0.46 | 0.50 ila 0.52 | 34.62 ila 36.07 |
-| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 22.04 ila 24.79 | 34.86 ila 43.69 | 63.41 ila 95.23 |
-| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 257.95 ila 261.33 | 265.71 ila 269.13 | 272.47 ila 331.73 |
+| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 465.90 ila 493.00 |  |  |
+| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 458 ila 485 |  |  |
+| Aynı proje üzerinde sonraki başlatmalar | 4 | 259.05 ila 265.04 | 260.11 ila 268.00 |  |
+| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 248 ila 252 | 250 ila 253 |  |
+| Değişmemiş bir istek | 2000 | 0.36 ila 0.48 | 0.51 ila 0.53 | 35.16 ila 35.30 |
+| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 6.88 ila 7.23 | 8.19 ila 8.50 | 11.09 ila 41.62 |
+| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 260.19 ila 263.49 | 265.82 ila 268.54 | 270.21 ila 275.04 |
 
 - **Sonraki başlatmalar ve `Cargo.toml` değişikliği 0.1.15'teki kadar sürdü:** 265 ila 279 ms'ye
-  karşı 267 ila 275 ms ve 262 ila 265 ms'ye karşı 258 ila 261 ms.
-- **Sayfanın bir değişikliği 22.0 ila 24.8 ms sürdü,** 0.1.15'teki 7.03 ila 7.08 ms'ye karşı. Faz,
-  bir kaydetmenin yavaş olduğu zaman diliminde çalıştı, yukarıdaki `interface` fazına bakın.
-  @CRATES@
-- **Proje üzerindeki ilk başlatma 506 ila 536 ms sürdü,** 0.1.15'teki 405 ila 467 ms'ye karşı, her
-  çalıştırmada önbellek klasöründe projenin yeni bir klasörüyle. Nedeni araştırılmadı.
+  karşı 259 ila 265 ms ve 262 ila 265 ms'ye karşı 260 ila 263 ms; geçişte 267 ila 275 ms ve 258 ila
+  261 ms.
+- **Sayfanın bir değişikliği 6.88 ila 7.23 ms sürdü,** 0.1.15'teki 7.03 ila 7.08 ms'ye karşı.
+  Geçişte medyanda 22.04 ila 24.79 ms, p95'te 34.86 ila 43.69 ms sürdü.
+- **Proje üzerindeki ilk başlatma 466 ila 493 ms sürdü,** 0.1.15'teki 405 ila 467 ms'ye ve
+  geçişteki 506 ila 536 ms'ye karşı, her çalıştırmada önbellek klasöründe projenin yeni bir
+  klasörüyle. Nedeni araştırılmadı.
 
 ### 0.1.16'da Linux'ta sıfırdan bir kurulum
 

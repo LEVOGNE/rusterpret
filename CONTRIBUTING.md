@@ -101,7 +101,7 @@ $ cargo test
 | `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
-| `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` in folders named by their start, the last one with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed |
+| `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -2109,6 +2109,15 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   of a configuration and of the environment come later, through the calls of the compiler that
   cargo makes itself. Not run: `[lints]` that allow a lint a page denies, such as `unexpected_cfgs`
   with `check-cfg`.
+- **A global allocator declared by a dependency.** `Lowering::allocator` looks for
+  `#[global_allocator]` in the page only. A crate from a directory source with an allocator that
+  counts allocations of 12,345 bytes gives `12345 0` with the program of 0.1.16 and with 0.1.15 as
+  installed, where `cargo run` prints `12345 1`; the same allocator in the page gives `12345 1`
+  (`research/2026-12-05-0.1.16/probes/global-allocator/`). The review of the local library found it
+  for a local library; the version that brings a local library corrects it for both.
+- **A folder named `part.rs` next to `part/mod.rs`.** With `mod part;` native Rust stops with E0761,
+  and the page answers 200 (run by the review of the local library on `a97e2db`, not repeated
+  here). The version that brings a local library corrects it.
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
   0.1.13 publishes the part that can be shown to be true today: the command, the sessions, the

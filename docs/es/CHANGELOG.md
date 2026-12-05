@@ -244,9 +244,10 @@ Los números están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la sal
   lo hace, y una ejecución con la separación dio de 6.7 a 7.6 ms para la página pequeña, de ello de
   0.1 a 0.5 ms para el guardado. Por qué un guardado tardó unos 20 ms en esa ventana no está
   determinado.
-- **Un proyecto con `strsim`:** los arranques posteriores tardaron de 267 a 275 ms y un cambio de
-  `Cargo.toml` de 258 a 261 ms, como en la 0.1.15; un cambio de la página tardó de 22.0 a 24.8 ms en
-  la misma ventana, frente a 7.03 a 7.08 ms. @CRATES@
+- **Un proyecto con `strsim`:** en una ejecución de la fase a solas a las 19:20, los arranques
+  posteriores tardaron de 259 a 265 ms y un cambio de `Cargo.toml` de 260 a 263 ms, como en la
+  0.1.15, y un cambio de la página de 6.88 a 7.23 ms, frente a 7.03 a 7.08 ms. En la pasada, en la
+  ventana del guardado lento, un cambio de la página tardó de 22.0 a 24.8 ms.
 - **Una instalación nueva en Linux** tardó de 46.0 a 48.4 segundos de instalación única, frente a
   42.9 a 44.3 segundos para la 0.1.15, de ello la descarga de la toolchain de 20.6 a 22.6 s; el
   primer arranque tardó de 14.3 a 14.6 s.
@@ -280,9 +281,10 @@ Los números están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la sal
 - Los límites de lo que cargo da a un crate, que nombra el README, se ejecutaron contra `cargo run`
   de los mismos proyectos con el programa de la 0.1.16 y con la 0.1.15 tal como se instala, con las
   mismas respuestas en ambos (`research/2026-12-05-0.1.16/probes/`).
-- La medición se ejecutó con `measure.py` el 2026-12-05 de 16:42 a 17:34, como se describe arriba, y
-  la fase `interface` se ejecutó cuatro veces más hasta las 18:31 para encontrar lo que la hacía
-  lenta; todas las ejecuciones están en `research/2026-12-05-0.1.16/measurement/`.
+- La medición se ejecutó con `measure.py` el 2026-12-05 de 16:42 a 17:34, como se describe arriba,
+  y la fase `interface` se ejecutó cuatro veces más hasta las 18:31 para encontrar lo que la hacía
+  lenta, y la fase `crates` una vez más a solas a las 19:20; todas las ejecuciones están en
+  `research/2026-12-05-0.1.16/measurement/`.
 - Cada comando de la tabla «Qué se ejecutó realmente» del README se ejecutó con el programa del
   commit `a97e2db`, cuyo código es el final, y dio el resultado que nombra la tabla; `cargo package`
   y la instalación del crate empaquetado se ejecutaron sobre los documentos del candidato final. Los
@@ -311,6 +313,8 @@ Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
   responden 200 con otro valor que `cargo run`. Además, un diagnóstico que se queda tras un módulo
   encontrado dos veces, un `build.rs` que aparece después del arranque y un crate que prohíbe
   `unused_crate_dependencies`. El README los enumera.
+- **Un `#[global_allocator]` que declara una dependencia,** como en la 0.1.15: la página responde
+  200 con otro valor que `cargo run`.
 - **El navegador no muestra nada de una advertencia.** Lo que debería mostrar no está decidido.
 - **Los hallazgos de un 501** (una construcción que el intérprete no puede ejecutar, con línea y
   columna) son un texto, no datos.

@@ -66,7 +66,7 @@ et les phases `starts`, `pause` et `pages`, aux exécutions de la 0.1.15 du mêm
 | Compilation | profil `release` avec les réglages par défaut de cargo, binaire de 1,945,056 octets |
 | Comparé avec | `rusterpret` 0.1.15 tel qu'installé depuis crates.io, 1,881,296 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
-| Charge | une passe, de 16:42 à 17:34, avec une charge de 1.17 à 4.47 dans les lignes de son journal ; aucune des 25 attentes de `measure.py` d'une charge sous 0.9 ne l'a atteinte. Une exécution de Miri d'un autre agent a pris environ un processeur pendant le benchmark : ses exécutions gardées ont rencontré de 1.02 à 1.08 processeurs d'autres processus, les phases suivantes de 0.10 à 0.14 |
+| Charge | une passe, de 16:42 à 17:34, avec une charge de 1.17 à 4.47 dans les lignes de son journal ; aucune des 25 attentes de `measure.py` d'une charge sous 0.9 ne l'a atteinte. Une exécution de Miri d'un autre agent a pris environ un processeur pendant le benchmark : ses exécutions gardées ont rencontré de 1.02 à 1.08 processeurs d'autres processus, les phases suivantes de 0.10 à 0.14 ; la phase `crates` de nouveau seule de 19:20 à 19:21, sous une charge de 0.85 à 0.91, avec `measure.py` de `2c629d6`, qui n'a changé que la phase `interface` |
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 Tout dans cette section a été mesuré avec `measure.py` du dépôt sur le commit `a97e2db`, dont le
@@ -258,27 +258,29 @@ processeur d'autres processus.
 
 ### Un projet avec une bibliothèque de crates.io dans la 0.1.16
 
-La phase `crates`, comme dans la section de la 0.1.15, trois exécutions, de 17:25 à 17:27, avec 0.12
-à 0.14 processeur d'autres processus.
+La phase `crates`, comme dans la section de la 0.1.15, trois exécutions seules le 2026-12-05 de
+19:20 à 19:21, sous une charge de 0.85 à 0.91, avec 0.03 à 0.04 processeur d'autres processus. Dans
+la passe, elle a tourné de 17:25 à 17:27, dans la fenêtre où un enregistrement était lent, voir la
+phase `interface` ci-dessus ; les points ci-dessous donnent aussi ces exécutions.
 
 | Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
 | --- | ---: | ---: | ---: | ---: |
-| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 505.51 à 536.18 |  |  |
-| Dont la préparation des dépendances, selon le journal | 1 | 494 à 528 |  |  |
-| Les démarrages suivants sur le même projet | 4 | 266.77 à 274.51 | 268.73 à 277.42 |  |
-| Dont la préparation des dépendances, selon le journal | 4 | 250 à 257 | 251 à 260 |  |
-| Une requête inchangée | 2000 | 0.35 à 0.46 | 0.50 à 0.52 | 34.62 à 36.07 |
-| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 22.04 à 24.79 | 34.86 à 43.69 | 63.41 à 95.23 |
-| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 257.95 à 261.33 | 265.71 à 269.13 | 272.47 à 331.73 |
+| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 465.90 à 493.00 |  |  |
+| Dont la préparation des dépendances, selon le journal | 1 | 458 à 485 |  |  |
+| Les démarrages suivants sur le même projet | 4 | 259.05 à 265.04 | 260.11 à 268.00 |  |
+| Dont la préparation des dépendances, selon le journal | 4 | 248 à 252 | 250 à 253 |  |
+| Une requête inchangée | 2000 | 0.36 à 0.48 | 0.51 à 0.53 | 35.16 à 35.30 |
+| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 6.88 à 7.23 | 8.19 à 8.50 | 11.09 à 41.62 |
+| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 260.19 à 263.49 | 265.82 à 268.54 | 270.21 à 275.04 |
 
-- **Les démarrages suivants et une modification de `Cargo.toml` ont pris autant de temps que dans la
-  0.1.15 :** de 267 à 275 ms contre 265 à 279 ms, et de 258 à 261 ms contre 262 à 265 ms.
-- **Une modification de la page a pris de 22.0 à 24.8 ms,** contre 7.03 à 7.08 ms dans la 0.1.15. La
-  phase a tourné dans la fenêtre où un enregistrement était lent, voir la phase `interface`
-  ci-dessus. @CRATES@
-- **Le premier démarrage sur le projet a pris de 506 à 536 ms,** contre 405 à 467 ms dans la 0.1.15,
-  avec un nouveau dossier du projet dans le dossier de cache à chaque exécution. Pourquoi n'a pas été
-  examiné.
+- **Les démarrages suivants et une modification de `Cargo.toml` ont pris autant de temps que dans
+  la 0.1.15 :** de 259 à 265 ms contre 265 à 279 ms, et de 260 à 263 ms contre 262 à 265 ms ; dans
+  la passe, de 267 à 275 ms et de 258 à 261 ms.
+- **Une modification de la page a pris de 6.88 à 7.23 ms,** contre 7.03 à 7.08 ms dans la 0.1.15.
+  Dans la passe, elle a pris de 22.04 à 24.79 ms en médiane et de 34.86 à 43.69 ms au p95.
+- **Le premier démarrage sur le projet a pris de 466 à 493 ms,** contre 405 à 467 ms dans la
+  0.1.15 et 506 à 536 ms dans la passe, avec un nouveau dossier du projet dans le dossier de cache à
+  chaque exécution. Pourquoi n'a pas été examiné.
 
 ### Une installation neuve sous Linux dans la 0.1.16
 

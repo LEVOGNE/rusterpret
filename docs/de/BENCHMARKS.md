@@ -66,7 +66,7 @@ von 0.1.15 vom selben Tag für `interface` und `playground` und mit dem Abschnit
 | Build | Profil `release` mit den Voreinstellungen von cargo, Binärdatei mit 1,945,056 Bytes |
 | Verglichen mit | `rusterpret` 0.1.15 wie von crates.io installiert, 1,881,296 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
-| Last | ein Durchgang, von 16:42 bis 17:34, bei einer Last von 1.17 bis 4.47 in den Zeilen seines Logs; keine der 25 Wartezeiten von `measure.py` auf eine Last unter 0.9 erreichte sie. Ein Lauf von Miri eines anderen Agenten nahm während des Benchmarks etwa einen Prozessor: Seine behaltenen Läufe trafen auf 1.02 bis 1.08 Prozessoren anderer Prozesse, die späteren Phasen auf 0.10 bis 0.14 |
+| Last | ein Durchgang, von 16:42 bis 17:34, bei einer Last von 1.17 bis 4.47 in den Zeilen seines Logs; keine der 25 Wartezeiten von `measure.py` auf eine Last unter 0.9 erreichte sie. Ein Lauf von Miri eines anderen Agenten nahm während des Benchmarks etwa einen Prozessor: Seine behaltenen Läufe trafen auf 1.02 bis 1.08 Prozessoren anderer Prozesse, die späteren Phasen auf 0.10 bis 0.14; die Phase `crates` noch einmal allein von 19:20 bis 19:21, bei einer Last von 0.85 bis 0.91, mit `measure.py` von `2c629d6`, das nur die Phase `interface` änderte |
 | Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
 
 Alles in diesem Abschnitt wurde mit `measure.py` aus dem Repository auf dem Commit `a97e2db`
@@ -256,26 +256,29 @@ anderer Prozesse.
 
 ### Ein Projekt mit einer Bibliothek von crates.io in 0.1.16
 
-Die Phase `crates`, wie im Abschnitt von 0.1.15, drei Läufe, von 17:25 bis 17:27, mit 0.12 bis 0.14
-Prozessoren anderer Prozesse.
+Die Phase `crates`, wie im Abschnitt von 0.1.15, drei Läufe allein am 2026-12-05 von 19:20 bis
+19:21, bei einer Last von 0.85 bis 0.91, mit 0.03 bis 0.04 Prozessoren anderer Prozesse. Im
+Durchgang lief sie von 17:25 bis 17:27, in dem Zeitfenster, in dem ein Speichern langsam war, siehe
+die Phase `interface` oben; die Punkte unten nennen auch diese Läufe.
 
 | Messung | Messwerte pro Lauf | Median | p95 | Höchster Wert |
 | --- | ---: | ---: | ---: | ---: |
-| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 505.51 bis 536.18 |  |  |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 494 bis 528 |  |  |
-| Die späteren Starts auf demselben Projekt | 4 | 266.77 bis 274.51 | 268.73 bis 277.42 |  |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 250 bis 257 | 251 bis 260 |  |
-| Eine unveränderte Anfrage | 2000 | 0.35 bis 0.46 | 0.50 bis 0.52 | 34.62 bis 36.07 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 22.04 bis 24.79 | 34.86 bis 43.69 | 63.41 bis 95.23 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 257.95 bis 261.33 | 265.71 bis 269.13 | 272.47 bis 331.73 |
+| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 465.90 bis 493.00 |  |  |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 458 bis 485 |  |  |
+| Die späteren Starts auf demselben Projekt | 4 | 259.05 bis 265.04 | 260.11 bis 268.00 |  |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 248 bis 252 | 250 bis 253 |  |
+| Eine unveränderte Anfrage | 2000 | 0.36 bis 0.48 | 0.51 bis 0.53 | 35.16 bis 35.30 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 6.88 bis 7.23 | 8.19 bis 8.50 | 11.09 bis 41.62 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 260.19 bis 263.49 | 265.82 bis 268.54 | 270.21 bis 275.04 |
 
-- **Die späteren Starts und eine Änderung der `Cargo.toml` dauerten so lange wie in 0.1.15:** 267
-  bis 275 ms gegen 265 bis 279 ms, und 258 bis 261 ms gegen 262 bis 265 ms.
-- **Eine Änderung der Seite brauchte 22.0 bis 24.8 ms,** gegen 7.03 bis 7.08 ms in 0.1.15. Die
-  Phase lief in dem Zeitfenster, in dem ein Speichern langsam war, siehe die Phase `interface` oben.
-  @CRATES@
-- **Der erste Start auf dem Projekt brauchte 506 bis 536 ms,** gegen 405 bis 467 ms in 0.1.15, mit
-  einem neuen Ordner des Projekts im Cache-Ordner in jedem Lauf. Warum, wurde nicht untersucht.
+- **Die späteren Starts und eine Änderung der `Cargo.toml` dauerten so lange wie in 0.1.15:** 259
+  bis 265 ms gegen 265 bis 279 ms, und 260 bis 263 ms gegen 262 bis 265 ms; im Durchgang 267 bis 275
+  ms und 258 bis 261 ms.
+- **Eine Änderung der Seite brauchte 6.88 bis 7.23 ms,** gegen 7.03 bis 7.08 ms in 0.1.15. Im
+  Durchgang brauchte sie 22.04 bis 24.79 ms im Median und 34.86 bis 43.69 ms im p95.
+- **Der erste Start auf dem Projekt brauchte 466 bis 493 ms,** gegen 405 bis 467 ms in 0.1.15 und
+  506 bis 536 ms im Durchgang, mit einem neuen Ordner des Projekts im Cache-Ordner in jedem Lauf.
+  Warum, wurde nicht untersucht.
 
 ### Eine frische Installation unter Linux in 0.1.16
 

@@ -222,9 +222,10 @@ benchmark a run of Miri of another agent took about one processor. The numbers a
   two after it; the phase `interface` itself did not separate them. It does now, and a run with the
   separation gave 6.7 to 7.6 ms for the small page, of it 0.1 to 0.5 ms for the save. Why a save
   took about 20 ms in that window is not determined.
-- **A project with `strsim`:** the later starts took 267 to 275 ms and a change of `Cargo.toml` 258
-  to 261 ms, as in 0.1.15; a change of the page took 22.0 to 24.8 ms in the same window, against 7.03
-  to 7.08 ms. @CRATES@
+- **A project with `strsim`:** in a run of the phase alone at 19:20, the later starts took 259 to
+  265 ms and a change of `Cargo.toml` 260 to 263 ms, as in 0.1.15, and a change of the page 6.88 to
+  7.23 ms, against 7.03 to 7.08 ms. In the pass, in the window of the slow save, a change of the
+  page took 22.0 to 24.8 ms.
 - **A fresh installation on Linux** took 46.0 to 48.4 seconds of one-time setup, against 42.9 to
   44.3 seconds for 0.1.15, of it the download of the toolchain 20.6 to 22.6 s; the first start took
   14.3 to 14.6 s.
@@ -257,8 +258,8 @@ benchmark a run of Miri of another agent took about one processor. The numbers a
   the same projects with the program of 0.1.16 and with 0.1.15 as installed, with the same answers
   in both (`research/2026-12-05-0.1.16/probes/`).
 - The measurement ran with `measure.py` on 2026-12-05 from 16:42 to 17:34, as described above, and
-  the phase `interface` ran four more times until 18:31 to find what made it slow; all runs are in
-  `research/2026-12-05-0.1.16/measurement/`.
+  the phase `interface` ran four more times until 18:31 to find what made it slow, and the phase
+  `crates` once more alone at 19:20; all runs are in `research/2026-12-05-0.1.16/measurement/`.
 - Every command of the table "What was actually run" in the README was run with the program of the
   commit `a97e2db`, whose code is the final one, and gave the result the table names;
   `cargo package` and the installation of the packaged crate ran on the documents of the final
@@ -285,6 +286,8 @@ Everything listed for 0.1.15 still applies. In addition:
   another value than `cargo run`. Further a diagnostic that stays after a module found twice, a
   `build.rs` that appears after the start, and a crate that denies `unused_crate_dependencies`. The
   README lists them.
+- **A `#[global_allocator]` that a dependency declares,** as in 0.1.15: the page answers 200 with
+  another value than `cargo run`.
 - **The browser shows nothing of a warning.** What it should show is not decided.
 - **The findings of a 501** (a construct the interpreter cannot run, with line and column) are a
   text, not data.
