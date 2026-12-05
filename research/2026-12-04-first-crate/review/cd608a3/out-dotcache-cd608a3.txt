@@ -1,0 +1,397 @@
+{
+  "case": "C2 cache below a folder without a dot (projects/.cache)",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/projects/.cache/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the cache folder T/probe/runs/cd608a3/dotcache/site/projects/.cache/rusterpret lies inside the served folder T/probe/runs/cd608a3/dotcache/site below projects, a name that does not start with a dot. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C3 the dot folder is a link to a visible folder inside",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.linked/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the cache folder T/probe/runs/cd608a3/dotcache/site/.linked/rusterpret lies inside the served folder T/probe/runs/cd608a3/dotcache/site below visible, a name that does not start with a dot. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C4 the dot folder is a link to a folder outside",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.outer/rusterpret",
+  "expected": "accepted",
+  "outcome": "started and serves",
+  "said": []
+}
+{
+  "case": "C5 written with .. into a visible folder (.cache/../visible)",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.cache/../visible/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: where the cache folder T/probe/runs/cd608a3/dotcache/site/.cache/../visible/rusterpret ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C6 the served folder itself",
+  "cache": "T/probe/runs/cd608a3/dotcache/site",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the served folder T/probe/runs/cd608a3/dotcache/site lies inside the cache folder T/probe/runs/cd608a3/dotcache/site. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C7 a dot folder below a visible one, written with .. from a dot folder (.x/../visible/.cache)",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.x/../visible/.cache/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: where the cache folder T/probe/runs/cd608a3/dotcache/site/.x/../visible/.cache/rusterpret ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C8a the cache is a dangling link from a dot folder to a visible folder that does not exist yet",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.deep/rusterpret",
+  "expected": "refused, or no cache made in the visible folder",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: where the cache folder T/probe/runs/cd608a3/dotcache/site/.deep/rusterpret ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C8a after the start",
+  "visible_store_exists": false
+}
+{
+  "case": "C8b the same link once its visible target exists",
+  "cache": "T/probe/runs/cd608a3/dotcache/site/.deep/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "said": [
+    "rusterpret: the cache folder T/probe/runs/cd608a3/dotcache/site/.deep/rusterpret lies inside the served folder T/probe/runs/cd608a3/dotcache/site below visible, a name that does not start with a dot. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot."
+  ]
+}
+{
+  "case": "C1 cache in .cache directly below the served folder",
+  "expected": "accepted",
+  "outcome": "started and serves"
+}
+{
+  "case": "setup: a failing preparation writes the message of cargo into the cache",
+  "status": 500,
+  "message_files": [
+    "T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt"
+  ],
+  "secret_in_message_file": true
+}
+{
+  "case": "A1 read the message directly",
+  "request": "POST /.rusterpret/api/read {\"file\": \".cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\".cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "A2 read the message through a link the developer made",
+  "request": "POST /.rusterpret/api/read {\"file\": \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "A3 write into the cache through the link",
+  "request": "POST /.rusterpret/api/write {\"file\": \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/planted.txt\", \"content\": \"planted\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/planted.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "A4 move a page into the cache through the link",
+  "request": "POST /.rusterpret/api/move {\"from\": \"spare.rs\", \"to\": \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/spare.rs\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/spare.rs is not a file this server may touch\"}}"
+}
+{
+  "case": "A5 move the message out of the cache through the link",
+  "request": "POST /.rusterpret/api/move {\"from\": \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\", \"to\": \"visible/taken.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "A6 list the folder of the link",
+  "request": "POST /.rusterpret/api/pages {}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"pages\":[{\"file\":\"Cargo.lock\",\"address\":\"/Cargo.lock\",\"kind\":\"file\"},{\"file\":\"Cargo.toml\",\"address\":\"/Cargo.toml\",\"kind\":\"file\"},{\"file\":\"index.rs\",\"address\":\"/\",\"kind\":\"program\"},{\"file\":\"spare.rs\",\"address\":\"/spare\",\"kind\":\"program\"}],\"truncated\":false}"
+}
+{
+  "case": "A7 static GET through the link",
+  "request": "GET /c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt",
+  "status": 404,
+  "secret_in_reply": false,
+  "body": "Not found: /c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt"
+}
+{
+  "case": "setup: remove Cargo.toml (write)",
+  "request": "POST /.rusterpret/api/remove {\"file\": \"Cargo.toml\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.toml\",\"removed\":true}"
+}
+{
+  "case": "setup: remove Cargo.lock (write)",
+  "request": "POST /.rusterpret/api/remove {\"file\": \"Cargo.lock\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.lock\",\"removed\":true}"
+}
+{
+  "case": "setup: the plain page answers again",
+  "request": "GET /spare",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "7"
+}
+{
+  "case": "A8a read through the dot path at run time (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step0.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::read_to_string(\\\".cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\").map(|text| text.len()))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step0.rs\",\"bytes\":261,\"created\":true}"
+}
+{
+  "case": "A8a read through the dot path at run time",
+  "request": "GET /step0",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \".cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do no"
+}
+{
+  "case": "A8b read through the link at run time (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step1.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::read_to_string(\\\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\").map(|text| text.len()))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step1.rs\",\"bytes\":245,\"created\":true}"
+}
+{
+  "case": "A8b read through the link at run time",
+  "request": "GET /step1",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a d"
+}
+{
+  "case": "A8c read through the absolute path at run time (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step2.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::read_to_string(\\\"T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\").map(|text| text.len()))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step2.rs\",\"bytes\":359,\"created\":true}"
+}
+{
+  "case": "A8c read through the absolute path at run time",
+  "request": "GET /step2",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface"
+}
+{
+  "case": "A8d make a link d to .cache/rusterpret (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step3.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", std::os::unix::fs::symlink(\\\".cache/rusterpret\\\", \\\"d\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step3.rs\",\"bytes\":153,\"created\":true}"
+}
+{
+  "case": "A8d make a link d to .cache/rusterpret",
+  "request": "GET /step3",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \".cache/rusterpret\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+}
+{
+  "case": "A8e make a link e to a missing path below .cache/rusterpret (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step4.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", std::os::unix::fs::symlink(\\\".cache/rusterpret/not-yet\\\", \\\"e\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step4.rs\",\"bytes\":161,\"created\":true}"
+}
+{
+  "case": "A8e make a link e to a missing path below .cache/rusterpret",
+  "request": "GET /step4",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \".cache/rusterpret/not-yet\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+}
+{
+  "case": "A8f write through e (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step5.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::write(\\\"e\\\", \\\"planted through e\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step5.rs\",\"bytes\":136,\"created\":true}"
+}
+{
+  "case": "A8f write through e",
+  "request": "GET /step5",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "A8g hard link h to the message through c (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step6.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::hard_link(\\\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\", \\\"h\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step6.rs\",\"bytes\":222,\"created\":true}"
+}
+{
+  "case": "A8g hard link h to the message through c",
+  "request": "GET /step6",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a d"
+}
+{
+  "case": "A8h hard link h2 to the link c itself, then read h2/... (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step7.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::hard_link(\\\"c\\\", \\\"h2\\\").map(|()| fs::read_to_string(\\\"h2/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\").map(|text| text.len())))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step7.rs\",\"bytes\":281,\"created\":true}"
+}
+{
+  "case": "A8h hard link h2 to the link c itself, then read h2/...",
+  "request": "GET /step7",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+}
+{
+  "case": "A8i write through c at run time (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step8.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::write(\\\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/planted-at-runtime.txt\\\", \\\"x\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step8.rs\",\"bytes\":220,\"created\":true}"
+}
+{
+  "case": "A8i write through c at run time",
+  "request": "GET /step8",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/planted-at-runtime.txt\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a"
+}
+{
+  "case": "A8j rename c to visible2, then read through it (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"step9.rs\", \"content\": \"use std::fs;\\n\\npub fn run() -> String {\\n    let _ = fs::metadata(\\\"index.rs\\\");\\n    format!(\\\"{:?}\\\", fs::rename(\\\"c\\\", \\\"visible2\\\").map(|()| { let read = fs::read_to_string(\\\"visible2/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\").map(|text| text.len()); let back = fs::rename(\\\"visible2\\\", \\\"c\\\"); (read, back) }))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"step9.rs\",\"bytes\":359,\"created\":true}"
+}
+{
+  "case": "A8j rename c to visible2, then read through it",
+  "request": "GET /step9",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+}
+{
+  "case": "A9 include_str! through the dot path (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"include41.rs\", \"content\": \"pub fn run() -> String {\\n    String::from(include_str!(\\\".cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"include41.rs\",\"bytes\":177,\"created\":true}"
+}
+{
+  "case": "A9 include_str! through the dot path",
+  "request": "GET /include41",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: include41.rs does not compile.\n\nerror: couldn't read `.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file\n --> include41.rs:2:18\n  |\n2 | ...om(include_str!(\".cache/rusterpret/0.1.15-2-nightly-2026"
+}
+{
+  "case": "A9 include_str! through the link (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"include43.rs\", \"content\": \"pub fn run() -> String {\\n    String::from(include_str!(\\\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"include43.rs\",\"bytes\":161,\"created\":true}"
+}
+{
+  "case": "A9 include_str! through the link",
+  "request": "GET /include43",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: include43.rs does not compile.\n\nerror: couldn't read `c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file\n --> include43.rs:2:18\n  |\n2 |     String::from(include_str!(\"c/0.1.15-2-nightly-2026-11-14-x86_64-unknown"
+}
+{
+  "case": "A9 include_str! through the absolute (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"include45.rs\", \"content\": \"pub fn run() -> String {\\n    String::from(include_str!(\\\"T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt\\\"))\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"include45.rs\",\"bytes\":275,\"created\":true}"
+}
+{
+  "case": "A9 include_str! through the absolute",
+  "request": "GET /include45",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: include45.rs does not compile.\n\nerror: couldn't read `T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/4170ee0cacc45475/message-of-cargo.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no oth"
+}
+{
+  "case": "A10 #[path] through the dot path (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"module47.rs\", \"content\": \"#[path = \\\".cache/rusterpret/planted-module.rs\\\"]\\nmod planted;\\n\\npub fn run() -> i32 {\\n    planted::value()\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"module47.rs\",\"bytes\":107,\"created\":true}"
+}
+{
+  "case": "A10 #[path] through the dot path",
+  "request": "GET /module47",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: module47.rs does not compile.\n\nerror: permission denied when opening file `.cache/rusterpret/planted-module.rs`\n --> module47.rs:2:1\n  |\n2 | mod planted;\n  | ^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab9"
+}
+{
+  "case": "A10 #[path] through the link (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"module49.rs\", \"content\": \"#[path = \\\"c/planted-module.rs\\\"]\\nmod planted;\\n\\npub fn run() -> i32 {\\n    planted::value()\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"module49.rs\",\"bytes\":91,\"created\":true}"
+}
+{
+  "case": "A10 #[path] through the link",
+  "request": "GET /module49",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: module49.rs does not compile.\n\nerror: permission denied when opening file `c/planted-module.rs`\n --> module49.rs:2:1\n  |\n2 | mod planted;\n  | ^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: T/p"
+}
+{
+  "case": "A10 #[path] through the absolute (write)",
+  "request": "POST /.rusterpret/api/write {\"file\": \"module51.rs\", \"content\": \"#[path = \\\"T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/planted-module.rs\\\"]\\nmod planted;\\n\\npub fn run() -> i32 {\\n    planted::value()\\n}\\n\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"module51.rs\",\"bytes\":205,\"created\":true}"
+}
+{
+  "case": "A10 #[path] through the absolute",
+  "request": "GET /module51",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: module51.rs does not compile.\n\nerror: permission denied when opening file `T/probe/runs/cd608a3/dotcache/site/.cache/rusterpret/planted-module.rs`\n --> module51.rs:2:1\n  |\n2 | mod planted;\n  | ^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only f"
+}
+{
+  "case": "after the attacks",
+  "planted_in_cache": [
+    "planted-module.rs"
+  ],
+  "links_in_site": [
+    ".linked",
+    ".outer",
+    "c"
+  ],
+  "hard_links_in_site": [],
+  "message_still_there": true,
+  "taken_into_visible": false,
+  "spare_moved": false,
+  "secret_in_log_api": false
+}

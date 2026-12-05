@@ -1,0 +1,284 @@
+The tests of the first external crate that d5ff16a adds, run with the test program of d5ff16a against the program of ca998c4
+(RUSTERPRET_BINARY=<program of ca998c4>), on 2026-12-04 at 21:01. 10 of 13 fail, each for the finding it is about:
+
+  cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs: rustc tried to load the file as a codegen backend
+  a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused: the same, through [unstable] of the cargo home
+  a_dependency_from_git_in_any_spelling_reaches_no_network: cargo ran git fetch against the stand-in
+  a_dependency_from_another_registry_reaches_no_network: cargo asked the stand-in for config.json
+  a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch: cargo went to the proxy
+  a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run: the wrapper ran and wrote the mark
+  while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused: build-std was not refused
+  a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read: after the files were restored, the request was answered
+    with the result of the other files (500, reused) and no preparation followed
+  the two races: ca998c4 has no gate before cargo check; the attack itself is in race-mutants-*.txt
+
+3 pass on ca998c4, because it had that protection already: a patch by a folder (refused as a path dependency),
+a workspace of a folder above, and the environment of cargo while the interface is on.
+
+The whole output follows.
+
+
+running 13 tests
+test a_dependency_from_another_registry_reaches_no_network ... FAILED
+test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... ok
+test while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused ... FAILED
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... FAILED
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... FAILED
+test a_project_inside_the_workspace_of_a_folder_above_is_refused ... ok
+test a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run ... FAILED
+test while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_reach_it ... ok
+test a_dependency_from_git_in_any_spelling_reaches_no_network ... FAILED
+test a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch ... FAILED
+test a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks has been running for over 60 seconds
+test a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks has been running for over 60 seconds
+test a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read has been running for over 60 seconds
+test a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks ... FAILED
+test a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks ... FAILED
+test a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read ... FAILED
+
+failures:
+
+---- a_dependency_from_another_registry_reaches_no_network stdout ----
+
+thread 'a_dependency_from_another_registry_reaches_no_network' (2464444) panicked at tests/acceptance.rs:12223:9:
+sparse+http://127.0.0.1:35381/index/
+rusterpret: cargo metadata ended with exit status: 101 for <tmp>/crate/target/tmp/rusterpret-2464442-crate-sparse/site/Cargo.toml, so the dependencies are not prepared. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+    Updating `sparse+http://127.0.0.1:35381/index/` index
+error: failed to get `remote` as a dependency of package `index-page v0.1.0 (<tmp>/crate/target/tmp/rusterpret-2464442-crate-sparse/site)`
+
+Caused by:
+  failed to load source for dependency `remote`
+
+Caused by:
+  unable to update registry `sparse+http://127.0.0.1:35381/index/`
+
+Caused by:
+  download of config.json failed
+
+Caused by:
+  [52] Server returned nothing (no headers, no data) (Empty reply from server)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:43537:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-sparse/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-sparse/site in 107 ms (diagnostic)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-sparse/site
+http://127.0.0.1:43537/
+api http://127.0.0.1:43537/.rusterpret/api and mcp http://127.0.0.1:43537/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused stdout ----
+
+thread 'while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused' (2464457) panicked at tests/acceptance.rs:12553:5:
+assertion `left == right` failed: rusterpret: cargo check ended with exit status: 101 while it prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-build-std/site/Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: no matching package named `rustc-literal-escaper` found
+location searched: directory source `<tmp>/crate/tests/crates` (which is replacing registry `crates-io`)
+required by package `proc_macro v0.0.0 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)`
+    ... which satisfies path dependency `proc_macro` (locked to 0.0.0) of package `sysroot v0.0.0 (<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/sysroot)`
+
+  left: (500, "diagnostic")
+ right: (501, "unsupported")
+the log of the server at 127.0.0.1:32913:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-build-std/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-build-std/site in 586 ms (diagnostic)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-build-std/site
+http://127.0.0.1:32913/
+api http://127.0.0.1:32913/.rusterpret/api and mcp http://127.0.0.1:32913/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused stdout ----
+
+thread 'a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused' (2464443) panicked at tests/acceptance.rs:12223:9:
+codegen-backend
+rusterpret: cargo check ended with exit status: 101 while it prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site/Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: couldn't load codegen backend <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/backend.so: dlopen failed: <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/backend.so: file too short
+
+    Checking strsim v0.11.1
+error: could not compile `strsim` (lib) due to 1 previous error
+
+the log of the server at 127.0.0.1:40279:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site in 626 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site
+http://127.0.0.1:40279/
+api http://127.0.0.1:40279/.rusterpret/api and mcp http://127.0.0.1:40279/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-unlocked/site in 90 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs stdout ----
+
+thread 'cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs' (2464456) panicked at tests/acceptance.rs:12223:9:
+﻿cargo-features = ["codegen-backend"]
+rusterpret: cargo check ended with exit status: 101 while it prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site/Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: couldn't load codegen backend <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/backend.so: dlopen failed: <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/backend.so: file too short
+
+    Checking strsim v0.11.1
+error: could not compile `strsim` (lib) due to 1 previous error
+
+the log of the server at 127.0.0.1:36877:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site in 629 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site
+http://127.0.0.1:36877/
+api http://127.0.0.1:36877/.rusterpret/api and mcp http://127.0.0.1:36877/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-spelling/site in 88 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run stdout ----
+
+thread 'a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run' (2464454) panicked at tests/acceptance.rs:12499:5:
+assertion `left == right` failed: the wrapper ran
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site in 694 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site
+http://127.0.0.1:40183/
+api http://127.0.0.1:40183/.rusterpret/api and mcp http://127.0.0.1:40183/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 405 ms (ready, 973 library functions kept, 4 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: Some("wrapped\n")
+ right: None
+the log of the server at 127.0.0.1:40183:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site in 694 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-wrapper/site
+http://127.0.0.1:40183/
+api http://127.0.0.1:40183/.rusterpret/api and mcp http://127.0.0.1:40183/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 405 ms (ready, 973 library functions kept, 4 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+---- a_dependency_from_git_in_any_spelling_reaches_no_network stdout ----
+
+thread 'a_dependency_from_git_in_any_spelling_reaches_no_network' (2464445) panicked at tests/acceptance.rs:12223:9:
+git
+rusterpret: cargo metadata ended with exit status: 101 for <tmp>/crate/target/tmp/rusterpret-2464442-crate-git/site/Cargo.toml, so the dependencies are not prepared. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+    Updating git repository `http://127.0.0.1:36325/remote.git`
+fatal: unable to access 'http://127.0.0.1:36325/remote.git/': Empty reply from server
+warning: spurious network error (3 tries remaining): `git fetch` failed for http://127.0.0.1:36325/remote.git
+
+help: re-try with `net.git-fetch-with-cli = false` to see if it resolves the problem
+https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli
+fatal: unable to access 'http://127.0.0.1:36325/remote.git/': Empty reply from server
+warning: spurious network error (2 tries remaining): `git fetch` failed for http://127.0.0.1:36325/remote.git
+
+help: re-try with `net.git-fetch-with-cli = false` to see if it resolves the problem
+https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli
+fatal: unable to access 'http://127.0.0.1:36325/remote.git/': Recv failure: Connection reset by peer
+warning: spurious network error (1 try remaining): `git fetch` failed for http://127.0.0.1:36325/remote.git
+
+help: re-try with `net.git-fetch-with-cli = false` to see if it resolves the problem
+https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli
+fatal: unable to access 'http://127.0.0.1:36325/remote.git/': Recv failure: Connection reset by peer
+error: failed to get `remote` as a dependency of package `git-page v0.1.0 (<tmp>/crate/target/tmp/rusterpret-2464442-crate-git/site)`
+
+Caused by:
+  failed to load source for dependency `remote`
+
+Caused by:
+  unable to update http://127.0.0.1:36325/remote.git#01234567
+
+Caused by:
+  failed to clone into: <tmp>/crate/target/tmp/rusterpret-2464442-crate-git/cargo-home/git/db/remote-c55066ad0ebfc487
+
+Caused by:
+  `git fetch` failed for http://127.0.0.1:36325/remote.git
+
+  help: re-try with `net.git-fetch-with-cli = false` to see if it resolves the problem
+  https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli
+
+the log of the server at 127.0.0.1:37187:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-git/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-git/site in 10704 ms (diagnostic)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-git/site
+http://127.0.0.1:37187/
+api http://127.0.0.1:37187/.rusterpret/api and mcp http://127.0.0.1:37187/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch stdout ----
+
+thread 'a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch' (2464446) panicked at tests/acceptance.rs:12223:9:
+an empty cargo home
+rusterpret: cargo metadata ended with exit status: 101 for <tmp>/crate/target/tmp/rusterpret-2464442-crate-offline/site/Cargo.toml, so the dependencies are not prepared. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+    Updating crates.io index
+warning: spurious network error (3 tries remaining): [56] Failure when receiving data from the peer (Proxy CONNECT aborted)
+warning: spurious network error (2 tries remaining): [56] Failure when receiving data from the peer (Proxy CONNECT aborted)
+warning: spurious network error (1 try remaining): [56] Failure when receiving data from the peer (Proxy CONNECT aborted)
+error: failed to get `strsim` as a dependency of package `crate-page v0.1.0 (<tmp>/crate/target/tmp/rusterpret-2464442-crate-offline/site)`
+
+Caused by:
+  failed to load source for dependency `strsim`
+
+Caused by:
+  unable to update registry `crates-io`
+
+Caused by:
+  download of config.json failed
+
+Caused by:
+  [56] Failure when receiving data from the peer (Proxy CONNECT aborted)
+
+the log of the server at 127.0.0.1:39659:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-offline/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-offline/site in 11150 ms (diagnostic)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-offline/site
+http://127.0.0.1:39659/
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+---- a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks stdout ----
+
+thread 'a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks' (2464448) panicked at tests/acceptance.rs:11956:14:
+cargo must wait at the gate before it checks: Timeout
+the log of the server at 127.0.0.1:33949:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-interface/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-interface/site in 151 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-interface/site
+http://127.0.0.1:33949/
+api http://127.0.0.1:33949/.rusterpret/api and mcp http://127.0.0.1:33949/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+
+---- a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks stdout ----
+
+thread 'a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks' (2464447) panicked at tests/acceptance.rs:11956:14:
+cargo must wait at the gate before it checks: Timeout
+the log of the server at 127.0.0.1:41957:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-page/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-page/site in 155 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-race-page/site
+http://127.0.0.1:41957/
+
+---- a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read stdout ----
+
+thread 'a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read' (2464450) panicked at tests/acceptance.rs:11956:14:
+cargo must wait at the gate before it checks: Timeout
+the log of the server at 127.0.0.1:39707:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-mark/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-mark/site in 476 ms (ready, no dependencies)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2464442-crate-mark/site
+http://127.0.0.1:39707/
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-mark/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2464442-crate-mark/site in 79 ms (ready, no dependencies)
+prepared index.rs version 1 in 476 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+
+failures:
+    a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused
+    a_dependency_from_another_registry_reaches_no_network
+    a_dependency_from_git_in_any_spelling_reaches_no_network
+    a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch
+    a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks
+    a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks
+    a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read
+    a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run
+    cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs
+    while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused
+
+test result: FAILED. 3 passed; 10 failed; 0 ignored; 0 measured; 125 filtered out; finished in 61.18s
+

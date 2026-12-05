@@ -1,0 +1,36 @@
+The same on d5ff16a, whose code also checks the unit graph on the copy. On 2026-12-04 at 21:03.
+Without the copy and without the linker the build script runs; with the linker alone cargo check ends at the
+linker (on d420aa7: "linker `/nonexistent/rusterpret-links-no-native-code` not found"), so the test stops at the
+count of ready preparations; with the copy alone both tests pass.
+
+== without the copy and without the linker: src/main.rs | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    assertion `left == right` failed: native code of a dependency ran
+    left: Some("the build script of rusterpret-test-scribe ran")
+    right: None
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.21s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    assertion `left == right` failed: native code of a dependency ran
+    left: Some("the build script of rusterpret-test-scribe ran")
+    right: None
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.62s
+  without the copy and without the linker: src restored, equal to the commit
+== without the copy, with the linker: src/main.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    left: 1
+    right: 2
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.10s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    left: 1
+    right: 2
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.53s
+  without the copy, with the linker: src restored, equal to the commit
+== with the copy, without the linker: src/main.rs | 1 -
+ 1 file changed, 1 deletion(-)
+  a_manifest_written_by_the_interface_while_cargo_waits_to_check:
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.07s
+  a_manifest_written_by_a_running_page_while_cargo_waits_to_check:
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 1.47s
+  with the copy, without the linker: src restored, equal to the commit

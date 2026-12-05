@@ -83,6 +83,7 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and five packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, and `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
 | `fuzz/` | the fuzz targets for the HTTP parser, for the JSON reader, for whole messages to the interface and for the values of parameters, with their seed corpora, a package of its own, in the repository but not in the published crate |
@@ -98,10 +99,11 @@ $ cargo test
 | `claude-plugin/` | the plugin for Claude Code and Anthropic's directory: its manifest, the MCP server it starts, a skill and its README. `icon.png` is a copy of `docs/logo.png` and, like it, not in the published crate |
 | `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
+| `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
-| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, and times the sessions of a playground and reads their memory |
+| `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, times the sessions of a playground and reads their memory, and times the preparation of the dependencies of a project and its requests |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
 
@@ -126,9 +128,15 @@ $ cargo test
   standard input and MCP over HTTP all call `Control::call`, so they cannot drift apart. A page is
   run through `Server::reply`, the same function a browser's request takes.
 - **No `unsafe`.** If that ever changes, Miri tests come first.
-- **The interpreter is the only thing that runs user code.** The server never starts `cargo run`, a
-  generated native program or Miri for it. Cargo runs once, at the first start, to prepare the
-  standard library with its MIR (`cargo check`, no machine code), never during a request.
+- **The interpreter is the only thing that runs user code.** The server never starts `cargo run`,
+  `cargo build`, a generated native program or Miri for it. Cargo prepares libraries with their MIR
+  (`cargo check`, no machine code): once at the first start for the standard library, and for the
+  dependencies of a project with `cargo config get`, `cargo metadata`, `cargo check --unit-graph`
+  and `cargo check`, offline, when the server starts and after a change of `Cargo.toml`,
+  `Cargo.lock` or a configuration file of cargo, never for a change of a page. What would run
+  natively while `cargo check` runs, a build script or a procedural macro, is refused before it (see
+  [Decisions so far](#decisions-so-far)). Changed on 2026-12-04 for the first external crate: until
+  then cargo ran only once, for the standard library.
 - **Library code is interpreted, not copied.** What the standard library does comes from its own
   MIR. An operation is provided by the interpreter only where no MIR can exist (a foreign function,
   an intrinsic, the operating system). Each such operation is listed in the changelog with its reason
@@ -288,16 +296,17 @@ $ uv run --no-project measure.py <results> <folder of the older version>/bin/rus
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
-The results folder is outside the checkout. Before every run a phase waits for a load average
-below 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did
-not reach it, and then measures anyway. It prints a line before the wait, with the threshold, the
-load and the longest wait, and one after it, with how long it waited and whether the threshold was
+The results folder is outside the checkout. Before every run a phase waits for a load average below
+0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
+reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
+and the longest wait, and one after it, with how long it waited and whether the threshold was
 reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. Every phase writes
 what it did to `log.txt` there and keeps its raw output next to it. A run during which other
 processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
-kept. Before its first phase and before every server it starts, `measure.py` checks that the port
-is free, and a server that ends before it prints its address is reported with its exit code and
-the last lines of its standard output and standard error.
+kept. Before its first phase and before every server it starts, `measure.py` checks that the port is
+free, waiting up to 2 seconds for a server it stopped to release it, and a server that ends before
+it prints its address is reported with its exit code and the last lines of its standard output and
+standard error.
 
 | Phase | What it does | Time on the Linux machine |
 | --- | --- | --- |
@@ -329,6 +338,7 @@ measured with `measure.py` itself.
 | The playground or its page (`Playground`, `Session`, `Line`, `Border`, `src/playground/`) | `quick` where Node is installed, so that `playground-page` runs, then a visit in a real browser, which the Linux machine does not have: the debugger makes it on a Mac |
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the catalogues of arithmetic and of calls, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
+| The start of the server, the cache folder, or what a test shares with other tests (`Cli`, `Library`, the helpers of `tests/acceptance.rs`) | `quick`, then the tests once with an empty cache folder, as a first start meets it: `target/tmp/cache` removed, then `cargo test`. `full` does this only in a copy that is new |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
 
@@ -487,19 +497,23 @@ cargo reported the program as `Fresh` although the source had changed. Since the
 ### Stopping an analysis in a test
 
 Tests that need an analysis to be in progress do not wait for a fixed time. When the environment
-variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after type checking, sends
-`analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process inside
-the compiler callback, `panic` panics there. Since 0.1.9 every folder a page opens connects to it in
-the same way, sends `folder <path>` and waits for `go`, and while `remove_dir_all` runs, every
-removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment.
+variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after type checking,
+sends `analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process
+inside the compiler callback, `panic` panics there. Since 0.1.9 every folder a page opens connects
+to it in the same way, sends `folder <path>` and waits for `go`, and while `remove_dir_all` runs,
+every removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment.
 Since 0.1.11 every path a page gives to a call sends `checked <path>` once the walk has reached it
 and before it is used, and since 0.1.12 so does every path of an operation of the interface and,
 while the interface is on, every file the compiler reads. With `RUSTERPRET_GATE_READS` set as well,
 the server sends `read <path>` before it reads a file it delivers or the source of a page. Not
 without it, because the source of a page is read at every request and the tests that hold an
-analysis would meet it. The analysis processes of a server with the interface on start with an
-empty environment and keep only these two variables and `RUSTERPRET_TARGET`. `Gate` in `tests/acceptance.rs` is the other end. The
-server log is the second signal: a request that joins a running preparation logs
+analysis would meet it. Since 0.1.15, with `RUSTERPRET_GATE_STARTS` set as well, a start with the
+interface on sends `start <path>` between the two looks of its check of the cache folder, with the
+first part of the path that does not exist, so a test can make the folder at that moment. Not
+without it, because a test that holds an analysis would meet it on an empty cache. The analysis
+processes of a server with the interface on start with an empty environment and keep only these two
+variables and `RUSTERPRET_TARGET`. `Gate` in `tests/acceptance.rs` is the other end. The server log
+is the second signal: a request that joins a running preparation logs
 `<file> waits for the preparation of version <n>`, and the tests read that line instead of sleeping.
 Without the variable the gate does nothing.
 
@@ -1050,6 +1064,161 @@ and a fixed case as well.
     once with the staged cache: then the kept library functions of exactly this program are in
     the image, and a session has nothing to write there. On the Linux machine 559 MB of files
     became an image of 167 MB (squashfs, zstd) in 12 seconds.
+- **The dependencies of a project are prepared by cargo, offline, and no code of them runs
+  natively** (decided on 2026-12-04 for the first external crate, and rebuilt the same evening after
+  an independent review of `ca998c4` found that checks of the text of `Cargo.toml` and `Cargo.lock`
+  could be got round). A folder with a `Cargo.toml` is a project. Its dependencies are prepared when
+  the server starts, after the port is opened and before the first request is answered, as the
+  standard library is. After a change of `Cargo.toml`, `Cargo.lock` or a configuration file of
+  cargo, the next request waits for the preparation within the limit of an analysis
+  (`--analysis-limit`); at the limit it gets a 503 with the reason, and the preparation goes on for
+  the next request. The preparation writes a line to the log, `describe` names its state, and its
+  time is measured apart from requests. No decision about safety rests on Rusterpret's own reading
+  of TOML; what counts is what cargo itself reports, and what cargo cannot report is forced from
+  outside. Sources: cargo `ede6cefea9731cb595942338824c2f9a610b8189`, the cargo of the pinned
+  toolchain, and its compiler `5f4effd57`.
+  - **One copy of the bytes.** Rusterpret reads `Cargo.toml` and `Cargo.lock` once, and `cargo
+    metadata` and `cargo check` read a private copy of exactly those bytes in the cache folder,
+    beside one empty file at the fixed path `src/lib.rs`, so that a package without `[lib]` still
+    has a target; cargo needs no other file of the package for `metadata` and for checking its
+    dependencies. No path that cargo or the manifest names is written into the copy, and every path
+    written there is checked to be made of plain names (`Scratch::lay`): `d5ff16a` laid stand-ins at
+    the paths of the targets that `cargo metadata` named, and since cargo keeps a leading `..` in
+    such a path (`crates/cargo-util/src/paths.rs:86-116`, `src/workspace/parser/targets.rs:232`), a
+    manifest written through the interface made it empty or create any file the user may write. The
+    mark of the result is taken from the same bytes. `cargo metadata` of the served folder runs
+    before, for its refusals with names only. At most one cargo runs for a project: a newer state
+    stops the process group of an older run, whose result is discarded. Before, the check of the
+    graph read other bytes than `cargo check`, and a manifest written in between by the interface or
+    by a page was built unchecked.
+  - **No network.** Every call of cargo runs with `--frozen`. A source that is missing from the
+    cargo home is answered with the advice to run `cargo fetch`; Rusterpret downloads nothing. With
+    `--locked` alone, `cargo metadata` fetched a source from git and an index of another registry
+    before the lockfile was compared (`src/ops/resolve.rs:351-370`).
+  - **Unstable features.** Every call starts with `-Zallow-features=`. Cargo then refuses every
+    unstable `cargo-features` of a manifest in every spelling, because it compares the parsed name
+    (`src/workspace/features.rs:697`), and every `-Z` of the command line (`:1341`), and passes the
+    empty list on to rustc (`src/compiler/mod.rs:1291`). It does not reach the table `[unstable]` of
+    a configuration or `CARGO_UNSTABLE_*`, which cargo reads as a whole (`src/context/mod.rs:969`).
+    So every call sets with `--config` to false: `codegen-backend`, `profile-rustflags`,
+    `host-config`, `target-applies-to-host`, `bindeps`, `dual-proc-macros`, `json-target-spec`,
+    `panic-immediate-abort`, `public-dependency`, `section-timings`, `hint-min-opt-level`,
+    `profile-hint-mostly-unused` and `unstable-options`. While the interface is on, `cargo config
+    get unstable` comes first, and an entry that is not true or false, such as `build-std`, is
+    refused. Why these: the `codegen-backend` and the `rustflags` of a profile reach rustc in every
+    mode, `check` included (`src/compiler/mod.rs:1390`, `:1444`, `:1483`), and rustc loads a backend
+    named by a file when the session starts, before anything is emitted
+    (`rustc_interface/src/interface.rs:425`, `rustc_interface/src/util.rs:412`); `[host]` and
+    `target-applies-to-host` give host units another linker (`src/context/target.rs:84`,
+    `src/compiler/mod.rs:2012`); a JSON target specification can name a codegen backend
+    (`rustc_target/src/spec/json.rs:187`), so `RUST_TARGET_PATH` points to an empty folder of
+    Rusterpret's, and rustc does not search the copy for one.
+  - **What is built is what cargo plans.** Before `cargo check`, `cargo check --unit-graph` on the
+    same copy lists every unit it would build, and ends before anything is compiled
+    (`src/ops/cargo_compile/mod.rs:201-204`). A unit that runs a build script, a procedural macro, a
+    unit for the machine itself and a source other than crates.io are refused. `--unit-graph` needs
+    `-Zunstable-options`, which `-Zallow-features=unstable-options` admits for that call; no
+    cargo-feature has that name (`src/workspace/features.rs:633`). The graph of `cargo metadata`
+    gives the same refusals with names, and path dependencies, sources from git or another registry,
+    a package replaced by a folder, a workspace of a folder above and other members of the
+    workspace.
+  - **Two more layers.** `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER` are set empty, which beats a
+    wrapper of a configuration (`src/context/mod.rs:1489`,
+    `crates/cargo-util/src/process_builder.rs:611`); `cargo metadata` would otherwise run one
+    already. The linker of the host is a program that does not exist, so that no build script and no
+    procedural macro can be linked even if a check missed one. While the interface is on, cargo gets
+    no environment but `PATH`, `HOME` and `TMPDIR`.
+  - **Whom it trusts.** Without the interface, Rusterpret prepares the dependencies on the same
+    trust as the developer's own `cargo build`: their environment and their configuration. With the
+    interface, it guards against what a program or a page can write, which is the files without a
+    dot in the served folder. A configuration of the developer can still set `[env]`, `[patch]`,
+    `[source]`, `paths`, `include` and `build-dir`, a field of `[unstable]` that is not in the list
+    above, and the linker of the host through `[unstable] host-config` while the interface is off;
+    that is the developer's own environment.
+  - **The cache and the answers.** While the interface is on, the server does not start when its
+    cache folder lies inside the served folder or the served folder inside the cache folder, where a
+    program could change the copy or a `.rmeta`. The comparison takes the paths with their links
+    resolved. One exception, decided by the coordinator on 2026-12-04, because the plugin starts
+    `rusterpret mcp` in the folder of the project and Claude Code may be opened in the home folder:
+    a cache folder inside the served folder is taken when the first name below the served folder
+    starts with a dot, as `~/.cache/rusterpret` when `~` is served. Neither the interface nor a page
+    reaches a path with such a name (`Files::admitted`, and `move`), and no folder without a dot
+    lies before it that a program could move away and replace. The first name is that of the path
+    with its links resolved (`Library::resolved`): a link `.linked` to a visible folder is refused,
+    and so is `.cache/../visible`. Where a link on the way leads to nothing yet, or `..` follows a
+    folder that does not exist yet, where the cache folder ends cannot be told before it exists, and
+    the start is refused before anything is made. The check looks twice at the path: it resolves the
+    part that exists and then looks whether the first missing part is really missing, which tells a
+    link to nothing. Until `cd608a3` a folder that another server made between the two looks was
+    taken for such a link, and that start ended with exit code 2 and advice about links;
+    `testctl.py full` met it on 2026-12-04 in a fresh copy, where every test starts on an empty
+    cache. Now the check resolves again when the part is there at the second look, at most once per
+    part of the path and once more. A path that still changes at the last look ends the start with
+    exit code 1 and the advice to start again. No test reaches that sentence, and with servers that
+    only start it cannot arise: every look gets at least one part of the path further, and the bound
+    lies above the depth of the path. It is there for a folder that is deleted meanwhile. Since
+    `5f3eec3` the cache folder that was checked is the one that is used (decided by the coordinator
+    on 2026-12-05, after the review's case S1): once the check passes, the start makes the folder,
+    resolves its path once and uses only that path (`Library::settled`), for the library, the kept
+    functions, the copies, the message of cargo, the placeholders, the analysis processes and the
+    sessions of a playground. Always, also without the interface, so that there is one path and not
+    two cases. Before, the check decided by where the path led, and the cache was used by the path
+    as it was written: with `RUSTERPRET_CACHE` written through a visible folder of the served
+    folder, a page moved that folder away, put another in its place, and the interface read the
+    message of cargo there. With the interface on, the written path may also lead through no entry
+    in the visible part of the served folder, the served folder itself excepted
+    (`Library::passage`), because a program could otherwise decide where the next start puts the
+    cache; the message names the entry and the folder the path leads to. Until `7d48808` the check
+    resolved every written part in one step and did not see the stations between a link and where it
+    leads, so a link outside the served folder that led to a link in a visible folder passed (the
+    review's cases N1 and N2); now it unfolds every link by hand, an absolute target from the root
+    and a relative one from the folder of the link, and looks at every station. After 40 links one
+    more ends the start with exit code 2 and a sentence about links that lead to each other. An
+    error of the system at a look, such as a file on the way or a folder without permission, is
+    reported as that error, with exit code 1. Once the check passes, the start makes the cache
+    folder and compares again (both decided by the coordinator on 2026-12-04 at 22:05). No test
+    fails without the second comparison, which guards only against a change between the check and
+    the making; no part of the path of the cache can be written by the interface or a page. No case
+    of the review forces it either. A cache below `work/.cache` and `~/Library/Caches/rusterpret` on
+    macOS stay refused, and so does the served folder inside the cache folder. When cargo fails on
+    the copy and a folder above it holds a `Cargo.toml`, the answer says that the cache folder lies
+    inside a Cargo project, because cargo may take the copy as a member of that workspace. While the
+    interface is on, an answer and the log that the operation `log` gives out name the cache folder,
+    the copy and the cargo home by `<cache>`, `<copy>` and `<cargo-home>`; the terminal of the
+    developer keeps the paths (`Journal::parted`). While the interface is on, the message of cargo
+    reaches neither the answer nor the log, which the operation `log` gives out: cargo reads the
+    `Cargo.toml` of every path a path dependency or `package.workspace` names before Rusterpret can
+    refuse it, and when that file is not valid TOML its message quotes a line of it, which let a
+    program read a line of any file named `Cargo.toml` the user may read. The answer and the log
+    name the kind of the failure (a lockfile that does not fit, an unstable feature of cargo, a
+    source missing offline, a manifest that cannot be read, a workspace around the copy), the advice
+    and the file in the cache folder that holds the message (`message-of-cargo.txt`). A refusal
+    names no package whose source is a path outside the served folder, also not its build script,
+    its procedural macro or the members of a workspace, because the name and the version come from
+    that outside file; the source of a package is checked before its targets. The place of a package
+    is resolved before it is compared with the served folder (`Graph::read`, since `5f3eec3`), so a
+    path dependency through a link that leads outside names nothing either; a place that cannot be
+    resolved counts as outside. Since `7d48808`, while the interface is on, a finding about a path
+    dependency names no package inside the served folder either, because a folder can be swapped
+    between the run of cargo and the comparison (decided by the coordinator on 2026-12-05): inside
+    it says "a path dependency: a local library is not supported yet", outside the general sentence.
+    Without the interface a dependency inside is named as before. What stays is an oracle, and it is
+    named in the README: the kind of the failure tells a program whether a path it chose holds a
+    `Cargo.toml` cargo can read, one it cannot read, or none. A page without a `Cargo.toml` was
+    never open this way: the compiler sees no file outside the folder while the interface is on
+    (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
+  - **Which layer holds what, checked by builds with a layer left out**
+    (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
+    source, a dependency from git that the cargo home already holds is served; without the refusals
+    of the graph of `cargo metadata`, `cargo check --unit-graph` alone refuses a build script, a
+    procedural macro and git with 501 and no native code runs; a `build-std` of a configuration
+    never reaches the plan of units, because cargo itself refuses the `cargo-features` of the
+    manifest of the standard library under `-Zallow-features=`. So `cargo check --unit-graph` is a
+    second layer under the graph of `cargo metadata`, as the linker is under both; no case was found
+    that only the plan of units sees.
+  - Build scripts and procedural macros come later as a step of their own, named as native
+    execution. A session of the playground prepares no dependencies, and a `Cargo.toml` in a session
+    is answered as not supported there.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -1541,8 +1710,8 @@ natively `1`. The edit replaces it with `index-two.rs`, which changes only the s
 `strsim::hamming("café", "Kanu")`, natively `3`. Both values were run natively on the Mac and on the
 Linux machine on 2026-12-04. The probe and the outputs of the debugger's run are in the same
 folder. State on
-2026-12-04: Rusterpret reads no manifest and no lockfile of a project, and a page can use no crate
-other than the standard library.
+2026-12-04 in the evening: 0.1.15 runs this acceptance, see its changelog and
+[Decisions so far](#decisions-so-far).
 
 ### Series of 2026-11-28, replaced on 2026-11-30
 
@@ -1824,11 +1993,129 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `E0460`, and checked against the prepared one, the analysis with the arguments of Rusterpret
   and `--extern` accepts it. Cargo of the pinned toolchain puts the `.rmeta` below
   `build/<package>/<hash>/out/`, so its path has to come from the messages of cargo, not from
-  the layout. Still to be answered before code is written: how the sources the lockfile names
-  reach the machine, and what a server without the network does; how an analysis process is told
-  about the crate, its edition and its features; whether the interpreter runs the MIR of the
-  library as it is; and what a change of `Cargo.toml`, of `Cargo.lock` or of the page prepares
-  again, with the first request after each measured.
+  the layout. The four questions that were open before code is written, answered on 2026-12-04 from
+  `src/main.rs` at `8101763`, from the source of the pinned compiler `5f4effd57` and from the manual
+  pages of its cargo (`share/man/man1`), without a run:
+  - **How the sources reach the machine, and a server without the network.** Answered first with the
+    developer's cargo home and `--locked`, which let cargo download what was missing. The review of
+    `ca998c4` showed that `--locked` acts only after cargo resolved, so `cargo metadata` fetched a
+    source from git and the index of another registry before the lockfile was compared. Since
+    `d5ff16a` every call of cargo runs with `--frozen` and the developer's cargo home: it uses what
+    the developer's own `cargo build` or `cargo fetch` downloaded, and Rusterpret downloads nothing.
+    A missing source is answered with 500 and the advice to run `cargo fetch` (see [Decisions so
+    far](#decisions-so-far)). Run on this machine before (step 1 below): with an empty cargo home
+    and without the network, `cargo metadata --locked` ended with 101 after 11 seconds, "download of
+    config.json failed"; with the sources in the cargo home it ran without the network.
+  - **How an analysis process learns the crate, its edition and its features.** Today an analysis
+    process gets one `Job` per page (path, source, root, folder of the interface) and builds the
+    arguments of the compiler for every job itself (`Frontend::prepare`), with a fixed
+    `--edition=2024` and no `--extern`. The process lives on between jobs, so a `Job` that carries
+    the edition, the features as `--cfg 'feature="…"'` and one `--extern <name>=<.rmeta>` for every
+    direct dependency, with `-L dependency=` for theirs, reaches it without a restart. The edition,
+    the features and the names under which the page sees its dependencies come from `cargo metadata
+    --format-version 1 --locked` (the fields `edition`, `resolve.nodes[].features` and
+    `resolve.nodes[].deps[].name`, which carries a renamed dependency under its new name); the path
+    of every `.rmeta` from the message `compiler-artifact` of `cargo check --message-format=json`.
+    The fields of these messages are not in the manual of this cargo, so they are taken from a
+    recorded run of it, as the debugger's probe did. Cargo is given `--target <host>`, which by its
+    manual puts the artifacts of the target into a folder of their own. Whether `RUSTFLAGS` then
+    also reach build scripts and procedural macros, which would need the standard library of the
+    toolchain, is not in that manual; the first crate with either checks it in a run.
+  - **Whether the interpreter runs the MIR of the library as it is.** Yes for this crate, by the
+    source. Without codegen, `should_encode_mir` in `rustc_metadata/src/rmeta/encoder.rs` encodes
+    the optimized MIR of a function only with `-Zalways-encode-mir`, also that of a generic one,
+    which matches the debugger's run. The dev profile of cargo compiles `strsim` with
+    `-Copt-level=0`, so `mir_opt_level` is 1 and the pass `Inline` does not run
+    (`rustc_mir_transform/src/inline.rs`): the same form of MIR as a page, which Rusterpret compiles
+    with `-Zmir-opt-level=1 -Zinline-mir=no`, and with the overflow checks of the dev profile, as
+    the native `cargo run`. The standard library is prepared with `--release`, a form the
+    interpreter already runs. The lowering treats every function outside the page as one of the
+    library (`DefId::is_local`) and keeps it for the next page under its symbol name, a static under
+    its `DefPathHash`; a function without MIR becomes a stub that answers with "for which the
+    compiler has no MIR", which is what a dependency checked without the flag would give. Two places
+    that matter: both keys name a crate by its name and cargo's `-C metadata`, which for a published
+    version cannot change its source, but can for a local library later, so a worker starts the kept
+    functions of a page afresh when its dependencies change; and `Lowering::defined` looks for a
+    `__rust_*` function in every crate, which a dependency that defines such a name would answer.
+  - **What a change prepares again.** A prepared page keeps the list of the files its analysis read
+    with a mark of their content (`Seen`), and every request reads them again
+    (`Sources::unchanged`). The server adds `Cargo.toml`, `Cargo.lock` and the configuration files
+    of cargo it finds to that list, so a change of one of them makes every page of the project
+    stale. A change of the page prepares only the page, against the `.rmeta` already there. A change
+    of `Cargo.toml`, `Cargo.lock` or a configuration file prepares the dependencies again, in a
+    folder of the cache named by a mark of those files, the toolchain, the target and the flags,
+    guarded by a lock like the standard library, and then the page. Cargo writes into that folder
+    (`--target-dir`), never into the project's `target/`, whose native builds the other flags would
+    otherwise make stale. Cargo runs in no request whose page alone changed. It runs at the first
+    start on a project and after a change of one of these files, as a preparation of its own that
+    the next request waits for, as it waits for an analysis. Its time is logged and measured apart.
+  The coordinator confirmed on 2026-12-04 that a request after a change of `Cargo.toml` or
+  `Cargo.lock` may wait for the preparation, with the conditions now in
+  [Decisions so far](#decisions-so-far), and without a watcher of files. The plan, each step a
+  commit that keeps the project running:
+  1. Done on 2026-12-04, recorded in `research/2026-12-04-first-crate/linux/`: `cargo metadata` and
+     `cargo check -p strsim --message-format=json` of the debugger's project with cargo
+     `ede6cefea`, in the four cases of the network, the missing one made by `CARGO_HTTP_PROXY` at a
+     closed local port for the cargo process alone. Empty cargo home without the network: 101
+     after 11 seconds. Empty home with the network: `cargo metadata` downloaded strsim in 0.66
+     seconds, `cargo check` took 0.14 seconds. Full home, with or without the network and without
+     `--offline`: 0.05 and 0.14 seconds, and cargo printed no update of the index. The message
+     `compiler-artifact` of strsim names one file,
+     `build/strsim/d5f576accbad43e8/out/libstrsim-d5f576accbad43e8.rmeta`, 91,571 bytes, its
+     features (none), the dev profile with overflow checks, and the edition of its target,
+     **2015**, so the edition comes from cargo for each crate and is never the page's. The
+     features of strsim in `cargo metadata` are the same, none, which does not yet show that the
+     two agree when there are some. The page was analysed with the arguments of Rusterpret and
+     `--extern strsim=` that file and its MIR calls `hamming`. The same project with strsim from
+     a vendored directory gave the same hash in the name and 91,439 bytes, and natively `cargo run
+     --locked --offline` gave `1`, then `3` with `index-two.rs`.
+  2. to 6. Done on 2026-12-04 on the branch `first-crate`, each with tests in `tests/acceptance.rs`.
+     After the review of `ca998c4` the checks of the text of `Cargo.toml` and `Cargo.lock` were
+     replaced by what cargo itself reports and enforces (`d5ff16a`, the changelog of 0.1.15 and
+     [Decisions so far](#decisions-so-far)). Other differences from the plan: a change of
+     `Cargo.toml` is measured instead of one of `Cargo.lock`, because a comment in the lockfile
+     makes cargo refuse it; a page in a project is compiled with the edition of its package; and a
+     failed preparation is kept until a file of cargo changes or the server starts, which its
+     message says. strsim does not enter the published crate (`cargo package --list`).
+  7. Measured apart with the phase `crates` of `measure.py`: the first start on the project and
+     later starts with their preparation of the dependencies, unchanged requests, and the first
+     request after a change of the page and after a change of `Cargo.toml`. Done on 2026-12-04 after
+     the review of the final code (`BENCHMARKS.md`, 0.1.15), through a wrapper around `measure.py`
+     whose check of the port waits up to 2 seconds; `measure.py` does the same since `e1536ad`.
+  Read in the source and not run, from the second review: when a newer state stops an older run of
+  cargo, `Crates::stop` sends the signal to a process group by its number, which the system may have
+  given to another group if the older run had just ended; and the collection of garbage of cargo
+  (`auto_gc`) in the cargo home, which runs as with the developer's own cargo. Not watched: files
+  that a configuration of cargo takes in with `include`; a change of one of them does not prepare
+  the dependencies again until a watched file changes or the server starts.
+  When the second comparison of the cache folder with the served folder refuses the start, the
+  empty folders the start made for the cache stay where they are.
+  Read in the source and not run, from the review of `cd608a3`: a page that calls
+  `std::env::set_var`.
+  A cache folder below a Cargo workspace in which the standard library is not prepared yet: the
+  preparation of the library fails there, because cargo takes its project for a member of that
+  workspace, and the server ends with the message of cargo
+  (`research/2026-12-04-first-crate/review/cache-below-a-workspace.txt`). The advice to set
+  `RUSTERPRET_CACHE` is given only for the copy of a project so far.
+  For the check on a Mac: the comparison of the cache folder with the served folder compares
+  resolved paths byte for byte, and a file system that does not tell upper from lower case may hold
+  the same folder under two spellings where a part of the path does not exist yet. Whether the
+  server then starts with its cache inside the served folder is open.
+  Also not run: the same folder under two names without a link, as a bind mount gives it or
+  spellings that differ only in upper and lower case. The start check compares paths, not the
+  identity of folders.
+  Not checked yet: anything of this on a Mac.
+- **Links that a move turns outward** (the review's case S3 of 2026-12-05, the same in 0.1.14). A
+  link a page makes must lead into the served folder when it is made. A link whose target holds `..`
+  leads out once a page moves it (`fs::rename`), or a page or the interface moves the folder that
+  holds it; only `move` on the link itself is refused. Every access through such a link is refused:
+  `read`, `write`, `move` and `remove` with 403, a request with 404, a page at run time with 501,
+  `include_str!` and `#[path]` with 500, and what lies outside stays unread and unchanged
+  (`a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access`). So the
+  wall at the access holds, and a program outside Rusterpret that works on the folder follows such a
+  link. Open is the decision whether this gets narrower, with two ways: refuse the move of a link by
+  a page as `move` does, and allow a page only links whose target holds no `..`, so that a moved
+  link never leads out. 0.1.15 changes nothing of the wall.
 - **The probe of 2026-12-05: the interpreter as WebAssembly in the browser** (see
   [Browser pages of 2026-12-05](#browser-pages-of-2026-12-05-a-probe-of-the-interpreter-as-webassembly-in-the-browser)).
   It runs next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and

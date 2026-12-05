@@ -1,0 +1,3 @@
+The page analysed with the arguments of Rusterpret and --extern strsim=<the .rmeta of the vendored check>, exit 0 for both:
+<tmp>/step1/out/index-two.rs.mir:        _1 = hamming(move _2, move _3) -> [return: bb1, unwind continue];
+<tmp>/step1/out/index.rs.mir:        _1 = hamming(move _2, move _3) -> [return: bb1, unwind continue];

@@ -13,6 +13,7 @@ extern crate rustc_middle;
 extern crate rustc_span;
 
 use std::collections::{HashMap, VecDeque};
+use std::ffi::OsString;
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
@@ -20,6 +21,7 @@ use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
+use std::os::unix::process::CommandExt;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
@@ -5353,6 +5355,9 @@ impl Stock {
                 root: String::new(),
                 within: String::new(),
                 held: 0,
+                edition: String::from(Job::EDITION),
+                options: Vec::new(),
+                shipped: Vec::new(),
             },
             library,
             &mut seed,
@@ -9063,7 +9068,7 @@ struct Snapshot {
     source: String,
     root: PathBuf,
     within: Option<PathBuf>,
-    library: Option<PathBuf>,
+    shipped: Vec<PathBuf>,
     sources: Sources,
 }
 
@@ -9133,9 +9138,7 @@ impl Snapshot {
     }
 
     fn shipped(&self, plain: &Path) -> bool {
-        self.library
-            .as_ref()
-            .is_some_and(|library| Site::holds(library, plain))
+        self.shipped.iter().any(|folder| Site::holds(folder, plain))
     }
 }
 
@@ -9222,9 +9225,16 @@ struct Job {
     root: String,
     within: String,
     held: u32,
+    edition: String,
+    options: Vec<String>,
+    shipped: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped });
+
+impl Job {
+    const EDITION: &'static str = "2024";
+}
 
 struct Verdict {
     outcome: Outcome,
@@ -9256,10 +9266,17 @@ struct Gate;
 impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
+    const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
 
     fn read(path: &Path) {
         if std::env::var_os(Self::READS).is_some() {
             Self::pass("read", &path.display().to_string());
+        }
+    }
+
+    fn start(path: &Path) {
+        if std::env::var_os(Self::STARTS).is_some() {
+            Self::pass("start", &path.display().to_string());
         }
     }
 
@@ -9289,6 +9306,7 @@ struct Frontend {
     source: String,
     root: String,
     within: String,
+    shipped: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     lowered: Option<Result<Program, Vec<Finding>>>,
@@ -9352,17 +9370,19 @@ impl Frontend {
             source: job.source.clone(),
             root: job.root.clone(),
             within: job.within.clone(),
+            shipped: job.shipped.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             lowered: None,
             stock: std::mem::take(stock),
         };
         let target = Library::target();
-        let arguments = [
+        let edition = format!("--edition={}", job.edition);
+        let mut arguments: Vec<String> = [
             "rusterpret",
             "--crate-name=rusterpret_source",
             "--crate-type=lib",
-            "--edition=2024",
+            &edition,
             "-Coverflow-checks=on",
             "-Cdebug-assertions=on",
             "-Zmir-opt-level=1",
@@ -9371,10 +9391,11 @@ impl Frontend {
             &target,
             "--sysroot",
             library,
-            "--",
-            &given,
         ]
-        .map(String::from);
+        .map(String::from)
+        .into();
+        arguments.extend(job.options.iter().cloned());
+        arguments.extend([String::from("--"), given.clone()]);
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
             rustc_driver::catch_fatal_errors(|| {
                 rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
@@ -9442,7 +9463,10 @@ impl Callbacks for Frontend {
             source: self.source.clone(),
             root: PathBuf::from(&self.root),
             within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            library: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
+            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
+                .chain(self.shipped.iter().map(PathBuf::from))
+                .filter_map(|folder| fs::canonicalize(folder).ok())
+                .collect(),
             sources: self.sources.clone(),
         }));
         let sink = self.diagnostics.clone();
@@ -9811,17 +9835,29 @@ struct Prepared {
     source: String,
     sources: Vec<Seen>,
     outcome: Outcome,
+    crates: u64,
 }
 
 impl Prepared {
     fn lasting(&self) -> bool {
         !matches!(self.outcome, Outcome::Rejected(Trouble::Compiler, _))
     }
+
+    fn refused(trouble: Trouble, report: String) -> Arc<Prepared> {
+        Arc::new(Prepared {
+            version: 0,
+            source: String::new(),
+            sources: Vec::new(),
+            outcome: Outcome::Rejected(trouble, report),
+            crates: 0,
+        })
+    }
 }
 
 struct Pending {
     version: u64,
     source: String,
+    crates: u64,
     result: Mutex<Option<Arc<Prepared>>>,
     done: Condvar,
 }
@@ -9872,6 +9908,7 @@ impl Claim<'_> {
             source: self.pending.source.clone(),
             sources,
             outcome,
+            crates: self.pending.crates,
         });
         let mut slot = self.slot.lock().unwrap_or_else(PoisonError::into_inner);
         let newest = slot
@@ -9928,10 +9965,40 @@ impl Share {
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
+    crates: Arc<Crates>,
     journal: Arc<Journal>,
 }
 
 impl Workshop {
+    fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
+        let deadline = Instant::now() + self.workers.patience;
+        let built = self.crates.current(deadline).map_err(|()| {
+            let report = format!(
+                "rusterpret: the dependencies of this project were not prepared within the limit of {} s. Their preparation goes on, and a later request uses it. The limit is set with {} <seconds>.",
+                self.workers.patience.as_secs(),
+                Workers::SETTING
+            );
+            (Trouble::Compiler, report)
+        })?;
+        match &built.trouble {
+            Some((trouble, report)) => Err((*trouble, report.clone())),
+            None => Ok(built),
+        }
+    }
+
+    fn job(&self, path: &str, source: &str, root: &Path, built: &Built) -> Job {
+        Job {
+            path: path.to_owned(),
+            source: source.to_owned(),
+            root: root.display().to_string(),
+            within: self.workers.within.clone(),
+            held: 0,
+            edition: built.edition.clone(),
+            options: built.options.clone(),
+            shipped: built.shipped.clone(),
+        }
+    }
+
     fn tidy(&self) {
         let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
         for (file, slot) in shelf.iter() {
@@ -9955,6 +10022,12 @@ impl Workshop {
     }
 
     fn prepared(&self, page: &Script) -> io::Result<(Arc<Prepared>, Share)> {
+        let built = match self.built() {
+            Ok(built) => built,
+            Err((trouble, report)) => {
+                return Ok((Prepared::refused(trouble, report), Share::Fresh));
+            }
+        };
         let (slot, known) = {
             let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
             let known = shelf.contains_key(&page.file);
@@ -9972,14 +10045,16 @@ impl Workshop {
                 let mut slot = slot.lock().unwrap_or_else(PoisonError::into_inner);
                 let source = Files::text(page.border(), &page.file)?;
                 if let Some(current) = slot.current.as_ref().filter(|current| {
-                    current.source == source && Sources::unchanged(&current.sources, page.border())
+                    current.source == source
+                        && current.crates == built.mark
+                        && Sources::unchanged(&current.sources, page.border())
                 }) {
                     return Ok((Arc::clone(current), Share::Reused));
                 }
                 match slot
                     .pending
                     .as_ref()
-                    .filter(|pending| pending.source == source)
+                    .filter(|pending| pending.source == source && pending.crates == built.mark)
                 {
                     Some(pending) => (Arc::clone(pending), false),
                     None => {
@@ -9987,6 +10062,7 @@ impl Workshop {
                         let pending = Arc::new(Pending {
                             version: slot.issued,
                             source,
+                            crates: built.mark,
                             result: Mutex::new(None),
                             done: Condvar::new(),
                         });
@@ -10017,13 +10093,9 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources) = self.workers.analyse(Job {
-            path: page.name.clone(),
-            source: pending.source.clone(),
-            root: page.root.display().to_string(),
-            within: self.workers.within.clone(),
-            held: 0,
-        });
+        let (outcome, sources) =
+            self.workers
+                .analyse(self.job(&page.name, &pending.source, &page.root, &built));
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -10046,6 +10118,1104 @@ impl Workshop {
             ));
         }
         Ok((claim.settle(outcome, sources), Share::Fresh))
+    }
+}
+
+struct Built {
+    mark: u64,
+    edition: String,
+    options: Vec<String>,
+    shipped: Vec<String>,
+    packages: Vec<String>,
+    trouble: Option<(Trouble, String)>,
+}
+
+impl Built {
+    fn plain() -> Built {
+        Built {
+            mark: 0,
+            edition: String::from(Job::EDITION),
+            options: Vec::new(),
+            shipped: Vec::new(),
+            packages: Vec::new(),
+            trouble: None,
+        }
+    }
+
+    fn failed(mark: u64, trouble: Trouble, report: String) -> Built {
+        Built {
+            mark,
+            trouble: Some((trouble, report)),
+            ..Built::plain()
+        }
+    }
+
+    fn state(&self) -> &'static str {
+        match &self.trouble {
+            None => "ready",
+            Some((trouble, _)) => trouble.name(),
+        }
+    }
+
+    fn described(&self) -> Json {
+        let packages = self.packages.iter().cloned().map(Json::Text).collect();
+        let mut members = vec![
+            (String::from("state"), Json::text(self.state())),
+            (String::from("packages"), Json::List(packages)),
+        ];
+        if let Some((_, report)) = &self.trouble {
+            members.push((String::from("report"), Json::text(report.clone())));
+        }
+        Json::Object(members)
+    }
+}
+
+#[derive(Default)]
+struct Yard {
+    built: Option<Arc<Built>>,
+    running: Option<Running>,
+    issued: u64,
+}
+
+struct Running {
+    serial: u64,
+    mark: u64,
+    process: Option<u32>,
+}
+
+struct Inputs {
+    manifest: Vec<u8>,
+    lock: Option<Vec<u8>>,
+    mark: u64,
+}
+
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn lay(&self, files: &[(&Path, &[u8])]) -> io::Result<()> {
+        for (inner, bytes) in files {
+            let plain = inner
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)));
+            if !plain || inner.as_os_str().is_empty() {
+                return Err(io::Error::other(format!(
+                    "{} is not a plain path inside the copy",
+                    inner.display()
+                )));
+            }
+            let path = self.0.join(inner);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(path, bytes)?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Graph {
+    edition: String,
+    direct: Vec<(String, String)>,
+    features: Vec<String>,
+    shipped: Vec<String>,
+    packages: Vec<String>,
+}
+
+impl Graph {
+    const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
+    const LOCAL: &'static str = "a path dependency: a local library is not supported yet";
+    const CRATES_IO: [&'static str; 2] = [
+        "registry+https://github.com/rust-lang/crates.io-index",
+        "sparse+https://index.crates.io/",
+    ];
+
+    fn text(value: Option<&Json>) -> String {
+        value.and_then(Json::as_text).unwrap_or_default().to_owned()
+    }
+
+    fn items<'a>(value: Option<&'a Json>, name: &str) -> &'a [Json] {
+        value
+            .and_then(|value| value.get(name))
+            .map_or(&[], Json::items)
+    }
+
+    fn kinds(dependency: &Json) -> impl Iterator<Item = Option<&str>> {
+        Self::items(Some(dependency), "dep_kinds")
+            .iter()
+            .map(|kind| kind.get("kind").and_then(Json::as_text))
+    }
+
+    fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
+        let workspace = Self::text(metadata.get("workspace_root"));
+        if Path::new(&workspace) != root {
+            return Err(vec![format!(
+                "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
+            )]);
+        }
+        let manifest = root.join(Crates::MANIFEST);
+        let packages = Self::items(Some(metadata), "packages");
+        let package = |id: &str| {
+            packages
+                .iter()
+                .find(|package| Self::text(package.get("id")) == id)
+        };
+        let Some(top) = packages
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest)
+        else {
+            return Err(vec![String::from(
+                "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+            )]);
+        };
+        let top_id = Self::text(top.get("id"));
+        let members: Vec<String> = Self::items(Some(metadata), "workspace_members")
+            .iter()
+            .map(|member| Self::text(Some(member)))
+            .filter(|member| *member != top_id)
+            .collect();
+        if !members.is_empty() {
+            return Err(vec![String::from(
+                "Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet",
+            )]);
+        }
+        let nodes = Self::items(metadata.get("resolve"), "nodes");
+        let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
+        let mut reached = vec![top_id.clone()];
+        let mut next = 0;
+        while let Some(id) = reached.get(next).cloned() {
+            next += 1;
+            for dependency in Self::items(node(&id), "deps") {
+                let built = Self::kinds(dependency).any(|kind| kind != Some("dev"));
+                let found = Self::text(dependency.get("pkg"));
+                if built && !reached.contains(&found) {
+                    reached.push(found);
+                }
+            }
+        }
+        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let grounds = (real(root), real(served));
+        let (mut findings, mut shipped, mut named) = (Vec::new(), Vec::new(), Vec::new());
+        for id in &reached {
+            let Some(found) = package(id) else {
+                findings.push(format!(
+                    "{id} is in the resolution, but cargo did not describe it"
+                ));
+                continue;
+            };
+            let name = format!(
+                "{} {}",
+                Self::text(found.get("name")),
+                Self::text(found.get("version"))
+            );
+            let place = Path::new(&Self::text(found.get("manifest_path")))
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default();
+            let inside = fs::canonicalize(&place)
+                .is_ok_and(|real| real.starts_with(&grounds.0) || real.starts_with(&grounds.1));
+            let kinds: Vec<&str> = Self::items(Some(found), "targets")
+                .iter()
+                .flat_map(|target| Self::items(Some(target), "kind"))
+                .filter_map(Json::as_text)
+                .collect();
+            let source = found.get("source").and_then(Json::as_text);
+            let pathed = *id != top_id && source.is_none();
+            if pathed && (bare || !inside) {
+                let said = String::from(if inside { Self::LOCAL } else { Self::OUTSIDE });
+                if !findings.contains(&said) {
+                    findings.push(said);
+                }
+                continue;
+            }
+            if kinds.contains(&"custom-build") {
+                findings.push(format!(
+                    "{name} has a build script, which cargo would run natively"
+                ));
+            }
+            if kinds.contains(&"proc-macro") {
+                findings.push(format!(
+                    "{name} is a procedural macro, which the compiler would run natively"
+                ));
+            }
+            if *id == top_id {
+                continue;
+            }
+            match source {
+                None => findings.push(format!(
+                    "{name} is a path dependency, and a local library is not supported yet"
+                )),
+                Some(source) if !Self::CRATES_IO.contains(&source) => {
+                    findings.push(format!(
+                        "{name} comes from {source}, and only dependencies from crates.io are prepared"
+                    ));
+                }
+                Some(_) if inside => findings.push(format!(
+                    "{name} is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared"
+                )),
+                Some(_) => {
+                    shipped.push(place.display().to_string());
+                    named.push(name);
+                }
+            }
+        }
+        if !findings.is_empty() {
+            return Err(findings);
+        }
+        let top_node = node(&top_id);
+        let direct = Self::items(top_node, "deps")
+            .iter()
+            .filter(|dependency| Self::kinds(dependency).any(|kind| kind.is_none()))
+            .map(|dependency| {
+                (
+                    Self::text(dependency.get("name")),
+                    Self::text(dependency.get("pkg")),
+                )
+            })
+            .collect();
+        let features = Self::items(top_node, "features")
+            .iter()
+            .filter_map(Json::as_text)
+            .map(String::from)
+            .collect();
+        Ok(Graph {
+            edition: Self::text(top.get("edition")),
+            direct,
+            features,
+            shipped,
+            packages: named,
+        })
+    }
+}
+
+struct Crates {
+    root: Option<PathBuf>,
+    session: bool,
+    bare: bool,
+    library: PathBuf,
+    home: PathBuf,
+    watched: Vec<PathBuf>,
+    plain: Arc<Built>,
+    yard: Mutex<Yard>,
+    ready: Condvar,
+    journal: Arc<Journal>,
+}
+
+impl Crates {
+    const MANIFEST: &'static str = "Cargo.toml";
+    const LOCK: &'static str = "Cargo.lock";
+    const SESSION: &'static str = "RUSTERPRET_SESSION";
+    const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
+    const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
+    const DROPPED: [&'static str; 4] = [
+        "RUSTFLAGS",
+        "CARGO_BUILD_RUSTC_WRAPPER",
+        "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        "CARGO_BUILD_TARGET",
+    ];
+    const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
+    const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
+    const SWITCHED: [&'static str; 13] = [
+        "unstable.codegen-backend=false",
+        "unstable.profile-rustflags=false",
+        "unstable.host-config=false",
+        "unstable.target-applies-to-host=false",
+        "unstable.bindeps=false",
+        "unstable.dual-proc-macros=false",
+        "unstable.json-target-spec=false",
+        "unstable.panic-immediate-abort=false",
+        "unstable.public-dependency=false",
+        "unstable.section-timings=false",
+        "unstable.hint-min-opt-level=false",
+        "unstable.profile-hint-mostly-unused=false",
+        "unstable.unstable-options=false",
+    ];
+    const UNTARGETED: &'static str = "no-target-specifications";
+    const STAND_IN: &'static str = "src/lib.rs";
+    const MESSAGE: &'static str = "message-of-cargo.txt";
+    const UNLINKED: &'static str = "/nonexistent/rusterpret-links-no-native-code";
+    const OFFLINE: &'static str = "Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once.";
+    const AGAIN: &'static str = "The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.";
+    const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.";
+
+    fn new(
+        root: Option<PathBuf>,
+        library: PathBuf,
+        bare: bool,
+        journal: Arc<Journal>,
+    ) -> Arc<Crates> {
+        let home = Self::home();
+        let mut watched = Vec::new();
+        if let Some(root) = &root {
+            for folder in root.ancestors() {
+                watched.push(folder.join(".cargo/config.toml"));
+                watched.push(folder.join(".cargo/config"));
+            }
+        }
+        if !home.as_os_str().is_empty() {
+            watched.extend([home.join("config.toml"), home.join("config")]);
+        }
+        Arc::new(Crates {
+            root,
+            session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
+            bare,
+            library,
+            home,
+            watched,
+            plain: Arc::new(Built::plain()),
+            yard: Mutex::default(),
+            ready: Condvar::new(),
+            journal,
+        })
+    }
+
+    fn home() -> PathBuf {
+        let named = |name: &str| {
+            std::env::var_os(name)
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+        };
+        named("CARGO_HOME")
+            .or_else(|| named("HOME").map(|home| home.join(".cargo")))
+            .unwrap_or_default()
+    }
+
+    fn inputs(&self) -> Option<Inputs> {
+        let root = self.root.as_ref()?;
+        let manifest = fs::read(root.join(Self::MANIFEST)).ok()?;
+        let lock = fs::read(root.join(Self::LOCK)).ok();
+        let mut hasher = DefaultHasher::new();
+        hasher.write(&manifest);
+        match &lock {
+            Some(bytes) => {
+                hasher.write_u8(1);
+                hasher.write(bytes);
+            }
+            None => hasher.write_u8(0),
+        }
+        for path in &self.watched {
+            path.hash(&mut hasher);
+            match fs::read(path) {
+                Ok(bytes) => {
+                    hasher.write_u8(1);
+                    hasher.write(&bytes);
+                }
+                Err(_) => hasher.write_u8(0),
+            }
+        }
+        Some(Inputs {
+            manifest,
+            lock,
+            mark: hasher.finish().max(1),
+        })
+    }
+
+    fn mark(&self) -> Option<u64> {
+        self.inputs().map(|inputs| inputs.mark)
+    }
+
+    fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            let Some(mark) = self.mark() else {
+                return Ok(Arc::clone(&self.plain));
+            };
+            if self.session {
+                let report = String::from(Self::PLAYGROUND);
+                return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
+            }
+            if let Some(built) = yard.built.as_ref().filter(|built| built.mark == mark) {
+                return Ok(Arc::clone(built));
+            }
+            if yard.running.as_ref().map(|running| running.mark) != Some(mark) {
+                if let Some(older) = yard.running.take() {
+                    Self::stop(older.process);
+                }
+                yard.issued += 1;
+                let serial = yard.issued;
+                let crates = Arc::clone(self);
+                if let Err(error) = thread::Builder::new().spawn(move || crates.run(serial)) {
+                    let report =
+                        format!("rusterpret: the dependencies cannot be prepared: {error}");
+                    return Ok(Arc::new(Built::failed(mark, Trouble::Compiler, report)));
+                }
+                yard.running = Some(Running {
+                    serial,
+                    mark,
+                    process: None,
+                });
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err(());
+            }
+            yard = self
+                .ready
+                .wait_timeout(yard, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    fn stop(process: Option<u32>) {
+        let Some(process) = process else {
+            return;
+        };
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{process}")])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    fn settle(self: &Arc<Self>, patience: Duration) {
+        if self.mark().is_some()
+            && !self.session
+            && self.current(Instant::now() + patience).is_err()
+        {
+            self.journal.note(format!(
+                "rusterpret: the dependencies are still being prepared after {} s, and the requests wait for them",
+                patience.as_secs()
+            ));
+        }
+    }
+
+    fn described(&self) -> Json {
+        let Some(mark) = self.mark() else {
+            return Json::object([
+                ("state", Json::text("none")),
+                ("packages", Json::List(Vec::new())),
+            ]);
+        };
+        if self.session {
+            return Built::failed(mark, Trouble::Unsupported, String::from(Self::PLAYGROUND))
+                .described();
+        }
+        let yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        match yard.built.as_ref().filter(|built| built.mark == mark) {
+            Some(built) => built.described(),
+            None => Json::object([
+                ("state", Json::text("preparing")),
+                ("packages", Json::List(Vec::new())),
+            ]),
+        }
+    }
+
+    fn owns(&self, serial: u64, change: impl FnOnce(&mut Running)) -> bool {
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        match yard.running.as_mut() {
+            Some(running) if running.serial == serial => {
+                change(running);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn place(&self, root: &Path) -> PathBuf {
+        self.library
+            .parent()
+            .unwrap_or(&self.library)
+            .join("crates")
+            .join(format!(
+                "{:016x}",
+                Sources::mark(root.as_os_str().as_encoded_bytes())
+            ))
+    }
+
+    fn masked(&self, place: &Path, report: &str) -> String {
+        let spellings = |path: &Path| {
+            let mut found = vec![path.display().to_string()];
+            if let Ok(real) = fs::canonicalize(path) {
+                found.push(real.display().to_string());
+            }
+            found.retain(|spelling| spelling.len() > 1);
+            found
+        };
+        let mut text = report.to_owned();
+        for copies in spellings(&place.join("manifests")) {
+            let prefix = format!("{copies}/");
+            while let Some(at) = text.find(&prefix) {
+                let rest = &text[at + prefix.len()..];
+                let name = rest
+                    .find(|character: char| {
+                        character == '/' || character.is_whitespace() || "`'\")".contains(character)
+                    })
+                    .unwrap_or(rest.len());
+                text.replace_range(at..at + prefix.len() + name, "<copy>");
+            }
+        }
+        let written = Library::home().unwrap_or_default();
+        let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
+        let mut places: Vec<(String, &str)> = spellings(&written)
+            .into_iter()
+            .chain(spellings(kept))
+            .map(|spelling| (spelling, "<cache>"))
+            .chain(
+                spellings(&self.home)
+                    .into_iter()
+                    .map(|spelling| (spelling, "<cargo-home>")),
+            )
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        for (spelling, placeholder) in places {
+            text = text.replace(&spelling, placeholder);
+        }
+        text
+    }
+
+    fn run(&self, serial: u64) {
+        let started = Instant::now();
+        let label = self
+            .root
+            .as_ref()
+            .map(|root| root.display().to_string())
+            .unwrap_or_default();
+        self.journal.note(format!(
+            "rusterpret: preparing the dependencies of {label} with cargo ..."
+        ));
+        Gate::pass("dependencies", &label);
+        let inputs = self.inputs();
+        let read = inputs.as_ref().map_or(0, |inputs| inputs.mark);
+        let built = match inputs {
+            Some(inputs) if self.owns(serial, |running| running.mark = read) => {
+                panic::catch_unwind(AssertUnwindSafe(|| self.build(&inputs, serial)))
+                    .unwrap_or_else(|_| {
+                        let report = String::from(
+                            "rusterpret: internal error while the dependencies were prepared.",
+                        );
+                        Built::failed(read, Trouble::Compiler, report)
+                    })
+            }
+            _ => Built::plain(),
+        };
+        let built = match (&built.trouble, &self.root) {
+            (Some((trouble, report)), Some(root)) if self.bare => {
+                Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
+            }
+            _ => built,
+        };
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = yard
+            .running
+            .as_ref()
+            .is_some_and(|running| running.serial == serial);
+        let detail = match &built.trouble {
+            _ if !own => String::from("discarded, because a newer state was asked for"),
+            None if built.packages.is_empty() => String::from("ready, no dependencies"),
+            None => format!("ready: {}", built.packages.join(", ")),
+            Some((trouble, _)) => String::from(trouble.name()),
+        };
+        if own {
+            yard.built = Some(Arc::new(built));
+            yard.running = None;
+        }
+        drop(yard);
+        self.journal.note(format!(
+            "prepared the dependencies of {label} in {} ms ({detail})",
+            started.elapsed().as_millis()
+        ));
+        self.ready.notify_all();
+    }
+
+    fn refusal(findings: &[String]) -> String {
+        let listed: Vec<String> = findings
+            .iter()
+            .map(|finding| format!("  {finding}"))
+            .collect();
+        format!(
+            "rusterpret: the project asks for what this version does not prepare:\n\n{}\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n",
+            listed.join("\n")
+        )
+    }
+
+    fn cargo(
+        &self,
+        root: &Path,
+        place: &Path,
+        flags: &[&str],
+        arguments: &[&str],
+        serial: u64,
+    ) -> io::Result<std::process::Output> {
+        let toolchain = Path::new(Library::TOOLCHAIN);
+        let mut command = Command::new(toolchain.join("bin/cargo"));
+        if self.bare {
+            command.env_clear();
+            for kept in Self::KEPT {
+                if let Some(value) = std::env::var_os(kept) {
+                    command.env(kept, value);
+                }
+            }
+        }
+        for dropped in Self::DROPPED {
+            command.env_remove(dropped);
+        }
+        for emptied in Self::EMPTIED {
+            command.env(emptied, "");
+        }
+        if !self.home.as_os_str().is_empty() {
+            command.env("CARGO_HOME", &self.home);
+        }
+        let mut rustflags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
+        rustflags.push(&self.library);
+        let untargeted = place.join(Self::UNTARGETED);
+        fs::create_dir_all(&untargeted)?;
+        let linker = format!(
+            "CARGO_TARGET_{}_LINKER",
+            Library::HOST.to_uppercase().replace(['-', '.'], "_")
+        );
+        let child = command
+            .current_dir(root)
+            .args(flags)
+            .args(
+                Self::SWITCHED
+                    .iter()
+                    .flat_map(|setting| ["--config", setting]),
+            )
+            .args(arguments)
+            .env(linker, Self::UNLINKED)
+            .env("RUSTC", toolchain.join("bin/rustc"))
+            .env("CARGO_ENCODED_RUSTFLAGS", rustflags)
+            .env("RUST_TARGET_PATH", &untargeted)
+            .env("CARGO_TARGET_DIR", place)
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let process = child.id();
+        if !self.owns(serial, |running| running.process = Some(process)) {
+            Self::stop(Some(process));
+        }
+        let output = child.wait_with_output();
+        self.owns(serial, |running| running.process = None);
+        output
+    }
+
+    fn configured(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+        let asked = ["config", "get", "unstable", "--format", "json"];
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            if String::from_utf8_lossy(&output.stderr).contains("is not set") {
+                return Ok(());
+            }
+            let shown = root.display().to_string();
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("config get", &shown, place, "", &output),
+            ));
+        }
+        let table = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                let report = String::from(
+                    "rusterpret: cargo config get answered in a form this version cannot read.",
+                );
+                (Trouble::Compiler, report)
+            })?;
+        let findings: Vec<String> = table
+            .get("unstable")
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .filter(|(_, value)| !matches!(value, Json::Flag(_)))
+            .map(|(name, _)| {
+                format!(
+                    "the configuration of cargo sets unstable.{name}, and while the interface for programs is on only settings of the table unstable that are true or false are taken"
+                )
+            })
+            .collect();
+        match findings.is_empty() {
+            true => Ok(()),
+            false => Err((Trouble::Unsupported, Self::refusal(&findings))),
+        }
+    }
+
+    fn units(
+        &self,
+        root: &Path,
+        place: &Path,
+        copied: &str,
+        graph: &Graph,
+        serial: u64,
+    ) -> Result<(), (Trouble, String)> {
+        let target = Library::target();
+        let mut asked = vec![
+            "check",
+            "--frozen",
+            "--unit-graph",
+            "--target",
+            &target,
+            "--manifest-path",
+            copied,
+        ];
+        for (_, id) in &graph.direct {
+            asked.extend(["-p", id.as_str()]);
+        }
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("check --unit-graph", copied, place, "", &output),
+            ));
+        }
+        let Some(plan) = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+        else {
+            let report = String::from(
+                "rusterpret: cargo check --unit-graph answered in a form this version cannot read.",
+            );
+            return Err((Trouble::Compiler, report));
+        };
+        let mut findings = Vec::new();
+        for unit in Graph::items(Some(&plan), "units") {
+            let id = Graph::text(unit.get("pkg_id"));
+            let (source, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let kinds = Graph::items(unit.get("target"), "kind");
+            let mut found = Vec::new();
+            if source.starts_with("path+") {
+                let pathed = String::from(
+                    "a unit of a path dependency would be built, and only dependencies from crates.io are prepared",
+                );
+                if !findings.contains(&pathed) {
+                    findings.push(pathed);
+                }
+                continue;
+            }
+            if Graph::text(unit.get("mode")) == "run-custom-build" {
+                found.push(format!("{named} would run a build script natively"));
+            }
+            if kinds
+                .iter()
+                .any(|kind| kind.as_text() == Some("proc-macro"))
+            {
+                found.push(format!(
+                    "{named} is a procedural macro, which the compiler would run natively"
+                ));
+            }
+            if matches!(unit.get("platform"), None | Some(Json::Null)) {
+                found.push(format!(
+                    "{named} would be built for the machine itself, to run natively"
+                ));
+            }
+            if !Graph::CRATES_IO.contains(&source) {
+                found.push(format!(
+                    "{named} comes from {source}, and only dependencies from crates.io are prepared"
+                ));
+            }
+            for finding in found {
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+        }
+        match findings.is_empty() {
+            true => Ok(()),
+            false => Err((Trouble::Unsupported, Self::refusal(&findings))),
+        }
+    }
+
+    fn kind(message: &str) -> (&'static str, &'static str) {
+        let has = |part: &str| message.contains(part);
+        if has("cannot update the lock file") {
+            (
+                "Cargo.lock does not fit Cargo.toml",
+                "Run cargo generate-lockfile or cargo build in the folder of the project once.",
+            )
+        } else if has("not in the list of allowed features") || has("` is required") {
+            (
+                "a manifest asks for an unstable feature of cargo, which Rusterpret does not allow",
+                "Remove cargo-features and the settings that need them from Cargo.toml.",
+            )
+        } else if has("--frozen") || has("--offline") || has("attempting to make an HTTP request") {
+            (
+                "a source is missing from the cargo home, and cargo runs offline",
+                Self::OFFLINE,
+            )
+        } else if has("believes it's in a workspace") {
+            (
+                "cargo takes the copy of Cargo.toml for a member of a workspace",
+                "Set RUSTERPRET_CACHE to a folder outside every Cargo project.",
+            )
+        } else if has("failed to parse manifest") || has("failed to read") || has("failed to load")
+        {
+            (
+                "a manifest that the project names cannot be read",
+                "Check the paths and the syntax of Cargo.toml.",
+            )
+        } else {
+            ("cargo ended with an error", "")
+        }
+    }
+
+    fn failure(
+        &self,
+        step: &str,
+        shown: &str,
+        place: &Path,
+        rendered: &str,
+        output: &std::process::Output,
+    ) -> String {
+        let error = String::from_utf8_lossy(&output.stderr);
+        let message = format!("{rendered}{}", error.trim_end());
+        let head = format!(
+            "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
+            output.status
+        );
+        if !self.bare {
+            return format!("{head} {} {}\n\n{message}\n", Self::OFFLINE, Self::AGAIN);
+        }
+        let (kind, advice) = Self::kind(&message);
+        let file = place.join(Self::MESSAGE);
+        let kept = fs::create_dir_all(place)
+            .and_then(|()| fs::write(&file, format!("{head}\n\n{message}\n")));
+        let whereabouts = match kept {
+            Ok(()) => format!("in {} on the machine of the server", file.display()),
+            Err(failure) => format!(
+                "nowhere, because {} could not be written: {failure}",
+                file.display()
+            ),
+        };
+        let noted = format!("{head} Kind: {kind}. The message of cargo is {whereabouts}.");
+        self.journal.parted(&noted, &self.masked(place, &noted));
+        format!(
+            "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
+            Self::AGAIN
+        )
+    }
+
+    fn metadata(
+        &self,
+        root: &Path,
+        place: &Path,
+        manifest: &Path,
+        serial: u64,
+    ) -> Result<Json, (Trouble, String)> {
+        let shown = manifest.display().to_string();
+        let target = Library::target();
+        let asked = [
+            "metadata",
+            "--format-version",
+            "1",
+            "--frozen",
+            "--filter-platform",
+            &target,
+            "--manifest-path",
+            &shown,
+        ];
+        let output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("metadata", &shown, place, "", &output),
+            ));
+        }
+        std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                let report = String::from(
+                    "rusterpret: cargo metadata answered in a form this version cannot read.",
+                );
+                (Trouble::Compiler, report)
+            })
+    }
+
+    fn build(&self, inputs: &Inputs, serial: u64) -> Built {
+        let Some(root) = self.root.as_ref() else {
+            return Built::plain();
+        };
+        let mark = inputs.mark;
+        let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
+        let manifest = root.join(Self::MANIFEST);
+        let shown = manifest.display().to_string();
+        let Some(lock) = &inputs.lock else {
+            return failed(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}. {}\n",
+                    Self::LOCK,
+                    root.display(),
+                    Self::AGAIN
+                ),
+            );
+        };
+        let place = self.place(root);
+        if self.bare
+            && let Err((trouble, report)) = self.configured(root, &place, serial)
+        {
+            return failed(trouble, report);
+        }
+        let seen = match self.metadata(root, &place, &manifest, serial) {
+            Ok(seen) => seen,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        if let Err(findings) = Graph::read(&seen, root, root, self.bare) {
+            return failed(Trouble::Unsupported, Self::refusal(&findings));
+        }
+        let scratch = Scratch(
+            place
+                .join("manifests")
+                .join(format!("{mark:016x}-{}-{serial}", std::process::id())),
+        );
+        let laid = scratch.lay(&[
+            (Path::new(Self::MANIFEST), &inputs.manifest),
+            (Path::new(Self::LOCK), lock),
+            (Path::new(Self::STAND_IN), b""),
+        ]);
+        let inner = match laid.and_then(|()| fs::canonicalize(&scratch.0)) {
+            Ok(inner) => inner,
+            Err(error) => {
+                return failed(
+                    Trouble::Compiler,
+                    format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
+                );
+            }
+        };
+        let copied = inner.join(Self::MANIFEST);
+        let metadata = match self.metadata(root, &place, &copied, serial) {
+            Ok(metadata) => metadata,
+            Err((trouble, mut report)) => {
+                let above = inner
+                    .ancestors()
+                    .skip(1)
+                    .map(|folder| folder.join(Self::MANIFEST))
+                    .find(|manifest| manifest.is_file());
+                if let Some(above) = above {
+                    let _ = write!(
+                        report,
+                        "\nrusterpret: the private copy of Cargo.toml lies in the cache folder, below {}, and cargo may take the copy as a member of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.\n",
+                        above.display()
+                    );
+                }
+                return failed(trouble, report);
+            }
+        };
+        let graph = match Graph::read(&metadata, &inner, root, self.bare) {
+            Ok(graph) => graph,
+            Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
+        };
+        let mut options: Vec<String> = graph
+            .features
+            .iter()
+            .flat_map(|feature| [String::from("--cfg"), format!("feature=\"{feature}\"")])
+            .collect();
+        if !graph.direct.is_empty() {
+            let target = Library::target();
+            let folder = place.display().to_string();
+            let copied = copied.display().to_string();
+            let mut asked = vec![
+                "check",
+                "--frozen",
+                "--message-format=json",
+                "--target",
+                &target,
+                "--target-dir",
+                &folder,
+                "--manifest-path",
+                &copied,
+            ];
+            for (_, id) in &graph.direct {
+                asked.extend(["-p", id.as_str()]);
+            }
+            if let Err((trouble, report)) = self.units(root, &place, &copied, &graph, serial) {
+                return failed(trouble, report);
+            }
+            Gate::pass("checking", &shown);
+            let output = match self.cargo(root, &place, &Self::ALLOWED, &asked, serial) {
+                Ok(output) => output,
+                Err(error) => {
+                    return failed(
+                        Trouble::Compiler,
+                        format!("rusterpret: cargo cannot be started: {error}"),
+                    );
+                }
+            };
+            let (mut artifacts, mut messages) = (Vec::new(), String::new());
+            for line in String::from_utf8_lossy(&output.stdout).lines() {
+                let Some(message) = Json::parse(line) else {
+                    continue;
+                };
+                match message.get("reason").and_then(Json::as_text) {
+                    Some("compiler-artifact") => {
+                        let file = Graph::items(Some(&message), "filenames")
+                            .iter()
+                            .filter_map(Json::as_text)
+                            .find(|file| file.ends_with(".rmeta"));
+                        if let Some(file) = file {
+                            artifacts
+                                .push((Graph::text(message.get("package_id")), file.to_owned()));
+                        }
+                    }
+                    Some("compiler-message") => {
+                        let rendered = message
+                            .get("message")
+                            .and_then(|inner| inner.get("rendered"))
+                            .and_then(Json::as_text);
+                        messages.push_str(rendered.unwrap_or_default());
+                    }
+                    _ => {}
+                }
+            }
+            if !output.status.success() {
+                let report = self.failure("check", &shown, &place, &messages, &output);
+                return failed(Trouble::Diagnostic, report);
+            }
+            let mut folders: Vec<String> = Vec::new();
+            for (_, file) in &artifacts {
+                if let Some(parent) = Path::new(file).parent() {
+                    let entry = format!("dependency={}", parent.display());
+                    if !folders.contains(&entry) {
+                        folders.push(entry);
+                    }
+                }
+            }
+            for entry in folders {
+                options.extend([String::from("-L"), entry]);
+            }
+            for (name, id) in &graph.direct {
+                let Some((_, file)) = artifacts.iter().find(|(found, _)| found == id) else {
+                    return failed(
+                        Trouble::Compiler,
+                        format!(
+                            "rusterpret: cargo check named no library for the dependency {name}."
+                        ),
+                    );
+                };
+                options.extend([String::from("--extern"), format!("{name}={file}")]);
+            }
+        }
+        Built {
+            mark,
+            edition: graph.edition,
+            options,
+            shipped: graph.shipped,
+            packages: graph.packages,
+            trouble: None,
+        }
     }
 }
 
@@ -10942,6 +12112,7 @@ impl Fuzz {
             Server {
                 workshop: Workshop {
                     shelf: Mutex::default(),
+                    crates: Crates::new(None, PathBuf::new(), true, Arc::clone(&journal)),
                     workers: Workers {
                         library: PathBuf::new(),
                         patience: Duration::from_secs(1),
@@ -11249,6 +12420,13 @@ impl Json {
         match self {
             Json::Number(number) => number.parse().ok(),
             _ => None,
+        }
+    }
+
+    fn items(&self) -> &[Json] {
+        match self {
+            Json::List(items) => items,
+            _ => &[],
         }
     }
 
@@ -11571,6 +12749,16 @@ impl Journal {
     }
 
     fn print(&self, bytes: &[u8]) {
+        self.aloud(bytes);
+        self.keep(bytes);
+    }
+
+    fn parted(&self, shown: &str, kept: &str) {
+        self.aloud(shown.as_bytes());
+        self.keep(kept.as_bytes());
+    }
+
+    fn aloud(&self, bytes: &[u8]) {
         if bytes.is_empty() {
             return;
         }
@@ -11588,6 +12776,9 @@ impl Journal {
             #[cfg(fuzzing)]
             Voice::Silent => {}
         }
+    }
+
+    fn keep(&self, bytes: &[u8]) {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         for line in String::from_utf8_lossy(bytes).lines() {
             if line.len() > Self::WIDTH {
@@ -11897,7 +13088,7 @@ impl Control<'_> {
             title: "Describe a page",
             summary: "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, or the compiler's diagnostic when it does not compile.",
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."}},"required":["page","kind"],"additionalProperties":false}"#,
             changes: false,
             runs: false,
         },
@@ -12279,6 +13470,10 @@ impl Control<'_> {
             })
             .collect();
         members.push((String::from("sources"), Json::List(sources)));
+        members.push((
+            String::from("dependencies"),
+            self.server.workshop.crates.described(),
+        ));
         match &prepared.outcome {
             Outcome::Ready(program) => {
                 let (parameters, returns, media) = Self::described(&program.run);
@@ -12410,15 +13605,16 @@ impl Control<'_> {
             )));
         }
         let server = self.server;
-        let root = server.site.folder().display().to_string();
         let started = Instant::now();
-        let (outcome, _) = server.workshop.workers.analyse(Job {
-            path: name.to_owned(),
-            source: source.to_owned(),
-            root,
-            within: server.workshop.workers.within.clone(),
-            held: 0,
-        });
+        let outcome = match server.workshop.built() {
+            Ok(built) => {
+                let job = server
+                    .workshop
+                    .job(name, source, server.site.folder(), &built);
+                server.workshop.workers.analyse(job).0
+            }
+            Err((trouble, report)) => Outcome::Rejected(trouble, report),
+        };
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
@@ -14183,24 +15379,26 @@ impl Hull {
 }
 
 enum Border {
-    Local,
+    Local(PathBuf),
     Machine(Hull),
 }
 
 impl Border {
     fn name(&self) -> &'static str {
         match self {
-            Border::Local => "none",
+            Border::Local(_) => "none",
             Border::Machine(_) => "machine",
         }
     }
 
     fn open(&self, folder: &Path) -> io::Result<(Plug, Line)> {
         match self {
-            Border::Local => {
+            Border::Local(cache) => {
                 let mut process = Command::new(std::env::current_exe()?)
                     .arg("mcp")
                     .arg(folder)
+                    .env(Crates::SESSION, "1")
+                    .env(Library::CACHE, cache)
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::inherit())
@@ -14512,9 +15710,9 @@ impl Playground {
         (!(shared && apart)).then_some(chosen)
     }
 
-    fn border(hull: Option<Hull>) -> Result<Border, String> {
+    fn border(hull: Option<Hull>, cache: PathBuf) -> Result<Border, String> {
         let Some(hull) = hull else {
-            return Ok(Border::Local);
+            return Ok(Border::Local(cache));
         };
         if !cfg!(target_os = "linux") {
             return Err(String::from(
@@ -14557,7 +15755,14 @@ impl Playground {
         };
         let preview = other.as_ref().map_or(port, |(preview, _)| *preview);
         let journal = Arc::new(Journal::new(true));
-        if let Err(message) = Library::prepare(&journal) {
+        let cache = match Library::settled(None) {
+            Ok(cache) => cache,
+            Err((code, refused)) => {
+                eprintln!("rusterpret: {refused}");
+                return code;
+            }
+        };
+        if let Err(message) = Library::prepare(&cache, &journal) {
             eprintln!("rusterpret: {message}");
             return ExitCode::FAILURE;
         }
@@ -14572,7 +15777,7 @@ impl Playground {
         }
         let mut hosts = Access::hosts(port).to_vec();
         hosts.extend(chosen.hosts);
-        let border = match Self::border(chosen.hull) {
+        let border = match Self::border(chosen.hull, cache) {
             Ok(border) => border,
             Err(message) => {
                 eprintln!("rusterpret: {message}");
@@ -14633,7 +15838,7 @@ impl Playground {
             ));
         }
         match &self.border {
-            Border::Local => journal.note(
+            Border::Local(_) => journal.note(
                 "isolation: none. Every session is a process of this user, so this is for development only",
             ),
             Border::Machine(hull) => journal.note(format!(
@@ -15129,6 +16334,19 @@ impl Playground {
     }
 }
 
+enum Passage {
+    Clear,
+    Through(PathBuf),
+    Endless(PathBuf),
+}
+
+enum Whereabouts {
+    Known(PathBuf),
+    Untold,
+    Changing,
+    Barred(String),
+}
+
 struct Library;
 
 impl Library {
@@ -15154,6 +16372,218 @@ impl Library {
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
+    const CACHE: &'static str = "RUSTERPRET_CACHE";
+    const LINKS: usize = 40;
+    const APART: &'static str = "While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot.";
+
+    fn resolved(path: &Path) -> Whereabouts {
+        let Ok(whole) = std::path::absolute(path) else {
+            return Whereabouts::Untold;
+        };
+        let parts: Vec<std::path::Component<'_>> = whole.components().collect();
+        let looks =
+            (0..=parts.len()).try_fold(Whereabouts::Changing, |_, _| match Self::looked(&parts) {
+                Ok(decided) => Err(decided),
+                Err(open) => Ok(open),
+            });
+        match looks {
+            Ok(place) | Err(place) => place,
+        }
+    }
+
+    fn looked(parts: &[std::path::Component<'_>]) -> Result<Whereabouts, Whereabouts> {
+        let found = (1..=parts.len()).rev().find_map(|kept| {
+            let base: PathBuf = parts[..kept].iter().collect();
+            fs::canonicalize(base)
+                .ok()
+                .map(|real| (real, &parts[kept..]))
+        });
+        let Some((real, rest)) = found else {
+            return Ok(Whereabouts::Untold);
+        };
+        let Some(first) = rest.first() else {
+            return Ok(Whereabouts::Known(real));
+        };
+        let next = real.join(first);
+        Gate::start(&next);
+        match fs::symlink_metadata(&next) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                let plain = rest
+                    .iter()
+                    .all(|part| matches!(part, std::path::Component::Normal(_)));
+                Ok(match plain {
+                    true => {
+                        Whereabouts::Known(rest.iter().fold(real, |whole, part| whole.join(part)))
+                    }
+                    false => Whereabouts::Untold,
+                })
+            }
+            Err(error) => Ok(Whereabouts::Barred(format!("{}: {error}", next.display()))),
+            Ok(entry) if entry.is_symlink() => match fs::metadata(&next) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => Err(Whereabouts::Untold),
+                Err(error) => Ok(Whereabouts::Barred(format!("{}: {error}", next.display()))),
+                Ok(_) => Err(Whereabouts::Changing),
+            },
+            Ok(_) => Err(Whereabouts::Changing),
+        }
+    }
+
+    fn open(path: &Path, served: &Path) -> Option<std::ffi::OsString> {
+        let first = path.strip_prefix(served).ok()?.components().next()?;
+        let name = first.as_os_str();
+        (!name.as_encoded_bytes().starts_with(b".")).then(|| name.to_owned())
+    }
+
+    fn passage(home: &Path, served: &Path) -> Passage {
+        let Ok(whole) = std::path::absolute(home) else {
+            return Passage::Clear;
+        };
+        let parted = |path: &Path| -> Vec<std::ffi::OsString> {
+            path.components()
+                .rev()
+                .map(|part| part.as_os_str().to_owned())
+                .collect()
+        };
+        let (mut ahead, mut reached, mut links) = (parted(&whole), PathBuf::new(), 0);
+        while let Some(part) = ahead.pop() {
+            match part.as_encoded_bytes() {
+                b"/" => reached = PathBuf::from("/"),
+                b"." => {}
+                b".." => {
+                    reached.pop();
+                }
+                _ => {
+                    let entry = reached.join(&part);
+                    if Self::open(&entry, served).is_some() {
+                        return Passage::Through(entry);
+                    }
+                    match fs::read_link(&entry) {
+                        Ok(_) if links == Self::LINKS => return Passage::Endless(entry),
+                        Ok(target) => {
+                            links += 1;
+                            ahead.extend(parted(&target));
+                        }
+                        Err(_) => {
+                            let plain =
+                                fs::symlink_metadata(&entry).is_ok_and(|found| !found.is_symlink());
+                            reached = match plain {
+                                true => fs::canonicalize(&entry).unwrap_or(entry),
+                                false => entry,
+                            };
+                        }
+                    }
+                }
+            }
+        }
+        Passage::Clear
+    }
+
+    fn settled(served: Option<&Path>) -> Result<PathBuf, (ExitCode, String)> {
+        let failed = |message: String| (ExitCode::FAILURE, message);
+        let home = Self::home().ok_or_else(|| {
+            failed(String::from(
+                "no cache folder: set HOME or RUSTERPRET_CACHE",
+            ))
+        })?;
+        if let Some(refused) = served.and_then(|folder| Self::crossed(&home, folder)) {
+            return Err(refused);
+        }
+        fs::create_dir_all(&home).map_err(|error| {
+            failed(format!(
+                "the cache folder {} cannot be made: {error}",
+                home.display()
+            ))
+        })?;
+        let kept = fs::canonicalize(&home).map_err(|error| {
+            failed(format!(
+                "the cache folder {} cannot be found after it was made: {error}",
+                home.display()
+            ))
+        })?;
+        match served.and_then(|folder| Self::crossed(&kept, folder)) {
+            Some(refused) => Err(refused),
+            None => Ok(kept),
+        }
+    }
+
+    fn crossed(home: &Path, folder: &Path) -> Option<(ExitCode, String)> {
+        let refused =
+            |reason: String| Some((ExitCode::from(2), format!("{reason}. {}", Self::APART)));
+        let served = match Self::resolved(folder) {
+            Whereabouts::Known(served) => served,
+            Whereabouts::Untold | Whereabouts::Changing | Whereabouts::Barred(_) => {
+                folder.to_path_buf()
+            }
+        };
+        let walked = Self::passage(home, &served);
+        if let Passage::Endless(entry) = &walked {
+            return Some((
+                ExitCode::from(2),
+                format!(
+                    "the path of the cache folder {} does not end: after {} links it leads through one more, {}, as links that lead to each other do. Set RUSTERPRET_CACHE to a folder",
+                    home.display(),
+                    Self::LINKS,
+                    entry.display()
+                ),
+            ));
+        }
+        let cache = match Self::resolved(home) {
+            Whereabouts::Known(cache) => cache,
+            Whereabouts::Untold => {
+                return refused(format!(
+                    "where the cache folder {} ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet",
+                    home.display()
+                ));
+            }
+            Whereabouts::Changing => {
+                return Some((
+                    ExitCode::FAILURE,
+                    format!(
+                        "the path of the cache folder {} changed while Rusterpret looked where it leads, as it does when another server makes the folder at the same moment. Start again.",
+                        home.display()
+                    ),
+                ));
+            }
+            Whereabouts::Barred(found) => {
+                return Some((
+                    ExitCode::FAILURE,
+                    format!(
+                        "the path of the cache folder {} cannot be followed: {found}",
+                        home.display()
+                    ),
+                ));
+            }
+        };
+        if served.starts_with(&cache) {
+            return refused(format!(
+                "the served folder {} lies inside the cache folder {}",
+                folder.display(),
+                home.display()
+            ));
+        }
+        if let Some(name) = Self::open(&cache, &served) {
+            return refused(format!(
+                "the cache folder {} lies inside the served folder {} below {}, a name that does not start with a dot",
+                home.display(),
+                folder.display(),
+                name.display()
+            ));
+        }
+        let Passage::Through(entry) = walked else {
+            return None;
+        };
+        Some((
+            ExitCode::from(2),
+            format!(
+                "the path of the cache folder {} leads through {}, which lies in the part of the served folder {} that a program can change while the interface for programs is on. A program could then decide where the next start puts the cache. Set RUSTERPRET_CACHE to the folder the path leads to: {}",
+                home.display(),
+                entry.display(),
+                folder.display(),
+                cache.display()
+            ),
+        ))
+    }
+
     fn home() -> Option<PathBuf> {
         let named = |name: &str| {
             std::env::var_os(name)
@@ -15165,15 +16595,14 @@ impl Library {
         } else {
             ".cache/rusterpret"
         };
-        named("RUSTERPRET_CACHE")
+        named(Self::CACHE)
             .or_else(|| named("XDG_CACHE_HOME").map(|cache| cache.join("rusterpret")))
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare(journal: &Journal) -> Result<PathBuf, String> {
+    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, String> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
-        let home = Self::home().ok_or("no cache folder: set HOME or RUSTERPRET_CACHE")?;
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
@@ -15386,7 +16815,15 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
-        let library = match Library::prepare(&journal) {
+        let guarded = options.api || !served;
+        let cache = match Library::settled(guarded.then(|| site.folder())) {
+            Ok(cache) => cache,
+            Err((code, refused)) => {
+                eprintln!("rusterpret: {refused}");
+                return code;
+            }
+        };
+        let library = match Library::prepare(&cache, &journal) {
             Ok(library) => library,
             Err(message) => {
                 eprintln!("rusterpret: {message}");
@@ -15401,10 +16838,18 @@ impl Cli {
         } else {
             String::new()
         };
+        let crates = Crates::new(
+            site.single.is_none().then(|| site.root.clone()),
+            library.clone(),
+            !within.is_empty(),
+            Arc::clone(&journal),
+        );
+        crates.settle(options.patience);
         let server = Arc::new(Server {
             site,
             workshop: Workshop {
                 shelf: Mutex::default(),
+                crates,
                 workers: Workers {
                     library,
                     patience: options.patience,

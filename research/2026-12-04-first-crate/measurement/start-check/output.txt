@@ -1,0 +1,26 @@
+13:26:20 load 1.76 <T>/older-0.1.14/bin/rusterpret is version 0.1.14, started in 14.94 s
+13:26:20 load 1.76 <T>/crate/target/release/rusterpret is version 0.1.15, started in 0.01 s
+13:26:20 load 1.76 interface-1: waiting up to 300 s for a load average below 0.90, now 1.76
+13:27:15 load 0.86 interface-1: waited 55 s, load 0.86, threshold 0.90 reached
+13:27:15 load 0.86 start interface-1
+13:27:55 load 1.12 end interface-1, other processes used 0.02 processors on average
+13:27:55 load 1.12 interface-2: waiting up to 300 s for a load average below 0.90, now 1.12
+13:28:11 load 0.87 interface-2: waited 15 s, load 0.87, threshold 0.90 reached
+13:28:11 load 0.87 start interface-2
+13:28:51 load 1.21 end interface-2, other processes used 0.02 processors on average
+13:28:51 load 1.21 interface-3: waiting up to 300 s for a load average below 0.90, now 1.21
+13:29:11 load 0.87 interface-3: waited 20 s, load 0.87, threshold 0.90 reached
+13:29:11 load 0.87 start interface-3
+13:29:52 load 1.18 end interface-3, other processes used 0.04 processors on average
+13:29:52 load 1.18 playground-1: waiting up to 300 s for a load average below 0.90, now 1.18
+13:30:12 load 0.85 playground-1: waited 20 s, load 0.85, threshold 0.90 reached
+13:30:12 load 0.85 start playground-1
+13:30:26 load 1.02 end playground-1, other processes used 0.04 processors on average
+13:30:26 load 1.02 playground-2: waiting up to 300 s for a load average below 0.90, now 1.02
+13:30:36 load 0.86 playground-2: waited 10 s, load 0.86, threshold 0.90 reached
+13:30:36 load 0.86 start playground-2
+13:30:51 load 0.97 end playground-2, other processes used 0.04 processors on average
+13:30:51 load 0.97 playground-3: waiting up to 300 s for a load average below 0.90, now 0.97
+13:30:56 load 0.89 playground-3: waited 5 s, load 0.89, threshold 0.90 reached
+13:30:56 load 0.89 start playground-3
+13:31:10 load 1.72 end playground-3, other processes used 0.04 processors on average

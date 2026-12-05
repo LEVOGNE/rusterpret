@@ -48,6 +48,7 @@ impl Guest {
             .args(["mcp", Self::FOLDER])
             .env_clear()
             .env("RUSTERPRET_CACHE", Self::CACHE)
+            .env("RUSTERPRET_SESSION", "1")
             .env("HOME", Self::FOLDER)
             .env("TMPDIR", Self::SCRATCH)
             .current_dir(Self::FOLDER)

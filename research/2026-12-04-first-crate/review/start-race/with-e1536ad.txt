@@ -1,0 +1,4 @@
+100 rounds, each 32 servers of <T>/old-e1536ad/rusterpret started at once with --api and a cache folder that does not exist yet, each looked at for half a second and then stopped
+round 49: 1 of 32 ended at once, exit 2: rusterpret: where the cache folder <T>/start-race/round-49/cache ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet.
+round 87: 3 of 32 ended at once, exit 2: rusterpret: where the cache folder <T>/start-race/round-87/cache ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet.
+2 of 100 rounds had a server that ended at the start

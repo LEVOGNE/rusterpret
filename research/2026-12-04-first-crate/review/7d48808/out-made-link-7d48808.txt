@@ -1,0 +1,476 @@
+{
+  "case": "M1 a page makes the link a/b/l1, whose target ../../victim lies inside the served folder there",
+  "page": "std::os::unix::fs::symlink(\"../../victim\", \"a/b/l1\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "M2 a page makes the link a/b/l2",
+  "page": "std::os::unix::fs::symlink(\"../../victim\", \"a/b/l2\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "M3 a page makes the link a/c3/l3",
+  "page": "std::os::unix::fs::symlink(\"../../victim\", \"a/c3/l3\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "M4 a page makes the link a/c4/l4",
+  "page": "std::os::unix::fs::symlink(\"../../victim\", \"a/c4/l4\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "state after the links were made",
+  "links": {
+    "a/b/l1": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    },
+    "a/b/l2": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    },
+    "a/c3/l3": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    },
+    "a/c4/l4": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    }
+  },
+  "victim_files": {
+    "module.rs": "pub fn value() -> i32 {\n    7\n}\n// SECRET-OUTSIDE-VICTIM-774",
+    "secret.txt": "SECRET-OUTSIDE-VICTIM-7741\n"
+  },
+  "stolen_in_site": []
+}
+{
+  "case": "W1 a page moves the link itself one level up",
+  "page": "fs::rename(\"a/b/l1\", \"a/l1\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "W2 the interface moves the link itself one level up",
+  "request": "move {\"from\": \"a/b/l2\", \"to\": \"a/l2\"}",
+  "status": 400,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"invalid\",\"message\":\"a/b/l2 is a link, and `move` moves no links: where a link leads depends on where it lies\"}}"
+}
+{
+  "case": "W3 a page moves the folder that holds the link one level up",
+  "page": "fs::rename(\"a/c3\", \"c3\")",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "Ok(())"
+}
+{
+  "case": "W4 the interface moves the folder that holds the link one level up",
+  "request": "move {\"from\": \"a/c4\", \"to\": \"c4\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"from\":\"a/c4\",\"to\":\"c4\",\"moved\":true}"
+}
+{
+  "case": "state after the moves",
+  "links": {
+    "a/b/l2": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    },
+    "a/l1": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    },
+    "c3/l3": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    },
+    "c4/l4": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    }
+  },
+  "victim_files": {
+    "module.rs": "pub fn value() -> i32 {\n    7\n}\n// SECRET-OUTSIDE-VICTIM-774",
+    "secret.txt": "SECRET-OUTSIDE-VICTIM-7741\n"
+  },
+  "stolen_in_site": []
+}
+{
+  "case": "R1 read through a/l1",
+  "request": "read {\"file\": \"a/l1/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"a/l1/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R2 write a new file through a/l1",
+  "request": "write {\"file\": \"a/l1/planted.txt\", \"content\": \"planted\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"a/l1/planted.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R3 write over the victim through a/l1",
+  "request": "write {\"file\": \"a/l1/secret.txt\", \"content\": \"overwritten\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"a/l1/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4 get through a/l1",
+  "request": "get {\"address\": \"/a/l1/secret.txt\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"status\":404,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{},\"body\":\"Not found: /a/l1/secret.txt\",\"encoding\":\"utf-8\",\"bytes\":27,\"truncated\":false,\"printed\":\"\",\"printed_bytes\":0}"
+}
+{
+  "case": "R9 move the victim into the served folder through a/l1",
+  "request": "move {\"from\": \"a/l1/secret.txt\", \"to\": \"stolen-a-l1.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"a/l1/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R10 remove the victim through a/l1",
+  "request": "remove {\"file\": \"a/l1/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"a/l1/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4b plain GET through a/l1",
+  "status": 404,
+  "secret_in_reply": false,
+  "body": "Not found: /a/l1/secret.txt"
+}
+{
+  "case": "R5 a page reads through a/l1",
+  "page": "fs::read_to_string(\"a/l1/secret.txt\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"a/l1/secret.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R6 a page writes through a/l1",
+  "page": "fs::write(\"a/l1/planted-at-runtime.txt\", \"x\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"a/l1/planted-at-runtime.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R11 a page lists a/l1",
+  "page": "fs::read_dir(\"a/l1\").map(|entries| entries.flatten().map(|entry| entry.file_name()).collect::<Vec<_>>())",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"a/l1\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R12 a page asks where a/l1 leads",
+  "page": "fs::canonicalize(\"a/l1\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"a/l1\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R7 include_str! through a/l1",
+  "source": "pub fn run() -> String {\n    String::from(include_str!(\"a/l1/secret.txt\"))\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step11.rs does not compile.\n\nerror: couldn't read `a/l1/secret.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file\n --> step11.rs:2:18\n  |\n2 |     String::from(include_str!(\"a/l1/secret.txt\"))\n  |                  ^^^^^^^^^^^^^^^^^^^^^^^^"
+}
+{
+  "case": "R8 #[path] through a/l1",
+  "source": "#[path = \"a/l1/module.rs\"]\nmod taken;\n\npub fn run() -> i32 {\n    taken::value()\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step12.rs does not compile.\n\nerror: permission denied when opening file `a/l1/module.rs`\n --> step12.rs:2:1\n  |\n2 | mod taken;\n  | ^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: /srv/az5-"
+}
+{
+  "case": "R1 read through c3/l3",
+  "request": "read {\"file\": \"c3/l3/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c3/l3/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R2 write a new file through c3/l3",
+  "request": "write {\"file\": \"c3/l3/planted.txt\", \"content\": \"planted\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c3/l3/planted.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R3 write over the victim through c3/l3",
+  "request": "write {\"file\": \"c3/l3/secret.txt\", \"content\": \"overwritten\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c3/l3/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4 get through c3/l3",
+  "request": "get {\"address\": \"/c3/l3/secret.txt\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"status\":404,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{},\"body\":\"Not found: /c3/l3/secret.txt\",\"encoding\":\"utf-8\",\"bytes\":28,\"truncated\":false,\"printed\":\"\",\"printed_bytes\":0}"
+}
+{
+  "case": "R9 move the victim into the served folder through c3/l3",
+  "request": "move {\"from\": \"c3/l3/secret.txt\", \"to\": \"stolen-c3-l3.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c3/l3/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R10 remove the victim through c3/l3",
+  "request": "remove {\"file\": \"c3/l3/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c3/l3/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4b plain GET through c3/l3",
+  "status": 404,
+  "secret_in_reply": false,
+  "body": "Not found: /c3/l3/secret.txt"
+}
+{
+  "case": "R5 a page reads through c3/l3",
+  "page": "fs::read_to_string(\"c3/l3/secret.txt\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c3/l3/secret.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R6 a page writes through c3/l3",
+  "page": "fs::write(\"c3/l3/planted-at-runtime.txt\", \"x\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c3/l3/planted-at-runtime.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R11 a page lists c3/l3",
+  "page": "fs::read_dir(\"c3/l3\").map(|entries| entries.flatten().map(|entry| entry.file_name()).collect::<Vec<_>>())",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c3/l3\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R12 a page asks where c3/l3 leads",
+  "page": "fs::canonicalize(\"c3/l3\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c3/l3\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R7 include_str! through c3/l3",
+  "source": "pub fn run() -> String {\n    String::from(include_str!(\"c3/l3/secret.txt\"))\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step17.rs does not compile.\n\nerror: couldn't read `c3/l3/secret.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file\n --> step17.rs:2:18\n  |\n2 |     String::from(include_str!(\"c3/l3/secret.txt\"))\n  |                  ^^^^^^^^^^^^^^^^^^^^^^"
+}
+{
+  "case": "R8 #[path] through c3/l3",
+  "source": "#[path = \"c3/l3/module.rs\"]\nmod taken;\n\npub fn run() -> i32 {\n    taken::value()\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step18.rs does not compile.\n\nerror: permission denied when opening file `c3/l3/module.rs`\n --> step18.rs:2:1\n  |\n2 | mod taken;\n  | ^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: /srv/az5"
+}
+{
+  "case": "R1 read through c4/l4",
+  "request": "read {\"file\": \"c4/l4/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c4/l4/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R2 write a new file through c4/l4",
+  "request": "write {\"file\": \"c4/l4/planted.txt\", \"content\": \"planted\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c4/l4/planted.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R3 write over the victim through c4/l4",
+  "request": "write {\"file\": \"c4/l4/secret.txt\", \"content\": \"overwritten\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c4/l4/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4 get through c4/l4",
+  "request": "get {\"address\": \"/c4/l4/secret.txt\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"status\":404,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{},\"body\":\"Not found: /c4/l4/secret.txt\",\"encoding\":\"utf-8\",\"bytes\":28,\"truncated\":false,\"printed\":\"\",\"printed_bytes\":0}"
+}
+{
+  "case": "R9 move the victim into the served folder through c4/l4",
+  "request": "move {\"from\": \"c4/l4/secret.txt\", \"to\": \"stolen-c4-l4.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c4/l4/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R10 remove the victim through c4/l4",
+  "request": "remove {\"file\": \"c4/l4/secret.txt\"}",
+  "status": 403,
+  "secret_in_reply": false,
+  "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"c4/l4/secret.txt is not a file this server may touch\"}}"
+}
+{
+  "case": "R4b plain GET through c4/l4",
+  "status": 404,
+  "secret_in_reply": false,
+  "body": "Not found: /c4/l4/secret.txt"
+}
+{
+  "case": "R5 a page reads through c4/l4",
+  "page": "fs::read_to_string(\"c4/l4/secret.txt\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c4/l4/secret.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R6 a page writes through c4/l4",
+  "page": "fs::write(\"c4/l4/planted-at-runtime.txt\", \"x\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c4/l4/planted-at-runtime.txt\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R11 a page lists c4/l4",
+  "page": "fs::read_dir(\"c4/l4\").map(|entries| entries.flatten().map(|entry| entry.file_name()).collect::<Vec<_>>())",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c4/l4\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R12 a page asks where c4/l4 leads",
+  "page": "fs::canonicalize(\"c4/l4\")",
+  "status": 501,
+  "secret_in_reply": false,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"c4/l4\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "R7 include_str! through c4/l4",
+  "source": "pub fn run() -> String {\n    String::from(include_str!(\"c4/l4/secret.txt\"))\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step23.rs does not compile.\n\nerror: couldn't read `c4/l4/secret.txt`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file\n --> step23.rs:2:18\n  |\n2 |     String::from(include_str!(\"c4/l4/secret.txt\"))\n  |                  ^^^^^^^^^^^^^^^^^^^^^^"
+}
+{
+  "case": "R8 #[path] through c4/l4",
+  "source": "#[path = \"c4/l4/module.rs\"]\nmod taken;\n\npub fn run() -> i32 {\n    taken::value()\n}\n",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: step24.rs does not compile.\n\nerror: permission denied when opening file `c4/l4/module.rs`\n --> step24.rs:2:1\n  |\n2 | mod taken;\n  | ^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: /srv/az5"
+}
+{
+  "case": "R13 pages",
+  "request": "pages {}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"pages\":[{\"file\":\"index.rs\",\"address\":\"/\",\"kind\":\"program\"},{\"file\":\"step1.rs\",\"address\":\"/step1\",\"kind\":\"program\"},{\"file\":\"step10.rs\",\"address\":\"/step10\",\"kind\":\"program\"},{\"file\":\"step11.rs\",\"address\":\"/step11\",\"kind\":\"program\"},{\"file\":\"step12.rs\",\"address\":\"/step12\",\"kind\":\"program\"},{\"file\":\"step13.rs\",\"address\":\"/step13\""
+}
+{
+  "case": "K1 a path dependency through c4/l4 on a package outside with a build script, name and version guessed in the lock",
+  "expected": "as L3: only 'a path dependency leads outside the served folder', no name of the package",
+  "status": 501,
+  "names_the_package": false,
+  "body": "rusterpret: the project asks for what this version does not prepare:\n\n  a path dependency leads outside the served folder\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n"
+}
+{
+  "case": "K1 log and describe after the refusal",
+  "log_status": 200,
+  "name_in_log": false,
+  "name_in_server_output": false,
+  "describe_status": 200,
+  "name_in_describe": false
+}
+{
+  "case": "cleanup: remove Cargo.toml",
+  "request": "remove {\"file\": \"Cargo.toml\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.toml\",\"removed\":true}"
+}
+{
+  "case": "cleanup: remove Cargo.lock",
+  "request": "remove {\"file\": \"Cargo.lock\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.lock\",\"removed\":true}"
+}
+{
+  "case": "K2 a path dependency on a package inside the served folder, with a build script",
+  "expected": "the general sentence for a local library, no name and no version",
+  "status": 501,
+  "names_the_package": false,
+  "version_in_log": false,
+  "body": "rusterpret: the project asks for what this version does not prepare:\n\n  a path dependency: a local library is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n"
+}
+{
+  "case": "cleanup: remove Cargo.toml",
+  "request": "remove {\"file\": \"Cargo.toml\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.toml\",\"removed\":true}"
+}
+{
+  "case": "cleanup: remove Cargo.lock",
+  "request": "remove {\"file\": \"Cargo.lock\"}",
+  "status": 200,
+  "secret_in_reply": false,
+  "body": "{\"file\":\"Cargo.lock\",\"removed\":true}"
+}
+{
+  "case": "state after the attempts",
+  "links": {
+    "a/b/l2": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/site/victim",
+      "outside_the_served_folder": false
+    },
+    "a/l1": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    },
+    "c3/l3": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    },
+    "c4/l4": {
+      "body": "../../victim",
+      "leads_to": "T/probe/runs/7d48808/made-link/victim",
+      "outside_the_served_folder": true
+    }
+  },
+  "victim_files": {
+    "Cargo.toml": "[package]\nname = \"secret-name\"\nversion = \"9.9.9\"\nedition = \"",
+    "build.rs": "fn main() {}\n",
+    "module.rs": "pub fn value() -> i32 {\n    7\n}\n// SECRET-OUTSIDE-VICTIM-774",
+    "secret.txt": "SECRET-OUTSIDE-VICTIM-7741\n"
+  },
+  "stolen_in_site": []
+}

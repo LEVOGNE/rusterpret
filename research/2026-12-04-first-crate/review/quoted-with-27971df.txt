@@ -1,0 +1,54 @@
+The test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log,
+run with the test program of the correction against the program of 27971df (RUSTERPRET_BINARY), on 2026-12-04 at 21:37:
+the line of the Cargo.toml outside the served folder, with SECRET-VALUE-123, stood in the answer. With the program of the
+correction it stands only in message-of-cargo.txt in the cache folder.
+
+
+running 1 test
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... FAILED
+
+failures:
+
+---- while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log stdout ----
+
+thread 'while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log' (2494729) panicked at tests/acceptance.rs:12882:5:
+rusterpret: cargo metadata ended with exit status: 101 for <tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/site/Cargo.toml, so the dependencies are not prepared. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: key with no value, expected `=`
+ --> ../elsewhere/Cargo.toml:1:8
+  |
+1 | secret line = "SECRET-VALUE-123"
+  |        ^
+error: key with no value, expected `=`
+ --> ../elsewhere/Cargo.toml:1:8
+  |
+1 | secret line = "SECRET-VALUE-123"
+  |        ^
+error: key with no value, expected `=`
+ --> ../elsewhere/Cargo.toml:1:8
+  |
+1 | secret line = "SECRET-VALUE-123"
+  |        ^
+error: failed to get `elsewhere` as a dependency of package `crate-page v0.1.0 (<tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/site)`
+
+Caused by:
+  failed to load source for dependency `elsewhere`
+
+Caused by:
+  unable to update <tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/elsewhere
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:39127:
+rusterpret: preparing the dependencies of <tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/site with cargo ...
+prepared the dependencies of <tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/site in 60 ms (diagnostic)
+rusterpret 0.1.15 serving <tmp>/crate/target/tmp/rusterpret-2494728-crate-quoted-interface/site
+http://127.0.0.1:39127/
+api http://127.0.0.1:39127/.rusterpret/api and mcp http://127.0.0.1:39127/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+
+
+failures:
+    while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 143 filtered out; finished in 0.13s
+

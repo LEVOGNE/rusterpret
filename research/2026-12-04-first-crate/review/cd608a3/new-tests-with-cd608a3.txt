@@ -1,0 +1,27 @@
+test while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system ... FAILED
+test while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside ... FAILED
+test a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache ... FAILED
+test while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start ... FAILED
+---- while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system stdout ----
+thread 'while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system' (393556) panicked at tests/acceptance.rs:13225:9:
+assertion `left == right` failed: rusterpret: where the cache folder <checkout>/target/tmp/rusterpret-393554-crate-cache-barred/file/cache ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served
+  left: Some(2)
+ right: Some(1)
+---- while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside stdout ----
+thread 'while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside' (393558) panicked at tests/acceptance.rs:11499:9:
+rusterpret: the project asks for what this version does not prepare:
+  secret-name 9.9.9 has a build script, which cargo would run natively
+  secret-name 9.9.9 is a path dependency, and a local library is not supported yet
+rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-393554-crate-named-linked/site with cargo ...
+---- a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache stdout ----
+thread 'a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache' (393555) panicked at tests/acceptance.rs:13166:5:
+assertion `left == right` failed: rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-393554-crate-cache-kept/site with cargo ...
+  left: (500, "rusterpret: index.rs does not compile.\n\nerror[E0463]: can't find crate for `std`\n |\n = note: the `x86_64-unknown-linux-gnu` target may not be installed\n = help: consider downloading the target with `rustup target add x86_64-unknown-linux-gnu`\n = help: consider building the standard library from source with `cargo build -Zbuild-std`\n\nerror: aborting due to 1 previous error\n\nFor more informatio
+ right: (200, "3")
+rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-393554-crate-cache-kept/site with cargo ...
+---- while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start stdout ----
+thread 'while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start' (393557) panicked at tests/acceptance.rs:13116:9:
+assertion `left == right` failed: vis/out/rusterpret: 
+  left: None
+ right: Some(2)
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 150 filtered out; finished in 30.02s

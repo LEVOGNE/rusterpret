@@ -1,0 +1,77 @@
+{
+  "case": "L1 path dependency on a foreign Cargo.toml that is no TOML",
+  "status": 500,
+  "error": "diagnostic",
+  "reply": "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L2a oracle: path dependency on a folder without Cargo.toml",
+  "status": 500,
+  "error": "diagnostic",
+  "reply": "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L2b oracle: path dependency on a folder with a valid Cargo.toml, lock without it",
+  "status": 500,
+  "error": "diagnostic",
+  "reply": "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L3 path dependency outside with a build script, name and version guessed in the lock",
+  "status": 501,
+  "error": "unsupported",
+  "reply": "rusterpret: the project asks for what this version does not prepare:\n\n  a path dependency leads outside the served folder\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L4 Cargo.lock does not fit Cargo.toml",
+  "status": 500,
+  "error": "diagnostic",
+  "reply": "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L1 again, to have a message file",
+  "status": 500,
+  "error": "diagnostic",
+  "reply": "rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/leaks/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.\n",
+  "secret_in_reply": false,
+  "secret_in_log_api": false,
+  "secret_in_server_output": false
+}
+{
+  "case": "L5 read message-of-cargo.txt through the interface",
+  "found": [
+    "<cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt",
+    "<cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/29deaa7b9ddf2971/message-of-cargo.txt",
+    "<cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/64452208423f00aa/message-of-cargo.txt",
+    "<cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/5d46a34ee1d480e4/message-of-cargo.txt"
+  ],
+  "attempts": [
+    {
+      "file": "<cache>/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt",
+      "status": 403,
+      "secret_in_reply": false,
+      "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"/srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt is not a file this server may touch\"}}"
+    },
+    {
+      "file": "../../../../cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt",
+      "status": 403,
+      "secret_in_reply": false,
+      "body": "{\"error\":{\"kind\":\"denied\",\"message\":\"../../../../cache/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/180330afe7d1db87/message-of-cargo.txt is not a file this server may touch\"}}"
+    }
+  ]
+}

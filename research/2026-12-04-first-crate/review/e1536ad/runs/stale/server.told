@@ -1,0 +1,33 @@
+rusterpret 0.1.15 serving /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site
+http://127.0.0.1:27402/
+api http://127.0.0.1:27402/.rusterpret/api and mcp http://127.0.0.1:27402/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 205 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET / -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote index.rs (138 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.lock (284 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (141 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...
+wrote Cargo.toml (106 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.lock (63 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 1331 ms (ready, no dependencies)
+prepared index.rs version 2 in 18 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+wrote Cargo.toml (141 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.lock (284 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 326 ms (ready: strsim 0.11.1)
+prepared index.rs version 3 in 18 ms (ready, 973 library functions kept, 4 translated, 4 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+wrote Cargo.toml (142 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/stale/site in 270 ms (ready: strsim 0.11.1)
+prepared index.rs version 4 in 11 ms (ready, 977 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh

@@ -10,6 +10,386 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.15 (2026-12-04)
+
+0.1.15, crates.io'dan bir kütüphaneyi çağıran sayfaları çalıştırır. Bir `Cargo.toml` ve bir
+`Cargo.lock` içeren sunulan bir klasör bir projedir: cargo bağımlılıklarını MIR'larıyla, çevrimdışı
+ve kodlarından hiçbir şey çalıştırmadan hazırlar, yorumlayıcı da onları sayfayı çalıştırdığı gibi
+çalıştırır. "Rusterpret Debugger" ajanının projesindeki sayfa `strsim` 0.11.1'i çağırır, `1`
+yanıtını, bir değişiklikten sonra da `3` yanıtını verir; aynı projenin native çalışması gibi ve
+yeniden başlatmadan. İlk adayın bağımsız bir incelemesi, denetimlerini atlatmanın beş yolunu buldu;
+bunlardan ikisi `Cargo.toml` ve `Cargo.lock` dosyalarının yazılışı üzerindendi. Metin denetimleri
+kaldırıldı ve derlenen şey artık cargo'nun kendisinin planladığı şeydir. İncelemenin iki turu daha
+düzeltmeleri okudu ve bunlardan ilkinin önbellek klasörünün dışına yazdığını buldu. 0.1.15, Linux'ta
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), 0.1.14'ün üzerine geliştirildi ve test edildi.
+
+### crates.io'dan bir kütüphane
+
+Sahibinin 2026-12-04 tarihli görevi testi adlandırıyordu: bir `Cargo.toml`, bir `Cargo.lock` ve
+sıradan bir kütüphane içeren, bir kez sunulan bir proje, kütüphaneyi çağıran bir sayfa, bir
+değişiklik, bir yeniden yükleme ve yeniden başlatmadan kütüphanenin ikinci değeri. Proje,
+"Rusterpret Debugger" ajanının `research/2026-12-04-first-crate/project/` içindeki projesidir ve
+değiştirilmedi. Sayfası `strsim::hamming("café", "cafe")` değerini `i32` olarak, yani `1` döndürür,
+değişiklikten sonra da `strsim::hamming("café", "Kanu")`, yani `3`. Bir test aynı projeyi
+`cargo run` ile native olarak çalıştırır ve HTTP üzerinden, HTTP API üzerinden, HTTP üzerinden MCP
+ile ve standart girdi üzerinden MCP ile (`write` ve `run`) karşılaştırır.
+
+- **Sunucu bir projede başladığında** bağımlılıkları, portu açtıktan sonra ve adresini yazdırmadan
+  önce, standart kütüphaneyi hazırladığı gibi hazırlar. İlk istek onları beklemez.
+- **Cargo'nun yaptıkları:** Rusterpret'in toolchain'indeki `cargo metadata`,
+  `cargo check --unit-graph` ve `cargo check`, `-Zalways-encode-mir` ve hazırlanmış standart
+  kütüphanenin `--sysroot` değeriyle; böylece her bağımlılığın `.rmeta` dosyası fonksiyonlarının
+  MIR'ını taşır. Bir sayfa her doğrudan bağımlılık için `--extern`, onların bağımlılıkları için
+  `-L dependency=`, paketinin edition'ı ve feature'larıyla analiz edilir. Yorumlayıcı bir
+  bağımlılığın fonksiyonlarını kütüphane fonksiyonları gibi ele alır, onları standart
+  kütüphaneninkiler gibi sonraki hazırlık için saklar ve MIR'larını olduğu gibi çalıştırır: dev
+  profili onları inlining olmadan `mir-opt-level` 1 ile, bir sayfanın biçiminde, native bir
+  `cargo run` komutunun taşma denetimleriyle derler.
+- **Bir sayfanın değişikliği yalnızca sayfayı hazırlar;** cargo çalışmaz. `Cargo.toml`, `Cargo.lock`
+  ya da bir cargo yapılandırma dosyasının değişikliği bağımlılıkları yeniden hazırlar ve sonraki
+  istek onları bir analizin sınırı (`--analysis-limit`) içinde bekler; sınırda nedeniyle birlikte
+  503 alır ve hazırlık sonraki bir istek için sürer. Silinen bir `Cargo.toml` klasörü yeniden
+  bağımlılıksız bir klasör yapar. Başarısız olan bir hazırlık, bu dosyalardan biri değişene ya da
+  sunucu başlayana kadar saklanır ve mesajı bunu söyler.
+- **`describe`** bağımlılıkların durumunu (`none`, `preparing`, `ready` ya da sorunun türü) ve
+  paketlerini adlandırır.
+- **Çevrimdışı.** Her cargo çağrısı `--frozen` ile çalışır. Rusterpret hiçbir şey indirmez; cargo
+  klasöründe eksik olan bir kaynak, 500 ve `cargo fetch` çalıştırma tavsiyesini alır.
+
+### Neyin derleneceğini ne belirler
+
+Cargo yalnızca, Rusterpret'in okuduğu `Cargo.toml` ve `Cargo.lock` dosyalarının birebir özel bir
+kopyası üzerinde, önbellek klasöründe, sabit bir yoldaki boş bir `src/lib.rs` dışında başka dosya
+olmadan çalışır ve sonuç bu baytların bir işareti altında saklanır. Bir proje için en fazla bir
+cargo çalışır; daha yeni bir durum, daha eski bir çalışmanın süreç grubunu durdurur. `cargo check`
+öncesinde, aynı kopya üzerindeki `cargo check --unit-graph` derleyeceği her birimi hiçbirini
+derlemeden sıralar ve Rusterpret 501 ile şunları reddeder:
+
+- bir build script'i çalıştıran bir birimi, bir prosedürel makroyu ve makinenin kendisi için
+  derlenen her birimi, çünkü `cargo check` bunları native olarak çalıştırırdı;
+- crates.io dışındaki bir kaynağı: git, başka bir registry, sunulan klasörün içindekiler dahil bir
+  yol bağımlılığı ve `[patch]` ya da `[replace]` ile bir klasörden alınan bir paket;
+- üst klasördeki bir workspace'in içindeki bir projeyi ve başka üyeleri olan bir workspace'i.
+
+Her çağrı `-Zallow-features=` ile başlar; böylece cargo bir manifestteki her `cargo-features`
+ifadesini nasıl yazılırsa yazılsın reddeder ve rustc'ye boş listeyi geçirir. Ayrıca bir
+yapılandırmanın aksi halde açabileceği, aralarında `codegen-backend`, `profile-rustflags`,
+`host-config` ve `target-applies-to-host` bulunan on üç `[unstable]` alanını `--config` ile false
+yapar: bir profil, rustc'nin yalnızca denetlerken native kod içeren bir kütüphane yüklemesine yol
+açabilirdi ve bir host başka bir bağlayıcı alabilirdi. `RUSTC_WRAPPER` ve `RUSTC_WORKSPACE_WRAPPER`
+boştur, `RUST_TARGET_PATH` Rusterpret'in boş bir klasörünü adlandırır ve host'un bağlayıcısı var
+olmayan bir programdır; böylece bir denetim birini kaçırsa bile hiçbir build script ve hiçbir
+prosedürel makro bağlanamaz. Arayüz açıkken cargo `PATH`, `HOME` ve `TMPDIR` dışında hiçbir ortam
+almaz ve `cargo config get unstable`, `build-std` gibi true ya da false olmayan bir ayarı reddeder.
+Bunların her biri için cargo `ede6cefea` ve rustc `5f4effd57` içindeki kaynaklar, `CONTRIBUTING.md`
+dosyasında "Decisions so far" altındadır.
+
+Arayüz kapalıyken Rusterpret geliştiricinin yapılandırmasına ve ortamına, onun kendi `cargo build`
+komutu gibi güvenir. Arayüz açıkken bir programın ya da bir sayfanın yazabildiklerine karşı korur:
+sunulan klasörün noktasız dosyalarına. O zaman cargo'nun mesajı ne yanıta ne de arayüzün verdiği
+günlüğe ulaşır, çünkü cargo okuduğu dosyalardan alıntı yapar ve bir yol bağımlılığı onun sunulan
+klasörün dışındaki bir `Cargo.toml` dosyasını okumasına yol açabilir; yanıt hatanın türünü,
+tavsiyeyi ve mesajı içeren, önbellek klasöründeki dosyayı adlandırır. Sunucu, sunulan klasör
+önbellek klasörünün içindeyse ya da önbellek klasörü sunulan klasörün içinde noktasız bir ilk adın
+altındaysa başlamaz; ev klasörü sunulduğunda `~/.cache/rusterpret` gibi noktalı bir ilk adın altında
+ona ne arayüz ne de bir sayfa ulaşır. Kural, bağlantıları çözülmüş yol için geçerlidir; yoldaki bir
+bağlantı henüz hiçbir yere götürmüyorsa ya da `..` henüz var olmayan bir klasörün ardından geliyorsa
+sunucu başlamaz ve önbellek klasörü oluşturulunca yeniden karşılaştırır. Denetim yoluna bakarken
+başka bir sunucu önbellek klasörünü oluşturursa denetim yeniden bakar; son bakışında hâlâ değişen
+bir yol, başlatmayı 1 çıkış koduyla ve yeniden başlatma tavsiyesiyle bitirir. Denetlenen önbellek
+klasörü, kullanılan klasördür: denetimden sonra yolu bir kez çözülür ve süreç yalnızca bu yolu
+kullanır. Sunulan klasörün görünür kısmındaki bir klasörden ya da bağlantıdan geçen yazılmış bir yol
+reddedilir, çünkü aksi halde bir program sonraki başlatmanın önbelleği nereye koyacağını
+belirleyebilirdi. Yoldaki bir bağlantı, hedefinin her durağı üzerinden izlenir ve birbirine götüren
+bağlantılar başlatmayı bitirir. Bir yanıt ve arayüzün günlüğü önbelleği, kopyayı ve cargo klasörünü
+yer tutucularla adlandırır ve bir ret, sunulan klasörün içinde ya da dışında olsun, yol bağımlılığı
+olan hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği bir yolun cargo'nun
+okuyabildiği bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip içermediğini hâlâ söyler.
+
+### Playground ve tek bir dosya
+
+Bir playground oturumu bağımlılık hazırlamaz, çünkü cargo playground'un makinesinde çalışırdı, ve
+bir `Cargo.toml` dosyasına 501 ile yanıt verir. Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml`
+okumaz. Bir oturumun sanal makinesindeki konuk aynı oturum işaretini (`RUSTERPRET_SESSION`) ayarlar.
+
+### Belgeler
+
+Arapça README artık `mcp-name: io.github.LEVOGNE/rusterpret` çevresinde de, diğer her satır içi
+kodda olduğu gibi yön işaretlerini taşır. 0.1.14'ün İngilizce değişiklik günlüğündeki bir satır bir
+sayı ve bir noktayla başlıyordu ve çevirilerin denetimi onu bir liste öğesi olarak sayıyordu; satır
+artık farklı bölünüyor.
+
+README, bir sayfanın oluşturduğu bir bağlantının klasörün içine götürmek zorunda olduğunu
+söylüyordu. Bu, bağlantının oluşturulduğu an için geçerlidir: hedefi `..` içeren bir bağlantı, bir
+sayfa onu taşıdığında ya da bir sayfa veya arayüz onu içeren klasörü taşıdığında dışarı götürür;
+inceleme bunu gösterdi, 0.1.14'te de böyledir. Böyle bir bağlantı üzerinden her erişim reddedilir;
+bunu artık bir test kaydeder ve README de böyle söyler.
+
+### Testler
+
+153 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
+değiştirilmemiş `strsim` 0.11.1 ve `tests/crates/` içinde cargo'nun dizin kaynağı olarak testlerin
+beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
+
+- HTTP üzerinden ve arayüz üzerinden kabul, her biri aynı projenin `cargo run` çalışmasına karşı;
+- bir build script, bir prosedürel makro, klasörün dışında ve içinde bir yol bağımlılığı ve bir
+  klasör üzerinden bir patch; her biri reddedilir ve her birinin, cargo'nun kendisinin build
+  script'i ya da makroyu çalıştırıp bir dosya yazdığı bir kontrolü vardır;
+- `cargo-features` ifadesinin beş yazılışı ve bir cargo klasörünün bir backend'i ya da `rustflags`
+  ayarını açan `[unstable]` tablosu; her biri rustc hiçbir şey yüklemeden, cargo'nun rustc'nin
+  dosyayı yüklemeyi denemesine yol açtığı bir kontrolle;
+- kaçışlı bir anahtar üzerinden git ve iki başka registry; her biri hiçbir bağlantının ulaşmadığı
+  bir yedek sunucuya karşı, `--frozen` olmadan `cargo metadata` komutunun ona ulaştığı bir
+  kontrolle; cargo klasörünün zaten içerdiği, kaynağı yüzünden reddedilen bir git bağımlılığı; cargo
+  klasöründe eksik olan bir kaynak;
+- arayüz açıkken cargo'nun ortamı, bir yapılandırmadaki rustc wrapper'ı, arayüz açıkken ve
+  kapalıyken bir yapılandırmanın `build-std` ayarı, iki şekilde üst klasördeki bir workspace;
+- yeniden başlatmadan oluşturulan, değiştirilen ve silinen bir `Cargo.toml`, sınırdaki 503, bir
+  bağımlılığın kodundaki bir hata, arayüz açıkken bir tanılamadaki bir bağımlılığın kaynağı ve bir
+  playground oturumu;
+- bir hazırlığın işareti ve cargo `cargo check` öncesinde bir kapıda beklerken arayüzün ya da
+  çalışan bir sayfanın bir manifest yazdığı, build script'li bir bağımlılığı getirecek bir feature
+  içeren iki yarış; ve Rusterpret'in verdiği bağlayıcıyla hiçbir build script çalıştırmayan
+  `cargo check`;
+- hedefleri sunulan klasörün dışındaki yolları adlandıran ve orada hiçbir dosyayı değiştirmeyen bir
+  manifest; arayüz açık sunucunun yalnızca noktalı bir ilk adın altında başladığı ve arayüzün o
+  zaman ona ulaşmadığı, incelemenin bağlantılı, `..` içeren ve hiçbir yere götürmeyen bir bağlantılı
+  başlatma vakalarında da, sunulan klasörün içindeki önbellek klasörü ve sunucunun başlamadığı,
+  önbellek klasörünün içindeki sunulan klasör; yanıttaki yer tutucularla bir workspace altındaki
+  önbellek klasörü; dışarıdaki `Cargo.toml` dosyası geçerli TOML olmayan ve satırı arayüz açıkken ne
+  yanıta ne de günlüğe ulaşan bir yol bağımlılığı; ve adını ve sürümünü hiçbir reddin
+  adlandırmadığı, build script'li dışarıdaki bir yol bağımlılığı.
+- arayüz açıkken, önbellek klasörü denetiminin iki bakışı arasındaki bir kapıda bekletilen ve o
+  sırada klasörün, aynı anda başlayan ikinci bir sunucunun oluşturacağı gibi oluşturulduğu bir
+  başlatma. Testlerin dışında: henüz var olmayan bir önbellek klasörü üzerinde aynı anda başlatılan
+  32 sunucu, 300 turda hiçbiri başlatmada bitmedi; `e1536ad` programı ise 100 turun 2'sinde birini
+  bitirmişti (`research/2026-12-04-first-crate/review/start-race/`).
+- sunulan klasörün görünür bir klasöründen ya da bir bağlantısından geçen bir önbellek yoluyla
+  başlatma, reddedilir; başlatmadan sonra önbelleğin yazılmış yolunda değiştirilen bir klasör,
+  önbelleği taşımaz; sistemin izleyemediği bir önbellek yolu, sistemin hatasıyla yanıtlanır; dışarı
+  götüren bir bağlantı üzerinden bir yol bağımlılığı, paketini hiçbir ret adlandırmaz; ve kendisi ya
+  da klasörü taşındıktan sonra dışarı götüren bir bağlantı, her erişimde reddedilir.
+- hedefi görünür bir klasörden geçen bir bağlantı üzerinden bir önbellek yolu; sunulan klasörün
+  dışından, noktalı bir ad üzerinden ve iki bağlantılık bir zincir üzerinden, her biri reddedilir;
+  ayrıca birbirine götüren bağlantılar; ve arayüz açıkken paketini hiçbir reddin adlandırmadığı,
+  sunulan klasörün içindeki bir yol bağımlılığı.
+
+Yeni testlerden on tanesi, incelemenin okuduğu ilk aday olan `ca998c4` programına karşı, her biri
+kendi bulgusunda başarısız olur
+(`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); hedef yolları testi `d5ff16a`
+programıyla dışarıdaki dosyayı boşaltır ve cargo mesajı testi `27971df` programıyla dışarıdaki
+satırı gösterir. Bir katmanı eksik olan derlemeler kendi testlerini başarısız kılar: kopya ve
+bağlayıcı birlikte olmadan yarışın build script'i çalışır ve `cargo metadata` grafiğinin retleri
+olmadan birim planı bir build script'i, bir prosedürel makroyu ve git'i yine reddeder
+(`review/race-mutants-*.txt`, `review/layers-*.txt`). Son düzeltmelerin üç testi de kendi
+düzeltmeleri olmadan aynı şekilde başarısız olur.
+
+### Ölçülenler
+
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-04 tarihinde 21:49'dan 22:30'a ölçüldü;
+0.1.1'den 0.1.14'e kadarki sayılarla makinenin aynı başlatılmasından sonra, programı `7d48808`
+önbellek klasörü başlangıç denetimi dışında yayımlanan program olan `cf1472e` commit'inde, 0.07 ila
+3.26 yükte, tutulan çalıştırmalarda başka süreçlerin 0.02 ila 0.09 işlemcisiyle. Benchmark, ilk
+başlatmalar ve `pause` ile `pages` aşamaları, crates.io'dan kurulduğu haliyle `rusterpret` 0.1.14'e
+karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham
+çıktı ise `research/2026-12-04-first-crate/measurement/` içindedir.
+
+- **`strsim` ile bir proje:** sayfanın bir değişikliği, `Cargo.toml` içermeyen bir klasördeki gibi
+  kaydetmeden yanıta 7.03 ila 7.08 ms sürdü. Proje üzerinde sonraki bir başlatma adrese kadar 265
+  ila 279 ms sürdü, bunun 257 ila 261 ms'si bağımlılıkların hazırlanmasıydı; `Cargo.toml`
+  değişikliği yanıta kadar 262 ila 265 ms sürdü.
+- **Sayfalar 0.1.14'teki gibi yanıt verir.** Benchmark'ın her satırı, native Rust'taki `fib(27)`
+  dışında 0.1.14'ün aralığıyla örtüştü; 0.1.15'in üçüncü çalıştırmasında `fib(27)` ve adım sınırı
+  daha yüksek kaldı, bu incelenmedi. `collections.rs` her çalıştırmada aynı adımlarla 1.045 ila
+  1.055 ms yerine 1.056 ila 1.065 ms ile daha yüksek yanıt verdi.
+- **Arayüzün dört yolu:** bir değişiklikten sonraki ilk istek her satırda 0.1.14'ün aralığıyla
+  örtüştü. Değişmemiş bir sayfa için HTTP API ve HTTP üzerinden MCP büyük sayfada 0.003 ila 0.007 ms
+  daha yüksek kaldı.
+- **Playground,** 0.1.13'ten beri ilk kez ölçüldü: bir oturum 7.7 ila 8.4 ms'de başladı ve ilk
+  önizlemesi 0.1.13'teki gibi 72.4 ila 73.4 ms sürdü.
+- **Linux'ta sıfırdan bir kurulum** tek seferlik kurulum için 0.1.14'teki 43.9 ila 44.7 saniye
+  yerine 42.9 ila 44.3 saniye, ilk başlatma 14.3 ila 14.6 s sürdü. 0.1.14 ile dönüşümlü ilk
+  başlatmalar örtüşür: 14.03 ila 14.71 s yerine 14.64 ila 14.83 s.
+- **Program 130,216 bayt daha büyüktür,** kurulduğu haliyle 0.1.14'ün 1,733,984 baytı yerine
+  1,864,200 bayt, yüzde 7.5; başlangıç denetimiyle yayımlanan program 1,881,248 bayttır.
+- **`measure.py`'nin port denetimi `crates` aşamasını iki kez durdurdu:** sonlandırılıp beklenen bir
+  sunucu portunu bir milisaniyeden kısa süre bağlı bırakabilir. `crates` ve `install` aşamaları,
+  denetimi 2 saniyeye kadar bekleyen bir sarmalayıcı üzerinden çalıştı; `measure.py` de
+  `e1536ad`'den beri aynısını yapar.
+- **Başlangıç denetimi ölçümden sonra değişti ve 2026-12-05 tarihinde `7d48808` üzerinde yeniden
+  ölçüldü;** `interface` ve `playground` aşamalarıyla, makinenin yeniden başlatılmasından sonra:
+  hiçbir istek tablolardakinden daha yavaş değildi ve bir oturumun başlatılması 7.72 ila 8.35 ms
+  yerine 8.37 ila 8.42 ms sürdü.
+
+### 0.1.15'in doğrulanması
+
+- `tests/acceptance.rs` içinde 153 test, hepsi Linux'ta, ve orada yok sayılan ve `measure.py`
+  tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması.
+- `uv run --no-project testctl.py full`, `0666975` commit'inin yalıtılmış bir kopyasında,
+  `RUSTERPRET_REFERENCE` ayarlıyken ve kopyanın önbellek klasörü önceden boşaltılmışken geçti;
+  böylece her test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzzing paketinin ve
+  konuk paketinin biçim ve lint denetimi, 153 test, aynı testler macOS'un standart kütüphanesiyle
+  Linux'ta yorumlanarak (152 geçti, biri gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi
+  (40 denetim), MCP için resmi TypeScript istemcisiyle denetim (her aktarım üzerinden 33 denetim),
+  yeni 1796474365 seed'i ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç
+  dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Önceki bir çalıştırmadan
+  devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da
+  `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Bağımsız inceleme ilk aday `ca998c4`'ü ve ondan sonraki her düzeltmeyi okudu ve `e1536ad`,
+  `cd608a3`, `5f3eec3` ile `7d48808`'i denetledi. Orada bulduğu şeyler düzeltildi ve yukarıda
+  anlatıldı: yazılmış yoluyla kullanılan önbellek klasörü, bir bağlantı üzerinden adlandırılan paket
+  ve önbellek yolundaki bağlantıların tek seferde izlenmesi. `7d48808` üzerindeki son denetimi
+  hiçbir şey bulmadı (`research/2026-12-04-first-crate/review/7d48808/`).
+- Katmanlar, bir katmanı eksik derlemelerle denetlendi
+  (`research/2026-12-04-first-crate/review/layers-*.txt`); önbellek klasörünün başlangıç denetimi ve
+  bir paketin yeri de on ikisi bir testi başarısız kılan on üç mutantla; önbellek klasörü
+  oluşturulduktan sonraki ikinci karşılaştırma olmadan hiçbir test başarısız olmaz
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- Henüz var olmayan bir önbellek klasörü üzerinde arayüz açıkken aynı anda başlatılan 32 sunucu: 300
+  turda hiçbiri başlatmada bitmedi, `e1536ad` programı ise 100 turun 2'sinde birini bitirmişti;
+  sonuna kadar süren 3 turda da 32 sunucu standart kütüphaneyi kilidinin arkasında hazırladı ve her
+  biri `1` yanıtını verdi (`research/2026-12-04-first-crate/review/start-race/`).
+- Mac'te 0.1.15'e ait hiçbir şey çalışmadı, çünkü denetim makinesi kullanılamıyordu. Orada
+  denetlenecekler: 153 test; `serve` ve arayüz üzerinden `strsim` içeren proje; büyük ve küçük harfi
+  ayırt etmeyen bir dosya sisteminde önbellek klasörünün başlangıç denetimi; tek satırlık yükleyici
+  ve ilk başlatma. 0.1.13 ve 0.1.14'ün Mac'te bir kullanıcının kurduğu gibi denetimi hâlâ sırada
+  bekliyor.
+- Ölçümler `measure.py` ile 2026-12-04 tarihinde 21:49'dan 22:30'a, `interface` ve `playground`
+  aşamaları da 2026-12-05 tarihinde 13:27'den 13:31'e `7d48808` üzerinde yeniden, yukarıda
+  anlatıldığı gibi çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, programı son program olan
+  `0666975` commit'inde çalıştırıldı ve tablonun belirttiği sonucu verdi. Linux makinesinde
+  yinelenmeyenler: bir sayfayı tarayıcıda açmak, çünkü bunun için orada tarayıcı yok, ve asistanlar
+  bölümündeki iki komut, çünkü iki istemcinin de orada oturumu yok.
+- Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve
+  Mac'teki her şey.
+
+### 0.1.15'te henüz desteklenmeyenler
+
+0.1.14 için listelenen her şey geçerliliğini korur. Ayrıca:
+
+- **Build script'i ya da prosedürel makrosu olan bir bağımlılık.** Birini çalıştırmak native
+  çalıştırmadır ve ayrı bir adım olarak gelecek.
+- **Yerel bir kütüphane, git'ten ya da başka bir registry'den bir crate** ve üyeleri olan bir
+  workspace.
+- **Bir bağımlılıkta `#![feature]`;** cargo rustc'ye `-Zallow-features=` ile boş listeyi geçirdiği
+  için rustc bunu reddeder.
+- **İndirme.** Rusterpret cargo'yu çevrimdışı çalıştırır; `cargo fetch` senin işin.
+- **Arayüz açıkken sunulan klasörün içinde noktasız bir ilk adın altındaki önbellek klasörü,**
+  örneğin macOS'te ev klasörü sunulduğunda `~/Library/Caches/rusterpret`: sunucu başlamaz ve
+  `RUSTERPRET_CACHE` başka bir klasörü adlandırır.
+- **Bir Mac'te bir proje.** İlk harici crate'e ait hiçbir şey orada çalışmadı.
+
+### 0.1.15'teki hatalar ve öğrettikleri
+
+- **Bir dosyayı okuyan aracın denetimi yerine dosyanın metninin denetimi.** İlk aday
+  `cargo-features` ile başlayan ya da `git` adını veren satırları arıyordu. Cargo bir bayt sırası
+  işaretini, tırnak içindeki bir anahtarı ve kaçışlı bir anahtarı da okur ve inceleme her iki
+  denetimi de atlattı. Kural: bir güvenlik kararı, aracın kendisinin bildirdiğine ya da zorladığına
+  dayanır, burada `-Zallow-features=`, `--frozen` ve `cargo check --unit-graph` planına; asla onun
+  girdi biçiminin elle okunmasına dayanmaz.
+- **Ağdan sonra etkili olan bir ağ koruması.** `--locked` kilit dosyasını cargo çözümledikten sonra
+  karşılaştırır ve `cargo metadata` daha önce bir git kaynağını ve başka bir registry'nin dizinini
+  indiriyordu. Kural: bir ağ koruması cargo'yu çevrimdışı tutan anahtardır ve testi bağlantıyı
+  dinler.
+- **Denetlenen ile derlenen farklı zamanlarda okunuyordu.** Grafik `cargo metadata` komutundan
+  geliyordu ve `cargo check` `Cargo.toml` ile `Cargo.lock` dosyalarını yeniden okuyordu; arada
+  arayüzün ya da çalışan bir sayfanın yazdığı bir manifest denetlenmeden derlenirdi. Sonuç da
+  derlendiği baytlardan farklı baytların bir işareti altında saklanıyordu. Kural: denetlenen ile
+  kullanılan aynı baytlardır, bir kez okunur ve saklanan bir sonucun anahtarı tam olarak bu
+  baytlardan alınır.
+- **Bir anahtara sahip olduğundan fazla kapsam yüklendi.** Plan, `-Zallow-features=` anahtarının bir
+  yapılandırmanın `[unstable]` tablosunu da durdurmasını bekliyordu; kaynak, cargo'nun bu tabloyu
+  bütünüyle okuduğunu ve yalnızca komut satırını ve manifestleri denetlediğini gösteriyor. Kural:
+  bir anahtarı koruma olarak adlandırmadan önce kapsamı kaynakta okunur ve ulaşmadığı şey kapatılır
+  ya da adlandırılır.
+- **Başarısız olamayan bir yarış testi.** İlk yarış testi `[replace]` kullanıyordu ve hiçbir koruma
+  olmadan cargo hiçbir şey derlemeden önce kendi panic'iyle duruyordu; bu yüzden test hiçbir şey
+  kanıtlamıyordu. Arayüz açık bir test ayrıca kanıtını kaybediyordu, çünkü build script, arayüzün
+  kaldırdığı bir ortam değişkeni üzerinden bildiriyordu. Kural: bir korumanın testi ancak korumasız
+  bir derleme onu, korumanın karşı koruduğu etkiyle başarısız kıldıktan sonra sayılır ve kanıtı
+  korumanın ortamında da kalır.
+- **Bir aracın çıktısındaki bir yol, ajanın bir girdisidir.** `d5ff16a` yeniden yapımı, kopyaya
+  paketin hedefleri için, `cargo metadata` komutunun adlandırdığı yollarda boş yer tutucular
+  koyuyordu. Cargo bir hedefin yolunda baştaki bir `..` öğesini korur; bu yüzden arayüzün
+  `[[bin]] path = "../../…"` ile yazdığı bir manifest, Rusterpret'in sunucunun kullanıcısının
+  yazabildiği herhangi bir dosyayı boşaltmasına ya da oluşturmasına yol açıyordu; inceleme bunu bir
+  vakayla buldu. Kopya artık yalnızca `Cargo.toml`, `Cargo.lock` ve sabit `src/lib.rs` yolunda boş
+  bir dosya içerir ve içine yazılan her yolun düz adlardan oluştuğu denetlenir. Kural: ajanın
+  dosyalarını okumuş bir aracın çıktısından gelen bir yol ajanın girdisi gibi ele alınır ve onu
+  içeride tutan bir denetim olmadan asla yazılmaz ya da okunmaz.
+- **Bir aracın mesajı, aracın okuduğundan alıntı yapar.** İlk yeniden yapım cargo'nun mesajını
+  yanıta ve günlüğe aktarıyordu ve cargo bir yol bağımlılığının `Cargo.toml` dosyasını Rusterpret
+  yolu reddedemeden önce okur; arayüzün yazdığı bir manifest böylece sunulan klasörün dışındaki bir
+  dosyanın bir satırını gösteriyordu. Kural: arayüz açıkken, ajanın seçtiği yolları okumuş bir
+  aracın çıktısı geliştiricinin bir dosyasına gider ve yanıt onun türünü adlandırır.
+- **Bir ret, reddettiğini adlandırıyordu.** Bir build script'in reddi, paket sunulan klasörün
+  dışındaki bir yoldan geldiğinde de paketi adlandırıyordu; `Cargo.lock` içinde bir ad ve sürüm
+  tahmin etmiş bir program bunların doğrulandığını görüyordu. Kural: bir ret yalnızca soranın
+  bilebileceğini adlandırır ve bir şeyin kaynağı, onun hakkında başka bir şey söylenmeden önce
+  denetlenir.
+- **İncelemedeki bir aday üzerinde başlatılan bir ölçüm.** 0.1.15'in ölçümü incelemeden önce başladı
+  ve kodun yeniden yapımı onu sekiz dakika sonra geçersiz kıldı. Kural: bir sürümün ölçümü, kodunun
+  incelemesinden sonra başlar.
+- **Bir yardımcı betik ölçülen çalışma kopyasına yazdı.** `measure.py` çevresindeki sarmalayıcı onu
+  çalışma kopyasından içe aktardı ve Python orada bir `__pycache__` klasörü bıraktı; `install`
+  aşaması bunu commit edilmemiş değişiklikler olarak kaydetti ve aşama yeniden çalıştı. Kural:
+  çalışma kopyasından bir betik yükleyen yardımcı betik `PYTHONDONTWRITEBYTECODE=1` ile çalışır ve
+  çalışma kopyasının durumu, onu kaydeden bir çalıştırmadan önce incelenir.
+- **İki kez bakan bir denetim komşusunu saldırı sandı.** Önbellek klasörünün başlangıç denetimi
+  yolun var olan kısmını çözüyor, ardından hiçbir yere götürmeyen bir bağlantıyı tanımak için ilk
+  eksik kısmın gerçekten eksik olup olmadığına bakıyordu. Klasörü iki bakış arasında oluşturan
+  ikinci bir sunucu böyle bir bağlantı sanılıyor ve onun başlatması 2 çıkış koduyla ve bağlantılar
+  hakkında bir tavsiyeyle bitiyordu. `testctl.py full` buna, her testin boş bir önbellek üzerinde
+  başladığı yeni bir kopyada rastladı. Denetim artık ikinci bakışta kısım oradaysa yeniden bakar.
+  Kural: dosya sistemine iki kez bakan bir denetim, olağan kullanımın onu arada değiştirmiş
+  olabileceğini hesaba katar ve öyleyse bunu söyler.
+- **Testler yalnızca hazırlanmış bir önbellek üzerinde çalışmıştı.** `quick`, önbellek klasörü
+  standart kütüphaneyi içeren çalışma klasöründe çalışır; bu yüzden aday, boş bir önbellek üzerinde
+  hiç başlamamış testlerle incelemeye ve ölçüme gitti ve `full` profilinin yeni kopyası bunu
+  yaptıkları ilk yer oldu. Kural: bir aday incelemeye gitmeden önce testleri, ilk başlatmanın
+  bulduğu gibi boş bir önbellek klasörüyle bir kez çalışır.
+- **Testlerin bir yardımcısı başka testlerin hazırladıklarına yaslanıyor ve bir sunucunun
+  yazdıklarını bağlıyordu.** Bir önbellek klasörünü seçilen bir yere koyan yardımcı, testlerin
+  önbelleğinden sürümün ilk klasörünü kopyalıyordu. Boş bir önbellekte hiç klasör yoktu, başka bir
+  hedefin standart kütüphanesiyle de host'un klasörünü alıyordu; böylece sunucu kütüphanesini testin
+  oluşturduğu workspace'in altında hazırlıyor ve cargo bunu reddediyordu. Ayrıca paylaşılan
+  önbelleğin bir sunucunun yazdığı dosyalarına, kilidine ve saklanan fonksiyonlarına sabit
+  bağlantılar oluşturuyordu. Kural: bir test ihtiyaç duyduğunu kendisi hazırlar ve başka testlerle
+  yalnızca hiçbir şeyin yazmadığını paylaşır.
+- **Başlatma sırasında biten bir sunucu hiçbir şey söylemiyordu.** Testler sunucunun hata çıktısını
+  kimseye vermiyordu; bu yüzden `full` içindeki başarısızlık "rusterpret ended during startup"
+  diyordu ve nedeninin yeniden üretimle bulunması gerekti. Kural: bir program başlatan bir test onun
+  çıktısını saklar ve başlatma başarısız olduğunda çıkış durumuyla birlikte gösterir.
+- **Kendi turundan uzun yaşayan bir çalıştırma.** `testctl.py full`, ajanın bir çalışma turunun
+  sonunda başlatıldı ve onunla birlikte, günlüklerinde üç başarısız testle bitti; yarım gün boyunca
+  fark edilmedi. Aynısı daha önce, 2026-12-04 tarihinde bir ölçümün başına gelmişti. Kural: ajan,
+  kendisine ait bir çalıştırma beklerken hiçbir turu bitirmez ve onu turun içinde bekler.
+- **Denetim yolun nerede bittiğine bakıyordu, kullanılan ise yolun kendisiydi.** Başlangıç denetimi,
+  önbellek klasörünün yolunun bağlantıları çözülmüş haliyle nereye götürdüğüne göre karar veriyor,
+  önbellek ise sonra yazıldığı haliyle yol üzerinden kullanılıyordu. `RUSTERPRET_CACHE` sunulan
+  klasörün görünür bir klasörü üzerinden yazıldığında, bir sayfa bu klasörü kenara çekip yerine
+  başkasını koyuyor ve cargo'nun mesajı arayüzün okuduğu yere düşüyordu; inceleme bunu bir vakayla
+  buldu. Artık yol denetimden sonra bir kez çözülür ve yalnızca bu yol kullanılır; bir programın
+  değiştirebildiği kısımdan geçen yazılmış bir yol da reddedilir. Kural: bir denetimin çözdüğü şey,
+  sonra kullanılan şeydir ve karşı tarafın yol üzerinde değiştirebildiği bir yol kabul edilmez.
+- **Bir yer, aracın yazdığı haliyle karşılaştırılıyordu.** Sunulan klasörün dışındaki bir yol
+  bağımlılığının reddi, manifestinin klasörünü cargo'nun adlandırdığı haliyle karşılaştırıyordu; bu
+  yüzden dışarı götüren bir bağlantı üzerinden gelen bir bağımlılık içeride sayılıyor ve ret onun
+  paketini adlandırıyordu. Kural: bir yol, bir sınırla karşılaştırılmadan önce çözülür.
+- **README'nin bir cümlesi yalnızca bir an için geçerliydi.** Bir sayfanın oluşturduğu bir
+  bağlantının klasörün içine götürmek zorunda olduğunu söylüyordu ve testler bunu bağlantının
+  oluşturulduğu an için gösteriyordu; sonradan taşınan bir bağlantı dışarı götürebilir. Onun
+  üzerinden her erişim reddedilir, ama cümle daha fazlasını söylüyordu. Kural: bir sınır hakkındaki
+  bir cümle geçerli olduğu anı adlandırır ve bir test diğer anlardan sonraki durumu kaydeder.
+- **Adım denetimi, sistemin gittiği yolu değil, yazıldığı haliyle parçaları izliyordu.** Önbellek
+  klasörünün yazılmış yolunun denetimi, yazılmış her parçayı tek seferde çözüyor ve bu yüzden bir
+  bağlantı ile götürdüğü yer arasındaki durakları görmüyordu: sunulan klasörün dışında olup görünür
+  bir klasördeki bir bağlantıya götüren bir bağlantı geçiyordu ve görünür bağlantıyı değiştiren bir
+  program, sonraki başlatmanın önbelleği nereye koyacağını seçiyordu. İnceleme bunu bir vakayla
+  buldu. Denetim artık her bağlantıyı elle açar ve her durağa bakar. Kural: bir yolun denetimi, onu
+  sistemin yaptığı gibi yürür; her seferinde bir ad ve bir bağlantı.
+
 ## 0.1.14 (2026-12-04)
 
 0.1.14, README'nin en başına asistanlar için bir bölüm koyar: Codex'i ya da Claude Code'u

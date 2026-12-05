@@ -45,6 +45,354 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.15
+
+2026-12-04 tarihinde, 0.0.3 altında tanımlanan Linux makinesinde, aynı toolchain ile ve 0.1.1'den
+0.1.14'e kadarki ölçümlerle makinenin aynı başlatılmasından sonra ölçüldü. Bir isteğin yolunda
+değişen şey: bir `Cargo.toml` ve bir `Cargo.lock` içeren bir klasörün sayfası, bağımlılıklarının
+kütüphanelerini çağırabilir; sunucu bunları adresini yazdırmadan önce ve bu dosyalardan biri
+değiştikten sonra yeniden cargo ile hazırlar; bunu yeni `crates` aşaması ölçer. Bunlar olmayan bir
+klasör için benchmark ile `pause`, `pages`, `interface` ve `playground` aşamaları yeni programı
+0.1.14 ve 0.1.13 ile karşılaştırır.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, 2026-11-28 günü saat 17:40'taki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, ölçüldüğü haliyle 1,864,200 baytlık ikili dosya; `7d48808` başlangıç denetimiyle yayımlanan program 1,881,248 bayttır |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.14, 1,733,984 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | tek geçiş, 21:49'dan 22:30'a, günlüğünün satırlarında 0.07 ila 3.26 yükte; `measure.py`'nin 0.9'un altında bir yük için 28 beklemesinin hepsi buna ulaştı ve tutulan çalıştırmalar başka süreçlerin 0.02 ila 0.09 işlemcisiyle karşılaştı. Port denetimi `crates` aşamasını iki kez, 22:14'te ve 22:16'da durdurdu; bu bölümün son kısmına bakın |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Bu bölümdeki her şey deponun `measure.py` betiğiyle `cf1472e` commit'inde ölçüldü; ölçüm
+başladığında çalışma kopyası `1565303` noktasındaydı ve bu, ondan yalnızca `README.md` ve
+`CHANGELOG.md` dosyalarında ayrılır. Bunun programı, ölçümden sonra gelen ve bir sunucu başladığında
+bir kez çalışan `7d48808` önbellek klasörü başlangıç denetimi dışında yayımlanan programdır;
+`interface` ve `playground` aşamaları onunla yeniden çalıştırıldı, aşağıda başlangıç denetimiyle
+ilgili kısma bakın. Her tablo üç çalıştırmanın en düşük ve en yüksek değerini verir, bir sütun başka
+bir şey söylemedikçe milisaniye olarak; çalıştırma başına bir değer veren tek seferlik kurulum
+tablosu, satır başına 15 başlatma veren `pause` aşamasının tablosu ve sürüm başına bir çalıştırma
+veren 24 sayfalık tablo hariç. Hazırlanmış kütüphaneler benchmark'ın her çalıştırmasından önce sayfa
+önbelleğinden çıkarıldı. `written`, `older_written`, `reread`, `long` ve `endurance` aşamaları,
+0.1.14'te olduğu gibi çalıştırılmadı. `crates` ve `install` aşamaları, bu bölümün son kısmının
+anlattığı gibi `measure.py` çevresindeki bir sarmalayıcı üzerinden çalıştı. Ham çıktı, sarmalayıcı
+ve portun yeniden üretimi `research/2026-12-04-first-crate/measurement/` içindedir.
+
+### 0.1.15'te istekler
+
+`tests/acceptance.rs` benchmark'ı, dönüşümlü olarak üç çalıştırma 0.1.14'e ve üç çalıştırma 0.1.15'e
+karşı. Tutulan çalıştırmalar 0.1.14 için başka süreçlerin 0.09, 0.07 ve 0.04 işlemcisiyle, 0.1.15
+için 0.06, 0.04 ve 0.04 işlemcisiyle karşılaştı.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.14 medyan | 0.1.14 p95 | 0.1.15 medyan | 0.1.15 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 6.754 ila 6.932 | 7.313 ila 8.205 | 6.781 ila 6.971 | 7.776 ila 8.780 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 35.092 ila 35.898 | 50.587 ila 52.257 | 35.793 ila 36.656 | 38.412 ila 52.291 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.145 ila 0.190 | 0.175 ila 0.234 | 0.155 ila 0.187 | 0.198 ila 0.246 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.500 ila 6.637 | 7.726 ila 9.202 | 6.439 ila 6.592 | 7.994 ila 9.168 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 8.262 ila 8.301 | 9.285 ila 11.075 | 8.063 ila 8.338 | 9.601 ila 11.126 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 10.276 ila 10.522 | 11.311 ila 14.395 | 10.142 ila 10.420 | 11.443 ila 15.607 |
+| Düzenlemeden sonraki istek, 196 satırlık program (`abstractions.rs`) | 300 | 36.246 ila 36.816 | 41.964 ila 43.889 | 36.030 ila 36.590 | 43.061 ila 45.561 |
+| Bir modülün düzenlenmesinden sonraki istek, 101 satırlık sayfa ve modül (`examples/vorgaenge`) | 300 | 25.315 ila 25.553 | 27.816 ila 33.991 | 25.417 ila 25.465 | 26.919 ila 27.835 |
+| `fib(27)` isteği, yorumlanmış | 30 | 33.239 ila 33.537 | 34.643 ila 41.899 | 33.423 ila 38.567 | 34.617 ila 42.918 |
+| Native Rust'ta `fib(27)`, aynı dosya, test sürecinin içinde, 300 ms ısınmadan sonra | 300 | 0.601 ila 0.620 | 0.622 ila 0.631 | 0.589 ila 0.599 | 0.597 ila 0.618 |
+| Adım sınırının durdurduğu istek | 10 | 514.167 ila 518.517 | 525.314 ila 527.225 | 513.429 ila 538.144 | 522.466 ila 561.685 |
+
+- **Her satır 0.1.14'ün aralığıyla örtüştü,** Rusterpret'te değil test sürecinde çalışan native
+  Rust'taki `fib(27)` dışında. Hazırlanmış 7 satırlık bir sayfanın isteği medyanda 0.145 ila 0.190
+  ms yerine 0.155 ila 0.187 ms, onun bir değişiklikten sonraki ilk isteği 6.50 ila 6.64 ms yerine
+  6.44 ila 6.59 ms sürdü.
+- **0.1.15'in üçüncü çalıştırmasında iki satır daha yüksek kaldı:** `fib(27)` medyanda 38.57 ms,
+  adım sınırı 538.1 ms sürdü; diğer iki çalıştırma 33.42 ila 34.22 ms ve 513.4 ila 520.5 ms sürdü,
+  0.1.14 de 33.24 ila 33.54 ms ve 514.2 ila 518.5 ms. Çalıştırma başka süreçlerin 0.04 işlemcisiyle
+  karşılaştı ve neden daha yüksek kaldığı incelenmedi.
+- **Her çalıştırmada yeni bir sürecin ilk isteklerinden biri 918.7 ila 947.6 ms sürdü,** 0.1.14'teki
+  979.3 ila 983.7 ms yerine; 0.1.14 bölümünde olduğu gibi hangisi olduğu incelenmedi.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.14 medyan | 0.1.14 p95 | 0.1.15 medyan | 0.1.15 p95 | 0.1.15 en yüksek |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bir kaydı saklayan form: kilit, yeni dosya, `sync_all`, `rename`, klasörün `sync_all` çağrısı | 300 | 66.987 ila 67.079 | 67.967 ila 89.588 | 66.999 ila 67.051 | 68.003 ila 89.627 | 102.063 ila 122.453 |
+| Zaten saklanmış bir kayıt için form: kilit ve okuma | 300 | 0.402 ila 0.419 | 0.568 ila 0.801 | 0.419 ila 0.433 | 0.746 ila 0.777 | 1.055 ila 1.313 |
+| Depodan okunan liste | 300 | 0.364 ila 0.387 | 0.431 ila 0.638 | 0.370 ila 0.384 | 0.402 ila 0.578 | 0.697 ila 0.711 |
+
+- **Bir işi kaydetmek medyanda 67.00 ila 67.05 ms sürdü,** 66.99 ila 67.08 ms yerine. Zaten
+  kaydedilmiş bir iş 0.402 ila 0.419 ms yerine 0.419 ila 0.433 ms, liste 0.364 ila 0.387 ms yerine
+  0.370 ila 0.384 ms sürdü.
+
+Adres yazdırıldıktan bir süre sonra gönderilen ilk istek, `pause` aşamasıyla ölçüldü: satır başına
+`examples/calculator.rs` ile sunucunun 15 başlatılması.
+
+| İlk istekten önceki bekleme | 0.1.14 medyan | 0.1.14 en düşük ve en yüksek | 0.1.15 medyan | 0.1.15 en düşük ve en yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| yok | 36.3 | 34.1 ila 960.1 | 35.7 | 34.6 ila 52.5 |
+| 0.2 saniye | 27.3 | 25.8 ila 39.1 | 27.3 | 26.3 ila 37.1 |
+| 0.5 saniye | 27.4 | 25.8 ila 37.7 | 26.9 | 26.1 ila 42.0 |
+| 1.0 saniye | 27.3 | 26.3 ila 42.8 | 27.5 | 26.0 ila 29.3 |
+
+- **İlk istek 0.1.14'teki kadar sürer,** her satırda medyanda 0.6 ms içinde. 0.1.14'ün beklemesiz 15
+  ilk isteğinden biri 960.1 ms sürdü.
+
+### 0.1.15'te sıradan sayfalar
+
+Projenin test programları ve kabul örneği; her biri `x=39` ile hazırlanmış bir sayfa olarak ve test
+sürecine yerel olarak derlenmiş aynı fonksiyon olarak, 300 ms ısınmadan sonra çalıştırma başına
+2,000 kez ölçüldü. Yerel süreler mikrosaniyedir.
+
+| Program | Satır | İstek başına adım, 0.1.14 | İstek başına adım, 0.1.15 | 0.1.14 medyan | 0.1.15 medyan | 0.1.15 p95 | Native medyan, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, en küçük sayfa | 7 | 447 | 447 | 0.148 ila 0.185 | 0.146 ila 0.184 | 0.169 ila 0.237 | 0.03 ila 0.04 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.219 ila 0.259 | 0.219 ila 0.252 | 0.268 ila 0.329 | 0.32 ila 0.35 |
+| `examples/vorgaenge`, sayfa ve modül | 101 | 9,957 | 9,957 | 0.328 ila 0.370 | 0.311 ila 0.340 | 0.353 ila 0.557 | 0.51 ila 0.53 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.380 ila 0.419 | 0.381 ila 0.427 | 0.443 ila 0.494 | 1.26 ila 1.34 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.370 ila 0.376 | 0.370 ila 0.417 | 0.469 ila 0.626 | 1.54 ila 1.62 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.460 ila 0.498 | 0.456 ila 0.496 | 0.499 ila 0.545 | 1.77 ila 1.87 |
+| `system.rs` | 101 | 39,664 ila 39,834 | 39,755 ila 39,846 | 0.500 ila 0.549 | 0.487 ila 0.520 | 0.549 ila 0.569 | 1.23 ila 1.29 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.821 ila 0.863 | 0.821 ila 0.858 | 0.944 ila 1.040 | 4.49 ila 4.53 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.045 ila 1.055 | 1.056 ila 1.065 | 1.167 ila 1.229 | 5.15 ila 5.38 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.316 ila 3.405 | 3.314 ila 3.384 | 3.650 ila 4.446 | 24.79 ila 26.32 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.822 ila 8.925 | 8.918 ila 9.055 | 10.061 ila 10.383 | 79.05 ila 81.11 |
+
+- **On bir programdan on tanesi 0.1.14'ün aralıkları içinde yanıt verir ya da onlarla örtüşür,**
+  aynı adım sayısıyla; `system.rs` her iki sürümde de `HashMap`'ini rastgele baytlarla başlatır.
+- **`collections.rs` her çalıştırmada daha yüksek kaldı,** aynı adımlarla 1.045 ila 1.055 ms yerine
+  1.056 ila 1.065 ms. Nedeni incelenmedi.
+
+### 0.1.15'te aynı çağrı dört yoldan
+
+`interface` aşaması, 0.1.2 bölümündeki gibi: `--api` ile bir sunucu ve `rusterpret mcp` ile bir
+sunucu, iki sayfalık bir klasör üzerinde, 8 satırlık `examples/calculator.rs` ve 196 satırlık
+`abstractions.rs`, Python'daki bir istemci tarafından dört yoldan sorulur, başka süreçlerin 0.02 ila
+0.04 işlemcisiyle. Aşama yalnızca yeni programı ölçer; 0.1.14'ün sayıları kendi bölümündekilerdir.
+
+Değişmemiş bir sayfa:
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: GET | `/small` | 8 | 2000 | 0.291 ila 0.354 | 0.367 ila 0.370 | 0.836 ila 0.912 |
+| HTTP API'si: run | `/small` | 8 | 2000 | 0.321 ila 0.383 | 0.397 ila 0.405 | 0.558 ila 0.688 |
+| HTTP üzerinden MCP: run | `/small` | 8 | 2000 | 0.406 ila 0.453 | 0.423 ila 0.511 | 0.582 ila 0.700 |
+| Standart girdi üzerinden MCP: run | `/small` | 8 | 2000 | 0.099 ila 0.113 | 0.105 ila 0.206 | 0.261 ila 0.613 |
+| Tarayıcı: GET | `/large` | 196 | 2000 | 0.555 ila 0.621 | 0.587 ila 0.667 | 1.115 ila 1.181 |
+| HTTP API'si: run | `/large` | 196 | 2000 | 0.585 ila 0.587 | 0.611 ila 0.617 | 1.117 ila 1.144 |
+| HTTP üzerinden MCP: run | `/large` | 196 | 2000 | 0.615 ila 0.616 | 0.643 ila 0.656 | 1.114 ila 1.219 |
+| Standart girdi üzerinden MCP: run | `/large` | 196 | 2000 | 0.300 ila 0.305 | 0.308 ila 0.562 | 0.377 ila 0.682 |
+
+Bir değişiklikten sonraki ilk istek:
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: kaydetme ve GET | `/small` | 8 | 200 | 6.924 ila 7.217 | 7.985 ila 10.424 | 10.129 ila 46.791 |
+| HTTP API'si: write ve run | `/small` | 8 | 200 | 7.250 ila 7.498 | 7.817 ila 10.360 | 9.165 ila 44.615 |
+| HTTP üzerinden MCP: write ve run | `/small` | 8 | 200 | 7.388 ila 7.584 | 8.119 ila 8.490 | 10.655 ila 26.348 |
+| Standart girdi üzerinden MCP: write ve run | `/small` | 8 | 200 | 6.761 ila 6.813 | 7.873 ila 9.209 | 14.169 ila 30.865 |
+| Tarayıcı: kaydetme ve GET | `/large` | 196 | 200 | 37.161 ila 37.264 | 43.632 ila 44.164 | 50.409 ila 56.220 |
+| HTTP API'si: write ve run | `/large` | 196 | 200 | 37.350 ila 37.529 | 47.669 ila 50.923 | 52.140 ila 53.581 |
+| HTTP üzerinden MCP: write ve run | `/large` | 196 | 200 | 37.455 ila 37.648 | 47.613 ila 48.356 | 52.676 ila 53.935 |
+| Standart girdi üzerinden MCP: write ve run | `/large` | 196 | 200 | 36.640 ila 36.959 | 42.516 ila 43.665 | 46.382 ila 54.109 |
+
+- **Bir değişiklikten sonra her satır 0.1.14'ün aralığıyla örtüştü:** küçük sayfa için 6.66 ila 7.49
+  ms yerine 6.76 ila 7.58 ms, büyük sayfa için 36.46 ila 37.78 ms yerine 36.64 ila 37.65 ms.
+- **Değişmemiş bir sayfa için büyük sayfanın iki satırı her çalıştırmada daha yüksek kaldı:** HTTP
+  API medyanda 0.580 ila 0.582 ms yerine 0.585 ila 0.587 ms, HTTP üzerinden MCP 0.609 ila 0.612 ms
+  yerine 0.615 ila 0.616 ms sürdü, 0.003 ila 0.007 ms daha fazla. Nedeni incelenmedi. Diğer satırlar
+  0.1.14'ün aralıklarıyla örtüştü.
+
+### 0.1.15'te playground
+
+`playground` aşaması, 0.1.13 bölümündeki gibi, üç çalıştırma; her biri sınırsız 15 oturum için bir
+playground, önizlemeleri ikinci bir portta. Sayfa 124 satırlık `examples/playground/index.rs`
+dosyasıdır. Çalıştırmalar başka süreçlerin 0.03, 0.02 ve 0.04 işlemcisiyle karşılaştı, bittiklerinde
+yük 0.95 ila 1.01 idi. Playground 0.1.14 için ölçülmedi; 0.1.13'ün sayıları, yoğun bir makinede
+ölçülen kendi bölümündekilerdir.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| Bir oturumun başlatılması: yanıtına kadar `POST /.rusterpret/playground/session` | 15 | 7.718 ila 8.351 | 8.440 ila 10.546 | 8.588 ila 10.577 |
+| Bir oturumun, sayfasını hazırlayan ilk önizlemesi | 15 | 72.355 ila 73.354 | 74.635 ila 86.284 | 79.814 ila 86.892 |
+| Değişmemiş bir önizleme | 2000 | 0.508 ila 0.613 | 0.553 ila 0.769 | 1.096 ila 1.236 |
+| Arayüz üzerinden, önizleme onu gösterene kadar bir kaydetme | 200 | 23.872 ila 24.341 | 26.060 ila 27.845 | 34.700 ila 37.144 |
+| Bir sıfırlama: oturum sona erer ve yenisi başlar | 15 | 10.751 ila 10.764 | 11.549 ila 11.910 | 11.578 ila 12.382 |
+| Bir sıfırlamadan sonraki ilk önizleme | 15 | 70.922 ila 73.701 | 75.168 ila 77.169 | 76.299 ila 85.191 |
+| `serve` ile aynı sayfa: değişmemiş bir `GET` | 2000 | 0.373 ila 0.441 | 0.454 ila 0.581 | 0.910 ila 1.096 |
+| `serve` ile aynı sayfa: diske bir kaydetme ve `GET` | 200 | 23.346 ila 23.503 | 25.584 ila 26.725 | 32.971 ila 34.827 |
+
+| Yerleşik bellek | Çalıştırma başına örnek sayısı | Medyan |
+| --- | ---: | ---: |
+| İlk önizlemesinden sonra bir oturumun sunucusu | 15 | 31.9 ila 32.0 MiB |
+| İlk önizlemesinden sonra bir oturumun analiz süreci | 15 | 96.2 ila 96.3 MiB |
+| İlk önizlemesinden sonra bir oturumun iki süreci | 15 | 128.1 ila 128.3 MiB |
+| 200 kaydetmeden sonra bir oturumun iki süreci | 1 | 142.6 ila 142.8 MiB |
+| 15 oturumla playground'un kendisi | 1 | 28.8 MiB |
+
+- **Bir oturum yaklaşık 8 ms'de başlar ve ilk önizlemesi 72 ila 73 ms sürer,** 0.1.13'teki 7.8 ila
+  8.3 ms ve 71 ila 74 ms gibi; bir sıfırlama 10.8 ms, ondan sonraki ilk önizleme 71 ila 74 ms sürer.
+- **Değişmemiş bir önizleme medyanda 0.508 ila 0.613 ms sürdü,** aynı çalıştırmada `serve` üzerinden
+  aynı sayfadan 0.08 ila 0.23 ms daha fazla; 0.1.13'te 0.507 ila 0.512 ms sürüyordu. **Önizleme
+  gösterene kadar bir kaydetme 23.9 ila 24.3 ms sürdü,** aynı çalıştırmada diske bir kaydetmeden ve
+  `serve` üzerinden bir `GET` isteğinden 0.4 ila 1.0 ms daha fazla.
+- **Bir oturum ilk önizlemesinden sonra iki sürecinde 128.1 ila 128.3 MiB tutar,** 0.1.13'teki 127.8
+  ila 127.9 MiB yerine, 200 kaydetmeden sonra da 142.4 ila 142.5 MiB yerine 142.6 ila 142.8 MiB. Bir
+  oturumun sunucusu 31.7'den 31.9 ila 32.0 MiB'ye büyüdü.
+
+### 0.1.15'te crates.io'dan bir kütüphaneyle bir proje
+
+Bu sürümde yeni olan `crates` aşaması, üç çalıştırma. Her biri kabulün projesini, 6 satırlık sayfası
+`strsim` 0.11.1'i çağıran `research/2026-12-04-first-crate/project/` klasörünü kendine ait bir
+klasöre kopyalar; `config.toml` dosyası crates.io'yu `tests/crates/` dizin kaynağından alan bir
+cargo klasörüyle, böylece hiçbir şey indirilmez. Sunucuyu proje üzerinde beş kez başlatır ve
+günlüğünden bağımlılıkların hazırlanmasının ne kadar sürdüğünü okur, ardından sayfayı 2,000 kez
+sorar, sayfayı her seferinde `3` ve `1` değerlerinden diğeriyle 200 kez kaydeder ve `Cargo.toml`
+dosyasını eklenmiş bir yorumla 20 kez kaydeder; her kaydetmeyi bir istek izler. Her yanıt değeri
+için, bir kaydetmeden sonraki her yanıt da onu bu isteğin hazırlayıp hazırlamadığı için denetlenir.
+Çalıştırmalar başka süreçlerin 0.02, 0.02 ve 0.04 işlemcisiyle karşılaştı. Python'da bir istemci,
+her istek için yeni bir bağlantı.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 405.27 ila 466.72 |  |  |
+| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 398 ila 459 |  |  |
+| Aynı proje üzerinde sonraki başlatmalar | 4 | 265.31 ila 279.32 | 265.71 ila 279.72 |  |
+| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 257 ila 261 | 258 ila 272 |  |
+| Değişmemiş bir istek | 2000 | 0.37 ila 0.49 | 0.46 ila 0.56 | 35.80 ila 36.19 |
+| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 7.03 ila 7.08 | 7.80 ila 8.21 | 10.41 ila 122.19 |
+| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 262.29 ila 265.05 | 268.01 ila 270.03 | 268.49 ila 281.17 |
+
+- **Sayfanın bir değişikliği, `Cargo.toml` içermeyen bir klasördeki kadar hızlıdır:** kaydetmeden
+  yanıta 7.03 ila 7.08 ms; `interface` aşamasının 8 satırlık ve kütüphanesiz küçük sayfası, bir
+  tarayıcı gibi kaydedilip sorulduğunda 6.92 ila 7.22 ms sürdü. Değişmemiş bir istek 0.37 ila 0.49
+  ms sürdü.
+- **Proje üzerinde bir başlatma ve `Cargo.toml` değişikliğinden sonraki ilk istek, cargo için
+  yaklaşık çeyrek saniye daha uzun sürer:** sonraki bir başlatma adrese kadar 265 ila 279 ms sürdü,
+  bunun 257 ila 261 ms'si bağımlılıkların hazırlanmasıydı; `Cargo.toml` değişikliği yanıta kadar 262
+  ila 265 ms sürdü.
+- **Bir çalıştırmanın ilk başlatması 405.27, 466.72 ve 461.73 ms sürdü,** bunun 398, 459 ve 454
+  ms'si hazırlıktı. Önbellek klasörü cargo'nun denetlediklerini proje başına bir klasörde tutar;
+  ikinci ve üçüncü çalıştırmada projenin klasörü yeniydi, ilk çalıştırmanın klasörü ise daha önce,
+  port denetiminin durdurduğu iki deneme ve portun yeniden üretimi tarafından hazırlanmıştı. İlk
+  çalıştırmanın ilk başlatmasının sonrakilere ek olarak ne yaptığı incelenmedi.
+
+### 0.1.15'te Linux'ta sıfırdan bir kurulum
+
+`install` aşaması, 0.1.7 altında anlatıldığı gibi üç çalıştırma, `cf1472e` noktasındaki çalışma
+kopyasından, 22:25'ten 22:30'a. Aşamanın 22:23'teki ilk başlatması çalışma kopyasını değişmiş olarak
+kaydetti, çünkü sarmalayıcı içinde derlenmiş Python'dan bir klasör, `__pycache__`, bırakmıştı; ilk
+çalıştırmasından sonra durduruldu, klasör kaldırıldı ve sayıları kullanılmadı. Her yanıt durumu,
+sürümü, nasıl hazırlandığı ve gövdesi için denetlendi. Çalıştırmalar 0.84 ila 0.88 arası bir yükte
+başladı.
+
+| Adım | Çalıştırma 1 | Çalıştırma 2 | Çalıştırma 3 |
+| --- | ---: | ---: | ---: |
+| rustup, indirildi ve kuruldu | 0.8 s | 0.7 s | 0.7 s |
+| Toolchain, indirildi ve kuruldu | 18.6 s | 18.2 s | 19.9 s |
+| Toolchain'in boyutu | 1,527,084,112 bayt | 1,527,084,112 bayt | 1,527,084,112 bayt |
+| `cargo install` | 9.5 s | 9.7 s | 9.3 s |
+| Kurulu komutun boyutu | 1,868,856 bayt | 1,868,776 bayt | 1,868,752 bayt |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 14.57 s | 14.30 s | 14.44 s |
+| Bunun içinde standart kütüphanenin hazırlanması | 14.56 s | 14.30 s | 14.43 s |
+| Sonrasında önbellek klasörünün boyutu | 105,764,329 bayt | 105,764,201 bayt | 105,764,605 bayt |
+| İlk başlatmadan sonraki ilk istek, `/calculator` | 109.58 ms | 124.84 ms | 113.06 ms |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | `/calculator` medyan | `/calculator` p95 | `/vorgaenge` medyan | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sunucunun bir başlatılmasından sonraki ilk istek | 15 | 30.11 ila 30.77 | 31.28 ila 32.90 | 47.52 ila 48.64 | 49.37 ila 50.64 |
+| Hazırlanmış sayfanın değişmemiş isteği | 2000 | 0.279 ila 0.292 | 0.355 ila 0.390 | 0.370 ila 0.504 | 0.480 ila 0.534 |
+| Bir değişiklikten sonraki ilk istek, kaydetmenin bitişinden itibaren | 200 | 6.111 ila 6.317 | 8.627 ila 9.428 | 22.556 ila 22.759 | 24.346 ila 27.285 |
+| Kaydetmenin kendisi | 200 | 0.146 ila 0.151 | 172.888 ila 348.331 | 0.078 ila 0.121 | 0.219 ila 0.230 |
+| Kaydetmenin öncesinden yanıta kadar | 200 | 6.271 ila 6.490 | 182.588 ila 355.903 | 22.743 ila 22.866 | 24.620 ila 27.369 |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 |
+| --- | ---: | ---: | ---: |
+| Sunucunun hazırlanmış kütüphaneyle başlatılması, adres yazdırılana kadar | 30 | 5 ila 6 ms | 6 ila 8 ms |
+| Çalıştırmadan sonra sunucunun yerleşik belleği | 1 | 92.5 ila 92.6 MiB |  |
+| Çalıştırmadan sonra sunucunun analiz süreçlerinin yerleşik belleği | 1 | 156.3 ila 160.4 MiB |  |
+
+Sayıların söyledikleri, 0.1.14 bölümüne göre:
+
+- **Tek seferlik kurulum 42.9 ila 44.3 saniye sürdü,** 0.1.14'teki 43.9 ila 44.7 saniye yerine:
+  toolchain 20.3 ila 21.0 s yerine 18.2 ila 19.9 s, derleme 8.8 ila 8.9 s yerine 9.3 ila 9.7 s ve
+  ilk başlatma 13.9 ila 14.4 s yerine 14.3 ila 14.6 s. Kurulan komut 1,868,752 ila 1,868,856
+  bayttır, 0.1.14'ten 130,176 ila 130,480 bayt fazla.
+- **Sunucunun bir başlatılmasından sonraki ilk istek `examples/calculator.rs` için 30.1 ila 30.8 ms
+  sürdü,** 29.7 ila 30.1 ms yerine, `examples/vorgaenge` için de 48.5 ila 48.6 ms yerine 47.5 ila
+  48.6 ms. Bir değişiklikten sonraki ilk istek, kaydetmenin bitişinden sayılarak 6.1 ila 6.3 ms
+  yerine 6.1 ila 6.3 ms, değişmemiş bir istek 0.278 ila 0.377 ms yerine 0.279 ila 0.292 ms sürdü.
+- **Kaydetmenin kendisi küçük sayfa için medyanda 0.15 ms ve p95'te 173 ila 348 ms sürdü;** disk bir
+  sabit disktir.
+
+### 0.1.15'te ilk başlatma ve boyut
+
+| Ölçüm | 0.1.14 | 0.1.15 |
+| --- | ---: | ---: |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar; dönüşümlü olarak üçer başlatma | 14.03 ila 14.71 s | 14.64 ila 14.83 s |
+| Önbellek klasöründeki hazırlanmış standart kütüphane | 104,683,038 bayt | 104,683,038 bayt |
+| Release çalıştırılabilir dosyası | kurulduğu haliyle 1,733,984 bayt | 1,864,200 bayt |
+| temiz bir target dizininden `cargo build --release` | 0.1.14 bölümünde 8.80 s | 9.50 s, 0.87 yükte |
+| Önbellek klasöründeki çevrilmiş kütüphane fonksiyonları dosyası | 792,072 bayt | 792,072 bayt |
+| 2,000 ek hazırlamadan önce sunucunun yerleşik belleği | 35.9 MiB | 34.1 ila 36.1 MiB |
+| Onlardan sonra sunucunun yerleşik belleği | 35.9 MiB | 34.1 ila 36.1 MiB |
+
+İki sürümün ilk başlatmaları örtüşür. Hazırlanmış kütüphane aynıdır. İkili dosya yüzde 7.5 daha
+büyüktür, kurulduğu haliyle 0.1.14'ten 130,216 bayt fazla; 0.1.15 bağımlılıkların cargo ile
+hazırlanmasını ve denetimlerini ekler. Benchmark'ın 2,000 hazırlığı boyunca sunucu iki sürümde de
+büyümedi.
+
+### 0.1.15'te 24 sayfayla bellek
+
+`pages` aşaması, 0.1.4 bölümündeki gibi, sürüm başına bir çalıştırma, 22:10'da, 0.6 ila 0.7 yükte.
+
+| Okuma anı | 0.1.14, sunucu | 0.1.15, sunucu | 0.1.14, analiz süreci | 0.1.15, analiz süreci |
+| --- | ---: | ---: | ---: | ---: |
+| ilk sayfadan sonra | 7.1 MiB | 7.1 MiB | 26.3 MiB | 26.3 MiB |
+| 24 sayfa, her birinin ilk hazırlamasından sonra | 76.0 MiB | 75.9 MiB | 126.2 MiB | 121.0 MiB |
+| her sayfanın ilk düzenlenmesinden sonra | 82.0 MiB | 82.0 MiB | 132.3 MiB | 133.9 MiB |
+| her sayfanın ikinci düzenlenmesinden sonra | 82.3 MiB | 82.3 MiB | 133.7 MiB | 135.0 MiB |
+
+- **Sunucu 0.1.14'teki kadar bellek alır.** Analiz süreci, 24 sayfanın ilk hazırlığından sonra
+  0.1.14'ün 5.2 MiB altında, iki değişiklikten sonra da 1.6 ve 1.3 MiB üstünde kaldı, her biri bir
+  çalıştırmayla; 0.1.14'te aynı satırlar 0.1.13'ün 2.7 MiB altı ile 8.5 MiB üstü arasında kalmıştı.
+
+### 0.1.15'te başlangıç denetimi, yeniden ölçüldü
+
+Önbellek klasörünün başlangıç denetimi ölçümden sonra, `7d48808` noktasına kadar değişti: artık her
+başlatma önbellek klasörünün yolunu bir kez çözer ve arayüz açıkken bir başlatma onu parça parça
+yürür. `interface` ve `playground` aşamaları sunucuları ve oturumları arayüz açıkken başlatır;
+2026-12-05 tarihinde 13:27'den 13:31'e `7d48808` üzerinde, her biri üç çalıştırmayla, başka
+süreçlerin 0.02 ila 0.04 işlemcisiyle yeniden çalıştırıldılar. Makine o gün 05:31'de yeniden
+başlatılmıştı; bu yüzden bu çalıştırmalar makinenin başlatılmasını yukarıdaki tablolarla paylaşmaz
+ve onların yerini almaz. Ham çıktı `research/2026-12-04-first-crate/measurement/start-check/`
+içindedir.
+
+- **Hiçbir istek daha yavaş değildi.** `interface` aşamasının her satırı tablosuyla örtüştü ya da
+  altında kaldı: bir değişiklikten sonraki ilk istek küçük sayfa için 6.76 ila 7.58 ms yerine 6.13
+  ila 6.78 ms, büyük sayfa için 36.64 ila 37.65 ms yerine 34.00 ila 34.74 ms sürdü. Arayüz olmadan
+  `serve` üzerinden aynı sayfa da daha hızlıydı; bir kaydetme ve bir `GET` için 23.35 ila 23.50 ms
+  yerine 21.15 ila 21.40 ms. Yani fark kodla değil, makinenin yeniden başlatılmasıyla gelir.
+- **Bir oturumun başlatılması medyanda 8.37 ila 8.42 ms sürdü,** 7.72 ila 8.35 ms yerine, bir
+  sıfırlama da 10.75 ila 10.76 ms yerine 10.87 ila 10.90 ms. Bir oturum, denetimi yapan, arayüzü
+  açık bir sunucu başlatır. Farkın denetimden mi yoksa makinenin yeniden başlatılmasından mı
+  kaynaklandığı ayrıca ölçülmedi.
+
+### 0.1.15'te port denetimi
+
+`measure.py` başlattığı her sunucudan önce portunun boş olduğunu denetler. `crates` aşaması sunucuyu
+art arda beş kez başlatır ve her başlatmayı adresini yazdırdıktan hemen sonra sonlandırır. 22:14'te
+ve 22:16'da denetim, aşamanın başlangıcından yaklaşık bir saniye sonra portu dolu buldu ve ölçüm
+durdu. `research/2026-12-04-first-crate/measurement/port-release.py` içindeki yeniden üretim
+sunucuyu aynı şekilde 50 kez başlatır: 5 başlatmada dinleyen soket, süreç sonlandırılıp beklendikten
+sonra hâlâ bağlıydı, hiçbir süreç onu tutmuyordu ve bir milisaniyeden kısa sürede yeniden boşaldı
+(`port-release.txt`); saklanmayan ilk bir yeniden üretim 25'te 3 buldu. `TIME-WAIT` durumundaki çok
+sayıda bağlantı bunun nedeni değildir: 3,000 istekten sonra port boştu.
+
+`crates` ve `install` aşamaları ardından, `measure.py`'nin port denetimini port için 2 saniyeye
+kadar bekleyecek şekilde saran `research/2026-12-04-first-crate/measurement/measure-retry.py`
+üzerinden çalıştı; iki kez, her seferinde 10 ms bekledi, ikisi de `crates` aşamasında. `measure.py`
+ölçümden sonra `e1536ad` ile aynı değişikliği aldı ve `crates` aşaması ardından sarmalayıcı olmadan
+art arda üç kez çalıştı. Bu yalnızca ölçümü ilgilendirir: hiçbir test bir sunucuyu sabit bir portta
+iki kez başlatmaz ve bir insan bir sunucuyu bir milisaniye içinde yeniden başlatmaz.
+
 ## 0.1.14
 
 2026-12-04 tarihinde, 0.0.3 altında tanımlanan Linux makinesinde, aynı toolchain ile ve 0.1.1'den

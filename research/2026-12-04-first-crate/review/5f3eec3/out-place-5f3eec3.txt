@@ -1,0 +1,24 @@
+{
+  "case": "P1 RUSTERPRET_CACHE is a link that leads into the served folder",
+  "cache": "T/probe/runs/5f3eec3/place/link-into-site",
+  "exit": 2,
+  "stderr": "rusterpret: the cache folder T/probe/runs/5f3eec3/place/link-into-site lies inside the served folder T/probe/runs/5f3eec3/place/site below inner, a name that does not start w"
+}
+{
+  "case": "P2 RUSTERPRET_CACHE is a missing folder below such a link",
+  "cache": "T/probe/runs/5f3eec3/place/link-into-site/not-yet",
+  "exit": 2,
+  "stderr": "rusterpret: the cache folder T/probe/runs/5f3eec3/place/link-into-site/not-yet lies inside the served folder T/probe/runs/5f3eec3/place/site below inner, a name that does not"
+}
+{
+  "case": "P3 RUSTERPRET_CACHE is written with .. and ends inside",
+  "cache": "T/probe/runs/5f3eec3/place/elsewhere/../site/inner2",
+  "exit": 2,
+  "stderr": "rusterpret: where the cache folder T/probe/runs/5f3eec3/place/elsewhere/../site/inner2 ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. While the inter"
+}
+{
+  "case": "P4 the served folder lies inside the cache (control of the reverse direction)",
+  "cache": "T/probe/cache",
+  "exit": 2,
+  "stderr": "rusterpret: the served folder T/probe/cache/served-inside-cache lies inside the cache folder T/probe/cache. While the interface for programs is on, a program could change wha"
+}
