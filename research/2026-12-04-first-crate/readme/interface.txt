@@ -1,0 +1,25 @@
+rusterpret 0.1.15 serving <folder>/site
+http://127.0.0.1:20010/
+api http://127.0.0.1:20010/.rusterpret/api and mcp http://127.0.0.1:20010/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+--- describe
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+--- run
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+--- write
+{"file":"triple.rs","bytes":40,"created":true}
+--- triple
+42
+--- without the token: 401
+--- foreign origin: 403
+--- a page that makes a link and moves it, with --api: Ok(()) Ok(()) Ok(556)
+--- about.html has 556 bytes
+--- mcp
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: null
+--- mcp with a port
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: http://127.0.0.1:20010/
+curl while the client is connected: 42
+work folder: <T>/readme-interface-eogd2q

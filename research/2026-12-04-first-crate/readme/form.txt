@@ -1,0 +1,49 @@
+=== curl -i http://127.0.0.1:20010/vorgang
+HTTP/1.1 200 OK
+<form method="post" action="/vorgang">
+  <input type="hidden" name="id" value="A-101">
+  <button type="submit">Erledigt</button>
+</form>
+=== curl -i -d id=A-101
+HTTP/1.1 303 See Other
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 0
+Location: /vorgang?erledigt=A-101
+X-Rusterpret-Steps: 960
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+=== follow
+HTTP/1.1 200 OK
+<h1>Formular verarbeitet</h1>
+<p>Vorgang A-101 wurde als erledigt gemeldet. Diese Seite speichert nichts: Beim nächsten Aufruf ist der Vorgang wieder offen. Wie eine Seite speichert, zeigt examples/ablage.</p>
+<p><a href="/vorgang">Zurück zum Vorgang</a></p>
+</html>
+=== again
+HTTP/1.1 200 OK
+=== curl -i -d id=B-7
+HTTP/1.1 400 Bad Request
+<h1>Ungültige Vorgangs-ID</h1>
+<p>Das Formular nennt keinen bekannten Vorgang. Erwartet wird zum Beispiel A-101.</p>
+</html>
+=== curl -i -X POST (no id)
+HTTP/1.1 400 Bad Request
+Form field id is missing: `post` takes `id: &str`.
+=== foreign origin
+HTTP/1.1 403 Forbidden
+A page takes a form only from its own address: a request to 127.0.0.1 or localhost on the port of this server, sent from no other origin.
+=== edit
+<h1>Formular angekommen</h1>
+GET /vorgang -> 200 OK X-Rusterpret-Steps=2386 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /vorgang -> 303 See Other Location=/vorgang?erledigt=A-101 X-Rusterpret-Steps=960 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /vorgang?erledigt=A-101 -> 200 OK X-Rusterpret-Steps=1883 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /vorgang?erledigt=A-101 -> 200 OK X-Rusterpret-Steps=1883 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /vorgang -> 400 Bad Request X-Rusterpret-Steps=1213 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /vorgang -> 400 Bad Request X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /vorgang -> 403 Forbidden
+GET /vorgang?erledigt=A-101 -> 200 OK X-Rusterpret-Steps=1883 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
