@@ -108,9 +108,9 @@ the tests of findings A and B fail on 0.1.16, and the comparison with `cargo che
 
 ### Measured
 
-On the Linux machine (AMD Ryzen 9 3950X, 32 logical processors, 64 GB) at a load average of 2.4,
-release build, the project of `research/2026-12-05-local-library/project/`, 40 requests of each
-kind, one after the other, each change written just before its request
+On the Linux machine (AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory) at a load average
+of 2.4, release build, the project of `research/2026-12-05-local-library/project/`, 40 requests of
+each kind, one after the other, each change written just before its request
 (`research/2026-12-05-local-library/results/served.txt`):
 
 | From the change to the answer | Median | p95 |
