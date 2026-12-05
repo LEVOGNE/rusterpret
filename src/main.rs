@@ -10462,8 +10462,8 @@ impl Setting {
 }
 
 struct Shim {
-    exe: PathBuf,
     folder: PathBuf,
+    copies: PathBuf,
     library: OsString,
     bare: bool,
 }
@@ -10472,6 +10472,7 @@ impl Shim {
     const SETTING: &'static str = "RUSTERPRET_CALLS";
     const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
+    const COPIES: &'static str = "RUSTERPRET_CALLS_COPIES";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -10492,18 +10493,11 @@ impl Shim {
         let folder = PathBuf::from(std::env::var_os(Self::SETTING)?);
         let library = std::env::var_os(Self::LIBRARY)?;
         Some(Shim {
-            exe: std::env::current_exe().ok()?,
             folder,
+            copies: PathBuf::from(std::env::var_os(Self::COPIES)?),
             library,
             bare: std::env::var_os(Self::BARE).is_some(),
         })
-    }
-
-    fn same(first: &str, exe: &Path) -> bool {
-        match (fs::canonicalize(first), fs::canonicalize(exe)) {
-            (Ok(given), Ok(own)) => given == own,
-            _ => false,
-        }
     }
 
     fn refuse(&self, what: &str) -> ExitCode {
@@ -10617,12 +10611,8 @@ impl Shim {
                 Err(_) => return self.refuse("an argument of the compiler that is not UTF-8"),
             }
         }
-        let member = words
-            .first()
-            .is_some_and(|first| Self::same(first, &self.exe));
-        if member {
-            words.remove(0);
-        }
+        let member = std::env::var_os(Taken::PLACED)
+            .is_some_and(|placed| Path::new(&placed).starts_with(&self.copies));
         if words.is_empty() {
             return self.refuse("a call without a compiler");
         }
@@ -11956,7 +11946,9 @@ impl Crates {
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
-    const WRAPPED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
+    const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
+    const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
     const DROPPED: [&'static str; 3] = [
         "CARGO_BUILD_RUSTC_WRAPPER",
@@ -12297,7 +12289,7 @@ impl Crates {
             found
         };
         let mut text = report.to_owned();
-        for copies in spellings(&place.join("manifests")) {
+        for copies in spellings(&place.join(Self::COPIES)) {
             let prefix = format!("{copies}/");
             while let Some(at) = text.find(&prefix) {
                 let rest = &text[at + prefix.len()..];
@@ -12420,11 +12412,11 @@ impl Crates {
         let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
         fs::create_dir_all(&calls)?;
         fs::write(calls.join(Shim::EMPTY), "")?;
-        for wrapper in Self::WRAPPED {
-            command.env(wrapper, &exe);
-        }
         command
+            .env(Self::WRAPPED, &exe)
+            .env(Self::UNWRAPPED, "")
             .env(Shim::SETTING, &calls)
+            .env(Shim::COPIES, fs::canonicalize(place)?.join(Self::COPIES))
             .env(Shim::LIBRARY, &self.library);
         if self.bare {
             command.env(Shim::BARE, "1");
@@ -12794,7 +12786,7 @@ impl Crates {
         }
         let scratch = Scratch(
             place
-                .join("manifests")
+                .join(Self::COPIES)
                 .join(format!("{mark:016x}-{}-{serial}", std::process::id())),
         );
         let laying: Vec<(&Path, &[u8])> = files
