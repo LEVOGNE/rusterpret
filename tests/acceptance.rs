@@ -17034,17 +17034,27 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 }
 
 #[test]
-fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_in_a_page_and_in_a_local_library() {
-    for (name, options) in [
-        ("local-config-env", &[][..]),
-        ("local-config-env-interface", &["--api"][..]),
+fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it()
+ {
+    let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
+    let library = Local::origin(Local::LIBRARY).replace(
+        "Counter { start: 0 }.next()",
+        "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
+    );
+    assert_ne!(library, Local::origin(Local::LIBRARY));
+    for (name, options, refused) in [
+        ("local-config-env", &[][..], true),
+        ("local-config-env-interface", &["--api"][..], false),
     ] {
         let project = Local::project(name);
         Live::put(
-            &project.site.join(".cargo/config.toml"),
-            b"[env]\nGREETING = \"hallo\"\n",
+            &project.home.join("config.toml"),
+            format!(
+                "{}\n[env]\nGREETING = \"hallo\"\n",
+                fs::read_to_string(project.home.join("config.toml")).expect("the configuration")
+            )
+            .as_bytes(),
         );
-        let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
         fs::write(project.site.join("index.rs"), page).expect("the page that asks");
         assert_eq!(
             project.native(),
@@ -17052,33 +17062,37 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_in_a_page_and_in
             "{name}: natively [env] applies"
         );
         let live = project.serve(options, &Project::TOKEN);
-        for (file, content) in [
-            ("index.rs", page.to_owned()),
-            (
-                Local::LIBRARY,
-                Local::origin(Local::LIBRARY).replace(
-                    "Counter { start: 0 }.next()",
-                    "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
-                ),
-            ),
+        for (file, content, absent) in [
+            ("index.rs", page, "None 1"),
+            (Local::LIBRARY, library.as_str(), "1"),
         ] {
-            fs::write(project.site.join(file), &content).expect("the question for [env]");
+            fs::write(project.site.join(file), content).expect("the question for [env]");
             if file == Local::LIBRARY {
                 fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
                     .expect("the page restored");
             }
             let reply = live.get("/");
-            assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{name} {file}: {}",
-                reply.body
-            );
-            assert!(
-                reply.body.contains("for GREETING, which cargo sets"),
-                "{name} {file}: {}",
-                reply.body
-            );
+            match refused {
+                true => {
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (501, "unsupported"),
+                        "{name} {file}: {}",
+                        reply.body
+                    );
+                    assert!(
+                        reply.body.contains("for GREETING, which cargo sets"),
+                        "{name} {file}: {}",
+                        reply.body
+                    );
+                }
+                false => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, absent),
+                    "{name} {file}: with the interface no answer tells which names the configuration sets\n{}",
+                    live.told()
+                ),
+            }
         }
     }
 }
@@ -17212,4 +17226,31 @@ fn a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_c
             Some(expected)
         );
     }
+}
+
+#[test]
+fn a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit() {
+    let manifest = format!(
+        "{}crate-type = [\"cdylib\"]\n\n[features]\ndefault = [\"wide\"]\nwide = []\n",
+        Profiled::TOP
+    );
+    let project = Project::lay(
+        "profile-cdylib",
+        &[
+            ("Cargo.toml", manifest.as_str()),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    if cfg!(feature = \"wide\") { 7 } else { 0 }\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "7"),
+        "{}",
+        live.told()
+    );
 }

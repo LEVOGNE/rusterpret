@@ -11100,6 +11100,7 @@ impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
     const LINKED: &'static str = "a local library reached through a link is not supported yet";
+    const LIBRARIES: [&'static str; 5] = ["lib", "rlib", "dylib", "cdylib", "staticlib"];
     const UNPLACED: &'static str =
         "the library target of the page's package must lie inside its folder";
     const LIBRARYLESS: &'static str = "the page's package has no library target, from which this version takes the settings of the page";
@@ -11222,6 +11223,12 @@ impl Graph {
         declared
     }
 
+    fn library(target: &Json) -> bool {
+        Self::items(Some(target), "kind")
+            .iter()
+            .any(|kind| Self::LIBRARIES.contains(&kind.as_text().unwrap_or_default()))
+    }
+
     fn page(metadata: &Json, root: &Path) -> Result<Own, String> {
         let manifest = root.join(Crates::MANIFEST);
         let top = Self::items(Some(metadata), "packages")
@@ -11230,11 +11237,7 @@ impl Graph {
             .ok_or_else(|| String::from("Cargo.toml has no [package]"))?;
         let target = Self::items(Some(top), "targets")
             .iter()
-            .find(|target| {
-                Self::items(Some(target), "kind")
-                    .iter()
-                    .any(|kind| matches!(kind.as_text(), Some("lib" | "rlib")))
-            })
+            .find(|target| Self::library(target))
             .ok_or_else(|| String::from(Self::LIBRARYLESS))?;
         let source = PathBuf::from(Self::text(target.get("src_path")));
         let library = source
@@ -12242,9 +12245,12 @@ impl Crates {
         };
         let mark = self.owning(&real, serial).unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
-        let environment = match self.environment(root, &place, serial) {
-            Ok(environment) => environment,
-            Err((trouble, report)) => return failed(trouble, report),
+        let environment = match self.bare {
+            true => Vec::new(),
+            false => match self.environment(root, &place, serial) {
+                Ok(environment) => environment,
+                Err((trouble, report)) => return failed(trouble, report),
+            },
         };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
@@ -12419,9 +12425,7 @@ impl Crates {
         }
         let top = Graph::items(Some(&plan), "units").iter().find(|unit| {
             Graph::text(unit.get("pkg_id")) == page.id
-                && Graph::items(unit.get("target"), "kind")
-                    .iter()
-                    .any(|kind| matches!(kind.as_text(), Some("lib" | "rlib")))
+                && unit.get("target").is_some_and(Graph::library)
         });
         let Some(top) = top else {
             return failed(
