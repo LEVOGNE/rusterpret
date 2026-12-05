@@ -45,12 +45,17 @@ file that was missing gives the new result at the next request, and runs no carg
   `cargo check -v` passes to `rustc` for the same unit: with a feature on and off, edition 2021 and
   2024, and a library that another local library uses. Every difference fails the test except
   `-C metadata`, `-C extra-filename`, `-C incremental`, the paths of the output and of `-L`, the
-  path of the source and the format of the messages. To the format belongs
-  `--force-warn=unused_crate_dependencies`, which cargo passes together with
-  `--json=unused-externs-silent` to collect unused dependencies without showing them; Rusterpret
-  leaves both out, which changes what is reported, not what is compiled. As for a crate from
-  crates.io, Rusterpret adds `-Zalways-encode-mir` and the `--sysroot` of its prepared standard
-  library.
+  path of the source and the format of the messages. As for a crate from crates.io, Rusterpret adds
+  `-Zalways-encode-mir` and the `--sysroot` of its prepared standard library.
+- **An unused dependency, as cargo treats it.** Cargo passes every unit
+  `--force-warn=unused_crate_dependencies` together with `--json=unused-externs-silent`. With that
+  JSON setting the compiler reports no such lint at all, read in `report_unused_deps_in_crate` of
+  the pinned compiler, so a library or a page with `#![deny(unused_crate_dependencies)]` and a
+  dependency it does not use compiles natively. Rusterpret writes its messages as text and cannot
+  take that setting; it caps the lint at `allow` in the compiler instead, for pages and local
+  libraries alike, which under `deny` and `forbid` gives the answer of `cargo run`. The two
+  settings of cargo stay out of the comparison above. A page with such a dependency answered 500
+  since 0.1.15.
 - **`describe`** names the local libraries under `dependencies.libraries`, each with its crate name,
   its folder, its arguments and the local libraries it uses, also in the schema the tool announces.
   While the interface is on, the paths in the arguments are masked as in the messages of cargo.
@@ -73,7 +78,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-13 new tests:
+14 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -98,14 +103,18 @@ package that a manifest of the project names with `path`.
 - a library that includes a file with a dot: without the interface it answers as `cargo run`, with
   the interface the compiler is not shown the file and the answer holds nothing of it;
 - a library named by an absolute path;
+- a page under `#![deny(unused_crate_dependencies)]` and a library under `#![forbid(...)]` of the
+  same lint, each with a dependency it does not use, against `cargo run`, with no diagnostic in the
+  answer and no warning in the log;
 - the folder of the libraries of an analysis process that the server stopped at the limit of an
   analysis while a held gate kept it.
 
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new
-message. Without its protection, the test of the stopped analysis process fails (the folder stays),
-the tests of findings A and B fail on 0.1.16, which refuses the library, and the comparison with
-`cargo check -v` found the `--force-warn` above before it was counted to the format.
+message. Without its protection, the test of the unused dependency fails (the answer is 500), the
+test of the stopped analysis process fails (the folder stays), and the tests of findings A and B
+fail on 0.1.16, which refuses the library. The comparison with `cargo check -v` found the two
+settings of cargo for unused dependencies.
 
 ### Measured
 
@@ -127,6 +136,11 @@ each kind, one after the other, each change written just before its request
   name, and the symbol name of a path package does not change with its content. A library from
   crates.io could not show it, because another version changes its name. Rule: what a cache finds
   by name must have a name that changes with what it holds.
+- **A setting counted to the format that was not only format.** The first comparison with
+  `cargo check -v` left `--force-warn=unused_crate_dependencies` out as part of the format of the
+  messages. The independent review asked for a test with `#![deny(unused_crate_dependencies)]`, and
+  it failed: the setting decides whether a crate compiles. Rule: a setting is left out of a
+  comparison only when a test shows that leaving it out changes nothing that can be observed.
 - **"From a folder" is not "named with `path`".** The first version took every package without a
   source in `cargo metadata` for a local library, also one that `[patch]` takes from a folder, and
   the test of `[patch]` answered with the patched code. Rule: what the project declares decides,

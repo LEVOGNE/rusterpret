@@ -9,6 +9,7 @@ extern crate rustc_driver;
 extern crate rustc_errors;
 extern crate rustc_hir;
 extern crate rustc_interface;
+extern crate rustc_lint_defs;
 extern crate rustc_middle;
 extern crate rustc_span;
 
@@ -9883,6 +9884,7 @@ impl Frontend {
 
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
+        LintCap::cargo(config);
         config.file_loader = Some(Box::new(Snapshot {
             path: PathBuf::from(&self.given),
             source: self.source.clone(),
@@ -10132,8 +10134,20 @@ struct Crafter {
     noted: Arc<Mutex<Notices>>,
 }
 
+struct LintCap;
+
+impl LintCap {
+    fn cargo(config: &mut Config) {
+        config.lint_caps.insert(
+            rustc_lint_defs::LintId::of(rustc_lint_defs::builtin::UNUSED_CRATE_DEPENDENCIES),
+            rustc_lint_defs::Level::Allow,
+        );
+    }
+}
+
 impl Callbacks for Crafter {
     fn config(&mut self, config: &mut Config) {
+        LintCap::cargo(config);
         config.file_loader = Some(Box::new(Snapshot {
             path: PathBuf::new(),
             source: String::new(),

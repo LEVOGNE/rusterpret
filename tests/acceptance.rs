@@ -16128,3 +16128,52 @@ fn while_the_interface_is_on_the_compiler_reads_the_files_of_a_local_library_onl
         }
     }
 }
+
+#[test]
+fn an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_and_in_a_local_library()
+ {
+    let project = Project::lay(
+        "local-unused",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"unused-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nquietlib = { path = \"quietlib\" }\nstrsim = \"=0.11.1\"\n",
+            ),
+            (
+                "index.rs",
+                "#![deny(unused_crate_dependencies)]\n\npub fn run() -> i32 {\n    quietlib::value()\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "fn main() {\n    println!(\"{}\", unused_page::run());\n}\n",
+            ),
+            ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            (
+                "quietlib/Cargo.toml",
+                "[package]\nname = \"quietlib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\n",
+            ),
+            (
+                "quietlib/src/lib.rs",
+                "#![forbid(unused_crate_dependencies)]\n\npub fn value() -> i32 {\n    7\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let native = project.native();
+    assert_eq!(native, "7", "natively cargo keeps the lint from failing");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.api("run", r#"{"page":"/"}"#);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let result = Parsed::parse(&reply.body);
+    assert_eq!(
+        Section::answer(&result),
+        (200, native),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    let items = result.get("diagnostics").get("items").items();
+    assert!(items.is_empty(), "{items:?}");
+    let told = live.told();
+    assert!(!told.contains("is unused in crate"), "{told}");
+}
