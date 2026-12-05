@@ -14,7 +14,7 @@ extern crate rustc_middle;
 extern crate rustc_span;
 
 use std::collections::{HashMap, VecDeque};
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
@@ -10246,6 +10246,214 @@ struct Record {
 
 wire!(struct Record { crate_name, arguments, environment });
 
+#[derive(Clone, Copy, PartialEq)]
+enum Standing {
+    Taken,
+    Quiet,
+    Refused,
+}
+
+struct Setting {
+    name: String,
+    value: Option<String>,
+}
+
+impl Setting {
+    const FLAGS: [&'static str; 8] = [
+        "-h",
+        "--help",
+        "-g",
+        "-O",
+        "--test",
+        "-V",
+        "--version",
+        "-v",
+    ];
+    const SHORT: [(&'static str, &'static str); 10] = [
+        ("-L", "-L"),
+        ("-l", "-l"),
+        ("-o", "-o"),
+        ("-A", "--allow"),
+        ("-W", "--warn"),
+        ("-D", "--deny"),
+        ("-F", "--forbid"),
+        ("-C", "--codegen"),
+        ("-Z", "-Z"),
+        ("-j", "--jobs"),
+    ];
+    const LONG: [&'static str; 28] = [
+        "--cfg",
+        "--check-cfg",
+        "--crate-type",
+        "--crate-name",
+        "--edition",
+        "--emit",
+        "--print",
+        "--out-dir",
+        "--explain",
+        "--target",
+        "--allow",
+        "--warn",
+        "--force-warn",
+        "--deny",
+        "--forbid",
+        "--cap-lints",
+        "--codegen",
+        "--extern",
+        "--sysroot",
+        "--error-format",
+        "--json",
+        "--color",
+        "--diagnostic-width",
+        "--remap-path-prefix",
+        "--remap-path-scope",
+        "--jobs",
+        "--jobs-frontend",
+        "--jobs-backend",
+    ];
+    const TAKEN: [&'static str; 13] = [
+        "--edition",
+        "--crate-name",
+        "--crate-type",
+        "--cfg",
+        "--check-cfg",
+        "--allow",
+        "--warn",
+        "--deny",
+        "--forbid",
+        "--force-warn",
+        "--cap-lints",
+        "--extern",
+        "-L",
+    ];
+    const TAKEN_CODEGEN: [&'static str; 4] =
+        ["overflow-checks", "debug-assertions", "panic", "opt-level"];
+    const QUIET: [&'static str; 8] = [
+        "--error-format",
+        "--json",
+        "--color",
+        "--diagnostic-width",
+        "--emit",
+        "--out-dir",
+        "-o",
+        "--target",
+    ];
+    const QUIET_CODEGEN: [&'static str; 15] = [
+        "embed-bitcode",
+        "debuginfo",
+        "metadata",
+        "extra-filename",
+        "incremental",
+        "linker",
+        "linker-flavor",
+        "link-arg",
+        "link-args",
+        "strip",
+        "split-debuginfo",
+        "codegen-units",
+        "rpath",
+        "lto",
+        "prefer-dynamic",
+    ];
+    const QUIET_UNSTABLE: [&'static str; 1] = ["allow-features="];
+
+    fn read(arguments: &[String]) -> Result<(Vec<Setting>, Vec<usize>), String> {
+        let (mut settings, mut inputs) = (Vec::new(), Vec::new());
+        let mut index = 0;
+        while index < arguments.len() {
+            let argument = arguments[index].as_str();
+            index += 1;
+            if argument == "-" || !argument.starts_with('-') {
+                inputs.push(index - 1);
+                continue;
+            }
+            if Self::FLAGS.contains(&argument) {
+                settings.push(Setting {
+                    name: argument.to_owned(),
+                    value: None,
+                });
+                continue;
+            }
+            if let Some(rest) = argument.strip_prefix("--") {
+                let (name, joined) = match rest.split_once('=') {
+                    Some((name, value)) => (format!("--{name}"), Some(value.to_owned())),
+                    None => (argument.to_owned(), None),
+                };
+                if !Self::LONG.contains(&name.as_str()) {
+                    return Err(name);
+                }
+                let value = match joined {
+                    Some(value) => value,
+                    None => {
+                        index += 1;
+                        arguments.get(index - 1).cloned().ok_or(name.clone())?
+                    }
+                };
+                settings.push(Setting {
+                    name,
+                    value: Some(value),
+                });
+                continue;
+            }
+            let Some((short, name)) = Self::SHORT
+                .iter()
+                .find(|(short, _)| argument.starts_with(short))
+            else {
+                return Err(argument.to_owned());
+            };
+            let value = match &argument[short.len()..] {
+                "" => {
+                    index += 1;
+                    arguments
+                        .get(index - 1)
+                        .cloned()
+                        .ok_or((*short).to_owned())?
+                }
+                joined => joined.to_owned(),
+            };
+            settings.push(Setting {
+                name: (*name).to_owned(),
+                value: Some(value),
+            });
+        }
+        Ok((settings, inputs))
+    }
+
+    fn key(&self) -> &str {
+        let value = self.value.as_deref().unwrap_or_default();
+        value.split('=').next().unwrap_or_default()
+    }
+
+    fn standing(&self) -> Standing {
+        let name = self.name.as_str();
+        let known = |list: &[&str], word: &str| list.contains(&word);
+        match name {
+            "--codegen" if known(&Self::TAKEN_CODEGEN, self.key()) => Standing::Taken,
+            "--codegen" if known(&Self::QUIET_CODEGEN, self.key()) => Standing::Quiet,
+            "-Z" if known(
+                &Self::QUIET_UNSTABLE,
+                self.value.as_deref().unwrap_or_default(),
+            ) =>
+            {
+                Standing::Quiet
+            }
+            "-g" | "--print" => Standing::Quiet,
+            "-O" => Standing::Taken,
+            name if known(&Self::TAKEN, name) => Standing::Taken,
+            name if known(&Self::QUIET, name) => Standing::Quiet,
+            _ => Standing::Refused,
+        }
+    }
+
+    fn shown(&self) -> String {
+        match self.name.as_str() {
+            "--codegen" => format!("-C {}", self.key()),
+            "-Z" => format!("-Z {}", self.key()),
+            name => name.to_owned(),
+        }
+    }
+}
+
 struct Shim {
     exe: PathBuf,
     folder: PathBuf,
@@ -10254,15 +10462,17 @@ struct Shim {
 }
 
 impl Shim {
-    const SETTING: &'static str = "RUSTERPRET_SHIM";
-    const LIBRARY: &'static str = "RUSTERPRET_SHIM_LIBRARY";
-    const BARE: &'static str = "RUSTERPRET_SHIM_BARE";
-    const BASE: &'static str = "base.txt";
+    const SETTING: &'static str = "RUSTERPRET_CALLS";
+    const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
+    const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
+    const OWN: &'static str = "RUSTERPRET_CALLS";
+    const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
-    const REFUSED: &'static str = "refused.txt";
+    const REFUSED: &'static str = "refused";
     const EMPTY: &'static str = "empty.rs";
-    const IDENTITY: &'static str = "rusterpret-shim: ";
+    const VERSION: &'static str = "-vV";
     const OURS: [&'static str; 1] = ["-Zalways-encode-mir"];
+    const EMITTED: [&'static str; 2] = ["dep-info", "metadata"];
     const SPOKEN: [&'static str; 5] = [
         "CARGO_PKG_",
         "CARGO_CRATE_NAME",
@@ -10270,87 +10480,6 @@ impl Shim {
         "CARGO_MANIFEST_PATH",
         "CARGO_PRIMARY_PACKAGE",
     ];
-    const VALUED: [&'static str; 26] = [
-        "--cfg",
-        "--check-cfg",
-        "-L",
-        "-l",
-        "--crate-type",
-        "--crate-name",
-        "--edition",
-        "--emit",
-        "--print",
-        "-o",
-        "--out-dir",
-        "--target",
-        "-A",
-        "-W",
-        "-D",
-        "-F",
-        "--allow",
-        "--warn",
-        "--deny",
-        "--forbid",
-        "--force-warn",
-        "--cap-lints",
-        "-C",
-        "--codegen",
-        "-Z",
-        "--extern",
-    ];
-    const VALUED_MORE: [&'static str; 5] = [
-        "--sysroot",
-        "--error-format",
-        "--json",
-        "--color",
-        "--diagnostic-width",
-    ];
-    const TAKEN: [&'static str; 15] = [
-        "--edition",
-        "--crate-name",
-        "--crate-type",
-        "--cfg",
-        "--check-cfg",
-        "-A",
-        "-W",
-        "-D",
-        "-F",
-        "--allow",
-        "--warn",
-        "--deny",
-        "--forbid",
-        "--force-warn",
-        "--cap-lints",
-    ];
-    const TAKEN_CODEGEN: [&'static str; 4] =
-        ["overflow-checks", "debug-assertions", "panic", "opt-level"];
-    const QUIET: [&'static str; 9] = [
-        "--error-format",
-        "--json",
-        "--emit",
-        "--out-dir",
-        "-o",
-        "-L",
-        "--target",
-        "--color",
-        "--diagnostic-width",
-    ];
-    const QUIET_CODEGEN: [&'static str; 12] = [
-        "embed-bitcode",
-        "debuginfo",
-        "metadata",
-        "extra-filename",
-        "incremental",
-        "linker",
-        "link-arg",
-        "link-args",
-        "strip",
-        "split-debuginfo",
-        "codegen-units",
-        "linker-flavor",
-    ];
-    const ALLOWED_DEBUGGING: [&'static str; 2] = ["allow-features=", "always-encode-mir"];
-    const EMITTED: [&'static str; 2] = ["dep-info", "metadata"];
 
     fn active() -> Option<Shim> {
         let folder = PathBuf::from(std::env::var_os(Self::SETTING)?);
@@ -10381,96 +10510,58 @@ impl Shim {
         ExitCode::from(1)
     }
 
-    fn split(arguments: &[String]) -> Vec<(String, Option<String>)> {
-        let mut parts = Vec::new();
-        let mut index = 0;
-        while index < arguments.len() {
-            let argument = &arguments[index];
-            index += 1;
-            if !argument.starts_with('-') || argument == "-" {
-                parts.push((String::new(), Some(argument.clone())));
-                continue;
-            }
-            if let Some((name, value)) = argument.split_once('=').filter(|(name, _)| name.starts_with("--")) {
-                parts.push((name.to_owned(), Some(value.to_owned())));
-                continue;
-            }
-            let valued = Self::VALUED.contains(&argument.as_str())
-                || Self::VALUED_MORE.contains(&argument.as_str());
-            if valued {
-                parts.push((argument.clone(), arguments.get(index).cloned()));
-                index += 1;
-                continue;
-            }
-            let short = ["-C", "-Z", "-L", "-l", "-A", "-W", "-D", "-F", "-o"]
-                .iter()
-                .find(|short| argument.starts_with(**short) && argument.len() > 2);
-            match short {
-                Some(short) => parts.push(((*short).to_owned(), Some(argument[2..].to_owned()))),
-                None => parts.push((argument.clone(), None)),
+    fn unfolded(words: Vec<String>) -> io::Result<Vec<String>> {
+        let mut unfolded = Vec::new();
+        for word in words {
+            match word.strip_prefix('@') {
+                Some(file) => unfolded.extend(fs::read_to_string(file)?.lines().map(str::to_owned)),
+                None => unfolded.push(word),
             }
         }
-        parts
+        Ok(unfolded)
     }
 
-    fn kind(name: &str, value: Option<&str>) -> Option<bool> {
-        let value = value.unwrap_or_default();
-        match name {
-            "-C" | "--codegen" => {
-                let key = value.split('=').next().unwrap_or_default();
-                if Self::TAKEN_CODEGEN.contains(&key) {
-                    Some(true)
-                } else if Self::QUIET_CODEGEN.contains(&key) {
-                    Some(false)
-                } else {
-                    None
-                }
-            }
-            "-Z" => Self::ALLOWED_DEBUGGING.contains(&value).then_some(false),
-            "--extern" => Some(true),
-            "-g" => Some(false),
-            "-O" => Some(true),
-            name if Self::TAKEN.contains(&name) => Some(true),
-            name if Self::QUIET.contains(&name) => Some(false),
-            _ => None,
+    fn mark(value: &[u8]) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(value);
+        hasher.finish()
+    }
+
+    fn based(folder: &Path, command: &Command, cleared: bool) -> io::Result<()> {
+        let mut base: HashMap<OsString, OsString> = match cleared {
+            true => HashMap::new(),
+            false => std::env::vars_os().collect(),
+        };
+        for (name, value) in command.get_envs() {
+            match value {
+                Some(value) => base.insert(name.to_owned(), value.to_owned()),
+                None => base.remove(name),
+            };
         }
-    }
-
-    fn checked(parts: &[(String, Option<String>)]) -> Result<(), String> {
-        for (name, value) in parts {
-            if name.is_empty() || name == "--print" {
-                continue;
-            }
-            if Self::kind(name, value.as_deref()).is_none() {
-                let shown = match value {
-                    Some(value) if name == "-C" || name == "-Z" || name == "--codegen" => {
-                        format!("{name} {}", value.split('=').next().unwrap_or_default())
-                    }
-                    _ => name.clone(),
-                };
-                return Err(format!(
-                    "the setting {shown} of the compiler, which the analysis does not take over"
-                ));
-            }
+        let mut lines = String::new();
+        for (name, value) in base {
+            let _ = writeln!(
+                lines,
+                "{:016x} {:016x}",
+                Self::mark(name.as_encoded_bytes()),
+                Self::mark(value.as_encoded_bytes())
+            );
         }
-        Ok(())
+        fs::write(folder.join(Self::BASE), lines)
     }
 
-    fn base(&self) -> HashMap<String, u64> {
+    fn base(&self) -> Vec<(u64, u64)> {
         fs::read_to_string(self.folder.join(Self::BASE))
             .unwrap_or_default()
             .lines()
             .filter_map(|line| {
-                let (name, mark) = line.rsplit_once('\u{1f}')?;
-                Some((name.to_owned(), mark.parse().ok()?))
+                let (name, value) = line.split_once(' ')?;
+                Some((
+                    u64::from_str_radix(name, 16).ok()?,
+                    u64::from_str_radix(value, 16).ok()?,
+                ))
             })
             .collect()
-    }
-
-    fn mark(value: &OsStr) -> u64 {
-        let mut hasher = DefaultHasher::new();
-        value.as_encoded_bytes().hash(&mut hasher);
-        hasher.finish()
     }
 
     fn spoken(name: &str) -> bool {
@@ -10483,13 +10574,20 @@ impl Shim {
         let base = self.base();
         let mut environment = Vec::new();
         for (name, value) in std::env::vars_os() {
-            let (Some(name), Some(text)) = (name.to_str(), value.to_str()) else {
+            let marks = (
+                Self::mark(name.as_encoded_bytes()),
+                Self::mark(value.as_encoded_bytes()),
+            );
+            if base.contains(&marks) {
                 continue;
-            };
-            let changed = base.get(name) != Some(&Self::mark(&value));
-            if changed && (!self.bare || Self::spoken(name)) {
-                environment.push(format!("{name}={text}"));
             }
+            let (Some(name), Some(text)) = (name.to_str(), value.to_str()) else {
+                return Err(io::Error::other("a variable of cargo that is not UTF-8"));
+            };
+            if name.starts_with(Self::OWN) || (self.bare && !Self::spoken(name)) {
+                continue;
+            }
+            environment.push(format!("{name}={text}"));
         }
         environment.sort();
         let record = Record {
@@ -10499,22 +10597,9 @@ impl Shim {
         };
         let folder = self.folder.join(Self::RECORDS);
         fs::create_dir_all(&folder)?;
-        let mut hasher = DefaultHasher::new();
-        arguments.hash(&mut hasher);
-        let file = folder.join(format!("{crate_name}-{:016x}", hasher.finish()));
-        fs::write(file, Packet::of(&record).0)
-    }
-
-    fn identity(&self) -> String {
-        let mut hasher = DefaultHasher::new();
-        self.library.hash(&mut hasher);
-        for file in [self.exe.clone(), Path::new(&self.library).with_file_name("ready")] {
-            if let Ok(data) = fs::metadata(&file) {
-                data.len().hash(&mut hasher);
-                data.modified().ok().hash(&mut hasher);
-            }
-        }
-        format!("{}{:016x}", Self::IDENTITY, hasher.finish())
+        let bytes = Packet::of(&record).0;
+        let file = folder.join(format!("{crate_name}-{:016x}", Self::mark(&bytes)));
+        fs::write(file, bytes)
     }
 
     fn run(self, given: Vec<OsString>) -> ExitCode {
@@ -10525,88 +10610,78 @@ impl Shim {
                 Err(_) => return self.refuse("an argument of the compiler that is not UTF-8"),
             }
         }
-        let member = words.first().is_some_and(|first| Self::same(first, &self.exe));
+        let member = words
+            .first()
+            .is_some_and(|first| Self::same(first, &self.exe));
         if member {
             words.remove(0);
         }
-        let Some(rustc) = words.first().cloned() else {
+        if words.is_empty() {
             return self.refuse("a call without a compiler");
+        }
+        let rustc = words.remove(0);
+        if words == [Self::VERSION] {
+            let error = Command::new(&rustc).arg(Self::VERSION).exec();
+            eprintln!("rusterpret: the compiler could not be started: {error}");
+            return ExitCode::from(1);
+        }
+        let Ok(mut arguments) = Self::unfolded(words) else {
+            return self.refuse("a file of arguments that cannot be read");
         };
-        let mut arguments = words[1..].to_vec();
-        if arguments == ["-vV"] {
-            let output = Command::new(&rustc).arg("-vV").stderr(Stdio::inherit()).output();
-            return match output {
-                Ok(output) if output.status.success() => {
-                    let mut out = io::stdout();
-                    let _ = out.write_all(&output.stdout);
-                    let _ = writeln!(out, "{}", self.identity());
-                    ExitCode::SUCCESS
-                }
-                _ => ExitCode::from(1),
-            };
+        let (settings, inputs) = match Setting::read(&arguments) {
+            Ok(read) => read,
+            Err(name) => {
+                return self.refuse(&format!(
+                    "the setting {name} of the compiler, which this version does not know"
+                ));
+            }
+        };
+        if let Some(setting) = settings
+            .iter()
+            .find(|setting| setting.standing() == Standing::Refused)
+        {
+            return self.refuse(&format!(
+                "the setting {} of the compiler, which the analysis does not take over",
+                setting.shown()
+            ));
         }
-        let parts = Self::split(&arguments);
-        if let Err(refusal) = Self::checked(&parts) {
-            return self.refuse(&refusal);
-        }
-        let value = |wanted: &str| {
-            parts
+        let values = |wanted: &str| {
+            settings
                 .iter()
-                .filter(|(name, _)| name == wanted)
-                .filter_map(|(_, value)| value.clone())
+                .filter(|setting| setting.name == wanted)
+                .filter_map(|setting| setting.value.clone())
                 .collect::<Vec<String>>()
         };
-        let printing = !value("--print").is_empty();
-        let inputs: Vec<usize> = arguments
-            .iter()
-            .enumerate()
-            .filter(|(_, argument)| *argument == "-" || !argument.starts_with('-'))
-            .map(|(index, _)| index)
-            .filter(|index| {
-                *index == 0 || {
-                    let before = &arguments[index - 1];
-                    !(Self::VALUED.contains(&before.as_str())
-                        || Self::VALUED_MORE.contains(&before.as_str()))
-                }
-            })
-            .collect();
-        if !printing {
-            let types = value("--crate-type");
-            let emitted: Vec<String> = value("--emit")
+        if values("--print").is_empty() {
+            let emitted: Vec<String> = values("--emit")
                 .iter()
-                .flat_map(|emit| emit.split(',').map(|kind| kind.split('=').next().unwrap_or_default().to_owned()))
+                .flat_map(|emit| emit.split(','))
+                .map(|kind| kind.split('=').next().unwrap_or_default().to_owned())
                 .collect();
-            if types.iter().any(|kind| kind == "proc-macro") {
+            if values("--crate-type")
+                .iter()
+                .any(|kind| kind == "proc-macro")
+            {
                 return self.refuse("a procedural macro, which the compiler would run natively");
             }
-            if types.iter().any(|kind| kind != "lib" && kind != "rlib") || types.is_empty() {
-                return self.refuse("a program or a build script, which cargo would run natively");
+            if emitted.is_empty()
+                || emitted
+                    .iter()
+                    .any(|kind| !Self::EMITTED.contains(&kind.as_str()))
+            {
+                return self.refuse(
+                    "a call that makes more than metadata: a program, a build script or anything that is linked",
+                );
             }
-            if emitted.is_empty() || emitted.iter().any(|kind| !Self::EMITTED.contains(&kind.as_str())) {
-                return self.refuse("a call that would link native code");
-            }
-            if inputs.len() != 1 {
+            let [input] = inputs.as_slice() else {
                 return self.refuse("a call of the compiler with other than one source file");
-            }
+            };
             if member {
-                let crate_name = value("--crate-name").pop().unwrap_or_default();
+                let crate_name = values("--crate-name").pop().unwrap_or_default();
                 if self.record(&crate_name, &arguments).is_err() {
                     return self.refuse("a record of the call that could not be written");
                 }
-                arguments[inputs[0]] = self.folder.join(Self::EMPTY).display().to_string();
-                let capped: Vec<usize> = arguments
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, argument)| argument.starts_with("--cap-lints"))
-                    .map(|(index, _)| index)
-                    .collect();
-                for index in capped.into_iter().rev() {
-                    let joined = arguments[index].contains('=');
-                    arguments.remove(index);
-                    if !joined && index < arguments.len() {
-                        arguments.remove(index);
-                    }
-                }
+                arguments[*input] = self.folder.join(Self::EMPTY).display().to_string();
                 arguments.push(String::from("--cap-lints=allow"));
             }
         }
