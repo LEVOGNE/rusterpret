@@ -75,8 +75,9 @@ package that a manifest of the project names with `path`.
 
 13 new tests:
 
-- Levent's acceptance: only the body of `Counter::next` changes, three times, under the same name
-  and signature, and each answer equals `cargo run`; the page stays untouched and cargo runs once;
+- the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
+  same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
+  runs once;
 - the same through the HTTP API, MCP over HTTP and MCP over standard input, with `write` of the
   library and `run`;
 - a file of a library whose content changed and whose time went back to the year 2000;
