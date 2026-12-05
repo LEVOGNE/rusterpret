@@ -1,0 +1,57 @@
+The functions of the mathematical library, bit for bit
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 1.12, 2.28, 3.19
+measurements or test runs of other threads at this moment: 0
+
+20000 inputs for each of 40 functions, generated in the program itself with integer arithmetic
+native: rustc on this machine (glibc); server and engine: the host functions of the interpreter, which call the same glibc;
+wasm32, wasm64: the same interpreter, where Rust's own `libm` of compiler-builtins computes them;
+portable: the same file compiled natively with every function taken from that `libm` (the package in rust-src) instead of glibc;
+ns per input: the native release program over 2,000,000 inputs, the generation of the inputs included, glibc and `libm`, median of 5 runs
+
+function        native=engine  server=engine  wasm32=wasm64  engine=wasm32  different    share     largest  portable=wasm32  glibc ns  libm ns
+sin               20000/20000          20/20    20000/20000    19369/20000        631   3.155%       1 ulp      20000/20000      22.2     23.5
+cos               20000/20000          20/20    20000/20000    19357/20000        643   3.215%       1 ulp      20000/20000      19.9     22.8
+tan               20000/20000          20/20    20000/20000    19217/20000        783   3.915%       1 ulp      20000/20000      19.6     17.9
+asin              20000/20000          20/20    20000/20000    18783/20000       1217   6.085%       1 ulp      20000/20000      19.6     14.7
+acos              20000/20000          20/20    20000/20000    18507/20000       1493   7.465%       1 ulp      20000/20000      19.9     14.7
+atan              20000/20000          20/20    20000/20000    19489/20000        511   2.555%       1 ulp      20000/20000      16.8     11.6
+sinh              20000/20000          20/20    20000/20000    19988/20000         12   0.060%       2 ulp      20000/20000      22.7     18.5
+cosh              20000/20000          20/20    20000/20000    18058/20000       1942   9.710%       1 ulp      20000/20000       9.8     14.6
+tanh              20000/20000          20/20    20000/20000    18471/20000       1529   7.645%       3 ulp      20000/20000      19.0     20.3
+asinh             20000/20000          20/20    20000/20000    19055/20000        945   4.725%       1 ulp         composed                   
+acosh             20000/20000          20/20    20000/20000    18995/20000       1005   5.025%       1 ulp         composed                   
+atanh             20000/20000          20/20    20000/20000    19987/20000         13   0.065%       1 ulp         composed                   
+exp               20000/20000          20/20    20000/20000    18023/20000       1977   9.885%       1 ulp      20000/20000      12.4     11.4
+exp2              20000/20000          20/20    20000/20000    19979/20000         21   0.105%       1 ulp      20000/20000      13.4      7.4
+exp_m1            20000/20000          20/20    20000/20000    19992/20000          8   0.040%       1 ulp      20000/20000      17.9     19.4
+ln                20000/20000          20/20    20000/20000    19893/20000        107   0.535%       1 ulp      20000/20000       7.7      9.6
+log10             20000/20000          20/20    20000/20000    19819/20000        181   0.905%       1 ulp      20000/20000      11.6     11.7
+log2              20000/20000          20/20    20000/20000    19997/20000          3   0.015%       1 ulp      20000/20000       7.2     11.3
+ln_1p             20000/20000          20/20    20000/20000    19999/20000          1   0.005%       1 ulp      20000/20000      14.5     11.1
+cbrt              20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000      18.3     17.1
+sqrt              20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000       3.1      3.1
+powf              20000/20000          20/20    20000/20000    18041/20000       1959   9.795%       1 ulp      20000/20000      17.0     44.7
+atan2             20000/20000          20/20    20000/20000    16488/20000       3512  17.560%       1 ulp      20000/20000      26.4     29.7
+hypot             20000/20000          20/20    20000/20000    19875/20000        125   0.625%       1 ulp      20000/20000      17.7     17.3
+powi              20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -         composed                   
+mul_add           20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000       6.0      5.6
+log(base)         20000/20000          20/20    20000/20000    18185/20000       1815   9.075%       3 ulp         composed                   
+sin_cos           20000/20000          20/20    20000/20000    18758/20000       1242   6.210%  other bits         composed                   
+sin (large)       20000/20000          20/20    20000/20000    19359/20000        641   3.205%       1 ulp      20000/20000      54.2    144.0
+exp (small)       20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000       7.9      7.1
+sin f32           20000/20000          20/20    20000/20000    19718/20000        282   1.410%       1 ulp      20000/20000      13.0     19.3
+cos f32           20000/20000          20/20    20000/20000    19752/20000        248   1.240%       1 ulp      20000/20000      13.7     19.7
+exp f32           20000/20000          20/20    20000/20000    18085/20000       1915   9.575%       1 ulp      20000/20000       5.7     10.1
+ln f32            20000/20000          20/20    20000/20000    19797/20000        203   1.015%       1 ulp      20000/20000       6.3      7.9
+powf f32          20000/20000          20/20    20000/20000    17975/20000       2025  10.125%       1 ulp      20000/20000      10.8     42.8
+tanh f32          20000/20000          20/20    20000/20000    18355/20000       1645   8.225%       2 ulp      20000/20000       7.9     18.9
+cbrt f32          20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000       8.3      7.8
+atan2 f32         20000/20000          20/20    20000/20000    16805/20000       3195  15.975%       1 ulp      20000/20000      15.7     27.7
+round, floor      20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -      20000/20000       7.9      7.9
+% (fmod)          20000/20000          20/20    20000/20000    20000/20000          0   0.000%           -         composed                   
+
+server=engine counts blocks of 1,000 inputs whose checksum from the server equals the one of the engine's single results
+composed: asinh, acosh, atanh, log with a base and sin_cos are built in the standard library from the functions above and follow them;
+powi and % do not come from the mathematical library and were equal as they are

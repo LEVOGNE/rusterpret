@@ -1,0 +1,39 @@
+Where the interpreter turns a 64-bit number of the program into a usize of its own
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 0.99, 2.33, 3.22
+measurements or test runs of other threads at this moment: 0
+
+clippy::cast_possible_truncation over the interpreter as it is taken out of src/main.rs, without the changes for 64-bit addresses
+casts of a u64 to usize: 30; on a 64-bit machine they lose nothing, as WebAssembly with 32-bit addresses they cut the upper half
+
+  in `fn place`: address.wrapping_sub(Self::BASE) as usize
+  in `fn text`: let bytes = self.bytes(Self::place(address), size as usize)?;
+  in `fn obtained`: self.word(header)? as usize,
+  in `fn obtained`: self.word(header.wrapping_add(8))? as usize,
+  in `fn host`: let length = word(self, 1)? as usize;
+  in `fn host`: self.noise(word(self, 0)?, word(self, 1)? as usize)?;
+  in `fn host`: let length = word(self, 2)? as usize;
+  in `fn host`: let block = self.obtain(word(self, 0)? as usize, Self::HEADER)?;
+  in `fn host`: let whole = (word(self, 0)? as usize).checked_mul(word(self, 1)? as usize);
+  in `fn host`: let whole = (word(self, 0)? as usize).checked_mul(word(self, 1)? as usize);
+  in `fn host`: let (out, align) = (word(self, 0)?, word(self, 1)? as usize);
+  in `fn host`: let block = self.obtain(word(self, 2)? as usize, align)?;
+  in `fn host`: let (old, size) = (word(self, 0)?, word(self, 1)? as usize);
+  in `fn host`: let length = word(self, 2)? as usize;
+  in `fn host`: let (into, room) = (word(self, 0)?, word(self, 1)? as usize);
+  in `fn host`: let (into, room) = (word(self, 1)?, word(self, 2)? as usize);
+  in `fn host`: times[index] = match offset + 16 <= size as usize {
+  in `fn host`: let (buffer, length) = (word(self, 1)?, word(self, 2)? as usize);
+  in `fn host`: let address = self.allocate(word(self, 0)? as usize, word(self, 1)? as usize)?;
+  in `fn host`: let address = self.allocate(word(self, 0)? as usize, word(self, 1)? as usize)?;
+  in `fn host`: let length = word(self, 0)? as usize;
+  in `fn host`: let address = self.allocate(length, word(self, 1)? as usize)?;
+  in `fn host`: self.release(address, length as usize, align as usize);
+  in `fn host`: self.release(address, length as usize, align as usize);
+  in `fn host`: word(self, 1)? as usize,
+  in `fn host`: word(self, 2)? as usize,
+  in `fn host`: word(self, 3)? as usize,
+  in `fn host`: let length = (count as usize).saturating_mul(size as usize);
+  in `fn host`: let length = (count as usize).saturating_mul(size as usize);
+  in `fn host`: let length = word(self, 2)? as usize;

@@ -1,0 +1,380 @@
+The interpreter as WebAssembly in the browser: a probe, 2026-12-05
+
+What was asked, in the owner's words, is in CONTRIBUTING.md, "Browser pages of 2026-12-05". This
+file holds what the probe built, what its runs showed, what they did not show, and what the owner
+has to decide.
+
+Base: commit 8f881f3 of the repository. src/main.rs is the one of 0.1.14 and was not changed.
+rustc 1.102.0-nightly (5f4effd57 2026-11-13). The Linux machine: AMD Ryzen 9 3950X, 32 logical
+processors, Linux 7.0.0-44, Node v24.20.0 (V8). No browser: AZ5 answers "No Chrome or Chromium is
+installed on this machine". Every run of WebAssembly below is a run in Node, and what a browser
+does with the page is unchecked.
+
+State of this file: steps 1 to 4 ran. results/corpus.txt and results/change.txt are from runs
+before the last small change of the tool (see "Not run and not checked"), because the thread of
+0.1.15 began its measurement and asked for a quiet machine. Both are repeated after it.
+
+The short answer
+
+  Yes. Rusterpret's own interpreter, built as WebAssembly, runs the same program the server
+  runs, with the same answers, the same texts of panics and the same number of steps: on the
+  7,348 inputs of the probe's pages and on 12,786 calls of a page that keeps its state, apart
+  from what is named below. The interpreter is 247,676 bytes (82,434 with gzip), has no import
+  and one export. A picture of the scroll page costs 7.5 to 7.9 µs in Node, 0.09 % of the
+  8.33 ms a picture has at 120 Hz. From a saved change of the Rust file to the new program at the
+  client: 20.6 ms in the median. No machine code is made for a page, and no linker runs.
+
+  Two things are not equal as they are and need a decision, not a correction in passing: the
+  functions of the mathematical library (sin, exp, pow and so on) give other last bits in the
+  browser than on the server, in 0 to 17.6 % of the inputs by 1 to 3 units in the last place; and
+  the interpreter assumes at 30 places that its own usize has 64 bits. For both the probe shows a
+  way that closes the gap, with its cost.
+
+The folder
+
+  build.rs          takes the interpreter out of src/main.rs when the probe is built, by the
+                    names of its types, and fails when a name or a count no longer fits
+  src/lib.rs        what stands around the interpreter: the stand-ins a browser needs, a page
+                    that lives over many calls (Session), the one exported function (Door), and
+                    for the native build the exchange with `rusterpret --worker` (Analysis)
+  src/main.rs       the native tool `probe`: program, about, call, measure, serve
+  page/             the page of the model: index.html, styles.css, app.js, begun from the
+                    owner's starter and cut down to what the page uses
+  pages/scroll.rs   the Rust page of the model, a scroll curve
+  cases/            the Rust pages of the comparisons
+  vm.mjs            drives a WebAssembly build in Node with the class Vm of page/app.js
+  page.mjs          runs page/app.js in Node against a stand-in for the document
+  probe.py          builds, starts and stops servers by their own process numbers, compares
+  results/          what the runs wrote
+
+  $ export TMPDIR=<a folder outside the repository>
+  $ uv run --no-project probe.py build      the tool, three modules, the prepared library
+  $ uv run --no-project probe.py casts | equal | scroll | math | corpus | page | speed | change
+  $ uv run --no-project probe.py serve      the model on the first port of AZ5_PORT_FIRST
+
+1. The interpreter built for WebAssembly
+
+  The build path. src/main.rs has eight `extern crate rustc_*` and does not build for
+  WebAssembly. build.rs reads it and writes 3,761 of its 15,450 lines into a file the probe
+  includes: every item from `struct Packet` to `impl Machine`, and besides them Seen, Trouble,
+  Outcome, Job, Verdict and the Wire of Option. The recipe is the list of what had to be cut:
+
+    left out, whole items:  Found (names a type of the compiler); `impl Fault` (the assertion
+      that Fault has 32 bytes, which holds for 64-bit addresses only); Opened, Listing, Reach,
+      Way, Walk and the struct Files (the file system)
+    left out, members:  of `impl Files` everything but the constants; Platform::created (two)
+      and Platform::current; Machine::born, described and described_apple (they read the
+      metadata of a file through std::os::unix); Trouble::status and Trouble::response (HTTP)
+    replaced text, 3 patterns at 5 places:  the use of that assertion in Machine::run;
+      std::process::id() at three places, which panics on wasm32-unknown-unknown; the text of a
+      system error, which there is "operation successful" for every number
+    replaced text for 64-bit addresses, 11 patterns at 33 places (below)
+    stand-ins of the probe, by name:  Instant, SystemTime and UNIX_EPOCH (a clock the host
+      sets), Files (every call refused), described and described_apple (never reached)
+
+  What Machine needs besides itself, and what became of it:
+
+    files         nothing in a browser. A path is refused with the text of Fault::Outside,
+                  which names a "served folder" and is wrong in its wording; a descriptor
+                  answers EBADF. The product needs a text of its own.
+    time          Instant::now() and SystemTime::now() panic on this target. The host passes
+                  both clocks in before a call (operation CLOCK). A page that asks for the time
+                  gets what the host said: checked with a fixed clock (outside.rs, kind 3).
+    process, thread   the number a panic names. Set by the host, 1 if it says nothing. The
+                  number of digits costs steps (below).
+    random        RandomState of the host. In Node the keys are the same in every run, so a
+                  HashMap of a page is not seeded at random there. Not closed: it needs a
+                  function of the host, which would be the first import.
+    texts of system errors   refused with 501 and a clear text, where the server has the text
+                  from its own system. The product needs a table per target or keeps the
+                  refusal.
+    output        println! is collected as on the server and handed out after the call. A line
+                  without its end stays in the buffer of the page, because a page that lives
+                  never runs the closing of the runtime.
+    threads, environment, network   refused by the interpreter as on the server (501).
+    the request   Machine::run builds a machine, runs one call and takes the machine down. A
+                  page that lives needs the three parts apart. Session in src/lib.rs repeats
+                  the 25 lines of run that name the function to blame and release a panic.
+
+  The door. The module has no import and two exports, its memory and
+
+    rusterpret(operation: u32, first: f64, second: f64) -> f64
+
+  Everything goes through it as numbers: the program in words of 8 bytes, arguments as two
+  halves of 32 bits, the answer the same way. The host reads texts out of the memory of the
+  module and never writes into it. 21 operations: BEGIN, FEED, LOAD, START, NUMBER, TEXT, CALL
+  (the page that lives), ONCE (a fresh machine through Machine::run, as a request of the server),
+  LOW, HIGH, STEPS, STATUS, TROUBLE, the place and length of the text and of the printed output,
+  CLOCK, BUDGET, MEMORY, PROCESS.
+
+  `unsafe`. The probe's own code has one: `#[unsafe(no_mangle)]` on that function, with
+  `#![deny(unsafe_code)]` over the crate. Edition 2024 spells the attribute so, and without it a
+  module exports nothing. No unsafe block, no pointer is read or written.
+
+  The toolchain. Only x86_64-unknown-linux-gnu is installed. The modules are built with
+  `cargo build --release --lib --offline -Zbuild-std=std,panic_abort --target
+  wasm32-unknown-unknown`, the sources of rust-src, its `vendor` folder as the registry, a
+  CARGO_HOME of its own and the linker rust-lld of the toolchain. Nothing was installed and
+  ~/.rustup was not touched. A user needs what Rusterpret needs today: the pinned toolchain with
+  rust-src. The first build with the library took 13.3 s (30 s of processor time), a build
+  after a change of the probe 1.7 to 2.3 s.
+
+  Sizes. wasm32 247,676 bytes, 82,434 with gzip -9. wasm64 260,890 bytes, 87,019 with gzip -9. The program of
+  pages/scroll.rs on the wire: 737,952 bytes, 193,255 with gzip -9, 1,109 functions with 36,664
+  instructions; 7 of the functions are the page's own, 4,374 bytes. The rest is the translated
+  library, which the server shares between pages today and a browser would keep the same way.
+
+  How the program reaches the probe. `probe` starts the unchanged `rusterpret --worker
+  <library>`, sends it a Job and reads the Verdict, as the server does. So the compiler check,
+  the translation and the bytes are those of the product.
+
+2. Equality (results/equal.txt, scroll.txt, math.txt, casts.txt, corpus.txt)
+
+  Five ways for the same .rs file and the same inputs: native (rustc with overflow checks and
+  debug assertions), server (rusterpret serve over HTTP, with X-Rusterpret-Steps), engine (the
+  interpreter of the probe built natively), wasm32 and wasm64 (the same code in Node). An answer
+  counts as equal with the same status, the same body byte for byte and the same steps.
+
+    page           inputs   native=server   server=engine   server=wasm32   server=wasm64
+    integers.rs       528       528             528             528             528
+    floats.rs       6,552     6,546 + 6 NaN   6,552           6,533 + 19 NaN  6,533 + 19 NaN
+    panics.rs         171       171             171             171             171
+    text.rs             5         5               5               5               5
+    addresses.rs       75        43 of 43        75              75              75
+    limits.rs          10         -              10              10              10
+    state.rs            7         7               7               7               7
+
+  integers.rs holds the overflow of every checked operation, division by zero, shifts and
+  128-bit arithmetic: where native Rust panics, all ways panic with the same text.
+  panics.rs: 19 kinds of panic, among them one that unwinds through destructors and one that
+  is caught. The steps of the caught one were 106 lower in the engines until they were told the
+  process number of the server: the text of a panic names it, and six digits cost more steps
+  than one. limits.rs: the limits of steps, depth, heap and stack answer with the same text.
+  "NaN" means: both sides give a NaN and its bits differ. That happens between native Rust and
+  the server too (6), and Rust leaves these bits open.
+
+  A page that lives. state.rs keeps an atomic, a Mutex and a thread local over 7 calls, with a
+  panic in the fifth that poisons the Mutex: native (one process, catch_unwind per call), engine,
+  wasm32 and wasm64 answer all 7 alike. pages/scroll.rs over 12,786 calls with its state kept:
+  native = engine = wasm32 = wasm64 on every call, 4,062,587 steps in each.
+
+  64-bit addresses. A program is prepared for the 64-bit target of the server, and the browser
+  runs that same program: size_of::<usize>() is 8 in every way. The interpreter itself turns a
+  u64 of the program into its own usize at 30 places (results/casts.txt, found with
+  clippy::cast_possible_truncation), which cuts the upper half on wasm32. wasm32cut is the
+  module without the probe's changes: on 21 of the 75 inputs of addresses.rs it differs from the
+  server, and on 16 of them it answers 200 with a number where the server stops the page, for
+  example a read 4 GiB behind a local variable returns that variable. With the changes (a
+  conversion that saturates, a product computed in 64 bits, the stack check without overflow,
+  and the address of a fault carried to its text) wasm32 equals the server on all 75, the
+  texts of the faults included. wasm64 needs none of the changes and equals it too. What stays
+  open on wasm32: free() of a wild pointer would name another address in its fault, and
+  futimens with a wild pointer would answer EBADF instead of a fault. No input reaches them.
+
+  The mathematical library. 20,000 inputs for each of 40 functions (results/math.txt):
+
+    native = engine = server   all 800,000 inputs and all 800 blocks: they call the same glibc
+    wasm32 = wasm64            all 800,000: both use Rust's own `libm` of compiler-builtins
+    engine against wasm32      equal for sqrt, cbrt, powi, mul_add, round, floor and %;
+                               different for the others in 0.005 % (ln_1p) to 17.6 % (atan2)
+                               of the inputs: sin 3.2 %, cos 3.2 %, exp 9.9 %, powf 9.8 %,
+                               tanh 7.6 %. The distance is 1 unit in the last place, 2 for sinh
+                               and for tanh of f32, 3 for tanh and for log with a base.
+    portable = wasm32          all 20,000 inputs of each of the 33 functions that map to one
+                               function of `libm`: the same file compiled natively with the
+                               `libm` package of rust-src instead of glibc gives the bits of
+                               the browser.
+
+  So the gap closes when both builds compute with the same `libm`, and only then. Its price in
+  time, per input in a native release program: about the same for most (sin 23.5 against 22.2
+  ns, exp 11.4 against 12.4), slower for powf (44.7 against 17.0), for sin of large arguments
+  (144.0 against 54.2) and for the f32 forms of exp, tanh and powf. Its price in meaning: a page
+  on the server would then differ from the same file compiled natively by those last bits,
+  which no released version does. The ways, for the owner to choose:
+
+    a. leave it. Browser and server differ in the last bits of these functions. A curve built
+       from + - * / and sqrt, as pages/scroll.rs, is equal everywhere.
+    b. `libm` in both builds for every page. One arithmetic everywhere, and the equality with
+       native Rust on the same machine ends for these functions.
+    c. `libm` on the server only for pages that also run in the browser. Server pages stay as
+       they are, and an agent checks a browser page on the server with the browser's bits.
+    d. interpret the MIR of `libm` instead of calling the host. Equal by construction and
+       within the rule that library code is interpreted, at 100 and more steps per call.
+
+  The pages of the review. 172 pages of tests/review with the 19 inputs of the test suite, 171
+  prepared (d04-async-closure is refused by the analysis, 501 on the server too), 3,249 calls
+  per way. server = engine: 3,105 equal, 132 the same answer in another number of steps, 12
+  another answer. The other answers: d03-io-errors (the text of a system error, refused by
+  design), two pages that reach the step limit and name another function at that moment, and
+  one page whose output this run of the tool split at a line separator (a fault of the tool,
+  corrected, not run again yet). The pages with other steps use a HashMap or the allocator, and
+  the server seeds a HashMap at random for every request. The repeated run asks the server
+  twice to show that. wasm32 and wasm64 differ besides on five pages, m20, w10, w11, w22 and
+  w30, which print results of the mathematical library.
+
+  By design the browser build differs (outside.rs): files are refused, the time is the host's,
+  the working folder is "/", the texts of system errors are refused. Equal and refused alike:
+  the environment, threads, a connection.
+
+3. Speed (results/speed.txt)
+
+  A call is timed from its first argument to the last value read back. 7 runs each, load
+  average 1.2 to 1.4; the measurement of the other thread started at the end of the last run.
+
+  pages/scroll.rs with its state kept, 12,786 calls for 6,000 pictures (per picture the frame
+  and the question whether the page rests, and the events), 317.7 steps per call:
+
+                      median      p95          p99          largest        per picture
+    engine, native    1.35-1.39   3.04-3.13    3.11-3.54    12.3-43.3 µs   4.30-4.40 µs
+    wasm32, run 1     4.29        9.45         10.49        1,592 µs       9.88 µs
+    wasm32, runs 2-7  2.40-2.81   5.25-5.49    5.37-6.79    19.2-140.4 µs  7.51-7.93 µs
+    wasm64, run 1     5.38        11.74        12.97        2,622 µs       12.47 µs
+    wasm64, runs 2-7  3.10-3.46   6.66-6.96    6.73-9.83    25.6-276.6 µs  9.55-10.24 µs
+
+  A picture of this page takes 0.09 % of the 8,333 µs a picture has at 120 Hz (0.12 % in the
+  first run, while V8 still compiles the module). The largest single call of a first run, 1.6
+  ms, is the moment V8 changes its compiler.
+
+  The limit. A loop of 80,000,470 steps in one call (cases/limits.rs): 4.68 ns per step native,
+  7.12 on wasm32, 9.17 on wasm64. In 8.333 ms that is 1,781,000 steps native, 1,170,000 on
+  wasm32 and 909,000 on wasm64. With the cost of the calls of the scroll page counted in, 11.2
+  ns per step, 746,000 steps on wasm32. wasm32 is 1.5 times slower than native in the loop and
+  1.7 times in the calls, wasm64 1.3 times slower than wasm32. A page that wants a quarter of a
+  picture for itself has about 250,000 steps on this processor in V8, and a phone has fewer.
+
+  The step limit holds in the module as on the server: a page that never ends is stopped with
+  "step limit of 100000000 exceeded", after about 0.7 s on wasm32. BUDGET sets a lower one per
+  call.
+
+4. The model (results/page.txt, change.txt)
+
+  `probe serve` answers on 127.0.0.1 only: the page, vm.wasm, and /program, which reads
+  pages/scroll.rs at every request and prepares it again when its text changed. The page asks
+  for a picture only while the curve moves, passes wheel, pointer and key events to the Rust
+  function, sets `transform` on two elements and shows its own measurement.
+
+  The script in Node against a stand-in for the document and the real server, 27 checks, all
+  passed: the page starts, a turn of the wheel of 300 px comes to rest on the second section, a
+  resting page asks for no picture, the transform is written at most once per picture, jump,
+  Home key and a drag work, the built-in measurement reports 7.7 µs per picture and 640 steps
+  (10,000 pictures, 5 runs), a damping changed from 22 to 5 arrives after "Load the program
+  again" and the same turn then swings to 887 px before it rests on 600, a type error shows
+  error[E0308] of the compiler in a dialog and stops the pictures, and the corrected file
+  scrolls again. The stand-in is no browser: layout, painting, real events and the content
+  policy are not in it.
+
+  From a change to the program (40 changes of the damping, 20 type errors and corrections):
+
+    the unchanged file asked again                        median 0.55 ms   p95 0.92 ms
+    saved change -> the whole program at the client       median 20.63 ms  p95 22.65 ms
+    of that inside the server                             median 19.79 ms  p95 21.76 ms
+    type error -> the compiler's diagnostic at the client median 16.37 ms  p95 17.01 ms
+    its correction -> the program at the client           median 21.96 ms  p95 23.71 ms
+    the first program after the start of the server       44.45 ms, one reading
+
+  The whole program of 737,952 bytes goes over the wire every time, uncompressed.
+
+  The content policy of the page: default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
+  style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none';
+  form-action 'none'. WebAssembly needs 'wasm-unsafe-eval' in script-src and nothing else; that
+  is read from the specification, and Node enforces no policy. The model also sends
+  Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, which give a browser a finer
+  clock.
+
+5. For the owner to decide
+
+  a. How a browser page in Rust would look. A proposal, not run: the probe uses what the
+     analysis knows today, `pub fn run(event: u32, value: i64, now: i64) -> i64` with the state
+     in a static. Proposed is one file with both sides. `run` and `post` stay what the server
+     runs and return the HTML. Functions with fixed names are what the browser runs:
+
+       pub struct Scroll { position: f64, velocity: f64, target: f64 }
+
+       pub fn start(width: f64, height: f64) -> Scroll { ... }       once, when the page loads
+       pub fn wheel(scroll: &mut Scroll, delta: f64, now: f64) { ... }
+       pub fn frame(scroll: &mut Scroll, now: f64) -> Picture { ... }  for every picture
+
+       pub struct Picture { offset: f64, progress: f64, rest: bool }
+
+     The state is the value `start` returns, kept by the interpreter between the calls, so a
+     page needs no static and no Mutex and its functions are tested natively as they are. What
+     a page sees of the browser is what its functions take: the time, the size of the view,
+     the data of an event (wheel, pointer, key, the text of a field). It reaches no document,
+     no network and no storage. What it shows is what `frame` returns, and the HTML says where
+     it goes, without a line of script by the developer:
+
+       <div data-rs-translate-y="offset">...</div>        transform only
+       <span data-rs-text="label"></span>                 textContent only, never HTML
+       <button data-rs-click="add">+</button>             calls `pub fn add(state: &mut ...)`
+
+     Two more examples of the same shape: a counter (`start() -> Counter`, `add(counter: &mut
+     Counter)`, `frame` returns `label: String` and `rest: true`), and a card that follows the
+     pointer (`pointer(card: &mut Card, x: f64, y: f64, down: bool)`, `frame` returns x and y).
+     `rest: true` ends the pictures until the next event.
+
+  b. How the interpreter comes into the product. Three ways:
+
+       built with the tool      cargo builds the module when Rusterpret is installed. Program
+                                and module cannot differ. An installation takes 13 s longer
+                                or needs the target of the toolchain, and a build script that
+                                starts cargo is new.
+       at the first use         as the standard library today: built once into the cache
+                                folder, 13 s at the first browser page of a version. Needs
+                                the source of the interpreter inside the program.
+       a finished file          vm.wasm lies in the package. No waiting, 248 KiB more, and the
+                                repository carries something a build made: a test has to
+                                build it again and compare, and whether two builds give the
+                                same bytes is not checked yet.
+
+     The developer would take the second: it is the way the product already goes, nothing is
+     delivered that the machine did not build, and a server page pays nothing.
+
+  c. The rules of the code.
+     - One file. The interpreter has to build for two targets. Either src/main.rs is divided
+       (the interpreter in a file of its own, about 3,800 lines, free of the compiler and of the
+       system), or it stays one file with conditions on its other parts, or the product takes
+       the interpreter out by a recipe as the probe does, which is text surgery.
+     - No unsafe: one attribute on the exported function is the least a module can have.
+     - No machine code in the cycle of editing: holds. The module is built once, a page is
+       translated to the program of the interpreter as today.
+     - What the interpreter needs changed for it, found by the probe: one type for sizes of
+       the program instead of 30 casts; Machine::run in three parts; the clock, the process
+       number and the texts of system errors behind one seam; a mark of the version in the
+       wire format, which has none.
+
+  d. The interface for agents. An agent has no browser. The same page has to be run on the
+     server with the same inputs: an operation that takes a list of calls (start, events,
+     frames with their times), runs them in one machine that is kept, and returns what each
+     returned and the steps. `probe call <program> keep` is that operation in small, and the
+     scroll page gave the same 12,786 answers that way and in WebAssembly. `describe` would
+     list the functions the browser calls. This depends on the choice about `libm`.
+
+  e. Security. The module has no import: a page computes and the host reads. It cannot reach
+     the document, the network, storage or a clock by itself. Steps, depth, heap and stack are
+     limited inside the module as on the server. The script decides what reaches the document,
+     and it writes transforms and text, never HTML. The policy of the page allows scripts of
+     its own origin and WebAssembly and nothing inline. A broken program ends in a trap of the
+     module, which the page reports, because the interpreter has no unsafe code. Not looked
+     at: what a page can learn from timing its own calls.
+
+  f. Where this stands in the roadmap, and whether it is built at all, is the owner's.
+
+6. Not run and not checked
+
+  - No browser ran the page. Chromium, Firefox, Safari and phones are open, and so are the
+    content policy in a browser, the resolution of its clock, and what the pictures look like.
+    AZ5 says an owner or admin installs Chromium on the runner's page (Browser, Install).
+  - wasm64 needs memory64. Read on 2026-12-05, not checked: Chrome and Firefox have it since
+    version 133 and 134, Safari not in a released version.
+  - A program prepared on a Mac (aarch64-apple-darwin) was not run in the module. LOAD takes
+    the target.
+  - results/corpus.txt is the run before two corrections of the tool (the split of lines, the
+    second request to the server). results/change.txt is from a build whose module was 12,834
+    bytes larger by a line of statistics; its times are those of the server and do not depend
+    on the module. Both are repeated.
+  - Whether two builds of the module give the same bytes.
+  - Sending only the changed functions, and compression: the 738 KiB per change are what the
+    probe does, not what is needed.
+  - The proposal of 5a, text arguments in the frame, the random numbers, the texts of system
+    errors, output without the end of a line.
+  - `use ruanim` as a local library belongs to the series 0.3.x and is no part of this.

@@ -1,0 +1,175 @@
+The same Rust file compiled natively, run by the server, by the engine built natively and by its WebAssembly builds
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 0.99, 2.33, 3.22
+measurements or test runs of other threads at this moment: 0
+
+native: rustc with overflow checks and debug assertions, one process per call, or one process over all calls where a page is kept
+server: rusterpret serve of this commit over HTTP, with the header X-Rusterpret-Steps
+engine: the interpreter taken out of src/main.rs, built natively; wasm32, wasm64: the same code as WebAssembly in Node
+wasm32cut: wasm32 without the changes for 64-bit addresses, to show what they prevent
+the engines are told the process number of the server: the text of a panic names it, and every digit of it costs steps
+
+integers.rs, 528 inputs, a fresh page per call
+  native = server: equal 528
+  printed output, engine = wasm32 = wasm64: equal 528
+  server = engine: equal 528
+  server = wasm32: equal 528
+  server = wasm64: equal 528
+
+floats.rs, 6552 inputs, a fresh page per call
+  native = server: equal 6546
+  native = server: nan 6
+  printed output, engine = wasm32 = wasm64: equal 6552
+  server = engine: equal 6552
+  server = wasm32: equal 6533
+  server = wasm32: nan 19
+  server = wasm64: equal 6533
+  server = wasm64: nan 19
+  differences:
+    floats(6, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(6, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(7, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 2092789425003139053) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 12587370737594032228) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm32 200 steps 470 '9221120237041090561'
+    floats(9, 9218868437227405313, 13830554455654793216) nan: server 200 steps 470 '9218868437227405313' | wasm64 200 steps 470 '9221120237041090561'
+    floats(10, 9218868437227405313, 9221120237041095220) nan: server 200 steps 476 '9218868437227405313' | wasm32 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 9221120237041095220) nan: server 200 steps 476 '9218868437227405313' | wasm64 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 2092789425003139053) nan: server 200 steps 476 '9218868437227405313' | wasm32 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 2092789425003139053) nan: server 200 steps 476 '9218868437227405313' | wasm64 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 12587370737594032228) nan: server 200 steps 476 '9218868437227405313' | wasm32 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 12587370737594032228) nan: server 200 steps 476 '9218868437227405313' | wasm64 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 13830554455654793216) nan: server 200 steps 476 '9218868437227405313' | wasm32 200 steps 476 '9221120237041090561'
+    floats(10, 9218868437227405313, 13830554455654793216) nan: server 200 steps 476 '9218868437227405313' | wasm64 200 steps 476 '9221120237041090561'
+    floats(13, 9221120237041090560, 18444492273895866368) nan: server 200 steps 470 '18444492273895866368' | wasm32 200 steps 470 '9221120237041090560'
+    floats(13, 9221120237041090560, 18444492273895866368) nan: server 200 steps 470 '18444492273895866368' | wasm64 200 steps 470 '9221120237041090560'
+    floats(13, 18444492273895866368, 9218868437227405313) nan: server 200 steps 470 '9221120237041090561' | wasm32 200 steps 470 '18444492273895866368'
+    floats(13, 18444492273895866368, 9218868437227405313) nan: server 200 steps 470 '9221120237041090561' | wasm64 200 steps 470 '18444492273895866368'
+    floats(13, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9221120237041095220' | wasm32 200 steps 470 '9221120237041090561'
+    floats(13, 9218868437227405313, 9221120237041095220) nan: server 200 steps 470 '9221120237041095220' | wasm64 200 steps 470 '9221120237041090561'
+    floats(27, 9221120237041090560, 18444492273895866368) nan: native 200 '9221120237041090560' | server 200 '18444492273895866368'
+    floats(27, 18444492273895866368, 9218868437227405313) nan: native 200 '18444492273895866368' | server 200 '9218868437227405313'
+    floats(27, 9218868437227405313, 9221120237041095220) nan: native 200 '9218868437227405313' | server 200 '9221120237041095220'
+    floats(28, 9221120237041090560, 18444492273895866368) nan: native 200 '9221120237041090560' | server 200 '18444492273895866368'
+    floats(28, 18444492273895866368, 9218868437227405313) nan: native 200 '18444492273895866368' | server 200 '9218868437227405313'
+    floats(28, 9218868437227405313, 9221120237041095220) nan: native 200 '9218868437227405313' | server 200 '9221120237041095220'
+
+panics.rs, 171 inputs, a fresh page per call
+  native = server: equal 171
+  printed output, engine = wasm32 = wasm64: equal 171
+  server = engine: equal 171
+  server = wasm32: equal 171
+  server = wasm64: equal 171
+
+text.rs, 5 inputs, a fresh page per call
+  native = server: equal 5
+  printed output, engine = wasm32 = wasm64: equal 5
+  server = engine: equal 5
+  server = wasm32: equal 5
+  server = wasm64: equal 5
+
+addresses.rs, 75 inputs, a fresh page per call
+  native = server: equal 43
+  printed output, engine = wasm32 = wasm64: equal 75
+  server = engine: equal 75
+  server = wasm32: equal 75
+  server = wasm32cut: different 21
+  server = wasm32cut: equal 54
+  server = wasm64: equal 75
+  differences:
+    addresses(2, 4294967360) different: server 500 'rusterpret: runtime error in `Addresses::reserved`: memory limit of 64 MiB exceeded' | wasm32cut 200 steps 19900 '4294987260'
+    addresses(2, 12884902088) different: server 500 'rusterpret: runtime error in `Addresses::reserved`: memory limit of 64 MiB exceeded' | wasm32cut 200 steps 19900 '12884921988'
+    addresses(3, 4294967312) different: server 500 'rusterpret: runtime error in `Addresses::zeroed`: memory limit of 64 MiB exceeded' | wasm32cut 500 steps 0 'rusterpret: runtime error in `Addresses::zeroed`: invalid memory access at address 0x8040c7a8'
+    addresses(3, 8589938688) different: server 500 'rusterpret: runtime error in `Addresses::zeroed`: memory limit of 64 MiB exceeded' | wasm32cut 200 steps 625 '8589938688'
+    addresses(4, 4294967296) different: server 500 'rusterpret: runtime error in `Addresses::far`: invalid memory access at address 0x10000c7d0' | wasm32cut 200 steps 454 '7'
+    addresses(4, 8589934600) different: server 500 'rusterpret: runtime error in `Addresses::far`: invalid memory access at address 0x20000c7d8' | wasm32cut 200 steps 454 '8589985752'
+    addresses(4, 9223372036854775808) different: server 500 'rusterpret: runtime error in `Addresses::far`: invalid memory access at address 0x800000000000c7d0' | wasm32cut 200 steps 454 '7'
+    addresses(4, 53021371269120) different: server 500 'rusterpret: runtime error in `Addresses::far`: invalid memory access at address 0x30390000c7d0' | wasm32cut 200 steps 454 '7'
+    addresses(5, 4294967304) different: server 500 'rusterpret: runtime error in `Addresses::filled`: invalid memory access at address 0xc7d0' | wasm32cut 200 steps 1222 '8'
+    addresses(5, 21474836480) different: server 500 'rusterpret: runtime error in `Addresses::filled`: invalid memory access at address 0xc7d0' | wasm32cut 200 steps 1222 '0'
+    addresses(6, 4294967304) different: server 500 'rusterpret: runtime error in `Addresses::copied`: invalid memory access at address 0xc7d0' | wasm32cut 200 steps 1230 '24'
+    addresses(6, 9223372036854775808) different: server 500 'rusterpret: runtime error in `Addresses::copied`: invalid memory access at address 0xc7d0' | wasm32cut 200 steps 1230 '0'
+    addresses(7, 0) different: server 500 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x0' | wasm32cut 500 steps 0 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x100000000'
+    addresses(7, 8) different: server 500 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x8' | wasm32cut 500 steps 0 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x100000008'
+    addresses(7, 4294971456) different: server 500 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x100001040' | wasm32cut 200 steps 448 '4152'
+    addresses(7, 281474976710656) different: server 500 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x1000000000000' | wasm32cut 500 steps 0 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0x100000000'
+    addresses(7, 18446744073709551608) different: server 500 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0xfffffffffffffff8' | wasm32cut 500 steps 0 'rusterpret: runtime error in `Addresses::at`: invalid memory access at address 0xfffffff8'
+    addresses(8, 4294967304) different: server 500 'rusterpret: runtime error in `Addresses::laid`: memory limit of 64 MiB exceeded' | wasm32cut 200 steps 489 '3'
+    addresses(8, 17179869184) different: server 500 'rusterpret: runtime error in `Addresses::laid`: memory limit of 64 MiB exceeded' | wasm32cut 200 steps 489 '3'
+    addresses(11, 536870912) different: server 500 'rusterpret: runtime error in `Addresses::stepped`: invalid memory access at address 0x10000c7d0' | wasm32cut 200 steps 464 '5'
+    addresses(11, 1152921504606846978) different: server 500 'rusterpret: runtime error in `Addresses::stepped`: invalid memory access at address 0x800000000000c7e0' | wasm32cut 200 steps 464 '7'
+
+limits.rs, 10 inputs, a fresh page per call
+  printed output, engine = wasm32 = wasm64: equal 10
+  server = engine: equal 10
+  server = wasm32: equal 10
+  server = wasm64: equal 10
+
+state.rs, 7 inputs, a fresh page per call
+  native = server: equal 7
+  printed output, engine = wasm32 = wasm64: equal 7
+  server = engine: equal 7
+  server = wasm32: equal 7
+  server = wasm64: equal 7
+
+state.rs, 7 inputs, one page kept over all calls
+  engine = wasm32: equal 7
+  engine = wasm64: equal 7
+  native = engine: equal 7
+  printed output, engine = wasm32 = wasm64: equal 7
+
+outside.rs, 14 inputs, a fresh page per call
+  printed output, engine = wasm32 = wasm64: equal 14
+  server = engine: different 7
+  server = engine: different steps 1
+  server = engine: equal 6
+  server = wasm32: different 7
+  server = wasm32: different steps 1
+  server = wasm32: equal 6
+  server = wasm64: different 7
+  server = wasm64: different steps 1
+  server = wasm64: equal 6
+  expected differences:
+    outside(0, 2) different: server 200 steps 1422 'false' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "notes.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(0, 2) different: server 200 steps 1422 'false' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "notes.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(0, 2) different: server 200 steps 1422 'false' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "notes.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(1, 2) different: server 200 steps 2250 'Err(NotFound)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "missing.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(1, 2) different: server 200 steps 2250 'Err(NotFound)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "missing.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(1, 2) different: server 200 steps 2250 'Err(NotFound)' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file "missing.txt", which lies outside the served folder: a page reaches only files below its folder'
+    outside(2, 2) different: server 200 steps 1249 'true' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
+    outside(2, 2) different: server 200 steps 1249 'true' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
+    outside(2, 2) different: server 200 steps 1249 'true' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
+    outside(3, 2) different: server 200 steps 1487 '1796473453696' | engine 200 steps 1487 '1765000000000'
+    outside(3, 2) different: server 200 steps 1487 '1796473453696' | wasm32 200 steps 1487 '1765000000000'
+    outside(3, 2) different: server 200 steps 1487 '1796473453696' | wasm64 200 steps 1487 '1765000000000'
+    outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
+    outside(7, 5) different steps: server 200 steps 9864 '5 values, the largest Some(16)' | engine 200 steps 9721 '5 values, the largest Some(16)'
+    outside(7, 5) different steps: server 200 steps 9864 '5 values, the largest Some(16)' | wasm32 200 steps 9766 '5 values, the largest Some(16)'
+    outside(7, 5) different steps: server 200 steps 9864 '5 values, the largest Some(16)' | wasm64 200 steps 9748 '5 values, the largest Some(16)'
+    outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | engine 200 steps 2213 'Some("/")'
+    outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | wasm32 200 steps 2213 'Some("/")'
+    outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | wasm64 200 steps 2213 'Some("/")'
+

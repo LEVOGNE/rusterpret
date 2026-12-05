@@ -1,0 +1,18 @@
+[package]
+name = "rusterpret-browser"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "rusterpret_browser"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "probe"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+
+[workspace]

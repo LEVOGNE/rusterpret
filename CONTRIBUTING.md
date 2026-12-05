@@ -98,6 +98,7 @@ $ cargo test
 | `claude-plugin/` | the plugin for Claude Code and Anthropic's directory: its manifest, the MCP server it starts, a skill and its README. `icon.png` is a copy of `docs/logo.png` and, like it, not in the published crate |
 | `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
+| `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -1398,6 +1399,24 @@ it is. Of the pinned toolchain only the target `x86_64-unknown-linux-gnu` is ins
 `rust-src`. The Linux machine has no browser: there the module runs in Node, and what a browser
 shows is for the owner to look at.
 
+State on 2026-12-05, after the probe (`research/2026-12-05-browser/probe.txt`, with the runs in
+`results/`): the interpreter builds for WebAssembly without a change of `src/main.rs`, taken out
+of it by a recipe that lists what had to be cut. The module has 247,676 bytes, no import and one
+exported function. On the probe's pages (7,348 inputs) and on 12,786 calls of a scroll page that
+keeps its state, natively compiled Rust, the server and the module in Node gave the same answers,
+the same texts of panics and the same number of steps. Two things were not equal as they are. The
+functions of the mathematical library differ in the last bits, in 0 to 17.6 percent of the
+inputs, because the server calls the library of its system and the module Rust's own `libm`; with
+`libm` in both, 660,000 compared results were equal. And the interpreter turns a 64-bit number of
+the program into its own `usize` at 30 places, which gave 16 wrong answers on 75 inputs at the
+borders until the probe replaced them. A picture of the scroll page costs 7.5 to 7.9 µs in Node,
+0.09 percent of a picture at 120 Hz, and about 1,170,000 steps fit into one. From a saved change
+to the new program at the client: 20.6 ms in the median. The model runs on the Linux machine and
+its script passed 27 checks in Node against a stand-in for the document. No browser has shown
+the page, because none is installed there. What the owner has to decide is section 5 of the
+report: the shape of a browser page in Rust, how the module comes into the product, the
+arithmetic of the mathematical functions, the rule of one file, and the place in the roadmap.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1831,12 +1850,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   again, with the first request after each measured.
 - **The probe of 2026-12-05: the interpreter as WebAssembly in the browser** (see
   [Browser pages of 2026-12-05](#browser-pages-of-2026-12-05-a-probe-of-the-interpreter-as-webassembly-in-the-browser)).
-  It runs next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and
-  changes neither `src/main.rs` nor a release. Open, in this order: the module, the equality of
-  native Rust, the interpreter of the server and the module, the speed per picture, the smallest
-  model for the owner to look at, and the report. Not part of it: a release, a change of the rule
-  of one file, Firefox, Safari and mobile devices, and `use ruanim`. Whether browser pages enter
-  the roadmap is the owner's decision after the report.
+  It ran next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and
+  changes neither `src/main.rs` nor a release. Done: the module, the equality of native Rust,
+  the server and the module, the speed per picture, the model, and the report
+  (`research/2026-12-05-browser/probe.txt`). Open: the owner's look at the model in a browser,
+  which nothing on the Linux machine could replace; the repeat of two runs that waited for the
+  measurement of 0.1.15 (`results/corpus.txt`, `results/change.txt`); a program prepared on a
+  Mac; Firefox, Safari and phones; whether two builds of the module give the same bytes. The
+  owner's decisions are section 5 of the report, the first of them whether the mathematical
+  functions of a page compute with the library of the system or with Rust's own `libm`. Not
+  part of it: a release, a change of the rule of one file, and `use ruanim`.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the

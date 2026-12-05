@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" translate="no" spellcheck="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+  <meta name="google" content="notranslate">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rusterpret">
+  <title>Rusterpret in the browser</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="shell-header">
+    <div class="container">
+      <span class="brand">Rusterpret in the browser</span>
+      <span class="hint" data-role="state">Loading the interpreter …</span>
+    </div>
+  </header>
+  <main id="main" class="shell-main">
+    <div class="probe" data-role="page">
+      <div class="stage" data-role="stage" aria-label="Five sections, moved by the Rust function of scroll.rs">
+        <div class="stage__track" data-role="track">
+          <section class="stage__section">
+            <p class="stage__number">1</p>
+            <p class="stage__text">Turn the wheel or drag. The position of every picture is computed by <code>pages/scroll.rs</code>, run by Rusterpret's interpreter in this browser.</p>
+          </section>
+          <section class="stage__section">
+            <p class="stage__number">2</p>
+            <p class="stage__text">The script of this page passes the events in and sets one <code>transform</code>. It computes nothing of the curve.</p>
+          </section>
+          <section class="stage__section">
+            <p class="stage__number">3</p>
+            <p class="stage__text">The state of the curve lies in a <code>static</code> of the Rust file and stays between the pictures.</p>
+          </section>
+          <section class="stage__section">
+            <p class="stage__number">4</p>
+            <p class="stage__text">When the curve rests on a section, no picture is requested any more.</p>
+          </section>
+          <section class="stage__section">
+            <p class="stage__number">5</p>
+            <p class="stage__text">Change <code>DAMPING</code> in the file, save and load this page again: the server checks the file and sends the new program.</p>
+          </section>
+        </div>
+        <div class="stage__progress" data-role="progress"></div>
+      </div>
+      <aside class="panel stack">
+        <div class="cluster" data-role="jumps">
+          <button class="btn btn--secondary btn--sm" type="button" data-action="jump" data-index="0">1</button>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="jump" data-index="1">2</button>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="jump" data-index="2">3</button>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="jump" data-index="3">4</button>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="jump" data-index="4">5</button>
+        </div>
+        <dl class="facts">
+          <dt>Position</dt>
+          <dd data-fact="position">–</dd>
+          <dt>Time per picture</dt>
+          <dd data-fact="time">–</dd>
+          <dt>Steps per picture</dt>
+          <dd data-fact="steps">–</dd>
+          <dt>Share of a picture</dt>
+          <dd data-fact="share">–</dd>
+          <dt>Clock of this browser</dt>
+          <dd data-fact="clock">–</dd>
+          <dt>Program</dt>
+          <dd data-fact="program">–</dd>
+          <dt>Interpreter</dt>
+          <dd data-fact="module">–</dd>
+          <dt>Measurement</dt>
+          <dd data-fact="measured">not run yet</dd>
+        </dl>
+        <div class="cluster">
+          <button class="btn btn--primary" type="button" data-action="measure">Measure 10,000 pictures</button>
+          <button class="btn btn--secondary" type="button" data-action="reload">Load the program again</button>
+        </div>
+        <p class="hint">The time per picture is read with the clock of the browser, which is coarse. The measurement runs the same two calls 10,000 times in a second page of the interpreter and divides.</p>
+      </aside>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

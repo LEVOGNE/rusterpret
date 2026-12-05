@@ -1,0 +1,68 @@
+Time and steps per call: the engine built natively and its WebAssembly builds in Node
+
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
+load average (1, 5, 15 min): 1.22, 2.09, 3.06
+measurements or test runs of other threads at this moment: 0
+
+pages/scroll.rs, one page kept: 12786 calls for 6000 pictures at 120 Hz (per picture the frame and the question whether the page rests, plus the events), 7 runs each
+a call is timed from the first argument to the last value read back, as the page's script makes it
+  engine  run 1: 12786 calls, 317.7 steps per call, median 1.35 µs, p95 3.06 µs, p99 3.15 µs, largest 13.1 µs, mean 2.02 µs, 6.36 ns per step, 4.30 µs per picture, checksum 56903f5d436f286c
+  engine  run 2: 12786 calls, 317.7 steps per call, median 1.36 µs, p95 3.04 µs, p99 3.14 µs, largest 12.6 µs, mean 2.02 µs, 6.36 ns per step, 4.30 µs per picture, checksum 56903f5d436f286c
+  engine  run 3: 12786 calls, 317.7 steps per call, median 1.36 µs, p95 3.05 µs, p99 3.11 µs, largest 12.3 µs, mean 2.02 µs, 6.36 ns per step, 4.31 µs per picture, checksum 56903f5d436f286c
+  engine  run 4: 12786 calls, 317.7 steps per call, median 1.38 µs, p95 3.11 µs, p99 3.18 µs, largest 16.1 µs, mean 2.06 µs, 6.48 ns per step, 4.39 µs per picture, checksum 56903f5d436f286c
+  engine  run 5: 12786 calls, 317.7 steps per call, median 1.39 µs, p95 3.13 µs, p99 3.26 µs, largest 12.4 µs, mean 2.06 µs, 6.50 ns per step, 4.40 µs per picture, checksum 56903f5d436f286c
+  engine  run 6: 12786 calls, 317.7 steps per call, median 1.38 µs, p95 3.09 µs, p99 3.54 µs, largest 43.3 µs, mean 2.05 µs, 6.45 ns per step, 4.37 µs per picture, checksum 56903f5d436f286c
+  engine  run 7: 12786 calls, 317.7 steps per call, median 1.37 µs, p95 3.12 µs, p99 3.15 µs, largest 12.8 µs, mean 2.06 µs, 6.48 ns per step, 4.39 µs per picture, checksum 56903f5d436f286c
+  engine  over 7 runs: median of the medians 1.37 µs, median of the means 2.05 µs, 6.45 ns per step, 1,291,412 steps in 8.333 ms
+
+  wasm32  run 1: 12786 calls, 317.7 steps per call, median 4.29 µs, p95 9.45 µs, p99 10.49 µs, largest 1592.0 µs, mean 4.64 µs, 14.60 ns per step, 9.88 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 2: 12786 calls, 317.7 steps per call, median 2.81 µs, p95 5.49 µs, p99 6.79 µs, largest 140.4 µs, mean 3.72 µs, 11.71 ns per step, 7.93 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 3: 12786 calls, 317.7 steps per call, median 2.67 µs, p95 5.39 µs, p99 5.88 µs, largest 25.2 µs, mean 3.69 µs, 11.62 ns per step, 7.87 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 4: 12786 calls, 317.7 steps per call, median 2.42 µs, p95 5.26 µs, p99 5.42 µs, largest 43.4 µs, mean 3.55 µs, 11.16 ns per step, 7.56 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 5: 12786 calls, 317.7 steps per call, median 2.41 µs, p95 5.25 µs, p99 5.38 µs, largest 19.2 µs, mean 3.53 µs, 11.10 ns per step, 7.52 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 6: 12786 calls, 317.7 steps per call, median 2.40 µs, p95 5.28 µs, p99 5.37 µs, largest 19.6 µs, mean 3.53 µs, 11.10 ns per step, 7.51 µs per picture, checksum 56903f5d436f286c
+  wasm32  run 7: 12786 calls, 317.7 steps per call, median 2.41 µs, p95 5.28 µs, p99 5.38 µs, largest 19.4 µs, mean 3.53 µs, 11.10 ns per step, 7.52 µs per picture, checksum 56903f5d436f286c
+  wasm32  over 7 runs: median of the medians 2.42 µs, median of the means 3.55 µs, 11.16 ns per step, 746,376 steps in 8.333 ms
+
+  wasm64  run 1: 12786 calls, 317.7 steps per call, median 5.38 µs, p95 11.74 µs, p99 12.97 µs, largest 2621.7 µs, mean 5.85 µs, 18.43 ns per step, 12.47 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 2: 12786 calls, 317.7 steps per call, median 3.46 µs, p95 6.96 µs, p99 8.21 µs, largest 63.1 µs, mean 4.75 µs, 14.96 ns per step, 10.13 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 3: 12786 calls, 317.7 steps per call, median 3.45 µs, p95 6.86 µs, p99 9.83 µs, largest 276.6 µs, mean 4.80 µs, 15.12 ns per step, 10.24 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 4: 12786 calls, 317.7 steps per call, median 3.14 µs, p95 6.70 µs, p99 7.96 µs, largest 48.6 µs, mean 4.54 µs, 14.29 ns per step, 9.68 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 5: 12786 calls, 317.7 steps per call, median 3.14 µs, p95 6.71 µs, p99 6.81 µs, largest 25.6 µs, mean 4.52 µs, 14.22 ns per step, 9.63 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 6: 12786 calls, 317.7 steps per call, median 3.10 µs, p95 6.66 µs, p99 6.73 µs, largest 25.9 µs, mean 4.48 µs, 14.10 ns per step, 9.55 µs per picture, checksum 56903f5d436f286c
+  wasm64  run 7: 12786 calls, 317.7 steps per call, median 3.13 µs, p95 6.71 µs, p99 6.81 µs, largest 26.5 µs, mean 4.52 µs, 14.23 ns per step, 9.63 µs per picture, checksum 56903f5d436f286c
+  wasm64  over 7 runs: median of the medians 3.14 µs, median of the means 4.54 µs, 14.29 ns per step, 582,998 steps in 8.333 ms
+
+cases/limits.rs, kind 4: a loop of 2,000,000 turns, a fresh page per call, 5 calls per run, 7 runs each
+  engine  run 1: 5 calls, 80000470.0 steps per call, median 368698.39 µs, p95 368748.24 µs, p99 368748.24 µs, largest 370638.6 µs, mean 368451.59 µs, 4.61 ns per step, checksum 3ca9b17d372493b1
+  engine  run 2: 5 calls, 80000470.0 steps per call, median 380575.00 µs, p95 381956.54 µs, p99 381956.54 µs, largest 383271.3 µs, mean 377469.74 µs, 4.72 ns per step, checksum 3ca9b17d372493b1
+  engine  run 3: 5 calls, 80000470.0 steps per call, median 369472.28 µs, p95 370175.76 µs, p99 370175.76 µs, largest 371753.1 µs, mean 369992.33 µs, 4.62 ns per step, checksum 3ca9b17d372493b1
+  engine  run 4: 5 calls, 80000470.0 steps per call, median 372669.12 µs, p95 377092.62 µs, p99 377092.62 µs, largest 381803.6 µs, mean 374183.82 µs, 4.68 ns per step, checksum 3ca9b17d372493b1
+  engine  run 5: 5 calls, 80000470.0 steps per call, median 369003.02 µs, p95 374697.16 µs, p99 374697.16 µs, largest 382864.8 µs, mean 372432.87 µs, 4.66 ns per step, checksum 3ca9b17d372493b1
+  engine  run 6: 5 calls, 80000470.0 steps per call, median 380426.78 µs, p95 382026.36 µs, p99 382026.36 µs, largest 385118.0 µs, mean 377863.55 µs, 4.72 ns per step, checksum 3ca9b17d372493b1
+  engine  run 7: 5 calls, 80000470.0 steps per call, median 377011.41 µs, p95 380912.05 µs, p99 380912.05 µs, largest 382766.1 µs, mean 375535.26 µs, 4.69 ns per step, checksum 3ca9b17d372493b1
+  engine  over 7 runs: median of the medians 372669.12 µs, median of the means 374183.82 µs, 4.68 ns per step, 1,781,595 steps in 8.333 ms
+
+  wasm32  run 1: 5 calls, 80000470.0 steps per call, median 563555.46 µs, p95 563686.96 µs, p99 563686.96 µs, largest 1256601.8 µs, mean 701748.92 µs, 8.77 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 2: 5 calls, 80000470.0 steps per call, median 557839.30 µs, p95 559557.71 µs, p99 559557.71 µs, largest 561546.4 µs, mean 557313.59 µs, 6.97 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 3: 5 calls, 80000470.0 steps per call, median 559843.12 µs, p95 563032.80 µs, p99 563032.80 µs, largest 580690.1 µs, mean 564160.26 µs, 7.05 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 4: 5 calls, 80000470.0 steps per call, median 572922.26 µs, p95 591048.88 µs, p99 591048.88 µs, largest 609158.4 µs, mean 581549.97 µs, 7.27 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 5: 5 calls, 80000470.0 steps per call, median 564741.08 µs, p95 577096.20 µs, p99 577096.20 µs, largest 594133.8 µs, mean 572940.26 µs, 7.16 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 6: 5 calls, 80000470.0 steps per call, median 557411.38 µs, p95 563462.93 µs, p99 563462.93 µs, largest 564714.6 µs, mean 559415.89 µs, 6.99 ns per step, checksum 3ca9b17d372493b1
+  wasm32  run 7: 5 calls, 80000470.0 steps per call, median 563903.30 µs, p95 569051.75 µs, p99 569051.75 µs, largest 596335.6 µs, mean 569981.53 µs, 7.12 ns per step, checksum 3ca9b17d372493b1
+  wasm32  over 7 runs: median of the medians 563555.46 µs, median of the means 569981.53 µs, 7.12 ns per step, 1,169,589 steps in 8.333 ms
+
+  wasm64  run 1: 5 calls, 80000470.0 steps per call, median 694210.03 µs, p95 738586.22 µs, p99 738586.22 µs, largest 1529465.9 µs, mean 868664.06 µs, 10.86 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 2: 5 calls, 80000470.0 steps per call, median 700545.44 µs, p95 705671.65 µs, p99 705671.65 µs, largest 719860.1 µs, mean 701729.73 µs, 8.77 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 3: 5 calls, 80000470.0 steps per call, median 732014.17 µs, p95 735623.01 µs, p99 735623.01 µs, largest 736590.6 µs, mean 731934.66 µs, 9.15 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 4: 5 calls, 80000470.0 steps per call, median 742043.00 µs, p95 754661.89 µs, p99 754661.89 µs, largest 764243.4 µs, mean 741445.29 µs, 9.27 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 5: 5 calls, 80000470.0 steps per call, median 732174.79 µs, p95 741435.92 µs, p99 741435.92 µs, largest 744680.1 µs, mean 733281.91 µs, 9.17 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 6: 5 calls, 80000470.0 steps per call, median 732800.02 µs, p95 742050.64 µs, p99 742050.64 µs, largest 745304.8 µs, mean 733576.26 µs, 9.17 ns per step, checksum 3ca9b17d372493b1
+  wasm64  run 7: 5 calls, 80000470.0 steps per call, median 730761.48 µs, p95 731729.75 µs, p99 731729.75 µs, largest 733323.7 µs, mean 729897.78 µs, 9.12 ns per step, checksum 3ca9b17d372493b1
+  wasm64  over 7 runs: median of the medians 732014.17 µs, median of the means 733281.91 µs, 9.17 ns per step, 909,124 steps in 8.333 ms
+
+after the runs:
+load average (1, 5, 15 min): 1.44, 1.97, 2.96
+measurements or test runs of other threads at this moment: 2
+  process 869510: measure.py
+  process 869516: measure.py
