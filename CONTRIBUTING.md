@@ -1569,28 +1569,27 @@ it is. Of the pinned toolchain only the target `x86_64-unknown-linux-gnu` is ins
 shows is for the owner to look at.
 
 State on 2026-12-05, after the probe (`research/2026-12-05-browser/probe.txt`, with the runs in
-`results/`): the interpreter builds for WebAssembly without a change of `src/main.rs`, taken out
-of it by a recipe that lists what had to be cut. The module has 247,676 bytes, no import and one
-exported function. On the probe's pages (7,348 inputs) and on 12,786 calls of a scroll page that
-keeps its state, natively compiled Rust, the server and the module in Node gave the same answers,
-the same texts of panics and the same number of steps. Two things were not equal as they are. The
-functions of the mathematical library differ in the last bits, in 0 to 17.6 percent of the
-inputs, because the server calls the library of its system and the module Rust's own `libm`; with
-`libm` in both, 660,000 compared results were equal. And the interpreter turns a 64-bit number of
-the program into its own `usize` at 30 places, which gave 16 wrong answers on 75 inputs at the
-borders until the probe replaced them. The prepared library already holds the MIR of Rust's own
-`libm`, and interpreted instead of the host's functions it gave the same bits on the server and
-in the module on all 660,000 inputs, at 49 to 632 more steps per call for the common functions.
-A picture of the scroll page costs 7.5 to 7.9 µs in Node, 0.09 percent of a picture at 120 Hz,
-and about 1,170,000 steps fit into one. The page takes its curve from a module file with
-`mod curve;`, and from a saved change of that file alone to the new program at the client it
-took 20.5 ms in the median. In the module a page gets the same random keys in every run,
-because the module has no import. The model runs on the Linux machine and its script passed 32
-checks in Node against a stand-in for the document. No browser has shown the page, because none
-is installed there. What the owner has to decide is section 5 of the
-report: the shape of a browser page in Rust, how the module comes into the product, the
-arithmetic of the mathematical functions, a fixed or a given seed of random numbers, the rule of
-one file, and the place in the roadmap.
+`results/`, repeated on the code of 0.1.15): the interpreter builds for WebAssembly without a change
+of `src/main.rs`, taken out of it by a recipe that lists what had to be cut. The module has 247,676
+bytes, no import and one exported function. On the probe's pages (7,348 inputs) and on 12,786 calls
+of a scroll page that keeps its state, natively compiled Rust, the server and the module in Node
+gave the same answers, the same texts of panics and the same number of steps. Two things were not
+equal as they are. The functions of the mathematical library differ in the last bits, in 0 to 17.6
+percent of the inputs, because the server calls the library of its system and the module Rust's own
+`libm`; with `libm` in both, 660,000 compared results were equal. And the interpreter turns a 64-bit
+number of the program into its own `usize` at 30 places, which gave 16 wrong answers on 75 inputs at
+the borders until the probe replaced them. The prepared library already holds the MIR of Rust's own
+`libm`, and interpreted instead of the host's functions it gave the same bits on the server and in
+the module on all 660,000 inputs, at 49 to 632 more steps per call for the common functions. A
+picture of the scroll page costs 7.4 to 8.3 µs in Node, 0.09 percent of a picture at 120 Hz, and
+about 1,225,000 steps fit into one. The page takes its curve from a module file with `mod curve;`,
+and from a saved change of that file alone to the new program at the client it took 21.0 ms in the
+median. In the module a page gets the same random keys in every run, because the module has no
+import. The model runs on the Linux machine and its script passed 32 checks in Node against a
+stand-in for the document. No browser has shown the page, because none is installed there. What the
+owner has to decide is section 5 of the report: the shape of a browser page in Rust, how the module
+comes into the product, the arithmetic of the mathematical functions, a fixed or a given seed of
+random numbers, the rule of one file, and the place in the roadmap.
 
 ### Version model
 

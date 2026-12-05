@@ -4,7 +4,9 @@ What was asked, in the owner's words, is in CONTRIBUTING.md, "Browser pages of 2
 file holds what the probe built, what its runs showed, what they did not show, and what the owner
 has to decide.
 
-Base: commit 8f881f3 of the repository. src/main.rs is the one of 0.1.14 and was not changed.
+Base: the probe began on commit 8f881f3, whose src/main.rs is the one of 0.1.14. When 0.1.15
+was published the branch took main at edc0282, and every run was repeated on the code of 0.1.15;
+results/ and the numbers below are those runs. The probe changed nothing of src/main.rs.
 rustc 1.102.0-nightly (5f4effd57 2026-11-13). The Linux machine: AMD Ryzen 9 3950X, 32 logical
 processors, Linux 7.0.0-44, Node v24.20.0 (V8). No browser: AZ5 answers "No Chrome or Chromium is
 installed on this machine". Every run of WebAssembly below is a run in Node, and what a browser
@@ -13,7 +15,9 @@ does with the page is unchecked.
 State of this file: steps 1 to 4 ran, and after them the three further proofs the
 coordinating thread asked for on the same day: the MIR of Rust's own `libm` interpreted (way d
 in section 2), a page whose curve lies in a module file (section 4), and the pages of the review
-with the cause of every difference, the random keys among them (section 2).
+with the cause of every difference, the random keys among them (section 2). After the merge
+with 0.1.15 all runs ran again in one sequence, from 14:32 to 14:43, at a load average of 1.2
+to 2.1, with no measurement of another thread.
 
 The short answer
 
@@ -21,9 +25,9 @@ The short answer
   runs, with the same answers, the same texts of panics and the same number of steps: on the
   7,348 inputs of the probe's pages and on 12,786 calls of a page that keeps its state, apart
   from what is named below. The interpreter is 247,676 bytes (82,434 with gzip), has no import
-  and one export. A picture of the scroll page costs 7.5 to 7.9 µs in Node, 0.09 % of the
+  and one export. A picture of the scroll page costs 7.4 to 8.3 µs in Node, 0.09 % of the
   8.33 ms a picture has at 120 Hz. From a saved change of the Rust file to the new program at the
-  client: 20.6 ms in the median. No machine code is made for a page, and no linker runs.
+  client: 21.0 ms in the median. No machine code is made for a page, and no linker runs.
 
   Two things are not equal as they are and need a decision, not a correction in passing: the
   functions of the mathematical library (sin, exp, pow and so on) give other last bits in the
@@ -32,10 +36,10 @@ The short answer
   way that closes the gap, with its cost. For the mathematical library that way ran: the MIR of
   Rust's own `libm`, which the prepared library already holds, interpreted instead of the host,
   gave the same bits in the server and in the module on all 660,000 inputs, at 49 to 632 more
-  steps per call for the common functions (sin 96, 0.7 to 0.8 µs in the module).
+  steps per call for the common functions (sin 96 steps, 0.7 µs more in the module).
 
   A page may take its code from a module file next to it (`mod curve;`), and a change of that
-  file alone arrives at the next load as fast as a change of the page, 20.5 ms in the median. In
+  file alone arrives at the next load as fast as a change of the page, 21.0 ms in the median. In
   the module a page gets the same random keys in every run, because it has no import.
 
 The folder
@@ -65,10 +69,10 @@ The folder
 
 1. The interpreter built for WebAssembly
 
-  The build path. src/main.rs has eight `extern crate rustc_*` and does not build for
-  WebAssembly. build.rs reads it and writes 3,761 of its 15,450 lines into a file the probe
-  includes: every item from `struct Packet` to `impl Machine`, and besides them Seen, Trouble,
-  Outcome, Job, Verdict and the Wire of Option. The recipe is the list of what had to be cut:
+  The build path. src/main.rs has eight `extern crate rustc_*` and does not build for WebAssembly.
+  build.rs reads it and writes 3,768 of its 16,895 lines into a file the probe includes: every item
+  from `struct Packet` to `impl Machine`, and besides them Seen, Trouble, Outcome, Job with its
+  impl, Verdict and the Wire of Option. The recipe is the list of what had to be cut:
 
     left out, whole items:  Found (names a type of the compiler); `impl Fault` (the assertion
       that Fault has 32 bytes, which holds for 64-bit addresses only); Opened, Listing, Reach,
@@ -199,9 +203,9 @@ The folder
                                the browser.
 
   So the gap closes when both builds compute with the same `libm`, and only then. Its price in
-  time, per input in a native release program: about the same for most (sin 23.5 against 22.2
-  ns, exp 11.4 against 12.4), slower for powf (44.7 against 17.0), for sin of large arguments
-  (144.0 against 54.2) and for the f32 forms of exp, tanh and powf. Its price in meaning: a page
+  time, per input in a native release program: about the same for most (sin 23.3 against 22.2
+  ns, exp 11.8 against 12.8), slower for powf (43.3 against 16.3), for sin of large arguments
+  (141.0 against 56.9) and for the f32 forms of exp, tanh and powf. Its price in meaning: a page
   on the server would then differ from the same file compiled natively by those last bits,
   which no released version does. The ways, for the owner to choose:
 
@@ -250,13 +254,14 @@ The folder
     through a long table. sqrt 987, cbrt 1,815, mul_add 773, round and floor 367.
 
   In time, per call more than the host function, wasm32 in Node, a call of 500 inputs, 20 calls,
-  5 runs, median; two runs of `probe.py libm`, at 14:10 and 14:24, both while the release of
-  0.1.15 built in another thread and the load average rose to 6.0 and 6.4:
+  5 runs, median. The run on 0.1.15 at a load average of 1.7 to 2.1 first, then two runs on
+  0.1.14 at 14:10 and 14:24, while the release of 0.1.15 built in another thread and the load
+  rose to 6.0 and 6.4:
 
-    sin 0.73 and 0.79 µs    cos 0.94 and 0.88 µs    exp 3.96 and 4.05 µs
-    powf 5.98 and 5.82 µs   atan2 2.66 and 3.01 µs
+    sin    0.69 µs   (0.73, 0.79)      cos   0.94 µs   (0.94, 0.88)    exp 3.62 µs (3.96, 4.05)
+    powf   5.75 µs   (5.98, 5.82)      atan2 2.46 µs   (2.66, 3.01)
 
-  A picture of 8.33 ms holds about 10,500 more calls of sin or 1,400 of powf. A scroll page that
+  A picture of 8.33 ms holds about 12,000 more calls of sin or 1,450 of powf. A scroll page that
   calls sin a few times per picture pays a few microseconds; a page that computes thousands of
   values with powf per picture does not fit.
 
@@ -273,22 +278,24 @@ The folder
   too), 3,249 calls per way, every request sent to the server twice:
 
                        equal   same answer, other steps   another answer
-    server = engine    3,126              120                     3
-    server = wasm32    3,116              119                    14
-    server = wasm64    3,114              122                    13
+    server = engine    3,123              121                     5
+    server = wasm32    3,111              123                    15
+    server = wasm64    3,111              123                    15
 
   Every difference has one of four causes:
 
     the random keys    13 pages: d02, l08, l17, l19, w03, w13, w14, w15, w20, w24, w25, w29,
-                       w34. The server itself answered 12 of them in other steps on the second
-                       request of the same address, and w15 in 8 further requests for x=0
-                       twice in 57,905 steps and six times in 57,876. A HashMap, a HashSet or
+                       w34. The server itself answered 11 of them otherwise on the second
+                       request of the same address in this run, l19 in the run before, and w15
+                       in 8 further requests for x=0 twice in 57,905 steps and six times in
+                       57,876. A HashMap, a HashSet or
                        the allocator's accounting walks its keys in another order, which costs
                        other steps. Where a page runs into the step limit, the limit stops it in
                        another function, and the text of the error names that one: another
                        answer by the same cause. It moves from run to run: w34 differed with
-                       x = 3, 7, 11, 15 and 39 in the first run of this comparison and with x = 7
-                       in the second, l08 with x = 9 in both.
+                       x = 3, 7, 11, 15 and 39 in the first run of this comparison, with x = 7 in
+                       the second and with x = 3, 7, 15 and 39 in the third, l08 with x = 9 in
+                       all three.
     the mathematical   5 pages, only in the module: m20, w10, w11, w22, w30 print results of sin,
     library            powf and the others, whose last bits differ (way d above closes that);
                        w30 besides takes other branches and steps through them.
@@ -301,22 +308,21 @@ The folder
   Nothing else differs. The one fault of the tool of the first run, an output split at a line
   separator, is corrected (e02-output-more is equal on all 19 inputs now).
 
-  Where a page gets its random keys (results/seed.txt, cases/seed.rs: a RandomState, a HashMap
-  of 40 keys, a hash and the first keys of the map). A page's standard library asks the system
-  for random bytes, and the interpreter takes them from the host's RandomState. The server and
-  the engine built natively get them from the operating system, anew for every thread: three
-  requests to the server gave three hashes, three orders of the keys and 71,867 to 72,109
-  steps, and three native processes three more hashes and orders. The module has no import.
-  Its standard library for wasm32-unknown-unknown takes the address of a byte on its stack and
-  of one on its heap as the keys and adds 1 to the first for every RandomState
-  (library/std/src/sys/random/unsupported.rs and std/src/hash/random.rs of rust-src). So the
-  same module gives the same keys in every run: three processes of wasm32 gave the same hash,
-  the same order and the same steps; the second call of a process gets other keys than the
-  first; wasm64 has other addresses and so other keys than wasm32. In the browser a HashMap of a page is walked in the
-  same order every time, and a page that asks for random numbers gets the same ones every time.
-  For the owner to decide: a fixed seed, reproducible, so that an agent can replay a page
-  exactly, or one the host gives (crypto.getRandomValues), which would be the first import of
-  the module.
+  Where a page gets its random keys (results/seed.txt, cases/seed.rs: a RandomState, a HashMap of
+  40 keys, a hash and the first keys of the map). A page's standard library asks the system for
+  random bytes, and the interpreter takes them from the host's RandomState. The server and the
+  engine built natively get them from the operating system, anew for every thread: three requests
+  to the server gave three hashes, three orders of the keys and 71,854 to 72,236 steps, and three
+  native processes three more hashes and orders. The module has no import. Its standard library for
+  wasm32-unknown-unknown takes the address of a byte on its stack and of one on its heap as the
+  keys and adds 1 to the first for every RandomState (library/std/src/sys/random/unsupported.rs and
+  std/src/hash/random.rs of rust-src). So the same module gives the same keys in every run: three
+  processes of wasm32 gave the same hash, the same order and the same steps; the second call of a
+  process gets other keys than the first; wasm64 has other addresses and so other keys than wasm32.
+  In the browser a HashMap of a page is walked in the same order every time, and a page that asks
+  for random numbers gets the same ones every time. For the owner to decide: a fixed seed,
+  reproducible, so that an agent can replay a page exactly, or one the host gives
+  (crypto.getRandomValues), which would be the first import of the module.
 
   By design the browser build differs (outside.rs): files are refused, the time is the host's,
   the working folder is "/", the texts of system errors are refused. Equal and refused alike:
@@ -325,29 +331,29 @@ The folder
 3. Speed (results/speed.txt)
 
   A call is timed from its first argument to the last value read back. 7 runs each, load
-  average 1.2 to 1.4; the measurement of the other thread started at the end of the last run.
+  average 1.4 to 2.1, no measurement of another thread.
 
   pages/scroll.rs with its state kept, 12,786 calls for 6,000 pictures (per picture the frame
-  and the question whether the page rests, and the events), 317.7 steps per call. Measured while
-  the page was one file; with its curve in curve.rs it takes the same 4,062,587 steps over these
-  calls (results/scroll.txt):
+  and the question whether the page rests, and the events), 317.7 steps per call; the page of
+  two files takes the same 4,062,587 steps over these calls as the page in one file did:
 
                       median      p95          p99          largest        per picture
-    engine, native    1.35-1.39   3.04-3.13    3.11-3.54    12.3-43.3 µs   4.30-4.40 µs
-    wasm32, run 1     4.29        9.45         10.49        1,592 µs       9.88 µs
-    wasm32, runs 2-7  2.40-2.81   5.25-5.49    5.37-6.79    19.2-140.4 µs  7.51-7.93 µs
-    wasm64, run 1     5.38        11.74        12.97        2,622 µs       12.47 µs
-    wasm64, runs 2-7  3.10-3.46   6.66-6.96    6.73-9.83    25.6-276.6 µs  9.55-10.24 µs
+    engine, native    1.43-1.47   3.22-3.26    3.25-3.48    12.8-36.5 µs   4.49-4.60 µs
+    wasm32, run 1     4.25        9.25         9.99         3,221 µs       9.76 µs
+    wasm32, runs 2-7  2.39-3.84   5.21-5.53    5.25-9.75    19.2-262.9 µs  7.43-8.30 µs
+    wasm64, run 1     5.14        9.25         12.47        2,542 µs       11.08 µs
+    wasm64, runs 2-7  3.07-3.42   6.25-7.89    6.48-8.39    22.1-129.7 µs  9.08-9.67 µs
 
   A picture of this page takes 0.09 % of the 8,333 µs a picture has at 120 Hz (0.12 % in the
-  first run, while V8 still compiles the module). The largest single call of a first run, 1.6
-  ms, is the moment V8 changes its compiler.
+  first run, while V8 still compiles the module). The largest single call of a first run, 2.5 to
+  3.2 ms, is the moment V8 changes its compiler. The runs on 0.1.14 earlier the same day gave the
+  same picture within 0.4 µs.
 
-  The limit. A loop of 80,000,470 steps in one call (cases/limits.rs): 4.68 ns per step native,
-  7.12 on wasm32, 9.17 on wasm64. In 8.333 ms that is 1,781,000 steps native, 1,170,000 on
-  wasm32 and 909,000 on wasm64. With the cost of the calls of the scroll page counted in, 11.2
-  ns per step, 746,000 steps on wasm32. wasm32 is 1.5 times slower than native in the loop and
-  1.7 times in the calls, wasm64 1.3 times slower than wasm32. A page that wants a quarter of a
+  The limit. A loop of 80,000,470 steps in one call (cases/limits.rs): 4.79 ns per step native,
+  6.80 on wasm32, 8.83 on wasm64. In 8.333 ms that is 1,739,000 steps native, 1,225,000 on
+  wasm32 and 944,000 on wasm64. With the cost of the calls of the scroll page counted in, 11.1
+  ns per step, 752,000 steps on wasm32. wasm32 is 1.4 times slower than native in the loop and
+  1.6 times in the calls, wasm64 1.3 times slower than wasm32. A page that wants a quarter of a
   picture for itself has about 250,000 steps on this processor in V8, and a phone has fewer.
 
   The step limit holds in the module as on the server: a page that never ends is stopped with
@@ -385,20 +391,20 @@ The folder
 
   From a change to the program (results/change.txt):
 
-    both files unchanged, asked again                           median  0.57 ms  p95  1.17 ms  40
-    a change of curve.rs alone -> the program at the client     median 20.47 ms  p95 25.66 ms  40
-      of that inside the server                                 median 19.80 ms  p95 24.73 ms
-    a change of scroll.rs -> the program at the client          median 20.34 ms  p95 20.97 ms  20
-    a type error in curve.rs -> the diagnostic at the client    median 17.08 ms  p95 18.10 ms  20
-    its correction -> the program at the client                 median 20.90 ms  p95 22.36 ms  20
-    `mod extra;` without extra.rs -> E0583 at the client        median 10.83 ms  p95 11.53 ms  10
-    then extra.rs is created, nothing else -> the program       median 20.82 ms  p95 21.40 ms  10
-    the first program after the start of the server             44.67 ms, one reading
+    both files unchanged, asked again                           median  0.56 ms  p95  1.17 ms  40
+    a change of curve.rs alone -> the program at the client     median 21.04 ms  p95 27.13 ms  40
+      of that inside the server                                 median 20.11 ms  p95 26.02 ms
+    a change of scroll.rs -> the program at the client          median 20.20 ms  p95 21.66 ms  20
+    a type error in curve.rs -> the diagnostic at the client    median 17.19 ms  p95 18.04 ms  20
+    its correction -> the program at the client                 median 20.89 ms  p95 21.60 ms  20
+    `mod extra;` without extra.rs -> E0583 at the client        median 10.93 ms  p95 11.21 ms  10
+    then extra.rs is created, nothing else -> the program       median 21.72 ms  p95 26.26 ms  10
+    the first program after the start of the server             48.44 ms, one reading
 
   A change of the module alone costs what a change of the page costs. A module file that did not
-  exist and is created afterwards is found at the next request without a change of the page.
-  The load average was 1.8 to 2.4 during these runs. The whole program of 737,994 bytes goes
-  over the wire every time, uncompressed (193,261 bytes with gzip).
+  exist and is created afterwards is found at the next request without a change of the page. The
+  load average over one minute was 1.35 before and after these runs. The whole program of 737,994
+  bytes goes over the wire every time, uncompressed (193,261 bytes with gzip).
 
   The content policy of the page: default-src 'none'; script-src 'self' 'wasm-unsafe-eval';
   style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none';
@@ -461,8 +467,8 @@ The folder
           of the compiler and of the system. The owner's general rule for all projects allows
           a file of more than about 8,000 to 10,000 lines to be divided by areas of the
           subject, each area again one file, and a new area only by the owner's explicit
-          decision. src/main.rs has 15,450 lines. The project's own rule today is one file per
-          concern (CONTRIBUTING.md, "Rules of the code").
+          decision. src/main.rs has 16,895 lines since 0.1.15. The project's own rule today is
+          one file per concern (CONTRIBUTING.md, "Rules of the code").
        2. It stays one file, with conditions on the parts that need the compiler and the
           system.
        3. The product takes the interpreter out by a recipe, as the probe does, which is text

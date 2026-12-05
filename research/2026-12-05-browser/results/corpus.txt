@@ -1,19 +1,19 @@
 The pages of tests/review, each with the 19 inputs of the test suite: the server against the engine and its WebAssembly builds
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 6.79, 3.46, 2.52
+load average (1, 5, 15 min): 1.20, 1.69, 2.18
 measurements or test runs of other threads at this moment: 0
 
 pages: 172, prepared 171, calls per way: 3249
-  server = engine: another answer 3
-  server = engine: equal 3126
-  server = engine: the same answer in another number of steps 120
-  server = wasm32: another answer 14
-  server = wasm32: equal 3116
-  server = wasm32: the same answer in another number of steps 119
-  server = wasm64: another answer 13
-  server = wasm64: equal 3114
-  server = wasm64: the same answer in another number of steps 122
+  server = engine: another answer 5
+  server = engine: equal 3123
+  server = engine: the same answer in another number of steps 121
+  server = wasm32: another answer 15
+  server = wasm32: equal 3111
+  server = wasm32: the same answer in another number of steps 123
+  server = wasm64: another answer 15
+  server = wasm64: equal 3111
+  server = wasm64: the same answer in another number of steps 123
 an answer counts as equal with the same status, the same body byte for byte and the same number of steps
 not prepared (the analysis refused the page, the same for every way):
   pages/d04-async-closure: the server answers 501
@@ -21,10 +21,10 @@ pages with a difference:
   pages/d02-environment: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
   pages/d03-io-errors: another answer (engine, wasm32, wasm64)
   pages/d05-runtime-services: the same answer in another number of steps (engine, wasm32, wasm64)
-  pages/l08-maps-and-sets: another answer (wasm32), and the server answers two equal requests differently
+  pages/l08-maps-and-sets: another answer (engine, wasm32, wasm64), and the server answers two equal requests differently
   pages/l08-maps-and-sets: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
   pages/l17-allocator-accounting: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
-  pages/l19-allocator-runtime: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
+  pages/l19-allocator-runtime: the same answer in another number of steps (wasm32, wasm64)
   pages/m20-numbers-through-calls: another answer (wasm32, wasm64)
   pages/w03-query-language: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
   pages/w10-statistics: another answer (wasm32, wasm64)
@@ -41,7 +41,7 @@ pages with a difference:
   pages/w30-geometry: the same answer in another number of steps (wasm32, wasm64)
   pages/w34-large-text: another answer (engine, wasm32, wasm64), and the server answers two equal requests differently
   pages/w34-large-text: the same answer in another number of steps (engine, wasm32, wasm64), and the server answers two equal requests differently
-pages the server answers differently for two equal requests: 12
+pages the server answers differently for two equal requests: 11
 the other answers:
   pages/d03-io-errors(x=5): server 200 steps 2334 'No such file or directory (os error 2)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
   pages/d03-io-errors(x=5): server 200 steps 2334 'No such file or directory (os error 2)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
@@ -49,7 +49,9 @@ the other answers:
   pages/d03-io-errors(x=6): server 200 steps 4344 'Os { code: 13, kind: PermissionDenied, message: "Permission denied" }' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
   pages/d03-io-errors(x=6): server 200 steps 4344 'Os { code: 13, kind: PermissionDenied, message: "Permission denied" }' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
   pages/d03-io-errors(x=6): server 200 steps 4344 'Os { code: 13, kind: PermissionDenied, message: "Permission denied" }' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
-  pages/l08-maps-and-sets(x=9): server 500 'rusterpret: runtime error in `digest::{closure#0}`: step limit of 100000000 exceeded' | wasm32 500 steps 0 'rusterpret: runtime error in `digest`: step limit of 100000000 exceeded'
+  pages/l08-maps-and-sets(x=9): server 500 'rusterpret: runtime error in `digest::{closure#0}::{closure#0}`: step limit of 100000000 exceeded' | engine 500 steps 0 'rusterpret: runtime error in `digest::{closure#0}`: step limit of 100000000 exceeded'
+  pages/l08-maps-and-sets(x=9): server 500 'rusterpret: runtime error in `digest::{closure#0}::{closure#0}`: step limit of 100000000 exceeded' | wasm32 500 steps 0 'rusterpret: runtime error in `digest`: step limit of 100000000 exceeded'
+  pages/l08-maps-and-sets(x=9): server 500 'rusterpret: runtime error in `digest::{closure#0}::{closure#0}`: step limit of 100000000 exceeded' | wasm64 500 steps 0 'rusterpret: runtime error in `digest::{closure#0}`: step limit of 100000000 exceeded'
   pages/m20-numbers-through-calls(x=0): server 200 steps 208378 '3fd83091e6a7f7e6,3fc2393ca1aa969c,3fefac8cdbd87daf,3fc2693fde5e04b5,3ff27500916e2887,bfff2272ae325a58,bfeb0b0b0b78cc40,c00675767f54042d,3fa2bb9a779396d7,3f0f31d2b36647fa,3fa85cd000d56b48,3fe0ba6ee5f9aad4,4010029c85869cff,3fc2298e616081f8,3fc25914d4754aed,3fc2593690346f6f,3fc229aec47638dc,3fc3a8048b71443b,3fc1178e8227e47c,bfec924924924925,3fc2492492492492,40205ec6ea8225b2,0000000000000000,3fc24924924 | wasm32 200 steps 208378 '3fd83091e6a7f7e6,3fc2393ca1aa969c,3fefac8cdbd87daf,3fc2693fde5e04b5,3ff27500916e2887,bfff2272ae325a58,bfeb0b0b0b78cc3f,c00675767f54042d,3fa2bb9a779396d7,3f0f31d2b36647fa,3fa85cd000d56b48,3fe0ba6ee5f9aad4,4010029c85869cff,3fc2298e616081f8,3fc25914d4754aed,3fc2593690346f6f,3fc229aec47638dc,3fc3a8048b71443b,3fc1178e8227e47c,bfec924924924925,3fc2492492492492,40205ec6ea8225b2,0000000000000000,3fc24924924
   pages/m20-numbers-through-calls(x=0): server 200 steps 208378 '3fd83091e6a7f7e6,3fc2393ca1aa969c,3fefac8cdbd87daf,3fc2693fde5e04b5,3ff27500916e2887,bfff2272ae325a58,bfeb0b0b0b78cc40,c00675767f54042d,3fa2bb9a779396d7,3f0f31d2b36647fa,3fa85cd000d56b48,3fe0ba6ee5f9aad4,4010029c85869cff,3fc2298e616081f8,3fc25914d4754aed,3fc2593690346f6f,3fc229aec47638dc,3fc3a8048b71443b,3fc1178e8227e47c,bfec924924924925,3fc2492492492492,40205ec6ea8225b2,0000000000000000,3fc24924924 | wasm64 200 steps 208378 '3fd83091e6a7f7e6,3fc2393ca1aa969c,3fefac8cdbd87daf,3fc2693fde5e04b5,3ff27500916e2887,bfff2272ae325a58,bfeb0b0b0b78cc3f,c00675767f54042d,3fa2bb9a779396d7,3f0f31d2b36647fa,3fa85cd000d56b48,3fe0ba6ee5f9aad4,4010029c85869cff,3fc2298e616081f8,3fc25914d4754aed,3fc2593690346f6f,3fc229aec47638dc,3fc3a8048b71443b,3fc1178e8227e47c,bfec924924924925,3fc2492492492492,40205ec6ea8225b2,0000000000000000,3fc24924924
   pages/w10-statistics(x=7): server 200 steps 58516 'kind 2, 1 values\nmean 12.5827 median 12.5827 modes [] variance 0.000000 deviation 0.000000\nmin 12.582679394212755 max 12.582679394212755 quartiles (12.583, 12.583, 12.583) skewness +0.00000e0\nexact: Summary { count: 1, mean: 12.582679394212755, median: 12.582679394212755, modes: [], variance: 0.0, deviation: 0.0, minimum: 12.582679394212755, maximum: 12.582679394212755, quartiles: (12.582679394212 | wasm32 200 steps 58300 'kind 2, 1 values\nmean 12.5827 median 12.5827 modes [] variance 0.000000 deviation 0.000000\nmin 12.582679394212759 max 12.582679394212759 quartiles (12.583, 12.583, 12.583) skewness +0.00000e0\nexact: Summary { count: 1, mean: 12.582679394212759, median: 12.582679394212759, modes: [], variance: 0.0, deviation: 0.0, minimum: 12.582679394212759, maximum: 12.582679394212759, quartiles: (12.582679394212
@@ -70,6 +72,9 @@ the other answers:
   pages/w30-geometry(x=4): server 200 steps 895105 'circle r=3.5   area    38.4845 perimeter   21.9911 bounds (-2.500, -4.500)–(4.500, 2.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.993, -2.696)–(2.993, 2.696) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound | wasm64 200 steps 895515 'circle r=3.5   area    38.4845 perimeter   21.9911 bounds (-2.500, -4.500)–(4.500, 2.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.993, -2.696)–(2.993, 2.696) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound
   pages/w30-geometry(x=8): server 200 steps 864426 'circle r=4.5   area    63.6173 perimeter   28.2743 bounds (-3.500, -5.500)–(5.500, 3.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.971, -2.782)–(2.971, 2.782) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound | wasm32 200 steps 864607 'circle r=4.5   area    63.6173 perimeter   28.2743 bounds (-3.500, -5.500)–(5.500, 3.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.971, -2.782)–(2.971, 2.782) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound
   pages/w30-geometry(x=8): server 200 steps 864426 'circle r=4.5   area    63.6173 perimeter   28.2743 bounds (-3.500, -5.500)–(5.500, 3.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.971, -2.782)–(2.971, 2.782) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound | wasm64 200 steps 864607 'circle r=4.5   area    63.6173 perimeter   28.2743 bounds (-3.500, -5.500)–(5.500, 3.500) contains [1, 1, 0, 0, 0]\n3-gon          area     6.0000 perimeter   12.0000 bounds (0.000, 0.000)–(4.000, 3.000) contains [1, 0, 1, 0, 0]\n6-gon          area    23.3827 perimeter   18.0000 bounds (-2.971, -2.782)–(2.971, 2.782) contains [1, 1, 0, 0, 0]\n10-gon         area    29.3893 perimeter   35.8046 bound
-  pages/w34-large-text(x=7): server 500 'rusterpret: runtime error in `run::{closure#10}`: step limit of 100000000 exceeded' | engine 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
-  pages/w34-large-text(x=7): server 500 'rusterpret: runtime error in `run::{closure#10}`: step limit of 100000000 exceeded' | wasm32 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
-  pages/w34-large-text(x=7): server 500 'rusterpret: runtime error in `run::{closure#10}`: step limit of 100000000 exceeded' | wasm64 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=3): server 500 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded' | engine 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=7): server 500 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded' | wasm32 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=7): server 500 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded' | wasm64 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=15): server 500 'rusterpret: runtime error in `run::{closure#10}`: step limit of 100000000 exceeded' | wasm32 500 steps 0 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=15): server 500 'rusterpret: runtime error in `run::{closure#10}`: step limit of 100000000 exceeded' | wasm64 500 steps 0 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded'
+  pages/w34-large-text(x=39): server 500 'rusterpret: runtime error in `run::{closure#10}::{closure#0}`: step limit of 100000000 exceeded' | engine 500 steps 0 'rusterpret: runtime error in `run`: step limit of 100000000 exceeded'

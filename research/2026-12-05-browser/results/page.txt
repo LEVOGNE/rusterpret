@@ -1,15 +1,15 @@
 The script of the page run in Node against a stand-in for the document and the real model server
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 6.67, 3.15, 2.40
+load average (1, 5, 15 min): 1.67, 1.96, 2.36
 measurements or test runs of other threads at this moment: 0
 
 ok   the page starts without a dialog
-ok   the page names the program it got and the module it was built from (scroll.rs with curve.rs, version 1, 737,994 bytes, prepared for this request in 46.3 ms, here after 51.5 ms)
+ok   the page names the program it got and the module it was built from (scroll.rs with curve.rs, version 1, 737,994 bytes, prepared for this request in 42.6 ms, here after 48.0 ms)
 ok   the page names the browser (unknown 0 on unknown, unknown, desktop, 8 logical processors, 1280 × 800 CSS pixels at 1×)
 ok   the numbers stand as text to copy (12 lines)
 ok   the page names the interpreter it got (vm.wasm, 247,676 bytes, 4.1 MiB of memory for the page)
-ok   the page shows the step of the clock (the smallest step it shows is 0.5 µs)
+ok   the page shows the step of the clock (the smallest step it shows is 0.6 µs)
 ok   a resting page asks for no further picture (1 pictures until rest)
 ok   the page starts at the top (translate3d(0, 0px, 0))
 ok   a wheel event asks for exactly one picture
@@ -18,16 +18,16 @@ ok   the progress follows (scaleX(0.25))
 ok   the transform is written at most once per picture (164 writes in 175 pictures)
 ok   with the damping of the file the curve does not pass its target (largest 600 px)
 ok   the page names its place (600.0 px of 2400 px, section 2, resting)
-ok   the page shows the time per picture (median 17.0 µs, p95 25.2 µs over the last 176 pictures)
+ok   the page shows the time per picture (median 16.6 µs, p95 24.3 µs over the last 176 pictures)
 ok   the page shows the steps per picture (661 on average over 176 pictures)
 ok   the button of the section is marked
 ok   a jump to the fifth section arrives there (translate3d(0, -2400px, 0))
 ok   the Home key returns to the top (translate3d(0, 0px, 0))
 ok   a drag of 380 px comes to rest on the second section (translate3d(0, -600px, 0))
-ok   the measurement reports its result (10,000 pictures in each of 5 runs: median 8.2 µs per picture (8.0 µs to 8.4 µs), 640 steps, 0.10 % of the 8.33 ms a picture has at 120 Hz)
+ok   the measurement reports its result (10,000 pictures in each of 5 runs: median 7.9 µs per picture (7.8 µs to 8.2 µs), 640 steps, 0.09 % of the 8.33 ms a picture has at 120 Hz)
 ok   the text to copy holds the measurement
 ok   without a clipboard the page copies through a hidden field (The browser did not copy. Select the text above and copy it by hand.)
-ok   a change of the module alone prepares the page again (scroll.rs with curve.rs, version 2, 737,994 bytes, prepared for this request in 32.7 ms, here after 36.5 ms)
+ok   a change of the module alone prepares the page again (scroll.rs with curve.rs, version 2, 737,994 bytes, prepared for this request in 23.4 ms, here after 27.5 ms)
 ok   with less damping the same kind of turn passes its target and swings back (largest 886.96 px)
 ok   and it comes to rest on the second section (translate3d(0, -600px, 0))
 ok   a type error shows the diagnostic of the compiler (rusterpret: scroll.rs does not compile. /  / error[E0308]: mismatched types /   --> curve.rs:71:29)
@@ -39,16 +39,16 @@ ok   after the correction the page scrolls again (translate3d(0, -600px, 0))
 32 checks passed, 0 failed
 the script ended with 0
 the log of the model server:
-  serving http://127.0.0.1:21102/ as process 1375639, analysis process 1375640
-  GET /vm.wasm -> 200 OK (247676 bytes, 0.268 ms)
-  program version 1 fresh, 737994 bytes, 46.308 ms
-  GET /program -> 200 OK (737994 bytes, 46.636 ms)
+  serving http://127.0.0.1:21102/ as process 1510645, analysis process 1510646
+  GET /vm.wasm -> 200 OK (247676 bytes, 0.249 ms)
+  program version 1 fresh, 737994 bytes, 42.596 ms
+  GET /program -> 200 OK (737994 bytes, 42.810 ms)
   changed since the last preparation: <temp>/run/site/curve.rs
-  program version 2 fresh, 737994 bytes, 32.727 ms
-  GET /program -> 200 OK (737994 bytes, 32.932 ms)
+  program version 2 fresh, 737994 bytes, 23.403 ms
+  GET /program -> 200 OK (737994 bytes, 23.700 ms)
   changed since the last preparation: <temp>/run/site/curve.rs
-  program version 3 fresh, diagnostic, 22.366 ms
-  GET /program -> 500 Internal Server Error (4627 bytes, 22.416 ms)
+  program version 3 fresh, diagnostic, 18.061 ms
+  GET /program -> 500 Internal Server Error (4627 bytes, 18.147 ms)
   changed since the last preparation: <temp>/run/site/curve.rs
-  program version 4 fresh, 737994 bytes, 20.998 ms
-  GET /program -> 200 OK (737994 bytes, 21.164 ms)
+  program version 4 fresh, 737994 bytes, 23.434 ms
+  GET /program -> 200 OK (737994 bytes, 23.684 ms)

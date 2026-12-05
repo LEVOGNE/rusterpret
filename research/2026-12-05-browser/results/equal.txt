@@ -1,7 +1,7 @@
 The same Rust file compiled natively, run by the server, by the engine built natively and by its WebAssembly builds
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 2.02, 2.81, 2.53
+load average (1, 5, 15 min): 1.66, 1.98, 2.37
 measurements or test runs of other threads at this moment: 0
 
 native: rustc with overflow checks and debug assertions, one process per call, or one process over all calls where a page is kept
@@ -157,18 +157,18 @@ outside.rs, 14 inputs, a fresh page per call
     outside(2, 2) different: server 200 steps 1249 'true' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
     outside(2, 2) different: server 200 steps 1249 'true' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
     outside(2, 2) different: server 200 steps 1249 'true' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the file ".", which lies outside the served folder: a page reaches only files below its folder'
-    outside(3, 2) different: server 200 steps 1487 '1796476796152' | engine 200 steps 1487 '1765000000000'
-    outside(3, 2) different: server 200 steps 1487 '1796476796152' | wasm32 200 steps 1487 '1765000000000'
-    outside(3, 2) different: server 200 steps 1487 '1796476796152' | wasm64 200 steps 1487 '1765000000000'
+    outside(3, 2) different: server 200 steps 1487 '1796477577429' | engine 200 steps 1487 '1765000000000'
+    outside(3, 2) different: server 200 steps 1487 '1796477577429' | wasm32 200 steps 1487 '1765000000000'
+    outside(3, 2) different: server 200 steps 1487 '1796477577429' | wasm64 200 steps 1487 '1765000000000'
     outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
     outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
     outside(6, 2) different: server 200 steps 2116 'No such file or directory (os error 2)' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 2, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
     outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | engine 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
     outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | wasm32 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
     outside(6, 13) different: server 200 steps 1988 'Permission denied (os error 13)' | wasm64 501 steps 0 'rusterpret: runtime error in `run`: the program reached the text of the system error 13, which the interpreter has from the system of the server and a browser does not carry, which is not supported yet'
-    outside(7, 5) different steps: server 200 steps 9720 '5 values, the largest Some(16)' | engine 200 steps 9829 '5 values, the largest Some(16)'
-    outside(7, 5) different steps: server 200 steps 9720 '5 values, the largest Some(16)' | wasm32 200 steps 9766 '5 values, the largest Some(16)'
-    outside(7, 5) different steps: server 200 steps 9720 '5 values, the largest Some(16)' | wasm64 200 steps 9748 '5 values, the largest Some(16)'
+    outside(7, 5) different steps: server 200 steps 9839 '5 values, the largest Some(16)' | engine 200 steps 9848 '5 values, the largest Some(16)'
+    outside(7, 5) different steps: server 200 steps 9839 '5 values, the largest Some(16)' | wasm32 200 steps 9766 '5 values, the largest Some(16)'
+    outside(7, 5) different steps: server 200 steps 9839 '5 values, the largest Some(16)' | wasm64 200 steps 9748 '5 values, the largest Some(16)'
     outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | engine 200 steps 2213 'Some("/")'
     outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | wasm32 200 steps 2213 'Some("/")'
     outside(11, 2) different: server 200 steps 13927 'Some("<probe>/cases")' | wasm64 200 steps 2213 'Some("/")'

@@ -1,7 +1,7 @@
 Where the interpreter turns a 64-bit number of the program into a usize of its own
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 0.99, 2.33, 3.22
+load average (1, 5, 15 min): 1.72, 2.00, 2.38
 measurements or test runs of other threads at this moment: 0
 
 clippy::cast_possible_truncation over the interpreter as it is taken out of src/main.rs, without the changes for 64-bit addresses

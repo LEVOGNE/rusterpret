@@ -1,11 +1,11 @@
 Is the MIR of Rust's own libm in the library Rusterpret prepares?
 
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, Linux 7.0.0-44-generic, Node v24.20.0
-load average (1, 5, 15 min): 1.95, 1.33, 1.80
+load average (1, 5, 15 min): 1.66, 1.98, 2.37
 measurements or test runs of other threads at this moment: 0
 
 mir.rs asks the compiler, with the prepared library as its sysroot, for compiler_builtins::math::libm_math and its functions
-the library: 0.1.14-2-nightly-2026-11-14-x86_64-unknown-linux-gnu, prepared with -Zalways-encode-mir --cfg miri
+the library: 0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu, prepared with -Zalways-encode-mir --cfg miri
 
   compiler_builtins::math::libm_math: 309 children
   sin  compiler_builtins::math::libm_math::sin::sin  MIR  22 blocks
