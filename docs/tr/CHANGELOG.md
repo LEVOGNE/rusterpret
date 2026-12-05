@@ -207,6 +207,10 @@ Yerel bir kütüphane derleyicinin kararsız bir özelliğini `#![feature]` ile 
 crates.io'dan bir crate'te olduğu gibi `E0725` ile yanıt verir, çünkü ikisi de `-Zallow-features=`
 ile derlenir. Bir sayfa, sabitlenmiş nightly ile native olarak olduğu gibi açabilir.
 
+`libc` crate'inin bir build script'i vardır ve reddedilir; ona bağlı her crate de onunla birlikte
+reddedilir ve bunlar çoktur. 0.1.18 bunu değiştirmez, çünkü orada build script'ler kapalı kalır;
+onları beyan edilmiş native kod olarak çalıştırmak 0.4.x serisine aittir.
+
 ### Güvenlik
 
 0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro,

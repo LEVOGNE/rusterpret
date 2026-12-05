@@ -213,6 +213,10 @@ Eine lokale Bibliothek kann kein instabiles Merkmal des Compilers mit `#![featur
 Compiler antwortet `E0725`, wie bei einer Crate von crates.io, weil beide mit `-Zallow-features=`
 übersetzt werden. Eine Seite kann eines einschalten, wie nativ mit der festgelegten nightly.
 
+Die Crate `libc` hat ein Build-Skript und wird abgelehnt, mit ihr jede Crate, die von ihr abhängt,
+und das sind viele. 0.1.18 ändert das nicht, weil Build-Skripte dort gesperrt bleiben; sie als
+ausgewiesenen nativen Code auszuführen, gehört zur Reihe 0.4.x.
+
 ### Sicherheit
 
 Die Ablehnungen von 0.1.15 gelten auch für lokale Bibliotheken: ein Build-Skript, ein prozedurales

@@ -208,6 +208,10 @@ Una biblioteca local no puede activar una característica inestable del compilad
 compilan con `-Zallow-features=`. Una página sí puede activarla, como de forma nativa con la nightly
 fijada.
 
+El crate `libc` tiene un script de compilación y se rechaza, y con él todo crate que depende de él,
+que son muchos. La 0.1.18 no lo cambia, porque allí los scripts de compilación siguen cerrados;
+ejecutarlos como código nativo declarado corresponde a la serie 0.4.x.
+
 ### Seguridad
 
 Los rechazos de la 0.1.15 valen también para las bibliotecas locales: un script de compilación, una

@@ -194,6 +194,10 @@ A local library cannot turn on an unstable feature of the compiler with `#![feat
 answers `E0725`, as for a crate from crates.io, because both are compiled with `-Zallow-features=`.
 A page can turn one on, as natively with the pinned nightly.
 
+The crate `libc` has a build script and is refused, and with it every crate that depends on it,
+which are many. 0.1.18 does not change that, because build scripts stay closed there; running them
+as declared native code belongs to the series 0.4.x.
+
 ### Security
 
 The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, an

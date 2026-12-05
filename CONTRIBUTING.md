@@ -2243,6 +2243,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `E0725` because its settings hold `-Zallow-features=` from 0.1.15, as a dependency from crates.io
   does. Natively both work with the pinned nightly. Whether page and libraries become the same is
   not decided in 0.1.17 (coordinator, 2026-12-05).
+- **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
+  since 0.1.15, and with it the many crates that depend on it. 0.1.18 keeps build scripts closed;
+  running a build script as declared native execution is open for the series 0.4.x (coordinator,
+  2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which
   does not run `.ctors` and `.dtors`, so a static there answers as natively. When the developer
   chooses another linker in the configuration, GNU ld through `-C link-arg=-fuse-ld=bfd` or

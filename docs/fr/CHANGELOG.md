@@ -215,6 +215,10 @@ Une bibliothèque locale ne peut pas activer une fonctionnalité instable du com
 sont compilées avec `-Zallow-features=`. Une page peut en activer une, comme en natif avec la
 nightly épinglée.
 
+La crate `libc` a un script de build et est refusée, et avec elle toute crate qui en dépend, ce
+qui fait beaucoup. La 0.1.18 n'y change rien, parce que les scripts de build y restent fermés ; les
+exécuter comme code natif déclaré relève de la série 0.4.x.
+
 ### Sécurité
 
 Les refus de la 0.1.15 valent aussi pour les bibliothèques locales : un script de build, une macro
