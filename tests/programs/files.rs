@@ -370,14 +370,13 @@ fn case(x: i32) -> io::Result<String> {
         27 => {
             fs::create_dir_all(at("l/sub"))?;
             fs::write(at("l/target.txt"), "ziel")?;
-            for name in ["l/link", "l/dangling", "l/folder", "l/sub/up", "l/hard.txt", "l/nothing.txt"] {
+            for name in ["l/link", "l/dangling", "l/folder", "l/hard.txt", "l/nothing.txt"] {
                 let _ = fs::remove_file(at(name));
             }
             let made = told(symlink("target.txt", at("l/link")));
             let again = told(symlink("target.txt", at("l/link")));
             symlink("nothing.txt", at("l/dangling"))?;
             symlink("sub", at("l/folder"))?;
-            symlink("../target.txt", at("l/sub/up"))?;
             let kind = fs::symlink_metadata(at("l/link"))?.file_type();
             let followed = fs::metadata(at("l/link"))?;
             let folder = (
@@ -423,8 +422,8 @@ fn case(x: i32) -> io::Result<String> {
             fs::write(at("kept/file.txt"), "bleibt")?;
             fs::write(at("tree/top.txt"), "x")?;
             fs::write(at("tree/a/b/c/deep.txt"), "y")?;
-            let _ = symlink("../../kept/file.txt", at("tree/a/to-file"));
-            let _ = symlink("../kept/folder", at("tree/to-folder"));
+            let _ = symlink(std::path::absolute(at("kept/file.txt"))?, at("tree/a/to-file"));
+            let _ = symlink(std::path::absolute(at("kept/folder"))?, at("tree/to-folder"));
             let _ = symlink("kept/folder", at("only-link"));
             fs::write(at("plain.txt"), "z")?;
             let tree = told(fs::remove_dir_all(at("tree")));

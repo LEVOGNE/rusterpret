@@ -1367,6 +1367,7 @@ enum Mishap {
     Stalled(String, u64),
     Replaced(String),
     Unbound(PathBuf),
+    Climbing(String),
 }
 
 impl From<i32> for Mishap {
@@ -2982,6 +2983,11 @@ impl Files {
                 Ok(_) | Err(Mishap::Code(_)) => {}
                 Err(refused) => return Err(refused),
             }
+            if target.split(|byte| *byte == b'/').any(|part| part == b"..") {
+                return Err(Mishap::Climbing(
+                    String::from_utf8_lossy(target).into_owned(),
+                ));
+            }
         }
         reach.slashed_new()?;
         let place = reach.beside(&reach.name)?;
@@ -3911,6 +3917,9 @@ impl<'p> Machine<'p> {
             ))),
             Err(Mishap::Replaced(path)) => Err(Fault::Unsupported(format!(
                 "the folder {path:?} after it was moved or replaced while the program held it open, where native Rust keeps working in the folder it opened"
+            ))),
+            Err(Mishap::Climbing(target)) => Err(Fault::Unsupported(format!(
+                "a link to {target:?} with `..` in its target (a link a page makes leads down from its folder or names a place from the root, so that no move of the link or of a folder above it turns it out of the served folder)"
             ))),
             Err(Mishap::Code(code)) => {
                 let place = self.error_place()?;

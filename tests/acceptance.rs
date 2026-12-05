@@ -2969,6 +2969,12 @@ fn files_answer_like_native_rust() {
     let binary = Process::built("files.rs", Live::FILES, main, &work);
     let folder = work.join("folder");
     fs::create_dir_all(&folder).expect("folder of the native program");
+    for place in [&folder, &live.site("")] {
+        fs::create_dir_all(place.join(".f27/l/sub"))
+            .expect("the folder of a link of the developer");
+        std::os::unix::fs::symlink("../target.txt", place.join(".f27/l/sub/up"))
+            .expect("a link of the developer that leads up");
+    }
     for round in 0..2 {
         for x in 0..=34 {
             let native = Command::new(&binary)
@@ -4548,15 +4554,21 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
             "nothing outside the served folder changes\n{report}"
         );
         assert_eq!(
-            (changed.status, changed.body.as_str()),
-            (200, "Ok(()) Ok(()) Ok(())"),
-            "with the interface on a page makes links as natively\n{report}"
+            (changed.status, changed.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "a page makes no link with `..` in its target\n{report}"
         );
-        assert_eq!(
-            through.as_deref().ok(),
-            Some("GEHEIM"),
-            "the link the page made leads out of the served folder\n{report}"
+        assert!(
+            changed
+                .body
+                .contains("a link to \"x/../..\" with `..` in its target"),
+            "{report}"
         );
+        assert!(
+            fs::symlink_metadata(live.site("pub")).is_err(),
+            "the page made no link\n{report}"
+        );
+        assert!(through.is_err(), "{report}");
         assert!(
             !answer.body.contains("GEHEIM"),
             "a read checked before the link was made does not follow it\n{report}"
@@ -4565,9 +4577,13 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
             "get" => assert_eq!(answer.status, 404, "{report}"),
             _ => assert!(answer.body.contains("\"status\":404"), "{report}"),
         }
-        let read = live.api("read", r#"{"file":"pub/geheim.txt"}"#);
-        assert_eq!(read.status, 403, "{}", read.body);
-        assert_eq!(live.get("/pub/geheim.txt").status, 404);
+        assert_eq!(
+            fs::read_to_string(live.site("pub-weg/geheim.txt"))
+                .ok()
+                .as_deref(),
+            Some("innen"),
+            "{report}"
+        );
     }
 }
 
@@ -13487,12 +13503,18 @@ fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_ever
         );
     };
     for place in ["a/b/l1", "a/b/l2", "a/c3/l3", "a/c4/l4"] {
-        done(
-            page(&format!(
-                "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
-            )),
-            place,
+        let refused = page(&format!(
+            "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
+        ));
+        assert_eq!(
+            (refused.status, refused.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{place}: {}",
+            refused.body
         );
+        assert!(fs::symlink_metadata(live.site(place)).is_err(), "{place}");
+        std::os::unix::fs::symlink("../../victim", live.site(place))
+            .expect("a link of the developer");
         assert!(
             fs::canonicalize(live.site(place)).is_err(),
             "{place} leads into the served folder, to a name that is not there"
@@ -14308,4 +14330,137 @@ fn the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_th
         r#"{{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{new_page}}}"#
     ))));
     assert!(text.contains(&rule), "mcp over stdio new-page: {text}");
+}
+
+#[test]
+fn a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward() {
+    let secret = "SECRET-BEYOND-A-LINK-OF-THE-DEVELOPER";
+    let live = Live::interface("parent-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/b/x", "a/b/y", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    Live::put(
+        &live.directory.join("c/x.txt"),
+        format!("{secret}\n").as_bytes(),
+    );
+    let count = std::cell::Cell::new(0);
+    let page = |expression: &str| {
+        count.set(count.get() + 1);
+        let name = format!("step{}", count.get());
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        );
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    for target in [
+        "x/../y",
+        "./..",
+        "..",
+        "x/..",
+        "missing/../..",
+        "x//..//y",
+        "x///..",
+        ".//../b",
+    ] {
+        let _ = fs::remove_file(live.site("a/b/l"));
+        let reply = page(&format!(
+            "std::os::unix::fs::symlink({target:?}, \"a/b/l\")"
+        ));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{target}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains(&format!("a link to {target:?} with `..` in its target")),
+            "{target}: {}",
+            reply.body
+        );
+        assert!(
+            fs::symlink_metadata(live.site("a/b/l")).is_err(),
+            "{target}: no link is made"
+        );
+    }
+    for (target, link) in [
+        ("y..", "a/b/dots"),
+        ("x/y..", "a/b/named"),
+        ("x/y", "a/b/down"),
+    ] {
+        let reply = page(&format!("std::os::unix::fs::symlink({target:?}, {link:?})"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "Ok(())"),
+            "{target}"
+        );
+        assert_eq!(
+            fs::read_link(live.site(link)).expect("the link the page made"),
+            Path::new(target)
+        );
+    }
+
+    std::os::unix::fs::symlink("../../c", live.site("a/b/d")).expect("a link of the developer");
+    let made = page("std::os::unix::fs::symlink(\"d/x.txt\", \"a/b/p\")");
+    assert_eq!((made.status, made.body.as_str()), (200, "Ok(())"));
+    let made = page("std::os::unix::fs::symlink(\"a/b/d/x.txt\", \"p\")");
+    assert_eq!((made.status, made.body.as_str()), (200, "Ok(())"));
+    let read = page("fs::read_to_string(\"a/b/p\")");
+    assert_eq!((read.status, read.body.as_str()), (200, "Ok(\"innen\")"));
+    let moved = page("fs::rename(\"a/b\", \"b\")");
+    assert_eq!((moved.status, moved.body.as_str()), (200, "Ok(())"));
+    assert_eq!(
+        fs::canonicalize(live.site("b/p")).expect("where the link leads now"),
+        fs::canonicalize(live.directory.join("c/x.txt")).expect("the file outside")
+    );
+    for (operation, arguments) in [
+        ("read", r#"{"file":"b/p"}"#),
+        ("write", r#"{"file":"b/p","content":"overwritten"}"#),
+        ("move", r#"{"from":"b/p","to":"stolen.txt"}"#),
+    ] {
+        let reply = live.api(operation, arguments);
+        assert!(
+            [400, 403].contains(&reply.status),
+            "{operation}: {} {}",
+            reply.status,
+            reply.body
+        );
+        assert!(!reply.body.contains(secret), "{operation}");
+    }
+    let direct = live.get("/b/p");
+    assert_eq!(direct.status, 404, "{}", direct.body);
+    assert!(!direct.body.contains(secret));
+    let through = page("fs::read_to_string(\"b/p\")");
+    assert_eq!(through.status, 501, "{}", through.body);
+    assert!(
+        through
+            .body
+            .contains("which lies outside the served folder"),
+        "{}",
+        through.body
+    );
+    assert!(!through.body.contains(secret));
+    let dangling = page("fs::read_to_string(\"p\")");
+    assert!(!dangling.body.contains(secret), "{}", dangling.body);
+    assert!(
+        dangling.body.contains("NotFound") || dangling.status == 501,
+        "{} {}",
+        dangling.status,
+        dangling.body
+    );
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        format!("{secret}\n")
+    );
+    assert!(!live.site("stolen.txt").exists());
 }
