@@ -10,6 +10,160 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.16 (2026-12-05)
+
+0.1.16 gives an agent three things it needs to drive Rusterpret through the interface, the first
+priority the owner set on 2026-12-04. The warnings and the diagnostics of the compiler come as data,
+each with its file, line, column, level, code and text, and with the prepared version of the page
+they belong to. The types a parameter of a page may have are said before the first page, in the
+instructions of the MCP server, in the prompt `new-page` and in the descriptions of `describe` and
+`run`. And a link a page makes holds no `..` in its target, so that no move turns it out of the
+served folder, which closes the case S3 of the review of 0.1.15. 0.1.16 was developed and tested on
+Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.15.
+
+### Warnings and diagnostics as data
+
+Until 0.1.15 the warnings of a page the compiler accepted went to the standard error of the server
+and reached no answer, and the diagnostic of a page that did not compile was one text. Now `run`,
+`get` and `evaluate` carry a member `diagnostics` next to `body`, and `describe` carries it too,
+through the HTTP API, MCP over HTTP and MCP over standard input alike:
+
+```json
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+```
+
+- **What an entry holds:** the level (`error` or `warning`), the code (the lint, such as
+  `unused_variables`, or the code of the error, such as `E0308`), the message, the place of the
+  first primary span with line and column counted from 1 as `rustc --error-format=json` counts
+  them, and the notes and the help of the compiler as text. No field holds a line of source.
+- **Which version:** `version` is the counter that `X-Rusterpret-Version` and the `version` of
+  `describe` carry. A request that finds the page prepared, or waits for a preparation another
+  request started, gets the same entries without a second analysis. `evaluate` has no prepared
+  state, so its entries come without a version.
+- **How many:** at most 1,000, then `truncated`. A page with 10,000 warnings answers with the first
+  1,000 in less than 1 MB.
+- **Places outside the served folder:** a file inside it is named by its path there. A file outside
+  is named with a placeholder, `<toolchain>` for the sources of the standard library, `<cache>`,
+  `<copy>` and `<cargo-home>` as in the messages of cargo since 0.1.15, and `<outside>` for any other.
+- **The text stays.** The compiler writes its text as before, and the text in `body`, in the browser
+  and on the standard error of the server is the text of 0.1.15, byte for byte. The analysis
+  process hands every diagnostic to the emitter of before and records the data next to it, so the
+  compiler runs once.
+- **The order** is the order in which the compiler reported the entries. Between different
+  functions it can change from one preparation to the next, as it does natively: in six runs of
+  `rustc` over the same two files, one gave the warnings of two functions in another order.
+
+The lints run inside the query `analysis` of the compiler, before Rusterpret receives the program,
+read from the source of the pinned compiler, commit `5f4effd57`. The name of a lint is private to
+the crate of the compiler that holds the diagnostics; Rusterpret takes it from the compiler's own
+JSON form of the diagnostic.
+
+### The types of the parameters before the first page
+
+`run` and `post` take integers, `bool`, `&str` and `Option<&str>`. Until 0.1.15 an agent learned
+that from the 501 of its first page with another type: in the acceptance of 2026-12-04 Claude Code
+wrote `Option<String>` and corrected it after the answer. Now the instructions of the MCP server,
+the prompt `new-page` and the descriptions of `describe` and `run` carry the rule, made from the
+same text as the answer 501, so the two cannot differ. The skill of the plugin does not repeat it,
+because it reaches Claude Code with the plugin only.
+
+### A link a page makes holds no `..`
+
+A link a page makes must lead into the served folder when it is made. A target with `..` led out
+once the page moved the link, or a page or the interface moved the folder that held it, and only
+the wall at every access refused what lay outside. Now a page cannot make a link whose target holds
+`..`, in any spelling the system reads the same: `x/../y`, `./..`, `..` at the end, several
+slashes. The request ends with 501, where native Rust makes the link. A relative target without
+`..` leads down from the folder of the link, and an absolute target names one place, so a link of a
+page leads out of the served folder after no move.
+
+- **Also closed:** a target with `..` through a folder that does not exist yet. A page made
+  `x/../..` before `x` existed, which passed the check because the target led nowhere, made `x`,
+  and the link led out without any move. A test of 0.1.15 did exactly that, and expected it.
+- **What stays:** a link the developer or another program lays may hold `..`, and a link of a page
+  may pass through it. A test lays `a/b/d → ../../c`, lets a page make `a/b/p → d/x.txt` and move
+  `a/b` to the top of the folder; `p` then leads out through `d`, and every access through it is
+  refused by the page, by the interface and by a request, as before.
+- **Not taken:** refusing the move of a link by a page, as `move` of the interface does. With the
+  rule it protects nothing more, and it would break what works natively: a link replaced at once
+  with `fs::rename`. Refusing also the move of a folder that holds a link with `..` would need a
+  search of the whole folder before every move, and a second request could still make a link in it
+  between the search and the move.
+
+### The first crate through the interface
+
+The acceptance of the first external crate through the interface, `write` of the changed page and
+`run` with `1` and then `3` over the HTTP API, MCP over HTTP and MCP over standard input, has run as
+a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepared version.
+
+### Tests
+
+160 tests. New:
+
+- the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
+  input, each compared with `rustc --error-format=json` of the same files: a warning, three
+  warnings in two files after an edit, two runs and a `get` that reuse the preparation with the same
+  entries and version, a type error, two errors with notes about the standard library, and
+  `evaluate` without a version;
+- a second request that waits for the preparation the first one started, with the same entries and
+  version;
+- the text of a diagnostic and of a warning against the text that 0.1.15 gave for the same files;
+- a page with 10,000 warnings;
+- a module taken from a source of the standard library with `#[path]`, whose places are named with
+  `<toolchain>`, and in the test of the source of a dependency a module taken from `strsim`, whose
+  25 warnings name `<outside>`;
+- the rule of the parameters in the instructions, the prompt `new-page` and the descriptions of
+  `describe` and `run`, through all three ways, against the text of the answer 501;
+- links with `..` in eight spellings, two names that end in two dots, and a link of a page through a
+  link of the developer that a move turns outward.
+
+Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
+for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the
+upward link of case 27 from the test, as a link of the developer, and uses absolute targets in case
+28. The test of a `Cargo.toml` created, changed and removed counted the lines of the log at once
+after an answer, while the line that it counted is written after the state is given free; it waits
+for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the code it
+tests.
+
+Every new test fails against a build with its protection left out: entries only for the request
+that prepared, no version, no limit, no placeholders, the text of a file outside in place of
+`<outside>`, a text emitter that leaves out the line about `--explain`, an old copy of the rule in
+the instructions, no rule in the prompt, and the check of `..` on the first part of the target only.
+
+### Not supported yet in 0.1.16
+
+Everything listed for 0.1.15 still applies. In addition:
+
+- **A link with `..` in its target, made by a page.** It answers 501.
+- **The browser shows nothing of a warning.** What it should show is not decided.
+- **The findings of a 501** (a construct the interpreter cannot run, with line and column) are a
+  text, not data.
+- **Shortened type names in diagnostics.** Rusterpret names `std::string::String` where `rustc`
+  writes `String`, because its compiler is started without the setting that shortens them, and
+  changing it would change the text.
+
+### Mistakes and what they taught in 0.1.16
+
+- **A check at the moment a link is made held for that moment.** A target that leads nowhere passed
+  the check, and `x/../..` led out as soon as the page made `x`; a test of 0.1.15 even expected it
+  as native behaviour. Rule: a property of a link that must hold later is a property of its text,
+  here no `..`, not of where it leads when it is made.
+- **An open item that was done.** "Open work" named the second acceptance of the first crate
+  through the interface as open, while 0.1.15 had shipped its test; the work began by reading the
+  tests, and found it. Rule: before an open item is built, the tests are searched for it.
+- **A test read the log of another thread at once.** The test of a `Cargo.toml` counted a line that
+  the thread of cargo writes after it has given the new state free, so a request could get its
+  answer before the line stood in the log. Rule: a test that reads what another thread writes waits
+  for it with a limit.
+- **The comparison with native Rust showed a setting of our own driver.** The diagnostics of
+  Rusterpret name types with their whole path, because its callbacks do not set
+  `trimmed_def_paths` as the driver of `rustc` does; it was noticed only when the data were compared
+  with `rustc --error-format=json`. Rule: a format the compiler produces is compared with the same
+  format of `rustc`, field by field.
+- **An order taken for stable.** The first comparison failed because `rustc` itself gave the
+  warnings of two functions in another order in another run. Rule: what the compiler does not
+  promise, a test does not compare.
+
 ## 0.1.15 (2026-12-04)
 
 0.1.15 runs pages that call a library from crates.io. A served folder with a `Cargo.toml` and a

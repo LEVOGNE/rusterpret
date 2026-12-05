@@ -521,12 +521,14 @@ one file. A path out of it, with `..`, as an absolute path or through a symbolic
 request with 501 and names the path. It is not answered with an error a program could take for the
 answer of the system. That holds for every call above: a link a page creates must lead into the
 folder when it is made, a copy, a hard link and a change of permissions take only paths in it, and
-reading a link that leads out, with `fs::read_link` or `fs::symlink_metadata`, ends with 501. A link
-can come to lead out later: when a page moves a link whose target holds `..`, or a page or the
-interface moves the folder that holds such a link, the same target is read from another place. Every
-access through such a link is refused like any other path that leads out, by a page, by the
-interface and by the compiler. A program outside Rusterpret that works on the folder follows the
-link as the system does. `fs::read_dir` lists the names of a folder as the system gives them, a link
+reading a link that leads out, with `fs::read_link` or `fs::symlink_metadata`, ends with 501. The
+target of a link a page creates may not hold `..` either, also when it leads inside: such a link
+would lead elsewhere once a page or the interface moved it or a folder above it, so the request
+ends with 501. A relative target without `..` leads down from the folder of the link, an absolute
+one names one place, and neither leads out after a move. A link you lay yourself may hold `..`, and
+a link of a page may pass through it. When a move makes such a link lead out, every access through
+it is refused like any other path that leads out, by a page, by the interface and by the compiler.
+A program outside Rusterpret that works on the folder follows the link as the system does. `fs::read_dir` lists the names of a folder as the system gives them, a link
 that leads out among them. The border also holds while the folders on a path change: every path is
 walked from an open descriptor of the served folder, one folder at a time, and used relative to the
 open folder that holds its last name, so a folder that is swapped for a link to somewhere else while
@@ -695,7 +697,7 @@ Rusterpret 0.1.15 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
 | Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
-| Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links, `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
+| Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio). Run with `strsim` 0.11.1 |
@@ -842,7 +844,8 @@ the preparation of the page and is measured in time.
 ## MCP and API
 
 Everything you do by hand with Rusterpret, a program can do too: list the pages, read and write the
-sources, run a page with values, read the compiler's diagnostic and read what the server logged.
+sources, run a page with values, read the compiler's warnings and diagnostics as data and read
+what the server logged.
 There are two ways in, and both offer the same eleven operations:
 
 - an MCP server for assistants that speak the Model Context Protocol,
@@ -854,7 +857,7 @@ There are two ways in, and both offer the same eleven operations:
 | --- | --- | --- |
 | `about` | version, toolchain, what is served, where a browser reaches the site, the limits of a request, how many pages are held prepared | no |
 | `pages` | every file of the folder with the address that answers for it, if one does | no |
-| `describe` | prepares a page as a request would: the parameters of `run` with their Rust types, what it returns, the parameters of `post` for a page that takes a form, the files it was built from, or the compiler's diagnostic | no |
+| `describe` | prepares a page as a request would: the parameters of `run` with their Rust types, what it returns, the parameters of `post` for a page that takes a form, the files it was built from, and the warnings of the compiler or its diagnostic | no |
 | `run` | runs a page with named values, exactly as a `GET` request with these parameters does, or with `form` sends these fields as a form with `POST`, which `pub fn post` of the page answers | through the page it runs |
 | `get` | answers any address as a browser gets it, pages and files alike | through the page it runs |
 | `evaluate` | analyses and runs a source text with `pub fn run` without writing a file, or with `form` its `pub fn post` | through the page it runs |
@@ -868,6 +871,25 @@ There are two ways in, and both offer the same eleven operations:
 `body`, and in `printed` what the page wrote to standard output and standard error. A page that
 does not compile is not a failed operation. It is an answer with status 500 and the diagnostic in
 `body`, as in the browser.
+
+An answer that comes from a page also carries `diagnostics`: what the compiler reported about the
+source that ran, the warnings of a page it accepted, and the errors and warnings of one it did not.
+Each entry has `level`, `code` (the lint, such as `unused_variables`, or the code of the error,
+such as `E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_column` and the compiler's
+`notes` as text. `version` names the prepared state they belong to, the counter that
+`X-Rusterpret-Version` and `describe` carry, so that a warning about source that has been replaced
+is never taken for current. A request that finds the page prepared gets the same entries without a
+second analysis. `describe` carries the same, and `evaluate` carries them without a version. At
+most 1,000 entries come, and `truncated` says when there were more. The entries come in the order
+the compiler reported them; between different functions that order can change from one
+preparation to the next, as it does with `rustc` itself, so do not rely on it. A file inside the
+served folder is named by its path there, a file outside with a placeholder, `<toolchain>` for the
+standard library, and no field holds a line of source. The text in `body` and in the browser is the
+compiler's text, unchanged.
+
+The instructions of the MCP server, the prompt `new-page` and the descriptions of `describe` and
+`run` say which types the parameters of `pub fn run` and `pub fn post` may have, in the words of
+the answer 501 that refuses another type, so an assistant learns the rule before its first page.
 
 A page is ordinary Rust and can write, move and delete files in the served folder, so `run`, `get`
 and `evaluate`, which run pages, can change files too. MCP marks them, like `write`, `move` and
@@ -1054,8 +1076,9 @@ it to read what you never showed it. So while the interface is on, with `--api` 
 - a running page reaches with `std::fs` only the same files: the served file alone when one file
   is served, and otherwise no path with a part that starts with a dot. Another path ends the request
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
-  link to such a name. A page makes and moves links as natively, because every path the server,
-  the interface and the compiler check is used where it was checked.
+  link to such a name. A page moves links as natively, because every path the server, the
+  interface and the compiler check is used where it was checked, and it makes them as natively,
+  except that a target with `..` ends the request with 501.
 - in a project with a `Cargo.toml`, cargo reads the manifests the project names, and a path
   dependency or `package.workspace` can name a folder outside the served folder. No answer and no
   line of the log shows a line of such a file or the name of its package. The kind of the failure
@@ -1341,6 +1364,12 @@ English.
   of at most 64 KiB, without files.
 - A panic has no backtrace. The text of the default panic hook goes to the log of the server, without
   its note about backtraces.
+- A link a page makes may not hold `..` in its target, also when the target lies inside the
+  folder: the request ends with 501, where native Rust makes the link. A relative target without
+  `..` and an absolute one stay inside after any move. A link you lay yourself may hold `..`, and
+  every access through it is checked.
+- In a diagnostic Rusterpret names types with their whole path, `std::string::String` where
+  `rustc` writes `String`.
 - A page reaches only the files below the served folder, and while the interface for programs is
   on, only those the interface reaches. Every path is used through open folders, by the calls of a
   page, by the operations of the interface, by the delivery of a file and by the compiler while the

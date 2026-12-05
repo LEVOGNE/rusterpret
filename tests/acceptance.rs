@@ -14472,3 +14472,41 @@ fn a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward() {
     );
     assert!(!live.site("stolen.txt").exists());
 }
+
+#[test]
+fn a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version() {
+    let gate = Gate::open();
+    let live = Live::behind(
+        "warned-shared",
+        &[("index.rs", Warned::FIRST)],
+        &gate,
+        &["--port", "0", "--api"],
+    );
+    let (first, second) = thread::scope(|scope| {
+        let first = scope.spawn(|| live.api("run", r#"{"page":"/","arguments":{"x":1}}"#));
+        let held = gate.next("index.rs");
+        let second = scope.spawn(|| live.api("run", r#"{"page":"/","arguments":{"x":2}}"#));
+        live.logged("index.rs waits for the preparation of version 1");
+        held.release();
+        (
+            first.join().expect("the first request"),
+            second.join().expect("the second request"),
+        )
+    });
+    let (first, second) = (Parsed::parse(&first.body), Parsed::parse(&second.body));
+    let mut kinds = [&first, &second].map(|answer| {
+        answer
+            .get("headers")
+            .get("X-Rusterpret-Prepared")
+            .text()
+            .to_owned()
+    });
+    kinds.sort();
+    assert_eq!(kinds, ["fresh", "shared"]);
+    let diagnostics = first.get("diagnostics");
+    assert_eq!(second.get("diagnostics"), diagnostics);
+    assert_eq!(Warned::said(diagnostics.find("version")), "1");
+    let items = diagnostics.get("items").items();
+    assert_eq!(items.len(), 1, "{diagnostics:?}");
+    assert_eq!(items[0].get("code").text(), "unused_variables");
+}
