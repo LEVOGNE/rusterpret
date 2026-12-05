@@ -14182,8 +14182,15 @@ fn a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the
     let diagnostics = described.get("diagnostics");
     assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true));
     let items = diagnostics.get("items").items();
-    assert_eq!(items.len(), Warned::LIMIT);
-    assert_eq!(Warned::said(diagnostics.find("omitted")), "9000");
+    let omitted: usize = Warned::said(diagnostics.find("omitted"))
+        .parse()
+        .expect("omitted");
+    assert!(
+        items.len() > 100 && items.len() <= Warned::LIMIT,
+        "{}",
+        items.len()
+    );
+    assert_eq!(items.len() + omitted, 10_000);
     for (index, item) in items.iter().enumerate() {
         assert_eq!(
             item.get("message").text(),
@@ -14660,6 +14667,10 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
     );
     let operations = Parsed::parse(&index.body);
     let summary = Entry::described(operations.get("operations").items(), "run", "description");
+    let row = include_str!("../README.md")
+        .lines()
+        .find(|line| line.starts_with("| Entry point |"))
+        .expect("the row of the entry point in the README");
     for said in [
         "integer types up to 64 bits",
         "`bool`",
@@ -14667,6 +14678,7 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         "`Option<&str>`",
     ] {
         assert!(summary.contains(said), "{said}: {summary}");
+        assert!(row.contains(said), "{said}: {row}");
     }
     for (index, (kind, value, shown)) in accepted.iter().enumerate() {
         let reply = live.get(&format!("/yes{index}?v={value}"));
@@ -14902,5 +14914,245 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     for text in &strings {
         assert!(!text.contains(&cache.display().to_string()), "{text}");
         assert!(!text.contains(Live::CACHE), "{text}");
+    }
+}
+
+struct Hard;
+
+impl Hard {
+    const LINK: &'static str = "use std::fs;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{:?}\", fs::hard_link(\"a/up\", \"a/h\"))\n}\n";
+    const MOVER: &'static str = "use std::fs;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    let mut moved = 0u64;\n    while fs::metadata(\"stop\").is_err() {\n        if fs::rename(\"a/h\", \"a/r\").is_ok() {\n            moved += 1;\n        }\n    }\n    format!(\"moved {moved}\")\n}\n";
+
+    fn staged(folder: &Path) -> Vec<String> {
+        fs::read_dir(folder)
+            .expect("a folder of the site")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".rusterpret-link-"))
+            .collect()
+    }
+}
+
+#[test]
+fn a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name() {
+    let live = Live::interface(
+        "hard-link-race",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("link.rs", Hard::LINK),
+            ("mover.rs", Hard::MOVER),
+        ],
+    );
+    for folder in ["a", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    Live::put(&live.directory.join("c/x.txt"), b"SECRET-OF-THE-RACE\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    fs::write(live.site("stop"), "").expect("the stop file");
+    assert_eq!(live.get("/mover").body, "moved 0");
+    fs::remove_file(live.site("stop")).expect("the stop file");
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let mut outcomes: Vec<(u16, String)> = Vec::new();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = live.get("/mover");
+            }
+        });
+        for _ in 0..1_000 {
+            let reply = live.get("/link");
+            outcomes.push((
+                reply.status,
+                reply.body.lines().next().unwrap_or("").to_owned(),
+            ));
+        }
+        fs::write(live.site("stop"), "").expect("the stop file");
+        stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    for (status, body) in &outcomes {
+        assert_eq!(*status, 501, "{body}");
+        assert!(body.contains("with `..` in its target"), "{body}");
+    }
+    for name in ["a/h", "a/r"] {
+        assert!(
+            fs::symlink_metadata(live.site(name)).is_err(),
+            "{name} exists: {:?}",
+            fs::read_link(live.site(name))
+        );
+    }
+    for folder in ["", "a"] {
+        assert_eq!(
+            Hard::staged(&live.site(folder)),
+            Vec::<String>::new(),
+            "{folder}"
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        "SECRET-OF-THE-RACE\n"
+    );
+}
+
+#[test]
+fn a_hard_link_onto_a_name_that_exists_is_refused_as_natively() {
+    let live = Live::interface("hard-link-exists", &[("index.rs", Live::DOUBLED)]);
+    fs::create_dir_all(live.site("a/sub")).expect("a folder of the site");
+    fs::write(live.site("a/exists.txt"), "schon da").expect("a file of the site");
+    fs::write(live.site("a/file.txt"), "datei").expect("a file of the site");
+    std::os::unix::fs::symlink("sub", live.site("a/plain")).expect("a link of the developer");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    let cases = [
+        ("a/plain", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/file.txt", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/plain", "a/plain", "Err(Os { code: 17,"),
+        ("a/plain", "a/sub", "Err(Os { code: 17,"),
+        ("a/up", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/missing", "a/new", "Err(Os { code: 2,"),
+        ("a/plain", "a/fresh", "Ok(())"),
+    ];
+    for (index, (from, to, expected)) in cases.iter().enumerate() {
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", fs::hard_link({from:?}, {to:?}))\n}}\n"
+        );
+        let name = format!("x{index}");
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        let reply = live.get(&format!("/{name}"));
+        assert_eq!(reply.status, 200, "{from} {to}: {}", reply.body);
+        assert!(
+            reply.body.starts_with(expected),
+            "{from} {to}: {}",
+            reply.body
+        );
+    }
+    assert_eq!(
+        fs::read_link(live.site("a/fresh")).expect("the hard link of the link"),
+        Path::new("sub")
+    );
+    assert_eq!(
+        fs::read_to_string(live.site("a/exists.txt")).expect("the file that was there"),
+        "schon da"
+    );
+    assert_eq!(Hard::staged(&live.site("a")), Vec::<String>::new());
+}
+
+impl Long {
+    const KINDS: [(&'static str, &'static str); 4] = [
+        ("quote", "\\\""),
+        ("backslash", "\\\\"),
+        ("control", "\\x01"),
+        ("letter", "é"),
+    ];
+    const CALLS: usize = 300;
+
+    fn written(fragment: &str) -> String {
+        let mut page = format!(
+            "#![deny(deprecated)]\n\n#[deprecated(note = \"{}\")]\nfn old() -> i32 {{\n    1\n}}\n\npub fn run() -> i32 {{\n    let mut total = 0;\n",
+            fragment.repeat(30_000)
+        );
+        for _ in 0..Self::CALLS {
+            page.push_str("    total += old();\n");
+        }
+        page.push_str("    total\n}\n");
+        page
+    }
+
+    fn answered(answer: &str, way: &str) {
+        assert!(answer.len() < 1024 * 1024, "{way}: {} bytes", answer.len());
+    }
+
+    fn counted(result: &Parsed, way: &str) {
+        let diagnostics = result.get("diagnostics");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true), "{way}");
+        let omitted: usize = Warned::said(diagnostics.find("omitted"))
+            .parse()
+            .expect("omitted");
+        assert_eq!(
+            diagnostics.get("items").items().len() + omitted,
+            Self::CALLS,
+            "{way}"
+        );
+    }
+}
+
+#[test]
+fn diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character() {
+    let pages: Vec<(String, String)> = Long::KINDS
+        .iter()
+        .map(|(name, fragment)| (format!("{name}.rs"), Long::written(fragment)))
+        .collect();
+    let mut files: Vec<(&str, &str)> = vec![("index.rs", Live::DOUBLED)];
+    files.extend(
+        pages
+            .iter()
+            .map(|(name, text)| (name.as_str(), text.as_str())),
+    );
+
+    let live = Live::interface("json-size-api", &files);
+    for (name, _) in Long::KINDS {
+        for (operation, arguments) in [
+            ("describe", format!("{{\"page\":\"/{name}\"}}")),
+            ("run", format!("{{\"page\":\"/{name}\"}}")),
+        ] {
+            let way = format!("api {operation} {name}");
+            let reply = live.api(operation, &arguments);
+            assert_eq!(reply.status, 200, "{way}");
+            Long::answered(&reply.body, &way);
+            let result = Parsed::parse(&reply.body);
+            Long::counted(&result, &way);
+            let text = match operation {
+                "describe" => result.get("report").text(),
+                _ => result.get("body").text(),
+            };
+            assert!(
+                text.contains("more bytes of diagnostics, which were left out"),
+                "{way}"
+            );
+        }
+    }
+    drop(live);
+
+    let live = Live::interface("json-size-http", &files);
+    let mut id = 0;
+    for (name, _) in Long::KINDS {
+        for operation in ["describe", "run"] {
+            id += 1;
+            let way = format!("mcp over http {operation} {name}");
+            let reply = live.mcp(
+                &[
+                    Wire::VERSION,
+                    ("Mcp-Method", "tools/call"),
+                    ("Mcp-Name", operation),
+                ],
+                &Wire::call(id, operation, &format!("{{\"page\":\"/{name}\"}}"), true),
+            );
+            assert_eq!(reply.status, 200, "{way}");
+            Long::answered(&reply.body, &way);
+            Long::counted(&Parsed::parse(&Wire::returned(&reply.body)), &way);
+        }
+    }
+    drop(live);
+
+    let mut pipe = Pipe::open("json-size-stdio", &files);
+    for (name, _) in Long::KINDS {
+        for operation in ["describe", "run"] {
+            let way = format!("mcp over stdio {operation} {name}");
+            let line = pipe.ask(&format!(
+                r#"{{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{{"name":"{operation}","arguments":{{"page":"/{name}"}}}}}}"#
+            ));
+            Long::answered(&line, &way);
+            let result = Parsed::parse(&line)
+                .get("result")
+                .get("structuredContent")
+                .clone();
+            Long::counted(&result, &way);
+        }
     }
 }

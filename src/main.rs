@@ -1912,6 +1912,7 @@ impl Files {
     const MISSING: i32 = 2;
     const BAD: i32 = 9;
     const EXISTS: i32 = 17;
+    const STAGED: &'static str = ".rusterpret-link-";
     const NO_FOLDER: i32 = 20;
     const IS_FOLDER: i32 = 21;
     const LOOP: i32 = if cfg!(target_vendor = "apple") {
@@ -3000,19 +3001,13 @@ impl Files {
         }
     }
 
-    fn unclimbed(&self, reach: &Reach) -> Result<(), Mishap> {
+    fn unclimbed(&self, place: &Path, reach: &Reach) -> Result<(), Mishap> {
         use std::os::unix::ffi::OsStrExt;
-        let place = reach.beside(&reach.name)?;
-        if !fs::symlink_metadata(&place).is_ok_and(|data| data.is_symlink()) {
+        if !fs::symlink_metadata(place).is_ok_and(|data| data.is_symlink()) {
             return Ok(());
         }
-        let checked = fs::read_link(&place)
-            .map_err(Self::failed)
-            .and_then(|target| self.aimed(target.as_os_str().as_bytes(), reach));
-        if checked.is_err() {
-            let _ = fs::remove_file(&place);
-        }
-        checked
+        let target = fs::read_link(place).map_err(Self::failed)?;
+        self.aimed(target.as_os_str().as_bytes(), reach)
     }
 
     fn hard_link(&self, from: (i32, &[u8]), to: (i32, &[u8]), flags: i32) -> Result<u64, Mishap> {
@@ -3027,9 +3022,27 @@ impl Files {
         }
         target.slashed_new()?;
         let original = source.beside(&source.name)?;
-        let made = Self::done(fs::hard_link(original, target.beside(&target.name)?))?;
-        self.unclimbed(&target)?;
-        Ok(made)
+        let made = target.beside(&target.name)?;
+        let found = match follow {
+            true => fs::metadata(&original),
+            false => fs::symlink_metadata(&original),
+        };
+        found.map_err(Self::failed)?;
+        if fs::symlink_metadata(&made).is_ok() {
+            return Err(Mishap::Code(Self::EXISTS));
+        }
+        let staged = format!(
+            "{}{:016x}",
+            Self::STAGED,
+            RandomState::new().hash_one(std::process::id())
+        );
+        let staged = target.beside(std::ffi::OsStr::new(&staged))?;
+        Self::done(fs::hard_link(original, &staged))?;
+        let linked = self
+            .unclimbed(&staged, &target)
+            .and_then(|()| Self::done(fs::hard_link(&staged, &made)));
+        let _ = fs::remove_file(&staged);
+        linked
     }
 
     fn pair(&self, from: i32, to: i32) -> Result<(&Opened, &Opened), Mishap> {
@@ -9020,14 +9033,21 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
 }
 
 #[derive(Clone, Default)]
-struct Diagnostics(Arc<Mutex<(Vec<u8>, u64)>>);
+struct Diagnostics(Arc<Mutex<(Vec<u8>, u64, usize)>>);
 
 impl Diagnostics {
-    const LIMIT: usize = 256 * 1024;
+    const LIMIT: usize = 128 * 1024;
+
+    fn cost(byte: u8) -> usize {
+        match byte.is_ascii() {
+            true => Json::spent(char::from(byte).encode_utf8(&mut [0; 4])),
+            false => 1,
+        }
+    }
 
     fn take(&self) -> String {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (bytes, dropped) = std::mem::take(&mut *kept);
+        let (bytes, dropped, _) = std::mem::take(&mut *kept);
         let mut text = String::from_utf8_lossy(&bytes).into_owned();
         if dropped > 0 {
             let _ = write!(
@@ -9042,10 +9062,15 @@ impl Diagnostics {
 impl Write for Diagnostics {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut taken = match kept.1 {
-            0 => bytes.len().min(Self::LIMIT.saturating_sub(kept.0.len())),
-            _ => 0,
-        };
+        let mut taken = 0;
+        while kept.1 == 0 && taken < bytes.len() {
+            let cost = Self::cost(bytes[taken]);
+            if kept.2 + cost > Self::LIMIT {
+                break;
+            }
+            kept.2 += cost;
+            taken += 1;
+        }
         while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
             taken -= 1;
         }
@@ -9074,13 +9099,44 @@ struct Notice {
 wire!(struct Notice { level, code, message, file, line, column, end_line, end_column, notes });
 
 impl Notice {
-    fn size(&self) -> usize {
-        let notes: usize = self
+    fn json(&self, shown: &dyn Fn(&str) -> String, placed: &dyn Fn(&str) -> String) -> Json {
+        let mut members = vec![
+            (String::from("level"), Json::text(self.level.clone())),
+            (
+                String::from("code"),
+                match self.code.is_empty() {
+                    true => Json::Null,
+                    false => Json::text(self.code.clone()),
+                },
+            ),
+            (String::from("message"), Json::text(shown(&self.message))),
+        ];
+        if !self.file.is_empty() {
+            members.extend([
+                (String::from("file"), Json::text(placed(&self.file))),
+                (String::from("line"), Json::whole(self.line)),
+                (String::from("column"), Json::whole(self.column)),
+                (String::from("end_line"), Json::whole(self.end_line)),
+                (String::from("end_column"), Json::whole(self.end_column)),
+            ]);
+        }
+        let notes = self
             .notes
             .iter()
-            .map(|(level, message)| level.len() + message.len())
-            .sum();
-        self.level.len() + self.code.len() + self.message.len() + self.file.len() + notes + 64
+            .map(|(level, message)| {
+                Json::object([
+                    ("level", Json::text(level.clone())),
+                    ("message", Json::text(shown(message))),
+                ])
+            })
+            .collect();
+        members.push((String::from("notes"), Json::List(notes)));
+        Json::Object(members)
+    }
+
+    fn size(&self) -> usize {
+        let same = |text: &str| text.to_owned();
+        self.json(&same, &same).render().len() + 1
     }
 }
 
@@ -9096,14 +9152,21 @@ wire!(struct Notices { items, truncated, omitted });
 impl Notices {
     const LIMIT: usize = 1_000;
     const LONGEST: usize = 4096;
-    const ROOM: usize = 256 * 1024;
+    const ROOM: usize = 128 * 1024;
 
     fn cut(text: String) -> String {
-        if text.len() <= Self::LONGEST {
-            return text;
+        let mut spent = 0;
+        let at = text
+            .char_indices()
+            .find(|(_, character)| {
+                spent += Json::spent(character.encode_utf8(&mut [0; 4]));
+                spent > Self::LONGEST
+            })
+            .map(|(at, _)| at);
+        match at {
+            Some(at) => format!("{} [{} more bytes]", &text[..at], text.len() - at),
+            None => text,
         }
-        let at = text.floor_char_boundary(Self::LONGEST);
-        format!("{} [{} more bytes]", &text[..at], text.len() - at)
     }
 
     fn placed(&mut self, root: &str) {
@@ -9237,11 +9300,12 @@ impl Notary {
             end_column,
             notes,
         };
-        if self.spent + notice.size() > Notices::ROOM {
+        let size = notice.size();
+        if self.spent + size > Notices::ROOM {
             self.left_out();
             return;
         }
-        self.spent += notice.size();
+        self.spent += size;
         self.noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -12802,19 +12866,40 @@ impl Json {
     fn quote(text: &str, out: &mut String) {
         out.push('"');
         for character in text.chars() {
-            match character {
-                '"' => out.push_str("\\\""),
-                '\\' => out.push_str("\\\\"),
-                '\n' => out.push_str("\\n"),
-                '\r' => out.push_str("\\r"),
-                '\t' => out.push_str("\\t"),
-                control if u32::from(control) < 0x20 => {
-                    let _ = write!(out, "\\u{:04x}", u32::from(control));
-                }
-                other => out.push(other),
-            }
+            Self::escape(character, out);
         }
         out.push('"');
+    }
+
+    fn escape(character: char, out: &mut impl fmt::Write) {
+        let _ = match character {
+            '"' => out.write_str("\\\""),
+            '\\' => out.write_str("\\\\"),
+            '\n' => out.write_str("\\n"),
+            '\r' => out.write_str("\\r"),
+            '\t' => out.write_str("\\t"),
+            control if u32::from(control) < 0x20 => {
+                write!(out, "\\u{:04x}", u32::from(control))
+            }
+            other => out.write_char(other),
+        };
+    }
+
+    fn spent(text: &str) -> usize {
+        let mut tally = Tally(0);
+        for character in text.chars() {
+            Self::escape(character, &mut tally);
+        }
+        tally.0
+    }
+}
+
+struct Tally(usize);
+
+impl fmt::Write for Tally {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        self.0 += text.len();
+        Ok(())
     }
 }
 
@@ -13948,46 +14033,14 @@ impl Control<'_> {
     }
 
     fn diagnostics(&self, version: Option<u64>, notices: &Notices) -> Json {
+        let (shown, placed) = (
+            |text: &str| self.hidden(text),
+            |file: &str| self.placed(file),
+        );
         let items = notices
             .items
             .iter()
-            .map(|notice| {
-                let mut members = vec![
-                    (String::from("level"), Json::text(notice.level.clone())),
-                    (
-                        String::from("code"),
-                        match notice.code.is_empty() {
-                            true => Json::Null,
-                            false => Json::text(notice.code.clone()),
-                        },
-                    ),
-                    (
-                        String::from("message"),
-                        Json::text(self.hidden(&notice.message)),
-                    ),
-                ];
-                if !notice.file.is_empty() {
-                    members.extend([
-                        (String::from("file"), Json::text(self.placed(&notice.file))),
-                        (String::from("line"), Json::whole(notice.line)),
-                        (String::from("column"), Json::whole(notice.column)),
-                        (String::from("end_line"), Json::whole(notice.end_line)),
-                        (String::from("end_column"), Json::whole(notice.end_column)),
-                    ]);
-                }
-                let notes = notice
-                    .notes
-                    .iter()
-                    .map(|(level, message)| {
-                        Json::object([
-                            ("level", Json::text(level.clone())),
-                            ("message", Json::text(self.hidden(message))),
-                        ])
-                    })
-                    .collect();
-                members.push((String::from("notes"), Json::List(notes)));
-                Json::Object(members)
-            })
+            .map(|notice| notice.json(&shown, &placed))
             .collect();
         let mut members = Vec::new();
         if let Some(version) = version {
