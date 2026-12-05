@@ -11,6 +11,155 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.17 (en préparation)
+
+La 0.1.17 exécute des pages dont le projet nomme des bibliothèques à lui avec `path`, la commande du
+propriétaire du 2026-12-05 : ne modifier qu'une fonction de sa propre bibliothèque, laisser la page
+intacte, recharger et voir le nouveau résultat. La 0.1.17 est développée et testée sous Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sur la base de la 0.1.16.
+
+### Vos propres bibliothèques
+
+Un projet peut nommer des bibliothèques sous son dossier avec un `path` relatif, et une telle
+bibliothèque peut en utiliser une autre de la même façon. Une modification d'une fonction d'une
+bibliothèque, d'un de ses modules ou d'un fichier de module qui manquait donne le nouveau résultat à
+la requête suivante et n'exécute pas cargo ; voir
+[Vos propres bibliothèques](README.md#vos-propres-bibliothèques).
+
+- **Cargo planifie, le processus d'analyse compile.** Au démarrage du serveur, et quand
+  `Cargo.toml`, `Cargo.lock` ou un fichier de configuration de cargo change, le plan de
+  `cargo check --unit-graph` sur la copie privée donne à chaque bibliothèque locale son édition, ses
+  features, son profil et ses dépendances, et `cargo check` ne prépare que les crates de crates.io.
+  Le processus d'analyse compile ensuite lui-même chaque bibliothèque locale, dans l'ordre de leurs
+  utilisations, par le même lecteur de fichiers que la page, et la passe à la page avec `--extern`.
+- **Une bibliothèque est nommée d'après son contenu.** Le processus d'analyse passe comme
+  `-C metadata` une marque des arguments et du contenu des fichiers de la bibliothèque : de son
+  premier fichier, et de chaque fichier qu'elle a lu lors de la compilation précédente. Une
+  bibliothèque modifiée est une nouvelle crate pour le compilateur, avec de nouveaux noms de
+  symboles, si bien qu'aucune traduction que le processus d'analyse a gardée de l'ancienne ne peut
+  s'exécuter. Une bibliothèque est compilée de nouveau quand ses arguments, un de ses fichiers ou une
+  bibliothèque qu'elle utilise ont changé.
+- **Pourquoi pas `cargo check` de la bibliothèque.** La sonde menée avant tout code
+  (`research/2026-12-05-local-library/probe.txt`) a trouvé deux défauts sur cette voie. Cargo nomme
+  un paquet de chemin d'après son emplacement, non d'après son contenu, si bien qu'après une
+  modification du seul corps d'une fonction les noms de symboles restent les mêmes, et dans la sonde
+  la traduction gardée de l'ancien corps s'est exécutée dans 2 cas sur 2 (constat A). Et cargo
+  décide d'après l'heure d'un fichier s'il le vérifie de nouveau, si bien qu'un fichier dont l'heure
+  a reculé n'a pas été vérifié (constat B). Les deux ont désormais un test.
+- **Les arguments sont ceux de cargo.** Un test compare les arguments de chaque bibliothèque avec
+  ceux que `cargo check -v` passe à `rustc` pour la même unité : avec une feature activée et
+  désactivée, les éditions 2021 et 2024, et une bibliothèque qu'une autre bibliothèque locale
+  utilise. Toute différence fait échouer le test, sauf `-C metadata`, `-C extra-filename`,
+  `-C incremental`, les chemins de la sortie et de `-L`, le chemin de la source et le format des
+  messages. Comme pour une crate de crates.io, Rusterpret ajoute `-Zalways-encode-mir` et le
+  `--sysroot` de sa bibliothèque standard préparée.
+- **Une dépendance inutilisée, comme cargo la traite.** Cargo passe à chaque unité
+  `--force-warn=unused_crate_dependencies` avec `--json=unused-externs-silent`. Avec ce réglage
+  JSON, le compilateur ne signale pas du tout ce lint, lu dans `report_unused_deps_in_crate` du
+  compilateur épinglé, si bien qu'une bibliothèque ou une page avec
+  `#![deny(unused_crate_dependencies)]` et une dépendance qu'elle n'utilise pas compile en natif.
+  Rusterpret écrit ses messages sous forme de texte et ne peut pas reprendre ce réglage ; il plafonne
+  plutôt le lint à `allow` dans le compilateur, pour les pages comme pour les bibliothèques locales,
+  ce qui sous `deny` et `forbid` donne la réponse de `cargo run`. Les deux réglages de cargo restent
+  hors de la comparaison ci-dessus. La correction vaut aussi pour les pages ayant des dépendances de
+  crates.io : depuis la 0.1.15, une telle page répondait 500.
+- **`describe`** nomme les bibliothèques locales sous `dependencies.libraries`, chacune avec son nom
+  de crate, son dossier, ses arguments et les bibliothèques locales qu'elle utilise, aussi dans le
+  schéma que l'outil annonce. Tant que l'interface est activée, les chemins des arguments sont
+  masqués comme dans les messages de cargo.
+- **Un processus d'analyse arrêté ne laisse rien.** Les bibliothèques compilées d'un processus
+  d'analyse se trouvent dans un dossier à lui dans le cache, et le serveur le supprime quand il
+  arrête le processus.
+
+Ce qui répond 501, pas encore pris en charge : un workspace avec des membres, une bibliothèque
+nommée par un chemin absolu, et une bibliothèque que ni le projet ni une autre bibliothèque locale
+n'utilise comme dépendance normale.
+
+### Sécurité
+
+Les refus de la 0.1.15 valent aussi pour les bibliothèques locales : un script de build, une macro
+procédurale et tout `cargo-features`, y compris dans le `Cargo.toml` d'une bibliothèque locale, et
+toute source autre que crates.io et un chemin relatif sous le dossier servi. Le chemin d'une
+bibliothèque est résolu à travers ses liens et doit se trouver dans le dossier servi. Tant que
+l'interface pour les programmes est activée, une bibliothèque sous un nom commençant par un point
+est refusée, le compilateur ne lit les fichiers d'une bibliothèque que là où l'interface parvient,
+et un refus ne nomme aucun paquet d'une bibliothèque locale. Un paquet que `[patch]` ou `[replace]`
+prend dans un dossier est refusé comme auparavant, même quand il se trouve dans le dossier servi :
+une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec `path`.
+
+### Tests
+
+14 nouveaux tests :
+
+- la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
+  nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
+  cargo s'exécute une fois ;
+- la même chose par l'API HTTP, MCP sur HTTP et MCP sur l'entrée standard, avec `write` de la
+  bibliothèque et `run` ;
+- un fichier d'une bibliothèque dont le contenu a changé et dont l'heure a reculé à l'an 2000 ;
+- deux bibliothèques par le serveur et par `cargo run` : édition 2021 avec les features `loud` et
+  `quiet` et `strsim` de crates.io, édition 2024, la feature activée et désactivée, un dépassement,
+  une panique et la valeur temporaire d'un `if let` que les deux éditions libèrent à des moments
+  différents (`213` et `123`), dix entrées chacune ;
+- les arguments de chaque bibliothèque face à `cargo check -v`, comme ci-dessus ;
+- une bibliothèque qu'une autre bibliothèque locale utilise avec une feature et avec `strsim`,
+  modifiée trois fois seule, face à `cargo run`, et une page qui nomme la bibliothèque intérieure
+  sans la déclarer, ce qui échoue avec `E0433` comme en natif ;
+- un module d'une bibliothèque qui manque à la première requête et qui est écrit plus tard ;
+- un workspace avec des membres et un sans paquet, avec et sans l'interface ;
+- une bibliothèque locale qui est une macro procédurale, dont le contrôle montre que `cargo check`
+  l'exécute, et une dont le manifeste demande des `cargo-features` ;
+- tant que l'interface est activée, une bibliothèque sous un nom commençant par un point et une
+  derrière un lien qui sort du dossier servi ;
+- une bibliothèque qui inclut un fichier commençant par un point : sans l'interface elle répond
+  comme `cargo run`, avec l'interface le fichier n'est pas montré au compilateur et la réponse n'en
+  contient rien ;
+- une bibliothèque nommée par un chemin absolu ;
+- une page sous `#![deny(unused_crate_dependencies)]` et une bibliothèque sous `#![forbid(...)]` du
+  même lint, chacune avec une dépendance qu'elle n'utilise pas, face à `cargo run`, sans diagnostic
+  dans la réponse et sans avertissement dans le journal ;
+- le dossier des bibliothèques d'un processus d'analyse que le serveur a arrêté à la limite d'une
+  analyse pendant qu'une barrière retenue le bloquait.
+
+Modifié : les deux tests d'une dépendance de chemin à l'intérieur du dossier servi rencontrent
+désormais le refus du script de build de leur bibliothèque, qu'ils nomment ; le test de `[patch]`
+depuis un dossier attend le nouveau message. Sans sa protection, le test de la dépendance inutilisée
+échoue (la réponse est 500), le test du processus d'analyse arrêté échoue (le dossier reste), et les
+tests des constats A et B échouent sur la 0.1.16, qui refuse la bibliothèque. La comparaison avec
+`cargo check -v` a trouvé les deux réglages de cargo pour les dépendances inutilisées.
+
+### Mesuré
+
+Sur la machine Linux (AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire) à une charge de
+2.4, build release, le projet de `research/2026-12-05-local-library/project/`, 40 requêtes de
+chaque sorte, l'une après l'autre, chaque modification écrite juste avant sa requête
+(`research/2026-12-05-local-library/results/served.txt`) :
+
+| De la modification à la réponse | Médiane | p95 |
+| --- | ---: | ---: |
+| requête inchangée | 0.4 ms | 0.7 ms |
+| une modification d'une fonction de la bibliothèque | 12.5 ms | 18.4 ms |
+| une modification de la page | 5.2 ms | 5.9 ms |
+| une modification de `Cargo.toml`, avec cargo | 189.7 ms | 200.8 ms |
+
+### Erreurs de la 0.1.17 et leurs enseignements
+
+- **Un nom pris pour une identité.** Les traductions qu'un processus d'analyse garde sont trouvées
+  par nom de symbole, et le nom de symbole d'un paquet de chemin ne change pas avec son contenu. Une
+  bibliothèque de crates.io ne pouvait pas le montrer, parce qu'une autre version change son nom.
+  Règle : ce qu'un cache trouve par nom doit avoir un nom qui change avec ce qu'il contient.
+- **Un réglage compté dans le format qui n'était pas que du format.** La première comparaison avec
+  `cargo check -v` laissait `--force-warn=unused_crate_dependencies` de côté comme partie du format
+  des messages. La vérification indépendante a demandé un test avec
+  `#![deny(unused_crate_dependencies)]`, et il a échoué : le réglage décide si une crate compile, et
+  il le faisait pour les pages depuis la 0.1.15. Règle : ce que cargo passe au compilateur peut
+  changer le comportement aussi là où cela ressemble à un format de la sortie, donc un réglage ne
+  reste hors d'une comparaison que si un test montre que l'omettre ne change rien d'observable.
+- **« Pris dans un dossier » n'est pas « nommé avec `path` ».** La première version prenait pour
+  bibliothèque locale tout paquet sans source dans `cargo metadata`, y compris un que `[patch]` prend
+  dans un dossier, et le test de `[patch]` répondait avec le code patché. Règle : ce que le projet
+  déclare décide, non ce qui manque aux métadonnées.
+
 ## 0.1.16 (2026-12-05)
 
 La 0.1.16 donne à un agent trois choses dont il a besoin pour piloter Rusterpret par l'interface, la
