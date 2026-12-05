@@ -1,0 +1,34 @@
+rusterpret 0.1.16 serving /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-ablage-EEcTC6/ablage
+=== curl -i -d id=A-101
+HTTP/1.1 303 See Other
+Location: /vorgaenge?erledigt=A-101
+=== cat .daten/erledigt.txt
+A-101
+=== list
+<strong>A-101</strong> Angebot prüfen: erledigt
+<strong>A-102</strong> Rechnung senden: offen
+<strong>A-103</strong> Termin bestätigen: offen
+stopped with SIGINT, exit 130
+rusterpret 0.1.16 serving /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-ablage-EEcTC6/ablage
+=== list after the restart
+<strong>A-101</strong> Angebot prüfen: erledigt
+<strong>A-102</strong> Rechnung senden: offen
+<strong>A-103</strong> Termin bestätigen: offen
+=== curl -i -d id=A-102 with .daten read-only
+HTTP/1.1 500 Internal Server Error
+<h1>Nicht gespeichert</h1>
+<p>Vorgang A-102 wurde nicht gespeichert: Permission denied (os error 13). Der bisherige Stand ist unverändert.</p>
+=== list
+<strong>A-101</strong> Angebot prüfen: erledigt
+<strong>A-102</strong> Rechnung senden: offen
+<strong>A-103</strong> Termin bestätigen: offen
+=== .daten/erledigt.txt
+A-101
+stopped with SIGINT, exit 130
+rusterpret 0.1.16 serving /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-ablage-EEcTC6/ablage
+=== with --api: curl -i -d id=A-102
+HTTP/1.1 501 Not Implemented
+X-Rusterpret-Error: unsupported
+rusterpret: runtime error in `speicher::Speicher::erledigen`: the program reached the file ".daten", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot
+stopped with SIGINT, exit 130
+POST /vorgaenge -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

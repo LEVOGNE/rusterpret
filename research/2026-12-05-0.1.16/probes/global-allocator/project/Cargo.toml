@@ -1,0 +1,11 @@
+[package]
+name = "alloc-page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+probe-alloc = "=0.1.0"

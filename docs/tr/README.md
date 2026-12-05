@@ -387,7 +387,7 @@ Bir program aynı formu arayüz üzerinden, `run` ile ve alanları `form` içind
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 ```
 
 MCP sunucusunun `run` aracı da aynı `form` değerini alır. Arayüz `Location` başlığındaki adrese
@@ -1140,10 +1140,10 @@ işlem yalnızca `POST` kabul eder:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -1268,7 +1268,7 @@ altında aynı on bir işlem ve `/.rusterpret/mcp` altında MCP; token olarak ot
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1400,13 +1400,13 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | ölçümde temiz bir target dizininden 9.50 s, son kodla 1,881,248 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | ölçümde temiz bir target dizininden 2.5 yükte 10.42 s, son kodla 1,945,056 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.8 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.6 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1427,11 +1427,13 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 987 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 383 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
 | bu `curl` satırlarının ilki, bir kez token olmadan, bir kez de token ve `Origin: http://example.com` ile | 401 durum kodu ve 403 durum kodu |
 | `--api` ile, klasördeki bir dosyaya sembolik bir bağlantı oluşturan ve onu taşıyan bir sayfa | ikisi için de `Ok(())` ve taşınan bağlantı üzerinden okunan dosya |
+| `--api` ile, hedefi `x/../about.html` olan bir bağlantı oluşturan bir sayfa | bir bağlantının hedefindeki `..` hakkındaki cümleyle 501 ve hiçbir bağlantı oluşmadı |
+| `--api` ile, kullanılmayan bir değişkeni olan bir sayfanın HTTP API üzerinden `describe` ve `run` çağrıları ve `GET` isteği | ikisi de `diagnostics` içinde sürüm 1'li hazırlamadan 2. satır, 9. sütundaki `unused_variables` uyarısını taşır, `run` ayrıca `42` gövdesini; `GET` yalnızca `42` yanıtını verir |
 | `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
 | `rusterpret mcp <copy of examples/site> --port 0`, standart girdi üzerinden sorgulandı | `about` aracı sistemin seçtiği bir portu bildirir; `/double?x=21`, `Host` `127.0.0.1:<port>` ve `localhost:<port>` ile `42`, `Host: rebound.example` ile 403 yanıtını verir; `tools/list`, `run`, `get` ve `evaluate` için `readOnlyHint` false verir |
@@ -1452,11 +1454,11 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | `rusterpret playground --idle 2`, bir oturum ve önizlemesi, hemen ve 3.5 saniye sonra | 200, ardından 404 |
 | `rusterpret playground --one-address`, bir oturum ve önizlemesi | önizleme göreli adres `.rusterpret/preview/<key>/` olur ve yanıtı `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` taşır |
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
-| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Playground 0.1.14'te değişmedi |
+| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Sayfanın dosyaları 0.1.13'ten sonra değişmedi |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 153 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
+| `cargo test` | 170 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | x86_64 vektör kodunu karşılaştıran ve bilerek dışarıda bırakılan bir test dışında her test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1512,6 +1514,12 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kadarının atlandığını söyleyen bir satırla biter.
 - `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
   isteği 501 ile sonlandırır.
+- Bir projenin sayfasını ve yerel kütüphanelerini cargo değil Rusterpret derler ve cargo'nun bir
+  crate'e verdiği iki şey onlara henüz ulaşmaz. Bir cargo yapılandırmasının `rustflags` ayarları
+  uygulanmaz, bu yüzden `rustflags = ["--cfg", "fast"]` sonrasında `cargo run` true verirken
+  `cfg!(fast)` false olur; `Cargo.toml` içindeki `[lints]` bölümünün yasakladığı bir lint de sayfayı
+  durdurmaz, cargo'nun lint ile durduğu yerde sayfa 200 yanıtını verir. Sonraki sürüm ikisini de
+  cargo'nun kendisinin yaptığı derleyici çağrılarından alır.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de
   yalnızca arayüzün ulaştığı dosyalara. Her yol, bir sayfanın çağrılarında, arayüzün işlemlerinde,
   bir dosyanın teslim edilmesinde ve arayüz açıkken derleyicide açık klasörler üzerinden kullanılır;

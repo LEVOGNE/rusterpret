@@ -101,13 +101,17 @@ class Port:
 class Tail(threading.Thread):
     KEPT = 20
 
-    def __init__(self, stream):
+    def __init__(self, stream, record=None):
         super().__init__(daemon=True)
         self.stream = stream
         self.lines = collections.deque(maxlen=self.KEPT)
+        self.record = record
 
     def keep(self, line):
         self.lines.append(line.rstrip("\n"))
+        if self.record:
+            with open(self.record, "a") as kept:
+                kept.write(f"{time.monotonic():.4f} {line.rstrip()}\n")
         return line
 
     def run(self):
@@ -119,14 +123,14 @@ class Tail(threading.Thread):
 
 
 class Launched:
-    def __init__(self, binary, command, environment, port):
+    def __init__(self, binary, command, environment, port, record=None):
         Port.free(port)
         self.binary = binary
         self.process = subprocess.Popen(
             command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
         )
-        self.said = Tail(self.process.stdout)
-        self.errors = Tail(self.process.stderr)
+        self.said = Tail(self.process.stdout, record)
+        self.errors = Tail(self.process.stderr, record)
         self.errors.start()
 
     def line(self):
@@ -144,6 +148,32 @@ class Launched:
 
     def drain(self):
         threading.Thread(target=self.said.run, daemon=True).start()
+
+
+class Pressure:
+    FILE = Path("/proc/pressure/io")
+
+    def __init__(self):
+        self.before = self.read()
+        self.began = time.monotonic()
+
+    def read(self):
+        if not self.FILE.exists():
+            return None
+        totals = {}
+        for line in self.FILE.read_text().splitlines():
+            kind, *fields = line.split()
+            totals[kind] = int(dict(field.split("=") for field in fields)["total"])
+        return totals
+
+    def stalled(self):
+        after = self.read()
+        if self.before is None or after is None:
+            return "pressure on the disk: /proc/pressure/io is not there"
+        seconds = time.monotonic() - self.began
+        some = (after["some"] - self.before["some"]) / 1000.0
+        full = (after["full"] - self.before["full"]) / 1000.0
+        return f"pressure on the disk during the run of {seconds:.0f} s: some process waited for it {some:.0f} ms (some), all processes at once {full:.0f} ms (full)"
 
 
 class Call:
@@ -222,22 +252,23 @@ class Interface:
     }
     FRESH = "X-Rusterpret-Prepared"
 
-    def __init__(self, binary, folder, port, cache):
+    def __init__(self, binary, folder, port, cache, record=None):
         environment = dict(os.environ, RUSTERPRET_CACHE=str(cache), RUSTERPRET_TOKEN=self.TOKEN)
         self.folder = folder
         self.port = port
         self.count = 0
-        launched = Launched(binary, [str(binary), "serve", str(folder), "--port", str(port), "--api"], environment, port)
+        launched = Launched(binary, [str(binary), "serve", str(folder), "--port", str(port), "--api"], environment, port, record)
         self.served = launched.process
         while "http://" not in launched.line():
             pass
         launched.drain()
+        self.journal = open(record.with_suffix(".mcp.log"), "w") if record else subprocess.DEVNULL
         self.piped = subprocess.Popen(
             [str(binary), "mcp", str(folder)],
             env=environment,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=self.journal,
             text=True,
         )
 
@@ -252,6 +283,8 @@ class Interface:
             if process:
                 process.kill()
                 process.wait()
+        if getattr(self, "journal", subprocess.DEVNULL) is not subprocess.DEVNULL:
+            self.journal.close()
 
     def http(self, method, path, body=None, headers=None):
         return Call.made(self.port, method, path, body, headers)
@@ -944,13 +977,16 @@ class Measurement:
         pages = (("small", self.EXAMPLE, {}), ("large", self.ROOT / "tests/programs/abstractions.rs", {"x": 7}))
         folder = self.site({f"{page}.rs": source.read_text() for page, source, _ in pages})
         head = "| way | page | lines | calls | median ms | p95 ms | highest ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |"
-        unchanged, changed = [head], [head]
+        unchanged, changed, saved, asked = [head], [head], [head], [head]
+        record = self.results / f"{name}-server.log"
+        record.unlink(missing_ok=True)
         self.settle(name)
         self.note(f"start {name}")
+        pressure = Pressure()
         began = time.monotonic()
         others = Others(os.getsid(0))
         others.start()
-        with Interface(self.NEWER, folder, self.port, self.CACHE) as interface:
+        with Interface(self.NEWER, folder, self.port, self.CACHE, record) as interface:
             for page, source, values in pages:
                 text = source.read_text()
                 lines = text.count("\n")
@@ -964,20 +1000,33 @@ class Measurement:
                         run(f"/{page}", values)
                         samples.append((time.perf_counter() - start) * 1000.0)
                     unchanged.append(self.row(way, f"/{page}", lines, samples))
-                    samples = []
+                    samples, saves, asks = [], [], []
                     for mark in range(self.CHANGES):
                         start = time.perf_counter()
                         write(f"{page}.rs", f"{text}\n// {way} {mark}\n")
+                        written = time.perf_counter()
                         body, prepared = run(f"/{page}", values)
-                        samples.append((time.perf_counter() - start) * 1000.0)
+                        end = time.perf_counter()
+                        samples.append((end - start) * 1000.0)
+                        saves.append((written - start) * 1000.0)
+                        asks.append((end - written) * 1000.0)
                         if body != expected or prepared != "fresh":
                             raise RuntimeError(f"{way} did not prepare /{page} again after change {mark}")
                     changed.append(self.row(way.replace("run", "write and run").replace("GET", "save and GET"), f"/{page}", lines, samples))
+                    saved.append(self.row(way.replace("run", "write").replace("GET", "save"), f"/{page}", lines, saves))
+                    asked.append(self.row(way, f"/{page}", lines, asks))
         foreign = others.stop() / (time.monotonic() - began)
         shutil.rmtree(folder)
-        text = "an unchanged page\n" + "\n".join(unchanged) + "\n\nthe first request after a change\n" + "\n".join(changed) + "\n"
+        stalled = pressure.stalled()
+        text = (
+            "an unchanged page\n" + "\n".join(unchanged)
+            + "\n\nthe first request after a change\n" + "\n".join(changed)
+            + "\n\nof it the save alone: the file written by the client, or the call `write` through the interface\n" + "\n".join(saved)
+            + "\n\nof it the request after the save\n" + "\n".join(asked)
+            + f"\n\n{stalled}\nthe server log with the lines `prepared ... in N ms` is {record.name}, the log of `rusterpret mcp` {record.with_suffix('.mcp.log').name}\n"
+        )
         (self.results / f"{name}.txt").write_text(text)
-        self.note(f"end {name}, other processes used {foreign:.2f} processors on average")
+        self.note(f"end {name}, other processes used {foreign:.2f} processors on average; {stalled}")
 
     def playground(self):
         for run in self.runs:

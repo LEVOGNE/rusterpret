@@ -583,6 +583,100 @@ uno de los tres límites en bytes elevado, los límites contados en bytes del te
 la comprobación de un enlace duro después de recibir su nombre, la comprobación del origen de un
 enlace duro antes de crear nada, y la línea del log sobre un resto.
 
+### Medido
+
+Los números se midieron en la máquina de pruebas Linux con `measure.py` el 2026-12-05 de 16:42 a
+17:34, sobre el commit `a97e2db`, cuyo programa es el publicado, con una carga de 1.17 a 4.47, tras
+un reinicio de la máquina a las 05:31 de ese día. El benchmark, los primeros arranques y las fases
+`pause` y `pages` se ejecutaron por turnos contra `rusterpret` 0.1.15 tal como se instala desde
+crates.io. Durante el benchmark una ejecución de Miri de otro agente ocupó un procesador más o menos.
+Los números están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida en bruto está en
+`research/2026-12-05-0.1.16/measurement/`.
+
+- **Las páginas responden como en la 0.1.15.** Cada línea del benchmark se solapó con el rango de la
+  0.1.15; la respuesta con un diagnóstico quedó en su extremo superior, de 10.45 a 10.64 ms frente a
+  10.34 a 10.47 ms.
+- **Las cuatro vías de la interfaz:** en la pasada, de 17:15 a 17:20, la primera petición tras un
+  cambio de la página pequeña tardó de 20.3 a 25.8 ms; cada ejecución posterior, y los dos programas
+  uno junto al otro, tardaron unos 7 ms. La fase midió el guardado y la petición juntos. En la fase
+  `install` de la misma pasada el guardado de un archivo pequeño tardó 19.7 ms en la mediana en su
+  primera ejecución y 0.15 ms en las dos siguientes; la propia fase `interface` no los separó. Ahora
+  lo hace, y una ejecución con la separación dio de 6.7 a 7.6 ms para la página pequeña, de ello de
+  0.1 a 0.5 ms para el guardado. Por qué un guardado tardó unos 20 ms en esa ventana no está
+  determinado.
+- **Un proyecto con `strsim`:** en una ejecución de la fase a solas a las 19:20, los arranques
+  posteriores tardaron de 259 a 265 ms y un cambio de `Cargo.toml` de 260 a 263 ms, como en la
+  0.1.15, y un cambio de la página de 6.88 a 7.23 ms, frente a 7.03 a 7.08 ms. En la pasada, en la
+  ventana del guardado lento, un cambio de la página tardó de 22.0 a 24.8 ms.
+- **Una instalación nueva en Linux** tardó de 46.0 a 48.4 segundos de instalación única, frente a
+  42.9 a 44.3 segundos para la 0.1.15, de ello la descarga de la toolchain de 20.6 a 22.6 s; el
+  primer arranque tardó de 14.3 a 14.6 s.
+- **El programa es 63,760 bytes mayor,** 1,945,056 bytes frente a 1,881,296 bytes de la 0.1.15 tal
+  como se instala, un 3.4 por ciento.
+
+### Verificación de la 0.1.16
+
+- 170 pruebas en `tests/acceptance.rs`, todas en Linux, y 2 que allí se ignoran y que ejecuta
+  `measure.py`: el benchmark y la ejecución de resistencia.
+- `uv run --no-project testctl.py full` pasó en una copia aislada del commit `2c629d6`, con
+  `RUSTERPRET_REFERENCE` fijado y con la carpeta de caché de la copia vaciada antes, de modo que
+  cada prueba encontró un primer arranque. Ejecutado: formato y lint del programa, del paquete de
+  fuzzing y del paquete del invitado, las 170 pruebas, las mismas pruebas con la biblioteca estándar
+  de macOS interpretada en Linux (169 pasaron, una se dejó fuera con su motivo), la prueba de la
+  página en Node (40 comprobaciones), la comprobación con el cliente oficial de TypeScript para MCP
+  (33 comprobaciones por cada transporte), la ejecución aleatoria profunda con la nueva semilla
+  1796492104 y 20,000 rondas, tres minutos de fuzzing para cada uno de los cuatro objetivos (nada
+  encontrado en ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido:
+  Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico ni ningún `UnsafeCell`
+  en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice.
+  Desde `2c629d6` solo cambiaron documentos y los datos en bruto de `research/`.
+- Una revisión independiente leyó el primer candidato `d3216c1` con casos propios y encontró las
+  cuatro cosas que esta sección nombra como hallazgos de la revisión; una segunda ronda leyó `92bf313`
+  y encontró que los límites contaban bytes del texto y que un enlace duro podía renombrarse antes de
+  su comprobación; una tercera ronda leyó `79098f4` y encontró los nombres con punto abandonados
+  mientras cambiaban los permisos de una carpeta. Cada uno está corregido con una prueba; el hilo
+  coordinador leyó la última corrección, `9c4356e`. Los casos de la revisión sirvieron de modelo a
+  las pruebas.
+- Cada protección que nombra «Pruebas» se quitó una vez a mano, y su prueba falló cada vez.
+- Los límites de lo que cargo da a un crate, que nombra el README, se ejecutaron contra `cargo run`
+  de los mismos proyectos con el programa de la 0.1.16 y con la 0.1.15 tal como se instala, con las
+  mismas respuestas en ambos (`research/2026-12-05-0.1.16/probes/`).
+- La medición se ejecutó con `measure.py` el 2026-12-05 de 16:42 a 17:34, como se describe arriba,
+  y la fase `interface` se ejecutó cuatro veces más hasta las 18:31 para encontrar lo que la hacía
+  lenta, y la fase `crates` una vez más a solas a las 19:20; todas las ejecuciones están en
+  `research/2026-12-05-0.1.16/measurement/`.
+- Cada comando de la tabla «Qué se ejecutó realmente» del README se ejecutó con el programa del
+  commit `a97e2db`, cuyo código es el final, y dio el resultado que nombra la tabla; `cargo package`
+  y la instalación del crate empaquetado se ejecutaron sobre los documentos del candidato final. Los
+  tiempos de la tabla nombran la carga donde era alta. No repetido en la máquina Linux: abrir una
+  página en un navegador, para lo que no tiene navegador, y los dos comandos de la sección para
+  asistentes, para los que allí ningún cliente tiene sesión iniciada.
+- En el Mac no se ejecutó nada de la 0.1.16, porque la máquina de la comprobación no estaba
+  disponible. Queda por comprobar allí: las 170 pruebas, entre ellas el enlace duro que sigue a un
+  enlace, cuya página usa las constantes de macOS, y los enlaces duros de enlaces, cuyo origen macOS
+  sigue cuando termina en una barra; los diagnósticos como datos por las tres vías; el instalador de
+  una línea y el primer arranque. Las comprobaciones de la 0.1.13 a la 0.1.15 en el Mac tal como las
+  instala un usuario, y la aceptación del primer crate externo allí, siguen pendientes, esta última
+  primero según el orden del 2026-12-05.
+- No ejecutado: un cliente en Linux, el plugin instalado desde GitHub, un envío a un directorio y
+  nada en el Mac.
+
+### Publicación de la 0.1.16
+
+Publicado el 2026-12-05: el commit `379af67` con la etiqueta `v0.1.16` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.16 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-05-0.1.16/publication/`):
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.16 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 12.2 segundos, la compilación 10.9 segundos. El primer arranque del comando instalado tardó 14.8 segundos hasta imprimir la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 1,945,224 bytes, 168 más que la compilación en el checkout. Eso no se investigó.
+- El proyecto con `strsim`, con el comando instalado: una copia de `research/2026-12-04-first-crate/project/` del clon nuevo de más abajo, con una carpeta de cargo que toma crates.io de `tests/crates/` del clon. `rusterpret serve` preparó las dependencias en 473 ms antes de imprimir su dirección, respondió `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar. `rusterpret mcp` sobre el mismo proyecto, por su entrada estándar: `run` de `/` respondió 200 con `1`; tras `write` de `index.rs` con el contenido de `index-two.rs`, `run` respondió 200 con `3`, y `describe` nombró las dependencias `ready` con `strsim 0.11.1` y llevó `diagnostics` sin ninguna entrada, para la versión 2 de la página.
+- Una página con una variable sin usar, servida por el comando instalado con `--api`: `run` a través de la API HTTP respondió 200 con el cuerpo `42` y una entrada en `diagnostics`, la advertencia `unused_variables` en `warn.rs` en la línea 2, columna 9, y `GET` respondió `42`. La 0.1.15 instalada respondió al mismo `run` con el cuerpo `42` y sin `diagnostics`.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.15, lo sustituyó por la 0.1.16 en 11.1 segundos, la compilación 10.5 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección tras 14.6 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.15 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB. El comando así instalado tiene 1,945,224 bytes, tantos como el instalado en un directorio vacío.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup hizo predeterminada, y después `rusterpret` 0.1.16. 32.3 segundos en total, 11.0 segundos para la compilación. El instalador de rustup volvió a indicar que el directorio personal no era el del usuario, y siguió. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 14.5 segundos, y `hello.rs` respondió `42`, después `48`. El comando instalado allí tiene 1,949,112 bytes, 3,888 más que el instalado en un directorio vacío; eso tampoco se investigó.
+- Un clon nuevo del repositorio, en `379af67` con la etiqueta `v0.1.16`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` se superó en su primera ejecución, con 170 superadas y 2 ignoradas, en 83.8 segundos. Se ejecutó una vez.
+- Antes de enviar la entrada para el MCP Registry: el README que crates.io renderizó para la 0.1.16 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez, seguido de `<`, y `mcp-publisher validate` 1.8.21 encontró válido el `server.json` de la etiqueta `v0.1.16`, con la versión 0.1.16. No se envió nada.
+
+Aparte del almacén propio de cargo para los crates descargados, nada fuera de los directorios de esta comprobación cambió en la máquina.
+
 ### Todavía no admitido en la 0.1.16
 
 Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
@@ -590,6 +684,13 @@ Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
 - **Un enlace con `..` en su destino, creado por una página,** también como enlace duro de un enlace.
   Responde con 501.
 - **Parámetros de tipos enteros de 128 bits y de tipo `&mut str`.** Responden con 501.
+- **Lo que cargo da a un crate y la página no recibe,** como en la 0.1.15: las variables de cargo,
+  los `rustflags` y el `[env]` de una configuración, un perfil y los `[lints]`; tres de ellos
+  responden 200 con otro valor que `cargo run`. Además, un diagnóstico que se queda tras un módulo
+  encontrado dos veces, un `build.rs` que aparece después del arranque y un crate que prohíbe
+  `unused_crate_dependencies`. El README los enumera.
+- **Un `#[global_allocator]` que declara una dependencia,** como en la 0.1.15: la página responde
+  200 con otro valor que `cargo run`.
 - **El navegador no muestra nada de una advertencia.** Lo que debería mostrar no está decidido.
 - **Los hallazgos de un 501** (una construcción que el intérprete no puede ejecutar, con línea y
   columna) son un texto, no datos.

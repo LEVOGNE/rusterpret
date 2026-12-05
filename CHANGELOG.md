@@ -546,12 +546,107 @@ taken, the long types written to a file, each of the three limits in bytes raise
 counted in bytes of the text instead of JSON, the check of a hard link after it got its name, the
 check of the source of a hard link before anything is made, and the line of the log about a rest.
 
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-05 from 16:42 to
+17:34, on the commit `a97e2db`, whose program is the published one, at a load of 1.17 to 4.47, after
+a restart of the machine at 05:31 that day. The benchmark, the first starts and the phases `pause`
+and `pages` ran in turn against `rusterpret` 0.1.15 as installed from crates.io. During the
+benchmark a run of Miri of another agent took about one processor. The numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md) with their method, and the raw output is in
+`research/2026-12-05-0.1.16/measurement/`.
+
+- **Pages answer as in 0.1.15.** Every line of the benchmark overlapped the range of 0.1.15; the
+  answer with a diagnostic lay at its upper end, 10.45 to 10.64 ms against 10.34 to 10.47 ms.
+- **The four ways of the interface:** in the pass, from 17:15 to 17:20, the first request after a
+  change of the small page took 20.3 to 25.8 ms; every run after it, and both programs side by side,
+  took about 7 ms. The phase timed the save and the request together. In the phase `install` of the
+  same pass the save of a small file took 19.7 ms in the median in its first run and 0.15 ms in the
+  two after it; the phase `interface` itself did not separate them. It does now, and a run with the
+  separation gave 6.7 to 7.6 ms for the small page, of it 0.1 to 0.5 ms for the save. Why a save
+  took about 20 ms in that window is not determined.
+- **A project with `strsim`:** in a run of the phase alone at 19:20, the later starts took 259 to
+  265 ms and a change of `Cargo.toml` 260 to 263 ms, as in 0.1.15, and a change of the page 6.88 to
+  7.23 ms, against 7.03 to 7.08 ms. In the pass, in the window of the slow save, a change of the
+  page took 22.0 to 24.8 ms.
+- **A fresh installation on Linux** took 46.0 to 48.4 seconds of one-time setup, against 42.9 to
+  44.3 seconds for 0.1.15, of it the download of the toolchain 20.6 to 22.6 s; the first start took
+  14.3 to 14.6 s.
+- **The program is 63,760 bytes larger,** 1,945,056 bytes against 1,881,296 bytes of 0.1.15 as
+  installed, 3.4 percent.
+
+### Verification of 0.1.16
+
+- 170 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `2c629d6`, with
+  `RUSTERPRET_REFERENCE` set, and with the cache folder of the copy emptied before, so that every
+  test met a first start. Executed: format and lint of the program, of the fuzz package and of the
+  package of the guest, the 170 tests, the same tests with the standard library of macOS interpreted
+  on Linux (169 passed, one left out with its reason), the test of the page in Node (40 checks), the
+  check with the official TypeScript client for MCP (33 checks over each transport), the deep random
+  run with the new seed 1796492104 and 20,000 rounds, three minutes of fuzzing for each of the four
+  targets (nothing found in that budget) and `cargo package`. Taken over from an earlier run:
+  nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics and no
+  `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so. Since
+  `2c629d6` only documents and the raw data of `research/` changed.
+- An independent review read the first candidate `d3216c1` with cases of its own and found the four
+  things this section names as findings of the review; a second round read `92bf313` and found that
+  the limits counted bytes of the text and that a hard link could be renamed before its check; a
+  third round read `79098f4` and found the names with a dot left behind while the mode of a folder
+  changed. Each is corrected with a test; the coordinating thread read the last correction,
+  `9c4356e`. The cases of the review served as the models of the tests.
+- Every protection named in "Tests" was taken out once by hand, and its test failed each time.
+- The limits of what cargo gives a crate, which the README names, were run against `cargo run` of
+  the same projects with the program of 0.1.16 and with 0.1.15 as installed, with the same answers
+  in both (`research/2026-12-05-0.1.16/probes/`).
+- The measurement ran with `measure.py` on 2026-12-05 from 16:42 to 17:34, as described above, and
+  the phase `interface` ran four more times until 18:31 to find what made it slow, and the phase
+  `crates` once more alone at 19:20; all runs are in `research/2026-12-05-0.1.16/measurement/`.
+- Every command of the table "What was actually run" in the README was run with the program of the
+  commit `a97e2db`, whose code is the final one, and gave the result the table names;
+  `cargo package` and the installation of the packaged crate ran on the documents of the final
+  candidate. The times in the table name the load where it was high. Not repeated on the Linux
+  machine: opening a page in a browser, for which it has no browser, and the two commands of the
+  section for assistants, for which neither client has a login there.
+- On the Mac nothing of 0.1.16 ran, because the machine of the check was not available. To be
+  checked there: the 170 tests, among them the hard link that follows a link, whose page uses the
+  constants of macOS, and the hard links of links, whose source macOS follows when it ends in a
+  slash; the diagnostics as data through the three ways; the one-line installer and the first start.
+  The checks of 0.1.13 to 0.1.15 on the Mac the way a user installs them, and the acceptance of the
+  first external crate there, are still queued, the latter first by the order of 2026-12-05.
+- Not run: a client on Linux, the plugin installed from GitHub, a submission to a directory, and
+  anything on the Mac.
+
+### Publication of 0.1.16
+
+Published on 2026-12-05: the commit `379af67` with the tag `v0.1.16` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.16 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-05-0.1.16/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.16 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 12.2 seconds, the build 10.9 seconds. The first start of the installed command took 14.8 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 1,945,224 bytes, 168 more than the build in the checkout. That was not looked into.
+- The project with `strsim`, with the installed command: a copy of `research/2026-12-04-first-crate/project/` from the fresh clone below, with a cargo home that takes crates.io from `tests/crates/` of the clone. `rusterpret serve` prepared the dependencies in 473 ms before it printed its address, answered `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart. `rusterpret mcp` on the same project, over its standard input: `run` of `/` answered 200 with `1`; after `write` of `index.rs` with the content of `index-two.rs`, `run` answered 200 with `3`, and `describe` named the dependencies `ready` with `strsim 0.11.1` and carried `diagnostics` without an entry, for the version 2 of the page.
+- A page with an unused variable, served by the installed command with `--api`: `run` through the HTTP API answered 200 with the body `42` and one entry in `diagnostics`, the warning `unused_variables` in `warn.rs` at line 2, column 9, and `GET` answered `42`. The installed 0.1.15 answered the same `run` with the body `42` and without `diagnostics`.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.15, replaced it with 0.1.16 in 11.1 seconds, the build 10.5 seconds. The first start after it prepared the standard library again and printed its address after 14.6 seconds, and it served `hello.rs` with `42`. The folder of 0.1.15 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 1,945,224 bytes, as many as the one installed into an empty directory.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.16. 32.3 seconds in total, 11.0 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 14.5 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 1,949,112 bytes, 3,888 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `379af67` with the tag `v0.1.16`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 170 passed and 2 ignored, in 83.8 seconds. It ran once.
+- Before the entry for the MCP Registry is submitted: the README that crates.io rendered for 0.1.16 holds `mcp-name: io.github.LEVOGNE/rusterpret` once, followed by `<`, and `mcp-publisher validate` 1.8.21 found the `server.json` of the tag `v0.1.16` valid, with the version 0.1.16. Nothing was submitted.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Not supported yet in 0.1.16
 
 Everything listed for 0.1.15 still applies. In addition:
 
 - **A link with `..` in its target, made by a page,** also as a hard link of a link. It answers 501.
 - **Parameters of 128-bit integer types and of type `&mut str`.** They answer 501.
+- **What cargo gives a crate and the page does not get,** as in 0.1.15: the variables of cargo, the
+  `rustflags` and `[env]` of a configuration, a profile and `[lints]`; three of them answer 200 with
+  another value than `cargo run`. Further a diagnostic that stays after a module found twice, a
+  `build.rs` that appears after the start, and a crate that denies `unused_crate_dependencies`. The
+  README lists them.
+- **A `#[global_allocator]` that a dependency declares,** as in 0.1.15: the page answers 200 with
+  another value than `cargo run`.
 - **The browser shows nothing of a warning.** What it should show is not decided.
 - **The findings of a 501** (a construct the interpreter cannot run, with line and column) are a
   text, not data.

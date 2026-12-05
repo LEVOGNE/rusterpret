@@ -290,7 +290,7 @@ Form field id is missing: `post` takes `id: &str`.
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 ```
 
 وتأخذ الأداة ‎`run`‎ في خادم MCP الوسيط ‎`form`‎ نفسه. ولا تتبع الواجهة ‎`Location`‎: فالبرنامج يقرؤه ويطلبه بـ ‎`get`‎.
@@ -703,10 +703,10 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -777,7 +777,7 @@ isolation: none. Every session is a process of this user, so this is for develop
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -861,13 +861,13 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 9.50 s من مجلد target نظيف في القياس، وملف تنفيذي بحجم 1,881,248 بايت بالشيفرة النهائية |
+| ‎`cargo build --release`‎ | 10.42 s من مجلد target نظيف في القياس، عند حِمل 2.5، وملف تنفيذي بحجم 1,945,056 بايت بالشيفرة النهائية |
 | ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
 | ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`cargo package`‎ ثم خارج النسخة المحلية ‎`cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>`‎ | يُثبَّت crate كما يُنشر ويعمل خادما |
 | التثبيت نفسه بنسخة stable من toolchain | يفشل كما هو موصوف أعلاه |
-| أول تشغيل للأمر المثبَّت مع مجلد ذاكرة مخبئية فارغ | يحضّر المكتبة القياسية فتشغل 100 MB، ثم يعمل خادما: في 14.3 إلى 14.8 s في القياس، وفي 14.9 s في تشغيل هذا الجدول |
+| أول تشغيل للأمر المثبَّت مع مجلد ذاكرة مخبئية فارغ | يحضّر المكتبة القياسية فتشغل 100 MB، ثم يعمل خادما: في 14.3 إلى 14.6 s في القياس، وفي 14.6 s في تشغيل هذا الجدول |
 | ‎`rusterpret serve hello.rs`‎ ثم ‎`curl http://127.0.0.1:8787/`‎ | ‎`42`‎، ثم ‎`48`‎ بعد تغيير ‎`6 * 7`‎ إلى ‎`6 * 8`‎ |
 | ‎`curl http://127.0.0.1:8787/`‎ مع ‎`examples/calculator.rs`‎ | ‎`16`‎، ثم ‎`18`‎ بعد تغيير ‎`let x = 8;`‎ إلى ‎`let x = 9;`‎ |
 | ‎`curl 'http://127.0.0.1:8787/?x=7'`‎ و‎`?x=-1`‎ ومن دون ‎`x`‎ ومع ‎`?x=2000000000`‎، مع ‎`run(x: i32)`‎ | ‎`14`‎ و‎`0`‎ والجملة عن المعامل المفقود مع الحالة 400، ورسالة الطفحان مع الحالة 500 |
@@ -888,11 +888,13 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | صفحة تغيّر مجلد عملها، وتقرأ ملفا هناك، وتضبط وقت تعديله | ‎`true`‎، ومحتوى الملف، والوقت الذي ضبطته |
 | صفحة تقرأ ‎`../outside.txt`‎ | الحالة 501 و‎`which lies outside the served folder`‎ |
 | مجلد فيه ‎`about.rs`‎ وملف ‎`about`‎، ثم ‎`curl -i http://127.0.0.1:8787/about`‎ | يردّ البرنامج، مع ‎`X-Rusterpret-Hidden: about`‎ |
-| ‎`rusterpret serve`‎ في ‎`research/2026-12-04-first-crate/project`‎، مع ‎`strsim`‎ في مجلد cargo، ثم ‎`curl http://127.0.0.1:8787/`‎ | يحضّر الاعتماديات بـ cargo في 987 ms قبل أن يطبع عنوانه، ثم ‎`1`‎، و‎`3`‎ بعد نسخ ‎`index-two.rs`‎ فوق ‎`index.rs`‎، دون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`3`‎ |
+| ‎`rusterpret serve`‎ في ‎`research/2026-12-04-first-crate/project`‎، مع ‎`strsim`‎ في مجلد cargo، ثم ‎`curl http://127.0.0.1:8787/`‎ | يحضّر الاعتماديات بـ cargo في 383 ms قبل أن يطبع عنوانه، ثم ‎`1`‎، و‎`3`‎ بعد نسخ ‎`index-two.rs`‎ فوق ‎`index.rs`‎، دون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`3`‎ |
 | المشروع نفسه مع ‎`--api`‎، مع ضبط ‎`RUSTERPRET_CACHE`‎ على مجلده ‎`cache/rusterpret`‎، ثم على ‎`.cache/rusterpret`‎ | ينتهي الأول برمز الخروج 2 ويسمّي مجلد الذاكرة المخبئية داخل المجلد المقدَّم؛ ويقدّم الثاني ‎`1`‎، ويردّ ‎`read`‎ لملف تحت ‎`.cache`‎ بـ 403 |
 | ‎`RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`‎ ثم أسطر ‎`curl`‎ الأربعة في القسم «HTTP API» | الردود المعروضة هناك: وصف ‎`/double`‎، و‎`42`‎ للقيمة ‎`x=21`‎، والملف الجديد ‎`triple.rs`‎، و‎`42`‎ من ‎`/triple?x=14`‎ |
 | أول أسطر ‎`curl`‎ هذه من دون رمز الوصول، ثم مع رمز الوصول و‎`Origin: http://example.com`‎ | الحالة 401، والحالة 403 |
 | مع ‎`--api`‎، صفحة تنشئ رابطا رمزيا إلى ملف من المجلد وتنقله | ‎`Ok(())`‎ للاثنين، والملف مقروءا عبر الرابط المنقول |
+| مع ‎`--api`‎، صفحة تنشئ رابطا هدفه ‎`x/../about.html`‎ | 501 مع الجملة عن ‎`..`‎ في هدف الرابط، ولم يُنشأ أي رابط |
+| مع ‎`--api`‎، ‏‎`describe`‎ و‎`run`‎ عبر واجهة HTTP و‎`GET`‎ لصفحة فيها متغير غير مستخدم | كلاهما يحمل في ‎`diagnostics`‎ التحذير ‎`unused_variables`‎ في السطر 2، العمود 9، من التحضير ذي النسخة 1، ويحمل ‎`run`‎ الجسم ‎`42`‎؛ ويجيب ‎`GET`‎ بـ ‎`42`‎ وحده |
 | ‎`rusterpret mcp <copy of examples/site>`‎، يسأله عميل TypeScript الرسمي لـ MCP | إحدى عشرة أداة، وثلاثة موجِّهات، وملفات المجلد بوصفها موارد، و‎`42`‎ من الأداة ‎`run`‎ للعنوان ‎`/double`‎ مع ‎`x=21`‎ |
 | ‎`rusterpret mcp <copy of examples/site> --port 8787`‎ ثم ‎`curl 'http://127.0.0.1:8787/double?x=21'`‎ والعميل متصل | ‎`42`‎، والأداة ‎`about`‎ تذكر ذلك العنوان |
 | ‎`rusterpret mcp <copy of examples/site> --port 0`‎، مسؤولا عبر الدخل القياسي | تذكر الأداة ‎`about`‎ منفذا اختاره النظام؛ ويجيب ‎`/double?x=21`‎ بـ ‎`42`‎ مع ‎`Host`‎ ‎`127.0.0.1:<port>`‎ و‎`localhost:<port>`‎، وبـ 403 مع ‎`Host: rebound.example`‎؛ ويعطي ‎`tools/list`‎ الأدوات ‎`run`‎ و‎`get`‎ و‎`evaluate`‎ القيمة ‎`readOnlyHint`‎ false |
@@ -913,11 +915,11 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`rusterpret playground --idle 2`‎، وجلسة، ومعاينتها فورا وبعد 3.5 ثانية | 200، ثم 404 |
 | ‎`rusterpret playground --one-address`‎، وجلسة ومعاينتها | المعاينة هي العنوان النسبي ‎`.rusterpret/preview/<key>/`‎، وجوابها يحمل ‎`Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'`‎ |
 | ‎`node tests/playground/page.mjs`‎، الذي يشغّل سكربت الصفحة مقابل playground حقيقيين اثنين وبديل عن المستند | نجح 40 فحصا |
-| صفحة الـ playground في متصفح | ليس على جهاز الاختبار العامل بنظام Linux، إذ لا متصفح فيه لذلك. فتحها الوكيل الفاحص في Chromium 158 على macOS 27.0.1 مع شيفرة 0.1.13، الإيداع ‎`aa1e014`‎: نجح 19 فحصا لزائر و2 لسجل المتصفح. ولم يتغيّر الـ playground في 0.1.14 |
+| صفحة الـ playground في متصفح | ليس على جهاز الاختبار العامل بنظام Linux، إذ لا متصفح فيه لذلك. فتحها الوكيل الفاحص في Chromium 158 على macOS 27.0.1 مع شيفرة 0.1.13، الإيداع ‎`aa1e014`‎: نجح 19 فحصا لزائر و2 لسجل المتصفح. ولم تتغيّر ملفات الصفحة بعد 0.1.13 |
 | جلسة في آلة افتراضية (‎`--machine`‎، ‎`--kernel`‎، ‎`--image`‎) | لم تُشغَّل. ليس لجهاز الاختبار العامل بنظام Linux وصول إلى ‎`/dev/kvm`‎. يبدأ اختبارٌ الـ playground مع بديل عن Firecracker ويفحص خطة الآلة والطريق إلى مقبسها |
-| ‎`cargo test`‎ | نجح 153 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
+| ‎`cargo test`‎ | نجح 170 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
 | ‎`RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`‎، وهو يشغّل كل اختبار مع المكتبة القياسية لنظام macOS على أجهزة Apple Silicon، مفسَّرةً على Linux | نجح كل اختبار ما عدا واحدا يقارن شيفرة متّجهات لمعمارية x86_64 ويُستثنى عن قصد |
-| ‎`uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
+| ‎`uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint وحزمة الـ fuzzing والاختبارات والفحص بالعميل المرجعي والتشغيل العشوائي العميق وثلاث دقائق من الـ fuzzing لكل من الأهداف الأربعة والتحزيم |
 
 لا يمكن تشغيل سكربت التثبيت ذي السطر الواحد ولا التثبيت من crates.io إلا بعد أن يصير أحد الإصدارات عاما. هذا الفحص هو الخطوة الأخيرة في كل إصدار، وتُسجَّل نتيجته في سجل التغييرات. أما الطريق لجهاز من دون Rust فيُشغَّل بمجلّد منزل فارغ، حتى لا يتغير شيء على جهاز الاختبار.
@@ -949,6 +951,7 @@ $ cargo test
 - لا يجوز أن يحوي هدف الرابط الذي تنشئه الصفحة ‎`..`‎، حتى حين يقع الهدف داخل المجلد، ولا هدف الرابط الصلب الذي تنشئه صفحة من رابط: ينتهي الطلب بـ 501، حيث ينشئ Rust الأصلي الرابط. والهدف النسبي بلا ‎`..`‎ والهدف المطلق يبقيان في الداخل بعد أي نقل. والرابط الذي تنشئه أنت بنفسك يجوز أن يحوي ‎`..`‎، ويُفحص كل وصول عبره.
 - في رسالة التشخيص يسمّي Rusterpret الأنواع بمسارها الكامل، ‎`std::string::String`‎ حيث يكتب ‎`rustc`‎ النوع ‎`String`‎، ويكتب النوع الطويل كاملا حيث يكتبه ‎`rustc`‎ في ملف. وينتهي نص رسائل التشخيص لتحضير واحد بعد 128 KiB، كما يعدّها JSON، بسطر يذكر كم حُذف.
 - معامل ‎`run`‎ أو ‎`post`‎ من نوع صحيح ذي 128 بت، أو من النوع ‎`&mut str`‎، ينهي الطلب بـ 501.
+- صفحة المشروع ومكتباتها المحلية يصرّفها Rusterpret لا cargo، ولا يصل إليها بعدُ أمران مما يعطيه cargo للـ crate. لا تسري ‎`rustflags`‎ لإعداد cargo، فيكون ‎`cfg!(fast)`‎ بعد ‎`rustflags = ["--cfg", "fast"]`‎ خطأ (false) حيث يعطي ‎`cargo run`‎ القيمة true، والـ lint الذي يمنعه ‎`[lints]`‎ في ‎`Cargo.toml`‎ لا يوقف الصفحة، فتجيب بـ 200 حيث يتوقف cargo بالـ lint. وتأخذ النسخة التالية الأمرين من استدعاءات المصرّف التي يقوم بها cargo نفسه.
 - لا تصل الصفحة إلا إلى الملفات داخل المجلد المقدَّم، وما دامت واجهة البرامج مفعَّلة فإلى التي تصل إليها الواجهة فقط. وكل مسار يُستخدم عبر مجلدات مفتوحة، في استدعاءات الصفحة، وفي إجراءات الواجهة، وفي تسليم الملف، وفي المصرّف ما دامت الواجهة مفعَّلة، فلا يستطيع مجلد يُستبدل برابط بين فحص المسار واستخدامه أن يقوده إلى الخارج. والملف الذي تغيّر مساره في تلك اللحظة لا يُسلَّم (404). وعلى نظام ملفات لا يستطيع أن يسمّي ملفا نسبةً إلى مجلد مفتوح (لا ‎`/proc/self/fd`‎ فيه ولا ‎`/.vol`‎)، ينتهي بـ 501 تغييرُ الأذونات، والمجلدُ الذي يُنشأ بوضع (mode)، والروابطُ، والمسارُ الذي يمرّ عبر رابط، ولا تقرأ الواجهة هناك عبر رابط ولا تكتب عبره. والمجلد الذي ينقله برنامج آخر إلى خارج المجلد المقدَّم بينما تعمل فيه صفحة يبقى قابلا للاستخدام في ذلك الطلب بالأسماء التي تحته، كما أصليا، لكن الصفحة لا تستطيع الصعود منه إلى الخارج. ولا يمكن تغيير مالك الملف بعد. وفُحص الوصول إلى الملفات على macOS على جهاز Mac بمثال التخزين وباختبارات 0.1.8 إلى 0.1.11؛ أما الاختبارات التي تستبدل مجلدا أثناء تنفيذ استدعاء فلم تعمل على جهاز Mac.
 - الطلب الذي ينتظر قفل ملف يحاول من جديد كل 1 إلى 16 ms، فقد يحتاج إلى ما يصل إلى 16 ms أكثر من برنامج أصلي ليحصل على قفل حُرِّر، ولا يظهر انتظاره في ‎`/proc/locks`‎. وبعد 30 ثانية، أو ‎`--lock-limit`‎، ينتهي بخطأ.
 - البيئة والخيوط و crates الأخرى والدوال الأجنبية غير مدعومة بعد. و‎`Condvar`‎ والدخل القياسي غير مدعومين أيضا. ويسرد سجل تغييرات 0.1.3 ما وجدته مراجعته غير مدعوم سوى ذلك، ويذكر سجل تغييرات 0.1.4 أيّها يعمل الآن.

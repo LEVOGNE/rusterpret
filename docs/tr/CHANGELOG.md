@@ -570,6 +570,96 @@ sınırlar JSON yerine metnin baytlarıyla sayılıyor, bir sabit bağlantı ad�
 denetleniyor, bir sabit bağlantının kaynağı hiçbir şey oluşturulmadan önce denetlenmiyor ve bir
 artık için log satırı yok.
 
+### Ölçülenler
+
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-05'te 16:42'den 17:34'e, programı yayımlanan
+program olan `a97e2db` commit'i üzerinde, 1.17 ila 4.47 yükte, makinenin o gün 05:31'de yeniden
+başlatılmasından sonra ölçüldü. Benchmark, ilk başlatmalar ve `pause` ile `pages` fazları,
+crates.io'dan kurulduğu haliyle `rusterpret` 0.1.15'e karşı sırayla çalıştı. Benchmark sırasında
+başka bir ajanın bir Miri çalıştırması yaklaşık bir işlemci aldı. Sayılar yöntemleriyle birlikte
+[`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham çıktı `research/2026-12-05-0.1.16/measurement/`
+içindedir.
+
+- **Sayfalar 0.1.15'teki gibi yanıt verir.** Benchmark'ın her satırı 0.1.15'in aralığıyla örtüştü;
+  tanılama mesajlı yanıt onun üst ucunda kaldı, 10.34 ila 10.47 ms'ye karşı 10.45 ila 10.64 ms.
+- **Arayüzün dört yolu:** geçişte, 17:15'ten 17:20'ye, küçük sayfanın bir değişikliğinden sonraki ilk
+  istek 20.3 ila 25.8 ms sürdü; ondan sonraki her çalıştırma ve yan yana iki program yaklaşık 7 ms
+  sürdü. Faz kaydetmeyi ve isteği birlikte ölçtü. Aynı geçişin `install` fazında küçük bir dosyanın
+  kaydedilmesi ilk çalıştırmasında medyanda 19.7 ms, ondan sonraki ikisinde 0.15 ms sürdü;
+  `interface` fazının kendisi bunları ayırmadı. Artık ayırıyor ve ayırmalı bir çalıştırma küçük sayfa
+  için 6.7 ila 7.6 ms verdi, bunun 0.1 ila 0.5 ms'si kaydetme için. Bir kaydetmenin o zaman diliminde
+  neden yaklaşık 20 ms sürdüğü belirlenmedi.
+- **`strsim` ile bir proje:** fazın 19:20'deki tek başına bir çalıştırmasında sonraki başlatmalar
+  259 ila 265 ms, bir `Cargo.toml` değişikliği 260 ila 263 ms sürdü, 0.1.15'teki gibi, sayfanın bir
+  değişikliği ise 7.03 ila 7.08 ms'ye karşı 6.88 ila 7.23 ms. Geçişte, yavaş kaydetmenin zaman
+  diliminde, sayfanın bir değişikliği 22.0 ila 24.8 ms sürdü.
+- **Linux'ta sıfırdan bir kurulum** 0.1.15'in 42.9 ila 44.3 saniyesine karşı 46.0 ila 48.4 saniyelik
+  tek seferlik kurulum sürdü, bunun 20.6 ila 22.6 s'si toolchain'in indirilmesi; ilk başlatma 14.3 ila
+  14.6 s sürdü.
+- **Program 63,760 bayt daha büyüktür,** kurulduğu haliyle 0.1.15'in 1,881,296 baytına karşı
+  1,945,056 bayt, yüzde 3.4.
+
+### 0.1.16'nın doğrulanması
+
+- `tests/acceptance.rs` içinde 170 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py` tarafından
+  çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması.
+- `uv run --no-project testctl.py full`, `RUSTERPRET_REFERENCE` ayarlı olarak ve kopyanın önbellek
+  klasörü önceden boşaltılarak, `2c629d6` commit'inin yalıtılmış bir kopyasında geçti; böylece her
+  test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzz paketinin ve konuk paketinin
+  biçim ve lint denetimi, 170 test, aynı testler macOS standart kütüphanesi Linux'ta yorumlanarak
+  (169 geçti, biri gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi (40 denetim), MCP için
+  resmî TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni 1796492104 seed'i ve
+  20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç dakika fuzzing (bu bütçede
+  hiçbir şey bulunmadı) ve `cargo package`. Önceki bir çalıştırmadan devralınan: hiçbir şey.
+  Atlanan: Miri ve Loom, çünkü betik `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir
+  `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor.
+  `2c629d6`'dan beri yalnızca belgeler ve `research/` içindeki ham veriler değişti.
+- Bağımsız bir inceleme ilk aday `d3216c1`'i kendi durumlarıyla okudu ve bu bölümün incelemenin
+  bulguları olarak adlandırdığı dört şeyi buldu; ikinci bir tur `92bf313`'ü okudu ve sınırların
+  metnin baytlarını saydığını ve bir sabit bağlantının denetiminden önce yeniden adlandırılabildiğini
+  buldu; üçüncü bir tur `79098f4`'ü okudu ve bir klasörün izinleri değişirken geride kalan noktalı
+  adları buldu. Her biri bir testle düzeltildi; koordine eden iş parçacığı son düzeltmeyi, `9c4356e`'yi
+  okudu. İncelemenin durumları testlere örnek oldu.
+- "Testler" bölümünün adlandırdığı her koruma bir kez elle çıkarıldı ve testi her seferinde
+  başarısız oldu.
+- README'nin adlandırdığı, cargo'nun bir crate'e verdiklerinin sınırları, aynı projelerin
+  `cargo run` çıktısına karşı 0.1.16 programıyla ve kurulduğu haliyle 0.1.15 ile çalıştırıldı; ikisinde
+  de yanıtlar aynıydı (`research/2026-12-05-0.1.16/probes/`).
+- Ölçüm `measure.py` ile 2026-12-05'te 16:42'den 17:34'e, yukarıda anlatıldığı gibi çalıştı ve
+  `interface` fazı, onu neyin yavaşlattığını bulmak için 18:31'e kadar dört kez daha çalıştı,
+  `crates` fazı da 19:20'de bir kez daha tek başına; tüm çalıştırmalar
+  `research/2026-12-05-0.1.16/measurement/` içindedir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, kodu son kod olan `a97e2db`
+  commit'inin programıyla çalıştırıldı ve tablonun adlandırdığı sonucu verdi; `cargo package` ve
+  paketlenen crate'in kurulumu son adayın belgeleri üzerinde çalıştı. Tablodaki süreler, yükün
+  yüksek olduğu yerde yükü belirtir. Linux makinesinde tekrarlanmayanlar: bir sayfayı tarayıcıda
+  açmak, çünkü orada bunun için tarayıcı yok, ve asistanlar bölümünün iki komutu, çünkü orada iki
+  istemcide de oturum açık değil.
+- Mac'te 0.1.16'nın hiçbir şeyi çalışmadı, çünkü denetim makinesi kullanılamıyordu. Orada
+  denetlenecekler: 170 test, aralarında sayfası macOS sabitlerini kullanan, bir bağlantıyı izleyen
+  sabit bağlantı ve macOS'in kaynağı bir eğik çizgiyle bittiğinde izlediği, bağlantıların sabit
+  bağlantıları; üç yoldan veri olarak tanılama mesajları; tek satırlık kurucu ve ilk başlatma.
+  0.1.13'ten 0.1.15'e kadar sürümlerin Mac'te bir kullanıcının kurduğu gibi denetlenmesi ve ilk dış
+  crate'in orada kabulü hâlâ sırada bekliyor; ikincisi 2026-12-05 sıralamasına göre önce.
+- Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve Mac'teki
+  her şey.
+
+### 0.1.16'nın yayını
+
+2026-12-05 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.16` etiketli `379af67` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.16 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-05-0.1.16/publication/`):
+
+- README'deki tek satırlık yükleyici, GitHub'dan alınarak `rusterpret` 0.1.16'yı crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Tüm çalıştırma 12.2 saniye, derleme 10.9 saniye sürdü. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte adres yazdırılana kadar 14.8 saniye sürdü. Ardından yeni bir `hello.rs` sundu: `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra da `48`. Kurulan komut 1,945,224 bayttır, checkout'taki derlemeden 168 bayt fazla. Bu incelenmedi.
+- Kurulan komutla `strsim` içeren proje: aşağıdaki yeni klondan `research/2026-12-04-first-crate/project/` klasörünün bir kopyası, crates.io'yu klonun `tests/crates/` klasöründen alan bir cargo klasörüyle. `rusterpret serve` adresini yazdırmadan önce bağımlılıkları 473 ms'de hazırladı, `1` yanıtını verdi ve `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra yeniden başlatmadan `3` yanıtını verdi. Aynı proje üzerinde standart girdisi üzerinden `rusterpret mcp`: `/` için `run` 200 ve `1` ile yanıt verdi; `index.rs` dosyasına `index-two.rs` içeriğiyle `write` yapıldıktan sonra `run` 200 ve `3` ile yanıt verdi, `describe` de bağımlılıkları `strsim 0.11.1` ile `ready` olarak adlandırdı ve sayfanın 2. sürümü için girdisiz `diagnostics` taşıdı.
+- Kurulan komutun `--api` ile sunduğu, kullanılmayan bir değişkeni olan bir sayfa: HTTP API üzerinden `run`, 200, `42` gövdesi ve `diagnostics` içinde bir girdiyle yanıt verdi, `warn.rs` içinde 2. satır, 9. sütundaki `unused_variables` uyarısıyla; `GET` de `42` yanıtını verdi. Kurulan 0.1.15 aynı `run` çağrısına `42` gövdesiyle ve `diagnostics` olmadan yanıt verdi.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.15 içeren bir dizin için çalıştırıldığında onu 11.1 saniyede 0.1.16 ile değiştirdi, derleme 10.5 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 14.6 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.15'in klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Bu şekilde kurulan komut 1,945,224 bayttır, boş bir dizine kurulanla aynı.
+- Rust olmayan bir makinede, boş bir ev dizini ve asgari bir ortamla taklit edilerek: aynı satır rustup 1.29.3'ü, ardından standart kütüphanenin kaynaklarıyla toolchain'i (1.5 GB) kurdu, rustup onu varsayılan yaptı, sonra `rusterpret` 0.1.16'yı kurdu. Toplam 32.3 saniye, derleme için 11.0 saniye. rustup'ın yükleyicisi ev dizininin kullanıcınınki olmadığını yine bildirdi ve devam etti. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatması 14.5 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 1,949,112 bayttır, boş bir dizine kurulandan 3,888 bayt fazla; bu da incelenmedi.
+- Deponun yeni bir klonu, `v0.1.16` etiketli `379af67` noktasında: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu, `cargo test` de ilk çalıştırmasında 170 geçen ve 2 yok sayılan testle 83.8 saniyede geçti. Bir kez çalıştı.
+- MCP Registry kaydı gönderilmeden önce: crates.io'nun 0.1.16 için işlediği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez ve ardından `<` ile içerir; `mcp-publisher validate` 1.8.21 de `v0.1.16` etiketinin `server.json` dosyasını 0.1.16 sürümüyle geçerli buldu. Hiçbir şey gönderilmedi.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.16'da henüz desteklenmeyenler
 
 0.1.15 için listelenen her şey hâlâ geçerlidir. Ayrıca:
@@ -577,6 +667,13 @@ artık için log satırı yok.
 - **Bir sayfanın oluşturduğu, hedefinde `..` bulunan bir bağlantı,** bir bağlantının sabit
   bağlantısı olarak da. 501 ile yanıtlanır.
 - **128 bit tamsayı tiplerinde ve `&mut str` tipinde parametreler.** 501 ile yanıtlanır.
+- **cargo'nun bir crate'e verip sayfanın almadıkları,** 0.1.15'teki gibi: cargo'nun değişkenleri,
+  bir yapılandırmanın `rustflags` ve `[env]` ayarları, bir profil ve `[lints]`; bunlardan üçü
+  `cargo run`'dan farklı bir değerle 200 yanıtını verir. Ayrıca iki kez bulunan bir modülden sonra
+  kalan bir tanılama mesajı, başlatmadan sonra ortaya çıkan bir `build.rs` ve
+  `unused_crate_dependencies` lint'ini yasaklayan bir crate. README bunları sıralar.
+- **Bir bağımlılığın bildirdiği `#[global_allocator]`,** 0.1.15'teki gibi: sayfa `cargo run`'dan
+  farklı bir değerle 200 yanıtını verir.
 - **Tarayıcı bir uyarıdan hiçbir şey göstermez.** Ne göstermesi gerektiğine karar verilmedi.
 - **Bir 501'in bulguları** (yorumlayıcının çalıştıramadığı, satırı ve sütunuyla bir yapı) veri
   değil, bir metindir.
