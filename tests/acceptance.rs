@@ -16471,7 +16471,7 @@ fn an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_nat
 fn random_changes_of_the_files_of_a_local_library_answer_like_native_rust() {
     const MODULES: [&str; 3] = ["a", "b", "c"];
     let seed = Random::setting("RUSTERPRET_SEED", 20_261_205);
-    let steps = (Random::rounds() / 100).max(20);
+    let steps = (Random::rounds() / 100).max(80);
     let mut random = Random(seed);
     let shape = Reshape::open("local-random", &[]);
     let render = |enabled: &[bool; 3]| {
