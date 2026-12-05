@@ -110,8 +110,10 @@ servidor las heredaba de cargo, así que las pruebas no lo veían. Ahora el aná
 expansión de las macros por qué variables preguntó la página o la biblioteca, y una variable de esa
 lista, o un nombre que `cargo config get env` da para la configuración vigente, se responde con un
 501 que la nombra. Una página sin `Cargo.toml` recibe `None`, como con
-`rustc` solo. Los servidores de las pruebas arrancan sin ninguna variable heredada de cargo. Esto
-vale para las páginas desde la 0.1.15.
+`rustc` solo. Mientras la interfaz para programas está activada, los nombres de `[env]` no se
+preguntan y una variable así falta, como con `rustc` solo: un 501 diría a un programa qué nombres
+fija la configuración del desarrollador. Los servidores de las pruebas arrancan sin ninguna variable
+heredada de cargo. Esto vale para las páginas desde la 0.1.15.
 
 ### Todavía no admitido en la 0.1.17
 
@@ -144,7 +146,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-33 pruebas nuevas:
+34 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -199,8 +201,10 @@ paquete que un manifiesto del proyecto nombra con `path`.
   frente a `cargo run`;
 - `panic = "abort"` en el perfil de un proyecto con solo una página y de uno con una biblioteca
   local;
-- un nombre de `[env]` de la configuración por el que preguntan una página y una biblioteca, con y
-  sin la interfaz;
+- un nombre de `[env]` de la configuración de la carpeta de cargo por el que preguntan una página y
+  una biblioteca: 501 sin la interfaz, ausente con ella;
+- una página cuyo paquete llama a su biblioteca un `cdylib`, que se ejecuta con las features de esa
+  unidad;
 - dos páginas en dos procesos de análisis, retenidas juntas en la compuerta, y dos cambios de su
   biblioteca, tras cada uno de los cuales ambas responden de nuevo;
 - una función genérica, un método genérico, un const, dos statics y un tipo con `Drop` de una
@@ -215,7 +219,7 @@ respuesta es 500), la prueba del proceso de análisis detenido falla (la carpeta
 pruebas de los hallazgos A y B fallan en la 0.1.16, que rechaza la biblioteca. La comparación con
 `cargo check -v` encontró los dos ajustes de cargo para dependencias sin usar. Las correcciones
 tras la revisión independiente se omitieron cada una en una compilación propia, y la prueba de cada
-una falló: ocho protecciones en `research/2026-12-05-local-library/results/mutations-delta.txt`, y
+una falló: diez protecciones en `research/2026-12-05-local-library/results/mutations-delta.txt`, y
 las dos del nombre nuevo en `mutations-f1.txt` al lado. Allí la forma antigua de nombrar no cambia
 por sí sola ninguna respuesta, porque no se guarda nada de una biblioteca; sin las dos protecciones
 fallan las cinco pruebas, cuatro de ellas pruebas de respuestas, y el recuento de funciones

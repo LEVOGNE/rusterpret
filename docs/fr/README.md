@@ -646,7 +646,8 @@ dépendances avec la même confiance que votre propre `cargo build` : avec votre
 votre configuration de cargo, qui peut encore fixer `[patch]`, `[source]`, `paths`, `include` et
 `build-dir` pour la préparation. Les valeurs de `[env]` n'atteignent pas l'analyse d'une page ni
 d'une bibliothèque : un nom de `[env]` qu'une page ou une bibliothèque demande avec `env!` ou
-`option_env!` reçoit un 501. Tant que l'interface est active, il protège contre ce que peut écrire un
+`option_env!` reçoit un 501, et tant que l'interface est active il est absent, comme avec `rustc`
+seul, pour qu'aucune réponse ne dise à un programme quels noms votre configuration définit. Tant que l'interface est active, il protège contre ce que peut écrire un
 programme qui la pilote ou une page, c'est-à-dire les fichiers sans point du dossier servi : ils
 peuvent écrire `Cargo.toml`, mais aucun dossier `.cargo`, cargo ne reçoit pas d'autre environnement
 que `PATH`, `HOME` et `TMPDIR`, et un réglage de `[unstable]` qui n'est ni vrai ni faux est refusé.
@@ -741,8 +742,8 @@ parce que cargo ou le compilateur exécuteraient leur code en natif. Tant que l'
 programmes est activée, une bibliothèque sous un nom commençant par un point, ou une vers laquelle
 un lien mène hors du dossier servi, est refusée elle aussi, et un refus ne nomme aucun paquet d'une
 bibliothèque locale. Une page ou une bibliothèque qui demande avec `env!` ou `option_env!` une
-variable que cargo définit pour un paquet, comme `CARGO_PKG_NAME` ou un nom de `[env]` de la
-configuration de cargo, reçoit un 501 qui nomme la variable ; `[lints]` dans `Cargo.toml` et les rustflags d'une configuration ne sont pas encore
+variable que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, ou sans l'interface un nom de
+`[env]` de la configuration de cargo, reçoit un 501 qui nomme la variable ; `[lints]` dans `Cargo.toml` et les rustflags d'une configuration ne sont pas encore
 appliqués, comme le disent les limites connues plus bas.
 
 ## L'idée
@@ -1620,8 +1621,9 @@ compilateur sont en anglais.
   rustflags d'une configuration de cargo et de l'environnement, qui sont omis en silence, si bien
   qu'un `--cfg fast` n'y est pas défini pour une page ou une bibliothèque et que `cfg!(fast)` est
   faux ; et l'environnement que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, et les noms de
-  `[env]` de sa configuration, auxquels `env!` et `option_env!` répondent par 501 dans un projet. La
-  version suivante prend les trois dans les propres appels du compilateur par cargo.
+  `[env]` de sa configuration, auxquels `env!` et `option_env!` répondent par 501 dans un projet ;
+  tant que l'interface est active, un nom de `[env]` est absent à la place. La version suivante prend
+  les trois dans les propres appels du compilateur par cargo.
 - `panic = "abort"` dans un profil reçoit un 501. La page prend `overflow-checks` et
   `debug-assertions` du profil de son paquet, comme une bibliothèque locale.
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain

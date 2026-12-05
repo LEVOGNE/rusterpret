@@ -7,7 +7,7 @@ restored from git. Every test failed with its guard left out and passes on the c
   the page takes no -C setting from its unit                  the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run
                                                               the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit
   panic = "abort" is not refused                              panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library
-  the names of [env] are not asked from cargo                 a_variable_from_env_of_the_configuration_of_cargo_is_refused_in_a_page_and_in_a_local_library
+  the names of [env] are not asked from cargo                 a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it
   a variable of cargo's own list is not refused               a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and_in_a_local_library
                                                               (the answer is then the diagnostic "environment variable `CARGO_PKG_NAME` not defined at compile time")
   a file that exists and is not read is not a source          a_module_file_that_the_compiler_found_twice_and_that_is_then_removed_is_seen_in_a_page_and_in_a_library
@@ -15,5 +15,10 @@ restored from git. Every test failed with its guard left out and passes on the c
   a library behind a link inside the folder is not refused    a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo
                                                               (cargo then answers "no matching package named `mylib` found" from the copy)
   the library target of the page may lie outside its folder   a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written
+
+Two more on 2026-12-05, after the developer's own reading of the candidate:
+
+  the library of the page counts only as lib or rlib           a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit
+  the names of [env] are asked for also with the interface on  a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it
 
 The two guards of finding F1 are in mutations-f1.txt.

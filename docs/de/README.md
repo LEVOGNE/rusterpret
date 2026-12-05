@@ -654,7 +654,9 @@ mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung 
 Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir`
 für die Vorbereitung setzen kann. Die Werte von `[env]` erreichen die Analyse einer Seite oder einer
 Bibliothek nicht: Ein Name aus `[env]`, nach dem eine Seite oder Bibliothek mit `env!` oder
-`option_env!` fragt, wird mit 501 beantwortet. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was ein
+`option_env!` fragt, wird mit 501 beantwortet, und solange die Schnittstelle eingeschaltet ist,
+fehlt er, wie mit `rustc` allein, damit keine Antwort einem Programm sagt, welche Namen deine
+Konfiguration setzt. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was ein
 Programm, das sie steuert, oder eine Seite schreiben kann, also die Dateien ohne Punkt im
 ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner `.cargo`, cargo bekommt
 keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von `[unstable]`, die nicht
@@ -751,8 +753,9 @@ prozedurales Makro ist, weil cargo oder der Compiler ihren Code nativ ausführen
 Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem Namen mit Punkt
 abgelehnt oder eine, zu der ein Link außerhalb des ausgelieferten Ordners führt, und eine Ablehnung
 nennt kein Paket einer lokalen Bibliothek. Eine Seite oder eine Bibliothek, die mit `env!` oder
-`option_env!` nach einer Variablen fragt, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME` oder ein
-Name aus `[env]` der Konfiguration von cargo, bekommt eine 501, die die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
+`option_env!` nach einer Variablen fragt, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, oder
+ohne Schnittstelle nach einem Namen aus `[env]` der Konfiguration von cargo, bekommt eine 501, die
+die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
 werden noch nicht angewandt, wie die bekannten Grenzen unten sagen.
 
 ## Die Idee
@@ -1632,8 +1635,9 @@ Compilers sind englisch.
   einer Konfiguration von cargo und der Umgebung, die still weggelassen werden, sodass ein
   `--cfg fast` dort für eine Seite oder Bibliothek nicht gesetzt ist und `cfg!(fast)` falsch ist;
   und die Umgebung, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, und die Namen von `[env]`
-  seiner Konfiguration, die `env!` und `option_env!` in einem Projekt mit 501 beantworten. Die
-  nächste Version holt alle drei aus cargos eigenen Aufrufen des Compilers.
+  seiner Konfiguration, die `env!` und `option_env!` in einem Projekt mit 501 beantworten; solange
+  die Schnittstelle eingeschaltet ist, fehlt ein Name von `[env]` stattdessen. Die nächste Version
+  holt alle drei aus cargos eigenen Aufrufen des Compilers.
 - `panic = "abort"` in einem Profil wird mit 501 beantwortet. Die Seite nimmt `overflow-checks` und
   `debug-assertions` aus dem Profil ihres Pakets, wie eine lokale Bibliothek.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain

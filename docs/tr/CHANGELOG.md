@@ -110,8 +110,10 @@ altında sunucu bunları cargo'dan miras alıyordu, bu yüzden testler bunu gör
 makroların genişletilmesinden sonra sayfanın ya da kütüphanenin hangi değişkenleri sorduğuna bakar
 ve bu listedeki bir değişken ya da `cargo config get env` komutunun geçerli yapılandırma için
 verdiği bir ad, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
-yalnızca `rustc` ile olduğu gibi `None` alır. Testlerin sunucuları cargo'dan miras kalan hiçbir
-değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir.
+yalnızca `rustc` ile olduğu gibi `None` alır. Programlar için arayüz açıkken `[env]` adları sorulmaz
+ve böyle bir değişken yalnızca `rustc` ile olduğu gibi yoktur: bir 501, bir programa geliştiricinin
+yapılandırmasının hangi adları ayarladığını söylerdi. Testlerin sunucuları cargo'dan miras kalan
+hiçbir değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir.
 
 ### 0.1.17'de henüz desteklenmeyenler
 
@@ -144,7 +146,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-33 yeni test:
+34 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -198,8 +200,9 @@ adlandırdığı bir pakettir.
   sayfa, `cargo run` karşısında;
 - yalnızca bir sayfası olan bir projenin ve yerel bir kütüphanesi olan bir projenin profilinde
   `panic = "abort"`;
-- bir sayfanın ve bir kütüphanenin sorduğu, yapılandırmanın `[env]` içindeki bir ad, arayüzle ve
-  arayüz olmadan;
+- bir sayfanın ve bir kütüphanenin sorduğu, cargo klasörünün yapılandırmasının `[env]` içindeki bir
+  ad: arayüz olmadan 501, arayüzle yok;
+- paketi kütüphanesini `cdylib` olarak adlandıran, o birimin feature'larıyla çalışan bir sayfa;
 - kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin iki değişikliği;
   her birinin ardından ikisi de yeniden yanıt verir;
 - bir kütüphanenin genel bir fonksiyonu, genel bir metodu, bir const'u, iki static'i ve `Drop`
@@ -213,7 +216,7 @@ Korumaları olmadan kullanılmayan bağımlılığın testi başarısız olur (y
 sürecinin testi başarısız olur (klasör kalır) ve A ile B bulgularının testleri, kütüphaneyi reddeden
 0.1.16'da başarısız olur. `cargo check -v` ile karşılaştırma, kullanılmayan bağımlılıklar için
 cargo'nun iki ayarını buldu. Bağımsız incelemeden sonraki düzeltmelerin her biri ayrı bir derlemede
-çıkarıldı ve her birinin testi başarısız oldu: sekiz koruma
+çıkarıldı ve her birinin testi başarısız oldu: on koruma
 `research/2026-12-05-local-library/results/mutations-delta.txt` içinde, yeni adın iki koruması da
 yanındaki `mutations-f1.txt` içinde. Orada eski adlandırma tek başına hiçbir yanıtı değiştirmez,
 çünkü bir kütüphaneden hiçbir şey saklanmaz; iki koruma da olmadan beş testin hepsi başarısız olur,

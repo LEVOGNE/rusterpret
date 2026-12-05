@@ -114,8 +114,10 @@ der Server sie von cargo, sodass die Tests es nicht sahen. Jetzt schaut die Anal
 Expansion der Makros nach, nach welchen Variablen die Seite oder die Bibliothek gefragt hat, und eine
 Variable dieser Liste oder ein Name, den `cargo config get env` für die wirksame Konfiguration nennt,
 wird mit einer 501 beantwortet, die sie nennt. Eine Seite ohne `Cargo.toml`
-bekommt `None`, wie mit `rustc` allein. Die Server der Tests starten ohne eine geerbte Variable von
-cargo. Das gilt für Seiten seit 0.1.15.
+bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme eingeschaltet ist,
+werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie mit `rustc` allein:
+Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des Entwicklers setzt. Die Server
+der Tests starten ohne eine geerbte Variable von cargo. Das gilt für Seiten seit 0.1.15.
 
 ### In 0.1.17 noch nicht unterstützt
 
@@ -148,7 +150,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-33 neue Tests:
+34 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -205,8 +207,10 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   gegen `cargo run`;
 - `panic = "abort"` im Profil eines Projekts nur mit einer Seite und eines mit einer lokalen
   Bibliothek;
-- ein Name aus `[env]` der Konfiguration, nach dem eine Seite und eine Bibliothek fragen, mit und ohne
-  Schnittstelle;
+- ein Name aus `[env]` der Konfiguration des Cargo-Homes, nach dem eine Seite und eine Bibliothek
+  fragen: 501 ohne Schnittstelle, fehlend mit ihr;
+- eine Seite, deren Paket seine Bibliothek ein `cdylib` nennt, die mit den Features dieser Einheit
+  läuft;
 - zwei Seiten in zwei Analyseprozessen, gemeinsam am Tor gehalten, und zwei Änderungen ihrer
   Bibliothek, nach denen jeweils beide neu antworten;
 - eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`
@@ -221,7 +225,7 @@ Abhängigkeit (die Antwort ist 500), der Test des gestoppten Analyseprozesses sc
 bleibt), und die Tests der Befunde A und B scheitern auf 0.1.16, das die Bibliothek ablehnt. Der
 Vergleich mit `cargo check -v` fand die beiden Einstellungen von cargo für unbenutzte
 Abhängigkeiten. Die Korrekturen nach der unabhängigen Prüfung wurden jede in einem eigenen Bau
-weggelassen, und der Test jeder scheiterte: acht Schutzstellen in
+weggelassen, und der Test jeder scheiterte: zehn Schutzstellen in
 `research/2026-12-05-local-library/results/mutations-delta.txt` und die zwei des neuen Namens in
 `mutations-f1.txt` daneben. Dort ändert die alte Benennung allein keine Antwort, weil nichts von
 einer Bibliothek behalten wird; ohne beide Schutzstellen scheitern alle fünf Tests, vier davon

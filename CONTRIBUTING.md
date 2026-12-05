@@ -1350,7 +1350,16 @@ and a fixed case as well.
     entries of the previous name; the stock is a list whose entries refer to each other by index,
     so they cannot be dropped from its middle, and not keeping them needs no bookkeeping. A
     changed library therefore costs a translation of what the page uses of it, and the stock does
-    not grow with the changes.
+    not grow with the changes. It is the mechanism that has always kept the code of the page out
+    of the stock.
+  - **Two layers, each enough alone in the cases of the tests**
+    (`research/2026-12-05-local-library/results/mutations-f1.txt`): with nothing kept and the old
+    name, every answer is right; with libraries kept and the new name, every answer is right and
+    only the count of kept functions fails; with both gone, all five tests fail. The new name is
+    the safeguard for the case that the rule of what is kept (`Lowering::pure`, `Lowering::own`)
+    overlooks a form: a type of a library deep in the arguments of a foreign function, a closure,
+    drop glue, a vtable, a static, `track_caller`. A case found there narrows the rule and becomes
+    a test.
   - **Every answer about a file counts.** A file the compiler only asked for and found is one of
     the sources too, so the error `E0761` of a module found twice goes when one of the two files
     goes. The file loader of the pinned compiler (`FileLoader` in `rustc_span/src/source_map.rs`)
@@ -1372,7 +1381,10 @@ and a fixed case as well.
     of a configuration and of the environment, which are silently left out, and the environment
     cargo sets for a package, also the variables of `[env]` of its configuration. A page or library
     that asks for such a variable gets 501 with its name; the names of `[env]` come from
-    `cargo config get env`, not from reading the file. 0.1.18 takes all three
+    `cargo config get env`, not from reading the file. While the interface is on they are not
+    asked for, and a name of `[env]` is absent as with `rustc` alone: the 501 would be an oracle
+    that tells a program which names the configuration of the developer sets, a file it cannot
+    read. 0.1.18 takes all three
     from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
     the draft lies on the branch `cargo-calls`.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:

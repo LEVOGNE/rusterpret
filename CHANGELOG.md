@@ -102,8 +102,10 @@ the value; under `cargo test` the server inherited them from cargo, so the tests
 the analysis looks after the expansion of the macros which variables the page or the library asked
 for, and a variable of that list, or a name that `cargo config get env` gives for the configuration
 in effect, is answered with 501 that names it. A page without a `Cargo.toml` gets `None`, as with
-`rustc` alone. The servers of the tests start without an inherited variable of cargo. This holds for
-pages since 0.1.15.
+`rustc` alone. While the interface for programs is on, the names of `[env]` are not asked for and
+such a variable is absent, as with `rustc` alone: a 501 would tell a program which names the
+configuration of the developer sets. The servers of the tests start without an inherited variable
+of cargo. This holds for pages since 0.1.15.
 
 ### Not supported yet in 0.1.17
 
@@ -135,7 +137,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-33 new tests:
+34 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -186,8 +188,9 @@ package that a manifest of the project names with `path`.
 - a page under `overflow-checks = false` and one under `debug-assertions = false` in the profile,
   against `cargo run`;
 - `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
-- a name from `[env]` of the configuration asked for by a page and by a library, with and without
-  the interface;
+- a name from `[env]` of the configuration of the cargo home asked for by a page and by a library:
+  501 without the interface, absent with it;
+- a page whose package names its library a `cdylib`, which runs with the features of that unit;
 - two pages in two analysis processes, held at the gate together, and two changes of their library,
   after each of which both answer anew;
 - a generic function, a generic method, a const, two statics and a type with `Drop` of a library,
@@ -201,7 +204,7 @@ message. Without its protection, the test of the unused dependency fails (the an
 test of the stopped analysis process fails (the folder stays), and the tests of findings A and B
 fail on 0.1.16, which refuses the library. The comparison with `cargo check -v` found the two
 settings of cargo for unused dependencies. The corrections after the independent review were each
-left out in a build of their own, and the test of each failed: eight guards in
+left out in a build of their own, and the test of each failed: ten guards in
 `research/2026-12-05-local-library/results/mutations-delta.txt`, and the two of the new name in
 `mutations-f1.txt` beside it. There the old way of naming alone changes no answer, because nothing
 of a library is kept; with both guards left out all five tests fail, four of them tests of answers,

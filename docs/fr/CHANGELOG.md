@@ -115,8 +115,10 @@ serveur les héritait de cargo, si bien que les tests ne le voyaient pas. Désor
 après l'expansion des macros quelles variables la page ou la bibliothèque a demandées, et une
 variable de cette liste, ou un nom que `cargo config get env` donne pour la configuration en
 vigueur, reçoit un 501 qui la nomme. Une page sans `Cargo.toml` reçoit `None`, comme
-avec `rustc` seul. Les serveurs des tests démarrent sans aucune variable héritée de cargo. Cela vaut
-pour les pages depuis la 0.1.15.
+avec `rustc` seul. Tant que l'interface pour les programmes est activée, les noms de `[env]` ne sont
+pas demandés et une telle variable est absente, comme avec `rustc` seul : un 501 dirait à un
+programme quels noms la configuration du développeur définit. Les serveurs des tests démarrent sans
+aucune variable héritée de cargo. Cela vaut pour les pages depuis la 0.1.15.
 
 ### Pas encore pris en charge dans la 0.1.17
 
@@ -149,7 +151,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-33 nouveaux tests :
+34 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -205,8 +207,10 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   à `cargo run` ;
 - `panic = "abort"` dans le profil d'un projet avec une page seule et d'un projet avec une
   bibliothèque locale ;
-- un nom de `[env]` de la configuration demandé par une page et par une bibliothèque, avec et sans
-  l'interface ;
+- un nom de `[env]` de la configuration du dossier de cargo demandé par une page et par une
+  bibliothèque : 501 sans l'interface, absent avec elle ;
+- une page dont le paquet nomme sa bibliothèque un `cdylib`, qui s'exécute avec les features de
+  cette unité ;
 - deux pages dans deux processus d'analyse, retenues ensemble à la barrière, et deux modifications
   de leur bibliothèque, après chacune desquelles les deux répondent de nouveau ;
 - une fonction générique, une méthode générique, un const, deux statics et un type avec `Drop` d'une
@@ -221,7 +225,7 @@ depuis un dossier attend le nouveau message. Sans sa protection, le test de la d
 tests des constats A et B échouent sur la 0.1.16, qui refuse la bibliothèque. La comparaison avec
 `cargo check -v` a trouvé les deux réglages de cargo pour les dépendances inutilisées. Les
 corrections faites après la vérification indépendante ont chacune été omises dans un build à part,
-et le test de chacune a échoué : huit protections dans
+et le test de chacune a échoué : dix protections dans
 `research/2026-12-05-local-library/results/mutations-delta.txt`, et les deux du nouveau nom dans
 `mutations-f1.txt` à côté. Là, l'ancienne façon de nommer ne change à elle seule aucune réponse,
 parce que rien d'une bibliothèque n'est gardé ; sans les deux protections les cinq tests échouent,

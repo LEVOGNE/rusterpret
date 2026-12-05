@@ -636,7 +636,8 @@ kullanılmaz.
 komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ `[patch]`, `[source]`,
 `paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. `[env]` değerleri bir sayfanın
 ya da kütüphanenin analizine ulaşmaz: bir sayfanın ya da kütüphanenin `env!` ya da `option_env!` ile
-sorduğu `[env]` içindeki bir ad 501 ile yanıtlanır. Arayüz açıkken, onu yöneten bir
+sorduğu `[env]` içindeki bir ad 501 ile yanıtlanır; arayüz açıkken ise, hiçbir yanıt bir programa
+yapılandırmanın hangi adları ayarladığını söylemesin diye, yalnızca `rustc` ile olduğu gibi yoktur. Arayüz açıkken, onu yöneten bir
 programın ya da bir sayfanın yazabildiklerine, yani sunulan klasörün noktasız dosyalarına karşı
 korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo` klasörü yazamaz, cargo `PATH`, `HOME` ve
 `TMPDIR` dışında hiçbir ortam almaz ve `[unstable]` içinde true ya da false olmayan bir ayar
@@ -730,8 +731,8 @@ da derleyici onların kodunu native olarak çalıştırırdı. Programlar için 
 başlayan bir adın altındaki ya da bir bağlantının sunulan klasörün dışına götürdüğü bir kütüphane de
 reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz. `env!` ya da
 `option_env!` ile cargo'nun bir paket için ayarladığı bir değişkeni, örneğin `CARGO_PKG_NAME`'i ya
-da cargo yapılandırmasının `[env]` içindeki bir adı soran bir sayfa ya da kütüphane, değişkeni
-adlandıran bir 501 alır; `Cargo.toml` içindeki `[lints]`
+da arayüz kapalıyken cargo yapılandırmasının `[env]` içindeki bir adı soran bir sayfa ya da
+kütüphane, değişkeni adlandıran bir 501 alır; `Cargo.toml` içindeki `[lints]`
 ve bir yapılandırmanın rustflags değerleri, aşağıdaki bilinen sınırların dediği gibi henüz
 uygulanmaz.
 
@@ -1579,8 +1580,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   ve ortamın rustflags değerleri, sessizce dışarıda bırakılır, bu yüzden oradaki bir `--cfg fast`
   bir sayfa ya da kütüphane için ayarlanmaz ve `cfg!(fast)` yanlıştır; ve cargo'nun bir paket için
   ayarladığı ortam, örneğin `CARGO_PKG_NAME`, ile yapılandırmasının `[env]` adları, bir projede
-  `env!` ve `option_env!` bunlara 501 ile yanıt verir. Sonraki sürüm üçünü de cargo'nun derleyiciyi
-  kendi çağırışlarından alır.
+  `env!` ve `option_env!` bunlara 501 ile yanıt verir; arayüz açıkken `[env]` içindeki bir ad bunun
+  yerine yoktur. Sonraki sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır.
 - Bir profildeki `panic = "abort"` 501 ile yanıtlanır. Sayfa `overflow-checks` ve `debug-assertions`
   değerlerini, yerel bir kütüphane gibi, paketinin profilinden alır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
