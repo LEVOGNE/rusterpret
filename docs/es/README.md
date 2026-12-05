@@ -636,7 +636,9 @@ configuración.
 
 **En quién confía esto.** Sin la interfaz para programas, Rusterpret prepara las dependencias con la
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
-puede fijar `[env]`, `[patch]`, `[source]`, `paths`, `include` y `build-dir`. Mientras la interfaz
+puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Los valores
+de `[env]` no llegan al análisis de una página ni de una biblioteca: un nombre de `[env]` por el que
+una página o biblioteca pregunta con `env!` u `option_env!` se responde con 501. Mientras la interfaz
 está activa, protege contra lo que puede escribir un programa que la maneja o una página, es decir,
 los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero ninguna carpeta
 `.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un ajuste de
@@ -731,7 +733,8 @@ compilador ejecutarían su código de forma nativa. Mientras la interfaz para pr
 también se rechaza una biblioteca debajo de un nombre con punto, o una a la que lleva un enlace
 fuera de la carpeta servida, y un rechazo no nombra ningún paquete de una biblioteca local. Una
 página o una biblioteca que pregunta con `env!` u `option_env!` por una variable que cargo fija para
-un paquete, como `CARGO_PKG_NAME`, recibe un 501 que nombra la variable; `[lints]` de `Cargo.toml` y
+un paquete, como `CARGO_PKG_NAME` o un nombre de `[env]` de la configuración de cargo, recibe un 501
+que nombra la variable; `[lints]` de `Cargo.toml` y
 los rustflags de una configuración todavía no se aplican, como dicen los límites conocidos más
 abajo.
 
@@ -1587,9 +1590,13 @@ están en inglés.
   en la carpeta de caché, en una carpeta por proyecto. Nada de esto se ha ejecutado en un Mac.
 - Tres cosas que cargo da a un paquete de forma nativa todavía no llegan a una página ni a una
   biblioteca local: los niveles de `[lints]` en `Cargo.toml`, que no se aplican; los rustflags de
-  una configuración de cargo y del entorno, que no valen; y el entorno que cargo fija para un
-  paquete, como `CARGO_PKG_NAME`, al que `env!` y `option_env!` responden con 501 en un proyecto. La
-  versión siguiente toma los tres de las propias llamadas de cargo al compilador.
+  una configuración de cargo y del entorno, que se omiten en silencio, así que un `--cfg fast` allí
+  no se fija para una página ni una biblioteca y `cfg!(fast)` es falso; y el entorno que cargo fija
+  para un paquete, como `CARGO_PKG_NAME`, y los nombres de `[env]` de su configuración, a los que
+  `env!` y `option_env!` responden con 501 en un proyecto. La versión siguiente toma los tres de las
+  propias llamadas de cargo al compilador.
+- `panic = "abort"` en un perfil se responde con 501. La página toma `overflow-checks` y
+  `debug-assertions` del perfil de su paquete, como una biblioteca local.
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la

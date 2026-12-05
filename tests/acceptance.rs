@@ -15519,7 +15519,7 @@ impl Shared {
         words
     }
 
-    fn bound(project: &Project, live: &Live, round: &str, count: usize) {
+    fn bound(project: &Project, live: &Live, round: &str, count: usize, page: &str) {
         let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
         let libraries = described.get("dependencies").get("libraries").items();
         assert_eq!(
@@ -15559,9 +15559,7 @@ impl Shared {
             &control,
         ]);
         let told = String::from_utf8_lossy(&output.stderr);
-        for library in libraries {
-            let name = library.get("name").text();
-            let ours = arguments(library);
+        let called = |name: &str| -> Vec<String> {
             let line = told
                 .lines()
                 .find(|line| {
@@ -15572,13 +15570,79 @@ impl Shared {
                 .split_once('`')
                 .map(|(_, rest)| rest.trim_end_matches('`'))
                 .unwrap_or_default();
-            let cargo: Vec<String> = Self::words(command).into_iter().skip(1).collect();
+            Self::words(command).into_iter().skip(1).collect()
+        };
+        let mut locals = Vec::new();
+        for library in libraries {
+            let name = library.get("name").text();
+            locals.push(name.to_owned());
+            let ours = arguments(library);
+            let cargo = called(name);
             assert_eq!(
                 Self::compared_arguments(&ours),
                 Self::compared_arguments(&cargo),
                 "{round}: the arguments of {name}: Rusterpret's and cargo's\n{ours:?}\n{cargo:?}"
             );
         }
+        let ours: Vec<String> = described
+            .get("dependencies")
+            .get("page")
+            .items()
+            .iter()
+            .map(|argument| argument.text().to_owned())
+            .collect();
+        let cargo = called(page);
+        assert_eq!(
+            Self::compared_page(&ours, &locals),
+            Self::compared_page(&cargo, &locals),
+            "{round}: the settings of the page: Rusterpret's and cargo's\n{ours:?}\n{cargo:?}"
+        );
+    }
+
+    fn compared_page(words: &[String], locals: &[String]) -> Vec<String> {
+        const PAIRED: [&str; 10] = [
+            "--crate-name",
+            "--crate-type",
+            "--check-cfg",
+            "--cfg",
+            "--target",
+            "-L",
+            "--out-dir",
+            "--sysroot",
+            "--cap-lints",
+            "--extern",
+        ];
+        const PAGED: [&str; 3] = ["overflow-checks=", "debug-assertions=", "panic="];
+        let mut kept = Vec::new();
+        let mut index = 0;
+        while index < words.len() {
+            let word = words[index].as_str();
+            index += 1;
+            let value = words.get(index).cloned().unwrap_or_default();
+            match word {
+                "--cfg" | "--check-cfg" => {
+                    kept.push(format!("{word} {value}"));
+                    index += 1;
+                }
+                "--extern" => {
+                    let name = value.split('=').next().unwrap_or_default().to_owned();
+                    if !locals.contains(&name) {
+                        kept.push(format!("--extern {name}"));
+                    }
+                    index += 1;
+                }
+                "-C" => {
+                    if PAGED.iter().any(|setting| value.starts_with(setting)) {
+                        kept.push(format!("-C {value}"));
+                    }
+                    index += 1;
+                }
+                word if PAIRED.contains(&word) => index += 1,
+                _ => {}
+            }
+        }
+        kept.sort();
+        kept
     }
 
     fn compared_arguments(words: &[String]) -> Vec<String> {
@@ -15595,7 +15659,13 @@ impl Shared {
             "--sysroot",
             "--cap-lints",
         ];
-        const LEFT_OUT: [&str; 4] = ["metadata=", "extra-filename=", "incremental=", "linker="];
+        const LEFT_OUT: [&str; 5] = [
+            "metadata=",
+            "extra-filename=",
+            "incremental=",
+            "linker=",
+            "strip=",
+        ];
         const REPORTING: [&str; 3] = [
             "--error-format",
             "--json",
@@ -15663,13 +15733,18 @@ fn local_libraries_run_like_native_rust_with_their_features_their_editions_a_cra
 fn the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit() {
     let project = Shared::project("local-arguments");
     let live = project.serve(&["--api"], &Project::TOKEN);
-    Shared::bound(&project, &live, "loud-on", 2);
+    Shared::bound(&project, &live, "loud-on", 2, "shared_page");
     project.manifest(&Shared::TOP.replace(", features = [\"loud\"]", ""));
-    Shared::bound(&project, &live, "loud-off", 2);
+    Shared::bound(&project, &live, "loud-off", 2, "shared_page");
+    project.manifest(&format!(
+        "{}\n[profile.dev]\noverflow-checks = false\ndebug-assertions = false\ndebug = 0\n",
+        Shared::TOP
+    ));
+    Shared::bound(&project, &live, "profile", 2, "shared_page");
     drop(live);
     let project = Chain::project("local-chain-arguments");
     let live = project.serve(&["--api"], &Project::TOKEN);
-    Shared::bound(&project, &live, "chain", 2);
+    Shared::bound(&project, &live, "chain", 2, "chain_page");
 }
 
 #[test]
@@ -16369,6 +16444,11 @@ fn a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missin
             ],
             Some("20"),
         ),
+        (
+            "5: parts/x.rs with 10 alone",
+            &[("shaped/src/parts/x.rs", Some(&ten))],
+            Some("10"),
+        ),
     ]);
     drop(shape);
 
@@ -16393,6 +16473,11 @@ fn a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missin
                 (Reshape::LIBRARY, Some(included)),
             ],
             Some("20"),
+        ),
+        (
+            "5: n.txt with 10 alone",
+            &[("shaped/src/n.txt", Some("10\n"))],
+            Some("10"),
         ),
     ]);
     drop(shape);
@@ -16795,4 +16880,269 @@ fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configur
         "0.1.17 does not apply the rustflags of a configuration\n{}",
         live.told()
     );
+}
+
+struct Profiled;
+
+impl Profiled {
+    const TOP: &'static str = "[package]\nname = \"profiled-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n";
+    const MAIN: &'static str =
+        "fn main() {\n    println!(\"{}\", profiled_page::run(i32::MAX));\n}\n";
+
+    fn project(name: &str, profile: &str, page: &str) -> Project {
+        let manifest = format!("{}\n[profile.dev]\n{profile}\n", Self::TOP);
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                ("index.rs", page),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        project.locked();
+        project
+    }
+}
+
+#[test]
+fn the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run() {
+    for (name, profile, page, expected) in [
+        (
+            "profile-overflow",
+            "overflow-checks = false",
+            "pub fn run(x: i32) -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), x * 2)\n}\n",
+            "true -2",
+        ),
+        (
+            "profile-assertions",
+            "debug-assertions = false",
+            "pub fn run(x: i32) -> String {\n    debug_assert!(x < 0, \"only with debug assertions\");\n    format!(\"{} {}\", cfg!(debug_assertions), x / 2)\n}\n",
+            "false 1073741823",
+        ),
+    ] {
+        let project = Profiled::project(name, profile, page);
+        let native = project.native();
+        assert_eq!(native, expected, "{name}: natively");
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/?x=2147483647");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{name}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
+    let page = Profiled::project(
+        "profile-abort",
+        "panic = \"abort\"",
+        "pub fn run(x: i32) -> i32 {\n    x\n}\n",
+    );
+    let local = Local::project("local-abort");
+    local.manifest(&format!(
+        "{}\n[profile.dev]\npanic = \"abort\"\n",
+        Local::origin("Cargo.toml")
+    ));
+    for (name, project) in [("page", &page), ("library", &local)] {
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("the profile sets panic = \"abort\", which is not supported yet"),
+            "{name}: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_in_a_page_and_in_a_local_library() {
+    for (name, options) in [
+        ("local-config-env", &[][..]),
+        ("local-config-env-interface", &["--api"][..]),
+    ] {
+        let project = Local::project(name);
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            b"[env]\nGREETING = \"hallo\"\n",
+        );
+        let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
+        fs::write(project.site.join("index.rs"), page).expect("the page that asks");
+        assert_eq!(
+            project.native(),
+            "Some(\"hallo\") 1",
+            "{name}: natively [env] applies"
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        for (file, content) in [
+            ("index.rs", page.to_owned()),
+            (
+                Local::LIBRARY,
+                Local::origin(Local::LIBRARY).replace(
+                    "Counter { start: 0 }.next()",
+                    "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
+                ),
+            ),
+        ] {
+            fs::write(project.site.join(file), &content).expect("the question for [env]");
+            if file == Local::LIBRARY {
+                fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
+                    .expect("the page restored");
+            }
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name} {file}: {}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains("for GREETING, which cargo sets"),
+                "{name} {file}: {}",
+                reply.body
+            );
+        }
+    }
+}
+
+#[test]
+fn two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library() {
+    let project = Local::project("local-two-processes");
+    fs::write(
+        project.site.join("other.rs"),
+        "pub fn run() -> i32 {\n    mylib::value() * 10\n}\n",
+    )
+    .expect("a second page");
+    let gate = Gate::open();
+    let live = gate.waved(|| project.serve(&[], &[("RUSTERPRET_GATE", gate.address.as_str())]));
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/"));
+        let second = scope.spawn(|| live.get("/other"));
+        let held = [gate.any(), gate.any()];
+        let mut pages: Vec<String> = held.iter().map(|held| held.page.clone()).collect();
+        pages.sort();
+        assert_eq!(
+            pages,
+            ["index.rs", "other.rs"],
+            "both analyses are held at once, so two analysis processes work"
+        );
+        for both in held {
+            both.release();
+        }
+        let (first, second) = (first.join().expect("/"), second.join().expect("/other"));
+        assert_eq!(
+            [(first.status, first.body), (second.status, second.body)],
+            [(200, String::from("1")), (200, String::from("10"))],
+            "{}",
+            live.told()
+        );
+    });
+    for step in [3, 4] {
+        Local::change(&project, step);
+        let released = gate.waved(|| [live.get("/"), live.get("/other")]);
+        assert_eq!(
+            released.map(|reply| (reply.status, reply.body)),
+            [(200, step.to_string()), (200, (step * 10).to_string())],
+            "{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written() {
+    let project = Project::copied("crate-page-target");
+    let created = project.directory.join("victims").join("created");
+    let climbed = format!(
+        "{}{}",
+        "../".repeat(40),
+        created
+            .join("lib.rs")
+            .display()
+            .to_string()
+            .trim_start_matches('/')
+    );
+    let manifest = Project::origin("Cargo.toml")
+        .replace("path = \"index.rs\"", &format!("path = {climbed:?}"));
+    assert_ne!(manifest, Project::origin("Cargo.toml"));
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let written = format!(
+        "{{\"file\":\"Cargo.toml\",\"content\":{}}}",
+        Wire::quoted(&manifest)
+    );
+    assert_eq!(live.api("write", &written).status, 200);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("the library target of the page's package must lie inside its folder"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        !created.exists(),
+        "a folder outside was created\n{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust()
+ {
+    let library = |factor: i32, add: i64, step: i32, base: i32, name: &str, left: i32| {
+        format!(
+            "use std::cell::Cell;\n\npub const STEP: i32 = {step};\npub static BASE: i32 = {base};\npub static NAME: &str = \"{name}\";\n\npub fn scaled<T: Into<i64>>(x: T) -> i64 {{\n    x.into() * {factor}\n}}\n\npub struct Wrap<T>(pub T);\n\nimpl<T: Copy + Into<i64>> Wrap<T> {{\n    pub fn get(&self) -> i64 {{\n        self.0.into() + {add}\n    }}\n}}\n\npub struct Item<'a>(pub &'a Cell<i32>);\n\nimpl Drop for Item<'_> {{\n    fn drop(&mut self) {{\n        self.0.set(self.0.get() + {left});\n    }}\n}}\n\npub fn dropped() -> i32 {{\n    let count = Cell::new(0);\n    let items = vec![Item(&count), Item(&count)];\n    drop(items);\n    count.get()\n}}\n\npub fn base() -> i32 {{\n    BASE\n}}\n\npub fn value() -> i32 {{\n    1\n}}\n"
+        )
+    };
+    let page = "use std::cell::Cell;\n\npub fn run() -> String {\n    let count = Cell::new(0);\n    drop(Some(shaped::Item(&count)));\n    format!(\n        \"{} {} {} {} {} {} {} {}\",\n        shaped::scaled(5i32),\n        shaped::Wrap(7u8).get(),\n        shaped::STEP,\n        shaped::BASE,\n        shaped::base(),\n        shaped::NAME,\n        shaped::dropped(),\n        count.get()\n    )\n}\n";
+    let first = library(2, 1, 1, 10, "a", 1);
+    let shape = Reshape::open(
+        "local-generic",
+        &[("index.rs", page), (Reshape::LIBRARY, &first)],
+    );
+    assert_eq!(
+        shape.compared("the first state").as_deref(),
+        Some("10 8 1 10 10 a 2 1")
+    );
+    let states = [
+        (3, 1, 1, 10, "a", 1, "15 8 1 10 10 a 2 1"),
+        (3, 100, 1, 10, "a", 1, "15 107 1 10 10 a 2 1"),
+        (3, 100, 2, 10, "a", 1, "15 107 2 10 10 a 2 1"),
+        (3, 100, 2, 20, "a", 1, "15 107 2 20 20 a 2 1"),
+        (3, 100, 2, 20, "b", 1, "15 107 2 20 20 b 2 1"),
+        (3, 100, 2, 20, "b", 5, "15 107 2 20 20 b 10 5"),
+        (2, 1, 1, 10, "a", 1, "10 8 1 10 10 a 2 1"),
+        (3, 100, 2, 20, "b", 5, "15 107 2 20 20 b 10 5"),
+    ];
+    for (factor, add, step, base, name, left, expected) in states {
+        shape.put(
+            Reshape::LIBRARY,
+            Some(&library(factor, add, step, base, name, left)),
+        );
+        assert_eq!(
+            shape
+                .compared(&format!(
+                    "factor {factor}, add {add}, step {step}, base {base}, name {name}, drop {left}"
+                ))
+                .as_deref(),
+            Some(expected)
+        );
+    }
 }

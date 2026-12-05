@@ -1352,9 +1352,17 @@ and a fixed case as well.
     `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
     analysis caps the lint at `allow` in the configuration of the compiler instead, for pages and
     libraries alike, because the text emitter cannot take the JSON setting.
+  - **The page is a unit of the plan too.** Its `--cfg`, `--check-cfg`, `-C overflow-checks`,
+    `-C debug-assertions` and libraries from crates.io come from the unit of its package in
+    `cargo check --unit-graph`, through the same function as a library's; for that the copy for
+    cargo holds an empty file at the library target of the page's package, which must lie inside
+    its folder. `panic = "abort"` is refused with 501 for both, because no test shows that the
+    interpreter ends a panic as natively without unwinding.
   - **What 0.1.17 does not take from cargo yet,** decided on 2026-12-05: `[lints]`, the rustflags
-    of a configuration and of the environment, and the environment cargo sets for a package. A
-    page or library that asks for such a variable gets 501 with its name. 0.1.18 takes all three
+    of a configuration and of the environment, which are silently left out, and the environment
+    cargo sets for a package, also the variables of `[env]` of its configuration. A page or library
+    that asks for such a variable gets 501 with its name; the names of `[env]` come from
+    `cargo config get env`, not from reading the file. 0.1.18 takes all three
     from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
     the draft lies on the branch `cargo-calls`.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:

@@ -651,8 +651,10 @@ Konfiguration wird nicht verwendet.
 
 **Wem das vertraut.** Ohne die Schnittstelle für Programme bereitet Rusterpret die Abhängigkeiten
 mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung und deiner
-Konfiguration von cargo, die weiterhin `[env]`, `[patch]`, `[source]`, `paths`, `include` und
-`build-dir` setzen kann. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was ein
+Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir`
+für die Vorbereitung setzen kann. Die Werte von `[env]` erreichen die Analyse einer Seite oder einer
+Bibliothek nicht: Ein Name aus `[env]`, nach dem eine Seite oder Bibliothek mit `env!` oder
+`option_env!` fragt, wird mit 501 beantwortet. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was ein
 Programm, das sie steuert, oder eine Seite schreiben kann, also die Dateien ohne Punkt im
 ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner `.cargo`, cargo bekommt
 keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von `[unstable]`, die nicht
@@ -749,8 +751,8 @@ prozedurales Makro ist, weil cargo oder der Compiler ihren Code nativ ausführen
 Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem Namen mit Punkt
 abgelehnt oder eine, zu der ein Link außerhalb des ausgelieferten Ordners führt, und eine Ablehnung
 nennt kein Paket einer lokalen Bibliothek. Eine Seite oder eine Bibliothek, die mit `env!` oder
-`option_env!` nach einer Variablen fragt, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, bekommt
-eine 501, die die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
+`option_env!` nach einer Variablen fragt, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME` oder ein
+Name aus `[env]` der Konfiguration von cargo, bekommt eine 501, die die Variable nennt; `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration
 werden noch nicht angewandt, wie die bekannten Grenzen unten sagen.
 
 ## Die Idee
@@ -1626,9 +1628,13 @@ Compilers sind englisch.
   davon ist auf einem Mac gelaufen.
 - Drei Dinge, die cargo einem Paket nativ gibt, erreichen eine Seite oder eine lokale Bibliothek
   noch nicht: die Stufen von `[lints]` in `Cargo.toml`, die nicht angewandt werden; die rustflags
-  einer Konfiguration von cargo und der Umgebung, die nicht gelten; und die Umgebung, die cargo für
-  ein Paket setzt, wie `CARGO_PKG_NAME`, die `env!` und `option_env!` in einem Projekt mit 501
-  beantworten. Die nächste Version holt alle drei aus cargos eigenen Aufrufen des Compilers.
+  einer Konfiguration von cargo und der Umgebung, die still weggelassen werden, sodass ein
+  `--cfg fast` dort für eine Seite oder Bibliothek nicht gesetzt ist und `cfg!(fast)` falsch ist;
+  und die Umgebung, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, und die Namen von `[env]`
+  seiner Konfiguration, die `env!` und `option_env!` in einem Projekt mit 501 beantworten. Die
+  nächste Version holt alle drei aus cargos eigenen Aufrufen des Compilers.
+- `panic = "abort"` in einem Profil wird mit 501 beantwortet. Die Seite nimmt `overflow-checks` und
+  `debug-assertions` aus dem Profil ihres Pakets, wie eine lokale Bibliothek.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
   und 15 Sekunden beim ersten Start.
 - Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der

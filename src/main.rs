@@ -5421,6 +5421,7 @@ impl Stock {
                 shipped: Vec::new(),
                 locals: Vec::new(),
                 project: false,
+                environment: Vec::new(),
             },
             library,
             &mut seed,
@@ -9625,9 +9626,10 @@ struct Job {
     shipped: Vec<String>,
     locals: Vec<Local>,
     project: bool,
+    environment: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, project });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, project, environment });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -9711,6 +9713,7 @@ struct Frontend {
     lowered: Option<Result<Program, Vec<Finding>>>,
     stock: Stock,
     project: bool,
+    environment: Vec<String>,
     asked: Option<String>,
 }
 
@@ -9812,6 +9815,7 @@ impl Frontend {
             lowered: None,
             stock: std::mem::take(stock),
             project: job.project,
+            environment: job.environment.clone(),
             asked: None,
         };
         let target = Library::target();
@@ -9940,7 +9944,7 @@ impl Callbacks for Frontend {
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
         self.asked = self
             .project
-            .then(|| Environment::asked(tcx, true))
+            .then(|| Environment::asked(tcx, true, &self.environment))
             .flatten();
         match self.asked {
             Some(_) => Compilation::Stop,
@@ -10080,6 +10084,7 @@ impl Workbench {
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(noted),
+            environment: job.environment.clone(),
             asked: None,
         };
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -10174,6 +10179,7 @@ struct Crafter {
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
+    environment: Vec<String>,
     asked: Option<String>,
 }
 
@@ -10202,18 +10208,22 @@ impl Environment {
     ];
     const PRIMARY: &'static str = "CARGO_PRIMARY_PACKAGE";
 
-    fn asked(tcx: TyCtxt<'_>, primary: bool) -> Option<String> {
+    fn asked(tcx: TyCtxt<'_>, primary: bool, configured: &[String]) -> Option<String> {
         let looked = tcx.sess.env_depinfo.borrow();
         looked
             .iter()
             .map(|(name, _)| name.as_str())
-            .find(|name| Self::GIVEN.contains(name) || (primary && *name == Self::PRIMARY))
+            .find(|name| {
+                Self::GIVEN.contains(name)
+                    || (primary && *name == Self::PRIMARY)
+                    || configured.iter().any(|set| set == name)
+            })
             .map(str::to_owned)
     }
 
     fn refusal(place: &str, name: &str) -> String {
         format!(
-            "rusterpret: {place} asks with env! or option_env! for {name}, which cargo sets for a package it compiles. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+            "rusterpret: {place} asks with env! or option_env! for {name}, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
         )
     }
 }
@@ -10231,7 +10241,7 @@ impl LintCap {
 
 impl Callbacks for Crafter {
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        self.asked = Environment::asked(tcx, false);
+        self.asked = Environment::asked(tcx, false, &self.environment);
         match self.asked {
             Some(_) => Compilation::Stop,
             None => Compilation::Continue,
@@ -10790,6 +10800,7 @@ impl Workshop {
             shipped: built.shipped.clone(),
             locals: built.locals.clone(),
             project: built.mark != 0,
+            environment: built.environment.clone(),
         }
     }
 
@@ -10923,6 +10934,8 @@ struct Built {
     packages: Vec<String>,
     locals: Vec<Local>,
     shown: Vec<Vec<String>>,
+    page: Vec<String>,
+    environment: Vec<String>,
     trouble: Option<(Trouble, String)>,
 }
 
@@ -10936,6 +10949,8 @@ impl Built {
             packages: Vec::new(),
             locals: Vec::new(),
             shown: Vec::new(),
+            page: Vec::new(),
+            environment: Vec::new(),
             trouble: None,
         }
     }
@@ -10986,6 +11001,10 @@ impl Built {
             (String::from("state"), Json::text(self.state())),
             (String::from("packages"), Json::List(packages)),
             (String::from("libraries"), Json::List(libraries)),
+            (
+                String::from("page"),
+                Json::List(self.page.iter().cloned().map(Json::Text).collect()),
+            ),
         ];
         if let Some((_, report)) = &self.trouble {
             members.push((String::from("report"), Json::text(report.clone())));
@@ -11043,6 +11062,12 @@ impl Drop for Scratch {
     }
 }
 
+struct Planned {
+    crate_name: String,
+    arguments: Vec<String>,
+    uses: Vec<Use>,
+}
+
 struct Own {
     id: String,
     name: String,
@@ -11056,7 +11081,6 @@ struct Own {
 struct Graph {
     edition: String,
     direct: Vec<(String, String)>,
-    features: Vec<String>,
     shipped: Vec<String>,
     packages: Vec<String>,
     owned: Vec<Own>,
@@ -11067,6 +11091,9 @@ impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
     const LINKED: &'static str = "a local library reached through a link is not supported yet";
+    const UNPLACED: &'static str =
+        "the library target of the page's package must lie inside its folder";
+    const LIBRARYLESS: &'static str = "the page's package has no library target, from which this version takes the settings of the page";
     const ABSOLUTE: &'static str = "a local library is named by an absolute path, and only local libraries named by a path relative to the manifest that names them are prepared yet";
     const INDIRECT: &'static str = "a local library that neither the package of the page nor another local library uses as a normal dependency is not supported yet";
     const SPREAD: &'static str =
@@ -11162,14 +11189,7 @@ impl Graph {
             targets.push(inner);
         }
         let library = library.ok_or_else(|| format!("{title} has no library to call"))?;
-        let mut declared: Vec<String> = found
-            .get("features")
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(feature, _)| feature.clone())
-            .collect();
-        declared.sort();
+        let declared = Self::declared(found);
         Ok(Own {
             id: id.to_owned(),
             name,
@@ -11178,6 +11198,50 @@ impl Graph {
             library,
             targets,
             declared,
+        })
+    }
+
+    fn declared(found: &Json) -> Vec<String> {
+        let mut declared: Vec<String> = found
+            .get("features")
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .map(|(feature, _)| feature.clone())
+            .collect();
+        declared.sort();
+        declared
+    }
+
+    fn page(metadata: &Json, root: &Path) -> Result<Own, String> {
+        let manifest = root.join(Crates::MANIFEST);
+        let top = Self::items(Some(metadata), "packages")
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest)
+            .ok_or_else(|| String::from("Cargo.toml has no [package]"))?;
+        let target = Self::items(Some(top), "targets")
+            .iter()
+            .find(|target| {
+                Self::items(Some(target), "kind")
+                    .iter()
+                    .any(|kind| matches!(kind.as_text(), Some("lib" | "rlib")))
+            })
+            .ok_or_else(|| String::from(Self::LIBRARYLESS))?;
+        let source = PathBuf::from(Self::text(target.get("src_path")));
+        let library = source
+            .strip_prefix(root)
+            .map(Path::to_path_buf)
+            .ok()
+            .filter(|inner| Self::plain(inner))
+            .ok_or_else(|| String::from(Self::UNPLACED))?;
+        Ok(Own {
+            id: Self::text(top.get("id")),
+            name: String::new(),
+            relative: PathBuf::new(),
+            manifest,
+            library: library.clone(),
+            targets: vec![library],
+            declared: Self::declared(top),
         })
     }
 
@@ -11413,15 +11477,9 @@ impl Graph {
                 wanted.push(id.clone());
             }
         }
-        let features = Self::items(top_node, "features")
-            .iter()
-            .filter_map(Json::as_text)
-            .map(String::from)
-            .collect();
         Ok(Graph {
             edition: Self::text(top.get("edition")),
             direct,
-            features,
             shipped,
             packages: named,
             owned,
@@ -11447,6 +11505,8 @@ struct Crates {
 impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
     const DISCOVERED: [&'static str; 2] = ["build.rs", "src/lib.rs"];
+    const ABORTING: &'static str = "the profile sets panic = \"abort\", which is not supported yet";
+    const PAGED: [&'static str; 3] = ["overflow-checks=", "debug-assertions=", "panic="];
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
@@ -11646,6 +11706,7 @@ impl Crates {
                 ("state", Json::text("none")),
                 ("packages", Json::List(Vec::new())),
                 ("libraries", Json::List(Vec::new())),
+                ("page", Json::List(Vec::new())),
             ]);
         };
         if self.session {
@@ -11659,6 +11720,7 @@ impl Crates {
                 ("state", Json::text("preparing")),
                 ("packages", Json::List(Vec::new())),
                 ("libraries", Json::List(Vec::new())),
+                ("page", Json::List(Vec::new())),
             ]),
         }
     }
@@ -11854,8 +11916,14 @@ impl Crates {
         output
     }
 
-    fn configured(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
-        let asked = ["config", "get", "unstable", "--format", "json"];
+    fn table(
+        &self,
+        root: &Path,
+        place: &Path,
+        key: &str,
+        serial: u64,
+    ) -> Result<Option<Json>, (Trouble, String)> {
+        let asked = ["config", "get", key, "--format", "json"];
         let output = self
             .cargo(root, place, &Self::OPTIONS, &asked, serial)
             .map_err(|error| {
@@ -11864,7 +11932,7 @@ impl Crates {
             })?;
         if !output.status.success() {
             if String::from_utf8_lossy(&output.stderr).contains("is not set") {
-                return Ok(());
+                return Ok(None);
             }
             let shown = root.display().to_string();
             return Err((
@@ -11872,15 +11940,39 @@ impl Crates {
                 self.failure("config get", &shown, place, "", &output),
             ));
         }
-        let table = std::str::from_utf8(&output.stdout)
+        std::str::from_utf8(&output.stdout)
             .ok()
             .and_then(Json::parse)
+            .map(Some)
             .ok_or_else(|| {
                 let report = String::from(
                     "rusterpret: cargo config get answered in a form this version cannot read.",
                 );
                 (Trouble::Compiler, report)
-            })?;
+            })
+    }
+
+    fn environment(
+        &self,
+        root: &Path,
+        place: &Path,
+        serial: u64,
+    ) -> Result<Vec<String>, (Trouble, String)> {
+        let table = self.table(root, place, "env", serial)?;
+        Ok(table
+            .as_ref()
+            .and_then(|table| table.get("env"))
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect())
+    }
+
+    fn configured(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+        let Some(table) = self.table(root, place, "unstable", serial)? else {
+            return Ok(());
+        };
         let findings: Vec<String> = table
             .get("unstable")
             .and_then(Json::members)
@@ -11905,18 +11997,23 @@ impl Crates {
         place: &Path,
         copied: &str,
         graph: &Graph,
+        top: &str,
         serial: u64,
     ) -> Result<Json, (Trouble, String)> {
         let target = Library::target();
-        let owned: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
+        let mut owned: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
+        owned.push(top);
         let mut asked = vec![
             "check",
             "--frozen",
             "--unit-graph",
+            "--lib",
             "--target",
             &target,
             "--manifest-path",
             copied,
+            "-p",
+            top,
         ];
         for (_, id) in &graph.direct {
             asked.extend(["-p", id.as_str()]);
@@ -12136,6 +12233,10 @@ impl Crates {
         };
         let mark = self.owning(&real, serial).unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
+        let environment = match self.environment(root, &place, serial) {
+            Ok(environment) => environment,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
@@ -12203,18 +12304,22 @@ impl Crates {
             Ok(graph) => graph,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
         };
-        let mut options: Vec<String> = graph
-            .features
-            .iter()
-            .flat_map(|feature| [String::from("--cfg"), format!("feature=\"{feature}\"")])
-            .collect();
+        let page = match Graph::page(&metadata, &inner) {
+            Ok(page) => page,
+            Err(finding) => return failed(Trouble::Unsupported, Self::refusal(&[finding])),
+        };
+        if page.library != Path::new(Self::STAND_IN)
+            && let Err(error) = scratch.lay(&[(page.library.as_path(), &[][..])])
+        {
+            return failed(
+                Trouble::Compiler,
+                format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
+            );
+        }
         let copied = copied.display().to_string();
-        let plan = match graph.direct.is_empty() {
-            true => Json::Null,
-            false => match self.units(root, &place, &copied, &graph, serial) {
-                Ok(plan) => plan,
-                Err((trouble, report)) => return failed(trouble, report),
-            },
+        let plan = match self.units(root, &place, &copied, &graph, &page.id, serial) {
+            Ok(plan) => plan,
+            Err((trouble, report)) => return failed(trouble, report),
         };
         let mut artifacts: Vec<(String, String)> = Vec::new();
         if !graph.wanted.is_empty() {
@@ -12284,22 +12389,6 @@ impl Crates {
                 }
             }
         }
-        for entry in &folders {
-            options.extend([String::from("-L"), entry.clone()]);
-        }
-        let owned_ids: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
-        for (name, id) in &graph.direct {
-            if owned_ids.contains(&id.as_str()) {
-                continue;
-            }
-            let Some((_, file)) = artifacts.iter().find(|(found, _)| found == id) else {
-                return failed(
-                    Trouble::Compiler,
-                    format!("rusterpret: cargo check named no library for the dependency {name}."),
-                );
-            };
-            options.extend([String::from("--extern"), format!("{name}={file}")]);
-        }
         let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real
@@ -12319,6 +12408,24 @@ impl Crates {
                 origin.relative.join(&origin.library).display().to_string(),
             ));
         }
+        let top = Graph::items(Some(&plan), "units").iter().find(|unit| {
+            Graph::text(unit.get("pkg_id")) == page.id
+                && Graph::items(unit.get("target"), "kind")
+                    .iter()
+                    .any(|kind| matches!(kind.as_text(), Some("lib" | "rlib")))
+        });
+        let Some(top) = top else {
+            return failed(
+                Trouble::Compiler,
+                String::from(
+                    "rusterpret: cargo check --unit-graph planned no unit for the package of the page.",
+                ),
+            );
+        };
+        let options = match self.arguments(top, &plan, &page, &artifacts, &folders, &sources) {
+            Ok(planned) => Self::paged(&planned.arguments),
+            Err((trouble, report)) => return failed(trouble, report),
+        };
         let mut unordered = Vec::new();
         for (own, (_, source)) in graph.owned.iter().zip(&sources) {
             let unit = Graph::items(Some(&plan), "units")
@@ -12334,15 +12441,15 @@ impl Crates {
                 );
             };
             match self.arguments(unit, &plan, own, &artifacts, &folders, &sources) {
-                Ok((crate_name, arguments, uses)) => unordered.push(Local {
+                Ok(planned) => unordered.push(Local {
                     name: own.name.clone(),
                     path: own.relative.display().to_string(),
                     source: source.clone(),
-                    crate_name,
-                    arguments,
-                    uses,
+                    crate_name: planned.crate_name,
+                    arguments: planned.arguments,
+                    uses: planned.uses,
                 }),
-                Err(report) => return failed(Trouble::Compiler, report),
+                Err((trouble, report)) => return failed(trouble, report),
             }
         }
         let mut locals: Vec<Local> = Vec::new();
@@ -12362,6 +12469,13 @@ impl Crates {
             };
             locals.push(unordered.remove(ready));
         }
+        let shown_page = options
+            .iter()
+            .map(|argument| match self.bare {
+                true => self.masked(&place, argument),
+                false => argument.clone(),
+            })
+            .collect();
         let shown_arguments = locals
             .iter()
             .map(|local| {
@@ -12383,8 +12497,36 @@ impl Crates {
             packages: graph.packages,
             locals,
             shown: shown_arguments,
+            page: shown_page,
+            environment,
             trouble: None,
         }
+    }
+
+    fn paged(arguments: &[String]) -> Vec<String> {
+        let mut options = Vec::new();
+        let mut words = arguments.iter();
+        while let Some(word) = words.next() {
+            match word.as_str() {
+                "--cfg" | "--check-cfg" | "-L" | "--extern" => {
+                    if let Some(value) = words.next() {
+                        options.extend([word.clone(), value.clone()]);
+                    }
+                }
+                "-C" => {
+                    if let Some(value) = words.next().filter(|value| {
+                        Self::PAGED.iter().any(|setting| value.starts_with(setting))
+                    }) {
+                        options.extend([word.clone(), value.clone()]);
+                    }
+                }
+                "--crate-name" | "--crate-type" | "--target" | "--sysroot" => {
+                    words.next();
+                }
+                _ => {}
+            }
+        }
+        options
     }
 
     fn owning(&self, real: &Graph, serial: u64) -> Option<u64> {
@@ -12410,7 +12552,7 @@ impl Crates {
         artifacts: &[(String, String)],
         folders: &[String],
         locals: &[(String, String)],
-    ) -> Result<(String, Vec<String>, Vec<Use>), String> {
+    ) -> Result<Planned, (Trouble, String)> {
         let target = unit.get("target");
         let profile = unit.get("profile");
         let crate_name = Graph::text(target.and_then(|target| target.get("name")));
@@ -12469,7 +12611,10 @@ impl Crates {
             _ => {}
         }
         if Graph::text(profile.and_then(|profile| profile.get("panic"))) == "abort" {
-            arguments.extend([String::from("-C"), String::from("panic=abort")]);
+            return Err((
+                Trouble::Unsupported,
+                Self::refusal(&[String::from(Self::ABORTING)]),
+            ));
         }
         let declared: Vec<String> = own
             .declared
@@ -12512,10 +12657,14 @@ impl Crates {
                 continue;
             }
             let Some((_, file)) = artifacts.iter().find(|(found, _)| *found == used) else {
-                return Err(format!(
-                    "rusterpret: cargo check named no library for {name}, which the local library {} uses.",
-                    own.relative.display()
-                ));
+                let report = format!(
+                    "rusterpret: cargo check named no library for {name}, which {} uses.",
+                    match own.name.is_empty() && own.relative.as_os_str().is_empty() {
+                        true => String::from("the package of the page"),
+                        false => format!("the local library {}", own.relative.display()),
+                    }
+                );
+                return Err((Trouble::Compiler, report));
             };
             externs.extend([String::from("--extern"), format!("{name}={file}")]);
         }
@@ -12525,7 +12674,11 @@ impl Crates {
             String::from("--sysroot"),
             self.library.display().to_string(),
         ]);
-        Ok((crate_name, arguments, uses))
+        Ok(Planned {
+            crate_name,
+            arguments,
+            uses,
+        })
     }
 }
 
@@ -14438,7 +14591,7 @@ impl Control<'_> {
             ),
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
             output: concat!(
-                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"report":{"type":"string"}},"required":["state","packages","libraries"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
+                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"page":{"type":"array","description":"The settings of the compiler that the page takes from the unit of its package in cargo's plan.","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages","libraries","page"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
                 diagnostics_schema!(),
                 r#"},"required":["page","kind"],"additionalProperties":false}"#
             ),

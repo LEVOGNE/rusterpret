@@ -51,9 +51,24 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   komutunun aynı birim için `rustc`'ye verdikleriyle karşılaştırır: bir feature açık ve kapalıyken,
   2021 ve 2024 edition'larıyla ve başka bir yerel kütüphanenin kullandığı bir kütüphaneyle.
   `-C metadata`, `-C extra-filename`, `-C incremental`, çıktının ve `-L`'nin yolları, kaynağın yolu
-  ve mesajların biçimi dışında her fark testi başarısız kılar. crates.io'dan bir crate için olduğu
-  gibi Rusterpret, `-Zalways-encode-mir` ayarını ve hazırladığı standart kütüphanenin `--sysroot`
-  değerini ekler.
+  ve mesajların biçimi, bir analize etki etmeyen `-C linker=` ve `-C strip=` ile Rusterpret'in kendi
+  ayarları olan `--sysroot`, `-Zalways-encode-mir` ve `-Zallow-features=` dışında her fark testi
+  başarısız kılar: crates.io'dan bir crate için olduğu gibi `-Zalways-encode-mir` ayarını ve
+  hazırladığı standart kütüphanenin `--sysroot` değerini ekler, `-Zallow-features=` ise cargo'yu
+  başlatma biçiminden gelir.
+- **Sayfa, paketinin ayarlarını alır.** Sayfanın ayarları aynı plandaki paketinin biriminden, bir
+  kütüphanedekiyle aynı fonksiyon üzerinden gelir: özelliklerinin `--cfg` değerleri, `--check-cfg`,
+  `-C overflow-checks`, `-C debug-assertions` ve crates.io'dan gelen kütüphaneler. Yukarıdaki test
+  bunları da taşma denetimlerini, hata ayıklama doğrulamalarını ve hata ayıklama bilgisini kapatan bir
+  profille `cargo check -v` karşısında karşılaştırır. Şimdiye kadar bir sayfa, profil ne derse desin
+  taşma denetimleri ve hata ayıklama doğrulamalarıyla çalışıyordu; bu yüzden
+  `[profile.dev] overflow-checks = false`, `cargo run` komutunun sarmalanmış değeri verdiği yerde bir
+  panic veriyordu; bu, sayfalar için 0.1.15'ten beri geçerlidir.
+- **`panic = "abort"` reddedilir.** `panic = "abort"` içeren bir profil, bir sayfa ve yerel bir
+  kütüphane için 501 ile yanıtlanır. Native olarak bir panic o zaman süreci geri sarmadan sonlandırır
+  ve hiçbir test yorumlayıcının aynısını yaptığını göstermez. Şimdiye kadar bir kütüphane
+  `-C panic=abort` alıyordu, sayfa almıyordu; bu yüzden `cfg!(panic = "abort")` aralarında
+  farklıydı.
 - **Kullanılmayan bir bağımlılık, cargo'nun ele aldığı gibi.** Cargo her birime
   `--force-warn=unused_crate_dependencies` ile birlikte `--json=unused-externs-silent` verir. Bu
   JSON ayarıyla derleyici böyle bir lint'i hiç bildirmez; bu, sabitlenmiş derleyicinin
@@ -87,12 +102,14 @@ ve ne projenin ne de başka bir yerel kütüphanenin normal bağımlılık olara
 ### Cargo'nun bir pakete verdiği ortam
 
 Cargo bir paketi derlerken `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`, `CARGO_MANIFEST_DIR` ve
-`CARGO_CRATE_NAME` gibi değişkenler ayarlar (sabitlenmiş cargo'nun kaynağında `fill_env`). Şimdiye
+`CARGO_CRATE_NAME` gibi değişkenler (sabitlenmiş cargo'nun kaynağında `fill_env`) ve
+yapılandırmasının `[env]` değişkenlerini ayarlar. Şimdiye
 kadar bir projenin bir sayfası ya da yerel bir kütüphane bunlardan birini `option_env!` ile
 sorduğunda `None`, `env!` ile bir tanılama alıyordu; `cargo run` ise değeri verir. `cargo test`
 altında sunucu bunları cargo'dan miras alıyordu, bu yüzden testler bunu görmedi. Artık analiz,
 makroların genişletilmesinden sonra sayfanın ya da kütüphanenin hangi değişkenleri sorduğuna bakar
-ve bu listedeki bir değişken, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
+ve bu listedeki bir değişken ya da `cargo config get env` komutunun geçerli yapılandırma için
+verdiği bir ad, onu adlandıran bir 501 ile yanıtlanır. `Cargo.toml` olmayan bir sayfa,
 yalnızca `rustc` ile olduğu gibi `None` alır. Testlerin sunucuları cargo'dan miras kalan hiçbir
 değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir ve 0.1.16 bunu bilinen bir
 sınır olarak adlandırır.
@@ -105,8 +122,9 @@ sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır:
 
 - **`Cargo.toml` içindeki `[lints]`.** Düzeyler uygulanmaz: `dead_code = "deny"` native olarak bir
   hata, burada bir yanıt verir.
-- **Bir yapılandırmanın ve ortamın rustflags değerleri.** `[build]` rustflags içindeki bir
-  `--cfg fast` native olarak her birim için, burada hiçbiri için geçerlidir, 0.1.15'te olduğu gibi.
+- **Bir yapılandırmanın ve ortamın rustflags değerleri** sessizce dışarıda bırakılır. `[build]`
+  rustflags içindeki bir `--cfg fast` native olarak her birim için, burada hiçbiri için geçerlidir;
+  bu yüzden `cfg!(fast)` yanlıştır, 0.1.15'te olduğu gibi.
 - **Cargo'nun bir paket için ayarladığı ortam,** artık yukarıdaki gibi 501 ile yanıtlanır.
 
 ### Güvenlik
@@ -127,7 +145,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-27 yeni test:
+31 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -138,7 +156,7 @@ adlandırdığı bir pakettir.
   `strsim` ile edition 2021, edition 2024, feature açık ve kapalı, bir taşma, bir panic ve iki
   edition'ın farklı zamanlarda bıraktığı bir `if let` geçici değeri (`213` ve `123`), her biri on
   girdiyle;
-- her kütüphanenin argümanları `cargo check -v` karşısında, yukarıdaki gibi;
+- her kütüphanenin argümanları ve sayfanın ayarları `cargo check -v` karşısında, yukarıdaki gibi;
 - başka bir yerel kütüphanenin bir feature ve `strsim` ile kullandığı, tek başına üç kez değiştirilen
   bir kütüphane, `cargo run` karşısında, ve iç kütüphaneyi bildirmeden adlandıran, native olarak
   olduğu gibi `E0433` ile başarısız olan bir sayfa;
@@ -176,7 +194,15 @@ adlandırdığı bir pakettir.
 - bir sayfada ve bir kütüphanede cargo değişkenleri için `env!` ve `option_env!`, arayüzle ve arayüz
   olmadan, ve bunların hiçbirini görmeyen `Cargo.toml` içermeyen bir sayfa;
 - bu sürümün bilinen sınırları: `dead_code = "deny"` ile `[lints]` ve `[build]` rustflags içindeki
-  `--cfg fast`, her biri native olarak etkili, burada değil.
+  `--cfg fast`, her biri native olarak etkili, burada değil;
+- profilde `overflow-checks = false` altında bir sayfa ve `debug-assertions = false` altında bir
+  sayfa, `cargo run` karşısında;
+- yalnızca bir sayfası olan bir projenin ve yerel bir kütüphanesi olan bir projenin profilinde
+  `panic = "abort"`;
+- bir sayfanın ve bir kütüphanenin sorduğu, yapılandırmanın `[env]` içindeki bir ad, arayüzle ve
+  arayüz olmadan;
+- kapıda birlikte tutulan iki analiz sürecindeki iki sayfa ve kütüphanelerinin bir değişikliği;
+  ardından ikisi de yeniden yanıt verir.
 
 Değişen: sunulan klasörün içindeki bir yol bağımlılığının iki testi artık kütüphanelerinin build
 script'inin reddine çarpar ve onu adlandırır; bir klasörden `[patch]` testi yeni mesajı bekler.

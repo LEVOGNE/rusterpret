@@ -1,0 +1,61 @@
+Finding F1 of the review of 64be2d9: mutations of the correction, run on 2026-12-05
+
+The correction has two guards. The name of a compiled local library (`-C metadata`) is a random
+value of the analysis process and a counter, new at every compile (`Workbench::mark`). And nothing
+of a local library is kept between preparations: its functions and statics, and functions of other
+crates instantiated with its types, count as the page's own (`Lowering::own`), so neither the stock
+of the analysis process nor the holdings of the server hold them.
+
+Each mutation was written into src/main.rs as shown at the end of this file, then these five tests
+ran, and src/main.rs was restored from git:
+
+  a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust
+  a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust
+  an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_native_rust
+  random_changes_of_the_files_of_a_local_library_answer_like_native_rust
+  a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis_process_keeps
+
+mark: the name made again of the arguments, the first file and the files read the time before
+  (the first candidate's way).
+stock: `Lowering::own` again only the page's crate, so functions of a local library are kept.
+
+Results:
+
+  both mutations      4 of 5 tests failed at 20 steps of the property test, which passed;
+                      with 80 steps the property test fails as well, at step 59 of seed 20261205:
+                      "files [None, Some(52), None], modules [false, true, false]"
+  mark alone          5 passed: no function of a local library is kept, so a name used twice
+                      finds nothing old to run
+  stock alone         1 failed: the count of kept library functions grows with the changes
+  neither (the code)  5 passed
+
+So each guard alone keeps the answers right, the test of the kept functions catches the loss of the
+second, and the tests of answers catch the loss of both. The property test runs 80 steps since
+this run (`max(80)` of `RUSTERPRET_ROUNDS / 100`), 200 in `full`.
+
+The mutation "mark":
+
+        let mark = {
+            let mut hasher = DefaultHasher::new();
+            given.hash(&mut hasher);
+            local.source.hash(&mut hasher);
+            let mut files = vec![local.source.clone()];
+            if let Some(earlier) = earlier {
+                files.extend(earlier.seen.iter().map(|seen| seen.path.clone()));
+            }
+            for file in files {
+                file.hash(&mut hasher);
+                match fs::read(Path::new(&job.root).join(&file)) {
+                    Ok(bytes) => {
+                        hasher.write_u8(1);
+                        hasher.write(&bytes);
+                    }
+                    Err(_) => hasher.write_u8(0),
+                }
+            }
+            format!("{:016x}", hasher.finish())
+        };
+
+The mutation "stock":
+
+        definition.is_local() || (self.crafted.contains(&definition.krate) && false)

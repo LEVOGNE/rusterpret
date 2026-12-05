@@ -50,8 +50,21 @@ file that was missing gives the new result at the next request, and runs no carg
   `cargo check -v` passes to `rustc` for the same unit: with a feature on and off, edition 2021 and
   2024, and a library that another local library uses. Every difference fails the test except
   `-C metadata`, `-C extra-filename`, `-C incremental`, the paths of the output and of `-L`, the
-  path of the source and the format of the messages. As for a crate from crates.io, Rusterpret adds
-  `-Zalways-encode-mir` and the `--sysroot` of its prepared standard library.
+  path of the source and the format of the messages, `-C linker=` and `-C strip=`, which do not act
+  on an analysis, and `--sysroot`, `-Zalways-encode-mir` and `-Zallow-features=`, which are
+  Rusterpret's own: as for a crate from crates.io it adds `-Zalways-encode-mir` and the `--sysroot`
+  of its prepared standard library, and `-Zallow-features=` comes from the way it starts cargo.
+- **The page takes the settings of its package.** The settings of the page come from the unit of
+  its package in the same plan, through the same function as a library: `--cfg` of its features,
+  `--check-cfg`, `-C overflow-checks`, `-C debug-assertions` and the libraries from crates.io. The
+  test above compares them with `cargo check -v` too, with a profile that turns overflow checks,
+  debug assertions and debug information off. Until now a page ran with overflow checks and debug
+  assertions whatever the profile said, so `[profile.dev] overflow-checks = false` gave a panic
+  where `cargo run` gives the wrapped value; this holds for pages since 0.1.15.
+- **`panic = "abort"` is refused.** A profile with `panic = "abort"` is answered with 501, for a
+  page and for a local library. Natively a panic then ends the process without unwinding, and no
+  test shows that the interpreter does the same. Until now a library got `-C panic=abort` and the
+  page did not, so `cfg!(panic = "abort")` differed between them.
 - **An unused dependency, as cargo treats it.** Cargo passes every unit
   `--force-warn=unused_crate_dependencies` together with `--json=unused-externs-silent`. With that
   JSON setting the compiler reports no such lint at all, read in `report_unused_deps_in_crate` of
@@ -82,14 +95,15 @@ nor another local library uses as a normal dependency.
 ### The environment cargo gives a package
 
 When cargo compiles a package, it sets variables such as `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
-`CARGO_MANIFEST_DIR` and `CARGO_CRATE_NAME` (`fill_env` in the source of the pinned cargo). Until
-now a page of a project or a local library that asked for one with `option_env!` got `None`, and
-with `env!` a diagnostic, where `cargo run` gives the value; under `cargo test` the server inherited
-them from cargo, so the tests did not see it. Now the analysis looks after the expansion of the
-macros which variables the page or the library asked for, and a variable of that list is answered
-with 501 that names it. A page without a `Cargo.toml` gets `None`, as with `rustc` alone. The
-servers of the tests start without an inherited variable of cargo. This holds for pages since
-0.1.15, which 0.1.16 names as a known limit.
+`CARGO_MANIFEST_DIR` and `CARGO_CRATE_NAME` (`fill_env` in the source of the pinned cargo), and the
+variables of `[env]` of its configuration. Until now a page of a project or a local library that
+asked for one with `option_env!` got `None`, and with `env!` a diagnostic, where `cargo run` gives
+the value; under `cargo test` the server inherited them from cargo, so the tests did not see it. Now
+the analysis looks after the expansion of the macros which variables the page or the library asked
+for, and a variable of that list, or a name that `cargo config get env` gives for the configuration
+in effect, is answered with 501 that names it. A page without a `Cargo.toml` gets `None`, as with
+`rustc` alone. The servers of the tests start without an inherited variable of cargo. This holds for
+pages since 0.1.15, which 0.1.16 names as a known limit.
 
 ### Not supported yet in 0.1.17
 
@@ -99,8 +113,9 @@ all three from cargo's own calls of the compiler:
 
 - **`[lints]` in `Cargo.toml`.** The levels are not applied: `dead_code = "deny"` gives an error
   natively and an answer here.
-- **The rustflags of a configuration and of the environment.** A `--cfg fast` in the rustflags of
-  `[build]` applies natively to every unit and here to none, as in 0.1.15.
+- **The rustflags of a configuration and of the environment** are silently left out. A `--cfg fast`
+  in the rustflags of `[build]` applies natively to every unit and here to none, so `cfg!(fast)` is
+  false, as in 0.1.15.
 - **The environment cargo sets for a package,** now answered with 501 as above.
 
 ### Security
@@ -120,7 +135,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-27 new tests:
+31 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -132,7 +147,7 @@ package that a manifest of the project names with `path`.
   `quiet` and `strsim` from crates.io, edition 2024, the feature on and off, an overflow, a panic and
   the temporary of an `if let` that the two editions drop at different times (`213` and `123`), ten
   inputs each;
-- the arguments of each library against `cargo check -v`, as above;
+- the arguments of each library and the settings of the page against `cargo check -v`, as above;
 - a library that another local library uses with a feature and with `strsim`, changed three times
   alone, against `cargo run`, and a page that names the inner library without declaring it, which
   fails with `E0433` as natively;
@@ -167,7 +182,14 @@ package that a manifest of the project names with `path`.
 - `env!` and `option_env!` for variables of cargo in a page and in a library, with and without the
   interface, and a page without a `Cargo.toml` that sees none of them;
 - the known limits of this version: `[lints]` with `dead_code = "deny"` and `--cfg fast` from the
-  rustflags of `[build]`, each in effect natively and not here.
+  rustflags of `[build]`, each in effect natively and not here;
+- a page under `overflow-checks = false` and one under `debug-assertions = false` in the profile,
+  against `cargo run`;
+- `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
+- a name from `[env]` of the configuration asked for by a page and by a library, with and without
+  the interface;
+- two pages in two analysis processes, held at the gate together, and a change of their library,
+  after which both answer anew.
 
 Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
 build script of their library, which they name; the test of `[patch]` from a folder expects the new

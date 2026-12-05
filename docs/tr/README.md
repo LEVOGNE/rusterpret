@@ -633,8 +633,10 @@ prosedürel makroların bağlayıcısı var olmayan bir programdır ve bir yapı
 kullanılmaz.
 
 **Bu neye güvenir.** Programlar için arayüz kapalıyken Rusterpret bağımlılıkları kendi `cargo build`
-komutunla aynı güvenle hazırlar: senin ortamınla ve hâlâ `[env]`, `[patch]`, `[source]`, `paths`,
-`include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. Arayüz açıkken, onu yöneten bir
+komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ `[patch]`, `[source]`,
+`paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. `[env]` değerleri bir sayfanın
+ya da kütüphanenin analizine ulaşmaz: bir sayfanın ya da kütüphanenin `env!` ya da `option_env!` ile
+sorduğu `[env]` içindeki bir ad 501 ile yanıtlanır. Arayüz açıkken, onu yöneten bir
 programın ya da bir sayfanın yazabildiklerine, yani sunulan klasörün noktasız dosyalarına karşı
 korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo` klasörü yazamaz, cargo `PATH`, `HOME` ve
 `TMPDIR` dışında hiçbir ortam almaz ve `[unstable]` içinde true ya da false olmayan bir ayar
@@ -727,8 +729,9 @@ daha önce olduğu gibi build script'i olan ya da prosedürel makro olan bir kü
 da derleyici onların kodunu native olarak çalıştırırdı. Programlar için arayüz açıkken nokta ile
 başlayan bir adın altındaki ya da bir bağlantının sunulan klasörün dışına götürdüğü bir kütüphane de
 reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini adlandırmaz. `env!` ya da
-`option_env!` ile cargo'nun bir paket için ayarladığı bir değişkeni, örneğin `CARGO_PKG_NAME`'i
-soran bir sayfa ya da kütüphane, değişkeni adlandıran bir 501 alır; `Cargo.toml` içindeki `[lints]`
+`option_env!` ile cargo'nun bir paket için ayarladığı bir değişkeni, örneğin `CARGO_PKG_NAME`'i ya
+da cargo yapılandırmasının `[env]` içindeki bir adı soran bir sayfa ya da kütüphane, değişkeni
+adlandıran bir 501 alır; `Cargo.toml` içindeki `[lints]`
 ve bir yapılandırmanın rustflags değerleri, aşağıdaki bilinen sınırların dediği gibi henüz
 uygulanmaz.
 
@@ -1572,9 +1575,13 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   klasörde kalır. Bunların hiçbiri bir Mac'te çalışmadı.
 - Cargo'nun bir pakete native olarak verdiği üç şey henüz bir sayfaya ya da yerel bir kütüphaneye
   ulaşmaz: `Cargo.toml` içindeki `[lints]` düzeyleri, uygulanmazlar; cargo'nun bir yapılandırmasının
-  ve ortamın rustflags değerleri, geçerli olmazlar; ve cargo'nun bir paket için ayarladığı ortam,
-  örneğin `CARGO_PKG_NAME`, bir projede `env!` ve `option_env!` buna 501 ile yanıt verir. Sonraki
-  sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır.
+  ve ortamın rustflags değerleri, sessizce dışarıda bırakılır, bu yüzden oradaki bir `--cfg fast`
+  bir sayfa ya da kütüphane için ayarlanmaz ve `cfg!(fast)` yanlıştır; ve cargo'nun bir paket için
+  ayarladığı ortam, örneğin `CARGO_PKG_NAME`, ile yapılandırmasının `[env]` adları, bir projede
+  `env!` ve `option_env!` bunlara 501 ile yanıt verir. Sonraki sürüm üçünü de cargo'nun derleyiciyi
+  kendi çağırışlarından alır.
+- Bir profildeki `panic = "abort"` 501 ile yanıtlanır. Sayfa `overflow-checks` ve `debug-assertions`
+  değerlerini, yerel bir kütüphane gibi, paketinin profilinden alır.
 - Kurulum için Rust'ın toolchain yöneticisi, sabitlenmiş toolchain için 1.0 ila 1.5 GB ve ilk
   başlatmada 15 saniye gerekir.
 - Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen
