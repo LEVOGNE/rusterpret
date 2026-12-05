@@ -152,7 +152,7 @@ mesajlarını da denetler.
 
 ### Testler
 
-168 test. Yeni:
+169 test. Yeni:
 
 - HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
   mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
@@ -182,7 +182,9 @@ mesajlarını da denetler.
   üzerinden; her yanıt girdileri sayılmış olarak 1 MiB'ın altında;
 - bir sayfa adlarını bir döngüde yeniden adlandırırken `..` içeren bir bağlantının 1,000 sabit
   bağlantısı, hiçbiri oluşturulmaz, ve var olan ya da olmayan adlara yedi sabit bağlantı, native
-  gibi yanıtlanır.
+  gibi yanıtlanır;
+- bir bağlantıyı izleyen (`AT_SYMLINK_FOLLOW`) ve dosyayı bağlayan bir sabit bağlantı, native Rust
+  ile karşılaştırılarak.
 
 Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
 501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501

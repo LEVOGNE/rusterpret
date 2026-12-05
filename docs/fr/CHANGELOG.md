@@ -160,7 +160,7 @@ depuis la 0.1.15. Son `describe` vérifie désormais aussi les diagnostics de la
 
 ### Tests
 
-168 tests. Nouveaux :
+169 tests. Nouveaux :
 
 - les avertissements et les diagnostics sous forme de données par l'API HTTP, par MCP sur HTTP et par
   MCP sur l'entrée standard, comparés chaque fois avec `rustc --error-format=json` des mêmes
@@ -193,7 +193,9 @@ depuis la 0.1.15. Son `describe` vérifie désormais aussi les diagnostics de la
 - `"`, `\`, un caractère de contrôle et `é` dans une note de 30,000 caractères, 300 fois, par les
   trois voies, chaque réponse sous 1 MiB avec ses entrées comptées ;
 - 1,000 liens physiques d'un lien avec `..` pendant qu'une page renomme leur nom en boucle, dont aucun
-  n'est créé, et sept liens physiques sur des noms qui existent ou non, répondus comme en natif.
+  n'est créé, et sept liens physiques sur des noms qui existent ou non, répondus comme en natif ;
+- un lien physique qui suit un lien (`AT_SYMLINK_FOLLOW`), qui lie le fichier, comparé avec Rust
+  natif.
 
 Modifié : le test de S3 de la 0.1.15 pose ses liens comme le développeur et vérifie qu'une page reçoit
 un 501 pour eux ; le test d'un lien qu'une page crée pendant qu'une lecture est retenue attend le

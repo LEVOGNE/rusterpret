@@ -163,7 +163,7 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 
 ### Tests
 
-168 Tests. Neu:
+169 Tests. Neu:
 
 - die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
   Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
@@ -195,7 +195,9 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
   Wege, jede Antwort unter 1 MiB, mit gezählten Einträgen;
 - 1,000 harte Links eines Links mit `..`, während eine Seite ihren Namen in einer Schleife umbenennt,
   von denen keiner angelegt wird, und sieben harte Links auf Namen, die es gibt oder nicht, beantwortet
-  wie nativ.
+  wie nativ;
+- ein harter Link, der einem Link folgt (`AT_SYMLINK_FOLLOW`) und die Datei verlinkt, verglichen mit
+  nativem Rust.
 
 Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
 für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,

@@ -15156,3 +15156,32 @@ fn diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_charact
         }
     }
 }
+
+#[test]
+fn a_hard_link_that_follows_a_link_links_the_file_like_native_rust() {
+    let page = "use std::fs;\nuse std::os::unix::fs::MetadataExt;\n\n#[cfg(target_vendor = \"apple\")]\nconst HERE: i32 = -2;\n#[cfg(target_vendor = \"apple\")]\nconst FOLLOW: i32 = 0x40;\n#[cfg(not(target_vendor = \"apple\"))]\nconst HERE: i32 = -100;\n#[cfg(not(target_vendor = \"apple\"))]\nconst FOLLOW: i32 = 0x400;\n\nunsafe extern \"C\" {\n    fn linkat(from_folder: i32, from: *const u8, to_folder: i32, to: *const u8, flags: i32) -> i32;\n}\n\npub fn run() -> String {\n    let _ = fs::remove_file(\"f/hard\");\n    let _ = fs::remove_file(\"f/link\");\n    fs::create_dir_all(\"f\").unwrap();\n    fs::write(\"f/data.txt\", \"daten\").unwrap();\n    std::os::unix::fs::symlink(\"data.txt\", \"f/link\").unwrap();\n    let made = unsafe { linkat(HERE, c\"f/link\".as_ptr().cast(), HERE, c\"f/hard\".as_ptr().cast(), FOLLOW) };\n    let kind = fs::symlink_metadata(\"f/hard\").map(|data| data.file_type().is_symlink());\n    let count = fs::metadata(\"f/data.txt\").map(|data| data.nlink());\n    format!(\"{made} {kind:?} {count:?} {:?}\", fs::read_to_string(\"f/hard\"))\n}\n";
+    let live = Live::folder(
+        "hard-link-follow",
+        &[("index.rs", Live::DOUBLED), ("follow.rs", page)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    print!(\"{}\", run());\n}\n";
+    let binary = Process::built("follow.rs", page, main, &work);
+    let folder = work.join("folder");
+    fs::create_dir_all(&folder).expect("the folder of the native program");
+    for round in 0..2 {
+        let native = Command::new(&binary)
+            .current_dir(&folder)
+            .output()
+            .expect("the native program must run");
+        let native = String::from_utf8_lossy(&native.stdout).into_owned();
+        assert_eq!(native, "0 Ok(false) Ok(2) Ok(\"daten\")", "round {round}");
+        let reply = live.get("/follow");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "round {round}"
+        );
+    }
+    assert_eq!(Hard::staged(&live.site("f")), Vec::<String>::new());
+}

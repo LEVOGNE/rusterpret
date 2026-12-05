@@ -147,7 +147,7 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 
 ### Tests
 
-168 tests. New:
+169 tests. New:
 
 - the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
   input, each compared with `rustc --error-format=json` of the same files: a warning, three
@@ -176,7 +176,9 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 - `"`, `\`, a control character and `é` in a note of 30,000 characters, 300 times, through all three
   ways, each answer below 1 MiB with its entries counted;
 - 1,000 hard links of a link with `..` while a page renames their name in a loop, none of which is
-  made, and seven hard links onto names that exist or not, answered as natively.
+  made, and seven hard links onto names that exist or not, answered as natively;
+- a hard link that follows a link (`AT_SYMLINK_FOLLOW`), which links the file, compared with native
+  Rust.
 
 Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
 for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the

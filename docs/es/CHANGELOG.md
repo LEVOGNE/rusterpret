@@ -160,7 +160,7 @@ versión preparada.
 
 ### Pruebas
 
-168 pruebas. Nuevas:
+169 pruebas. Nuevas:
 
 - las advertencias y los diagnósticos como datos por la API HTTP, por MCP sobre HTTP y por MCP sobre
   la entrada estándar, comparados cada vez con `rustc --error-format=json` de los mismos archivos: una
@@ -192,7 +192,9 @@ versión preparada.
   vías, cada respuesta por debajo de 1 MiB con sus entradas contadas;
 - 1,000 enlaces duros de un enlace con `..` mientras una página renombra su nombre en un bucle,
   ninguno de los cuales se crea, y siete enlaces duros sobre nombres que existen o no, respondidos
-  como de forma nativa.
+  como de forma nativa;
+- un enlace duro que sigue a un enlace (`AT_SYMLINK_FOLLOW`), que enlaza el archivo, comparado con
+  Rust nativo.
 
 Cambiado: la prueba de S3 de la 0.1.15 crea sus enlaces como el desarrollador y comprueba que una
 página recibe 501 para ellos; la prueba de un enlace que crea una página mientras una lectura está
