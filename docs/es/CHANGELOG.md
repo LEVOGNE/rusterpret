@@ -99,10 +99,13 @@ caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un pri
 como `~/.cache/rusterpret` cuando se sirve la carpeta personal, no la alcanzan ni la interfaz ni una
 página. La regla vale para la ruta con sus enlaces resueltos; cuando un enlace del camino todavía no
 lleva a nada o `..` sigue a una carpeta que todavía no existe, el servidor no arranca, y una vez
-creada la carpeta de caché compara de nuevo. Una respuesta y el registro de la interfaz nombran la
-caché, la copia y la carpeta de cargo con marcadores, y un rechazo no nombra ningún paquete cuya
-fuente sea una ruta fuera de la carpeta servida. El tipo de un fallo sigue diciendo a un programa si
-una ruta que eligió contiene un `Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
+creada la carpeta de caché compara de nuevo. Cuando otro servidor crea la carpeta de caché mientras
+la comprobación mira su ruta, la comprobación mira de nuevo; una ruta que sigue cambiando en su
+última mirada termina el arranque con el código de salida 1 y el consejo de arrancar de nuevo. Una
+respuesta y el registro de la interfaz nombran la caché, la copia y la carpeta de cargo con
+marcadores, y un rechazo no nombra ningún paquete cuya fuente sea una ruta fuera de la carpeta
+servida. El tipo de un fallo sigue diciendo a un programa si una ruta que eligió contiene un
+`Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
 
 ### El playground y un solo archivo
 
@@ -120,7 +123,7 @@ ahora se corta de otra forma.
 
 ### Pruebas
 
-146 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
+147 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
 0.11.1 de crates.io sin cambios y cinco paquetes de las pruebas como fuente de directorio de cargo
 en `tests/crates/`, para que ninguna prueba necesite la red:
 
@@ -154,6 +157,12 @@ en `tests/crates/`, para que ninguna prueba necesite la red:
   fuera no es TOML válido, cuya línea no llega ni a la respuesta ni al registro mientras la interfaz
   está activa; y una dependencia de ruta de fuera con un script de compilación, cuyo nombre y
   versión no nombra ningún rechazo.
+- un arranque con la interfaz activa que se detiene en una puerta entre las dos miradas de la
+  comprobación de la carpeta de caché mientras la carpeta se crea allí, como la crea un segundo
+  servidor que arranca en el mismo momento. Fuera de las pruebas: 32 servidores arrancados a la vez
+  sobre una carpeta de caché que todavía no existe, en 300 rondas ninguno terminó en el arranque,
+  donde el programa de `e1536ad` terminó uno en 2 de 100 rondas
+  (`research/2026-12-04-first-crate/review/start-race/`).
 
 Diez de las pruebas nuevas fallan contra el programa de `ca998c4`, el primer candidato que leyó la
 revisión, cada una en su hallazgo
@@ -292,6 +301,38 @@ Todo lo enumerado para la 0.1.14 sigue valiendo. Además:
   `install` registró como cambios sin confirmar; la fase se ejecutó de nuevo. Regla: un script
   auxiliar que carga un script de la copia de trabajo se ejecuta con `PYTHONDONTWRITEBYTECODE=1`, y
   el estado de la copia de trabajo se mira antes de una ejecución que lo registra.
+- **Una comprobación que miraba dos veces tomó a su vecino por un ataque.** La comprobación de
+  arranque de la carpeta de caché resolvía la parte de la ruta que existe y después miraba si la
+  primera parte que faltaba faltaba de verdad, para reconocer un enlace que no lleva a nada. Un
+  segundo servidor que creaba la carpeta entre las dos miradas se tomaba por un enlace así, y su
+  arranque terminaba con el código de salida 2 y un consejo sobre enlaces. `testctl.py full` se lo
+  encontró en una copia nueva, donde cada prueba arranca sobre una caché vacía. La comprobación mira
+  ahora de nuevo cuando la parte está ahí en la segunda mirada. Regla: una comprobación que mira dos
+  veces el sistema de archivos cuenta con que el uso normal lo haya cambiado entretanto, y lo dice
+  cuando es así.
+- **Las pruebas solo se habían ejecutado sobre una caché preparada.** `quick` se ejecuta en la
+  carpeta de trabajo, cuya carpeta de caché contiene la biblioteca estándar, así que el candidato
+  fue a la revisión y a la medición con pruebas que nunca habían arrancado sobre una caché vacía; la
+  copia nueva de `full` fue el primer lugar donde lo hicieron. Regla: antes de que un candidato vaya
+  a la revisión, sus pruebas se ejecutan una vez con una carpeta de caché vacía, como la encuentra
+  un primer arranque.
+- **Un ayudante de las pruebas se apoyaba en lo que otras pruebas habían preparado, y enlazaba lo
+  que escribe un servidor.** El ayudante que pone una carpeta de caché en un lugar elegido copiaba
+  la primera carpeta de la versión de la caché de las pruebas. En una caché vacía no había ninguna,
+  y con la biblioteca estándar de otro objetivo tomaba la carpeta del host, de modo que el servidor
+  preparaba su biblioteca bajo el workspace que la prueba había creado, y cargo lo rechazaba. Además
+  creaba enlaces duros a archivos de la caché compartida que un servidor escribe, su bloqueo y sus
+  funciones conservadas. Regla: una prueba prepara ella misma lo que necesita, y comparte con otras
+  pruebas solo lo que nadie escribe.
+- **Un servidor que terminaba durante el arranque no decía nada.** Las pruebas no entregaban a nadie
+  la salida de error del servidor, así que el fallo en `full` decía «rusterpret ended during
+  startup», y su causa hubo que encontrarla reproduciéndolo. Regla: una prueba que arranca un
+  programa conserva su salida y la muestra, con el estado de salida, cuando el arranque falla.
+- **Una ejecución que sobrevivió a su turno.** `testctl.py full` se inició al final de un turno de
+  trabajo del agente y terminó con él, con tres pruebas fallidas en sus registros, sin que nadie lo
+  notara durante medio día; lo mismo le había ocurrido a una medición antes, el 2026-12-04. Regla:
+  el agente no termina ningún turno mientras quede pendiente una ejecución propia, y la espera
+  dentro del turno.
 
 ## 0.1.14 (2026-12-04)
 

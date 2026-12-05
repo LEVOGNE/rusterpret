@@ -92,7 +92,9 @@ folder below a first name without a dot; below a first name with a dot, as `~/.c
 when the home folder is served, neither the interface nor a page reaches it. The rule holds for the
 path with its links resolved; where a link on the way leads to nothing yet or `..` follows a folder
 that does not exist yet, the server does not start, and once the cache folder is made it compares
-again. An answer and the log of the interface name the cache, the copy and the cargo home by
+again. When another server makes the cache folder while the check looks at its path, the check looks
+again; a path that still changes at its last look ends the start with exit code 1 and the advice to
+start again. An answer and the log of the interface name the cache, the copy and the cargo home by
 placeholders, and a refusal names no package whose source is a path outside the served folder. The
 kind of a failure still tells a program whether a path it chose holds a `Cargo.toml` that cargo can
 read, one it cannot read, or none.
@@ -112,7 +114,7 @@ stop, and the check of the translations counted it as a list item; it is wrapped
 
 ### Tests
 
-146 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
+147 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
 from crates.io unchanged and five packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
@@ -145,6 +147,11 @@ from crates.io unchanged and five packages of the tests as a directory source of
   and a path dependency whose `Cargo.toml` outside is not valid TOML, whose line reaches neither the
   answer nor the log while the interface is on; and a path dependency outside with a build script,
   whose name and version no refusal names.
+- a start with the interface on that is held at a gate between the two looks of the check of the
+  cache folder while the folder is made there, as a second server that starts at the same moment
+  makes it. Outside the tests: 32 servers started at once on a cache folder that does not exist yet,
+  in 300 rounds none ended at the start, where the program of `e1536ad` ended one in 2 of 100 rounds
+  (`research/2026-12-04-first-crate/review/start-race/`).
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -271,6 +278,33 @@ Everything listed for 0.1.14 still applies. In addition:
   uncommitted changes; the phase ran again. Rule: a helper that loads a script of the checkout runs
   with `PYTHONDONTWRITEBYTECODE=1`, and the state of the checkout is looked at before a run that
   records it.
+- **A check that looked twice took its neighbour for an attack.** The start check of the cache
+  folder resolved the part of the path that exists and then looked whether the first missing part
+  was really missing, to tell a link to nothing. A second server that made the folder between the
+  two looks was taken for such a link, and its start ended with exit code 2 and advice about links.
+  `testctl.py full` met it in a fresh copy, where every test starts on an empty cache. The check now
+  looks again when the part is there at the second look. Rule: a check that looks at the file system
+  twice expects that ordinary use changed it in between, and says so when it does.
+- **The tests had only run on a cache that was prepared.** `quick` runs in the working folder, whose
+  cache folder holds the standard library, so the candidate went to the review and to the
+  measurement with tests that had never started on an empty cache; the fresh copy of `full` was the
+  first place where they did. Rule: before a candidate goes to the review, its tests run once with
+  an empty cache folder, as a first start meets it.
+- **A helper of the tests leaned on what other tests had prepared, and linked what a server
+  writes.** The helper that puts a cache folder at a chosen place copied the first folder of the
+  version from the cache of the tests. On an empty cache there was none, and with the standard
+  library of another target it took the folder of the host, so the server prepared its library below
+  the workspace the test had made, and cargo refused. It also made hard links to files of the shared
+  cache that a server writes, its lock and its kept functions. Rule: a test prepares what it needs
+  itself, and shares with other tests only what nothing writes.
+- **A server that ended during startup said nothing.** The tests gave the standard error of the
+  server to nobody, so the failure in `full` read "rusterpret ended during startup", and its cause
+  had to be found by reproduction. Rule: a test that starts a program keeps its output and shows it,
+  with the exit status, when the start fails.
+- **A run that outlived its turn.** `testctl.py full` was started at the end of a working turn of
+  the agent and ended with it, with three failed tests in its logs, unnoticed for half a day; the
+  same had happened to a measurement earlier on 2026-12-04. Rule: the agent ends no turn while a run
+  of its own is outstanding, and waits for it inside the turn.
 
 ## 0.1.14 (2026-12-04)
 

@@ -338,6 +338,7 @@ measured with `measure.py` itself.
 | The playground or its page (`Playground`, `Session`, `Line`, `Border`, `src/playground/`) | `quick` where Node is installed, so that `playground-page` runs, then a visit in a real browser, which the Linux machine does not have: the debugger makes it on a Mac |
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the catalogues of arithmetic and of calls, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
+| The start of the server, the cache folder, or what a test shares with other tests (`Cli`, `Library`, the helpers of `tests/acceptance.rs`) | `quick`, then the tests once with an empty cache folder, as a first start meets it: `target/tmp/cache` removed, then `cargo test`. `full` does this only in a copy that is new |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
 
@@ -496,19 +497,23 @@ cargo reported the program as `Fresh` although the source had changed. Since the
 ### Stopping an analysis in a test
 
 Tests that need an analysis to be in progress do not wait for a fixed time. When the environment
-variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after type checking, sends
-`analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process inside
-the compiler callback, `panic` panics there. Since 0.1.9 every folder a page opens connects to it in
-the same way, sends `folder <path>` and waits for `go`, and while `remove_dir_all` runs, every
-removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment.
+variable `RUSTERPRET_GATE` holds an address, every analysis connects to it after type checking,
+sends `analysis <file>` and waits for one line: `go` continues, `abort` aborts the analysis process
+inside the compiler callback, `panic` panics there. Since 0.1.9 every folder a page opens connects
+to it in the same way, sends `folder <path>` and waits for `go`, and while `remove_dir_all` runs,
+every removal sends `unlink <path>` or `rmdir <path>`, so a test can change a folder at that moment.
 Since 0.1.11 every path a page gives to a call sends `checked <path>` once the walk has reached it
 and before it is used, and since 0.1.12 so does every path of an operation of the interface and,
 while the interface is on, every file the compiler reads. With `RUSTERPRET_GATE_READS` set as well,
 the server sends `read <path>` before it reads a file it delivers or the source of a page. Not
 without it, because the source of a page is read at every request and the tests that hold an
-analysis would meet it. The analysis processes of a server with the interface on start with an
-empty environment and keep only these two variables and `RUSTERPRET_TARGET`. `Gate` in `tests/acceptance.rs` is the other end. The
-server log is the second signal: a request that joins a running preparation logs
+analysis would meet it. Since 0.1.15, with `RUSTERPRET_GATE_STARTS` set as well, a start with the
+interface on sends `start <path>` between the two looks of its check of the cache folder, with the
+first part of the path that does not exist, so a test can make the folder at that moment. Not
+without it, because a test that holds an analysis would meet it on an empty cache. The analysis
+processes of a server with the interface on start with an empty environment and keep only these two
+variables and `RUSTERPRET_TARGET`. `Gate` in `tests/acceptance.rs` is the other end. The server log
+is the second signal: a request that joins a running preparation logs
 `<file> waits for the preparation of version <n>`, and the tests read that line instead of sleeping.
 Without the variable the gate does nothing.
 
@@ -1142,30 +1147,40 @@ and a fixed case as well.
     with its links resolved (`Library::resolved`): a link `.linked` to a visible folder is refused,
     and so is `.cache/../visible`. Where a link on the way leads to nothing yet, or `..` follows a
     folder that does not exist yet, where the cache folder ends cannot be told before it exists, and
-    the start is refused before anything is made. Once the check passes, the start makes the cache
-    folder and compares again (both decided by the coordinator on 2026-12-04 at 22:05). No test
-    fails without the second comparison, which guards only against a change between the check and
-    the making; no part of the path of the cache can be written by the interface or a page. A cache
-    below `work/.cache` and `~/Library/Caches/rusterpret` on macOS stay refused, and so does the
-    served folder inside the cache folder. When cargo fails on the copy and a folder above it holds
-    a `Cargo.toml`, the answer says that the cache folder lies inside a Cargo project, because cargo
-    may take the copy as a member of that workspace. While the interface is on, an answer and the
-    log that the operation `log` gives out name the cache folder, the copy and the cargo home by
-    `<cache>`, `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths
-    (`Journal::parted`). While the interface is on, the message of cargo reaches neither the answer
-    nor the log, which the operation `log` gives out: cargo reads the `Cargo.toml` of every path a
-    path dependency or `package.workspace` names before Rusterpret can refuse it, and when that file
-    is not valid TOML its message quotes a line of it, which let a program read a line of any file
-    named `Cargo.toml` the user may read. The answer and the log name the kind of the failure (a
-    lockfile that does not fit, an unstable feature of cargo, a source missing offline, a manifest
-    that cannot be read, a workspace around the copy), the advice and the file in the cache folder
-    that holds the message (`message-of-cargo.txt`). A refusal names no package whose source is a
-    path outside the served folder, also not its build script, its procedural macro or the members
-    of a workspace, because the name and the version come from that outside file; the source of a
-    package is checked before its targets. What stays is an oracle, and it is named in the README:
-    the kind of the failure tells a program whether a path it chose holds a `Cargo.toml` cargo can
-    read, one it cannot read, or none. A page without a `Cargo.toml` was never open this way: the
-    compiler sees no file outside the folder while the interface is on
+    the start is refused before anything is made. The check looks twice at the path: it resolves the
+    part that exists and then looks whether the first missing part is really missing, which tells a
+    link to nothing. Until `cd608a3` a folder that another server made between the two looks was
+    taken for such a link, and that start ended with exit code 2 and advice about links;
+    `testctl.py full` met it on 2026-12-04 in a fresh copy, where every test starts on an empty
+    cache. Now the check resolves again when the part is there at the second look, at most once per
+    part of the path and once more. A path that still changes at the last look ends the start with
+    exit code 1 and the advice to start again. No test reaches that sentence, and with servers that
+    only start it cannot arise: every look gets at least one part of the path further, and the bound
+    lies above the depth of the path. It is there for a folder that is deleted meanwhile. Once the
+    check passes, the start makes the cache folder and compares again (both decided by the
+    coordinator on 2026-12-04 at 22:05). No test fails without the second comparison, which guards
+    only against a change between the check and the making; no part of the path of the cache can be
+    written by the interface or a page. A cache below `work/.cache` and
+    `~/Library/Caches/rusterpret` on macOS stay refused, and so does the served folder inside the
+    cache folder. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
+    answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
+    as a member of that workspace. While the interface is on, an answer and the log that the
+    operation `log` gives out name the cache folder, the copy and the cargo home by `<cache>`,
+    `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths (`Journal::parted`).
+    While the interface is on, the message of cargo reaches neither the answer nor the log, which
+    the operation `log` gives out: cargo reads the `Cargo.toml` of every path a path dependency or
+    `package.workspace` names before Rusterpret can refuse it, and when that file is not valid TOML
+    its message quotes a line of it, which let a program read a line of any file named `Cargo.toml`
+    the user may read. The answer and the log name the kind of the failure (a lockfile that does not
+    fit, an unstable feature of cargo, a source missing offline, a manifest that cannot be read, a
+    workspace around the copy), the advice and the file in the cache folder that holds the message
+    (`message-of-cargo.txt`). A refusal names no package whose source is a path outside the served
+    folder, also not its build script, its procedural macro or the members of a workspace, because
+    the name and the version come from that outside file; the source of a package is checked before
+    its targets. What stays is an oracle, and it is named in the README: the kind of the failure
+    tells a program whether a path it chose holds a `Cargo.toml` cargo can read, one it cannot read,
+    or none. A page without a `Cargo.toml` was never open this way: the compiler sees no file
+    outside the folder while the interface is on
     (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**
     (`research/2026-12-04-first-crate/review/layers-*.txt`): without the check of crates.io as the
@@ -1974,6 +1989,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   the dependencies again until a watched file changes or the server starts.
   When the second comparison of the cache folder with the served folder refuses the start, the
   empty folders the start made for the cache stay where they are.
+  A cache folder below a Cargo workspace in which the standard library is not prepared yet: the
+  preparation of the library fails there, because cargo takes its project for a member of that
+  workspace, and the server ends with the message of cargo
+  (`research/2026-12-04-first-crate/review/cache-below-a-workspace.txt`). The advice to set
+  `RUSTERPRET_CACHE` is given only for the copy of a project so far.
   For the check on a Mac: the comparison of the cache folder with the served folder compares
   resolved paths byte for byte, and a file system that does not tell upper from lower case may hold
   the same folder under two spellings where a part of the path does not exist yet. Whether the

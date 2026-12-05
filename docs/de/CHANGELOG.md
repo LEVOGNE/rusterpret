@@ -100,11 +100,13 @@ ohne Punkt; unter einem ersten Namen mit Punkt, wie `~/.cache/rusterpret`, wenn 
 ausgeliefert wird, erreicht ihn weder die Schnittstelle noch eine Seite. Die Regel gilt für den Pfad
 mit aufgelösten Links; führt ein Link auf dem Weg noch ins Leere oder folgt `..` auf einen Ordner,
 den es noch nicht gibt, startet der Server nicht, und sobald der Cache-Ordner angelegt ist,
-vergleicht er noch einmal. Eine Antwort und das Protokoll der Schnittstelle nennen den Cache, die
-Kopie und das Cargo-Home mit Platzhaltern, und eine Ablehnung nennt kein Paket, dessen Quelle ein
-Pfad außerhalb des ausgelieferten Ordners ist. Die Art eines Fehlers verrät einem Programm
-weiterhin, ob ein Pfad, den es gewählt hat, eine `Cargo.toml` enthält, die cargo lesen kann, eine,
-die es nicht lesen kann, oder keine.
+vergleicht er noch einmal. Legt ein anderer Server den Cache-Ordner an, während die Prüfung seinen
+Pfad ansieht, sieht die Prüfung noch einmal hin; ein Pfad, der sich bei ihrem letzten Blick immer
+noch ändert, beendet den Start mit Exit-Code 1 und dem Rat, noch einmal zu starten. Eine Antwort und
+das Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit Platzhaltern, und
+eine Ablehnung nennt kein Paket, dessen Quelle ein Pfad außerhalb des ausgelieferten Ordners ist.
+Die Art eines Fehlers verrät einem Programm weiterhin, ob ein Pfad, den es gewählt hat, eine
+`Cargo.toml` enthält, die cargo lesen kann, eine, die es nicht lesen kann, oder keine.
 
 ### Der Playground und eine einzelne Datei
 
@@ -122,7 +124,7 @@ umbrochen.
 
 ### Tests
 
-146 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
+147 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
 von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von cargo in
 `tests/crates/`, sodass kein Test das Netz braucht:
 
@@ -156,6 +158,12 @@ von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von
   deren Zeile weder die Antwort noch das Protokoll erreicht, solange die Schnittstelle eingeschaltet
   ist; und eine Pfad-Abhängigkeit außerhalb mit einem Build-Skript, deren Namen und Version keine
   Ablehnung nennt.
+- ein Start mit eingeschalteter Schnittstelle, der an einem Tor zwischen den beiden Blicken der
+  Prüfung des Cache-Ordners angehalten wird, während der Ordner dort angelegt wird, wie ihn ein
+  zweiter Server anlegt, der im selben Moment startet. Außerhalb der Tests: 32 Server gleichzeitig
+  auf einen Cache-Ordner gestartet, den es noch nicht gibt, in 300 Runden endete keiner beim Start,
+  wo das Programm von `e1536ad` in 2 von 100 Runden einen beendete
+  (`research/2026-12-04-first-crate/review/start-race/`).
 
 Zehn der neuen Tests scheitern gegen das Programm von `ca998c4`, dem ersten Kandidaten, den die
 Prüfung las, jeder an seinem Befund
@@ -294,6 +302,36 @@ Alles, was für 0.1.14 aufgeführt ist, gilt weiterhin. Dazu kommt:
   als nicht committete Änderungen festhielt; die Phase lief noch einmal. Regel: Ein Hilfsskript, das
   ein Skript des Checkouts lädt, läuft mit `PYTHONDONTWRITEBYTECODE=1`, und der Zustand des
   Checkouts wird vor einem Lauf angesehen, der ihn festhält.
+- **Eine Prüfung, die zweimal hinsah, hielt ihren Nachbarn für einen Angriff.** Die Startprüfung des
+  Cache-Ordners löste den vorhandenen Teil des Pfads auf und sah dann nach, ob der erste fehlende
+  Teil wirklich fehlte, um einen Link ins Leere zu erkennen. Ein zweiter Server, der den Ordner
+  zwischen den beiden Blicken anlegte, wurde für einen solchen Link gehalten, und sein Start endete
+  mit Exit-Code 2 und einem Rat zu Links. `testctl.py full` traf darauf in einer frischen Kopie, in
+  der jeder Test auf einem leeren Cache startet. Die Prüfung sieht jetzt noch einmal hin, wenn der
+  Teil beim zweiten Blick da ist. Regel: Eine Prüfung, die zweimal ins Dateisystem sieht, rechnet
+  damit, dass gewöhnliche Nutzung es dazwischen geändert hat, und sagt es, wenn es so ist.
+- **Die Tests waren nur auf einem vorbereiteten Cache gelaufen.** `quick` läuft im Arbeitsordner,
+  dessen Cache-Ordner die Standardbibliothek enthält; so ging der Kandidat mit Tests in die Prüfung
+  und in die Messung, die nie auf einem leeren Cache gestartet waren, und die frische Kopie von
+  `full` war der erste Ort, an dem sie es taten. Regel: Bevor ein Kandidat in die Prüfung geht,
+  laufen seine Tests einmal mit leerem Cache-Ordner, so wie ihn ein erster Start vorfindet.
+- **Ein Helfer der Tests verließ sich auf das, was andere Tests vorbereitet hatten, und verlinkte,
+  was ein Server schreibt.** Der Helfer, der einen Cache-Ordner an eine gewählte Stelle legt,
+  kopierte den ersten Ordner der Version aus dem Cache der Tests. Auf einem leeren Cache gab es
+  keinen, und mit der Standardbibliothek eines anderen Ziels nahm er den Ordner des Hosts, sodass
+  der Server seine Bibliothek unter dem Workspace vorbereitete, den der Test angelegt hatte, und
+  cargo ablehnte. Außerdem legte er harte Links auf Dateien des gemeinsamen Caches an, die ein
+  Server schreibt, seine Sperre und seine behaltenen Funktionen. Regel: Ein Test bereitet selbst
+  vor, was er braucht, und teilt mit anderen Tests nur, was niemand schreibt.
+- **Ein Server, der beim Start endete, sagte nichts.** Die Tests gaben die Fehlerausgabe des Servers
+  an niemanden weiter; so lautete der Fehlschlag in `full` „rusterpret ended during startup“, und
+  seine Ursache musste durch Nachstellen gefunden werden. Regel: Ein Test, der ein Programm startet,
+  behält dessen Ausgabe und zeigt sie mit dem Exit-Status, wenn der Start scheitert.
+- **Ein Lauf, der seinen Arbeitsgang überlebte.** `testctl.py full` wurde am Ende eines Arbeitsgangs
+  des Agenten gestartet und endete mit ihm, mit drei gescheiterten Tests in seinen Logs, einen
+  halben Tag lang unbemerkt; dasselbe war früher am 2026-12-04 einer Messung passiert. Regel: Der
+  Agent beendet keinen Arbeitsgang, solange ein eigener Lauf aussteht, und wartet innerhalb des
+  Arbeitsgangs darauf.
 
 ## 0.1.14 (2026-12-04)
 

@@ -99,11 +99,13 @@ de cache dans le dossier servi sous un premier nom sans point ; sous un premier 
 comme `~/.cache/rusterpret` quand on sert son dossier personnel, ni l'interface ni une page ne
 l'atteignent. La règle vaut pour le chemin avec ses liens résolus ; quand un lien sur le chemin ne
 mène encore nulle part ou que `..` suit un dossier qui n'existe pas encore, le serveur ne démarre
-pas, et une fois le dossier de cache créé, il compare de nouveau. Une réponse et le journal de
-l'interface nomment le cache, la copie et le dossier de cargo par des marqueurs, et un refus ne
-nomme aucun paquet dont la source est un chemin hors du dossier servi. Le type d'un échec dit encore
-à un programme si un chemin qu'il a choisi contient un `Cargo.toml` que cargo peut lire, un qu'il ne
-peut pas lire, ou aucun.
+pas, et une fois le dossier de cache créé, il compare de nouveau. Quand un autre serveur crée le
+dossier de cache pendant que la vérification regarde son chemin, la vérification regarde de nouveau
+; un chemin qui change encore à son dernier regard termine le démarrage avec le code de sortie 1 et
+le conseil de redémarrer. Une réponse et le journal de l'interface nomment le cache, la copie et le
+dossier de cargo par des marqueurs, et un refus ne nomme aucun paquet dont la source est un chemin
+hors du dossier servi. Le type d'un échec dit encore à un programme si un chemin qu'il a choisi
+contient un `Cargo.toml` que cargo peut lire, un qu'il ne peut pas lire, ou aucun.
 
 ### Le playground et un seul fichier
 
@@ -121,7 +123,7 @@ elle est désormais coupée autrement.
 
 ### Tests
 
-146 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
+147 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
 `strsim` 0.11.1 de crates.io inchangé et cinq paquets des tests comme source de répertoire de cargo
 dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
 
@@ -155,6 +157,12 @@ dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
   du TOML valide, dont la ligne n'atteint ni la réponse ni le journal tant que l'interface est
   active ; et une dépendance de chemin extérieure avec un script de build, dont aucun refus ne nomme
   le nom et la version.
+- un démarrage avec l'interface active, retenu à une porte entre les deux regards de la vérification
+  du dossier de cache pendant que le dossier y est créé, comme le crée un second serveur qui démarre
+  au même moment. En dehors des tests : 32 serveurs démarrés en même temps sur un dossier de cache
+  qui n'existe pas encore, en 300 tours aucun ne s'est terminé au démarrage, là où le programme de
+  `e1536ad` en terminait un dans 2 tours sur 100
+  (`research/2026-12-04-first-crate/review/start-race/`).
 
 Dix des nouveaux tests échouent contre le programme de `ca998c4`, le premier candidat que la revue a
 lu, chacun sur sa constatation (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`)
@@ -294,6 +302,38 @@ Tout ce qui est listé pour la 0.1.14 reste valable. En plus :
   Règle : un script d'aide qui charge un script de la copie de travail tourne avec
   `PYTHONDONTWRITEBYTECODE=1`, et l'état de la copie de travail est regardé avant une exécution qui
   l'enregistre.
+- **Une vérification qui regardait deux fois a pris son voisin pour une attaque.** La vérification
+  au démarrage du dossier de cache résolvait la partie du chemin qui existe, puis regardait si la
+  première partie manquante manquait vraiment, pour reconnaître un lien qui ne mène nulle part. Un
+  second serveur qui créait le dossier entre les deux regards était pris pour un tel lien, et son
+  démarrage se terminait avec le code de sortie 2 et un conseil sur les liens. `testctl.py full` l'a
+  rencontré dans une copie neuve, où chaque test démarre sur un cache vide. La vérification regarde
+  désormais de nouveau quand la partie est là au second regard. Règle : une vérification qui regarde
+  deux fois le système de fichiers s'attend à ce que l'usage ordinaire l'ait changé entre-temps, et
+  le dit quand c'est le cas.
+- **Les tests n'avaient tourné que sur un cache préparé.** `quick` tourne dans le dossier de
+  travail, dont le dossier de cache contient la bibliothèque standard ; le candidat est donc allé à
+  la revue et à la mesure avec des tests qui n'avaient jamais démarré sur un cache vide, et la copie
+  neuve de `full` a été le premier endroit où ils l'ont fait. Règle : avant qu'un candidat aille à
+  la revue, ses tests tournent une fois avec un dossier de cache vide, tel qu'un premier démarrage
+  le trouve.
+- **Une aide des tests s'appuyait sur ce que d'autres tests avaient préparé, et liait ce qu'un
+  serveur écrit.** L'aide qui place un dossier de cache à un endroit choisi copiait le premier
+  dossier de la version depuis le cache des tests. Sur un cache vide il n'y en avait pas, et avec la
+  bibliothèque standard d'une autre cible elle prenait le dossier de l'hôte, de sorte que le serveur
+  préparait sa bibliothèque sous le workspace que le test avait créé, et cargo refusait. Elle créait
+  aussi des liens physiques vers des fichiers du cache partagé qu'un serveur écrit, son verrou et
+  ses fonctions conservées. Règle : un test prépare lui-même ce dont il a besoin, et ne partage avec
+  les autres tests que ce que rien n'écrit.
+- **Un serveur qui se terminait au démarrage ne disait rien.** Les tests ne donnaient la sortie
+  d'erreur du serveur à personne ; l'échec dans `full` disait donc « rusterpret ended during startup
+  », et sa cause a dû être trouvée par reproduction. Règle : un test qui démarre un programme garde
+  sa sortie et la montre, avec le statut de sortie, quand le démarrage échoue.
+- **Une exécution qui a survécu à son tour.** `testctl.py full` a été lancé à la fin d'un tour de
+  travail de l'agent et s'est terminé avec lui, avec trois tests échoués dans ses journaux, sans que
+  personne le remarque pendant une demi-journée ; la même chose était arrivée à une mesure plus tôt,
+  le 2026-12-04. Règle : l'agent ne termine aucun tour tant qu'une exécution à lui est en attente,
+  et l'attend à l'intérieur du tour.
 
 ## 0.1.14 (2026-12-04)
 

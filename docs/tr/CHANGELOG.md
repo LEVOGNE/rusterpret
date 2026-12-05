@@ -94,7 +94,9 @@ tavsiyeyi ve mesajı içeren, önbellek klasöründeki dosyayı adlandırır. Su
 altındaysa başlamaz; ev klasörü sunulduğunda `~/.cache/rusterpret` gibi noktalı bir ilk adın altında
 ona ne arayüz ne de bir sayfa ulaşır. Kural, bağlantıları çözülmüş yol için geçerlidir; yoldaki bir
 bağlantı henüz hiçbir yere götürmüyorsa ya da `..` henüz var olmayan bir klasörün ardından geliyorsa
-sunucu başlamaz ve önbellek klasörü oluşturulunca yeniden karşılaştırır. Bir yanıt ve arayüzün
+sunucu başlamaz ve önbellek klasörü oluşturulunca yeniden karşılaştırır. Denetim yoluna bakarken
+başka bir sunucu önbellek klasörünü oluşturursa denetim yeniden bakar; son bakışında hâlâ değişen
+bir yol, başlatmayı 1 çıkış koduyla ve yeniden başlatma tavsiyesiyle bitirir. Bir yanıt ve arayüzün
 günlüğü önbelleği, kopyayı ve cargo klasörünü yer tutucularla adlandırır ve bir ret, kaynağı sunulan
 klasörün dışındaki bir yol olan hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği
 bir yolun cargo'nun okuyabildiği bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip
@@ -115,7 +117,7 @@ artık farklı bölünüyor.
 
 ### Testler
 
-146 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
+147 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
 değiştirilmemiş `strsim` 0.11.1 ve `tests/crates/` içinde cargo'nun dizin kaynağı olarak testlerin
 beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
 
@@ -147,6 +149,11 @@ beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
   önbellek klasörü; dışarıdaki `Cargo.toml` dosyası geçerli TOML olmayan ve satırı arayüz açıkken ne
   yanıta ne de günlüğe ulaşan bir yol bağımlılığı; ve adını ve sürümünü hiçbir reddin
   adlandırmadığı, build script'li dışarıdaki bir yol bağımlılığı.
+- arayüz açıkken, önbellek klasörü denetiminin iki bakışı arasındaki bir kapıda bekletilen ve o
+  sırada klasörün, aynı anda başlayan ikinci bir sunucunun oluşturacağı gibi oluşturulduğu bir
+  başlatma. Testlerin dışında: henüz var olmayan bir önbellek klasörü üzerinde aynı anda başlatılan
+  32 sunucu, 300 turda hiçbiri başlatmada bitmedi; `e1536ad` programı ise 100 turun 2'sinde birini
+  bitirmişti (`research/2026-12-04-first-crate/review/start-race/`).
 
 Yeni testlerden on tanesi, incelemenin okuduğu ilk aday olan `ca998c4` programına karşı, her biri
 kendi bulgusunda başarısız olur
@@ -279,6 +286,35 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
   aşaması bunu commit edilmemiş değişiklikler olarak kaydetti ve aşama yeniden çalıştı. Kural:
   çalışma kopyasından bir betik yükleyen yardımcı betik `PYTHONDONTWRITEBYTECODE=1` ile çalışır ve
   çalışma kopyasının durumu, onu kaydeden bir çalıştırmadan önce incelenir.
+- **İki kez bakan bir denetim komşusunu saldırı sandı.** Önbellek klasörünün başlangıç denetimi
+  yolun var olan kısmını çözüyor, ardından hiçbir yere götürmeyen bir bağlantıyı tanımak için ilk
+  eksik kısmın gerçekten eksik olup olmadığına bakıyordu. Klasörü iki bakış arasında oluşturan
+  ikinci bir sunucu böyle bir bağlantı sanılıyor ve onun başlatması 2 çıkış koduyla ve bağlantılar
+  hakkında bir tavsiyeyle bitiyordu. `testctl.py full` buna, her testin boş bir önbellek üzerinde
+  başladığı yeni bir kopyada rastladı. Denetim artık ikinci bakışta kısım oradaysa yeniden bakar.
+  Kural: dosya sistemine iki kez bakan bir denetim, olağan kullanımın onu arada değiştirmiş
+  olabileceğini hesaba katar ve öyleyse bunu söyler.
+- **Testler yalnızca hazırlanmış bir önbellek üzerinde çalışmıştı.** `quick`, önbellek klasörü
+  standart kütüphaneyi içeren çalışma klasöründe çalışır; bu yüzden aday, boş bir önbellek üzerinde
+  hiç başlamamış testlerle incelemeye ve ölçüme gitti ve `full` profilinin yeni kopyası bunu
+  yaptıkları ilk yer oldu. Kural: bir aday incelemeye gitmeden önce testleri, ilk başlatmanın
+  bulduğu gibi boş bir önbellek klasörüyle bir kez çalışır.
+- **Testlerin bir yardımcısı başka testlerin hazırladıklarına yaslanıyor ve bir sunucunun
+  yazdıklarını bağlıyordu.** Bir önbellek klasörünü seçilen bir yere koyan yardımcı, testlerin
+  önbelleğinden sürümün ilk klasörünü kopyalıyordu. Boş bir önbellekte hiç klasör yoktu, başka bir
+  hedefin standart kütüphanesiyle de host'un klasörünü alıyordu; böylece sunucu kütüphanesini testin
+  oluşturduğu workspace'in altında hazırlıyor ve cargo bunu reddediyordu. Ayrıca paylaşılan
+  önbelleğin bir sunucunun yazdığı dosyalarına, kilidine ve saklanan fonksiyonlarına sabit
+  bağlantılar oluşturuyordu. Kural: bir test ihtiyaç duyduğunu kendisi hazırlar ve başka testlerle
+  yalnızca hiçbir şeyin yazmadığını paylaşır.
+- **Başlatma sırasında biten bir sunucu hiçbir şey söylemiyordu.** Testler sunucunun hata çıktısını
+  kimseye vermiyordu; bu yüzden `full` içindeki başarısızlık "rusterpret ended during startup"
+  diyordu ve nedeninin yeniden üretimle bulunması gerekti. Kural: bir program başlatan bir test onun
+  çıktısını saklar ve başlatma başarısız olduğunda çıkış durumuyla birlikte gösterir.
+- **Kendi turundan uzun yaşayan bir çalıştırma.** `testctl.py full`, ajanın bir çalışma turunun
+  sonunda başlatıldı ve onunla birlikte, günlüklerinde üç başarısız testle bitti; yarım gün boyunca
+  fark edilmedi. Aynısı daha önce, 2026-12-04 tarihinde bir ölçümün başına gelmişti. Kural: ajan,
+  kendisine ait bir çalıştırma beklerken hiçbir turu bitirmez ve onu turun içinde bekler.
 
 ## 0.1.14 (2026-12-04)
 
