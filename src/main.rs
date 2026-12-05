@@ -5429,7 +5429,6 @@ impl Stock {
                 options: Vec::new(),
                 shipped: Vec::new(),
                 locals: Vec::new(),
-                project: false,
                 environment: Vec::new(),
             },
             library,
@@ -9620,9 +9619,10 @@ struct Local {
     crate_name: String,
     arguments: Vec<String>,
     uses: Vec<Use>,
+    environment: Vec<String>,
 }
 
-wire!(struct Local { name, path, source, crate_name, arguments, uses });
+wire!(struct Local { name, path, source, crate_name, arguments, uses, environment });
 
 struct Job {
     path: String,
@@ -9634,11 +9634,10 @@ struct Job {
     options: Vec<String>,
     shipped: Vec<String>,
     locals: Vec<Local>,
-    project: bool,
     environment: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, project, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, environment });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -9721,7 +9720,6 @@ struct Frontend {
     noted: Arc<Mutex<Notices>>,
     lowered: Option<Result<Program, Vec<Finding>>>,
     stock: Stock,
-    project: bool,
     environment: Vec<String>,
     asked: Option<String>,
 }
@@ -9823,7 +9821,6 @@ impl Frontend {
             noted: Arc::clone(&noted),
             lowered: None,
             stock: std::mem::take(stock),
-            project: job.project,
             environment: job.environment.clone(),
             asked: None,
         };
@@ -9876,8 +9873,8 @@ impl Frontend {
         }
         let outcome = match (compiled, frontend.lowered) {
             (Ok(_), _) if frontend.asked.is_some() => Outcome::Rejected(
-                Trouble::Unsupported,
-                Environment::refusal(path, frontend.asked.as_deref().unwrap_or_default()),
+                Trouble::Compiler,
+                Environment::report(path, frontend.asked.as_deref().unwrap_or_default()),
             ),
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
@@ -9951,10 +9948,7 @@ impl Callbacks for Frontend {
     }
 
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        self.asked = self
-            .project
-            .then(|| Environment::asked(tcx, true, &self.environment))
-            .flatten();
+        self.asked = Environment::strayed(tcx, &self.environment, &[]);
         match self.asked {
             Some(_) => Compilation::Stop,
             None => Compilation::Continue,
@@ -10093,7 +10087,8 @@ impl Workbench {
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(noted),
-            environment: job.environment.clone(),
+            environment: local.environment.clone(),
+            other: job.environment.clone(),
             asked: None,
         };
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -10114,8 +10109,8 @@ impl Workbench {
         if let Some(name) = &crafter.asked {
             let place = format!("the local library {}", local.path);
             return Err(Unbuilt::new(
-                Trouble::Unsupported,
-                Environment::refusal(&place, name),
+                Trouble::Compiler,
+                Environment::report(&place, name),
                 seen,
                 false,
             ));
@@ -10189,50 +10184,55 @@ struct Crafter {
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
     environment: Vec<String>,
+    other: Vec<String>,
     asked: Option<String>,
 }
 
 struct Environment;
 
 impl Environment {
-    const GIVEN: [&'static str; 18] = [
-        "CARGO",
-        "CARGO_MANIFEST_DIR",
-        "CARGO_MANIFEST_PATH",
-        "CARGO_PKG_VERSION",
-        "CARGO_PKG_VERSION_MAJOR",
-        "CARGO_PKG_VERSION_MINOR",
-        "CARGO_PKG_VERSION_PATCH",
-        "CARGO_PKG_VERSION_PRE",
-        "CARGO_PKG_NAME",
-        "CARGO_PKG_DESCRIPTION",
-        "CARGO_PKG_HOMEPAGE",
-        "CARGO_PKG_REPOSITORY",
-        "CARGO_PKG_LICENSE",
-        "CARGO_PKG_LICENSE_FILE",
-        "CARGO_PKG_AUTHORS",
-        "CARGO_PKG_RUST_VERSION",
-        "CARGO_PKG_README",
-        "CARGO_CRATE_NAME",
+    const PLUMBING: [&'static str; 8] = [
+        "PATH",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "CARGO_MAKEFLAGS",
+        "MAKEFLAGS",
+        "MFLAGS",
+        "CARGO_TARGET_DIR",
     ];
-    const PRIMARY: &'static str = "CARGO_PRIMARY_PACKAGE";
 
-    fn asked(tcx: TyCtxt<'_>, primary: bool, configured: &[String]) -> Option<String> {
+    fn pairs(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
+        given.iter().filter_map(|entry| entry.split_once('='))
+    }
+
+    fn given<'a>(given: &'a [String], name: &str) -> Option<&'a str> {
+        Self::pairs(given)
+            .find(|(known, _)| *known == name)
+            .map(|(_, value)| value)
+    }
+
+    fn handed(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
+        Self::pairs(given).filter(|(name, _)| !Self::PLUMBING.contains(name))
+    }
+
+    fn strayed(tcx: TyCtxt<'_>, own: &[String], other: &[String]) -> Option<String> {
         let looked = tcx.sess.env_depinfo.borrow();
         looked
             .iter()
-            .map(|(name, _)| name.as_str())
-            .find(|name| {
-                Self::GIVEN.contains(name)
-                    || (primary && *name == Self::PRIMARY)
-                    || configured.iter().any(|set| set == name)
+            .find(|(name, seen)| {
+                let seen = seen.as_ref().map(|seen| seen.as_str());
+                match Self::given(own, name.as_str()) {
+                    Some(given) => seen != Some(given),
+                    None => Self::given(other, name.as_str()).is_some(),
+                }
             })
-            .map(str::to_owned)
+            .map(|(name, _)| name.to_string())
     }
 
-    fn refusal(place: &str, name: &str) -> String {
+    fn report(place: &str, name: &str) -> String {
         format!(
-            "rusterpret: {place} asks with env! or option_env! for {name}, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+            "rusterpret: {place} asks with env! or option_env! for {name}, and the analysis did not run with the value cargo gives its package. This is an error of Rusterpret, not of the program.\n"
         )
     }
 }
@@ -10717,7 +10717,7 @@ impl LintCap {
 
 impl Callbacks for Crafter {
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        self.asked = Environment::asked(tcx, false, &self.environment);
+        self.asked = Environment::strayed(tcx, &self.environment, &self.other);
         match self.asked {
             Some(_) => Compilation::Stop,
             None => Compilation::Continue,
@@ -10755,12 +10755,13 @@ struct Worker {
     output: ChildStdout,
     serial: u64,
     bench: PathBuf,
+    given: Vec<String>,
 }
 
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path, bare: bool, serial: u64) -> io::Result<Worker> {
+    fn start(library: &Path, bare: bool, serial: u64, given: &[String]) -> io::Result<Worker> {
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
@@ -10773,6 +10774,7 @@ impl Worker {
                 }
             }
         }
+        command.envs(Environment::handed(given));
         let mut child = command
             .env("RUSTC_ICE", "0")
             .arg(Self::FLAG)
@@ -10788,6 +10790,7 @@ impl Worker {
                 output,
                 serial,
                 bench,
+                given: given.to_vec(),
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -10919,12 +10922,17 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
 
     fn warm(&self) {
-        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None) {
+        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None, &[]) {
             self.give(worker);
         }
     }
 
-    fn take(&self, deadline: Instant, keeper: Option<u64>) -> io::Result<Option<Worker>> {
+    fn take(
+        &self,
+        deadline: Instant,
+        keeper: Option<u64>,
+        given: &[String],
+    ) -> io::Result<Option<Worker>> {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             let known = pool
@@ -10936,7 +10944,7 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if worker.alive() {
+                if worker.alive() && worker.given == given {
                     return Ok(Some(worker));
                 }
                 worker.end();
@@ -10947,7 +10955,7 @@ impl Workers {
                 pool.started += 1;
                 let serial = pool.started;
                 drop(pool);
-                return Worker::start(&self.library, !self.within.is_empty(), serial)
+                return Worker::start(&self.library, !self.within.is_empty(), serial, given)
                     .map(Some)
                     .inspect_err(|_| self.lose());
             }
@@ -10997,7 +11005,7 @@ impl Workers {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .keeper(&job.path);
-        let mut worker = match self.take(deadline, keeper) {
+        let mut worker = match self.take(deadline, keeper, &job.environment) {
             Ok(Some(worker)) => worker,
             Ok(None) => return unserved(&job.path),
             Err(error) => {
@@ -11275,7 +11283,6 @@ impl Workshop {
             options: built.options.clone(),
             shipped: built.shipped.clone(),
             locals: built.locals.clone(),
-            project: built.mark != 0,
             environment: built.environment.clone(),
         }
     }
@@ -11538,12 +11545,6 @@ impl Drop for Scratch {
     }
 }
 
-struct Planned {
-    crate_name: String,
-    arguments: Vec<String>,
-    uses: Vec<Use>,
-}
-
 struct Own {
     id: String,
     name: String,
@@ -11551,16 +11552,13 @@ struct Own {
     manifest: PathBuf,
     library: PathBuf,
     targets: Vec<PathBuf>,
-    declared: Vec<String>,
 }
 
 struct Graph {
-    edition: String,
     direct: Vec<(String, String)>,
     shipped: Vec<String>,
     packages: Vec<String>,
     owned: Vec<Own>,
-    wanted: Vec<String>,
 }
 
 impl Graph {
@@ -11666,7 +11664,6 @@ impl Graph {
             targets.push(inner);
         }
         let library = library.ok_or_else(|| format!("{title} has no library to call"))?;
-        let declared = Self::declared(found);
         Ok(Own {
             id: id.to_owned(),
             name,
@@ -11674,20 +11671,7 @@ impl Graph {
             relative,
             library,
             targets,
-            declared,
         })
-    }
-
-    fn declared(found: &Json) -> Vec<String> {
-        let mut declared: Vec<String> = found
-            .get("features")
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(feature, _)| feature.clone())
-            .collect();
-        declared.sort();
-        declared
     }
 
     fn library(target: &Json) -> bool {
@@ -11720,7 +11704,6 @@ impl Graph {
             manifest,
             library: library.clone(),
             targets: vec![library],
-            declared: Self::declared(top),
         })
     }
 
@@ -11787,7 +11770,7 @@ impl Graph {
         let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let grounds = (real(root), real(served));
         let (mut findings, mut shipped, mut named) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut owned, mut wanted) = (Vec::new(), Vec::new());
+        let mut owned = Vec::new();
         let mut say = |finding: String| {
             if !findings.contains(&finding) {
                 findings.push(finding);
@@ -11916,13 +11899,6 @@ impl Graph {
                         Ok(own) => owned.push(own),
                         Err(finding) => say(finding),
                     }
-                    for dependency in Self::items(node(id), "deps") {
-                        let normal = Self::kinds(dependency).any(|kind| kind.is_none());
-                        let used = Self::text(dependency.get("pkg"));
-                        if normal && !pathed(&used) && !wanted.contains(&used) {
-                            wanted.push(used);
-                        }
-                    }
                 }
                 Some(source) if !Self::CRATES_IO.contains(&source) => {
                     say(format!(
@@ -11951,18 +11927,11 @@ impl Graph {
                 )
             })
             .collect();
-        for (_, id) in &direct {
-            if !pathed(id) && !wanted.contains(id) {
-                wanted.push(id.clone());
-            }
-        }
         Ok(Graph {
-            edition: Self::text(top.get("edition")),
             direct,
             shipped,
             packages: named,
             owned,
-            wanted,
         })
     }
 }
@@ -11984,11 +11953,6 @@ struct Crates {
 impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
     const DISCOVERED: [&'static str; 2] = ["build.rs", "src/lib.rs"];
-    const ABORTING: &'static str = "the profile sets panic = \"abort\", which is not supported yet";
-    const PAGED: [(&'static str, &'static str); 2] = [
-        ("debug-assertions", "debug_assertions"),
-        ("overflow-checks", "overflow_checks"),
-    ];
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
@@ -12216,6 +12180,82 @@ impl Crates {
             }
             _ => false,
         }
+    }
+
+    fn checked(
+        &self,
+        root: &Path,
+        place: &Path,
+        copied: &str,
+        shown: &str,
+        page: &str,
+        serial: u64,
+    ) -> Result<Checked, (Trouble, String)> {
+        let target = Library::target();
+        let folder = place.display().to_string();
+        let asked = [
+            "check",
+            "--frozen",
+            "--message-format=json",
+            "--lib",
+            "--target",
+            &target,
+            "--target-dir",
+            &folder,
+            "--manifest-path",
+            copied,
+            "-p",
+            page,
+        ];
+        let records = self.calls(place, serial).join(Shim::RECORDS);
+        let _ = fs::remove_dir_all(&records);
+        Gate::pass("checking", shown);
+        let output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        let (mut artifacts, mut messages) = (Vec::new(), String::new());
+        for line in String::from_utf8_lossy(&output.stdout).lines() {
+            let Some(message) = Json::parse(line) else {
+                continue;
+            };
+            match message.get("reason").and_then(Json::as_text) {
+                Some("compiler-artifact") => {
+                    let file = Graph::items(Some(&message), "filenames")
+                        .iter()
+                        .filter_map(Json::as_text)
+                        .find(|file| file.ends_with(".rmeta"));
+                    if let Some(file) = file {
+                        artifacts.push((Graph::text(message.get("package_id")), file.to_owned()));
+                    }
+                }
+                Some("compiler-message") => {
+                    let rendered = message
+                        .get("message")
+                        .and_then(|inner| inner.get("rendered"))
+                        .and_then(Json::as_text);
+                    messages.push_str(rendered.unwrap_or_default());
+                }
+                _ => {}
+            }
+        }
+        if let Some(refusal) = self.refused(place, serial) {
+            return Err(refusal);
+        }
+        if !output.status.success() {
+            let report = self.failure("check", shown, place, &messages, &output);
+            return Err((Trouble::Diagnostic, report));
+        }
+        let records = fs::read_dir(&records)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| fs::read(entry.path()).ok())
+            .filter_map(|bytes| Packet(bytes).open().ok())
+            .collect();
+        Ok(Checked { artifacts, records })
     }
 
     fn calls(&self, place: &Path, serial: u64) -> PathBuf {
@@ -12457,23 +12497,6 @@ impl Crates {
                 );
                 (Trouble::Compiler, report)
             })
-    }
-
-    fn environment(
-        &self,
-        root: &Path,
-        place: &Path,
-        serial: u64,
-    ) -> Result<Vec<String>, (Trouble, String)> {
-        let table = self.table(root, place, "env", serial)?;
-        Ok(table
-            .as_ref()
-            .and_then(|table| table.get("env"))
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect())
     }
 
     fn configured(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
@@ -12744,13 +12767,6 @@ impl Crates {
         };
         let mark = self.owning(&real, serial).unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
-        let environment = match self.bare {
-            true => Vec::new(),
-            false => match self.environment(root, &place, serial) {
-                Ok(environment) => environment,
-                Err((trouble, report)) => return failed(trouble, report),
-            },
-        };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
@@ -13117,7 +13133,10 @@ impl Taken {
             .filter(|setting| !Self::profiled(setting) && setting.name != "--crate-type")
             .flat_map(|setting| setting.words.iter().cloned())
             .collect();
-        for (name, state) in [("debug-assertions", asserting), ("overflow-checks", checking)] {
+        for (name, state) in [
+            ("debug-assertions", asserting),
+            ("overflow-checks", checking),
+        ] {
             let state = if state { "on" } else { "off" };
             options.extend([String::from("-C"), format!("{name}={state}")]);
         }
