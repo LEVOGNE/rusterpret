@@ -9743,9 +9743,8 @@ impl Frontend {
                     crafted.extend(seen);
                 }
                 Err((trouble, report, seen, retire)) => {
-                    let mut notices = std::mem::take(
-                        &mut *noted.lock().unwrap_or_else(PoisonError::into_inner),
-                    );
+                    let mut notices =
+                        std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
                     notices.placed(&job.root);
                     return Verdict {
                         outcome: Outcome::Rejected(trouble, report),
@@ -10890,10 +10889,14 @@ struct Graph {
 impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
-    const NESTED: &'static str = "a local library that another local library uses is not supported yet";
-    const SPREAD: &'static str = "a target of a local library lies outside the folder of its package";
+    const NESTED: &'static str =
+        "a local library that another local library uses is not supported yet";
+    const INDIRECT: &'static str = "a local library that the package of the page does not use as a normal dependency is not supported yet";
+    const SPREAD: &'static str =
+        "a target of a local library lies outside the folder of its package";
     const ANONYMOUS: &'static str = "a local library";
-    const PATCHED: &'static str = "a package that [patch] or [replace] takes from a folder is not supported yet";
+    const PATCHED: &'static str =
+        "a package that [patch] or [replace] takes from a folder is not supported yet";
     const CRATES_IO: [&'static str; 2] = [
         "registry+https://github.com/rust-lang/crates.io-index",
         "sparse+https://index.crates.io/",
@@ -11034,7 +11037,9 @@ impl Graph {
             }
         }
         let pathed = |id: &str| {
-            id != top_id && package(id).is_some_and(|found| found.get("source").and_then(Json::as_text).is_none())
+            id != top_id
+                && package(id)
+                    .is_some_and(|found| found.get("source").and_then(Json::as_text).is_none())
         };
         let top_node = node(&top_id);
         let direct_normal = |id: &str| {
@@ -11084,7 +11089,12 @@ impl Graph {
                 say(String::from(Self::OUTSIDE));
                 continue;
             }
-            if local && bare && canonical.as_ref().is_ok_and(|real| Self::dotted(real, &grounds)) {
+            if local
+                && bare
+                && canonical
+                    .as_ref()
+                    .is_ok_and(|real| Self::dotted(real, &grounds))
+            {
                 say(String::from(Self::DOTTED));
                 continue;
             }
@@ -11106,10 +11116,18 @@ impl Graph {
                 continue;
             }
             match source {
-                None if !Self::items(Some(top), "dependencies").iter().any(|declared| {
-                    Self::text(declared.get("name")) == Self::text(found.get("name"))
-                        && declared.get("path").and_then(Json::as_text).is_some()
-                }) =>
+                None if !reached
+                    .iter()
+                    .filter(|other| **other == top_id || pathed(other))
+                    .filter_map(|other| package(other))
+                    .flat_map(|other| Self::items(Some(other), "dependencies"))
+                    .any(|declared| {
+                        Self::text(declared.get("name")) == Self::text(found.get("name"))
+                            && declared
+                                .get("path")
+                                .and_then(Json::as_text)
+                                .is_some_and(|path| real(Path::new(path)) == real(&place))
+                    }) =>
                 {
                     say(match bare {
                         true => String::from(Self::PATCHED),
@@ -11122,11 +11140,14 @@ impl Graph {
                     let nested = Self::items(node(id), "deps")
                         .iter()
                         .any(|dependency| pathed(&Self::text(dependency.get("pkg"))));
-                    let used_by_other = reached.iter().filter(|other| pathed(other) && *other != id).any(|other| {
-                        Self::items(node(other), "deps")
-                            .iter()
-                            .any(|dependency| Self::text(dependency.get("pkg")) == *id)
-                    });
+                    let used_by_other = reached
+                        .iter()
+                        .filter(|other| pathed(other) && *other != id)
+                        .any(|other| {
+                            Self::items(node(other), "deps")
+                                .iter()
+                                .any(|dependency| Self::text(dependency.get("pkg")) == *id)
+                        });
                     let extern_name = direct_normal(id);
                     match (nested || used_by_other, extern_name) {
                         (false, Some(extern_name)) => {
@@ -11142,9 +11163,20 @@ impl Graph {
                                 }
                             }
                         }
-                        _ => say(match bare {
-                            true => String::from(Self::NESTED),
-                            false => format!("{title} is a local library that another local library uses, which is not supported yet"),
+                        (true, _) => say(match (bare, nested) {
+                            (true, _) => String::from(Self::NESTED),
+                            (false, true) => format!(
+                                "{title} uses another local library, which is not supported yet"
+                            ),
+                            (false, false) => format!(
+                                "{title} is a local library that another local library uses, which is not supported yet"
+                            ),
+                        }),
+                        (false, None) => say(match bare {
+                            true => String::from(Self::INDIRECT),
+                            false => format!(
+                                "{title} is a local library that the package of the page does not use as a normal dependency, which is not supported yet"
+                            ),
                         }),
                     }
                 }
@@ -12059,10 +12091,16 @@ impl Crates {
         }
         let mut locals = Vec::new();
         for own in &graph.owned {
-            let Some(origin) = real.owned.iter().find(|found| found.relative == own.relative) else {
+            let Some(origin) = real
+                .owned
+                .iter()
+                .find(|found| found.relative == own.relative)
+            else {
                 return failed(
                     Trouble::Compiler,
-                    String::from("rusterpret: the copy for cargo names a local library that the project does not."),
+                    String::from(
+                        "rusterpret: the copy for cargo names a local library that the project does not.",
+                    ),
                 );
             };
             let unit = Graph::items(Some(&plan), "units")
@@ -12171,8 +12209,12 @@ impl Crates {
             arguments.extend([String::from("-C"), format!("opt-level={level}")]);
         }
         match (level == "0", asserted) {
-            (false, true) => arguments.extend([String::from("-C"), String::from("debug-assertions=on")]),
-            (true, false) => arguments.extend([String::from("-C"), String::from("debug-assertions=off")]),
+            (false, true) => {
+                arguments.extend([String::from("-C"), String::from("debug-assertions=on")])
+            }
+            (true, false) => {
+                arguments.extend([String::from("-C"), String::from("debug-assertions=off")])
+            }
             _ => {}
         }
         if checked != asserted {
@@ -12208,10 +12250,7 @@ impl Crates {
                 format!("feature=\"{}\"", Graph::text(Some(feature))),
             ]);
         }
-        arguments.extend([
-            String::from("--target"),
-            Graph::text(unit.get("platform")),
-        ]);
+        arguments.extend([String::from("--target"), Graph::text(unit.get("platform"))]);
         let units = Graph::items(Some(plan), "units");
         let mut externs = Vec::new();
         for dependency in Graph::items(Some(unit), "dependencies") {

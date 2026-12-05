@@ -15374,3 +15374,509 @@ fn a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_t
     let after = Section::answer(&Effects::answered(&mut pipe, "run", Local::PAGE));
     assert_eq!([before, after], expected, "mcp over stdio");
 }
+
+struct Shared;
+
+impl Shared {
+    const TOP: &'static str = "[package]\nname = \"shared-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nhelper = { path = \"helper\", features = [\"loud\"] }\nnewer = { path = \"newer\" }\n";
+    const PAGE: &'static str = "pub fn run(kind: u32, x: i32) -> i32 {\n    match kind {\n        0 => helper::mode(),\n        1 => helper::order(),\n        2 => newer::order(),\n        3 => helper::distance(),\n        4 => helper::grow(x),\n        5 => helper::refuse(x),\n        _ => newer::twice(x),\n    }\n}\n";
+    const MAIN: &'static str = "fn main() {\n    let given: Vec<i64> = std::env::args().skip(1).take(2).map(|text| text.parse().unwrap()).collect();\n    println!(\"{}\", shared_page::run(given[0] as u32, given[1] as i32));\n}\n";
+    const HELPER: &'static str = "[package]\nname = \"helper\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[features]\nloud = []\nquiet = []\n\n[dependencies]\nstrsim = \"=0.11.1\"\n";
+    const NEWER: &'static str =
+        "[package]\nname = \"newer\"\nversion = \"0.1.0\"\nedition = \"2024\"\n";
+    const ORDER: &'static str = "use std::cell::RefCell;\n\npub struct Noted<'a>(&'a RefCell<Vec<i32>>, i32);\n\nimpl Drop for Noted<'_> {\n    fn drop(&mut self) {\n        self.0.borrow_mut().push(self.1);\n    }\n}\n\nimpl Noted<'_> {\n    fn none(&self) -> Option<i32> {\n        None\n    }\n}\n\npub fn order() -> i32 {\n    let log = RefCell::new(Vec::new());\n    if let Some(_) = Noted(&log, 1).none() {\n        log.borrow_mut().push(9);\n    } else {\n        log.borrow_mut().push(2);\n    }\n    log.borrow_mut().push(3);\n    let seen = log.borrow().clone();\n    seen.iter().fold(0, |sum, step| sum * 10 + step)\n}\n";
+    const HELPING: &'static str = "\npub fn mode() -> i32 {\n    if cfg!(feature = \"loud\") {\n        1\n    } else if cfg!(feature = \"quiet\") {\n        2\n    } else {\n        0\n    }\n}\n\npub fn distance() -> i32 {\n    strsim::hamming(\"caf\u{e9}\", \"Kanu\").map_or(-1, |found| found as i32)\n}\n\npub fn grow(x: i32) -> i32 {\n    x * 2\n}\n\npub fn refuse(x: i32) -> i32 {\n    if x > 5 {\n        panic!(\"{x} is too large for the helper\");\n    }\n    x\n}\n";
+    const TWICE: &'static str = "\npub fn twice(x: i32) -> i32 {\n    x + x\n}\n";
+    const INPUTS: [(u32, i32); 10] = [
+        (0, 0),
+        (1, 0),
+        (2, 0),
+        (3, 0),
+        (4, 3),
+        (4, i32::MAX),
+        (5, 3),
+        (5, 9),
+        (6, 4),
+        (6, -21),
+    ];
+
+    fn project(name: &str) -> Project {
+        let helper = format!("{}{}", Self::ORDER, Self::HELPING);
+        let newer = format!("{}{}", Self::ORDER, Self::TWICE);
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::TOP),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                ("helper/Cargo.toml", Self::HELPER),
+                ("helper/src/lib.rs", &helper),
+                ("newer/Cargo.toml", Self::NEWER),
+                ("newer/src/lib.rs", &newer),
+            ],
+        );
+        project.locked();
+        project
+    }
+
+    fn panicked(text: &str) -> Option<String> {
+        let at = text.find("panicked at ")?;
+        let rest = &text[at..];
+        let mut lines = rest.lines();
+        Some(format!("{}\n{}", lines.next()?, lines.next()?))
+    }
+
+    fn native(project: &Project, kind: u32, x: i32) -> (bool, String) {
+        let target = project.directory.join("native").display().to_string();
+        let output = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            &kind.to_string(),
+            &x.to_string(),
+        ]);
+        match output.status.success() {
+            true => (
+                true,
+                String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+            ),
+            false => {
+                let error = String::from_utf8_lossy(&output.stderr);
+                (
+                    false,
+                    Self::panicked(&error).unwrap_or_else(|| error.into_owned()),
+                )
+            }
+        }
+    }
+
+    fn compared(project: &Project, live: &Live, case: &str) {
+        for (kind, x) in Self::INPUTS {
+            let (ran, native) = Self::native(project, kind, x);
+            let reply = live.get(&format!("/?kind={kind}&x={x}"));
+            match ran {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, native.as_str()),
+                    "{case}: run({kind}, {x})\n{}",
+                    live.told()
+                ),
+                false => {
+                    assert_eq!(
+                        reply.status, 500,
+                        "{case}: run({kind}, {x})\n{}\nnatively:\n{native}",
+                        reply.body
+                    );
+                    assert_eq!(
+                        Self::panicked(&reply.body),
+                        Some(native.clone()),
+                        "{case}: run({kind}, {x})\n{}",
+                        reply.body
+                    );
+                }
+            }
+        }
+    }
+
+    fn words(line: &str) -> Vec<String> {
+        let (mut words, mut word, mut quoted, mut started) =
+            (Vec::new(), String::new(), false, false);
+        for sign in line.chars() {
+            match sign {
+                '\'' => {
+                    quoted = !quoted;
+                    started = true;
+                }
+                ' ' if !quoted => {
+                    if started {
+                        words.push(std::mem::take(&mut word));
+                    }
+                    started = false;
+                }
+                other => {
+                    word.push(other);
+                    started = true;
+                }
+            }
+        }
+        if started {
+            words.push(word);
+        }
+        words
+    }
+
+    fn compared_arguments(words: &[String]) -> Vec<String> {
+        const PAIRED: [&str; 11] = [
+            "--crate-name",
+            "--crate-type",
+            "-C",
+            "--check-cfg",
+            "--cfg",
+            "--target",
+            "--extern",
+            "-L",
+            "--out-dir",
+            "--sysroot",
+            "--cap-lints",
+        ];
+        const LEFT_OUT: [&str; 4] = ["metadata=", "extra-filename=", "incremental=", "linker="];
+        const REPORTING: [&str; 3] = [
+            "--error-format",
+            "--json",
+            "--force-warn=unused_crate_dependencies",
+        ];
+        let mut kept = Vec::new();
+        let mut index = 0;
+        while index < words.len() {
+            let word = words[index].as_str();
+            index += 1;
+            if REPORTING
+                .iter()
+                .any(|reporting| word.starts_with(reporting))
+            {
+                continue;
+            }
+            if matches!(word, "-Zalways-encode-mir" | "-Zallow-features=") {
+                continue;
+            }
+            if !word.starts_with('-') {
+                continue;
+            }
+            if PAIRED.contains(&word) {
+                let value = words.get(index).cloned().unwrap_or_default();
+                index += 1;
+                match word {
+                    "-L" | "--out-dir" | "--sysroot" => continue,
+                    "-C" if LEFT_OUT.iter().any(|left| value.starts_with(left)) => continue,
+                    "--extern" => {
+                        let name = value.split('=').next().unwrap_or_default().to_owned();
+                        kept.push(format!("--extern {name}"));
+                    }
+                    _ => kept.push(format!("{word} {value}")),
+                }
+                continue;
+            }
+            kept.push(word.to_owned());
+        }
+        kept.sort();
+        kept
+    }
+}
+
+#[test]
+fn local_libraries_run_like_native_rust_with_their_features_their_editions_a_crate_from_crates_io_an_overflow_and_a_panic()
+ {
+    let project = Shared::project("local-shared");
+    assert_eq!(
+        [(0, 0), (1, 0), (2, 0)].map(|(kind, x)| Shared::native(&project, kind, x).1),
+        ["1", "213", "123"],
+        "natively the feature is on, and the two editions drop the temporary of `if let` at different times"
+    );
+    let live = project.serve(&[], &[]);
+    Shared::compared(&project, &live, "the feature loud on");
+    project.manifest(&Shared::TOP.replace(", features = [\"loud\"]", ""));
+    assert_eq!(
+        Shared::native(&project, 0, 0).1,
+        "0",
+        "natively the feature is off"
+    );
+    Shared::compared(&project, &live, "the feature loud off");
+}
+
+#[test]
+fn the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit() {
+    let project = Shared::project("local-arguments");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    for (round, manifest) in [
+        ("loud-on", Shared::TOP.to_owned()),
+        (
+            "loud-off",
+            Shared::TOP.replace(", features = [\"loud\"]", ""),
+        ),
+    ] {
+        project.manifest(&manifest);
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        let libraries = described.get("dependencies").get("libraries").items();
+        assert_eq!(
+            libraries.len(),
+            2,
+            "{round}: {:?}",
+            described.get("dependencies")
+        );
+        let arguments = |library: &Parsed| -> Vec<String> {
+            library
+                .get("arguments")
+                .items()
+                .iter()
+                .map(|argument| argument.text().to_owned())
+                .collect()
+        };
+        let first = arguments(&libraries[0]);
+        let target = first
+            .iter()
+            .position(|argument| argument == "--target")
+            .and_then(|at| first.get(at + 1))
+            .cloned()
+            .expect("a target among the arguments");
+        let control = project.directory.join(round).display().to_string();
+        let output = project.cargo(&[
+            "check",
+            "-v",
+            "--locked",
+            "--offline",
+            "--target",
+            &target,
+            "--target-dir",
+            &control,
+        ]);
+        let told = String::from_utf8_lossy(&output.stderr);
+        for library in libraries {
+            let name = library.get("name").text();
+            let ours = arguments(library);
+            let line = told
+                .lines()
+                .find(|line| {
+                    line.contains("Running `") && line.contains(&format!("--crate-name {name} "))
+                })
+                .unwrap_or_else(|| panic!("{round}: cargo check -v compiled {name}\n{told}"));
+            let command = line
+                .split_once('`')
+                .map(|(_, rest)| rest.trim_end_matches('`'))
+                .unwrap_or_default();
+            let cargo: Vec<String> = Shared::words(command).into_iter().skip(1).collect();
+            assert_eq!(
+                Shared::compared_arguments(&ours),
+                Shared::compared_arguments(&cargo),
+                "{round}: the arguments of {name}: Rusterpret's and cargo's\n{ours:?}\n{cargo:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_local_library_that_another_local_library_uses_is_refused_and_named_only_without_the_interface()
+{
+    for (name, options, said, named) in [
+        (
+            "local-nested",
+            &[][..],
+            "inner 0.1.0 is a local library that another local library uses",
+            true,
+        ),
+        (
+            "local-nested-interface",
+            &["--api"][..],
+            "a local library that another local library uses is not supported yet",
+            false,
+        ),
+    ] {
+        let project = Project::lay(
+            name,
+            &[
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"nested-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nouter = { path = \"outer\" }\n",
+                ),
+                ("index.rs", "pub fn run() -> i32 {\n    outer::value()\n}\n"),
+                (
+                    "outer/Cargo.toml",
+                    "[package]\nname = \"outer\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ninner = { path = \"../inner\" }\n",
+                ),
+                (
+                    "outer/src/lib.rs",
+                    "pub fn value() -> i32 {\n    inner::value()\n}\n",
+                ),
+                (
+                    "inner/Cargo.toml",
+                    "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+                ),
+                ("inner/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ],
+        );
+        project.locked();
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains(said), "{}", reply.body);
+        assert_eq!(reply.body.contains("inner 0.1.0"), named, "{}", reply.body);
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused()
+ {
+    for (name, folder, said) in [
+        (
+            "local-dotted",
+            ".hidden",
+            "a local library lies below a name that starts with a dot",
+        ),
+        (
+            "local-linked",
+            "linked",
+            "a path dependency leads outside the served folder",
+        ),
+    ] {
+        let manifest = format!(
+            "[package]\nname = \"guarded-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nsecretlib = {{ path = \"{folder}\" }}\n"
+        );
+        let library = [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"secretlib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("src/lib.rs", "pub fn value() -> i32 {\n    42\n}\n"),
+        ];
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "pub fn run() -> i32 {\n    secretlib::value()\n}\n",
+                ),
+            ],
+        );
+        match folder {
+            "linked" => {
+                let outside = project.directory.join("outside");
+                for (file, content) in library {
+                    Live::put(&outside.join(file), content.as_bytes());
+                }
+                std::os::unix::fs::symlink(&outside, project.site.join("linked"))
+                    .expect("a link to a folder outside");
+            }
+            _ => {
+                for (file, content) in library {
+                    Live::put(&project.site.join(folder).join(file), content.as_bytes());
+                }
+            }
+        }
+        project.locked();
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(said), "{name}: {}", reply.body);
+        for kept in ["secretlib", "42"] {
+            assert!(!reply.body.contains(kept), "{name}: {kept}\n{}", reply.body);
+        }
+    }
+}
+
+#[test]
+fn a_workspace_with_members_or_without_a_package_at_its_root_is_refused_as_not_supported_yet() {
+    let library = [
+        (
+            "mylib/Cargo.toml",
+            "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        ),
+        ("mylib/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ("index.rs", "pub fn run() -> i32 {\n    mylib::value()\n}\n"),
+    ];
+    for (name, manifest, said) in [
+        (
+            "local-workspace",
+            "[package]\nname = \"workspace-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\nmembers = [\"mylib\"]\n\n[dependencies]\nmylib = { path = \"mylib\" }\n",
+            "a workspace with members is not supported yet",
+        ),
+        (
+            "local-virtual",
+            "[workspace]\nmembers = [\"mylib\"]\nresolver = \"3\"\n",
+            "a workspace without a package at its root is not supported yet",
+        ),
+    ] {
+        let mut files = library.to_vec();
+        files.push(("Cargo.toml", manifest));
+        for (options, suffix) in [(&[][..], "plain"), (&["--api"][..], "interface")] {
+            let project = Project::lay(&format!("{name}-{suffix}"), &files);
+            project.locked();
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name} {options:?}: {}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains(said),
+                "{name} {options:?}: {}",
+                reply.body
+            );
+        }
+    }
+}
+
+#[test]
+fn a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused() {
+    let page = "[package]\nname = \"guarded-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nlocal = { path = \"local\" }\n";
+    let project = Project::lay(
+        "local-macro",
+        &[
+            ("Cargo.toml", page),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    local::noted!()\n}\n",
+            ),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\nproc-macro = true\n",
+            ),
+            (
+                "local/src/lib.rs",
+                "use proc_macro::TokenStream;\n\n#[proc_macro]\npub fn noted(_: TokenStream) -> TokenStream {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the macro inside ran\");\n    }\n    \"1\".parse().expect(\"a literal\")\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(
+        &live,
+        "local 0.1.0 is a procedural macro, which the compiler would run natively",
+    );
+    project.control();
+    drop(live);
+
+    let project = Project::lay(
+        "local-features",
+        &[
+            ("Cargo.toml", page),
+            ("index.rs", "pub fn run() -> i32 {\n    local::value()\n}\n"),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("local/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+    );
+    project.locked();
+    let backend = project.backend();
+    Live::put(
+        &project.site.join("local/Cargo.toml"),
+        format!(
+            "cargo-features = [\"codegen-backend\"]\n\n[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[profile.dev]\ncodegen-backend = {backend}\n"
+        )
+        .as_bytes(),
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.diagnosed(
+        &live,
+        "cargo-features in the manifest of a local library",
+        "the feature `codegen-backend` is not in the list of allowed features: []",
+    );
+}
