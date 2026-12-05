@@ -226,6 +226,82 @@ Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezäh
 harten Links, nachdem er seinen Namen bekommen hat, die Prüfung der Quelle eines harten Links, bevor
 etwas angelegt wird, und die Zeile des Logs zu einem Rest.
 
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-05 von 16:42 bis 17:34
+gemessen, auf dem Commit `a97e2db`, dessen Programm das veröffentlichte ist, bei einer Last von 1.17
+bis 4.47, nach einem Neustart der Maschine um 05:31 an diesem Tag. Der Benchmark, die ersten Starts
+und die Phasen `pause` und `pages` liefen abwechselnd gegen `rusterpret` 0.1.15 wie von crates.io
+installiert. Während des Benchmarks nahm ein Lauf von Miri eines anderen Agenten etwa einen
+Prozessor. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md), die Rohausgabe
+liegt in `research/2026-12-05-0.1.16/measurement/`.
+
+- **Seiten antworten wie in 0.1.15.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.15;
+  die Antwort mit einer Diagnose lag an seinem oberen Ende, 10.45 bis 10.64 ms gegen 10.34 bis 10.47
+  ms.
+- **Die vier Wege der Schnittstelle:** Im Durchgang, von 17:15 bis 17:20, brauchte die erste Anfrage
+  nach einer Änderung der kleinen Seite 20.3 bis 25.8 ms; jeder Lauf danach und beide Programme
+  nebeneinander brauchten etwa 7 ms. Die Phase maß das Speichern und die Anfrage zusammen. In der
+  Phase `install` desselben Durchgangs brauchte das Speichern einer kleinen Datei in ihrem ersten
+  Lauf im Median 19.7 ms und in den beiden danach 0.15 ms; die Phase `interface` selbst trennte sie
+  nicht. Jetzt tut sie es, und ein Lauf mit der Trennung ergab 6.7 bis 7.6 ms für die kleine Seite,
+  davon 0.1 bis 0.5 ms für das Speichern. Warum ein Speichern in diesem Zeitfenster etwa 20 ms
+  brauchte, ist nicht bestimmt.
+- **Ein Projekt mit `strsim`:** Die späteren Starts brauchten 267 bis 275 ms und eine Änderung der
+  `Cargo.toml` 258 bis 261 ms, wie in 0.1.15; eine Änderung der Seite brauchte im selben Zeitfenster
+  22.0 bis 24.8 ms, gegen 7.03 bis 7.08 ms. @CRATES@
+- **Eine frische Installation unter Linux** brauchte 46.0 bis 48.4 Sekunden einmalige Einrichtung,
+  gegen 42.9 bis 44.3 Sekunden für 0.1.15, davon den Download der Toolchain 20.6 bis 22.6 s; der
+  erste Start brauchte 14.3 bis 14.6 s.
+- **Das Programm ist 63,760 Bytes größer,** 1,945,056 Bytes gegen 1,881,296 Bytes von 0.1.15 wie
+  installiert, 3.4 Prozent.
+
+### Überprüfung von 0.1.16
+
+- 170 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
+  `measure.py` laufen: der Benchmark und der Dauerlauf.
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie des Commits `2c629d6`,
+  mit gesetztem `RUSTERPRET_REFERENCE` und mit vorher geleertem Cache-Ordner der Kopie, sodass jeder
+  Test einen ersten Start traf. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des
+  Pakets des Gasts, die 170 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter Linux
+  interpretiert (169 bestanden, einer mit Begründung ausgelassen), der Test der Seite in Node (40
+  Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
+  Transport), der tiefe Zufallslauf mit dem neuen Seed 1796492104 und 20,000 Runden, drei Minuten
+  Fuzzing für jedes der vier Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem
+  früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein
+  `unsafe`, keine Atomics und keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan
+  eingerichtet, und der Lauf sagt das. Seit `2c629d6` änderten sich nur Dokumente und die Rohdaten
+  in `research/`.
+- Eine unabhängige Prüfung las den ersten Kandidaten `d3216c1` mit eigenen Fällen und fand die vier
+  Dinge, die dieser Abschnitt als Befunde der Prüfung nennt; eine zweite Runde las `92bf313` und fand,
+  dass die Grenzen Bytes des Textes zählten und dass ein harter Link vor seiner Prüfung umbenannt
+  werden konnte; eine dritte Runde las `79098f4` und fand die Namen mit Punkt, die liegen blieben,
+  während sich die Rechte eines Ordners änderten. Jedes ist mit einem Test behoben; der koordinierende
+  Thread las die letzte Korrektur, `9c4356e`. Die Fälle der Prüfung dienten als Vorlagen der Tests.
+- Jeder Schutz, den „Tests“ nennt, wurde einmal von Hand herausgenommen, und sein Test scheiterte
+  jedes Mal.
+- Die Grenzen dessen, was cargo einem Crate gibt, die die README nennt, liefen gegen `cargo run`
+  derselben Projekte mit dem Programm von 0.1.16 und mit 0.1.15 wie installiert, mit denselben
+  Antworten in beiden (`research/2026-12-05-0.1.16/probes/`).
+- Die Messung lief mit `measure.py` am 2026-12-05 von 16:42 bis 17:34, wie oben beschrieben, und die
+  Phase `interface` lief bis 18:31 noch viermal, um zu finden, was sie langsam machte; alle Läufe
+  liegen in `research/2026-12-05-0.1.16/measurement/`.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief mit dem Programm
+  des Commits `a97e2db`, dessen Code der endgültige ist, und ergab das Ergebnis, das die Tabelle
+  nennt; `cargo package` und die Installation des gepackten Crates liefen auf den Dokumenten des
+  Endkandidaten. Die Zeiten in der Tabelle nennen die Last, wo sie hoch war. Auf der Linux-Maschine
+  nicht wiederholt: eine Seite im Browser öffnen, wofür sie keinen Browser hat, und die zwei Befehle
+  des Abschnitts für Assistenten, für die dort keiner der beiden Clients angemeldet ist.
+- Auf dem Mac lief nichts von 0.1.16, weil der Prüfrechner nicht verfügbar war. Dort zu prüfen: die
+  170 Tests, darunter der harte Link, der einem Link folgt, dessen Seite die Konstanten von macOS
+  nutzt, und die harten Links von Links, deren Quelle macOS folgt, wenn sie auf einen Schrägstrich
+  endet; die Diagnosen als Daten über die drei Wege; der Einzeilen-Installer und der erste Start.
+  Die Prüfungen von 0.1.13 bis 0.1.15 auf dem Mac so, wie ein Nutzer sie installiert, und die Abnahme
+  des ersten externen Crates dort stehen weiter aus, Letztere nach der Reihenfolge vom 2026-12-05
+  zuerst.
+- Nicht gelaufen: ein Client unter Linux, das Plugin von GitHub installiert, eine Einreichung bei
+  einem Verzeichnis und alles auf dem Mac.
+
 ### In 0.1.16 noch nicht unterstützt
 
 Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
@@ -233,6 +309,11 @@ Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
 - **Ein Link mit `..` in seinem Ziel, den eine Seite anlegt,** auch als harter Link eines Links. Er
   wird mit 501 beantwortet.
 - **Parameter von 128-Bit-Ganzzahltypen und vom Typ `&mut str`.** Sie werden mit 501 beantwortet.
+- **Was cargo einem Crate gibt und die Seite nicht bekommt,** wie in 0.1.15: die Variablen von
+  cargo, die `rustflags` und `[env]` einer Konfiguration, ein Profil und `[lints]`; drei davon
+  antworten mit 200 und einem anderen Wert als `cargo run`. Dazu eine Diagnose, die nach einem
+  doppelt gefundenen Modul bleibt, ein `build.rs`, das nach dem Start erscheint, und ein Crate, das
+  `unused_crate_dependencies` verbietet. Die README nennt sie.
 - **Der Browser zeigt nichts von einer Warnung.** Was er zeigen soll, ist nicht entschieden.
 - **Die Befunde eines 501** (ein Konstrukt, das der Interpreter nicht ausführen kann, mit Zeile und
   Spalte) sind ein Text, keine Daten.

@@ -1,0 +1,210 @@
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index a40fed9..d1aee22 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -15252,3 +15252,205 @@ fn a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log() {
+         "SECRET-OF-THE-REST\n"
+     );
+ }
++
++struct Probe;
++
++impl Probe {
++    const TOOLCHAIN: &'static str = "[toolchain]\nchannel = \"nightly-2026-11-14\"\n";
++    const MAIN: &'static str = "fn main() {\n    println!(\"{}\", probe_page::run());\n}\n";
++    const LIB: &'static str =
++        "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n";
++    const PAGE: &'static str = "pub fn run() -> i32 {\n    mylib::value()\n}\n";
++
++    fn top(extra: &str) -> String {
++        format!(
++            "[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = {{ path = \"mylib\" }}\n{extra}"
++        )
++    }
++
++    fn project(name: &str, files: &[(&str, &str)]) -> Project {
++        let mut all: Vec<(&str, &str)> = vec![
++            ("rust-toolchain.toml", Self::TOOLCHAIN),
++            ("src/main.rs", Self::MAIN),
++        ];
++        all.extend_from_slice(files);
++        let project = Project::lay(name, &all);
++        project.locked();
++        project
++    }
++
++    fn port(number: u16) -> String {
++        (24804 + number).to_string()
++    }
++
++    fn native(project: &Project) -> (bool, String) {
++        let target = project.directory.join("native").display().to_string();
++        let output = project.cargo(&[
++            "run",
++            "--locked",
++            "--offline",
++            "-q",
++            "--target-dir",
++            &target,
++        ]);
++        match output.status.success() {
++            true => (true, String::from_utf8_lossy(&output.stdout).trim().to_owned()),
++            false => (false, String::from_utf8_lossy(&output.stderr).into_owned()),
++        }
++    }
++
++    fn put(project: &Project, file: &str, content: &str) {
++        Live::put(&project.site.join(file), content.as_bytes());
++    }
++
++    fn aged(project: &Project, file: &str) {
++        fs::File::options()
++            .write(true)
++            .open(project.site.join(file))
++            .and_then(|file| file.set_modified(UNIX_EPOCH + Duration::from_secs(946_684_800)))
++            .expect("an older time");
++    }
++
++    fn short(text: &str) -> String {
++        let flat = text.replace('\n', " ");
++        flat.chars().take(260).collect()
++    }
++
++    fn compared(
++        project: &Project,
++        live: &Live,
++        case: &str,
++        aged: &[&str],
++        misses: &mut Vec<String>,
++    ) -> (bool, String, u16, String) {
++        let (ok, native) = Self::native(project);
++        for file in aged {
++            Self::aged(project, file);
++        }
++        let reply = live.get("/");
++        let line = format!(
++            "{case}: native {} {:?} | rusterpret {} {:?}",
++            ok,
++            Self::short(&native),
++            reply.status,
++            Self::short(&reply.body)
++        );
++        println!("PROBE {line}");
++        let same = match ok {
++            true => reply.status == 200 && reply.body == native,
++            false => reply.status != 200,
++        };
++        if !same {
++            misses.push(line);
++        }
++        (ok, native, reply.status, reply.body.clone())
++    }
++
++    fn finish(misses: Vec<String>, live: &Live) {
++        assert!(
++            misses.is_empty(),
++            "MISSES:\n{}\nlog:\n{}",
++            misses.join("\n"),
++            live.told()
++        );
++    }
++}
++
++
++#[test]
++fn probe_the_page_package_on_the_base() {
++    let top = |extra: &str| {
++        format!("[package]\nname = \"probe-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n{extra}")
++    };
++    let project = Probe::project(
++        "probe-base",
++        &[
++            ("Cargo.toml", &top("\n[lints.rust]\ndead_code = \"deny\"\n")),
++            ("index.rs", "fn unused_in_page() {}\n\npub fn run() -> String {\n    String::from(\"ok\")\n}\n"),
++        ],
++    );
++    let mut command = Live::server();
++    command
++        .current_dir(&project.site)
++        .args(["--port", &Probe::port(10)])
++        .env("CARGO_HOME", &project.home)
++        .env("HOME", &project.directory);
++    for name in [
++        "CARGO_PKG_NAME",
++        "CARGO_PKG_VERSION",
++        "CARGO_CRATE_NAME",
++        "CARGO_MANIFEST_DIR",
++        "CARGO_PKG_VERSION_MAJOR",
++        "CARGO_PKG_AUTHORS",
++    ] {
++        command.env_remove(name);
++    }
++    let live = Live::launch(command, project.directory.clone(), project.site.join("index.rs"));
++    let mut misses = Vec::new();
++    Probe::compared(&project, &live, "F2 page [lints] dead_code deny", &[], &mut misses);
++    Probe::put(&project, "Cargo.toml", &top(""));
++    Probe::put(&project, "index.rs", "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PKG_NAME\"))\n}\n");
++    Probe::compared(&project, &live, "F3 page option_env! CARGO_PKG_NAME", &[], &mut misses);
++    Probe::put(&project, "index.rs", "pub fn run() -> String {\n    String::from(env!(\"CARGO_PKG_VERSION\"))\n}\n");
++    Probe::compared(&project, &live, "F3 page env! CARGO_PKG_VERSION", &[], &mut misses);
++    Probe::put(&project, "index.rs", "pub fn run() -> String {\n    format!(\"{} {:?}\", cfg!(fast), option_env!(\"GREETING\"))\n}\n");
++    Probe::put(&project, ".cargo/config.toml", "[build]\nrustflags = [\"--cfg\", \"fast\"]\n\n[env]\nGREETING = \"hallo\"\n");
++    Probe::compared(&project, &live, "F8 page rustflags and env of .cargo/config.toml", &[], &mut misses);
++    fs::remove_file(project.site.join(".cargo/config.toml")).expect("the configuration");
++    Probe::put(&project, "Cargo.toml", &top("\n[profile.dev]\npanic = \"abort\"\n"));
++    Probe::put(&project, "index.rs", "pub fn run() -> String {\n    format!(\"{}\", cfg!(panic = \"abort\"))\n}\n");
++    Probe::compared(&project, &live, "F9 page panic = abort", &[], &mut misses);
++    Probe::put(&project, "Cargo.toml", &top(""));
++    Probe::put(&project, "index.rs", "pub fn run() -> String {\n    String::from(\"ok\")\n}\n");
++    Probe::compared(&project, &live, "plain again", &[], &mut misses);
++    let marker = project.directory.join("native-built");
++    Probe::put(
++        &project,
++        "build.rs",
++        &format!("fn main() {{\n    std::fs::write({:?}, \"ran\").unwrap();\n}}\n", marker.display().to_string()),
++    );
++    let reply = live.get("/");
++    println!(
++        "PROBE F5 page build.rs appears without a change of a manifest: rusterpret {} {:?} marker before native {}",
++        reply.status,
++        Probe::short(&reply.body),
++        marker.exists()
++    );
++    let (ok, native) = Probe::native(&project);
++    println!("PROBE F5 page build.rs native {ok} {:?} marker {}", Probe::short(&native), marker.exists());
++    println!("PROBE base misses:\n{}", misses.join("\n"));
++}
++
++#[test]
++fn probe_a_module_of_a_page_that_is_ambiguous_and_then_not() {
++    let live = Live::folder_with(
++        "probe-ambiguous",
++        &[
++            ("index.rs", "mod a;\n\npub fn run() -> i32 {\n    a::v()\n}\n"),
++            ("a.rs", "pub fn v() -> i32 {\n    1\n}\n"),
++        ],
++        &["--port", "24815"],
++    );
++    let first = live.get("/");
++    println!("PROBE F4 page a.rs: {} {:?}", first.status, Probe::short(&first.body));
++    Live::put(&live.site("a/mod.rs"), b"pub fn v() -> i32 {\n    2\n}\n");
++    let both = live.get("/");
++    println!("PROBE F4 page both: {} {:?}", both.status, Probe::short(&both.body));
++    fs::remove_file(live.site("a/mod.rs")).expect("a/mod.rs");
++    let again = live.get("/");
++    println!("PROBE F4 page a.rs again (native rust would answer 1): {} {:?}", again.status, Probe::short(&again.body));
++}
++
++#[test]
++fn probe_unused_crate_dependencies_denied() {
++    let project = Project::copied("probe-unused");
++    fs::write(project.site.join("index.rs"), "#![deny(unused_crate_dependencies)]\n\npub fn run() -> i32 {\n    1\n}\n").expect("the page");
++    let mut command = Live::server();
++    command
++        .current_dir(&project.site)
++        .args(["--port", "24816"])
++        .env("CARGO_HOME", &project.home);
++    let live = Live::launch(command, project.directory.clone(), project.site.join("index.rs"));
++    let mut misses = Vec::new();
++    Probe::compared(&project, &live, "F1 page deny(unused_crate_dependencies) with strsim unused", &[], &mut misses);
++}

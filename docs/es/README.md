@@ -391,7 +391,7 @@ Iniciado con `--api` y el token `my-secret`, el servidor responde:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 ```
 
 La herramienta `run` del servidor MCP acepta el mismo `form`. La interfaz no sigue la `Location`: el
@@ -634,22 +634,24 @@ configuración.
 
 **En quién confía esto.** Sin la interfaz para programas, Rusterpret prepara las dependencias con la
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
-puede fijar `[env]`, `[patch]`, `[source]`, `paths`, `include` y `build-dir`. Mientras la interfaz
-está activa, protege contra lo que puede escribir un programa que la maneja o una página, es decir,
-los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero ninguna carpeta
-`.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un ajuste de
-`[unstable]` que no sea verdadero o falso. El mensaje de cargo no llega entonces ni a la respuesta
-ni al registro de la interfaz, porque cargo cita los archivos que lee, también un `Cargo.toml` fuera
-de la carpeta servida que nombra una dependencia de ruta; la respuesta nombra el tipo de fallo y el
-archivo de la carpeta de caché donde encuentras el mensaje. Con `--api` o `rusterpret mcp` el
-servidor no arranca cuando la carpeta servida está dentro de su carpeta de caché, o su carpeta de
-caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un primer nombre con punto,
-como `.cache` cuando sirves tu carpeta personal, la caché queda fuera del alcance de la interfaz y
-de una página. Tampoco arranca cuando la ruta de su carpeta de caché pasa por una carpeta o un
-enlace de la parte visible de la carpeta servida, porque un programa podría decidir entonces dónde
-pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una sesión del playground no
-prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un servidor que sirve un
-solo archivo no lee ningún `Cargo.toml`.
+puede fijar `[env]`, `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación de
+las dependencias. La página misma la compila Rusterpret, y el `[env]`, los `rustflags` de una
+configuración y los `[lints]` de `Cargo.toml` no la alcanzan; véanse los límites conocidos. Mientras
+la interfaz está activa, protege contra lo que puede escribir un programa que la maneja o una
+página, es decir, los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero
+ninguna carpeta `.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un
+ajuste de `[unstable]` que no sea verdadero o falso. El mensaje de cargo no llega entonces ni a la
+respuesta ni al registro de la interfaz, porque cargo cita los archivos que lee, también un
+`Cargo.toml` fuera de la carpeta servida que nombra una dependencia de ruta; la respuesta nombra el
+tipo de fallo y el archivo de la carpeta de caché donde encuentras el mensaje. Con `--api` o
+`rusterpret mcp` el servidor no arranca cuando la carpeta servida está dentro de su carpeta de
+caché, o su carpeta de caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un
+primer nombre con punto, como `.cache` cuando sirves tu carpeta personal, la caché queda fuera del
+alcance de la interfaz y de una página. Tampoco arranca cuando la ruta de su carpeta de caché pasa
+por una carpeta o un enlace de la parte visible de la carpeta servida, porque un programa podría
+decidir entonces dónde pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una
+sesión del playground no prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un
+servidor que sirve un solo archivo no lee ningún `Cargo.toml`.
 
 ## La idea
 
@@ -1053,10 +1055,10 @@ archivos por sí misma solo acepta `POST`:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -1182,7 +1184,7 @@ operaciones bajo `/.rusterpret/api/`, y MCP en `/.rusterpret/mcp`, con la sesió
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1316,13 +1318,13 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 9.50 s desde un directorio target limpio en la medición, binario de 1,881,248 bytes con el código final |
+| `cargo build --release` | 10.42 s desde un directorio target limpio en la medición, con una carga de 2.5, binario de 1,945,056 bytes con el código final |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.3 a 14.8 s en la medición, y en 14.9 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.3 a 14.6 s en la medición, y en 14.9 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1348,6 +1350,8 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
 | la primera de esas líneas de `curl` sin el token, y con el token y `Origin: http://example.com` | el estado 401, y el estado 403 |
 | con `--api`, una página que crea un enlace simbólico a un archivo de la carpeta y lo mueve | `Ok(())` para ambas cosas, y el archivo leído a través del enlace movido |
+| con `--api`, una página que crea un enlace con el destino `x/../about.html` | 501 con la frase sobre `..` en el destino de un enlace, y no se creó ningún enlace |
+| con `--api`, `describe` y `run` a través de la API HTTP y `GET` de una página con una variable sin usar | ambas llevan en `diagnostics` la advertencia `unused_variables` en la línea 2, columna 9, de la preparación con la versión 1, y `run` el cuerpo `42`; `GET` responde solo `42` |
 | `rusterpret mcp <copy of examples/site>`, consultado por el cliente oficial de MCP para TypeScript | once herramientas, tres prompts, los archivos de la carpeta como recursos, y `42` de la herramienta `run` para `/double` con `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787` y después `curl 'http://127.0.0.1:8787/double?x=21'` mientras el cliente está conectado | `42`, y la herramienta `about` nombra esa dirección |
 | `rusterpret mcp <copy of examples/site> --port 0`, consultado por la entrada estándar | la herramienta `about` nombra un puerto que eligió el sistema; `/double?x=21` responde `42` con `Host` `127.0.0.1:<port>` y `localhost:<port>`, y 403 con `Host: rebound.example`; `tools/list` da a `run`, `get` y `evaluate` `readOnlyHint` false |
@@ -1368,11 +1372,11 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | `rusterpret playground --idle 2`, una sesión, y su vista previa enseguida y tras 3.5 segundos | 200, y después 404 |
 | `rusterpret playground --one-address`, una sesión y su vista previa | la vista previa es la dirección relativa `.rusterpret/preview/<key>/`, y su respuesta lleva `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
-| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de la 0.1.13, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador. El playground no cambió en la 0.1.14 |
+| la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de la 0.1.13, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador. Los archivos de la página no cambiaron después de la 0.1.13 |
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
-| `cargo test` | 153 pruebas superadas, 2 ignoradas: el benchmark y la ejecución de resistencia |
+| `cargo test` | 170 pruebas superadas, 2 ignoradas: el benchmark y la ejecución de resistencia |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo una, que compara código vectorial de x86_64 y se omite a propósito |
-| `uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -1428,9 +1432,25 @@ están en inglés.
   línea que dice cuánto se omitió.
 - Un parámetro de `run` o `post` de un tipo entero de 128 bits, o de tipo `&mut str`, termina la
   petición con 501.
-- Un proyecto cuyo crate prohíbe el lint `unused_crate_dependencies`, por ejemplo con
-  `#![deny(unused_crate_dependencies)]`, y no usa una dependencia de su `Cargo.toml`, responde con
-  500 y ese lint, donde `cargo run` del mismo proyecto se ejecuta. La próxima versión lo corrige.
+- La página de un proyecto la compila Rusterpret, no cargo, y parte de lo que cargo da a un crate
+  no la alcanza. Tres casos responden 200 con otro valor que `cargo run`:
+  `option_env!("CARGO_PKG_NAME")` y las demás variables que fija cargo dan `None`; los `rustflags` y
+  el `[env]` de una configuración de cargo no se aplican, de modo que `cfg!(fast)` tras
+  `rustflags = ["--cfg", "fast"]` es falso y una variable de `[env]` no está; y el `panic = "abort"`
+  de un perfil no se ve, de modo que `cfg!(panic = "abort")` es falso. `env!` de una variable que
+  fija cargo responde 500. Un lint que prohíben los `[lints]` de `Cargo.toml` no detiene la página,
+  que responde 200 donde cargo se detiene con el lint. Un crate que prohíbe
+  `unused_crate_dependencies`, por ejemplo con `#![deny(unused_crate_dependencies)]`, y no usa una
+  dependencia de su `Cargo.toml` responde 500 con ese lint, donde `cargo run` se ejecuta. La versión
+  que trae una biblioteca local corrige el perfil y el último caso; las variables de cargo, los
+  `[lints]` y los `rustflags` vendrán después, a través de las llamadas al compilador que hace el
+  propio cargo.
+- Cuando un módulo se encuentra dos veces, como `a.rs` y como `a/mod.rs`, la página responde 500
+  con E0761, también después de quitar uno de los dos archivos; también sin `Cargo.toml`. Un
+  `build.rs` que aparece en un proyecto después de arrancar el servidor no se nota hasta que el
+  servidor vuelve a arrancar o cambian `Cargo.toml`, `Cargo.lock` o una configuración de cargo; de
+  forma nativa cargo lo ejecutaría, Rusterpret no ejecuta ningún script de compilación. La versión
+  que trae una biblioteca local corrige ambos.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
   programas está activa, solo los que alcanza la interfaz. Cada ruta se usa a través de carpetas
   abiertas, en las llamadas de una página, en las operaciones de la interfaz, en la entrega de un

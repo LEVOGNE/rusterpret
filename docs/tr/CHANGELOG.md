@@ -211,6 +211,78 @@ sınırlar JSON yerine metnin baytlarıyla sayılıyor, bir sabit bağlantı ad�
 denetleniyor, bir sabit bağlantının kaynağı hiçbir şey oluşturulmadan önce denetlenmiyor ve bir
 artık için log satırı yok.
 
+### Ölçülenler
+
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-05'te 16:42'den 17:34'e, programı yayımlanan
+program olan `a97e2db` commit'i üzerinde, 1.17 ila 4.47 yükte, makinenin o gün 05:31'de yeniden
+başlatılmasından sonra ölçüldü. Benchmark, ilk başlatmalar ve `pause` ile `pages` fazları,
+crates.io'dan kurulduğu haliyle `rusterpret` 0.1.15'e karşı sırayla çalıştı. Benchmark sırasında
+başka bir ajanın bir Miri çalıştırması yaklaşık bir işlemci aldı. Sayılar yöntemleriyle birlikte
+[`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham çıktı `research/2026-12-05-0.1.16/measurement/`
+içindedir.
+
+- **Sayfalar 0.1.15'teki gibi yanıt verir.** Benchmark'ın her satırı 0.1.15'in aralığıyla örtüştü;
+  tanılama mesajlı yanıt onun üst ucunda kaldı, 10.34 ila 10.47 ms'ye karşı 10.45 ila 10.64 ms.
+- **Arayüzün dört yolu:** geçişte, 17:15'ten 17:20'ye, küçük sayfanın bir değişikliğinden sonraki ilk
+  istek 20.3 ila 25.8 ms sürdü; ondan sonraki her çalıştırma ve yan yana iki program yaklaşık 7 ms
+  sürdü. Faz kaydetmeyi ve isteği birlikte ölçtü. Aynı geçişin `install` fazında küçük bir dosyanın
+  kaydedilmesi ilk çalıştırmasında medyanda 19.7 ms, ondan sonraki ikisinde 0.15 ms sürdü;
+  `interface` fazının kendisi bunları ayırmadı. Artık ayırıyor ve ayırmalı bir çalıştırma küçük sayfa
+  için 6.7 ila 7.6 ms verdi, bunun 0.1 ila 0.5 ms'si kaydetme için. Bir kaydetmenin o zaman diliminde
+  neden yaklaşık 20 ms sürdüğü belirlenmedi.
+- **`strsim` ile bir proje:** sonraki başlatmalar 267 ila 275 ms, bir `Cargo.toml` değişikliği 258
+  ila 261 ms sürdü, 0.1.15'teki gibi; sayfanın bir değişikliği aynı zaman diliminde 7.03 ila 7.08
+  ms'ye karşı 22.0 ila 24.8 ms sürdü. @CRATES@
+- **Linux'ta sıfırdan bir kurulum** 0.1.15'in 42.9 ila 44.3 saniyesine karşı 46.0 ila 48.4 saniyelik
+  tek seferlik kurulum sürdü, bunun 20.6 ila 22.6 s'si toolchain'in indirilmesi; ilk başlatma 14.3 ila
+  14.6 s sürdü.
+- **Program 63,760 bayt daha büyüktür,** kurulduğu haliyle 0.1.15'in 1,881,296 baytına karşı
+  1,945,056 bayt, yüzde 3.4.
+
+### 0.1.16'nın doğrulanması
+
+- `tests/acceptance.rs` içinde 170 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py` tarafından
+  çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması.
+- `uv run --no-project testctl.py full`, `RUSTERPRET_REFERENCE` ayarlı olarak ve kopyanın önbellek
+  klasörü önceden boşaltılarak, `2c629d6` commit'inin yalıtılmış bir kopyasında geçti; böylece her
+  test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzz paketinin ve konuk paketinin
+  biçim ve lint denetimi, 170 test, aynı testler macOS standart kütüphanesi Linux'ta yorumlanarak
+  (169 geçti, biri gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi (40 denetim), MCP için
+  resmî TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni 1796492104 seed'i ve
+  20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç dakika fuzzing (bu bütçede
+  hiçbir şey bulunmadı) ve `cargo package`. Önceki bir çalıştırmadan devralınan: hiçbir şey.
+  Atlanan: Miri ve Loom, çünkü betik `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir
+  `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor.
+  `2c629d6`'dan beri yalnızca belgeler ve `research/` içindeki ham veriler değişti.
+- Bağımsız bir inceleme ilk aday `d3216c1`'i kendi durumlarıyla okudu ve bu bölümün incelemenin
+  bulguları olarak adlandırdığı dört şeyi buldu; ikinci bir tur `92bf313`'ü okudu ve sınırların
+  metnin baytlarını saydığını ve bir sabit bağlantının denetiminden önce yeniden adlandırılabildiğini
+  buldu; üçüncü bir tur `79098f4`'ü okudu ve bir klasörün izinleri değişirken geride kalan noktalı
+  adları buldu. Her biri bir testle düzeltildi; koordine eden iş parçacığı son düzeltmeyi, `9c4356e`'yi
+  okudu. İncelemenin durumları testlere örnek oldu.
+- "Testler" bölümünün adlandırdığı her koruma bir kez elle çıkarıldı ve testi her seferinde
+  başarısız oldu.
+- README'nin adlandırdığı, cargo'nun bir crate'e verdiklerinin sınırları, aynı projelerin
+  `cargo run` çıktısına karşı 0.1.16 programıyla ve kurulduğu haliyle 0.1.15 ile çalıştırıldı; ikisinde
+  de yanıtlar aynıydı (`research/2026-12-05-0.1.16/probes/`).
+- Ölçüm `measure.py` ile 2026-12-05'te 16:42'den 17:34'e, yukarıda anlatıldığı gibi çalıştı ve
+  `interface` fazı, onu neyin yavaşlattığını bulmak için 18:31'e kadar dört kez daha çalıştı; tüm
+  çalıştırmalar `research/2026-12-05-0.1.16/measurement/` içindedir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, kodu son kod olan `a97e2db`
+  commit'inin programıyla çalıştırıldı ve tablonun adlandırdığı sonucu verdi; `cargo package` ve
+  paketlenen crate'in kurulumu son adayın belgeleri üzerinde çalıştı. Tablodaki süreler, yükün
+  yüksek olduğu yerde yükü belirtir. Linux makinesinde tekrarlanmayanlar: bir sayfayı tarayıcıda
+  açmak, çünkü orada bunun için tarayıcı yok, ve asistanlar bölümünün iki komutu, çünkü orada iki
+  istemcide de oturum açık değil.
+- Mac'te 0.1.16'nın hiçbir şeyi çalışmadı, çünkü denetim makinesi kullanılamıyordu. Orada
+  denetlenecekler: 170 test, aralarında sayfası macOS sabitlerini kullanan, bir bağlantıyı izleyen
+  sabit bağlantı ve macOS'in kaynağı bir eğik çizgiyle bittiğinde izlediği, bağlantıların sabit
+  bağlantıları; üç yoldan veri olarak tanılama mesajları; tek satırlık kurucu ve ilk başlatma.
+  0.1.13'ten 0.1.15'e kadar sürümlerin Mac'te bir kullanıcının kurduğu gibi denetlenmesi ve ilk dış
+  crate'in orada kabulü hâlâ sırada bekliyor; ikincisi 2026-12-05 sıralamasına göre önce.
+- Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve Mac'teki
+  her şey.
+
 ### 0.1.16'da henüz desteklenmeyenler
 
 0.1.15 için listelenen her şey hâlâ geçerlidir. Ayrıca:
@@ -218,6 +290,11 @@ artık için log satırı yok.
 - **Bir sayfanın oluşturduğu, hedefinde `..` bulunan bir bağlantı,** bir bağlantının sabit
   bağlantısı olarak da. 501 ile yanıtlanır.
 - **128 bit tamsayı tiplerinde ve `&mut str` tipinde parametreler.** 501 ile yanıtlanır.
+- **cargo'nun bir crate'e verip sayfanın almadıkları,** 0.1.15'teki gibi: cargo'nun değişkenleri,
+  bir yapılandırmanın `rustflags` ve `[env]` ayarları, bir profil ve `[lints]`; bunlardan üçü
+  `cargo run`'dan farklı bir değerle 200 yanıtını verir. Ayrıca iki kez bulunan bir modülden sonra
+  kalan bir tanılama mesajı, başlatmadan sonra ortaya çıkan bir `build.rs` ve
+  `unused_crate_dependencies` lint'ini yasaklayan bir crate. README bunları sıralar.
 - **Tarayıcı bir uyarıdan hiçbir şey göstermez.** Ne göstermesi gerektiğine karar verilmedi.
 - **Bir 501'in bulguları** (yorumlayıcının çalıştıramadığı, satırı ve sütunuyla bir yapı) veri
   değil, bir metindir.

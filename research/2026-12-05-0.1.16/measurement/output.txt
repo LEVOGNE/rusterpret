@@ -1,0 +1,120 @@
+16:42:27 load 2.94 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/older-0.1.15/bin/rusterpret is version 0.1.15, started in 0.01 s
+16:42:27 load 2.94 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/release/rusterpret is version 0.1.16, started in 0.01 s
+16:42:27 load 2.94 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 2.94
+16:47:27 load 1.18 benchmark-older-1 attempt 1: waited 300 s, load 1.18, threshold 0.90 not reached, measuring anyway
+16:47:27 load 1.24 dropped 100 library files from the page cache
+16:47:27 load 1.24 start benchmark-older-1 attempt 1
+16:49:27 load 2.25 end benchmark-older-1 exit 0, other processes used 1.06 processors on average
+16:49:27 load 2.25 kept benchmark-older-1 with 1.06 processors used by other processes
+16:49:27 load 2.25 benchmark-1 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.25
+16:50:27 load 1.46 benchmark-1 attempt 1: waited 60 s, load 1.46, threshold 0.90 not reached, measuring anyway
+16:50:27 load 1.50 dropped 100 library files from the page cache
+16:50:27 load 1.50 start benchmark-1 attempt 1
+16:52:26 load 2.28 end benchmark-1 exit 0, other processes used 1.07 processors on average
+16:52:26 load 2.28 kept benchmark-1 with 1.07 processors used by other processes
+16:52:26 load 2.28 benchmark-older-2 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.28
+16:53:26 load 1.62 benchmark-older-2 attempt 1: waited 60 s, load 1.62, threshold 0.90 not reached, measuring anyway
+16:53:26 load 1.62 dropped 100 library files from the page cache
+16:53:26 load 1.62 start benchmark-older-2 attempt 1
+16:55:26 load 2.34 end benchmark-older-2 exit 0, other processes used 1.07 processors on average
+16:55:26 load 2.34 kept benchmark-older-2 with 1.07 processors used by other processes
+16:55:26 load 2.34 benchmark-2 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.34
+16:56:26 load 1.54 benchmark-2 attempt 1: waited 60 s, load 1.54, threshold 0.90 not reached, measuring anyway
+16:56:26 load 1.54 dropped 100 library files from the page cache
+16:56:26 load 1.54 start benchmark-2 attempt 1
+16:58:25 load 2.86 end benchmark-2 exit 0, other processes used 1.08 processors on average
+16:58:25 load 2.86 kept benchmark-2 with 1.08 processors used by other processes
+16:58:25 load 2.86 benchmark-older-3 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.86
+16:59:25 load 1.76 benchmark-older-3 attempt 1: waited 60 s, load 1.76, threshold 0.90 not reached, measuring anyway
+16:59:26 load 1.76 dropped 100 library files from the page cache
+16:59:26 load 1.76 start benchmark-older-3 attempt 1
+17:01:25 load 2.16 end benchmark-older-3 exit 0, other processes used 1.02 processors on average
+17:01:25 load 2.16 kept benchmark-older-3 with 1.02 processors used by other processes
+17:01:25 load 2.16 benchmark-3 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.16
+17:02:25 load 1.42 benchmark-3 attempt 1: waited 60 s, load 1.42, threshold 0.90 not reached, measuring anyway
+17:02:26 load 1.42 dropped 100 library files from the page cache
+17:02:26 load 1.42 start benchmark-3 attempt 1
+17:04:25 load 2.38 end benchmark-3 exit 0, other processes used 1.06 processors on average
+17:04:25 load 2.38 kept benchmark-3 with 1.06 processors used by other processes
+17:04:25 load 2.38 first start older run 1: waiting up to 60 s for a load average below 0.90, now 2.38
+17:05:25 load 1.50 first start older run 1: waited 60 s, load 1.50, threshold 0.90 not reached, measuring anyway
+17:05:40 load 1.85 first start older run 1: 14.94 s, 104683038 bytes in the cache folder
+17:05:40 load 1.85 first start newer run 1: waiting up to 60 s for a load average below 0.90, now 1.85
+17:06:40 load 1.42 first start newer run 1: waited 60 s, load 1.42, threshold 0.90 not reached, measuring anyway
+17:06:55 load 1.63 first start newer run 1: 15.18 s, 104683038 bytes in the cache folder
+17:06:55 load 1.63 first start older run 2: waiting up to 60 s for a load average below 0.90, now 1.63
+17:07:55 load 1.23 first start older run 2: waited 60 s, load 1.23, threshold 0.90 not reached, measuring anyway
+17:08:10 load 1.47 first start older run 2: 14.98 s, 104683038 bytes in the cache folder
+17:08:10 load 1.47 first start newer run 2: waiting up to 60 s for a load average below 0.90, now 1.47
+17:09:10 load 1.17 first start newer run 2: waited 60 s, load 1.17, threshold 0.90 not reached, measuring anyway
+17:09:25 load 1.36 first start newer run 2: 15.09 s, 104683038 bytes in the cache folder
+17:09:25 load 1.36 first start older run 3: waiting up to 60 s for a load average below 0.90, now 1.36
+17:10:25 load 4.47 first start older run 3: waited 60 s, load 4.47, threshold 0.90 not reached, measuring anyway
+17:10:41 load 4.30 first start older run 3: 15.37 s, 104683038 bytes in the cache folder
+17:10:41 load 4.30 first start newer run 3: waiting up to 60 s for a load average below 0.90, now 4.30
+17:11:41 load 2.81 first start newer run 3: waited 60 s, load 2.81, threshold 0.90 not reached, measuring anyway
+17:11:56 load 3.32 first start newer run 3: 14.86 s, 104683038 bytes in the cache folder
+17:11:56 load 3.32 clean release build: waiting up to 60 s for a load average below 0.90, now 3.32
+17:12:56 load 2.49 clean release build: waited 60 s, load 2.49, threshold 0.90 not reached, measuring anyway
+17:13:06 load 2.57 clean release build 10.42 s exit 0, binary 1945056 bytes
+17:14:03 load 2.37 pause done
+17:14:13 load 2.47 pages-older.txt done
+17:14:23 load 2.54 pages.txt done
+17:14:23 load 2.54 interface-1: waiting up to 60 s for a load average below 0.90, now 2.54
+17:15:23 load 2.26 interface-1: waited 60 s, load 2.26, threshold 0.90 not reached, measuring anyway
+17:15:23 load 2.26 start interface-1
+17:16:18 load 3.04 end interface-1, other processes used 0.11 processors on average
+17:16:18 load 3.04 interface-2: waiting up to 60 s for a load average below 0.90, now 3.04
+17:17:18 load 2.38 interface-2: waited 60 s, load 2.38, threshold 0.90 not reached, measuring anyway
+17:17:18 load 2.38 start interface-2
+17:18:14 load 2.99 end interface-2, other processes used 0.10 processors on average
+17:18:14 load 2.99 interface-3: waiting up to 60 s for a load average below 0.90, now 2.99
+17:19:14 load 2.23 interface-3: waited 60 s, load 2.23, threshold 0.90 not reached, measuring anyway
+17:19:14 load 2.23 start interface-3
+17:20:10 load 2.96 end interface-3, other processes used 0.12 processors on average
+17:20:10 load 2.96 playground-1: waiting up to 60 s for a load average below 0.90, now 2.96
+17:21:10 load 2.32 playground-1: waited 60 s, load 2.32, threshold 0.90 not reached, measuring anyway
+17:21:10 load 2.32 start playground-1
+17:21:26 load 2.47 end playground-1, other processes used 0.14 processors on average
+17:21:26 load 2.47 playground-2: waiting up to 60 s for a load average below 0.90, now 2.47
+17:22:26 load 2.07 playground-2: waited 60 s, load 2.07, threshold 0.90 not reached, measuring anyway
+17:22:26 load 2.07 start playground-2
+17:22:43 load 2.21 end playground-2, other processes used 0.12 processors on average
+17:22:43 load 2.21 playground-3: waiting up to 60 s for a load average below 0.90, now 2.21
+17:23:43 load 1.98 playground-3: waited 60 s, load 1.98, threshold 0.90 not reached, measuring anyway
+17:23:43 load 1.98 start playground-3
+17:23:59 load 2.42 end playground-3, other processes used 0.13 processors on average
+17:23:59 load 2.42 crates-1: waiting up to 60 s for a load average below 0.90, now 2.42
+17:24:59 load 2.20 crates-1: waited 60 s, load 2.20, threshold 0.90 not reached, measuring anyway
+17:24:59 load 2.20 start crates-1
+17:25:11 load 2.39 end crates-1, other processes used 0.12 processors on average
+17:25:11 load 2.39 crates-2: waiting up to 60 s for a load average below 0.90, now 2.39
+17:26:11 load 2.07 crates-2: waited 60 s, load 2.07, threshold 0.90 not reached, measuring anyway
+17:26:11 load 2.07 start crates-2
+17:26:23 load 2.36 end crates-2, other processes used 0.14 processors on average
+17:26:23 load 2.36 crates-3: waiting up to 60 s for a load average below 0.90, now 2.36
+17:27:23 load 2.09 crates-3: waited 60 s, load 2.09, threshold 0.90 not reached, measuring anyway
+17:27:23 load 2.09 start crates-3
+17:27:35 load 2.30 end crates-3, other processes used 0.12 processors on average
+17:27:35 load 2.30 install-1: waiting up to 60 s for a load average below 0.90, now 2.30
+17:28:35 load 2.07 install-1: waited 60 s, load 2.07, threshold 0.90 not reached, measuring anyway
+17:28:35 load 2.07 start install-1, rustup fresh, the checkout at commit a97e2db185decfe7cedeae187a885cba1bdb749d, built with cargo install --path
+17:28:36 load 2.07 install-1: rustup from https://sh.rustup.rs took 0.9 s
+17:28:58 load 3.03 install-1: rustup toolchain install took 22.6 s
+17:29:09 load 2.96 install-1: cargo install took 10.3 s
+17:29:45 load 3.29 end install-1
+17:29:45 load 3.29 install-2: waiting up to 60 s for a load average below 0.90, now 3.29
+17:30:45 load 2.03 install-2: waited 60 s, load 2.03, threshold 0.90 not reached, measuring anyway
+17:30:45 load 2.03 start install-2, rustup fresh, the checkout at commit a97e2db185decfe7cedeae187a885cba1bdb749d, built with cargo install --path
+17:30:46 load 2.03 install-2: rustup from https://sh.rustup.rs took 0.7 s
+17:31:06 load 2.16 install-2: rustup toolchain install took 20.6 s
+17:31:17 load 2.21 install-2: cargo install took 10.4 s
+17:31:49 load 2.74 end install-2
+17:31:49 load 2.74 install-3: waiting up to 60 s for a load average below 0.90, now 2.74
+17:32:49 load 1.72 install-3: waited 60 s, load 1.72, threshold 0.90 not reached, measuring anyway
+17:32:49 load 1.72 start install-3, rustup fresh, the checkout at commit a97e2db185decfe7cedeae187a885cba1bdb749d, built with cargo install --path
+17:32:50 load 1.72 install-3: rustup from https://sh.rustup.rs took 1.0 s
+17:33:11 load 1.93 install-3: rustup toolchain install took 21.3 s
+17:33:22 load 2.02 install-3: cargo install took 10.4 s
+17:33:51 load 2.46 end install-3
+17:33:51 load 2.46 install done

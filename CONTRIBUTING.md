@@ -101,6 +101,7 @@ $ cargo test
 | `.claude-plugin/marketplace.json` | makes the repository a marketplace for Claude Code that offers the plugin in `claude-plugin/` |
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
+| `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` in folders named by their start, the last one with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
@@ -1242,7 +1243,8 @@ and a fixed case as well.
     trust as the developer's own `cargo build`: their environment and their configuration. With the
     interface, it guards against what a program or a page can write, which is the files without a
     dot in the served folder. A configuration of the developer can still set `[env]`, `[patch]`,
-    `[source]`, `paths`, `include` and `build-dir`, a field of `[unstable]` that is not in the list
+    `[source]`, `paths`, `include` and `build-dir` for the preparation of the dependencies (`[env]`
+    does not reach the analysis of a page, see [Open work](#open-work)), a field of `[unstable]` that is not in the list
     above, and the linker of the host through `[unstable] host-config` while the interface is off;
     that is the developer's own environment.
   - **The cache and the answers.** While the interface is on, the server does not start when its
@@ -2069,6 +2071,44 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     crates.io for 0.1.13 has 1,727,488 bytes, 256 more than `cargo build --release` of the same
     code in the checkout, 1,727,232 bytes. With 0.1.12 the installed command was 3,736 bytes
     smaller than the build in the checkout.
+- **0.1.15 and 0.1.16 on the Mac.** Neither ran there, because the debugger has no subscription at
+  the moment. To check for 0.1.16, besides what the item above lists: the 170 tests, among them the
+  hard link that follows a link, whose page uses the constants of macOS, and the hard links of links,
+  whose source macOS follows when it ends in a slash; the diagnostics as data through the three
+  ways; the one-line installer and the first start.
+- **Why the save of a small file took about 20 ms during the measurement of 0.1.16.** In the pass
+  of 2026-12-05 the first request after a change of the small page of the phase `interface` took 20.3
+  to 25.8 ms from 17:15 to 17:20, where every run after it and both programs side by side took about
+  7 ms (`BENCHMARKS.md`, 0.1.16). The phase timed the save and the request together. In the phase
+  `install` of the same pass, at 17:28, the save alone took 19.7 ms in the median and the request
+  after it 6.8 ms, and 0.15 ms two minutes later; the phase `crates` in between took 22 to 25 ms for
+  a change of its page. So the time lay in the save, which is a conclusion from those phases and not
+  a measurement of the phase `interface`. The first pass of 0.1.13 showed the same and was not
+  explained either. Neither `measure.py` nor `write` syncs a file. A guess without evidence: the
+  kernel holds a writer back when another process has piled up many pages to write back. The next
+  trial: run the phase while a process of the measurement writes large files, with the pressure on
+  the disk of `/proc/pressure/io`, which the phase records since 0.1.16, next to it.
+- **What cargo gives a crate and the analysis of a page does not get.** The page of a project is
+  compiled by Rusterpret's own call of the compiler, not by cargo. Run against `cargo run` of the
+  same project with the program of 0.1.16 and with 0.1.15 as installed, the same in both
+  (`research/2026-12-05-0.1.16/probes/`, cases of the review of the local library):
+  - silent, the page answers 200 with another value: `option_env!("CARGO_PKG_NAME")` gives `None`
+    instead of the name; `[build] rustflags = ["--cfg", "fast"]` and `[env]` of `.cargo/config.toml`
+    do not apply (`false None` instead of `true Some("hallo")`); `[profile.dev] panic = "abort"` is
+    not seen (`cfg!(panic = "abort")` is false);
+  - loud: `env!("CARGO_PKG_VERSION")` answers 500; a lint denied by `[lints.rust] dead_code = "deny"`
+    lets the page answer 200 where cargo stops; `#![deny(unused_crate_dependencies)]` with a
+    dependency the page does not use answers 500 where `cargo run` prints `1`, because cargo gives
+    every unit `--force-warn=unused_crate_dependencies` with `--json=unused-externs-silent`, and
+    rustc then reports nothing (read on the branch `local-library`);
+  - stale: after E0761 for `a.rs` and `a/mod.rs` the diagnostic stays when `a/mod.rs` is removed,
+    also without a `Cargo.toml`; a `build.rs` that appears after the start is not noticed until the
+    server starts again or a manifest, the lockfile or a configuration of cargo changes.
+  The version that brings a local library corrects the stale diagnostic, the late `build.rs`,
+  `unused_crate_dependencies` and the profile; the variables of cargo, `[lints]` and the `rustflags`
+  of a configuration and of the environment come later, through the calls of the compiler that
+  cargo makes itself. Not run: `[lints]` that allow a lint a page denies, such as `unexpected_cfgs`
+  with `check-cfg`.
 - **The playground, which the owner drew before every other open order on 2026-12-04** (see
   [Playground of 2026-12-04](#playground-of-2026-12-04-a-session-behind-a-link-before-the-other-open-orders)).
   0.1.13 publishes the part that can be shown to be true today: the command, the sessions, the
@@ -2458,13 +2498,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   acceptance of the first external crate through the interface (a test since 0.1.15), the
   warnings and the diagnostics as data and the types of the parameters of a page before a first
   501 (0.1.16).
-- **A lint that cargo keeps quiet.** A page of a project with `#![deny(unused_crate_dependencies)]`
-  that does not use a dependency of its `Cargo.toml` answers 500 with the lint, in 0.1.15 and 0.1.16
-  alike, while `cargo run` of the same project runs: cargo gives every unit
-  `--force-warn=unused_crate_dependencies` with `--json=unused-externs-silent`, and rustc then
-  reports nothing. Found on the branch `local-library` on 2026-12-05, not reproduced in the work on
-  0.1.16. The correction, a cap of this lint to allow in the callbacks of the analysis, comes with
-  the local library in the next version, so that the reviewed 0.1.16 is not opened again.
 - **A name with a dot left by a hard link when the server ends.** When the server is killed between
   the two links of `Files::hard_link`, its name `.rusterpret-link-…` stays in the folder; a link
   with `..` is never among them, because the source was checked before. Read, not checked.
