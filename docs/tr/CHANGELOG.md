@@ -223,19 +223,46 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
 
 ### 0.1.15'in doğrulanması
 
-- `tests/acceptance.rs` içinde 146 test, hepsi Linux'ta, ve orada yok sayılan ve `measure.py`
+- `tests/acceptance.rs` içinde 153 test, hepsi Linux'ta, ve orada yok sayılan ve `measure.py`
   tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması.
-- Bağımsız inceleme ilk aday `ca998c4`'ü ve ondan sonraki her düzeltmeyi iki tur daha okudu ve
-  `e1536ad` noktasındaki son kodu denetledi: C1 ila C8b başlatma vakaları, `.cache` altındaki bir
-  önbellek klasörüne on saldırı ve önceki turların yoklamaları yeniden. Yeni bir açık bulmadı
-  (`research/2026-12-04-first-crate/review/e1536ad/`).
+- `uv run --no-project testctl.py full`, `0666975` commit'inin yalıtılmış bir kopyasında,
+  `RUSTERPRET_REFERENCE` ayarlıyken ve kopyanın önbellek klasörü önceden boşaltılmışken geçti;
+  böylece her test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzzing paketinin ve
+  konuk paketinin biçim ve lint denetimi, 153 test, aynı testler macOS'un standart kütüphanesiyle
+  Linux'ta yorumlanarak (152 geçti, biri gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi
+  (40 denetim), MCP için resmi TypeScript istemcisiyle denetim (her aktarım üzerinden 33 denetim),
+  yeni 1796474365 seed'i ve 20,000 turla derin rastgele çalıştırma, dört hedefin her biri için üç
+  dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo package`. Önceki bir çalıştırmadan
+  devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik `src/` içinde `unsafe`, atomic ya da
+  `UnsafeCell` bulmadı. Eksik: hiçbir şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor.
+- Bağımsız inceleme ilk aday `ca998c4`'ü ve ondan sonraki her düzeltmeyi okudu ve `e1536ad`,
+  `cd608a3`, `5f3eec3` ile `7d48808`'i denetledi. Orada bulduğu şeyler düzeltildi ve yukarıda
+  anlatıldı: yazılmış yoluyla kullanılan önbellek klasörü, bir bağlantı üzerinden adlandırılan paket
+  ve önbellek yolundaki bağlantıların tek seferde izlenmesi. `7d48808` üzerindeki son denetimi
+  hiçbir şey bulmadı (`research/2026-12-04-first-crate/review/7d48808/`).
 - Katmanlar, bir katmanı eksik derlemelerle denetlendi
-  (`research/2026-12-04-first-crate/review/layers-*.txt`), önbellek klasörünün kuralı da dördü bir
-  testi başarısız kılan beş mutantla; önbellek klasörü oluşturulduktan sonraki ikinci karşılaştırma
-  olmadan hiçbir test başarısız olmaz (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
-- Mac'te 0.1.15'e ait hiçbir şey çalışmadı, çünkü denetim makinesi kullanılamıyordu. 0.1.13 ve
-  0.1.14'ün Mac'te bir kullanıcının kurduğu gibi denetimi hâlâ sırada bekliyor.
-- Ölçümler, yukarıda anlatıldığı gibi `measure.py` ile 21:49'dan 22:30'a çalıştı.
+  (`research/2026-12-04-first-crate/review/layers-*.txt`); önbellek klasörünün başlangıç denetimi ve
+  bir paketin yeri de on ikisi bir testi başarısız kılan on üç mutantla; önbellek klasörü
+  oluşturulduktan sonraki ikinci karşılaştırma olmadan hiçbir test başarısız olmaz
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- Henüz var olmayan bir önbellek klasörü üzerinde arayüz açıkken aynı anda başlatılan 32 sunucu: 300
+  turda hiçbiri başlatmada bitmedi, `e1536ad` programı ise 100 turun 2'sinde birini bitirmişti;
+  sonuna kadar süren 3 turda da 32 sunucu standart kütüphaneyi kilidinin arkasında hazırladı ve her
+  biri `1` yanıtını verdi (`research/2026-12-04-first-crate/review/start-race/`).
+- Mac'te 0.1.15'e ait hiçbir şey çalışmadı, çünkü denetim makinesi kullanılamıyordu. Orada
+  denetlenecekler: 153 test; `serve` ve arayüz üzerinden `strsim` içeren proje; büyük ve küçük harfi
+  ayırt etmeyen bir dosya sisteminde önbellek klasörünün başlangıç denetimi; tek satırlık yükleyici
+  ve ilk başlatma. 0.1.13 ve 0.1.14'ün Mac'te bir kullanıcının kurduğu gibi denetimi hâlâ sırada
+  bekliyor.
+- Ölçümler `measure.py` ile 2026-12-04 tarihinde 21:49'dan 22:30'a, `interface` ve `playground`
+  aşamaları da 2026-12-05 tarihinde 13:27'den 13:31'e `7d48808` üzerinde yeniden, yukarıda
+  anlatıldığı gibi çalıştı.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, programı son program olan
+  `0666975` commit'inde çalıştırıldı ve tablonun belirttiği sonucu verdi. Linux makinesinde
+  yinelenmeyenler: bir sayfayı tarayıcıda açmak, çünkü bunun için orada tarayıcı yok, ve asistanlar
+  bölümündeki iki komut, çünkü iki istemcinin de orada oturumu yok.
+- Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve
+  Mac'teki her şey.
 
 ### 0.1.15'te henüz desteklenmeyenler
 

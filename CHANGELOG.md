@@ -219,19 +219,46 @@ with their method, and the raw output is in `research/2026-12-04-first-crate/mea
 
 ### Verification of 0.1.15
 
-- 146 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+- 153 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
   `measure.py`: the benchmark and the endurance run.
-- The independent review read the first candidate `ca998c4` and every correction after it in two
-  more rounds, and checked the final code at `e1536ad`: the start cases C1 to C8b, ten attacks on a
-  cache folder below `.cache`, and its probes of the earlier rounds again. It found no new gap
-  (`research/2026-12-04-first-crate/review/e1536ad/`).
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `0666975`, with
+  `RUSTERPRET_REFERENCE` set, and with the cache folder of the copy emptied before, so that every
+  test met a first start. Executed: format and lint of the program, of the fuzz package and of the
+  package of the guest, the 153 tests, the same tests with the standard library of macOS interpreted
+  on Linux (152 passed, one left out with its reason), the test of the page in Node (40 checks), the
+  check with the official TypeScript client for MCP (33 checks over each transport), the deep random
+  run with the new seed 1796474365 and 20,000 rounds, three minutes of fuzzing for each of the four
+  targets (nothing found in that budget) and `cargo package`. Taken over from an earlier run:
+  nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics and no
+  `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so.
+- The independent review read the first candidate `ca998c4` and every correction after it, and
+  checked `e1536ad`, `cd608a3`, `5f3eec3` and `7d48808`. What it found there is corrected and
+  described above: the cache folder used by its written path, the package named through a link, and
+  the links on the path of the cache followed in one step. Its last check on `7d48808` found nothing
+  (`research/2026-12-04-first-crate/review/7d48808/`).
 - The layers were checked by builds with a layer left out
-  (`research/2026-12-04-first-crate/review/layers-*.txt`), and the rule of the cache folder by five
-  mutants, four of which fail a test; no test fails without the second comparison after the cache
-  folder is made (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
-- On the Mac nothing of 0.1.15 ran, because the machine of the check was not available. The check of
-  0.1.13 and 0.1.14 on the Mac the way a user installs them is still queued.
-- The measurements ran with `measure.py` from 21:49 to 22:30, as described above.
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), and the start check of the cache folder
+  and the place of a package by thirteen mutants, twelve of which fail a test; no test fails without
+  the second comparison after the cache folder is made
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- 32 servers started at once with the interface on a cache folder that did not exist yet: in 300
+  rounds none ended at the start, where the program of `e1536ad` ended one in 2 of 100 rounds, and
+  in 3 rounds that ran to the end the 32 servers prepared the standard library behind its lock and
+  each answered `1` (`research/2026-12-04-first-crate/review/start-race/`).
+- On the Mac nothing of 0.1.15 ran, because the machine of the check was not available. To be
+  checked there: the 153 tests; the project with `strsim` through `serve` and the interface; the
+  start check of the cache folder on a file system that does not tell upper from lower case; the
+  one-line installer and the first start. The check of 0.1.13 and 0.1.14 on the Mac the way a user
+  installs them is still queued.
+- The measurements ran with `measure.py` on 2026-12-04 from 21:49 to 22:30, and the phases
+  `interface` and `playground` again on 2026-12-05 from 13:27 to 13:31 on `7d48808`, as described
+  above.
+- Every command of the table "What was actually run" in the README was run on the commit `0666975`,
+  whose program is the final one, and gave the result the table names. Not repeated on the Linux
+  machine: opening a page in a browser, for which it has no browser, and the two commands of the
+  section for assistants, for which neither client has a login there.
+- Not run: a client on Linux, the plugin installed from GitHub, a submission to a directory, and
+  anything on the Mac.
 
 ### Not supported yet in 0.1.15
 

@@ -237,20 +237,49 @@ sortie brute dans `research/2026-12-04-first-crate/measurement/`.
 
 ### Vérification de la 0.1.15
 
-- 146 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que `measure.py`
+- 153 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que `measure.py`
   exécute : le benchmark et l'exécution d'endurance.
-- La revue indépendante a lu le premier candidat `ca998c4` et chaque correction qui a suivi en deux
-  tours de plus, et a vérifié le code final à `e1536ad` : les cas de démarrage C1 à C8b, dix
-  attaques contre un dossier de cache sous `.cache` et de nouveau ses sondes des tours précédents.
-  Elle n'a trouvé aucune nouvelle faille (`research/2026-12-04-first-crate/review/e1536ad/`).
+- `uv run --no-project testctl.py full` a réussi sur une copie isolée du commit `0666975`, avec
+  `RUSTERPRET_REFERENCE` défini et avec le dossier de cache de la copie vidé auparavant, pour que
+  chaque test rencontre un premier démarrage. Exécuté : format et lint du programme, du paquet de
+  fuzzing et du paquet de l'invité, les 153 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (152 réussis, un laissé de côté avec sa raison), le test de la page
+  dans Node (40 vérifications), la vérification avec le client TypeScript officiel pour MCP (33
+  vérifications sur chaque transport), l'exécution aléatoire profonde avec la nouvelle graine
+  1796474365 et 20,000 tours, trois minutes de fuzzing pour chacune des quatre cibles (rien trouvé
+  dans ce budget) et `cargo package`. Repris d'une exécution antérieure : rien. Sauté : Miri et
+  Loom, parce que le script n'a trouvé ni `unsafe`, ni atomics, ni `UnsafeCell` dans `src/`.
+  Incomplet : rien. Aucune planification n'est en place, et l'exécution le dit.
+- La revue indépendante a lu le premier candidat `ca998c4` et chaque correction qui a suivi, et a
+  vérifié `e1536ad`, `cd608a3`, `5f3eec3` et `7d48808`. Ce qu'elle y a trouvé est corrigé et décrit
+  plus haut : le dossier de cache utilisé par son chemin écrit, le paquet nommé à travers un lien et
+  les liens du chemin du cache suivis d'un seul coup. Sa dernière vérification sur `7d48808` n'a
+  rien trouvé (`research/2026-12-04-first-crate/review/7d48808/`).
 - Les couches ont été vérifiées par des compilations auxquelles il manque une couche
-  (`research/2026-12-04-first-crate/review/layers-*.txt`), et la règle du dossier de cache par cinq
-  mutants, dont quatre font échouer un test ; sans la seconde comparaison après la création du
-  dossier de cache, aucun test n'échoue (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), et la vérification au démarrage du
+  dossier de cache et l'emplacement d'un paquet par treize mutants, dont douze font échouer un test
+  ; sans la seconde comparaison après la création du dossier de cache, aucun test n'échoue
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- 32 serveurs démarrés en même temps avec l'interface active sur un dossier de cache qui n'existait
+  pas encore : en 300 tours, aucun ne s'est terminé au démarrage, là où le programme de `e1536ad` en
+  terminait un dans 2 tours sur 100, et dans 3 tours menés jusqu'au bout, les 32 serveurs ont
+  préparé la bibliothèque standard derrière son verrou et chacun a répondu `1`
+  (`research/2026-12-04-first-crate/review/start-race/`).
 - Sur le Mac, rien de la 0.1.15 n'a tourné, parce que la machine de vérification n'était pas
-  disponible. La vérification de la 0.1.13 et de la 0.1.14 sur le Mac telles qu'un utilisateur les
-  installe est toujours en attente.
-- Les mesures ont tourné avec `measure.py` de 21:49 à 22:30, comme décrit plus haut.
+  disponible. Reste à y vérifier : les 153 tests ; le projet avec `strsim` par `serve` et par
+  l'interface ; la vérification au démarrage du dossier de cache sur un système de fichiers qui ne
+  distingue pas majuscules et minuscules ; l'installateur en une ligne et le premier démarrage. La
+  vérification de la 0.1.13 et de la 0.1.14 sur le Mac telles qu'un utilisateur les installe est
+  toujours en attente.
+- Les mesures ont tourné avec `measure.py` le 2026-12-04 de 21:49 à 22:30, et les phases `interface`
+  et `playground` de nouveau le 2026-12-05 de 13:27 à 13:31 sur `7d48808`, comme décrit plus haut.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a été exécutée sur le
+  commit `0666975`, dont le programme est le programme final, et a donné le résultat que nomme le
+  tableau. Non répété sur la machine Linux : l'ouverture d'une page dans un navigateur, pour
+  laquelle elle n'a pas de navigateur, et les deux commandes de la section pour les assistants, pour
+  lesquelles aucun des deux clients n'y a de connexion.
+- Non exécuté : un client sous Linux, le plugin installé depuis GitHub, une soumission à un annuaire
+  et rien sur le Mac.
 
 ### Pas encore pris en charge dans la 0.1.15
 

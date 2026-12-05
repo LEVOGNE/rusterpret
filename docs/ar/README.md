@@ -648,7 +648,7 @@ api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterp
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
 {"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
@@ -722,7 +722,7 @@ isolation: none. Every session is a process of this user, so this is for develop
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -806,13 +806,13 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 8.80 s من مجلد target نظيف في القياس، وملف تنفيذي بحجم 1,733,896 بايت بالشيفرة النهائية |
+| ‎`cargo build --release`‎ | 9.50 s من مجلد target نظيف في القياس، وملف تنفيذي بحجم 1,881,248 بايت بالشيفرة النهائية |
 | ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
 | ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`cargo package`‎ ثم خارج النسخة المحلية ‎`cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>`‎ | يُثبَّت crate كما يُنشر ويعمل خادما |
 | التثبيت نفسه بنسخة stable من toolchain | يفشل كما هو موصوف أعلاه |
-| أول تشغيل للأمر المثبَّت مع مجلد ذاكرة مخبئية فارغ | يحضّر المكتبة القياسية فتشغل 100 MB، ثم يعمل خادما: في 14.3 إلى 14.9 s في القياس، وفي 14.8 s في تشغيل هذا الجدول |
+| أول تشغيل للأمر المثبَّت مع مجلد ذاكرة مخبئية فارغ | يحضّر المكتبة القياسية فتشغل 100 MB، ثم يعمل خادما: في 14.3 إلى 14.8 s في القياس، وفي 14.9 s في تشغيل هذا الجدول |
 | ‎`rusterpret serve hello.rs`‎ ثم ‎`curl http://127.0.0.1:8787/`‎ | ‎`42`‎، ثم ‎`48`‎ بعد تغيير ‎`6 * 7`‎ إلى ‎`6 * 8`‎ |
 | ‎`curl http://127.0.0.1:8787/`‎ مع ‎`examples/calculator.rs`‎ | ‎`16`‎، ثم ‎`18`‎ بعد تغيير ‎`let x = 8;`‎ إلى ‎`let x = 9;`‎ |
 | ‎`curl 'http://127.0.0.1:8787/?x=7'`‎ و‎`?x=-1`‎ ومن دون ‎`x`‎ ومع ‎`?x=2000000000`‎، مع ‎`run(x: i32)`‎ | ‎`14`‎ و‎`0`‎ والجملة عن المعامل المفقود مع الحالة 400، ورسالة الطفحان مع الحالة 500 |
@@ -833,6 +833,8 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | صفحة تغيّر مجلد عملها، وتقرأ ملفا هناك، وتضبط وقت تعديله | ‎`true`‎، ومحتوى الملف، والوقت الذي ضبطته |
 | صفحة تقرأ ‎`../outside.txt`‎ | الحالة 501 و‎`which lies outside the served folder`‎ |
 | مجلد فيه ‎`about.rs`‎ وملف ‎`about`‎، ثم ‎`curl -i http://127.0.0.1:8787/about`‎ | يردّ البرنامج، مع ‎`X-Rusterpret-Hidden: about`‎ |
+| ‎`rusterpret serve`‎ في ‎`research/2026-12-04-first-crate/project`‎، مع ‎`strsim`‎ في مجلد cargo، ثم ‎`curl http://127.0.0.1:8787/`‎ | يحضّر الاعتماديات بـ cargo في 987 ms قبل أن يطبع عنوانه، ثم ‎`1`‎، و‎`3`‎ بعد نسخ ‎`index-two.rs`‎ فوق ‎`index.rs`‎، دون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`3`‎ |
+| المشروع نفسه مع ‎`--api`‎، مع ضبط ‎`RUSTERPRET_CACHE`‎ على مجلده ‎`cache/rusterpret`‎، ثم على ‎`.cache/rusterpret`‎ | ينتهي الأول برمز الخروج 2 ويسمّي مجلد الذاكرة المخبئية داخل المجلد المقدَّم؛ ويقدّم الثاني ‎`1`‎، ويردّ ‎`read`‎ لملف تحت ‎`.cache`‎ بـ 403 |
 | ‎`RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`‎ ثم أسطر ‎`curl`‎ الأربعة في القسم «HTTP API» | الردود المعروضة هناك: وصف ‎`/double`‎، و‎`42`‎ للقيمة ‎`x=21`‎، والملف الجديد ‎`triple.rs`‎، و‎`42`‎ من ‎`/triple?x=14`‎ |
 | أول أسطر ‎`curl`‎ هذه من دون رمز الوصول، ثم مع رمز الوصول و‎`Origin: http://example.com`‎ | الحالة 401، والحالة 403 |
 | مع ‎`--api`‎، صفحة تنشئ رابطا رمزيا إلى ملف من المجلد وتنقله | ‎`Ok(())`‎ للاثنين، والملف مقروءا عبر الرابط المنقول |
@@ -858,9 +860,9 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`node tests/playground/page.mjs`‎، الذي يشغّل سكربت الصفحة مقابل playground حقيقيين اثنين وبديل عن المستند | نجح 40 فحصا |
 | صفحة الـ playground في متصفح | ليس على جهاز الاختبار العامل بنظام Linux، إذ لا متصفح فيه لذلك. فتحها الوكيل الفاحص في Chromium 158 على macOS 27.0.1 مع شيفرة 0.1.13، الإيداع ‎`aa1e014`‎: نجح 19 فحصا لزائر و2 لسجل المتصفح. ولم يتغيّر الـ playground في 0.1.14 |
 | جلسة في آلة افتراضية (‎`--machine`‎، ‎`--kernel`‎، ‎`--image`‎) | لم تُشغَّل. ليس لجهاز الاختبار العامل بنظام Linux وصول إلى ‎`/dev/kvm`‎. يبدأ اختبارٌ الـ playground مع بديل عن Firecracker ويفحص خطة الآلة والطريق إلى مقبسها |
-| ‎`cargo test`‎ | نجح 111 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
+| ‎`cargo test`‎ | نجح 153 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
 | ‎`RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`‎، وهو يشغّل كل اختبار مع المكتبة القياسية لنظام macOS على أجهزة Apple Silicon، مفسَّرةً على Linux | نجح كل اختبار ما عدا واحدا يقارن شيفرة متّجهات لمعمارية x86_64 ويُستثنى عن قصد |
-| ‎`uv run --no-project measure.py <results> <program of 0.1.13> <port> benchmarks starts pause pages interface install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
+| ‎`uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint وحزمة الـ fuzzing والاختبارات والفحص بالعميل المرجعي والتشغيل العشوائي العميق وثلاث دقائق من الـ fuzzing لكل من الأهداف الأربعة والتحزيم |
 
 لا يمكن تشغيل سكربت التثبيت ذي السطر الواحد ولا التثبيت من crates.io إلا بعد أن يصير أحد الإصدارات عاما. هذا الفحص هو الخطوة الأخيرة في كل إصدار، وتُسجَّل نتيجته في سجل التغييرات. أما الطريق لجهاز من دون Rust فيُشغَّل بمجلّد منزل فارغ، حتى لا يتغير شيء على جهاز الاختبار.

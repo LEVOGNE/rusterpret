@@ -239,19 +239,50 @@ Methode in [`BENCHMARKS.md`](BENCHMARKS.md), und die Rohausgabe liegt in
 
 ### Überprüfung von 0.1.15
 
-- 146 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und die
+- 153 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und die
   `measure.py` ausführt: der Benchmark und der Dauerlauf.
-- Die unabhängige Prüfung las den ersten Kandidaten `ca998c4` und jede Korrektur danach in zwei
-  weiteren Runden und prüfte den endgültigen Code bei `e1536ad`: die Startfälle C1 bis C8b, zehn
-  Angriffe auf einen Cache-Ordner unter `.cache` und ihre Proben der früheren Runden noch einmal.
-  Sie fand keine neue Lücke (`research/2026-12-04-first-crate/review/e1536ad/`).
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie von Commit `0666975`, mit
+  gesetztem `RUSTERPRET_REFERENCE` und vorher geleertem Cache-Ordner der Kopie, sodass jeder Test
+  einen ersten Start vorfand. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des
+  Pakets des Gasts, die 153 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter Linux
+  interpretiert (152 bestanden, einer mit Begründung ausgelassen), der Test der Seite in Node (40
+  Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
+  Transport), der tiefe Zufallslauf mit dem neuen Seed 1796474365 und 20,000 Runden, drei Minuten
+  Fuzzing für jedes der vier Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem
+  früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein
+  `unsafe`, keine Atomics und keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan
+  eingerichtet, und der Lauf sagt das.
+- Die unabhängige Prüfung las den ersten Kandidaten `ca998c4` und jede Korrektur danach und prüfte
+  `e1536ad`, `cd608a3`, `5f3eec3` und `7d48808`. Was sie dabei fand, ist korrigiert und oben
+  beschrieben: der Cache-Ordner, der über seinen geschriebenen Pfad benutzt wurde, das Paket, das
+  über einen Link genannt wurde, und die Links auf dem Pfad des Caches, denen in einem Zug gefolgt
+  wurde. Ihre letzte Prüfung auf `7d48808` fand nichts
+  (`research/2026-12-04-first-crate/review/7d48808/`).
 - Die Schichten wurden mit Builds geprüft, denen eine Schicht fehlt
-  (`research/2026-12-04-first-crate/review/layers-*.txt`), und die Regel des Cache-Ordners mit fünf
-  Mutanten, von denen vier einen Test scheitern lassen; ohne den zweiten Vergleich nach dem Anlegen
-  des Cache-Ordners scheitert kein Test (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
-- Auf dem Mac lief nichts von 0.1.15, weil der Prüfrechner nicht verfügbar war. Die Prüfung von
-  0.1.13 und 0.1.14 auf dem Mac so, wie ein Nutzer sie installiert, steht weiter aus.
-- Die Messungen liefen mit `measure.py` von 21:49 bis 22:30, wie oben beschrieben.
+  (`research/2026-12-04-first-crate/review/layers-*.txt`), und die Startprüfung des Cache-Ordners
+  und der Ort eines Pakets mit dreizehn Mutanten, von denen zwölf einen Test scheitern lassen; ohne
+  den zweiten Vergleich nach dem Anlegen des Cache-Ordners scheitert kein Test
+  (`research/2026-12-04-first-crate/review/dot-mutants.txt`).
+- 32 Server, gleichzeitig mit eingeschalteter Schnittstelle auf einen Cache-Ordner gestartet, den es
+  noch nicht gab: In 300 Runden endete keiner beim Start, wo das Programm von `e1536ad` in 2 von 100
+  Runden einen beendete, und in 3 Runden, die bis zum Ende liefen, bereiteten die 32 Server die
+  Standardbibliothek hinter ihrer Sperre vor, und jeder antwortete `1`
+  (`research/2026-12-04-first-crate/review/start-race/`).
+- Auf dem Mac lief nichts von 0.1.15, weil der Prüfrechner nicht verfügbar war. Dort zu prüfen: die
+  153 Tests; das Projekt mit `strsim` über `serve` und die Schnittstelle; die Startprüfung des
+  Cache-Ordners auf einem Dateisystem, das Groß- und Kleinschreibung nicht unterscheidet; der
+  Einzeiler zur Installation und der erste Start. Die Prüfung von 0.1.13 und 0.1.14 auf dem Mac so,
+  wie ein Nutzer sie installiert, steht weiter aus.
+- Die Messungen liefen mit `measure.py` am 2026-12-04 von 21:49 bis 22:30 und die Phasen `interface`
+  und `playground` noch einmal am 2026-12-05 von 13:27 bis 13:31 auf `7d48808`, wie oben
+  beschrieben.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief auf dem Commit
+  `0666975`, dessen Programm das endgültige ist, und lieferte das Ergebnis, das die Tabelle nennt.
+  Auf der Linux-Maschine nicht wiederholt: das Öffnen einer Seite in einem Browser, für das sie
+  keinen Browser hat, und die beiden Befehle des Abschnitts für Assistenten, für die keiner der
+  beiden Clients dort eine Anmeldung hat.
+- Nicht gelaufen: ein Client unter Linux, das von GitHub installierte Plugin, eine Einreichung in
+  ein Verzeichnis und alles auf dem Mac.
 
 ### In 0.1.15 noch nicht unterstützt
 
