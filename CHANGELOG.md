@@ -260,6 +260,21 @@ with their method, and the raw output is in `research/2026-12-04-first-crate/mea
 - Not run: a client on Linux, the plugin installed from GitHub, a submission to a directory, and
   anything on the Mac.
 
+### Publication of 0.1.15
+
+Published on 2026-12-05: the commit `bf6f54f` with the tag `v0.1.15` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.15 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-04-first-crate/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.15 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 13.2 seconds, the build 11.8 seconds. The first start of the installed command took 14.8 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 1,881,296 bytes, 48 more than the build in the checkout. That was not looked into.
+- The project with `strsim`, with the installed command: a copy of `research/2026-12-04-first-crate/project/` from the fresh clone below, with a cargo home that takes crates.io from `tests/crates/` of the clone. `rusterpret serve` prepared the dependencies in 457 ms before it printed its address, answered `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart. `rusterpret mcp` on the same project, over its standard input: `run` of `/` answered 200 with `1`; after `write` of `index.rs` with the content of `index-two.rs`, `run` answered 200 with `3`, and `describe` named the dependencies `ready` with `strsim 0.11.1`.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.14, replaced it with 0.1.15 in 10.3 seconds, the build 9.7 seconds. The first start after it prepared the standard library again and printed its address after 14.7 seconds, and it served `hello.rs` with `42`. The folder of 0.1.14 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 1,885,408 bytes, 4,112 more than the one installed into an empty directory; that was not looked into either.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.15. 33.5 seconds in total, 11.9 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 18.3 seconds, and `hello.rs` answered `42`, then `48`.
+- A fresh clone of the repository, at `bf6f54f` with the tag `v0.1.15`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 153 passed and 2 ignored, in 85.8 seconds. It ran once.
+- Before the entry for the MCP Registry is submitted: the README that crates.io rendered for 0.1.15 holds `mcp-name: io.github.LEVOGNE/rusterpret` once, followed by `<`, and `mcp-publisher validate` 1.8.21 found the `server.json` of the tag `v0.1.15` valid, with the version 0.1.15. Nothing was submitted.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Not supported yet in 0.1.15
 
 Everything listed for 0.1.14 still applies. In addition:

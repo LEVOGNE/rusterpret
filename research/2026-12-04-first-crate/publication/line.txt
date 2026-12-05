@@ -1,0 +1,14 @@
+Rusterpret 0.1.15: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+Rusterpret 0.1.15: building the rusterpret command ...
+    Finished `release` profile [optimized] target(s) in 11.76s
+   Installed package `rusterpret v0.1.15` (executable `rusterpret`)
+warning: be sure to add `<T>/inst-line-0.1.15/bin` to your PATH to be able to run the installed binaries
+Rusterpret 0.1.15 is installed. Try it:
+The rusterpret command is in <T>/inst-line-0.1.15/bin. Start it from there, or add that folder to PATH.
+installer: 13.211356845 s
+1881296 bytes
+until the address is printed: 14.764410423 s
+answer: 42
+after the edit: 48
+101M	cache-0.1.15/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+cargo library lock project ready seed-393ea2aa6e54064d 

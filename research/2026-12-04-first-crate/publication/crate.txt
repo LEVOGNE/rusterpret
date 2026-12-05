@@ -1,0 +1,12 @@
+=== <T>/inst-line-0.1.15/bin/rusterpret serve in the project
+rusterpret: preparing the dependencies of <T>/publish-crate-work/project with cargo ...
+prepared the dependencies of <T>/publish-crate-work/project in 457 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <T>/publish-crate-work/project
+http://127.0.0.1:20012/
+GET /: 1
+GET / after index-two.rs was copied over index.rs: 3
+=== <T>/inst-line-0.1.15/bin/rusterpret mcp on the project, over standard input
+run /: 200 1
+write index.rs: {"file":"index.rs","bytes":138,"created":false}
+run / after the write: 200 3
+describe: dependencies {"state": "ready", "packages": ["strsim 0.11.1"]}

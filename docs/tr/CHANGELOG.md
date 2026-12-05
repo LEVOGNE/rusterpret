@@ -264,6 +264,21 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
 - Çalıştırılmayanlar: Linux'ta bir istemci, GitHub'dan kurulan eklenti, bir dizine başvuru ve
   Mac'teki her şey.
 
+### 0.1.15'in yayını
+
+2026-12-05 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.15` etiketli `bf6f54f` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.15 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-04-first-crate/publication/`):
+
+- README'deki tek satırlık yükleyici, GitHub'dan alınarak `rusterpret` 0.1.15'i crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Tüm çalıştırma 13.2 saniye, derleme 11.8 saniye sürdü. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte adres yazdırılana kadar 14.8 saniye sürdü. Ardından yeni bir `hello.rs` sundu: `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra da `48`. Kurulan komut 1,881,296 bayttır, checkout'taki derlemeden 48 bayt fazla. Bu incelenmedi.
+- Kurulan komutla `strsim` içeren proje: aşağıdaki yeni klondan `research/2026-12-04-first-crate/project/` klasörünün bir kopyası, crates.io'yu klonun `tests/crates/` klasöründen alan bir cargo klasörüyle. `rusterpret serve` adresini yazdırmadan önce bağımlılıkları 457 ms'de hazırladı, `1` yanıtını verdi ve `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra yeniden başlatmadan `3` yanıtını verdi. Aynı proje üzerinde standart girdisi üzerinden `rusterpret mcp`: `/` için `run` 200 ve `1` ile yanıt verdi; `index.rs` dosyasına `index-two.rs` içeriğiyle `write` yapıldıktan sonra `run` 200 ve `3` ile yanıt verdi, `describe` de bağımlılıkları `strsim 0.11.1` ile `ready` olarak adlandırdı.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.14 içeren bir dizin için çalıştırıldığında onu 10.3 saniyede 0.1.15 ile değiştirdi, derleme 9.7 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 14.7 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.14'ün klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Bu şekilde kurulan komut 1,885,408 bayttır, boş bir dizine kurulandan 4,112 bayt fazla; bu da incelenmedi.
+- Rust olmayan bir makinede, boş bir ev dizini ve asgari bir ortamla taklit edilerek: aynı satır rustup 1.29.3'ü, ardından standart kütüphanenin kaynaklarıyla toolchain'i (1.5 GB) kurdu, rustup onu varsayılan yaptı, sonra `rusterpret` 0.1.15'i kurdu. Toplam 33.5 saniye, derleme için 11.9 saniye. rustup'ın yükleyicisi ev dizininin kullanıcınınki olmadığını yine bildirdi ve devam etti. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatması 18.3 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi.
+- Deponun yeni bir klonu, `v0.1.15` etiketli `bf6f54f` noktasında: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu, `cargo test` de ilk çalıştırmasında 153 geçen ve 2 yok sayılan testle 85.8 saniyede geçti. Bir kez çalıştı.
+- MCP Registry kaydı gönderilmeden önce: crates.io'nun 0.1.15 için işlediği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez ve ardından `<` ile içerir; `mcp-publisher validate` 1.8.21 de `v0.1.15` etiketinin `server.json` dosyasını 0.1.15 sürümüyle geçerli buldu. Hiçbir şey gönderilmedi.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.15'te henüz desteklenmeyenler
 
 0.1.14 için listelenen her şey geçerliliğini korur. Ayrıca:

@@ -1,0 +1,5 @@
+v0.1.15
+Validating against https://registry.modelcontextprotocol.io...
+✅ server.json is valid
+"version": "0.1.15"
+"version": "0.1.15"

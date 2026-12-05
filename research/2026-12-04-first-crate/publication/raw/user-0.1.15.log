@@ -1,0 +1,7 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.15 serving <T>/user-0.1.15/hello.rs
+http://127.0.0.1:20012/
+prepared <T>/user-0.1.15/hello.rs version 1 in 99 ms (ready, 973 library functions kept, 1 translated, 974 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared <T>/user-0.1.15/hello.rs version 2 in 7 ms (ready, 974 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

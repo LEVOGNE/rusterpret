@@ -279,6 +279,21 @@ están en [`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida sin proce
 - No ejecutado: un cliente en Linux, el plugin instalado desde GitHub, un envío a un directorio y
   nada en el Mac.
 
+### Publicación de la 0.1.15
+
+Publicado el 2026-12-05: el commit `bf6f54f` con la etiqueta `v0.1.15` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.15 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-04-first-crate/publication/`):
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.15 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 13.2 segundos, la compilación 11.8 segundos. El primer arranque del comando instalado tardó 14.8 segundos hasta imprimir la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 1,881,296 bytes, 48 más que la compilación en el checkout. Eso no se investigó.
+- El proyecto con `strsim`, con el comando instalado: una copia de `research/2026-12-04-first-crate/project/` del clon nuevo de más abajo, con una carpeta de cargo que toma crates.io de `tests/crates/` del clon. `rusterpret serve` preparó las dependencias en 457 ms antes de imprimir su dirección, respondió `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar. `rusterpret mcp` sobre el mismo proyecto, por su entrada estándar: `run` de `/` respondió 200 con `1`; tras `write` de `index.rs` con el contenido de `index-two.rs`, `run` respondió 200 con `3`, y `describe` nombró las dependencias `ready` con `strsim 0.11.1`.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.14, lo sustituyó por la 0.1.15 en 10.3 segundos, la compilación 9.7 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección tras 14.7 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.14 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB. El comando así instalado tiene 1,885,408 bytes, 4,112 más que el instalado en un directorio vacío; eso tampoco se investigó.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup hizo predeterminada, y después `rusterpret` 0.1.15. 33.5 segundos en total, 11.9 segundos para la compilación. El instalador de rustup volvió a indicar que el directorio personal no era el del usuario, y siguió. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 18.3 segundos, y `hello.rs` respondió `42`, después `48`.
+- Un clon nuevo del repositorio, en `bf6f54f` con la etiqueta `v0.1.15`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` se superó en su primera ejecución, con 153 superadas y 2 ignoradas, en 85.8 segundos. Se ejecutó una vez.
+- Antes de enviar la entrada para el MCP Registry: el README que crates.io renderizó para la 0.1.15 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez, seguido de `<`, y `mcp-publisher validate` 1.8.21 encontró válido el `server.json` de la etiqueta `v0.1.15`, con la versión 0.1.15. No se envió nada.
+
+Aparte del almacén propio de cargo para los crates descargados, nada fuera de los directorios de esta comprobación cambió en la máquina.
+
 ### Todavía no admitido en la 0.1.15
 
 Todo lo enumerado para la 0.1.14 sigue valiendo. Además:
