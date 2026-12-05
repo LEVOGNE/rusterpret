@@ -18,8 +18,12 @@ each with its file, line, column, level, code and text, and with the prepared ve
 they belong to. The types a parameter of a page may have are said before the first page, in the
 instructions of the MCP server, in the prompt `new-page` and in the descriptions of `describe` and
 `run`. And a link a page makes holds no `..` in its target, so that no move turns it out of the
-served folder, which closes the case S3 of the review of 0.1.15. 0.1.16 was developed and tested on
-Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.15.
+served folder, which closes the case S3 of the review of 0.1.15. An independent review of the first
+candidate found four more things, corrected here: a hard link a page made of a link could hold `..`,
+the rule of the parameters promised 128-bit integers that the entry point refused, the compiler
+wrote a file for a long type into its working folder, in 0.1.15 as well, and the data had a limit in
+number but none in size. 0.1.16 was developed and tested on Linux (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04), on top of 0.1.15.
 
 ### Warnings and diagnostics as data
 
@@ -29,7 +33,7 @@ and reached no answer, and the diagnostic of a page that did not compile was one
 through the HTTP API, MCP over HTTP and MCP over standard input alike:
 
 ```json
-{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
 ```
 
 - **What an entry holds:** the level (`error` or `warning`), the code (the lint, such as
@@ -40,8 +44,12 @@ through the HTTP API, MCP over HTTP and MCP over standard input alike:
   `describe` carry. A request that finds the page prepared, or waits for a preparation another
   request started, gets the same entries without a second analysis. `evaluate` has no prepared
   state, so its entries come without a version.
-- **How many:** at most 1,000, then `truncated`. A page with 10,000 warnings answers with the first
-  1,000 in less than 1 MB.
+- **How many:** at most 1,000, with at most 256 KiB of text together, and every message and every
+  note at most 4,096 bytes, cut at a character with the number of bytes left out at its end. Then
+  `truncated`, and `omitted` counts the entries that were left out. A page with 10,000 warnings
+  answers with the first 1,000 in less than 1 MB; a page with 1,000 warnings of 100,000 characters
+  each, which the review wrote and which gave 100 MB in one answer of the first candidate, answers
+  with 263,847 bytes. The limits apply where the entries are made, in the analysis process.
 - **Places outside the served folder:** a file inside it is named by its path there. A file outside
   is named with a placeholder, `<toolchain>` for the sources of the standard library, `<cache>`,
   `<copy>` and `<cargo-home>` as in the messages of cargo since 0.1.15, and `<outside>` for any other.
@@ -52,6 +60,25 @@ through the HTTP API, MCP over HTTP and MCP over standard input alike:
 - **The order** is the order in which the compiler reported the entries. Between different
   functions it can change from one preparation to the next, as it does natively: in six runs of
   `rustc` over the same two files, one gave the warnings of two functions in another order.
+- **A macro of another crate:** for an error inside it, the entries name the place inside the macro,
+  as `rustc --error-format=json` does, and the text names the place of the call.
+
+### The text of a diagnostic
+
+- **At most 256 KiB.** The analysis process keeps the first 256 KiB of the text of the diagnostics
+  of a preparation and ends it with a line that says how many bytes were left out. That holds for
+  `body`, for `report` and for the standard error of the server. Until 0.1.15 the text had no limit:
+  the page of the review wrote 100 MB of it. With the first candidate, which gave the entries
+  without a limit in size as well, the review measured up to 805 MB of memory for the server and its
+  analysis processes; with both limits the same page took at most 162 MB in a debug build.
+- **No file for a long type.** Where a type is too long for a line, the compiler wrote it in full into
+  a file `rusterpret_source.long-type-<hash>.txt` in the working folder of the analysis process,
+  which is the served folder when the server is started there, also with the interface, and named the
+  file in a note. This was so in 0.1.15. The analysis now runs with `-Zwrite-long-types-to-disk=no`,
+  writes no file, and the diagnostic gives the type in full. The report the compiler writes about an
+  internal error of its own, `rustc-ice-<time>-<process>.txt`, would land in the same folder; the
+  analysis process starts with `RUSTC_ICE=0`, read from the source of the compiler, and no internal
+  error was provoked.
 
 The lints run inside the query `analysis` of the compiler, before Rusterpret receives the program,
 read from the source of the pinned compiler, commit `5f4effd57`. The name of a lint is private to
@@ -60,12 +87,18 @@ JSON form of the diagnostic.
 
 ### The types of the parameters before the first page
 
-`run` and `post` take integers, `bool`, `&str` and `Option<&str>`. Until 0.1.15 an agent learned
+`run` and `post` take integers up to 64 bits, `bool`, `&str` and `Option<&str>`. Until 0.1.15 an
+agent learned
 that from the 501 of its first page with another type: in the acceptance of 2026-12-04 Claude Code
 wrote `Option<String>` and corrected it after the answer. Now the instructions of the MCP server,
 the prompt `new-page` and the descriptions of `describe` and `run` carry the rule, made from the
 same text as the answer 501, so the two cannot differ. The skill of the plugin does not repeat it,
-because it reaches Claude Code with the plugin only.
+because it reaches Claude Code with the plugin only. The first candidate said "integer types", and
+the review found that `u128` and `i128` answer 501; the rule says "up to 64 bits" now, and a test
+walks every edge: the integer types up to 64 bits, `bool`, `&str`, `&'static str` and
+`Option<&str>` run, while `u128`, `i128`, `String`, `Option<String>`, `Option<u8>`, `char`, `f64`
+and `&mut str` answer 501. `&mut str` was taken before, and nothing showed that a change of the
+argument works as it does natively.
 
 ### A link a page makes holds no `..`
 
@@ -75,7 +108,11 @@ the wall at every access refused what lay outside. Now a page cannot make a link
 `..`, in any spelling the system reads the same: `x/../y`, `./..`, `..` at the end, several
 slashes. The request ends with 501, where native Rust makes the link. A relative target without
 `..` leads down from the folder of the link, and an absolute target names one place, so a link of a
-page leads out of the served folder after no move.
+page leads out of the served folder after no move. A hard link a page makes of a link gets the same
+check, because it copies the link with its target: the review made a hard link of a link of the
+developer, `a/up → ../c`, at the top of the folder, where it led out at once. The check looks at the
+new entry once it is made and removes it when its target fails, so a second request that swaps the
+source in between changes nothing.
 
 - **Also closed:** a target with `..` through a folder that does not exist yet. A page made
   `x/../..` before `x` existed, which passed the check because the target led nowhere, made `x`,
@@ -98,7 +135,7 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 
 ### Tests
 
-160 tests. New:
+165 tests. New:
 
 - the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
   input, each compared with `rustc --error-format=json` of the same files: a warning, three
@@ -115,26 +152,37 @@ a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepa
 - the rule of the parameters in the instructions, the prompt `new-page` and the descriptions of
   `describe` and `run`, through all three ways, against the text of the answer 501;
 - links with `..` in eight spellings, two names that end in two dots, and a link of a page through a
-  link of the developer that a move turns outward.
+  link of the developer that a move turns outward;
+- hard links a page makes of links of the developer: with `..` at the top of the folder and in a
+  subfolder, with an absolute target outside, and with a target inside without `..`, which works;
+- every type of a parameter the rule names or that lies just beyond it, each run or refused;
+- a long type in a diagnostic, with and without the interface, after which the served folder holds
+  no new file;
+- the page of the review with 1,000 warnings of 100,000 characters through all three ways, and one
+  error of 400,000 characters, each answer below 1 MiB;
+- a message that names a file in the cache folder, which the data give as `<cache>/…`.
 
 Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
 for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the
-upward link of case 27 from the test, as a link of the developer, and uses absolute targets in case
-28. The test of a `Cargo.toml` created, changed and removed counted the lines of the log at once
-after an answer, while the line that it counted is written after the state is given free; it waits
-for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the code it
+upward link of its case 27 from the test, as a link of the developer, and uses absolute targets in
+its case 28. The test of a `Cargo.toml` created, changed and removed counted the lines of the log at
+once after an answer, while the line that it counted is written after the state is given free; it
+waits for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the code it
 tests.
 
 Every new test fails against a build with its protection left out: entries only for the request
-that prepared, no version, no limit, no placeholders, the text of a file outside in place of
-`<outside>`, a text emitter that leaves out the line about `--explain`, an old copy of the rule in
-the instructions, no rule in the prompt, and the check of `..` on the first part of the target only.
+that prepared, no version, no limit, no placeholders, the path of a file outside in place of
+`<outside>`, no placeholders in a message, a text emitter that leaves out the line about
+`--explain`, an old copy of the rule in the instructions, no rule in the prompt, the check of `..`
+on the first part of the target only, no check of a hard link, `&mut str` taken, 128-bit integers
+taken, the long types written to a file, and each of the three limits in bytes raised.
 
 ### Not supported yet in 0.1.16
 
 Everything listed for 0.1.15 still applies. In addition:
 
-- **A link with `..` in its target, made by a page.** It answers 501.
+- **A link with `..` in its target, made by a page,** also as a hard link of a link. It answers 501.
+- **Parameters of 128-bit integer types and of type `&mut str`.** They answer 501.
 - **The browser shows nothing of a warning.** What it should show is not decided.
 - **The findings of a 501** (a construct the interpreter cannot run, with line and column) are a
   text, not data.
@@ -163,6 +211,19 @@ Everything listed for 0.1.15 still applies. In addition:
 - **An order taken for stable.** The first comparison failed because `rustc` itself gave the
   warnings of two functions in another order in another run. Rule: what the compiler does not
   promise, a test does not compare.
+- **A rule at one door of two.** The check of `..` sat in `symlink`, and `hard_link` makes a link as
+  well when its source is one; the review got past it at once. Rule: a rule about what may exist is
+  checked on what was made, at every call that can make it, through one function.
+- **A text promised more than the check took.** The rule said "integer types", the entry point took
+  at most 64 bits, and `&mut str` was taken without a word. Rule: the text of a rule and the check
+  come from one place, and a test walks the edges of both.
+- **The compiler wrote into the served folder, in a published version.** A long type went to a file
+  in the working folder of the analysis process; 0.1.15 and the versions before it did so, the review
+  found it. Rule: every file a tool started by the server may write is looked up in the source of
+  the tool, and a test lists the folder after the run.
+- **A limit of the number is no limit of the size.** The first candidate gave at most 1,000 entries,
+  each as long as the compiler made it, and the review got 100 MB into one answer. Rule: what is
+  limited for a program is limited in bytes, where it is made.
 
 ## 0.1.15 (2026-12-04)
 

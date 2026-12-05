@@ -524,12 +524,13 @@ folder when it is made, a copy, a hard link and a change of permissions take onl
 reading a link that leads out, with `fs::read_link` or `fs::symlink_metadata`, ends with 501. The
 target of a link a page creates may not hold `..` either, also when it leads inside: such a link
 would lead elsewhere once a page or the interface moved it or a folder above it, so the request
-ends with 501. A relative target without `..` leads down from the folder of the link, an absolute
+ends with 501, and so does a hard link a page makes of such a link. A relative target without `..` leads down from the folder of the link, an absolute
 one names one place, and neither leads out after a move. A link you lay yourself may hold `..`, and
 a link of a page may pass through it. When a move makes such a link lead out, every access through
 it is refused like any other path that leads out, by a page, by the interface and by the compiler.
-A program outside Rusterpret that works on the folder follows the link as the system does. `fs::read_dir` lists the names of a folder as the system gives them, a link
-that leads out among them. The border also holds while the folders on a path change: every path is
+A program outside Rusterpret that works on the folder follows the link as the system does.
+`fs::read_dir` lists the names of a folder as the system gives them, a link that leads out among
+them. The border also holds while the folders on a path change: every path is
 walked from an open descriptor of the served folder, one folder at a time, and used relative to the
 open folder that holds its last name, so a folder that is swapped for a link to somewhere else while
 a call runs cannot lead the call out. The server reads a file it delivers and the source of a page
@@ -697,11 +698,11 @@ Rusterpret 0.1.15 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Control flow | `if`, `loop`, `while`, `for` over any iterator, `break` and `continue` with labels, early `return`, `async fn` and `.await` with an executor written in the page |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` and `take_hook`, destructors during unwinding, `std::thread::panicking()`, `#[track_caller]` and `Location::caller()` |
 | Standard library | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, also of trait objects and slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterators and their adapters, `collect` into `Result` and `Option`, sorting, searching, also in long texts, parsing numbers, the mathematical functions of `f64` and `f32`, `format!` with every option, `print!` and `println!` (to the log of the server), `Instant` with a clock of its own that never goes back, `SystemTime`, statics, `thread_local!` with and without destructors, `std::thread::current()`, `std::alloc::System`, a `#[global_allocator]` of the page, atomics, `Mutex` and `OnceLock` on one thread, `std::process::exit` (answered with 500 and the exit code), `std::process::id()`, `is_terminal()`, `io::Error` with the text of an error of the system |
-| Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
+| Files | below the served folder: reading, writing, appending, seeking, copying, creating and removing files and folders, listing folders, renaming, metadata, canonical paths, the working folder and changing it, permissions, the times of a file, symbolic and hard links (a link the page makes, also as a hard link of a link, holds no `..` in its target), `sync_all`, `File::lock` with a limit of the wait, with the errors of the system, see [Storing data](#storing-data). On macOS they were checked on a Mac with the storage example and the tests of 0.1.8 to 0.1.10, and with 86 of the 90 tests of 0.1.11, before and after its publication |
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio). Run with `strsim` 0.11.1 |
-| Entry point | `pub fn run`, with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
+| Entry point | `pub fn run`, with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
 | Results | an integer as plain text, text as HTML, a page answer with its own status and `Location` |
 
 Results, text and panic messages are compared in the tests with the same files compiled natively.
@@ -719,7 +720,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Not supported yet: files outside the served folder, the owner of a file, the environment,
+Not supported yet: parameters of 128-bit integer types, files outside the served folder, the owner
+of a file, the environment,
 processes and sockets, threads, `async` closures, crates with a build script or a procedural macro,
 local libraries, crates from git or from another registry than crates.io, foreign functions,
 inline assembly, vector operations beyond the ones the library uses for text, `f16`, `f128` and the
@@ -798,7 +800,7 @@ Five response headers make this visible:
 | A form field missing, repeated or not of its type | 400 | what is wrong with the field |
 | Request head started but not complete after 5 seconds | 408 | short notice |
 | Request head larger than 8 KiB | 431 | short notice |
-| File does not compile | 500 | the compiler's diagnostic, unchanged |
+| File does not compile | 500 | the compiler's diagnostic, unchanged up to 256 KiB |
 | A panic that nothing catches (overflow, index, `unwrap`, `panic!`), or a limit reached | 500 | function, position and the message native Rust would print |
 | The program reached something Rusterpret cannot run yet | 501 | what was reached |
 | File not readable | 500 | the reason |
@@ -880,12 +882,16 @@ such as `E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_column` 
 `X-Rusterpret-Version` and `describe` carry, so that a warning about source that has been replaced
 is never taken for current. A request that finds the page prepared gets the same entries without a
 second analysis. `describe` carries the same, and `evaluate` carries them without a version. At
-most 1,000 entries come, and `truncated` says when there were more. The entries come in the order
-the compiler reported them; between different functions that order can change from one
-preparation to the next, as it does with `rustc` itself, so do not rely on it. A file inside the
-served folder is named by its path there, a file outside with a placeholder, `<toolchain>` for the
-standard library, and no field holds a line of source. The text in `body` and in the browser is the
-compiler's text, unchanged.
+most 1,000 entries come, with at most 256 KiB of text together, and a message or a note longer
+than 4,096 bytes is cut and ends with the number of bytes left out; `truncated` says when entries
+were left out, and `omitted` how many. The entries come in the order the compiler reported them;
+between different functions that order can change from one preparation to the next, as it does
+with `rustc` itself, so do not rely on it. A file inside the served folder is named by its path
+there, a file outside with a placeholder, `<toolchain>` for the standard library, and no field
+holds a line of source. For an error inside a macro of another crate the entries name the place
+inside the macro, as `rustc --error-format=json` does, and the text names the place where the macro
+is called. The text in `body` and in the browser is the compiler's text, unchanged, up to 256 KiB:
+a longer text is cut, and its last line says how many bytes were left out.
 
 The instructions of the MCP server, the prompt `new-page` and the descriptions of `describe` and
 `run` say which types the parameters of `pub fn run` and `pub fn post` may have, in the words of
@@ -1365,11 +1371,15 @@ English.
 - A panic has no backtrace. The text of the default panic hook goes to the log of the server, without
   its note about backtraces.
 - A link a page makes may not hold `..` in its target, also when the target lies inside the
-  folder: the request ends with 501, where native Rust makes the link. A relative target without
+  folder, and neither may a hard link a page makes of a link: the request ends with 501, where
+  native Rust makes the link. A relative target without
   `..` and an absolute one stay inside after any move. A link you lay yourself may hold `..`, and
   every access through it is checked.
 - In a diagnostic Rusterpret names types with their whole path, `std::string::String` where
-  `rustc` writes `String`.
+  `rustc` writes `String`, and a long type in full, where `rustc` writes it to a file. The text of
+  the diagnostics of one preparation ends after 256 KiB with a line that says how much was left out.
+- A parameter of `run` or `post` of a 128-bit integer type, or of type `&mut str`, ends the request
+  with 501.
 - A page reaches only the files below the served folder, and while the interface for programs is
   on, only those the interface reaches. Every path is used through open folders, by the calls of a
   page, by the operations of the interface, by the delivery of a file and by the compiler while the
