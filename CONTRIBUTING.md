@@ -31,8 +31,9 @@ Open http://127.0.0.1:8787/ and edit `examples/calculator.rs` while the server r
 $ cargo test
 ```
 
-111 tests, about 90 seconds. 110 of them start the real server as a separate process on a free port and
-talk to it over real HTTP or over its standard input. One checks the documentation and the installer. The servers of the tests
+159 tests and two ignored measurements, about 75 seconds on the Linux machine. Most of them start the
+real server as a separate process on a free port and talk to it over real HTTP or over its standard
+input. One checks the documentation and the installer. The servers of the tests
 keep their prepared standard library in `target/tmp/cache`, so the first run after `cargo clean`
 takes 15 seconds longer.
 
@@ -203,7 +204,7 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Features | none |
 | Platforms | `x86_64-unknown-linux-gnu` (since 0.0.2). `aarch64-apple-darwin`: since 0.1.7 its standard library is interpreted on Linux in the area `foreign-target`, which runs the code of the library for macOS but not on macOS. On a Mac, candidates and versions are checked by hand with the steps under [Checking a Mac by hand](#checking-a-mac-by-hand): 0.1.7 to 0.1.11, and the code of 0.1.12 before its publication, by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max. Nothing else is checked |
 | Toolchain | `nightly-2026-11-14` with `rustc-dev`, `llvm-tools`, `rust-src`, `rustfmt`, `clippy` |
-| Tests | `tests/acceptance.rs`, 93 tests, the ignored benchmark and the ignored measurement `endurance` |
+| Tests | `tests/acceptance.rs`, 159 tests, the ignored benchmark and the ignored measurement `endurance` |
 | Fuzzing | four targets. `request`: the request line, the choice of the delivered file and the head of the answer. `json`: the JSON reader and writer, base64 and percent-encoding. `message`: whole MCP messages and whole requests to the HTTP interface against a site in the temporary folder, with every operation that needs no analysis process carried out. `inputs`: the value of a parameter, read from a query and compared with how `str::parse` reads it |
 | Reference client | `tests/reference/check.mjs` with the official TypeScript SDK for MCP, 32 checks over each of the two transports. The SDK is not part of the repository, so the area runs only where `RUSTERPRET_REFERENCE` names a folder with it |
 | Page of the playground | `tests/playground/page.mjs`, 40 checks in two playgrounds: the start, a save, a diagnostic, the tab key, a reset that is cancelled and one that is confirmed, a save after the session ended when idle, and after each the address the frame shows and the number of entries in the history of the tab; then, in a playground with a lifetime of 3 seconds, a save after the session reached it. After both ends the notice has to be the one text that names no reason. Node is not part of the repository, so the area runs only where it is installed. The Linux machine has no browser: what a browser does with the page is seen only in a visit, so far by the debugger on a Mac |
@@ -222,10 +223,10 @@ The script is plain Python without dependencies. `uv run` is how it is run on th
 | Tracking of source files | a stale page would show old code | `acceptance` (shared module, missing module file, included file) | 7 days |
 | HTTP parser (written by hand) | processes input from outside | `acceptance` (edge cases), `random-deep` (random requests with new seeds), `fuzz-request` (coverage-guided) and `fuzz-inputs` (the values of parameters against `str::parse`) | 7 days |
 | Limits (steps, depth, memory) | protect the server from user code | `acceptance` | 7 days |
-| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (35 cases of `files.rs` compared with native Rust twice, among them listing, the times of a file, a change of the working folder, 36 calls with a trailing slash, copying, canonical paths, permissions, links, `remove_dir_all`, an entry read after its folder was renamed or replaced, `read_dir` on links and `remove_dir_all` while the page holds listings open, `remove_dir_all` with a folder swapped for a link at the gate before and after it is opened, 24 calls with a folder on their path swapped for a link at the gate between the check and the use of every path, with and without the interface, a page that goes up out of a folder moved out of the served folder, links a page makes and moves while the interface is on, a link a page makes while a read checked before is held, paths through `..`, absolute paths, links and links to missing files, links and copies that would lead out, a named pipe, hidden files and hidden entries of a listing while the interface is on, a working folder beyond 512 bytes, two requests at the same lock, seen in the log of the server, a wait that reaches `--lock-limit`, a lock the page holds itself, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
+| Files of pages (`Files`) | a page writes to the disk of the user: a path must not leave the served folder, must not reach a hidden file while the interface is on, and a wrong answer of a call would be a silent error | `acceptance` (35 cases of `files.rs` compared with native Rust twice, among them listing, the times of a file, a change of the working folder, 36 calls with a trailing slash, copying, canonical paths, permissions, links, `remove_dir_all`, an entry read after its folder was renamed or replaced, `read_dir` on links and `remove_dir_all` while the page holds listings open, `remove_dir_all` with a folder swapped for a link at the gate before and after it is opened, 24 calls with a folder on their path swapped for a link at the gate between the check and the use of every path, with and without the interface, a page that goes up out of a folder moved out of the served folder, links a page makes and moves while the interface is on, a link a page makes while a read checked before is held, links with `..` in the target, which a page may not make, in eight spellings, a link of a page through a link of the developer that a move turns outward, paths through `..`, absolute paths, links and links to missing files, links and copies that would lead out, a named pipe, hidden files and hidden entries of a listing while the interface is on, a working folder beyond 512 bytes, two requests at the same lock, seen in the log of the server, a wait that reaches `--lock-limit`, a lock the page holds itself, a restart, a failed write) and `foreign-target` (the same with the calls of macOS, the flags and error numbers of macOS translated) | 7 days |
 | Delivery of folders | decides which files leave the machine | `acceptance` (18 addresses that must answer 404, an address only in the spelling of its file, a program before a file without an extension, links, encodings, a file and the source of a page with a folder swapped for a link between the check and the read, and a link a page makes while such a read is held) and `fuzz-request` (a fixed list of what may be chosen, redirects that stay on the server, no control character in the head) | 7 days |
 | JSON reader (written by hand) | processes input from outside | `acceptance` (escapes, surrogates, numbers, depth, duplicate names, a message that is too large), `fuzz-json` (what is read is written and read again to the same value, no line feed in a written value) and `fuzz-message` | 7 days |
-| Interface for programs (`Access`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; 15 operations over the three ways with a folder swapped for a link between the check and the use of every path; files and variables a page asks for at compile time, also with a folder swapped between the check and the read; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
+| Interface for programs (`Access`, `Snapshot`, `Control`) | it writes and deletes files, a web page in the user's browser must not reach it, and source written through it must not read the user's files | `acceptance` (closed without `--api`, token, `Host`, `Origin`, method and media type; paths that leave the folder, hidden names, links that lead out, the single served file; 15 operations over the three ways with a folder swapped for a link between the check and the use of every path; files and variables a page asks for at compile time, also with a folder swapped between the check and the read; every result against the output schema its tool announces; the same call over the API, MCP over HTTP and MCP over standard input; the warnings and diagnostics as data, compared with `rustc --error-format=json`, with their version over a change and a reuse, at most 1,000 of 10,000, places outside named by a placeholder, and the text of 0.1.15 unchanged; the rule of the entry point in the instructions, the prompt `new-page` and the descriptions of `describe` and `run`), `mcp-client` and `fuzz-message` (no file outside the site and no hidden file is changed, every answer is one line of valid JSON with a result or an error, no control character in the head of an answer) | 7 days |
 | Playground (`Playground`, `Session`, `Line`, `Border`, `Desk`, the page in `src/playground/`) | it starts a process for every visitor, takes source from outside, and has to keep the application apart from what the page of a visitor sends to the browser | `acceptance` (a session keeps what its page stored over a changed page and a second visitor starts fresh, compared with the same file run natively; the diagnostic and the correction; a reset; the end when idle, with the folder and the process gone; the limit of sessions; the application and the previews apart: 404 at the other port, the sandbox policy on seven kinds of answers, a token that is no key and a key that is no token, a foreign host, a foreign origin and a cross-site request refused; one address; the same five steps through the HTTP API, MCP over HTTP and MCP over standard input; a session behind the second border with a stand-in for the virtual machine: the plan it is started from, the connection over its socket, the end with the machine and the folder gone, and a machine that never answers, ended at the limit of a call; the longest lifetime; eleven attacks from the page of a visitor on a session without a border: a file outside and the source of a neighbour at compile time and at run time, a module outside, a link that leads out, the environment at compile time and at run time, an outgoing connection, a loop and memory without an end, and after them the neighbour and the file outside unchanged) and `playground-page` | 7 days |
 
 ### Areas
@@ -942,6 +943,64 @@ and a fixed case as well.
   again (`Sources::unchanged`, nothing of them is shown), the folders `pages` lists (every name is
   checked against the served folder before it is shown), and the served folder itself, which every
   request and every operation opens by its canonical path.
+- **Since 0.1.16 a link a page makes holds no `..` in its target** (the review's case S3 of
+  2026-12-05, decided by the developer on 2026-12-05 and confirmed by the coordinator the same day).
+  `Files::make_link` walks the target as before, so a target that leads out is refused as before,
+  and then refuses a target with a component `..`, in every spelling the system reads the same
+  (`x/../y`, `./..`, `..` at the end, several slashes), with 501. A relative target without `..`
+  leads down from the folder of the link, and an absolute one names a place from the root, so
+  neither leads out of the served folder after any move of the link or of a folder above it, by a
+  page or by `move`, and no folder has to be searched before a move. Of the two ways the open item
+  named, the refusal of the move of a link by a page was not taken: with this rule it protects
+  nothing more, and it would break what works natively, a link replaced at once by `rename`. The
+  coordinator's first proposal, to refuse also the move of a folder that holds a link with `..`
+  when the link would then lead out, needs a search of the whole folder before every move and still
+  races a second request that makes a link in it between the search and the move. Closed by the
+  rule as well: a target with `..` through a folder that does not exist yet (`x/../..`), which led
+  out as soon as the page made that folder, without any move; in 0.1.15 the test
+  `a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder`
+  made such a link. What stays: a link the developer or another program lays may hold `..`, and a
+  link of a page may pass through such a link. Where a move turns that one outward, the wall at
+  every access refuses it
+  (`a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access`, which
+  since 0.1.16 lays its links as the developer, and
+  `a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward`). A page that makes such a
+  link natively gets 501 here; `files.rs` gets its upward link of case 27 from the test as a link of
+  the developer and uses absolute targets in case 28, so the comparison with native Rust stays whole.
+- **Since 0.1.16 the warnings and the diagnostics of the compiler reach the interface as data.**
+  The analysis process gives the compiler an emitter of its own (`Notary`). It hands every
+  diagnostic unchanged to the `AnnotateSnippetEmitter` of before, so the text of a diagnostic and of
+  a warning is the text of 0.1.15 byte for byte
+  (`the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15`), and it records every error
+  and warning that has a place, a code or a lint: level, code, message, the first primary span with
+  line and column counted from 1 as `rustc --error-format=json` counts them, and the notes and the
+  help as text without lines of source. The summaries (`aborting due to`, `warnings emitted`) and
+  the failure notes have neither a place nor a code and are not recorded. The name of a lint is
+  private to `rustc_errors` (`IsLint`); the notary takes it from the compiler's own `JsonEmitter`,
+  fed with a copy that holds only the level and the lint (read from the source of `5f4effd57`). The
+  lints run inside the query `analysis` (`rustc_interface/src/passes.rs`), before `after_analysis`
+  hands the program to the interpreter, so this needs no second run of the compiler. The data travel
+  with the verdict and belong to the prepared state and its `version`: a request that reuses or
+  shares a preparation gets the same data without a second analysis, and `evaluate`, which has no
+  prepared state, gives them without a version. At most 1,000 per preparation, then `truncated`. A
+  file inside the served folder is named relative to it, a file outside with a placeholder:
+  `<toolchain>` for the sources of the standard library, `<cache>`, `<copy>` and `<cargo-home>` as in
+  the messages of cargo since 0.1.15, and `<outside>` for any other, such as the source of a
+  dependency of the tests, which comes from a folder of the repository. Two findings of the work
+  stay as they are: the compiler of Rusterpret names types with their full paths
+  (`std::string::String`) where `rustc` shortens them, because Rusterpret's callbacks do not set
+  `trimmed_def_paths` as the callbacks of the `rustc` driver do (the test compares with
+  `rustc -Z trim-diagnostic-paths=no`), and the order of diagnostics of different functions can
+  change from one run of the compiler to the next, natively as well (one of six runs of `rustc`
+  differed), so the test compares them as sets, and the order within one function by line.
+- **Since 0.1.16 the rule of the entry point reaches an agent before its first page**, as decided
+  on 2026-12-04. The text of `Lowering::ENTRY` is one macro, `entry_rule!`, and the instructions of
+  MCP, the prompt `new-page` and the descriptions of `describe` and `run` are composed with it by
+  `concat!`, so they cannot drift from the message of a 501. Like `wire!`, the macro is no function:
+  it holds a text that `concat!` needs as a literal, as `diagnostics_schema!` holds the schema of the
+  diagnostics that the output schemas of `describe` and of `run`, `get` and `evaluate` share. A test
+  takes the rule from the message of a 501 and finds it in all of them through the HTTP API, MCP
+  over HTTP and MCP over standard input. The skill of the plugin does not repeat it.
 - The answers of the operations of the interface to the edge cases of a path are those of 0.1.11,
   where its check by path gave them: a path that passes a link that leads nowhere is refused with
   403, a file in the place of a folder is a missing file (404) for `read`, `move` and `remove`, and
@@ -1326,7 +1385,8 @@ The order of work the owner set on the same day stays (see
 owner named the priority as a further point, and the developer reads it as the measure of every
 step, not as a new order. For the first external crate this means a second acceptance through
 the interface: a client writes the changed page with `write`, asks for it with `run` and gets the
-second expected value.
+second expected value. It runs as a test since 0.1.15
+(`the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp`).
 
 State on 2026-12-04, read from the code of 0.1.11: the interface has eleven operations (`about`,
 `pages`, `describe`, `run`, `get`, `evaluate`, `read`, `write`, `move`, `remove`, `log`). An answer
@@ -1334,7 +1394,9 @@ of `run` carries the status and the headers a browser gets, among them `X-Ruster
 the counter of the prepared content. `describe` returns the same counter as `version`, the kind
 of trouble as `state` and the diagnostic as `report`. Missing for the loop: the warnings of a
 page the compiler accepted reach no operation, a diagnostic is one text without its places as
-data, and no assistant product has driven the server. Later on the same day two did, with a
+data, and no assistant product has driven the server. Since 0.1.16 the warnings and the diagnostics
+are data, and the rule of the parameters of a page is said before a first page (see
+[Decisions so far](#decisions-so-far)). Later on the same day two did, with a
 build of the candidate of 0.1.12 on a Mac (see
 [Assistants of 2026-12-04](#assistants-of-2026-12-04-the-section-of-the-readme-the-runs-of-real-clients-the-submissions)).
 
@@ -2180,17 +2242,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   spellings that differ only in upper and lower case. The start check compares paths, not the
   identity of folders.
   Not checked yet: anything of this on a Mac.
-- **Links that a move turns outward** (the review's case S3 of 2026-12-05, the same in 0.1.14). A
-  link a page makes must lead into the served folder when it is made. A link whose target holds `..`
-  leads out once a page moves it (`fs::rename`), or a page or the interface moves the folder that
-  holds it; only `move` on the link itself is refused. Every access through such a link is refused:
-  `read`, `write`, `move` and `remove` with 403, a request with 404, a page at run time with 501,
-  `include_str!` and `#[path]` with 500, and what lies outside stays unread and unchanged
-  (`a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access`). So the
-  wall at the access holds, and a program outside Rusterpret that works on the folder follows such a
-  link. Open is the decision whether this gets narrower, with two ways: refuse the move of a link by
-  a page as `move` does, and allow a page only links whose target holds no `..`, so that a moved
-  link never leads out. 0.1.15 changes nothing of the wall.
 - **The probe of 2026-12-05: the interpreter as WebAssembly in the browser** (see
   [Browser pages of 2026-12-05](#browser-pages-of-2026-12-05-a-probe-of-the-interpreter-as-webassembly-in-the-browser)).
   It ran next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and
@@ -2353,38 +2404,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   it can no longer use.
 - **The priority of 2026-12-04: an agent drives Rusterpret through the interface** (see
   [Priority of 2026-12-04](#priority-of-2026-12-04-an-agent-drives-rusterpret-through-the-interface)).
-  Open for it: the acceptance of the first external crate a second time through the interface,
-  the warnings and the diagnostics as data (the next item), the types of the parameters of a page
-  before a first 501, a run of an assistant on Linux, and the notifications (below).
-- **The warnings of the compiler reach no answer.** When the compiler accepts a page, the analysis
-  process prints the report of that analysis to its standard error (`Frontend::prepare`). No
-  answer and no operation carries it, and the page that answers 200 shows nothing of it. In the
-  pinned compiler the lints run inside the query `analysis` (`rustc_interface/src/passes.rs`,
-  `lint_checking`), and the driver calls `after_analysis` after it
-  (`rustc_driver_impl/src/lib.rs`). So the warnings exist before the program is handed to the
-  interpreter, without a second run of the compiler. This is read from the source of commit
-  `5f4effd57` and not run: no test shows a warning yet. To be built: the warnings through the
-  interface as data, every one with its file, its place, its level and its text, and with the
-  prepared state of the page it belongs to, so that a warning about replaced source is never
-  given as current. The diagnostics of a page that does not compile, one text today, take the
-  same form. What the browser shows of a warning is not decided.
-- **An agent learns which types the parameters of a page may have only from a 501.** `run` and
-  `post` take integers, `bool`, `&str` and `Option<&str>` (`Lowering::ENTRY`). An entry point with
-  another type, such as `String`, is a finding of the preparation that names these types and the
-  rest of the rule (`Frontend::unsupported` with `Frontend::SCOPE`), and the page answers 501. Before
-  that no answer names them: not the instructions of the MCP server (`Mcp::INSTRUCTIONS`), not the
-  prompt `new-page`, not the descriptions of `describe`, `run` and `write`, and not the skill of the
-  plugin (`claude-plugin/skills/preview-rust-page/SKILL.md`), which say only that the parameters
-  are the query parameters of the address. In the acceptance of 2026-12-04 Claude Code with the
-  plugin wrote a first page with `pub fn run(name: Option<String>) -> String`, got the 501, and
-  changed the parameter to `Option<&str>` in one step, because the message names the whole rule
-  (`research/2026-12-04-clients/mac-acceptance.txt`). What is missing is the rule before the first
-  try. By the priority of 2026-12-04 an agent should learn
-  the rule before it writes a page. Decided on 2026-12-04: the rule is said by the server, in the
-  instructions of MCP, the prompt `new-page` and the descriptions of `describe` and `run`, made
-  from `Lowering::ENTRY` or bound to it by a test, and accepted through all three ways in a release
-  of its own. The skill of the plugin does not repeat it, because it reaches Claude Code with the
-  plugin only, and a second text next to `Lowering::ENTRY` is the drift this is meant to prevent.
+  Open for it: a run of an assistant on Linux, and the notifications (below). Done: the
+  acceptance of the first external crate through the interface (a test since 0.1.15), the
+  warnings and the diagnostics as data and the types of the parameters of a page before a first
+  501 (0.1.16).
+- **What 0.1.16 leaves open around the diagnostics as data.** What the browser shows of a
+  warning is not decided. The findings of a page that compiles but goes beyond what the interpreter
+  runs (501, with line and column) are text only, not data. Rusterpret names types in a diagnostic
+  with their full paths where `rustc` shortens them; shortening them would change the text of
+  0.1.15, so it waits for a decision. The source of a dependency from a directory source of cargo is
+  named `<outside>`, not by its package.
 - **Clippy is not decided.** On 2026-12-03 the debugger proposed its lints as further hints. It
   is a second run of the compiler front end in a process of its own, with the arguments, the
   root, the target and the library of the page, and what it costs in time, processor and memory
