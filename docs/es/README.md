@@ -535,8 +535,8 @@ crea, una copia, un enlace duro y un cambio de permisos solo aceptan rutas dentr
 enlace que lleva fuera, con `fs::read_link` o `fs::symlink_metadata`, termina con 501. El destino
 de un enlace que crea una página tampoco puede contener `..`, aunque lleve dentro: un enlace así
 llevaría a otro lugar en cuanto una página o la interfaz lo moviera a él o a una carpeta por encima
-de él, así que la petición termina con 501. Un destino relativo sin `..` baja desde la carpeta del
-enlace, uno absoluto nombra un solo lugar, y ninguno lleva fuera después de un movimiento. Un enlace
+de él, así que la petición termina con 501, y lo mismo un enlace duro que una página crea de un
+enlace así. Un destino relativo sin `..` baja desde la carpeta del enlace, uno absoluto nombra un solo lugar, y ninguno lleva fuera después de un movimiento. Un enlace
 que creas tú mismo puede contener `..`, y un enlace de una página puede pasar a través de él. Cuando
 un movimiento hace que un enlace así lleve fuera, cada acceso a través de él se rechaza como
 cualquier otra ruta que lleva fuera, por una página, por la interfaz y por el compilador. Un
@@ -720,11 +720,11 @@ Rusterpret 0.1.15 interpreta Rust normal. Una página es un archivo `.rs` con lo
 | Flujo de control | `if`, `loop`, `while`, `for` sobre cualquier iterador, `break` y `continue` con etiquetas, `return` anticipado, `async fn` y `.await` con un ejecutor escrito en la página |
 | Pánicos | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` y `take_hook`, destructores durante el desenrollado de la pila, `std::thread::panicking()`, `#[track_caller]` y `Location::caller()` |
 | Biblioteca estándar | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, también de objetos trait y de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iteradores y sus adaptadores, `collect` en `Result` y `Option`, ordenación, búsqueda, también en textos largos, análisis de números, las funciones matemáticas de `f64` y `f32`, `format!` con todas las opciones, `print!` y `println!` (al log del servidor), `Instant` con un reloj propio que nunca retrocede, `SystemTime`, statics, `thread_local!` con y sin destructores, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la página, atómicos, `Mutex` y `OnceLock` en un solo hilo, `std::process::exit` (se responde con 500 y el código de salida), `std::process::id()`, `is_terminal()`, `io::Error` con el texto de un error del sistema |
-| Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
+| Archivos | dentro de la carpeta servida: leer, escribir, añadir al final, posicionarse, copiar, crear y borrar archivos y carpetas, listar carpetas, renombrar, metadatos, rutas canónicas, la carpeta de trabajo y su cambio, permisos, las marcas de tiempo de un archivo, enlaces simbólicos y duros (un enlace que crea la página, también como enlace duro de un enlace, no contiene `..` en su destino), `sync_all`, `File::lock` con un límite de la espera, con los errores del sistema, consulta [Guardar datos](#guardar-datos). En macOS se comprobaron en un Mac con el ejemplo de guardado y las pruebas de la 0.1.8 a la 0.1.10, y con 86 de las 90 pruebas de la 0.1.11, antes y después de su publicación |
 | Código unsafe | punteros crudos, `transmute`, unions, `Box::into_raw`, 22 funciones de `std::arch::x86_64` para SSE2. El comportamiento indefinido no se detecta |
 | Varios archivos | `mod name;` junto a la página, carpetas de módulos anidadas (`outer.rs` con `outer/inner.rs`, o `tree/mod.rs`), `include_str!` |
 | Bibliotecas | las dependencias que nombran un `Cargo.toml` y un `Cargo.lock` de la carpeta servida, de crates.io y ya presentes en la carpeta de cargo, sin scripts de compilación ni macros procedimentales, ver [Una biblioteca de crates.io](#una-biblioteca-de-cratesio). Ejecutado con `strsim` 0.11.1 |
-| Punto de entrada | `pub fn run`, con parámetros de tipos enteros, `bool`, `&str` u `Option<&str>`, que devuelve un entero, `String`, `&'static str` o una respuesta de página, un struct con `status`, `location` y `body`. `pub fn post` para un formulario, con las mismas reglas |
+| Punto de entrada | `pub fn run`, con parámetros de tipos enteros de hasta 64 bits, `bool`, `&str` u `Option<&str>`, que devuelve un entero, `String`, `&'static str` o una respuesta de página, un struct con `status`, `location` y `body`. `pub fn post` para un formulario, con las mismas reglas |
 | Resultados | un entero como texto plano, texto como HTML, una respuesta de página con su propio estado y `Location` |
 
 Los resultados, el texto y los mensajes de pánico se comparan en las pruebas con los mismos archivos
@@ -743,7 +743,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Todavía no se admite: archivos fuera de la carpeta servida, el propietario de un archivo, el
+Todavía no se admite: parámetros de tipos enteros de 128 bits, archivos fuera de la carpeta servida,
+el propietario de un archivo, el
 entorno, procesos y sockets, hilos, closures `async`, crates con un script de compilación o una
 macro procedimental, bibliotecas locales, crates de git o de un registry distinto de crates.io,
 funciones externas, ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca
@@ -822,7 +823,7 @@ Cinco cabeceras de respuesta lo hacen visible:
 | Un campo del formulario que falta, está repetido o no es de su tipo | 400 | qué falla en el campo |
 | Cabecera de la petición empezada pero incompleta tras 5 segundos | 408 | aviso breve |
 | Cabecera de la petición de más de 8 KiB | 431 | aviso breve |
-| El archivo no compila | 500 | el diagnóstico del compilador, sin cambios |
+| El archivo no compila | 500 | el diagnóstico del compilador, sin cambios hasta 256 KiB |
 | Un pánico que nada captura (desbordamiento, índice, `unwrap`, `panic!`), o un límite alcanzado | 500 | función, posición y el mensaje que imprimiría Rust nativo |
 | El programa alcanzó algo que Rusterpret todavía no puede ejecutar | 501 | qué se alcanzó |
 | Archivo no legible | 500 | el motivo |
@@ -905,12 +906,17 @@ del error, como `E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_
 contador que llevan `X-Rusterpret-Version` y `describe`, para que una advertencia sobre un fuente que
 ya se sustituyó nunca se tome por actual. Una petición que encuentra la página preparada recibe las
 mismas entradas sin un segundo análisis. `describe` lleva lo mismo, y `evaluate` lleva las entradas
-sin versión. Llegan como máximo 1,000 entradas, y `truncated` dice cuándo había más. Las entradas
-llegan en el orden en que el compilador las informó; entre funciones distintas ese orden puede
-cambiar de una preparación a la siguiente, como con el propio `rustc`, así que no te apoyes en él.
-Un archivo dentro de la carpeta servida se nombra por su ruta allí, un archivo de fuera con un
-marcador, `<toolchain>` para la biblioteca estándar, y ningún campo contiene una línea del fuente.
-El texto de `body` y del navegador es el texto del compilador, sin cambios.
+sin versión. Llegan como máximo 1,000 entradas, con 256 KiB de texto en total como máximo, y un
+mensaje o una nota de más de 4,096 bytes se corta y termina con el número de bytes omitidos;
+`truncated` dice cuándo se omitieron entradas, y `omitted` cuántas. Las entradas llegan en el orden
+en que el compilador las informó; entre funciones distintas ese orden puede cambiar de una
+preparación a la siguiente, como con el propio `rustc`, así que no te apoyes en él. Un archivo dentro
+de la carpeta servida se nombra por su ruta allí, un archivo de fuera con un marcador, `<toolchain>`
+para la biblioteca estándar, y ningún campo contiene una línea del fuente. Para un error dentro de
+una macro de otro crate, las entradas nombran el lugar dentro de la macro, como hace
+`rustc --error-format=json`, y el texto nombra el lugar donde se llama a la macro. El texto de
+`body` y del navegador es el texto del compilador, sin cambios, hasta 256 KiB: un texto más largo se
+corta, y su última línea dice cuántos bytes se omitieron.
 
 Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
 dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la
@@ -1407,11 +1413,16 @@ están en inglés.
 - Un pánico no tiene backtrace. El texto del hook de pánico por defecto va al log del servidor, sin su
   nota sobre backtraces.
 - Un enlace que crea una página no puede contener `..` en su destino, aunque el destino esté dentro
-  de la carpeta: la petición termina con 501, donde Rust nativo crea el enlace. Un destino relativo
+  de la carpeta, ni tampoco un enlace duro que una página crea de un enlace: la petición termina con
+  501, donde Rust nativo crea el enlace. Un destino relativo
   sin `..` y uno absoluto siguen dentro después de cualquier movimiento. Un enlace que creas tú mismo
   puede contener `..`, y cada acceso a través de él se comprueba.
 - En un diagnóstico Rusterpret nombra los tipos con su ruta completa, `std::string::String` donde
-  `rustc` escribe `String`.
+  `rustc` escribe `String`, y un tipo largo entero, donde `rustc` lo escribe en un archivo. El texto
+  de los diagnósticos de una preparación termina después de 256 KiB con una línea que dice cuánto se
+  omitió.
+- Un parámetro de `run` o `post` de un tipo entero de 128 bits, o de tipo `&mut str`, termina la
+  petición con 501.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
   programas está activa, solo los que alcanza la interfaz. Cada ruta se usa a través de carpetas
   abiertas, en las llamadas de una página, en las operaciones de la interfaz, en la entrega de un

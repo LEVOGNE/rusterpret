@@ -545,7 +545,8 @@ Anlegen ebenfalls in den Ordner führen, eine Kopie, ein harter Link und eine Ä
 nehmen nur Pfade darin, und das Lesen eines Links, der hinausführt, mit `fs::read_link` oder
 `fs::symlink_metadata`, endet mit 501. Auch das Ziel eines Links, den eine Seite anlegt, darf kein
 `..` enthalten, auch wenn es hineinführt: Ein solcher Link führte anderswohin, sobald eine Seite
-oder die Schnittstelle ihn oder einen Ordner über ihm verschiebt, deshalb endet die Anfrage mit 501.
+oder die Schnittstelle ihn oder einen Ordner über ihm verschiebt, deshalb endet die Anfrage mit 501,
+und ebenso bei einem harten Link, den eine Seite von einem solchen Link anlegt.
 Ein relatives Ziel ohne `..` führt vom Ordner des Links abwärts, ein absolutes nennt einen Ort, und
 keines führt nach einem Verschieben hinaus. Ein Link, den du selbst anlegst, darf `..` enthalten,
 und ein Link einer Seite darf durch ihn hindurchführen. Führt ein solcher Link nach einem
@@ -740,11 +741,11 @@ sie deklariert.
 | Kontrollfluss | `if`, `loop`, `while`, `for` über jeden Iterator, `break` und `continue` mit Labels, vorzeitiges `return`, `async fn` und `.await` mit einem in der Seite geschriebenen Executor |
 | Panics | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` und `take_hook`, Destruktoren während des Unwindings, `std::thread::panicking()`, `#[track_caller]` und `Location::caller()` |
 | Standardbibliothek | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, auch für Trait-Objekte und Slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, Iteratoren und ihre Adapter, `collect` in `Result` und `Option`, Sortieren, Suchen, auch in langen Texten, Parsen von Zahlen, die mathematischen Funktionen von `f64` und `f32`, `format!` mit jeder Option, `print!` und `println!` (ins Log des Servers), `Instant` mit einer eigenen Uhr, die nie zurückgeht, `SystemTime`, Statics, `thread_local!` mit und ohne Destruktoren, `std::thread::current()`, `std::alloc::System`, ein `#[global_allocator]` der Seite, Atomics, `Mutex` und `OnceLock` auf einem Thread, `std::process::exit` (beantwortet mit 500 und dem Exit-Code), `std::process::id()`, `is_terminal()`, `io::Error` mit dem Text eines Systemfehlers |
-| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
+| Dateien | unterhalb des ausgelieferten Ordners: Lesen, Schreiben, Anhängen, Positionieren, Kopieren, Anlegen und Entfernen von Dateien und Ordnern, Auflisten von Ordnern, Umbenennen, Metadaten, kanonische Pfade, der Arbeitsordner und sein Wechsel, Rechte, die Zeiten einer Datei, symbolische und harte Links (ein Link, den die Seite anlegt, auch als harter Link eines Links, enthält kein `..` in seinem Ziel), `sync_all`, `File::lock` mit einem Limit für das Warten, mit den Fehlern des Systems, siehe [Daten speichern](#daten-speichern). Unter macOS wurden sie auf einem Mac mit dem Beispiel zum Speichern und den Tests von 0.1.8 bis 0.1.10 geprüft und mit 86 der 90 Tests von 0.1.11, vor und nach seiner Veröffentlichung |
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
 | Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio). Ausgeführt mit `strsim` 0.11.1 |
-| Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
+| Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen bis 64 Bit, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
 | Ergebnisse | eine Ganzzahl als reiner Text, Text als HTML, eine Seitenantwort mit eigenem Status und `Location` |
 
 Ergebnisse, Text und Panic-Meldungen werden in den Tests mit denselben, nativ kompilierten Dateien
@@ -763,7 +764,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Noch nicht unterstützt: Dateien außerhalb des ausgelieferten Ordners, der Eigentümer einer Datei,
+Noch nicht unterstützt: Parameter von 128-Bit-Ganzzahltypen, Dateien außerhalb des ausgelieferten
+Ordners, der Eigentümer einer Datei,
 die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, Crates mit einem Build-Skript oder
 einem prozeduralen Makro, lokale Bibliotheken, Crates aus git oder aus einer anderen Registry als
 crates.io, fremde Funktionen, Inline-Assembler, Vektoroperationen über die hinaus, die die
@@ -843,7 +845,7 @@ Fünf Antwort-Header machen das sichtbar:
 | Ein Formularfeld fehlt, ist mehrfach angegeben oder passt nicht zu seinem Typ | 400 | was an dem Feld falsch ist |
 | Anfragekopf begonnen, aber nach 5 Sekunden nicht vollständig | 408 | kurzer Hinweis |
 | Anfragekopf größer als 8 KiB | 431 | kurzer Hinweis |
-| Datei kompiliert nicht | 500 | die Diagnose des Compilers, unverändert |
+| Datei kompiliert nicht | 500 | die Diagnose des Compilers, unverändert bis 256 KiB |
 | Eine nicht abgefangene Panic (Überlauf, Index, `unwrap`, `panic!`) oder ein erreichtes Limit | 500 | Funktion, Position und die Meldung, die natives Rust ausgeben würde |
 | Das Programm hat etwas erreicht, das Rusterpret noch nicht ausführen kann | 501 | was erreicht wurde |
 | Datei nicht lesbar | 500 | der Grund |
@@ -927,13 +929,18 @@ Warnungen einer, die er nicht angenommen hat. Jeder Eintrag hat `level`, `code` 
 Stand, zu dem sie gehören, den Zähler, den `X-Rusterpret-Version` und `describe` tragen, damit eine
 Warnung über inzwischen ersetzten Quelltext nie für aktuell gehalten wird. Eine Anfrage, die die
 Seite vorbereitet vorfindet, bekommt dieselben Einträge ohne zweite Analyse. `describe` trägt
-dasselbe, und `evaluate` trägt die Einträge ohne Version. Es kommen höchstens 1,000 Einträge, und
-`truncated` sagt, wenn es mehr waren. Die Einträge kommen in der Reihenfolge, in der der Compiler
-sie gemeldet hat; zwischen verschiedenen Funktionen kann sich diese Reihenfolge von einer
+dasselbe, und `evaluate` trägt die Einträge ohne Version. Es kommen höchstens 1,000 Einträge, mit
+zusammen höchstens 256 KiB Text, und eine Meldung oder ein Hinweis, der länger als 4,096 Bytes ist,
+wird gekürzt und endet mit der Zahl der weggelassenen Bytes; `truncated` sagt, wenn Einträge
+weggelassen wurden, und `omitted`, wie viele. Die Einträge kommen in der Reihenfolge, in der der
+Compiler sie gemeldet hat; zwischen verschiedenen Funktionen kann sich diese Reihenfolge von einer
 Vorbereitung zur nächsten ändern, wie bei `rustc` selbst, verlass dich also nicht darauf. Eine
 Datei im ausgelieferten Ordner wird mit ihrem Pfad dort genannt, eine Datei außerhalb mit einem
 Platzhalter, `<toolchain>` für die Standardbibliothek, und kein Feld enthält eine Zeile Quelltext.
-Der Text in `body` und im Browser ist der Text des Compilers, unverändert.
+Für einen Fehler in einem Makro eines anderen Crates nennen die Einträge die Stelle im Makro, wie
+`rustc --error-format=json` es tut, und der Text nennt die Stelle, an der das Makro aufgerufen wird.
+Der Text in `body` und im Browser ist der Text des Compilers, unverändert, bis 256 KiB: Ein längerer
+Text wird gekürzt, und seine letzte Zeile sagt, wie viele Bytes weggelassen wurden.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
@@ -1437,11 +1444,16 @@ Compilers sind englisch.
 - Eine Panic hat keinen Backtrace. Der Text des Standard-Hooks für Panics geht ins Log des Servers,
   ohne dessen Hinweis zu Backtraces.
 - Ein Link, den eine Seite anlegt, darf kein `..` in seinem Ziel enthalten, auch wenn das Ziel im
-  Ordner liegt: Die Anfrage endet mit 501, wo natives Rust den Link anlegt. Ein relatives Ziel ohne
+  Ordner liegt, und ebenso wenig ein harter Link, den eine Seite von einem Link anlegt: Die Anfrage
+  endet mit 501, wo natives Rust den Link anlegt. Ein relatives Ziel ohne
   `..` und ein absolutes bleiben nach jedem Verschieben drinnen. Ein Link, den du selbst anlegst,
   darf `..` enthalten, und jeder Zugriff über ihn wird geprüft.
 - In einer Diagnose nennt Rusterpret Typen mit ihrem ganzen Pfad, `std::string::String`, wo `rustc`
-  `String` schreibt.
+  `String` schreibt, und einen langen Typ ganz, wo `rustc` ihn in eine Datei schreibt. Der Text der
+  Diagnosen einer Vorbereitung endet nach 256 KiB mit einer Zeile, die sagt, wie viel weggelassen
+  wurde.
+- Ein Parameter von `run` oder `post` eines 128-Bit-Ganzzahltyps oder vom Typ `&mut str` beendet die
+  Anfrage mit 501.
 - Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners, und solange die
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Jeder Pfad
   wird über offene Ordner verwendet, von den Aufrufen einer Seite, von den Operationen der

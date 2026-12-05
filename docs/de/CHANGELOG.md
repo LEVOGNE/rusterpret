@@ -19,8 +19,13 @@ Text und mit der vorbereiteten Version der Seite, zu der sie gehört. Welche Typ
 Seite haben darf, steht vor der ersten Seite fest, in den Anweisungen des MCP-Servers, im Prompt
 `new-page` und in den Beschreibungen von `describe` und `run`. Und ein Link, den eine Seite anlegt,
 enthält kein `..` in seinem Ziel, sodass ihn kein Verschieben aus dem ausgelieferten Ordner
-hinausführt; das schließt den Fall S3 der Prüfung von 0.1.15. 0.1.16 wurde unter Linux
-(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von 0.1.15.
+hinausführt; das schließt den Fall S3 der Prüfung von 0.1.15. Eine unabhängige Prüfung des ersten
+Kandidaten fand vier weitere Dinge, die hier behoben sind: Ein harter Link, den eine Seite von einem
+Link anlegte, konnte `..` enthalten, die Regel der Parameter versprach 128-Bit-Ganzzahlen, die der
+Einstiegspunkt ablehnte, der Compiler schrieb für einen langen Typ eine Datei in sein Arbeitsverzeichnis,
+auch in 0.1.15, und die Daten hatten eine Grenze der Zahl, aber keine der Größe. 0.1.16 wurde unter
+Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von
+0.1.15.
 
 ### Warnungen und Diagnosen als Daten
 
@@ -31,7 +36,7 @@ nicht kompilierte, war ein Text. Jetzt tragen `run`, `get` und `evaluate` neben 
 Standardeingabe gleich:
 
 ```json
-{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
 ```
 
 - **Was ein Eintrag enthält:** die Stufe (`error` oder `warning`), den Code (den Lint, etwa
@@ -42,20 +47,46 @@ Standardeingabe gleich:
   `describe` tragen. Eine Anfrage, die die Seite vorbereitet vorfindet oder auf eine Vorbereitung
   wartet, die eine andere Anfrage begonnen hat, bekommt dieselben Einträge ohne zweite Analyse.
   `evaluate` hat keinen vorbereiteten Stand, deshalb kommen seine Einträge ohne Version.
-- **Wie viele:** höchstens 1,000, danach `truncated`. Eine Seite mit 10,000 Warnungen antwortet mit
-  den ersten 1,000 in weniger als 1 MB.
+- **Wie viele:** höchstens 1,000, mit zusammen höchstens 256 KiB Text, und jede Meldung und jeder
+  Hinweis höchstens 4,096 Bytes, gekürzt an einem Zeichen, mit der Zahl der weggelassenen Bytes am
+  Ende. Danach `truncated`, und `omitted` zählt die weggelassenen Einträge. Eine Seite mit 10,000
+  Warnungen antwortet mit den ersten 1,000 in weniger als 1 MB; eine Seite mit 1,000 Warnungen von je
+  100,000 Zeichen, die die Prüfung schrieb und die beim ersten Kandidaten 100 MB in einer Antwort
+  ergab, antwortet mit 263,847 Bytes. Die Grenzen gelten dort, wo die Einträge entstehen, im
+  Analyseprozess.
 - **Orte außerhalb des ausgelieferten Ordners:** Eine Datei darin wird mit ihrem Pfad dort genannt.
   Eine Datei außerhalb wird mit einem Platzhalter genannt, `<toolchain>` für die Quellen der
   Standardbibliothek, `<cache>`, `<copy>` und `<cargo-home>` wie in den Meldungen von cargo seit
   0.1.15, und `<outside>` für jede andere.
 - **Der Text bleibt.** Der Compiler schreibt seinen Text wie zuvor, und der Text in `body`, im
-  Browser und auf der Standardfehlerausgabe des Servers ist der Text von 0.1.15, Byte für Byte. Der
+  Browser und auf der Standardfehlerausgabe des Servers ist der Text von 0.1.15, Byte für Byte, außer bei
+  einem Text über 256 KiB und einem langen Typ, siehe unten. Der
   Analyseprozess gibt jede Diagnose an den bisherigen Emitter und zeichnet die Daten daneben auf,
   sodass der Compiler einmal läuft.
 - **Die Reihenfolge** ist die, in der der Compiler die Einträge gemeldet hat. Zwischen verschiedenen
   Funktionen kann sie sich von einer Vorbereitung zur nächsten ändern, wie nativ auch: In sechs
   Läufen von `rustc` über dieselben zwei Dateien gab einer die Warnungen zweier Funktionen in einer
   anderen Reihenfolge.
+- **Ein Makro eines anderen Crates:** Für einen Fehler darin nennen die Einträge die Stelle im Makro,
+  wie `rustc --error-format=json` es tut, und der Text nennt die Stelle des Aufrufs.
+
+### Der Text einer Diagnose
+
+- **Höchstens 256 KiB.** Der Analyseprozess behält die ersten 256 KiB des Textes der Diagnosen einer
+  Vorbereitung und beendet ihn mit einer Zeile, die sagt, wie viele Bytes weggelassen wurden. Das
+  gilt für `body`, für `report` und für die Standardfehlerausgabe des Servers. Bis 0.1.15 hatte der
+  Text keine Grenze: Die Seite der Prüfung schrieb 100 MB davon. Mit dem ersten Kandidaten, der auch
+  die Einträge ohne Grenze der Größe lieferte, maß die Prüfung bis zu 805 MB Speicher für den Server
+  und seine Analyseprozesse; mit beiden Grenzen brauchte dieselbe Seite in einem Debug-Build höchstens
+  162 MB.
+- **Keine Datei für einen langen Typ.** Wo ein Typ für eine Zeile zu lang ist, schrieb der Compiler
+  ihn ganz in eine Datei `rusterpret_source.long-type-<hash>.txt` im Arbeitsverzeichnis des
+  Analyseprozesses, das der ausgelieferte Ordner ist, wenn der Server dort gestartet wird, auch mit
+  Schnittstelle, und nannte die Datei in einem Hinweis. So war es in 0.1.15. Die Analyse läuft jetzt
+  mit `-Zwrite-long-types-to-disk=no`, schreibt keine Datei, und die Diagnose gibt den Typ ganz an.
+  Der Bericht, den der Compiler über einen eigenen internen Fehler schreibt,
+  `rustc-ice-<time>-<process>.txt`, landete im selben Ordner; der Analyseprozess startet mit
+  `RUSTC_ICE=0`, gelesen in der Quelle des Compilers, und kein interner Fehler wurde ausgelöst.
 
 Die Lints laufen innerhalb der Abfrage `analysis` des Compilers, bevor Rusterpret das Programm
 bekommt, gelesen in der Quelle des festgelegten Compilers, Commit `5f4effd57`. Der Name eines Lints
@@ -64,12 +95,18 @@ JSON-Form der Diagnose, die der Compiler erzeugt.
 
 ### Die Typen der Parameter vor der ersten Seite
 
-`run` und `post` nehmen Ganzzahlen, `bool`, `&str` und `Option<&str>`. Bis 0.1.15 erfuhr ein Agent
+`run` und `post` nehmen Ganzzahlen bis 64 Bit, `bool`, `&str` und `Option<&str>`. Bis 0.1.15 erfuhr
+ein Agent
 das aus dem 501 seiner ersten Seite mit einem anderen Typ: In der Abnahme vom 2026-12-04 schrieb
 Claude Code `Option<String>` und korrigierte es nach der Antwort. Jetzt tragen die Anweisungen des
 MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und `run` die Regel, aus
 demselben Text gemacht wie die Antwort 501, sodass beide nicht voneinander abweichen können. Der
-Skill des Plugins wiederholt sie nicht, weil er nur Claude Code mit dem Plugin erreicht.
+Skill des Plugins wiederholt sie nicht, weil er nur Claude Code mit dem Plugin erreicht. Der erste
+Kandidat sagte „integer types“, und die Prüfung fand, dass `u128` und `i128` mit 501 antworten; die
+Regel sagt jetzt „up to 64 bits“, und ein Test geht jeden Rand durch: Die Ganzzahltypen bis 64 Bit,
+`bool`, `&str`, `&'static str` und `Option<&str>` laufen, während `u128`, `i128`, `String`,
+`Option<String>`, `Option<u8>`, `char`, `f64` und `&mut str` mit 501 antworten. `&mut str` wurde
+vorher angenommen, und nichts zeigte, dass eine Änderung des Arguments wie nativ wirkt.
 
 ### Ein Link, den eine Seite anlegt, enthält kein `..`
 
@@ -80,7 +117,11 @@ Jetzt kann eine Seite keinen Link anlegen, dessen Ziel `..` enthält, in keiner 
 System gleich liest: `x/../y`, `./..`, `..` am Ende, mehrere Schrägstriche. Die Anfrage endet mit
 501, wo natives Rust den Link anlegt. Ein relatives Ziel ohne `..` führt vom Ordner des Links
 abwärts, und ein absolutes Ziel nennt einen Ort, sodass ein Link einer Seite nach keinem Verschieben
-aus dem ausgelieferten Ordner hinausführt.
+aus dem ausgelieferten Ordner hinausführt. Ein harter Link, den eine Seite von einem Link anlegt,
+bekommt dieselbe Prüfung, weil er den Link mit seinem Ziel kopiert: Die Prüfung legte einen harten
+Link vom Link des Entwicklers `a/up → ../c` an der Spitze des Ordners an, wo er sofort hinausführte.
+Die Prüfung sieht den neuen Eintrag an, sobald er angelegt ist, und entfernt ihn, wenn sein Ziel
+durchfällt, sodass eine zweite Anfrage, die die Quelle dazwischen tauscht, nichts ändert.
 
 - **Ebenfalls geschlossen:** ein Ziel mit `..` durch einen Ordner, den es noch nicht gibt. Eine
   Seite legte `x/../..` an, bevor es `x` gab, was die Prüfung bestand, weil das Ziel ins Leere
@@ -106,7 +147,7 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 
 ### Tests
 
-160 Tests. Neu:
+165 Tests. Neu:
 
 - die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
   Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
@@ -123,7 +164,17 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 - die Regel der Parameter in den Anweisungen, im Prompt `new-page` und in den Beschreibungen von
   `describe` und `run`, über alle drei Wege, gegen den Text der Antwort 501;
 - Links mit `..` in acht Schreibweisen, zwei Namen, die auf zwei Punkte enden, und ein Link einer
-  Seite durch einen Link des Entwicklers, den ein Verschieben nach draußen kehrt.
+  Seite durch einen Link des Entwicklers, den ein Verschieben nach draußen kehrt;
+- harte Links, die eine Seite von Links des Entwicklers anlegt: mit `..` an der Spitze des Ordners und
+  in einem Unterordner, mit einem absoluten Ziel draußen und mit einem Ziel drinnen ohne `..`, das
+  funktioniert;
+- jeder Typ eines Parameters, den die Regel nennt oder der knapp jenseits davon liegt, jeweils
+  ausgeführt oder abgelehnt;
+- ein langer Typ in einer Diagnose, mit und ohne Schnittstelle, nach der der ausgelieferte Ordner
+  keine neue Datei enthält;
+- die Seite der Prüfung mit 1,000 Warnungen von je 100,000 Zeichen über alle drei Wege und ein Fehler
+  von 400,000 Zeichen, jede Antwort unter 1 MiB;
+- eine Meldung, die eine Datei im Cache-Ordner nennt, die die Daten als `<cache>/…` angeben.
 
 Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
 für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,
@@ -136,15 +187,19 @@ den er prüft.
 
 Jeder neue Test scheitert gegen einen Build, dem sein Schutz fehlt: Einträge nur für die Anfrage,
 die vorbereitet hat, keine Version, keine Grenze, keine Platzhalter, der Pfad einer Datei außerhalb
-anstelle von `<outside>`, ein Text-Emitter, der die Zeile zu `--explain` weglässt, eine alte Kopie
-der Regel in den Anweisungen, keine Regel im Prompt und die Prüfung auf `..` nur im ersten Teil des
-Ziels.
+anstelle von `<outside>`, keine Platzhalter in einer Meldung, ein Text-Emitter, der die Zeile zu
+`--explain` weglässt, eine alte Kopie der Regel in den Anweisungen, keine Regel im Prompt, die
+Prüfung auf `..` nur im ersten Teil des Ziels, keine Prüfung eines harten Links, `&mut str`
+angenommen, 128-Bit-Ganzzahlen angenommen, die langen Typen in eine Datei geschrieben und jede der
+drei Grenzen in Bytes angehoben.
 
 ### In 0.1.16 noch nicht unterstützt
 
 Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
 
-- **Ein Link mit `..` in seinem Ziel, den eine Seite anlegt.** Er wird mit 501 beantwortet.
+- **Ein Link mit `..` in seinem Ziel, den eine Seite anlegt,** auch als harter Link eines Links. Er
+  wird mit 501 beantwortet.
+- **Parameter von 128-Bit-Ganzzahltypen und vom Typ `&mut str`.** Sie werden mit 501 beantwortet.
 - **Der Browser zeigt nichts von einer Warnung.** Was er zeigen soll, ist nicht entschieden.
 - **Die Befunde eines 501** (ein Konstrukt, das der Interpreter nicht ausführen kann, mit Zeile und
   Spalte) sind ein Text, keine Daten.
@@ -175,6 +230,20 @@ Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
 - **Eine Reihenfolge, die für fest gehalten wurde.** Der erste Vergleich scheiterte, weil `rustc`
   selbst die Warnungen zweier Funktionen in einem anderen Lauf in anderer Reihenfolge gab. Regel:
   Was der Compiler nicht verspricht, vergleicht ein Test nicht.
+- **Eine Regel an einer von zwei Türen.** Die Prüfung auf `..` saß in `symlink`, und `hard_link` legt
+  ebenfalls einen Link an, wenn seine Quelle einer ist; die Prüfung kam sofort daran vorbei. Regel:
+  Eine Regel darüber, was existieren darf, wird an dem geprüft, was angelegt wurde, bei jedem Aufruf,
+  der es anlegen kann, über eine Funktion.
+- **Ein Text versprach mehr, als die Prüfung annahm.** Die Regel sagte „integer types“, der
+  Einstiegspunkt nahm höchstens 64 Bit, und `&mut str` wurde ohne ein Wort angenommen. Regel: Der Text
+  einer Regel und die Prüfung kommen von einer Stelle, und ein Test geht die Ränder beider durch.
+- **Der Compiler schrieb in den ausgelieferten Ordner, in einer veröffentlichten Version.** Ein langer
+  Typ ging in eine Datei im Arbeitsverzeichnis des Analyseprozesses; 0.1.15 und die Versionen davor
+  taten das, die Prüfung fand es. Regel: Jede Datei, die ein vom Server gestartetes Werkzeug schreiben
+  kann, wird in der Quelle des Werkzeugs nachgesehen, und ein Test listet den Ordner nach dem Lauf.
+- **Eine Grenze der Zahl ist keine Grenze der Größe.** Der erste Kandidat gab höchstens 1,000
+  Einträge, jeden so lang, wie der Compiler ihn machte, und die Prüfung brachte 100 MB in eine
+  Antwort. Regel: Was für ein Programm begrenzt wird, wird in Bytes begrenzt, dort, wo es entsteht.
 
 ## 0.1.15 (2026-12-04)
 

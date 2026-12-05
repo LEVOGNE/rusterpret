@@ -532,7 +532,8 @@ zorundadır; bir kopya, bir sabit bağlantı (hard link) ve izinlerin değiştir
 içindeki yolları alır; dışarı götüren bir bağlantıyı `fs::read_link` ya da `fs::symlink_metadata`
 ile okumak da 501 ile sona erer. Bir sayfanın oluşturduğu bir bağlantının hedefi, içeri götürse
 bile `..` da içeremez: böyle bir bağlantı, bir sayfa ya da arayüz onu veya üstündeki bir klasörü
-taşıdığı anda başka bir yere götürürdü, bu yüzden istek 501 ile sona erer. `..` içermeyen göreli bir
+taşıdığı anda başka bir yere götürürdü, bu yüzden istek 501 ile sona erer; bir sayfanın böyle bir
+bağlantıdan oluşturduğu sabit bir bağlantı da öyle. `..` içermeyen göreli bir
 hedef bağlantının klasöründen aşağı iner, mutlak bir hedef tek bir yeri adlandırır ve hiçbiri bir
 taşımadan sonra dışarı götürmez. Kendin oluşturduğun bir bağlantı `..` içerebilir ve bir sayfanın
 bağlantısı onun içinden geçebilir. Bir taşıma böyle bir bağlantıyı dışarı götürür hale getirdiğinde,
@@ -718,11 +719,11 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın kendi `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
-| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
+| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
 | Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane). `strsim` 0.11.1 ile çalıştırıldı |
-| Giriş noktası | tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
+| Giriş noktası | 64 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
 | Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
 Sonuçlar, metin ve panic mesajları, testlerde native olarak derlenmiş aynı dosyalarla karşılaştırılır.
@@ -741,7 +742,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Henüz desteklenmeyenler: sunulan klasörün dışındaki dosyalar, bir dosyanın sahibi, ortam, süreçler
+Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
+dosyalar, bir dosyanın sahibi, ortam, süreçler
 ve soketler, thread'ler, `async` closure'lar, build script'i ya da prosedürel makrosu olan
 crate'ler, yerel kütüphaneler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
 yabancı fonksiyonlar, satır içi assembly, kütüphanenin metin için kullandıklarının ötesindeki vektör
@@ -819,7 +821,7 @@ Beş yanıt başlığı bunu görünür kılar:
 | Eksik, tekrarlanmış ya da tipine uymayan bir form alanı | 400 | alanla ilgili sorunun ne olduğu |
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
-| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, değiştirilmeden |
+| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, 256 KiB'a kadar değiştirilmeden |
 | Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
@@ -900,12 +902,16 @@ alanı metin olarak bulunur. `version`, girdilerin ait olduğu hazırlanmış du
 `X-Rusterpret-Version` ve `describe` tarafından taşınan sayacı adlandırır; böylece yerine başkası
 konmuş kaynak hakkındaki bir uyarı hiçbir zaman güncel sanılmaz. Sayfayı hazırlanmış bulan bir istek,
 ikinci bir analiz olmadan aynı girdileri alır. `describe` aynısını taşır, `evaluate` ise girdileri
-sürüm olmadan taşır. En fazla 1,000 girdi gelir ve daha fazlası olduğunda `truncated` bunu söyler.
-Girdiler derleyicinin onları bildirdiği sırayla gelir; farklı fonksiyonlar arasında bu sıra, `rustc`
-ile de olduğu gibi, bir hazırlamadan diğerine değişebilir, bu yüzden ona güvenme. Sunulan klasörün
-içindeki bir dosya oradaki yoluyla, dışarıdaki bir dosya bir yer tutucuyla adlandırılır, standart
-kütüphane için `<toolchain>`; hiçbir alan bir kaynak satırı içermez. `body` içindeki ve tarayıcıdaki
-metin, derleyicinin değiştirilmemiş metnidir.
+sürüm olmadan taşır. Toplamda en fazla 256 KiB metinle en fazla 1,000 girdi gelir; 4,096 bayttan
+uzun bir mesaj ya da not kesilir ve atlanan bayt sayısıyla biter; girdiler atlandığında `truncated`
+bunu, `omitted` ise kaç tane atlandığını söyler. Girdiler derleyicinin onları bildirdiği sırayla
+gelir; farklı fonksiyonlar arasında bu sıra, `rustc` ile de olduğu gibi, bir hazırlamadan diğerine
+değişebilir, bu yüzden ona güvenme. Sunulan klasörün içindeki bir dosya oradaki yoluyla, dışarıdaki
+bir dosya bir yer tutucuyla adlandırılır, standart kütüphane için `<toolchain>`; hiçbir alan bir
+kaynak satırı içermez. Başka bir crate'in bir makrosunun içindeki bir hata için girdiler,
+`rustc --error-format=json` gibi makronun içindeki yeri adlandırır; metin ise makronun çağrıldığı
+yeri adlandırır. `body` içindeki ve tarayıcıdaki metin, 256 KiB'a kadar derleyicinin değiştirilmemiş
+metnidir: daha uzun bir metin kesilir ve son satırı kaç baytın atlandığını söyler.
 
 MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
 ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
@@ -1392,12 +1398,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.
 - Bir panic'in backtrace'i yok. Varsayılan panic hook'unun metni, backtrace'lerle ilgili notu olmadan
   sunucunun log'una gider.
-- Bir sayfanın oluşturduğu bir bağlantının hedefi, hedef klasörün içinde olsa bile `..` içeremez:
-  native Rust'ın bağlantıyı oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir
+- Bir sayfanın oluşturduğu bir bağlantının hedefi, hedef klasörün içinde olsa bile `..` içeremez;
+  bir sayfanın bir bağlantıdan oluşturduğu sabit bir bağlantınınki de içeremez: native Rust'ın
+  bağlantıyı oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir
   hedef ve mutlak bir hedef her taşımadan sonra içeride kalır. Kendin oluşturduğun bir bağlantı `..`
   içerebilir ve onun üzerinden her erişim denetlenir.
 - Bir tanılama mesajında Rusterpret tipleri tam yollarıyla adlandırır; `rustc` `String` yazarken
-  Rusterpret `std::string::String` yazar.
+  Rusterpret `std::string::String` yazar ve `rustc`'nin bir dosyaya yazdığı uzun bir tipi tam olarak
+  yazar. Bir hazırlamanın tanılama mesajlarının metni 256 KiB'tan sonra, ne kadarının atlandığını
+  söyleyen bir satırla biter.
+- `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
+  isteği 501 ile sonlandırır.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de
   yalnızca arayüzün ulaştığı dosyalara. Her yol, bir sayfanın çağrılarında, arayüzün işlemlerinde,
   bir dosyanın teslim edilmesinde ve arayüz açıkken derleyicide açık klasörler üzerinden kullanılır;

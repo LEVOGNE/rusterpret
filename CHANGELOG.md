@@ -54,8 +54,8 @@ through the HTTP API, MCP over HTTP and MCP over standard input alike:
   is named with a placeholder, `<toolchain>` for the sources of the standard library, `<cache>`,
   `<copy>` and `<cargo-home>` as in the messages of cargo since 0.1.15, and `<outside>` for any other.
 - **The text stays.** The compiler writes its text as before, and the text in `body`, in the browser
-  and on the standard error of the server is the text of 0.1.15, byte for byte. The analysis
-  process hands every diagnostic to the emitter of before and records the data next to it, so the
+  and on the standard error of the server is the text of 0.1.15, byte for byte, apart from a text
+  beyond 256 KiB and a long type, below. The analysis process hands every diagnostic to the emitter of before and records the data next to it, so the
   compiler runs once.
 - **The order** is the order in which the compiler reported the entries. Between different
   functions it can change from one preparation to the next, as it does natively: in six runs of
@@ -88,9 +88,8 @@ JSON form of the diagnostic.
 ### The types of the parameters before the first page
 
 `run` and `post` take integers up to 64 bits, `bool`, `&str` and `Option<&str>`. Until 0.1.15 an
-agent learned
-that from the 501 of its first page with another type: in the acceptance of 2026-12-04 Claude Code
-wrote `Option<String>` and corrected it after the answer. Now the instructions of the MCP server,
+agent learned that from the 501 of its first page with another type: in the acceptance of
+2026-12-04 Claude Code wrote `Option<String>` and corrected it after the answer. Now the instructions of the MCP server,
 the prompt `new-page` and the descriptions of `describe` and `run` carry the rule, made from the
 same text as the answer 501, so the two cannot differ. The skill of the plugin does not repeat it,
 because it reaches Claude Code with the plugin only. The first candidate said "integer types", and
@@ -167,8 +166,8 @@ for them; the test of a link a page makes while a read is held expects the 501; 
 upward link of its case 27 from the test, as a link of the developer, and uses absolute targets in
 its case 28. The test of a `Cargo.toml` created, changed and removed counted the lines of the log at
 once after an answer, while the line that it counted is written after the state is given free; it
-waits for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the code it
-tests.
+waits for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the
+code it tests.
 
 Every new test fails against a build with its protection left out: entries only for the request
 that prepared, no version, no limit, no placeholders, the path of a file outside in place of

@@ -543,7 +543,7 @@ trouvent, et la lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou
 `fs::symlink_metadata`, se termine par un 501. La cible d'un lien qu'une page crée ne peut pas non
 plus contenir `..`, même quand elle mène à l'intérieur : un tel lien mènerait ailleurs dès qu'une
 page ou l'interface le déplacerait, lui ou un dossier au-dessus de lui, si bien que la requête se
-termine par un 501. Une cible relative sans `..` descend depuis le dossier du lien, une cible absolue
+termine par un 501, de même pour un lien physique qu'une page crée d'un tel lien. Une cible relative sans `..` descend depuis le dossier du lien, une cible absolue
 nomme un seul endroit, et aucune ne mène au-dehors après un déplacement. Un lien que vous posez
 vous-même peut contenir `..`, et un lien d'une page peut passer par lui. Quand un déplacement fait
 mener un tel lien au-dehors, chaque accès par lui est refusé comme tout autre chemin qui mène
@@ -733,11 +733,11 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
-| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
+| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
 | Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio). Exécuté avec `strsim` 0.11.1 |
-| Point d'entrée | `pub fn run`, avec des paramètres de types entiers, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
+| Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
 Les résultats, le texte et les messages de panique sont comparés dans les tests avec les mêmes
@@ -757,7 +757,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Pas encore pris en charge : les fichiers hors du dossier servi, le propriétaire d'un fichier,
+Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du dossier
+servi, le propriétaire d'un fichier,
 l'environnement, les processus et les sockets, les threads, les fermetures `async`, les crates avec
 un script de build ou une macro procédurale, les bibliothèques locales, les crates de git ou d'un
 registre autre que crates.io, les fonctions externes, l'assembleur en ligne, les opérations
@@ -839,7 +840,7 @@ Cinq en-têtes de réponse rendent cela visible :
 | Un champ de formulaire manquant, répété ou qui n'est pas de son type | 400 | ce qui ne va pas avec le champ |
 | En-tête de requête commencé mais incomplet après 5 secondes | 408 | court message |
 | En-tête de requête de plus de 8 KiB | 431 | court message |
-| Le fichier ne compile pas | 500 | le diagnostic du compilateur, inchangé |
+| Le fichier ne compile pas | 500 | le diagnostic du compilateur, inchangé jusqu'à 256 KiB |
 | Une panique que rien n'intercepte (dépassement de capacité, indice, `unwrap`, `panic!`), ou une limite atteinte | 500 | fonction, position et le message que le Rust natif afficherait |
 | Le programme a atteint quelque chose que Rusterpret ne sait pas encore exécuter | 501 | ce qui a été atteint |
 | Fichier illisible | 500 | la raison |
@@ -923,13 +924,18 @@ avertissements d'une page qu'il n'a pas acceptée. Chaque entrée a `level`, `co
 préparé auquel elles appartiennent, le compteur que portent `X-Rusterpret-Version` et `describe`,
 afin qu'un avertissement sur une source qui a été remplacée ne soit jamais pris pour actuel. Une
 requête qui trouve la page préparée reçoit les mêmes entrées sans seconde analyse. `describe` porte
-la même chose, et `evaluate` porte les entrées sans version. Il vient au plus 1,000 entrées, et
-`truncated` dit quand il y en avait davantage. Les entrées viennent dans l'ordre où le compilateur
-les a signalées ; entre des fonctions différentes, cet ordre peut changer d'une préparation à
-l'autre, comme avec `rustc` lui-même, donc ne vous y fiez pas. Un fichier dans le dossier servi est
-nommé par son chemin là-dedans, un fichier extérieur par un marqueur, `<toolchain>` pour la
-bibliothèque standard, et aucun champ ne contient une ligne de source. Le texte de `body` et du
-navigateur est le texte du compilateur, inchangé.
+la même chose, et `evaluate` porte les entrées sans version. Il vient au plus 1,000 entrées, avec au
+plus 256 KiB de texte en tout, et un message ou une note de plus de 4,096 octets est coupé et se
+termine par le nombre d'octets laissés de côté ; `truncated` dit quand des entrées ont été laissées
+de côté, et `omitted` combien. Les entrées viennent dans l'ordre où le compilateur les a signalées ;
+entre des fonctions différentes, cet ordre peut changer d'une préparation à l'autre, comme avec
+`rustc` lui-même, donc ne vous y fiez pas. Un fichier dans le dossier servi est nommé par son chemin
+là-dedans, un fichier extérieur par un marqueur, `<toolchain>` pour la bibliothèque standard, et
+aucun champ ne contient une ligne de source. Pour une erreur dans une macro d'une autre crate, les
+entrées nomment l'endroit dans la macro, comme le fait `rustc --error-format=json`, et le texte nomme
+l'endroit où la macro est appelée. Le texte de `body` et du navigateur est le texte du compilateur,
+inchangé, jusqu'à 256 KiB : un texte plus long est coupé, et sa dernière ligne dit combien d'octets
+ont été laissés de côté.
 
 Les instructions du serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run`
 disent quels types peuvent avoir les paramètres de `pub fn run` et `pub fn post`, dans les termes de
@@ -1430,11 +1436,16 @@ compilateur sont en anglais.
 - Une panique n'a pas de trace d'appels. Le texte du hook de panique par défaut va dans le journal du
   serveur, sans sa note sur les traces d'appels.
 - Un lien qu'une page crée ne peut pas contenir `..` dans sa cible, même quand la cible est dans le
-  dossier : la requête se termine par un 501, là où Rust natif crée le lien. Une cible relative sans
+  dossier, pas plus qu'un lien physique qu'une page crée d'un lien : la requête se termine par un 501,
+  là où Rust natif crée le lien. Une cible relative sans
   `..` et une cible absolue restent à l'intérieur après tout déplacement. Un lien que vous posez
   vous-même peut contenir `..`, et chaque accès par lui est vérifié.
 - Dans un diagnostic, Rusterpret nomme les types avec leur chemin complet, `std::string::String` là
-  où `rustc` écrit `String`.
+  où `rustc` écrit `String`, et un type long en entier, là où `rustc` l'écrit dans un fichier. Le
+  texte des diagnostics d'une préparation s'arrête après 256 KiB par une ligne qui dit combien a été
+  laissé de côté.
+- Un paramètre de `run` ou `post` d'un type entier de 128 bits, ou de type `&mut str`, met fin à la
+  requête avec un 501.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
   programmes est active, seulement ceux que l'interface atteint. Chaque chemin est utilisé par des
   dossiers ouverts, par les appels d'une page, par les opérations de l'interface, par la livraison

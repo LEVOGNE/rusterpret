@@ -18,8 +18,12 @@ olarak gelir, her biri dosyası, satırı, sütunu, düzeyi, kodu ve metniyle ve
 hazırlanmış sürümüyle. Bir sayfanın bir parametresinin hangi tiplere sahip olabileceği ilk sayfadan
 önce söylenir: MCP sunucusunun talimatlarında, `new-page` prompt'unda ve `describe` ile `run`
 açıklamalarında. Ve bir sayfanın oluşturduğu bir bağlantının hedefinde `..` bulunmaz, böylece hiçbir
-taşıma onu sunulan klasörün dışına çıkarmaz; bu, 0.1.15 incelemesinin S3 durumunu kapatır. 0.1.16,
-0.1.15'in üzerine Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirildi ve test edildi.
+taşıma onu sunulan klasörün dışına çıkarmaz; bu, 0.1.15 incelemesinin S3 durumunu kapatır. İlk
+adayın bağımsız bir incelemesi dört şey daha buldu ve bunlar burada düzeltildi: bir sayfanın bir
+bağlantıdan oluşturduğu sabit bir bağlantı `..` içerebiliyordu, parametre kuralı giriş noktasının
+reddettiği 128 bit tamsayılar vaat ediyordu, derleyici uzun bir tip için çalışma klasörüne bir dosya
+yazıyordu, 0.1.15'te de, ve verilerin sayı sınırı vardı ama boyut sınırı yoktu. 0.1.16, 0.1.15'in
+üzerine Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirildi ve test edildi.
 
 ### Veri olarak uyarılar ve tanılama mesajları
 
@@ -29,7 +33,7 @@ ve hiçbir yanıta ulaşmıyordu; derlenmeyen bir sayfanın tanılama mesajı is
 HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP aynı biçimde:
 
 ```json
-{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
 ```
 
 - **Bir girdinin içerdikleri:** düzey (`error` ya da `warning`), kod (lint, örneğin
@@ -40,18 +44,42 @@ HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP aynı biçimde:
   taşınan sayaçtır. Sayfayı hazırlanmış bulan ya da başka bir isteğin başlattığı bir hazırlamayı
   bekleyen bir istek, ikinci bir analiz olmadan aynı girdileri alır. `evaluate` hazırlanmış bir
   duruma sahip değildir, bu yüzden girdileri sürüm olmadan gelir.
-- **Kaç tane:** en fazla 1,000, sonra `truncated`. 10,000 uyarılı bir sayfa ilk 1,000 uyarıyla, 1 MB'tan
-  az bir yanıtla yanıt verir.
+- **Kaç tane:** toplamda en fazla 256 KiB metinle en fazla 1,000; her mesaj ve her not en fazla
+  4,096 bayt, bir karakterde kesilir ve sonunda atlanan bayt sayısı yer alır. Sonra `truncated`, ve
+  `omitted` atlanan girdileri sayar. 10,000 uyarılı bir sayfa ilk 1,000 uyarıyla, 1 MB'tan az bir
+  yanıtla yanıt verir; incelemenin yazdığı ve ilk adayda tek bir yanıtta 100 MB veren, her biri
+  100,000 karakterlik 1,000 uyarılı bir sayfa 263,847 baytla yanıt verir. Sınırlar girdilerin
+  oluştuğu yerde, analiz sürecinde uygulanır.
 - **Sunulan klasörün dışındaki yerler:** klasörün içindeki bir dosya oradaki yoluyla adlandırılır.
   Dışarıdaki bir dosya bir yer tutucuyla adlandırılır: standart kütüphanenin kaynakları için
   `<toolchain>`, 0.1.15'ten beri cargo mesajlarında olduğu gibi `<cache>`, `<copy>` ve
   `<cargo-home>`, diğer her biri için `<outside>`.
 - **Metin kalır.** Derleyici metnini eskisi gibi yazar ve `body` içindeki, tarayıcıdaki ve
-  sunucunun standart hatasındaki metin bayt bayt 0.1.15'in metnidir. Analiz süreci her tanılama
+  sunucunun standart hatasındaki metin, 256 KiB'ı aşan bir metin ve uzun bir tip dışında (aşağıda),
+  bayt bayt 0.1.15'in metnidir. Analiz süreci her tanılama
   mesajını önceki yayıcıya verir ve verileri yanında kaydeder, böylece derleyici bir kez çalışır.
 - **Sıra**, derleyicinin girdileri bildirdiği sıradır. Farklı fonksiyonlar arasında, native olarak
   da olduğu gibi, bir hazırlamadan diğerine değişebilir: aynı iki dosya üzerinde `rustc`'nin altı
   çalıştırmasından biri iki fonksiyonun uyarılarını başka bir sırayla verdi.
+- **Başka bir crate'in bir makrosu:** içindeki bir hata için girdiler, `rustc --error-format=json`
+  gibi makronun içindeki yeri, metin ise çağrının yerini adlandırır.
+
+### Bir tanılama mesajının metni
+
+- **En fazla 256 KiB.** Analiz süreci bir hazırlamanın tanılama mesajları metninin ilk 256 KiB'ını
+  tutar ve onu kaç baytın atlandığını söyleyen bir satırla bitirir. Bu, `body`, `report` ve
+  sunucunun standart hatası için geçerlidir. 0.1.15'e kadar metnin sınırı yoktu: incelemenin sayfası
+  100 MB yazıyordu. Girdileri de boyut sınırı olmadan veren ilk adayla inceleme, sunucu ve analiz
+  süreçleri için 805 MB'a kadar bellek ölçtü; iki sınırla aynı sayfa bir debug derlemesinde en fazla
+  162 MB kullandı.
+- **Uzun bir tip için dosya yok.** Bir tip bir satır için fazla uzun olduğunda derleyici onu tam
+  olarak, analiz sürecinin çalışma klasöründeki bir `rusterpret_source.long-type-<hash>.txt`
+  dosyasına yazıyordu; sunucu orada başlatıldığında bu klasör, arayüz açıkken de, sunulan klasördür.
+  Derleyici dosyayı bir notta adlandırıyordu. 0.1.15'te durum buydu. Analiz artık
+  `-Zwrite-long-types-to-disk=no` ile çalışır, hiçbir dosya yazmaz ve tanılama mesajı tipi tam
+  olarak verir. Derleyicinin kendi iç hatası hakkında yazdığı rapor, `rustc-ice-<time>-<process>.txt`,
+  aynı klasöre düşerdi; analiz süreci, derleyicinin kaynağından okunduğu üzere `RUSTC_ICE=0` ile
+  başlar ve hiçbir iç hata tetiklenmedi.
 
 Lint'ler, Rusterpret programı almadan önce derleyicinin `analysis` sorgusunun içinde çalışır; bu,
 sabitlenmiş derleyicinin kaynağından, `5f4effd57` commit'inden okunmuştur. Bir lint'in adı,
@@ -60,12 +88,18 @@ mesajı için ürettiği kendi JSON biçiminden alır.
 
 ### İlk sayfadan önce parametrelerin tipleri
 
-`run` ve `post` tamsayıları, `bool`, `&str` ve `Option<&str>` alır. 0.1.15'e kadar bir ajan bunu
+`run` ve `post` 64 bite kadar tamsayıları, `bool`, `&str` ve `Option<&str>` alır. 0.1.15'e kadar bir
+ajan bunu
 başka bir tiple yazdığı ilk sayfasının 501'inden öğreniyordu: 2026-12-04 kabulünde Claude Code
 `Option<String>` yazdı ve yanıttan sonra düzeltti. Artık MCP sunucusunun talimatları, `new-page`
 prompt'u ve `describe` ile `run` açıklamaları kuralı taşır; kural, 501 yanıtıyla aynı metinden
 yapılır, böylece ikisi birbirinden farklı olamaz. Eklentinin skill'i kuralı tekrarlamaz, çünkü
-yalnızca eklentili Claude Code'a ulaşır.
+yalnızca eklentili Claude Code'a ulaşır. İlk aday "integer types" diyordu ve inceleme `u128` ile
+`i128`'in 501 ile yanıtlandığını buldu; kural artık "up to 64 bits" der ve bir test her sınırı
+dener: 64 bite kadar tamsayı tipleri, `bool`, `&str`, `&'static str` ve `Option<&str>` çalışır;
+`u128`, `i128`, `String`, `Option<String>`, `Option<u8>`, `char`, `f64` ve `&mut str` ise 501 ile
+yanıtlanır. `&mut str` daha önce kabul ediliyordu ve hiçbir şey argümanın değiştirilmesinin native
+olarak olduğu gibi çalıştığını göstermiyordu.
 
 ### Bir sayfanın oluşturduğu bir bağlantıda `..` bulunmaz
 
@@ -76,7 +110,11 @@ reddediyordu. Artık bir sayfa, hedefi `..` içeren bir bağlantıyı, sistemin 
 yazılışta oluşturamaz: `x/../y`, `./..`, sonda `..`, birden çok eğik çizgi. Native Rust'ın bağlantıyı
 oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir hedef bağlantının klasöründen
 aşağı iner ve mutlak bir hedef tek bir yeri adlandırır; böylece bir sayfanın bağlantısı hiçbir
-taşımadan sonra sunulan klasörün dışına götürmez.
+taşımadan sonra sunulan klasörün dışına götürmez. Bir sayfanın bir bağlantıdan oluşturduğu sabit bir
+bağlantı aynı denetimi alır, çünkü bağlantıyı hedefiyle birlikte kopyalar: inceleme, geliştiricinin
+`a/up → ../c` bağlantısının sabit bir bağlantısını klasörün en üstünde oluşturdu ve orada hemen
+dışarı götürdü. Denetim yeni girdiye oluşturulur oluşturulmaz bakar ve hedefi geçmezse onu siler;
+böylece arada kaynağı değiştiren ikinci bir istek hiçbir şeyi değiştirmez.
 
 - **Bu da kapandı:** henüz var olmayan bir klasör üzerinden `..` içeren bir hedef. Bir sayfa, `x` var
   olmadan önce `x/../..` oluşturuyordu; hedef hiçbir yere götürmediği için bu denetimi geçiyordu.
@@ -102,7 +140,7 @@ mesajlarını da denetler.
 
 ### Testler
 
-160 test. Yeni:
+165 test. Yeni:
 
 - HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile veri olarak uyarılar ve tanılama
   mesajları; her biri aynı dosyaların `rustc --error-format=json` çıktısıyla karşılaştırılır: bir
@@ -118,7 +156,16 @@ mesajlarını da denetler.
 - talimatlardaki, `new-page` prompt'undaki ve `describe` ile `run` açıklamalarındaki parametre
   kuralı, üç yolun hepsi üzerinden, 501 yanıtının metnine karşı;
 - sekiz yazılışta `..` içeren bağlantılar, iki noktayla biten iki ad ve bir taşımanın dışarı
-  çevirdiği, geliştiriciye ait bir bağlantının içinden geçen bir sayfa bağlantısı.
+  çevirdiği, geliştiriciye ait bir bağlantının içinden geçen bir sayfa bağlantısı;
+- bir sayfanın geliştiricinin bağlantılarından oluşturduğu sabit bağlantılar: klasörün en üstünde ve
+  bir alt klasörde `..` ile, dışarıda mutlak bir hedefle ve içeride `..` olmayan, çalışan bir hedefle;
+- kuralın adlandırdığı ya da hemen ötesinde kalan her parametre tipi, her biri çalıştırılmış ya da
+  reddedilmiş olarak;
+- arayüzle ve arayüz olmadan, bir tanılama mesajında uzun bir tip; sonrasında sunulan klasörde yeni
+  bir dosya yoktur;
+- incelemenin, 100,000 karakterlik 1,000 uyarılı sayfası üç yolun hepsi üzerinden ve 400,000
+  karakterlik bir hata; her yanıt 1 MiB'ın altında;
+- önbellek klasöründeki bir dosyayı adlandıran ve verilerin `<cache>/…` olarak verdiği bir mesaj.
 
 Değişen: 0.1.15'teki S3 testi bağlantılarını geliştirici olarak oluşturur ve bir sayfanın onlar için
 501 aldığını denetler; bir okuma bekletilirken bir sayfanın oluşturduğu bir bağlantının testi 501
@@ -130,14 +177,18 @@ kodda bir değişiklik olmadan `quick` içinde bir kez başarısız oldu.
 
 Her yeni test, koruması çıkarılmış bir derlemeye karşı başarısız olur: yalnızca hazırlayan isteğe
 verilen girdiler, sürüm yok, sınır yok, yer tutucular yok, `<outside>` yerine dışarıdaki bir
-dosyanın yolu, `--explain` satırını atlayan bir metin yayıcısı, talimatlarda kuralın eski bir kopyası,
-prompt'ta kural yok ve `..` denetimi yalnızca hedefin ilk parçasında.
+dosyanın yolu, bir mesajda yer tutucu yok, `--explain` satırını atlayan bir metin yayıcısı,
+talimatlarda kuralın eski bir kopyası, prompt'ta kural yok, `..` denetimi yalnızca hedefin ilk
+parçasında, sabit bağlantı denetimi yok, `&mut str` kabul ediliyor, 128 bit tamsayılar kabul
+ediliyor, uzun tipler bir dosyaya yazılıyor ve bayt cinsinden üç sınırın her biri yükseltilmiş.
 
 ### 0.1.16'da henüz desteklenmeyenler
 
 0.1.15 için listelenen her şey hâlâ geçerlidir. Ayrıca:
 
-- **Bir sayfanın oluşturduğu, hedefinde `..` bulunan bir bağlantı.** 501 ile yanıtlanır.
+- **Bir sayfanın oluşturduğu, hedefinde `..` bulunan bir bağlantı,** bir bağlantının sabit
+  bağlantısı olarak da. 501 ile yanıtlanır.
+- **128 bit tamsayı tiplerinde ve `&mut str` tipinde parametreler.** 501 ile yanıtlanır.
 - **Tarayıcı bir uyarıdan hiçbir şey göstermez.** Ne göstermesi gerektiğine karar verilmedi.
 - **Bir 501'in bulguları** (yorumlayıcının çalıştıramadığı, satırı ve sütunuyla bir yapı) veri
   değil, bir metindir.
@@ -167,6 +218,21 @@ prompt'ta kural yok ve `..` denetimi yalnızca hedefin ilk parçasında.
 - **Sabit sanılan bir sıra.** İlk karşılaştırma başarısız oldu, çünkü `rustc`'nin kendisi iki
   fonksiyonun uyarılarını başka bir çalıştırmada başka bir sırayla verdi. Kural: derleyicinin söz
   vermediğini bir test karşılaştırmaz.
+- **İki kapıdan birindeki bir kural.** `..` denetimi `symlink` içindeydi ve `hard_link` de kaynağı
+  bir bağlantı olduğunda bir bağlantı oluşturur; inceleme hemen oradan geçti. Kural: neyin var
+  olabileceğine dair bir kural, onu oluşturabilen her çağrıda, tek bir fonksiyonla, oluşturulan şey
+  üzerinde denetlenir.
+- **Bir metin denetimin kabul ettiğinden fazlasını vaat ediyordu.** Kural "integer types" diyordu,
+  giriş noktası en fazla 64 bit kabul ediyordu ve `&mut str` tek kelime edilmeden kabul ediliyordu.
+  Kural: bir kuralın metni ve denetimi tek bir yerden gelir ve bir test ikisinin de sınırlarını
+  dener.
+- **Derleyici, yayımlanmış bir sürümde sunulan klasöre yazıyordu.** Uzun bir tip analiz sürecinin
+  çalışma klasöründeki bir dosyaya gidiyordu; 0.1.15 ve önceki sürümler bunu yapıyordu, inceleme
+  buldu. Kural: sunucunun başlattığı bir aracın yazabileceği her dosya aracın kaynağında aranır ve
+  bir test çalıştırmadan sonra klasörü listeler.
+- **Sayı sınırı boyut sınırı değildir.** İlk aday en fazla 1,000 girdi veriyordu, her biri
+  derleyicinin yaptığı kadar uzundu ve inceleme tek bir yanıta 100 MB koydu. Kural: bir program için
+  sınırlanan şey, oluştuğu yerde bayt cinsinden sınırlanır.
 
 ## 0.1.15 (2026-12-04)
 

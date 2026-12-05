@@ -20,7 +20,11 @@ versión preparada de la página a la que pertenece. Los tipos que puede tener u
 página se dicen antes de la primera página, en las instrucciones del servidor MCP, en el prompt
 `new-page` y en las descripciones de `describe` y `run`. Y un enlace que crea una página no contiene
 `..` en su destino, de modo que ningún movimiento lo saca de la carpeta servida, lo que cierra el
-caso S3 de la revisión de la 0.1.15. La 0.1.16 se desarrolló y se probó en Linux
+caso S3 de la revisión de la 0.1.15. Una revisión independiente del primer candidato encontró cuatro
+cosas más, corregidas aquí: un enlace duro que una página creaba de un enlace podía contener `..`, la
+regla de los parámetros prometía enteros de 128 bits que el punto de entrada rechazaba, el compilador
+escribía un archivo para un tipo largo en su carpeta de trabajo, también en la 0.1.15, y los datos
+tenían un límite de número pero ninguno de tamaño. La 0.1.16 se desarrolló y se probó en Linux
 (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.15.
 
 ### Advertencias y diagnósticos como datos
@@ -32,7 +36,7 @@ compilaba era un texto. Ahora `run`, `get` y `evaluate` llevan un miembro `diagn
 estándar por igual:
 
 ```json
-{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false}
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
 ```
 
 - **Qué contiene una entrada:** el nivel (`error` o `warning`), el código (el lint, como
@@ -43,19 +47,46 @@ estándar por igual:
   `describe`. Una petición que encuentra la página preparada, o que espera una preparación que inició
   otra petición, recibe las mismas entradas sin un segundo análisis. `evaluate` no tiene estado
   preparado, así que sus entradas llegan sin versión.
-- **Cuántas:** como máximo 1,000, después `truncated`. Una página con 10,000 advertencias responde
-  con las primeras 1,000 en menos de 1 MB.
+- **Cuántas:** como máximo 1,000, con 256 KiB de texto en total como máximo, y cada mensaje y cada
+  nota de 4,096 bytes como máximo, cortados en un carácter con el número de bytes omitidos al final.
+  Después `truncated`, y `omitted` cuenta las entradas omitidas. Una página con 10,000 advertencias
+  responde con las primeras 1,000 en menos de 1 MB; una página con 1,000 advertencias de 100,000
+  caracteres cada una, que escribió la revisión y que dio 100 MB en una sola respuesta del primer
+  candidato, responde con 263,847 bytes. Los límites se aplican donde se crean las entradas, en el
+  proceso de análisis.
 - **Lugares fuera de la carpeta servida:** un archivo dentro de ella se nombra por su ruta allí. Un
   archivo de fuera se nombra con un marcador, `<toolchain>` para los fuentes de la biblioteca
   estándar, `<cache>`, `<copy>` y `<cargo-home>` como en los mensajes de cargo desde la 0.1.15, y
   `<outside>` para cualquier otro.
 - **El texto se queda.** El compilador escribe su texto como antes, y el texto de `body`, del
-  navegador y de la salida de error estándar del servidor es el texto de la 0.1.15, byte a byte. El
+  navegador y de la salida de error estándar del servidor es el texto de la 0.1.15, byte a byte, salvo
+  un texto de más de 256 KiB y un tipo largo, más abajo. El
   proceso de análisis entrega cada diagnóstico al emisor de antes y anota los datos a su lado, así
   que el compilador se ejecuta una sola vez.
 - **El orden** es el orden en que el compilador informó las entradas. Entre funciones distintas puede
   cambiar de una preparación a la siguiente, como ocurre de forma nativa: en seis ejecuciones de
   `rustc` sobre los mismos dos archivos, una dio las advertencias de dos funciones en otro orden.
+- **Una macro de otro crate:** para un error dentro de ella, las entradas nombran el lugar dentro de
+  la macro, como hace `rustc --error-format=json`, y el texto nombra el lugar de la llamada.
+
+### El texto de un diagnóstico
+
+- **Como máximo 256 KiB.** El proceso de análisis guarda los primeros 256 KiB del texto de los
+  diagnósticos de una preparación y lo termina con una línea que dice cuántos bytes se omitieron.
+  Eso vale para `body`, para `report` y para la salida de error estándar del servidor. Hasta la
+  0.1.15 el texto no tenía límite: la página de la revisión escribía 100 MB. Con el primer candidato,
+  que también daba las entradas sin límite de tamaño, la revisión midió hasta 805 MB de memoria para
+  el servidor y sus procesos de análisis; con los dos límites la misma página usó como máximo 162 MB
+  en una compilación de depuración.
+- **Ningún archivo para un tipo largo.** Cuando un tipo es demasiado largo para una línea, el
+  compilador lo escribía entero en un archivo `rusterpret_source.long-type-<hash>.txt` en la carpeta
+  de trabajo del proceso de análisis, que es la carpeta servida cuando el servidor se inicia allí,
+  también con la interfaz, y nombraba el archivo en una nota. Así era en la 0.1.15. El análisis se
+  ejecuta ahora con `-Zwrite-long-types-to-disk=no`, no escribe ningún archivo, y el diagnóstico da
+  el tipo entero. El informe que el compilador escribe sobre un error interno propio,
+  `rustc-ice-<time>-<process>.txt`, acabaría en la misma carpeta; el proceso de análisis se inicia con
+  `RUSTC_ICE=0`, según se lee en el código fuente del compilador, y no se provocó ningún error
+  interno.
 
 Los lints se ejecutan dentro de la consulta `analysis` del compilador, antes de que Rusterpret reciba
 el programa, según se lee en el código fuente del compilador fijado, commit `5f4effd57`. El nombre de
@@ -64,12 +95,18 @@ forma JSON propia del compilador para el diagnóstico.
 
 ### Los tipos de los parámetros antes de la primera página
 
-`run` y `post` aceptan enteros, `bool`, `&str` y `Option<&str>`. Hasta la 0.1.15 un agente lo
+`run` y `post` aceptan enteros de hasta 64 bits, `bool`, `&str` y `Option<&str>`. Hasta la 0.1.15
+un agente lo
 aprendía del 501 de su primera página con otro tipo: en la aceptación del 2026-12-04 Claude Code
 escribió `Option<String>` y lo corrigió después de la respuesta. Ahora las instrucciones del servidor
 MCP, el prompt `new-page` y las descripciones de `describe` y `run` llevan la regla, hecha con el
 mismo texto que la respuesta 501, así que las dos no pueden diferir. La skill del plugin no la
-repite, porque solo llega a Claude Code con el plugin.
+repite, porque solo llega a Claude Code con el plugin. El primer candidato decía «integer types», y
+la revisión encontró que `u128` e `i128` responden con 501; la regla dice ahora «up to 64 bits», y
+una prueba recorre cada borde: los tipos enteros de hasta 64 bits, `bool`, `&str`, `&'static str` y
+`Option<&str>` se ejecutan, mientras que `u128`, `i128`, `String`, `Option<String>`, `Option<u8>`,
+`char`, `f64` y `&mut str` responden con 501. `&mut str` se aceptaba antes, y nada mostraba que un
+cambio del argumento funcione como de forma nativa.
 
 ### Un enlace que crea una página no contiene `..`
 
@@ -80,7 +117,11 @@ puede crear un enlace cuyo destino contenga `..`, en ninguna escritura que el si
 `x/../y`, `./..`, `..` al final, varias barras. La petición termina con 501, donde Rust nativo crea
 el enlace. Un destino relativo sin `..` baja desde la carpeta del enlace, y un destino absoluto nombra
 un solo lugar, así que un enlace de una página no lleva fuera de la carpeta servida después de ningún
-movimiento.
+movimiento. Un enlace duro que una página crea de un enlace recibe la misma comprobación, porque copia
+el enlace con su destino: la revisión creó un enlace duro del enlace del desarrollador `a/up → ../c`
+en la raíz de la carpeta, donde llevaba fuera enseguida. La comprobación mira la nueva entrada en
+cuanto existe y la elimina cuando su destino no pasa, así que una segunda petición que sustituye el
+origen entretanto no cambia nada.
 
 - **También cerrado:** un destino con `..` a través de una carpeta que todavía no existe. Una página
   creaba `x/../..` antes de que existiera `x`, lo que pasaba la comprobación porque el destino no
@@ -106,7 +147,7 @@ versión preparada.
 
 ### Pruebas
 
-160 pruebas. Nuevas:
+165 pruebas. Nuevas:
 
 - las advertencias y los diagnósticos como datos por la API HTTP, por MCP sobre HTTP y por MCP sobre
   la entrada estándar, comparados cada vez con `rustc --error-format=json` de los mismos archivos: una
@@ -124,7 +165,16 @@ versión preparada.
 - la regla de los parámetros en las instrucciones, en el prompt `new-page` y en las descripciones de
   `describe` y `run`, por las tres vías, frente al texto de la respuesta 501;
 - enlaces con `..` en ocho escrituras, dos nombres que terminan en dos puntos, y un enlace de una
-  página a través de un enlace del desarrollador que un movimiento vuelve hacia fuera.
+  página a través de un enlace del desarrollador que un movimiento vuelve hacia fuera;
+- enlaces duros que una página crea de enlaces del desarrollador: con `..` en la raíz de la carpeta y
+  en una subcarpeta, con un destino absoluto fuera, y con un destino dentro sin `..`, que funciona;
+- cada tipo de parámetro que nombra la regla o que queda justo fuera de ella, cada uno ejecutado o
+  rechazado;
+- un tipo largo en un diagnóstico, con y sin la interfaz, tras el cual la carpeta servida no contiene
+  ningún archivo nuevo;
+- la página de la revisión con 1,000 advertencias de 100,000 caracteres por las tres vías, y un error
+  de 400,000 caracteres, cada respuesta por debajo de 1 MiB;
+- un mensaje que nombra un archivo de la carpeta de caché, que los datos dan como `<cache>/…`.
 
 Cambiado: la prueba de S3 de la 0.1.15 crea sus enlaces como el desarrollador y comprueba que una
 página recibe 501 para ellos; la prueba de un enlace que crea una página mientras una lectura está
@@ -136,15 +186,19 @@ mientras se construía la 0.1.16, sin un cambio del código que prueba.
 
 Cada prueba nueva falla frente a una compilación a la que le falta su protección: entradas solo para
 la petición que preparó, sin versión, sin límite, sin marcadores, la ruta de un archivo de fuera en
-lugar de `<outside>`, un emisor de texto que omite la línea sobre `--explain`, una copia antigua de la
-regla en las instrucciones, sin regla en el prompt, y la comprobación de `..` solo en la primera parte
-del destino.
+lugar de `<outside>`, sin marcadores en un mensaje, un emisor de texto que omite la línea sobre
+`--explain`, una copia antigua de la regla en las instrucciones, sin regla en el prompt, la
+comprobación de `..` solo en la primera parte del destino, sin comprobación de un enlace duro,
+`&mut str` aceptado, enteros de 128 bits aceptados, los tipos largos escritos en un archivo, y cada
+uno de los tres límites en bytes elevado.
 
 ### Todavía no admitido en la 0.1.16
 
 Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
 
-- **Un enlace con `..` en su destino, creado por una página.** Responde con 501.
+- **Un enlace con `..` en su destino, creado por una página,** también como enlace duro de un enlace.
+  Responde con 501.
+- **Parámetros de tipos enteros de 128 bits y de tipo `&mut str`.** Responden con 501.
 - **El navegador no muestra nada de una advertencia.** Lo que debería mostrar no está decidido.
 - **Los hallazgos de un 501** (una construcción que el intérprete no puede ejecutar, con línea y
   columna) son un texto, no datos.
@@ -175,6 +229,22 @@ Todo lo que se enumera para la 0.1.15 sigue valiendo. Además:
 - **Un orden que se tomó por estable.** La primera comparación falló porque el propio `rustc` dio las
   advertencias de dos funciones en otro orden en otra ejecución. Regla: lo que el compilador no
   promete, una prueba no lo compara.
+- **Una regla en una de dos puertas.** La comprobación de `..` estaba en `symlink`, y `hard_link`
+  también crea un enlace cuando su origen es uno; la revisión pasó por ahí enseguida. Regla: una
+  regla sobre lo que puede existir se comprueba sobre lo que se creó, en cada llamada que puede
+  crearlo, mediante una sola función.
+- **Un texto prometía más de lo que aceptaba la comprobación.** La regla decía «integer types», el
+  punto de entrada aceptaba como máximo 64 bits, y `&mut str` se aceptaba sin una palabra. Regla: el
+  texto de una regla y la comprobación salen de un mismo sitio, y una prueba recorre los bordes de
+  ambos.
+- **El compilador escribía en la carpeta servida, en una versión publicada.** Un tipo largo iba a un
+  archivo en la carpeta de trabajo del proceso de análisis; la 0.1.15 y las versiones anteriores lo
+  hacían, la revisión lo encontró. Regla: cada archivo que puede escribir una herramienta que inicia
+  el servidor se busca en el código fuente de la herramienta, y una prueba lista la carpeta después de
+  la ejecución.
+- **Un límite del número no es un límite del tamaño.** El primer candidato daba como máximo 1,000
+  entradas, cada una tan larga como la hacía el compilador, y la revisión metió 100 MB en una
+  respuesta. Regla: lo que se limita para un programa se limita en bytes, donde se crea.
 
 ## 0.1.15 (2026-12-04)
 
