@@ -35,7 +35,8 @@ file that was missing gives the new result at the next request, and runs no carg
   different contents, and no translation the analysis process kept from an earlier compile can run.
   Whether a library is compiled again is decided as for a page, by the files the compiler read and
   the ones it looked for in vain: a library is compiled again when its arguments, one of those
-  files or a library it uses changed.
+  files, a library it uses or the names that `[env]` sets changed, which is everything that goes
+  into its result.
 - **What an analysis process keeps.** The functions and statics of a local library, and the
   functions of other crates that are instantiated with its types, are translated with the page and
   not kept between preparations, as those of the page are. The library functions an analysis
@@ -80,7 +81,9 @@ file that was missing gives the new result at the next request, and runs no carg
 - **Every answer about a file counts.** When the compiler asks whether a file exists and gets yes
   without reading it, as for `mod a;` with both `a.rs` and `a/mod.rs`, that file is now one of the
   sources of the page or library too. Until now a page kept the error `E0761` after `a/mod.rs` was
-  removed, until another file changed; this holds for pages since before 0.1.15.
+  removed, until another file changed; this holds for pages since before 0.1.15. An answer, a
+  result and a diagnostic alike, depends on the files of every library compiled for it, so the
+  diagnostic of one library goes when a file of a library compiled before it changes.
 - **A build script that appears later.** The existence of `build.rs` and of `src/lib.rs` in the
   folder of the page's package and of each local library is watched like the manifests, because
   cargo finds them without a line in a manifest. A `build.rs` written while the server runs
@@ -137,7 +140,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-35 new tests:
+37 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -154,6 +157,10 @@ package that a manifest of the project names with `path`.
   alone, against `cargo run`, and a page that names the inner library without declaring it, which
   fails with `E0433` as natively;
 - a module of a library that is missing at the first request and written later;
+- an outer library whose diagnostic names a function the inner one lacks, and then the inner one
+  alone corrected, against `cargo run`;
+- a library compiled before a configuration set a name of `[env]` it asks for, which is compiled
+  again and answers 501;
 - a workspace with members and one without a package, with and without the interface;
 - a local library that is a procedural macro, whose control shows that `cargo check` runs it, and
   one whose manifest asks for `cargo-features`;

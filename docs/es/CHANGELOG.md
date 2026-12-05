@@ -37,7 +37,8 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   traducción que el proceso de análisis guardó de una compilación anterior. Si una biblioteca se
   compila de nuevo se decide como para una página, por los archivos que leyó el compilador y los que
   buscó en vano: una biblioteca se compila de nuevo cuando cambiaron sus argumentos, uno de esos
-  archivos o una biblioteca que usa.
+  archivos, una biblioteca que usa o los nombres que fija `[env]`, es decir, todo lo que entra en su
+  resultado.
 - **Lo que guarda un proceso de análisis.** Las funciones y los statics de una biblioteca local, y
   las funciones de otros crates instanciadas con sus tipos, se traducen con la página y no se guardan
   entre preparaciones, como las de la página. Las funciones de biblioteca que guarda un proceso de
@@ -86,7 +87,9 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   recibe que sí sin leerlo, como en `mod a;` con `a.rs` y `a/mod.rs`, ese archivo también es ahora
   una de las fuentes de la página o de la biblioteca. Hasta ahora una página conservaba el error
   `E0761` después de quitar `a/mod.rs`, hasta que cambiaba otro archivo; esto vale para las páginas
-  desde antes de la 0.1.15.
+  desde antes de la 0.1.15. Una respuesta, sea resultado o diagnóstico, depende de los archivos de
+  cada biblioteca compilada para ella, así que el diagnóstico de una biblioteca desaparece cuando
+  cambia un archivo de una biblioteca compilada antes que ella.
 - **Un script de compilación que aparece después.** La existencia de `build.rs` y de `src/lib.rs`
   en la carpeta del paquete de la página y de cada biblioteca local se vigila como los manifiestos,
   porque cargo los encuentra sin una línea en un manifiesto. Un `build.rs` escrito mientras el
@@ -146,7 +149,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-35 pruebas nuevas:
+37 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -163,6 +166,10 @@ paquete que un manifiesto del proyecto nombra con `path`.
   sola, frente a `cargo run`, y una página que nombra la biblioteca interior sin declararla, lo que
   falla con `E0433` como de forma nativa;
 - un módulo de una biblioteca que falta en la primera petición y se escribe después;
+- una biblioteca exterior cuyo diagnóstico nombra una función que le falta a la interior, y luego
+  solo la interior corregida, frente a `cargo run`;
+- una biblioteca compilada antes de que una configuración fijara un nombre de `[env]` por el que
+  pregunta, que se compila de nuevo y responde 501;
 - un workspace con miembros y uno sin paquete, con y sin la interfaz;
 - una biblioteca local que es una macro procedimental, cuyo control muestra que `cargo check` la
   ejecuta, y una cuyo manifiesto pide `cargo-features`;

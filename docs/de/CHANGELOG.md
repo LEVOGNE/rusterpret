@@ -37,7 +37,8 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   von einem früheren Kompilieren behalten hat, laufen kann. Ob eine Bibliothek erneut kompiliert
   wird, entscheidet sich wie bei einer Seite an den Dateien, die der Compiler gelesen hat, und an
   denen, nach denen er vergeblich gesucht hat: Eine Bibliothek wird erneut kompiliert, wenn sich
-  ihre Argumente, eine dieser Dateien oder eine Bibliothek, die sie verwendet, geändert haben.
+  ihre Argumente, eine dieser Dateien, eine Bibliothek, die sie verwendet, oder die Namen, die
+  `[env]` setzt, geändert haben, also alles, was in ihr Ergebnis eingeht.
 - **Was ein Analyseprozess behält.** Die Funktionen und Statics einer lokalen Bibliothek und die
   Funktionen anderer Crates, die mit ihren Typen instanziiert werden, werden mit der Seite übersetzt
   und zwischen Vorbereitungen nicht behalten, wie die der Seite. Die Bibliotheksfunktionen, die ein
@@ -89,6 +90,9 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   ja, ohne sie zu lesen, wie bei `mod a;` mit `a.rs` und `a/mod.rs`, gehört diese Datei jetzt auch
   zu den Quellen der Seite oder Bibliothek. Bisher behielt eine Seite den Fehler `E0761`, nachdem
   `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor 0.1.15.
+  Eine Antwort, ob Ergebnis oder Diagnose, hängt an den Dateien jeder Bibliothek, die für sie
+  kompiliert wurde; die Diagnose einer Bibliothek verschwindet also, wenn sich eine Datei einer vor
+  ihr kompilierten Bibliothek ändert.
 - **Ein Build-Skript, das später erscheint.** Das Dasein von `build.rs` und von `src/lib.rs` im
   Ordner des Pakets der Seite und jeder lokalen Bibliothek wird wie die Manifeste beobachtet, weil
   cargo sie ohne eine Zeile in einem Manifest findet. Ein `build.rs`, das geschrieben wird, während
@@ -150,7 +154,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-35 neue Tests:
+37 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -168,6 +172,10 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   dreimal allein geändert, gegen `cargo run`, und eine Seite, die die innere Bibliothek nennt, ohne
   sie zu deklarieren, was wie nativ mit `E0433` scheitert;
 - ein Modul einer Bibliothek, das bei der ersten Anfrage fehlt und später geschrieben wird;
+- eine äußere Bibliothek, deren Diagnose eine Funktion nennt, die der inneren fehlt, und dann nur
+  die innere berichtigt, gegen `cargo run`;
+- eine Bibliothek, die kompiliert wurde, bevor eine Konfiguration einen Namen von `[env]` setzte,
+  nach dem sie fragt, die erneut kompiliert wird und mit 501 antwortet;
 - ein Workspace mit Mitgliedern und einer ohne Paket, mit und ohne Schnittstelle;
 - eine lokale Bibliothek, die ein prozedurales Makro ist, deren Kontrolle zeigt, dass
   `cargo check` es ausführt, und eine, deren Manifest `cargo-features` verlangt;

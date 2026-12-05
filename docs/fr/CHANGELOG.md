@@ -38,7 +38,8 @@ la requête suivante et n'exécute pas cargo ; voir
   traduction que le processus d'analyse a gardée d'une compilation antérieure ne peut s'exécuter. Si
   une bibliothèque est compilée de nouveau se décide comme pour une page, d'après les fichiers que le
   compilateur a lus et ceux qu'il a cherchés en vain : une bibliothèque est compilée de nouveau quand
-  ses arguments, un de ces fichiers ou une bibliothèque qu'elle utilise ont changé.
+  ses arguments, un de ces fichiers, une bibliothèque qu'elle utilise ou les noms que définit `[env]`
+  ont changé, c'est-à-dire tout ce qui entre dans son résultat.
 - **Ce que garde un processus d'analyse.** Les fonctions et les statics d'une bibliothèque locale,
   et les fonctions d'autres crates instanciées avec ses types, sont traduites avec la page et ne sont
   pas gardées entre les préparations, comme celles de la page. Les fonctions de bibliothèque que
@@ -89,7 +90,9 @@ la requête suivante et n'exécute pas cargo ; voir
   reçoit oui sans le lire, comme pour `mod a;` avec `a.rs` et `a/mod.rs`, ce fichier fait désormais
   aussi partie des sources de la page ou de la bibliothèque. Jusqu'ici une page gardait l'erreur
   `E0761` après la suppression de `a/mod.rs`, jusqu'à ce qu'un autre fichier change ; cela vaut pour
-  les pages depuis avant la 0.1.15.
+  les pages depuis avant la 0.1.15. Une réponse, résultat ou diagnostic, dépend des fichiers de
+  chaque bibliothèque compilée pour elle, si bien que le diagnostic d'une bibliothèque disparaît
+  quand un fichier d'une bibliothèque compilée avant elle change.
 - **Un script de build qui apparaît plus tard.** L'existence de `build.rs` et de `src/lib.rs` dans
   le dossier du paquet de la page et de chaque bibliothèque locale est surveillée comme les
   manifestes, parce que cargo les trouve sans une ligne dans un manifeste. Un `build.rs` écrit
@@ -151,7 +154,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-35 nouveaux tests :
+37 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -169,6 +172,10 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
   modifiée trois fois seule, face à `cargo run`, et une page qui nomme la bibliothèque intérieure
   sans la déclarer, ce qui échoue avec `E0433` comme en natif ;
 - un module d'une bibliothèque qui manque à la première requête et qui est écrit plus tard ;
+- une bibliothèque extérieure dont le diagnostic nomme une fonction qui manque à l'intérieure, puis
+  l'intérieure seule corrigée, face à `cargo run` ;
+- une bibliothèque compilée avant qu'une configuration ne définisse un nom de `[env]` qu'elle
+  demande, qui est compilée de nouveau et répond 501 ;
 - un workspace avec des membres et un sans paquet, avec et sans l'interface ;
 - une bibliothèque locale qui est une macro procédurale, dont le contrôle montre que `cargo check`
   l'exécute, et une dont le manifeste demande des `cargo-features` ;

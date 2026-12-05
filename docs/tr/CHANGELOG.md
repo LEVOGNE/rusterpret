@@ -34,8 +34,9 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   rastgele bir değer ve bir sayaç verir; böylece yerel bir kütüphanenin bir sembol adı hiçbir zaman
   iki farklı içeriği temsil etmez ve analiz sürecinin önceki bir derlemeden sakladığı hiçbir çeviri
   çalışamaz. Bir kütüphanenin yeniden derlenip derlenmeyeceğine bir sayfada olduğu gibi derleyicinin
-  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan biri
-  ya da kullandığı bir kütüphane değiştiğinde yeniden derlenir.
+  okuduğu dosyalar ve boşuna aradıkları karar verir: bir kütüphane, argümanları, bu dosyalardan biri,
+  kullandığı bir kütüphane ya da `[env]` ile ayarlanan adlar, yani sonucuna giren her şey
+  değiştiğinde yeniden derlenir.
 - **Bir analiz sürecinin sakladıkları.** Yerel bir kütüphanenin fonksiyonları ve static'leri ile
   başka crate'lerin onun tipleriyle örneklenen fonksiyonları sayfayla birlikte çevrilir ve sayfanın
   fonksiyonları gibi hazırlıklar arasında saklanmaz. Bir analiz sürecinin sakladığı kütüphane
@@ -86,7 +87,9 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   okumadan evet yanıtını aldığında, örneğin `a.rs` ve `a/mod.rs` ile `mod a;` için, o dosya artık
   sayfanın ya da kütüphanenin kaynaklarından biridir. Şimdiye kadar bir sayfa, `a/mod.rs`
   kaldırıldıktan sonra başka bir dosya değişene kadar `E0761` hatasını koruyordu; bu, sayfalar için
-  0.1.15'ten önceden beri geçerlidir.
+  0.1.15'ten önceden beri geçerlidir. Bir yanıt, ister sonuç ister tanılama olsun, onun için derlenen
+  her kütüphanenin dosyalarına bağlıdır; bu yüzden bir kütüphanenin tanılaması, ondan önce derlenen
+  bir kütüphanenin bir dosyası değiştiğinde kaybolur.
 - **Sonradan beliren bir build script'i.** Sayfanın paketinin ve her yerel kütüphanenin klasöründe
   `build.rs` ve `src/lib.rs` dosyalarının varlığı manifestler gibi izlenir, çünkü cargo onları bir
   manifestte bir satır olmadan bulur. Sunucu çalışırken yazılan bir `build.rs` bağımlılıkları
@@ -146,7 +149,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-35 yeni test:
+37 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -162,6 +165,10 @@ adlandırdığı bir pakettir.
   bir kütüphane, `cargo run` karşısında, ve iç kütüphaneyi bildirmeden adlandıran, native olarak
   olduğu gibi `E0433` ile başarısız olan bir sayfa;
 - ilk istekte eksik olan ve sonradan yazılan bir kütüphane modülü;
+- tanılaması içteki kütüphanede eksik olan bir fonksiyonu adlandıran dıştaki bir kütüphane ve
+  ardından yalnızca içtekinin düzeltilmesi, `cargo run` karşısında;
+- bir yapılandırma sorduğu bir `[env]` adını ayarlamadan önce derlenmiş bir kütüphane; yeniden
+  derlenir ve 501 ile yanıt verir;
 - üyeleri olan bir workspace ve paketi olmayan bir workspace, arayüzle ve arayüz olmadan;
 - prosedürel makro olan, denetimi `cargo check` komutunun onu çalıştırdığını gösteren yerel bir
   kütüphane ve manifesti `cargo-features` isteyen bir kütüphane;

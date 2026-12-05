@@ -17347,3 +17347,76 @@ fn while_the_interface_is_on_a_name_from_env_of_the_configuration_answers_like_a
         }
     }
 }
+
+#[test]
+fn a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected() {
+    let project = Chain::project("local-chain-diagnostic");
+    fs::write(
+        project.site.join(Chain::OUTER),
+        "pub fn value(x: i32) -> i32 {\n    inner::fresh(x) + 1\n}\n",
+    )
+    .expect("the outer library that calls what the inner one lacks");
+    let live = project.serve(&[], &[]);
+    let lacking = live.get("/?x=4");
+    assert_eq!(
+        (lacking.status, lacking.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        lacking.body
+    );
+    assert!(lacking.body.contains("error[E0425]"), "{}", lacking.body);
+    fs::write(
+        project.site.join(Chain::INNER),
+        format!(
+            "{}\npub fn fresh(x: i32) -> i32 {{\n    scaled(x) * 2\n}}\n",
+            Chain::inner(10)
+        ),
+    )
+    .expect("the inner library with the missing function");
+    let native = project.native();
+    assert_eq!(native, "83", "natively the project compiles now");
+    let corrected = live.get("/?x=4");
+    assert_eq!(
+        (corrected.status, corrected.body.as_str()),
+        (200, native.as_str()),
+        "only a file of the inner library changed\n{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_taken_over() {
+    let project = Local::project("local-env-later");
+    let library = Local::origin(Local::LIBRARY).replace(
+        "Counter { start: 0 }.next()",
+        "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
+    );
+    assert_ne!(library, Local::origin(Local::LIBRARY));
+    fs::write(project.site.join(Local::LIBRARY), library).expect("the library that asks");
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, project.native().as_str()),
+        "no configuration sets the name yet\n{}",
+        live.told()
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[env]\nGREETING = \"hallo\"\n",
+    );
+    assert_eq!(project.native(), "6", "natively the name is set now");
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "the library was compiled before the configuration set the name\n{}\n{}",
+        after.body,
+        live.told()
+    );
+    assert!(
+        after.body.contains("for GREETING, which cargo sets"),
+        "{}",
+        after.body
+    );
+}

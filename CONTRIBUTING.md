@@ -1367,6 +1367,15 @@ and a fixed case as well.
     three is recorded with the content or the absence it saw. Since the name of a library no
     longer says anything about its content, `Sources::unchanged` alone decides whether a page or a
     library is compiled again.
+  - **Two rules the delta review of 2026-12-05 gave.** A verdict, a result and a diagnostic alike,
+    carries every file it depends on: the sources of every library compiled up to it and of the
+    page as far as read. The first candidate carried only the files of the library that failed, so
+    the diagnostic of an outer library stayed when only the inner one was corrected. And a
+    compiled library is taken over only when everything that goes into its result is the same:
+    its arguments with the files of the libraries it uses, the files it read, the names that lead
+    to the 501 for the environment, and the folders from which sources of dependencies may be
+    shown. In 0.1.18 the whole recorded environment joins the list. Every input of `Job` is asked
+    whether it stands in the comparison or is fixed for the server.
   - **The unused dependency.** cargo passes `--force-warn=unused_crate_dependencies` with
     `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
     analysis caps the lint at `allow` in the configuration of the compiler instead, for pages and

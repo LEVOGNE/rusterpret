@@ -9791,10 +9791,11 @@ impl Frontend {
                     let mut notices =
                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
                     notices.placed(&job.root);
+                    crafted.extend(unbuilt.seen);
                     return Verdict {
                         outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
                         retire: unbuilt.retire,
-                        sources: unbuilt.seen,
+                        sources: crafted,
                         notices,
                     };
                 }
@@ -9990,6 +9991,8 @@ impl Unbuilt {
 
 struct Crafted {
     arguments: Vec<String>,
+    environment: Vec<String>,
+    shipped: Vec<String>,
     seen: Vec<Seen>,
     file: PathBuf,
 }
@@ -10062,6 +10065,8 @@ impl Workbench {
         let earlier = self.crafted.get(&local.source);
         if let Some(earlier) = earlier.filter(|earlier| {
             earlier.arguments == given
+                && earlier.environment == job.environment
+                && earlier.shipped == job.shipped
                 && earlier.file.is_file()
                 && Sources::unchanged(&earlier.seen, Path::new(&job.root))
         }) {
@@ -10132,6 +10137,8 @@ impl Workbench {
                     local.source.clone(),
                     Crafted {
                         arguments: given,
+                        environment: job.environment.clone(),
+                        shipped: job.shipped.clone(),
                         seen: seen.clone(),
                         file: file.clone(),
                     },
