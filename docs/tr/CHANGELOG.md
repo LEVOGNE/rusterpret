@@ -133,6 +133,31 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   `__mod_init_func` ve `__mod_term_func` reddedilir; bu liste henüz bir Mac'te denetlenmedi. Araç
   zincirinin crate'leri hariç tutulur, çünkü standart kütüphanenin kendisi Linux'ta sürecin
   argümanlarını okumak için `.init_array` içine bir fonksiyon koyar.
+- **Assembly, çıplak fonksiyonlar ve sabit sembol adları reddedilir.** Sayfanın, yerel bir
+  kütüphanenin ya da crates.io'dan bir crate'in kodunun herhangi bir yerindeki bir `global_asm!`,
+  çıplak bir fonksiyon (`naked_asm!` ile `#[unsafe(naked)]`) ve bir `asm!`, sayfa hazırlanırken 501
+  ile yanıtlanır; `#[no_mangle]` ya da `#[export_name]` ile sabit bir sembol adı altında dışa
+  aktarılan bir fonksiyon ya da static de öyle. Assembly metni okunmaz: `.pushsection .init_array`
+  ile bir static'in yaptığı gibi bir fonksiyonu `main`'in önüne koyar ve derleyici onu kodun hiç
+  çağrılmadığı yerde de derler; delta incelemesi, `cargo run` `51` yazarken `1` yanıtını veren bir
+  sayfa buldu. Sabit bir sembol adı native olarak C kütüphanesinin bir fonksiyonunun yerini alır:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }`, `cargo run` altında
+  `std::process::id()` çağrısına `4242` verdirir, Rusterpret ise kendi sürecinin numarasıyla yanıt
+  veriyordu; `_init`, `_fini` ya da `main` hiç bağlanmaz. Hiçbir sembol listesi karar vermez, çünkü
+  böyle bir liste her platform ve her C kütüphanesi için farklı olurdu. Derleyiciye sorulur: bir
+  tanımın `GlobalAsm` türü, `codegen_fn_attrs` içindeki çıplak fonksiyon işareti ve sembol adı, ve
+  her fonksiyonun MIR'ındaki satır içi assembly; araç zincirinin crate'leri hariç tutulur. Sayfanın
+  ulaştığı bir `asm!`, eskisi gibi satırıyla adlandırılır. Bütün bunlar muhtemelen 0.1.0'dan beri
+  böyleydi; daha eski bir sürüme karşı yeniden üretilmedi.
+- **Araç zincirinin adlandırmadığı native bir kütüphane reddedilir.** Sayfanın, yerel bir
+  kütüphanenin ya da crates.io'dan bir crate'in `#[link(name = …)]` ile adlandırdığı bir kütüphane
+  native olarak yüklenir ve yükleyici onun başlatıcılarını `main`'den önce çalıştırır; Rusterpret
+  bunu hiç yapmadı. Aynı çalıştırmada araç zincirinin bir crate'i aynı kütüphaneyi adlandırmıyorsa
+  (derleyicinin `native_libraries` sorgusu), sayfa hazırlanırken kütüphaneyi ve crate'i adlandıran
+  bir 501 ile yanıtlanır; bu sürümün araç zinciri Linux'ta `gcc_s`, `util`, `rt`, `pthread`, `m`,
+  `dl` ve `c` adlarını verir (`rustc --print native-static-libs`), bu da `libc` crate'inin orada
+  adlandırdığı altısını kapsar. `libc` crate'inin kendisinin bir build script'i vardır ve bu yüzden
+  0.1.15'ten beri reddedilir.
 - **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
   kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
   alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
@@ -178,6 +203,14 @@ sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır:
   bu yüzden `cfg!(fast)` yanlıştır, 0.1.15'te olduğu gibi.
 - **Cargo'nun bir paket için ayarladığı ortam,** artık yukarıdaki gibi 501 ile yanıtlanır.
 
+Yerel bir kütüphane derleyicinin kararsız bir özelliğini `#![feature]` ile açamaz: derleyici,
+crates.io'dan bir crate'te olduğu gibi `E0725` ile yanıt verir, çünkü ikisi de `-Zallow-features=`
+ile derlenir. Bir sayfa, sabitlenmiş nightly ile native olarak olduğu gibi açabilir.
+
+`libc` crate'inin bir build script'i vardır ve reddedilir; ona bağlı her crate de onunla birlikte
+reddedilir ve bunlar çoktur. 0.1.18 bunu değiştirmez, çünkü orada build script'ler kapalı kalır;
+onları beyan edilmiş native kod olarak çalıştırmak 0.4.x serisine aittir.
+
 ### Güvenlik
 
 0.1.15'in retleri yerel kütüphaneler için de geçerlidir: bir build script'i, bir prosedürel makro,
@@ -196,7 +229,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-47 yeni test:
+49 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -287,6 +320,14 @@ adlandırdığı bir pakettir.
   kaynağının bir test crate'inin `.init_array.00200` bölümünde ve sayfanın `.fini_array` bölümünde
   birer fonksiyon; her biri native olarak çalışır ve burada reddedilir; ayrıca `.data.mine` ve
   `.ctors` içinde birer static, bunlar `cargo run` gibi yanıt verir;
+- bir fonksiyonu `.init_array` içine koyan bir `global_asm!`, aynısını `naked_asm!` ile yapan çıplak
+  bir fonksiyon ve kimsenin çağırmadığı bir fonksiyondaki bir `asm!`, her biri sayfada ve yerel bir
+  kütüphanede, ilk ikisi dizin kaynağının test crate'lerinde de, sayfada boş bölümlü bir
+  `global_asm!`, ve sayfada, yerel bir kütüphanede ve bir test crate'inde `#[no_mangle]` altında
+  `getpid`, her biri `cargo run`'a karşı, ve bir sayfada `#[no_mangle]` ve `#[export_name]` altında
+  `_init`, bunlar native olarak bağlanmaz; hepsi 501 ile yanıtlanır;
+- sayfada ve yerel bir kütüphanede `#[link(name = "z")]`, 501 ile yanıtlanır, ve Linux'ta `libc`'nin
+  altı kütüphanesini adlandıran ve `cargo run` gibi yanıt veren, dizin kaynağının bir test crate'i;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
   ardından yapılandırma bu crate'i dizin kaynağının bir kopyasından alır: ilk klasör artık
   kaynakları gösterilebilecek bir klasör değildir, kütüphanenin argümanları ise aynı kalır; bu
@@ -364,6 +405,11 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
   `.init_array` içindeki bir static, bir sayfada da bir kütüphanede de sessizce yanlış bir yanıt
   verdi. Kural: native bir programın çağrılan fonksiyonların dışında yaptığı her şey, yeni türde bir
   kodun sorularına aittir, yükleyici de ayırıcı da.
+- **Bir yol kapatıldı, soru yanıtlanmadı.** `.init_array` içindeki fonksiyon için `main`'den önce
+  kod çalıştırmanın bilinen tek yolu, bir static, reddedildi; oraya başka neyin kod koyabileceği
+  sorusu yanıtsız kaldı: delta incelemesi bir saat içinde `global_asm!`, çıplak fonksiyonlar ve
+  sabit sembol adları buldu. Kural: bir tür sessiz farklılık bulunduğunda, ilki kapatılmadan önce
+  ona giden bütün yollar kaynaktan sayılır.
 - **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
   sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
   bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın

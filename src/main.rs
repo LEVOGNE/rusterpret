@@ -5636,49 +5636,130 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn loaded(tcx: TyCtxt<'tcx>) -> Vec<Finding> {
-        let toolchain = tcx.sess.target_tlib_path.dir.clone();
+        let shipped = tcx.sess.target_tlib_path.dir.clone();
         let darwin = tcx.sess.target.is_like_darwin;
+        let (toolchain, foreign): (Vec<CrateNum>, Vec<CrateNum>) =
+            tcx.crates(()).iter().copied().partition(|krate| {
+                tcx.crate_extern_paths(*krate)
+                    .iter()
+                    .any(|file| file.starts_with(&shipped))
+            });
         let own = tcx
             .hir_crate_items(())
             .definitions()
             .map(LocalDefId::to_def_id)
             .collect::<Vec<_>>();
-        let foreign = tcx
-            .crates(())
-            .iter()
-            .copied()
-            .filter(|krate| {
-                !tcx.crate_extern_paths(*krate)
-                    .iter()
-                    .any(|file| file.starts_with(&toolchain))
+        let definitions = foreign.iter().copied().flat_map(|krate| {
+            let count = rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
+            (0..count).map(move |index| DefId {
+                krate,
+                index: DefIndex::from_usize(index),
             })
+        });
+        let mut findings: Vec<Finding> = own
+            .into_iter()
+            .chain(definitions)
+            .filter_map(|definition| Self::outside(tcx, darwin, definition))
+            .collect();
+        let known: Vec<Symbol> = toolchain
+            .iter()
             .flat_map(|krate| {
-                let count =
-                    rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
-                (0..count).map(move |index| DefId {
-                    krate,
-                    index: DefIndex::from_usize(index),
-                })
-            });
-        own.into_iter()
-            .chain(foreign)
-            .filter(|definition| matches!(tcx.def_kind(*definition), DefKind::Static { .. }))
-            .filter_map(|definition| {
-                let section = tcx.codegen_fn_attrs(definition).link_section?;
-                let when = Loader::runs(darwin, section.as_str())?;
-                let place = match definition.is_local() {
-                    true => String::from("the page"),
-                    false => format!("the crate `{}`", tcx.crate_name(definition.krate)),
-                };
-                Some(Finding {
+                tcx.native_libraries(*krate)
+                    .iter()
+                    .map(|library| library.name)
+            })
+            .collect();
+        for krate in std::iter::once(LOCAL_CRATE).chain(foreign) {
+            let place = match krate == LOCAL_CRATE {
+                true => String::from("the page"),
+                false => format!("the crate `{}`", tcx.crate_name(krate)),
+            };
+            for library in tcx.native_libraries(krate) {
+                let finding = Finding {
                     position: None,
                     text: format!(
-                        "a function the loader runs {when} (`{section}`), placed there by the static `{}` of {place}",
-                        tcx.def_path_str(definition)
+                        "a native library the loader would load (`{}`), named by {place}",
+                        library.name
                     ),
-                })
-            })
-            .collect()
+                };
+                if !known.contains(&library.name) && !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+        }
+        findings
+    }
+
+    fn outside(tcx: TyCtxt<'tcx>, darwin: bool, definition: DefId) -> Option<Finding> {
+        let kind = tcx.def_kind(definition);
+        let place = match definition.is_local() {
+            true => String::from("the page"),
+            false => format!("the crate `{}`", tcx.crate_name(definition.krate)),
+        };
+        let named = tcx.def_path_str(definition);
+        let mut span = None;
+        let text = match kind {
+            DefKind::GlobalAsm => {
+                format!("assembly at the level of the crate (`global_asm!`), `{named}` of {place}")
+            }
+            _ if !kind.has_codegen_attrs() => return None,
+            _ => {
+                let attributes = tcx.codegen_fn_attrs(definition);
+                let what = match kind {
+                    DefKind::Static { .. } => "the static",
+                    _ => "the function",
+                };
+                let section = attributes
+                    .link_section
+                    .and_then(|section| Some((section, Loader::runs(darwin, section.as_str())?)));
+                let excluded = CodegenFnAttrFlags::FOREIGN_ITEM
+                    | CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL;
+                let symbol = attributes
+                    .symbol_name
+                    .filter(|_| !attributes.flags.intersects(excluded));
+                if let Some((section, when)) = section {
+                    format!(
+                        "a function the loader runs {when} (`{section}`), placed there by {what} `{named}` of {place}"
+                    )
+                } else if attributes.flags.contains(CodegenFnAttrFlags::NAKED) {
+                    format!("a naked function, `{named}` of {place}")
+                } else if let Some(symbol) = symbol {
+                    format!(
+                        "an item exported under a fixed symbol name (`{symbol}`), {what} `{named}` of {place}"
+                    )
+                } else {
+                    span = Some(Self::assembled(tcx, definition, kind)?);
+                    format!(
+                        "inline assembly (`asm!`) in `{named}` of {place}, which the compiler assembles also where it is never called"
+                    )
+                }
+            }
+        };
+        let position = definition.is_local().then(|| {
+            let span = span.unwrap_or_else(|| tcx.def_span(definition));
+            let found = tcx
+                .sess
+                .source_map()
+                .lookup_char_pos(span.source_callsite().lo());
+            (found.line, found.col.0 + 1)
+        });
+        Some(Finding { position, text })
+    }
+
+    fn assembled(tcx: TyCtxt<'tcx>, definition: DefId, kind: DefKind) -> Option<Span> {
+        let bodied = matches!(
+            kind,
+            DefKind::Fn | DefKind::AssocFn | DefKind::Closure | DefKind::SyntheticCoroutineBody
+        ) && tcx.is_mir_available(definition);
+        if !bodied {
+            return None;
+        }
+        tcx.optimized_mir(definition)
+            .basic_blocks
+            .iter()
+            .map(|block| block.terminator())
+            .find(|terminator| matches!(terminator.kind, mir::TerminatorKind::InlineAsm { .. }))
+            .map(|terminator| terminator.source_info.span)
     }
 
     fn holders(tcx: TyCtxt<'tcx>, holds: impl Fn(CrateNum) -> bool) -> Vec<CrateNum> {
