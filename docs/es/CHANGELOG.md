@@ -149,7 +149,11 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   definición, la marca de las funciones desnudas y el nombre de símbolo en `codegen_fn_attrs`, y el
   ensamblador en línea en el MIR de cada función; los crates de la toolchain quedan fuera. Un `asm!`
   al que llega la página se nombra con su línea, como antes. Todo esto fue así probablemente desde
-  la 0.1.0; no se reprodujo con una versión anterior.
+  la 0.1.0; no se reprodujo con una versión anterior. Lo mismo vale para una función o un static
+  marcados a mano con `#[rustc_std_internal_symbol]`, como `__rust_dealloc` solo, que de forma
+  nativa detiene al enlazador con un símbolo duplicado y que el intérprete tomaba por una función
+  del asignador; las funciones que `#[global_allocator]` crea con esa marca se reconocen por su
+  expansión y siguen permitidas.
 - **Se rechaza una biblioteca nativa que la toolchain no nombra.** Una biblioteca que la página, una
   biblioteca local o un crate de crates.io nombran con `#[link(name = …)]` se carga de forma nativa,
   y el cargador ejecuta sus inicializadores antes de `main`, cosa que Rusterpret nunca hizo. Se
@@ -234,7 +238,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-51 pruebas nuevas:
+52 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -335,9 +339,11 @@ paquete que un manifiesto del proyecto nombra con `path`.
 - `#[link(name = "z")]` en la página y en una biblioteca local, respondido con 501, y un crate de
   prueba de la fuente de directorio que nombra las seis bibliotecas de `libc` en Linux y responde
   como `cargo run`;
-- `c` de la clase `static`, con y sin `+whole-archive`, en una página, y `m` de la clase `static` en
-  una biblioteca local, cada una rechazada, y `c` como `dylib` y sin clase, que responden como
-  `cargo run`;
+- `c` de la clase `static`, con y sin `+whole-archive`, y `c` con `+verbatim` en una página, y `m`
+  de la clase `static` en una biblioteca local, cada una rechazada, y `c` como `dylib` y sin clase,
+  que responden como `cargo run`;
+- `__rust_dealloc` solo bajo `#[rustc_std_internal_symbol]` en una página, que de forma nativa es un
+  símbolo duplicado y aquí se rechaza;
 - una página que escribe ella misma `__rust_alloc` de la biblioteca estándar bajo
   `#[rustc_std_internal_symbol]`, que de forma nativa no enlaza y se responde con 501;
 - mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io

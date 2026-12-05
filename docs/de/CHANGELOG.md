@@ -154,6 +154,11 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `codegen_fn_attrs` und der Inline-Assembler in der MIR jeder Funktion; die Crates der Toolchain
   sind ausgenommen. Ein `asm!`, das die Seite erreicht, wird wie bisher mit seiner Zeile genannt.
   All das war vermutlich seit 0.1.0 so; es wurde nicht gegen eine frühere Version nachgestellt.
+  Dasselbe gilt für eine Funktion oder ein Static, die von Hand mit `#[rustc_std_internal_symbol]`
+  gekennzeichnet sind, etwa `__rust_dealloc` allein, was nativ den Linker mit einem doppelten Symbol
+  anhält und was der Interpreter für eine Funktion des Allokators hielt; die Funktionen, die
+  `#[global_allocator]` mit diesem Kennzeichen erzeugt, werden an ihrer Expansion erkannt und
+  bleiben erlaubt.
 - **Eine native Bibliothek, die die Toolchain nicht nennt, wird abgelehnt.** Eine Bibliothek, die
   die Seite, eine lokale Bibliothek oder eine Crate von crates.io mit `#[link(name = …)]` nennt,
   wird nativ geladen, und der Lader führt ihre Initialisierer vor `main` aus, was Rusterpret nie
@@ -240,7 +245,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-51 neue Tests:
+52 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -344,9 +349,11 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - `#[link(name = "z")]` in der Seite und in einer lokalen Bibliothek, mit 501 beantwortet, und eine
   Test-Crate der Verzeichnisquelle, die die sechs Bibliotheken von `libc` auf Linux nennt und wie
   `cargo run` antwortet;
-- `c` der Art `static`, mit und ohne `+whole-archive`, in einer Seite und `m` der Art `static` in
-  einer lokalen Bibliothek, jeweils abgelehnt, und `c` als `dylib` und ohne Art, die wie `cargo run`
-  antworten;
+- `c` der Art `static`, mit und ohne `+whole-archive`, und `c` mit `+verbatim` in einer Seite und
+  `m` der Art `static` in einer lokalen Bibliothek, jeweils abgelehnt, und `c` als `dylib` und ohne
+  Art, die wie `cargo run` antworten;
+- `__rust_dealloc` allein unter `#[rustc_std_internal_symbol]` in einer Seite, nativ ein doppeltes
+  Symbol und hier abgelehnt;
 - eine Seite, die `__rust_alloc` der Standardbibliothek selbst unter `#[rustc_std_internal_symbol]`
   schreibt, was nativ nicht linkt und mit 501 beantwortet wird;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von

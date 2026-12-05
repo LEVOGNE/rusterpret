@@ -1443,11 +1443,15 @@ and a fixed case as well.
   - **A function of the allocator written by hand.** A page that defines `__rust_alloc` itself under
     `#![feature(rustc_attrs)]` and `#[rustc_std_internal_symbol]` counts as having an allocator for
     the compiler (`inject_allocator_crate` looks for that name with that attribute), and does not
-    link natively, because the shim of the allocator defines the same symbol. Rusterpret answers
-    with 501, since not all four functions of an allocator are there; a test keeps it. Refusing
-    `rustc_std_internal_symbol` itself is not possible, because `#[global_allocator]` makes its
-    functions with exactly that attribute (`rustc_builtin_macros/src/global_allocator.rs` line
-    114).
+    link natively, because the shim of the allocator defines the same symbol, and `__rust_dealloc`
+    alone is a duplicate symbol for the linker. Every function or static with the flag
+    `RUSTC_STD_INTERNAL_SYMBOL` in a crate outside the toolchain is therefore answered with 501,
+    unless it comes from the expansion of `#[global_allocator]`: that macro makes its four
+    functions with exactly this attribute (`rustc_builtin_macros/src/global_allocator.rs` line
+    114) and gives them the span of the static with the context of its own expansion
+    (`ecx.with_def_site_ctxt(item.span)`, line 49), so the analysis asks the outer expansion of
+    the span for an attribute macro named `global_allocator`. The check sits in the same pass over
+    the definitions as the symbol names.
   - **The reader of files answers as the compiler's.** Whether a file exists is answered as
     `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
     a path that exists but cannot be read is recorded with a mark of its own, so that the folder

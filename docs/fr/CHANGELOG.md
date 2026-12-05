@@ -155,7 +155,11 @@ la requête suivante et n'exécute pas cargo ; voir
   des fonctions nues et le nom de symbole dans `codegen_fn_attrs`, et l'assembleur en ligne dans la
   MIR de chaque fonction ; les crates de la toolchain sont exclues. Un `asm!` que la page atteint
   est nommé avec sa ligne, comme auparavant. Tout cela était probablement ainsi depuis la 0.1.0 ; ce
-  n'a pas été reproduit avec une version antérieure.
+  n'a pas été reproduit avec une version antérieure. Il en va de même pour une fonction ou un static
+  marqués à la main avec `#[rustc_std_internal_symbol]`, comme `__rust_dealloc` seul, qui en natif
+  arrête l'éditeur de liens sur un symbole en double et que l'interpréteur prenait pour une fonction
+  de l'allocateur ; les fonctions que `#[global_allocator]` crée avec cette marque sont reconnues à
+  leur expansion et restent permises.
 - **Une bibliothèque native que la toolchain ne nomme pas est refusée.** Une bibliothèque que la
   page, une bibliothèque locale ou une crate de crates.io nomme avec `#[link(name = …)]` est chargée
   en natif, et le chargeur exécute ses initialiseurs avant `main`, ce que Rusterpret n'a jamais
@@ -242,7 +246,7 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-51 nouveaux tests :
+52 nouveaux tests :
 
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
@@ -347,9 +351,11 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 - `#[link(name = "z")]` dans la page et dans une bibliothèque locale, qui reçoivent un 501, et une
   crate de test de la source de répertoire qui nomme les six bibliothèques de `libc` sur Linux et
   répond comme `cargo run` ;
-- `c` du genre `static`, avec et sans `+whole-archive`, dans une page, et `m` du genre `static` dans
-  une bibliothèque locale, chacun refusé, et `c` comme `dylib` et sans genre, qui répondent comme
-  `cargo run` ;
+- `c` du genre `static`, avec et sans `+whole-archive`, et `c` avec `+verbatim` dans une page, et
+  `m` du genre `static` dans une bibliothèque locale, chacun refusé, et `c` comme `dylib` et sans
+  genre, qui répondent comme `cargo run` ;
+- `__rust_dealloc` seul sous `#[rustc_std_internal_symbol]` dans une page, un symbole en double en
+  natif et refusé ici ;
 - une page qui écrit elle-même `__rust_alloc` de la bibliothèque standard sous
   `#[rustc_std_internal_symbol]`, qui ne se lie pas en natif et reçoit un 501 ;
 - tant que l'interface est activée, une bibliothèque qui inclut un fichier d'une crate de crates.io

@@ -148,7 +148,11 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   tanımın `GlobalAsm` türü, `codegen_fn_attrs` içindeki çıplak fonksiyon işareti ve sembol adı, ve
   her fonksiyonun MIR'ındaki satır içi assembly; araç zincirinin crate'leri hariç tutulur. Sayfanın
   ulaştığı bir `asm!`, eskisi gibi satırıyla adlandırılır. Bütün bunlar muhtemelen 0.1.0'dan beri
-  böyleydi; daha eski bir sürüme karşı yeniden üretilmedi.
+  böyleydi; daha eski bir sürüme karşı yeniden üretilmedi. Aynısı, elle
+  `#[rustc_std_internal_symbol]` ile işaretlenmiş bir fonksiyon ya da static için de geçerlidir;
+  örneğin tek başına `__rust_dealloc`, native olarak bağlayıcıyı çift sembolle durdurur ve
+  yorumlayıcı onu ayırıcının bir fonksiyonu sanıyordu; `#[global_allocator]`'ın bu işaretle
+  oluşturduğu fonksiyonlar genişletmelerinden tanınır ve izinli kalır.
 - **Araç zincirinin adlandırmadığı native bir kütüphane reddedilir.** Sayfanın, yerel bir
   kütüphanenin ya da crates.io'dan bir crate'in `#[link(name = …)]` ile adlandırdığı bir kütüphane
   native olarak yüklenir ve yükleyici onun başlatıcılarını `main`'den önce çalıştırır; Rusterpret
@@ -234,7 +238,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-51 yeni test:
+52 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -333,8 +337,11 @@ adlandırdığı bir pakettir.
   `_init`, bunlar native olarak bağlanmaz; hepsi 501 ile yanıtlanır;
 - sayfada ve yerel bir kütüphanede `#[link(name = "z")]`, 501 ile yanıtlanır, ve Linux'ta `libc`'nin
   altı kütüphanesini adlandıran ve `cargo run` gibi yanıt veren, dizin kaynağının bir test crate'i;
-- bir sayfada `+whole-archive` ile ve onsuz `static` türünde `c` ve yerel bir kütüphanede `static`
-  türünde `m`, her biri reddedilir, ve `cargo run` gibi yanıt veren `dylib` olarak ve türsüz `c`;
+- bir sayfada `+whole-archive` ile ve onsuz `static` türünde `c` ve `+verbatim` ile `c`, ve yerel
+  bir kütüphanede `static` türünde `m`, her biri reddedilir, ve `cargo run` gibi yanıt veren `dylib`
+  olarak ve türsüz `c`;
+- bir sayfada `#[rustc_std_internal_symbol]` altında tek başına `__rust_dealloc`; native olarak çift
+  semboldür ve burada reddedilir;
 - standart kütüphanenin `__rust_alloc` fonksiyonunu `#[rustc_std_internal_symbol]` altında kendisi
   yazan bir sayfa; native olarak bağlanmaz ve 501 ile yanıtlanır;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;

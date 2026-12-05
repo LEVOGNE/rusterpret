@@ -5753,6 +5753,14 @@ impl<'tcx> Lowering<'tcx> {
                     )
                 } else if attributes.flags.contains(CodegenFnAttrFlags::NAKED) {
                     format!("a naked function, `{named}` of {place}")
+                } else if attributes
+                    .flags
+                    .contains(CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL)
+                    && !Self::allocating(tcx, definition)
+                {
+                    format!(
+                        "an item marked as a symbol of the standard library (`#[rustc_std_internal_symbol]`), {what} `{named}` of {place}"
+                    )
                 } else if let Some(symbol) = symbol {
                     format!(
                         "an item exported under a fixed symbol name (`{symbol}`), {what} `{named}` of {place}"
@@ -5774,6 +5782,15 @@ impl<'tcx> Lowering<'tcx> {
             (found.line, found.col.0 + 1)
         });
         Some(Finding { position, text })
+    }
+
+    fn allocating(tcx: TyCtxt<'tcx>, definition: DefId) -> bool {
+        let expansion = tcx.def_span(definition).ctxt().outer_expn_data();
+        matches!(
+            expansion.kind,
+            rustc_span::hygiene::ExpnKind::Macro(rustc_span::hygiene::MacroKind::Attr, name)
+                if name.as_str() == "global_allocator"
+        )
     }
 
     fn assembled(tcx: TyCtxt<'tcx>, definition: DefId, kind: DefKind) -> Option<Span> {

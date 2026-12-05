@@ -18615,6 +18615,13 @@ fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_
                 "a native library the loader would load (`c`, kind `static` with `+whole-archive`), named by the page",
             ),
         ),
+        (
+            "native-kind-verbatim",
+            "name = \"c\", modifiers = \"+verbatim\"",
+            Some(
+                "a native library the loader would load (`c` with `+verbatim`), named by the page",
+            ),
+        ),
         ("native-kind-dylib", "name = \"c\", kind = \"dylib\"", None),
         ("native-kind-plain", "name = \"c\"", None),
     ] {
@@ -18634,9 +18641,12 @@ fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_
                     &target,
                 ]);
                 let told = String::from_utf8_lossy(&output.stderr);
+                let expected = match link.contains("static") {
+                    true => "could not find native static library `c`",
+                    false => "error",
+                };
                 assert!(
-                    !output.status.success()
-                        && told.contains("could not find native static library `c`"),
+                    !output.status.success() && told.contains(expected),
                     "{name}: natively\n{told}"
                 );
                 assert_eq!(
@@ -18713,7 +18723,45 @@ fn an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as
         reply.body
     );
     assert!(
-        reply.body.contains("a global allocator in the page of which the analysis does not find every function with MIR (`__rust_alloc`, `__rust_dealloc`, `__rust_realloc`, `__rust_alloc_zeroed`)"),
+        reply.body.contains("an item marked as a symbol of the standard library (`#[rustc_std_internal_symbol]`), the function `__rust_alloc` of the page"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_is_refused() {
+    let project = Local::project("internal-dealloc");
+    Live::put(
+        &project.site.join("index.rs"),
+        b"#![feature(rustc_attrs)]\n\nuse std::alloc::GlobalAlloc;\n\n#[rustc_std_internal_symbol]\npub unsafe fn __rust_dealloc(pointer: *mut u8, size: usize, align: usize) {\n    unsafe {\n        std::alloc::System.dealloc(pointer, std::alloc::Layout::from_size_align_unchecked(size, align))\n    }\n}\n\npub fn run() -> i32 {\n    let made = vec![1u8; 10];\n    made.len() as i32 + mylib::value()\n}\n",
+    );
+    let target = project.directory.join("native").display().to_string();
+    let output = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    let told = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success()
+            && told.contains("duplicate symbol")
+            && told.contains("__rust_dealloc"),
+        "natively the program does not link\n{told}"
+    );
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("an item marked as a symbol of the standard library (`#[rustc_std_internal_symbol]`), the function `__rust_dealloc` of the page"),
         "{}",
         reply.body
     );

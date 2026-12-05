@@ -139,7 +139,11 @@ file that was missing gives the new result at the next request, and runs no carg
   definition, the flag of naked functions and the symbol name in `codegen_fn_attrs`, and the inline
   assembly in the MIR of each function; the crates of the toolchain are left out. An `asm!` that the
   page reaches is named with its line, as before. All of this has probably been so since 0.1.0; it
-  was not tried against an earlier version.
+  was not tried against an earlier version. The same holds for a function or a static marked
+  `#[rustc_std_internal_symbol]` by hand, such as `__rust_dealloc` alone, which natively stops the
+  linker with a duplicate symbol and which the interpreter took for a function of the allocator; the
+  functions that `#[global_allocator]` makes with that mark are recognized by their expansion and
+  stay allowed.
 - **A native library the toolchain does not name is refused.** A library that the page, a local
   library or a crate from crates.io names with `#[link(name = …)]` is loaded natively, and the
   loader runs its initializers before `main`, which Rusterpret never did. It is answered with 501
@@ -219,7 +223,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-51 new tests:
+52 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -316,9 +320,11 @@ package that a manifest of the project names with `path`.
 - `#[link(name = "z")]` in the page and in a local library, answered with 501, and a test crate of
   the directory source that names the six libraries of `libc` on Linux, which answers as
   `cargo run`;
-- `c` of the kind `static`, with and without `+whole-archive`, in a page, and `m` of the kind
-  `static` in a local library, each refused, and `c` as `dylib` and without a kind, which answer as
-  `cargo run`;
+- `c` of the kind `static`, with and without `+whole-archive`, and `c` with `+verbatim` in a page,
+  and `m` of the kind `static` in a local library, each refused, and `c` as `dylib` and without a
+  kind, which answer as `cargo run`;
+- `__rust_dealloc` alone under `#[rustc_std_internal_symbol]` in a page, which natively is a
+  duplicate symbol and is refused here;
 - a page that writes `__rust_alloc` of the standard library itself under
   `#[rustc_std_internal_symbol]`, which does not link natively and is answered with 501;
 - while the interface is on, a library that includes a file of a crate from crates.io by its path,

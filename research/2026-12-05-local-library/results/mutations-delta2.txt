@@ -56,6 +56,15 @@ src/main.rs was restored. "misses" counts the comparisons of the thirteen pages 
                               a_native_library_that_the_toolchain_does_not_name...: FAILED
   native-kind-ignored         the kind and the modifiers of a library not checked
                               a_native_library_of_another_kind_or_with_a_modifier...: FAILED
+  modifiers-ignored           the modifiers of a library not checked
+                              a_native_library_of_another_kind_or_with_a_modifier...: FAILED (+verbatim)
+  internal-symbol-unchecked   a hand-written #[rustc_std_internal_symbol] not reported
+                              a_symbol_of_the_standard_library_written_by_hand...: FAILED,
+                              the tests of #[global_allocator]: ok
+  global-allocator-not-recognized
+                              the expansion of #[global_allocator] not recognized
+                              the tests of #[global_allocator] in the page, a library and a crate:
+                              FAILED
   native-toolchain-ignored    the libraries the toolchain names not allowed
                               a_native_library_that_the_toolchain_does_not_name...: FAILED
   limits-per-part             the warnings of a library added without the limits of the sum
