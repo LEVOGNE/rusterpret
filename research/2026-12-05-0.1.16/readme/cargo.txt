@@ -1,0 +1,29 @@
+=== rustup toolchain install
+info: the active toolchain `nightly-2026-11-14-x86_64-unknown-linux-gnu` has been installed
+info: it's active because: overridden by '/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/rust-toolchain.toml'
+info: checking for self-update (current version: 1.29.3)
+=== cargo run --release -- serve
+16
+rusterpret 0.1.16 serving ./examples/calculator.rs
+http://127.0.0.1:24812/
+=== target/release/rusterpret serve
+16
+=== cargo install --path . --root
+   Installed package `rusterpret v0.1.16 (/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt)` (executable `rusterpret`)
+warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-out-016/cargo/from-path/bin` to your PATH to be able to run the installed binaries
+16
+=== cargo package, then install the packaged crate outside the checkout
+   Compiling rusterpret v0.1.16 (/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/verify/package/rusterpret-0.1.16)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.34s
+   Installed package `rusterpret v0.1.16 (/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/verify/package/rusterpret-0.1.16)` (executable `rusterpret`)
+warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-out-016/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
+=== the first start of the installed command with an empty cache folder
+until the address is printed: 14.595133829 s
+16
+101M
+cargo library lock project ready seed-6ff9a3a03f45451c 
+=== the same install with the stable toolchain
+error[E0463]: can't find crate for `rustc_abi`
+error[E0463]: can't find crate for `rustc_attr_ir`
+1945056 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/readme-out-016/cargo/from-crate/bin/rusterpret
+1945056 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/release/rusterpret

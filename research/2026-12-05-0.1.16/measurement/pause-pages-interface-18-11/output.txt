@@ -1,0 +1,38 @@
+17:57:38 load 1.31 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/older-0.1.15/bin/rusterpret is version 0.1.15, started in 0.01 s
+17:57:38 load 1.31 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/release/rusterpret is version 0.1.16, started in 0.01 s
+17:57:38 load 1.31 first start older run 1: waiting up to 300 s for a load average below 0.90, now 1.31
+18:02:38 load 1.07 first start older run 1: waited 300 s, load 1.07, threshold 0.90 not reached, measuring anyway
+18:02:53 load 2.22 first start older run 1: 14.87 s, 104683038 bytes in the cache folder
+18:02:53 load 2.22 first start newer run 1: waiting up to 60 s for a load average below 0.90, now 2.22
+18:03:53 load 1.45 first start newer run 1: waited 60 s, load 1.45, threshold 0.90 not reached, measuring anyway
+18:04:07 load 1.95 first start newer run 1: 14.55 s, 104683038 bytes in the cache folder
+18:04:07 load 1.95 first start older run 2: waiting up to 60 s for a load average below 0.90, now 1.95
+18:05:07 load 1.35 first start older run 2: waited 60 s, load 1.35, threshold 0.90 not reached, measuring anyway
+18:05:22 load 1.97 first start older run 2: 14.66 s, 104683038 bytes in the cache folder
+18:05:22 load 1.97 first start newer run 2: waiting up to 60 s for a load average below 0.90, now 1.97
+18:06:22 load 1.36 first start newer run 2: waited 60 s, load 1.36, threshold 0.90 not reached, measuring anyway
+18:06:37 load 1.98 first start newer run 2: 14.86 s, 104683038 bytes in the cache folder
+18:06:37 load 1.98 first start older run 3: waiting up to 60 s for a load average below 0.90, now 1.98
+18:07:37 load 1.36 first start older run 3: waited 60 s, load 1.36, threshold 0.90 not reached, measuring anyway
+18:07:51 load 1.57 first start older run 3: 14.79 s, 104683038 bytes in the cache folder
+18:07:51 load 1.57 first start newer run 3: waiting up to 60 s for a load average below 0.90, now 1.57
+18:08:51 load 1.37 first start newer run 3: waited 60 s, load 1.37, threshold 0.90 not reached, measuring anyway
+18:09:07 load 1.58 first start newer run 3: 15.02 s, 104683038 bytes in the cache folder
+18:09:07 load 1.58 clean release build: waiting up to 60 s for a load average below 0.90, now 1.58
+18:10:07 load 1.21 clean release build: waited 60 s, load 1.21, threshold 0.90 not reached, measuring anyway
+18:10:17 load 1.33 clean release build 10.55 s exit 0, binary 1945056 bytes
+18:11:13 load 1.20 pause done
+18:11:23 load 1.32 pages-older.txt done
+18:11:33 load 1.43 pages.txt done
+18:11:33 load 1.43 interface-1: waiting up to 60 s for a load average below 0.90, now 1.43
+18:12:33 load 1.16 interface-1: waited 60 s, load 1.16, threshold 0.90 not reached, measuring anyway
+18:12:33 load 1.16 start interface-1
+18:13:17 load 1.74 end interface-1, other processes used 1.03 processors on average
+18:13:17 load 1.74 interface-2: waiting up to 60 s for a load average below 0.90, now 1.74
+18:14:17 load 1.27 interface-2: waited 60 s, load 1.27, threshold 0.90 not reached, measuring anyway
+18:14:17 load 1.27 start interface-2
+18:15:02 load 1.85 end interface-2, other processes used 1.03 processors on average
+18:15:02 load 1.85 interface-3: waiting up to 60 s for a load average below 0.90, now 1.85
+18:16:02 load 1.36 interface-3: waited 60 s, load 1.36, threshold 0.90 not reached, measuring anyway
+18:16:02 load 1.36 start interface-3
+18:16:47 load 1.92 end interface-3, other processes used 1.03 processors on average

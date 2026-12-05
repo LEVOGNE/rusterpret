@@ -1,0 +1,14 @@
+18:21:17 load 1.69 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/older-0.1.15/bin/rusterpret is version 0.1.15, started in 0.01 s
+18:21:17 load 1.69 /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/release/rusterpret is version 0.1.16, started in 0.01 s
+18:21:17 load 1.69 interface-1: waiting up to 300 s for a load average below 0.90, now 1.69
+18:26:17 load 1.00 interface-1: waited 300 s, load 1.00, threshold 0.90 not reached, measuring anyway
+18:26:17 load 1.00 start interface-1
+18:27:01 load 1.69 end interface-1, other processes used 1.02 processors on average; pressure on the disk during the run of 44 s: some process waited for it 16 ms (some), all processes at once 14 ms (full)
+18:27:01 load 1.69 interface-2: waiting up to 60 s for a load average below 0.90, now 1.69
+18:28:01 load 1.29 interface-2: waited 60 s, load 1.29, threshold 0.90 not reached, measuring anyway
+18:28:01 load 1.29 start interface-2
+18:28:46 load 1.85 end interface-2, other processes used 1.03 processors on average; pressure on the disk during the run of 45 s: some process waited for it 12 ms (some), all processes at once 11 ms (full)
+18:28:46 load 1.85 interface-3: waiting up to 60 s for a load average below 0.90, now 1.85
+18:29:46 load 1.31 interface-3: waited 60 s, load 1.31, threshold 0.90 not reached, measuring anyway
+18:29:46 load 1.31 start interface-3
+18:30:31 load 1.83 end interface-3, other processes used 1.03 processors on average; pressure on the disk during the run of 45 s: some process waited for it 17 ms (some), all processes at once 17 ms (full)

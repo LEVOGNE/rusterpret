@@ -1,0 +1,6 @@
+v0.1.16
+Validating against https://registry.modelcontextprotocol.io...
+✅ server.json is valid
+  "version": "0.1.16",
+      "version": "0.1.16",
+crates.io README of 0.1.16: mcp-name: io.github.LEVOGNE/rusterpret<

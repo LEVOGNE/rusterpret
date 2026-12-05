@@ -37,7 +37,9 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   von einem früheren Kompilieren behalten hat, laufen kann. Ob eine Bibliothek erneut kompiliert
   wird, entscheidet sich wie bei einer Seite an den Dateien, die der Compiler gelesen hat, und an
   denen, nach denen er vergeblich gesucht hat: Eine Bibliothek wird erneut kompiliert, wenn sich
-  ihre Argumente, eine dieser Dateien oder eine Bibliothek, die sie verwendet, geändert haben.
+  ihre Argumente, eine dieser Dateien, das Übersetzen einer Bibliothek, die sie verwendet, oder die
+  Namen, die `[env]` setzt, geändert haben, also alles, was in ihr Ergebnis eingeht. Das Übersetzen
+  einer Bibliothek, die sie verwendet, wird an seiner Nummer verglichen, nicht am Namen ihrer Datei.
 - **Was ein Analyseprozess behält.** Die Funktionen und Statics einer lokalen Bibliothek und die
   Funktionen anderer Crates, die mit ihren Typen instanziiert werden, werden mit der Seite übersetzt
   und zwischen Vorbereitungen nicht behalten, wie die der Seite. Die Bibliotheksfunktionen, die ein
@@ -88,7 +90,15 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
 - **Jede Auskunft über eine Datei zählt.** Fragt der Compiler, ob eine Datei existiert, und bekommt
   ja, ohne sie zu lesen, wie bei `mod a;` mit `a.rs` und `a/mod.rs`, gehört diese Datei jetzt auch
   zu den Quellen der Seite oder Bibliothek. Bisher behielt eine Seite den Fehler `E0761`, nachdem
-  `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor 0.1.15.
+  `a/mod.rs` entfernt wurde, bis sich eine andere Datei änderte; das gilt für Seiten seit vor
+  0.1.15. Eine Antwort, ob Ergebnis oder Diagnose, hängt an den Dateien jeder Bibliothek, die für
+  sie kompiliert wurde; die Diagnose einer Bibliothek verschwindet also, wenn sich eine Datei einer
+  vor ihr kompilierten Bibliothek ändert. Ein Ordner zählt, wie der Compiler ihn zählt: Sein Leser
+  der Dateien fragt `path.exists()`, was ein Ordner mit ja beantwortet, also gibt ein Ordner
+  `part.rs` neben `part/mod.rs` wie nativ `E0761`, wo die Antwort bisher 200 war, für Seiten auch
+  seit 0.1.16, und das Entfernen dieses Ordners wird gesehen. Cargo selbst sieht einen solchen
+  Ordner nicht, weil die Dateien seiner Fingerabdrücke Dateien sind: `cargo run` auf einem vorher
+  gebauten Ziel behält das alte Programm, und ein frischer Bau gibt `E0761`.
 - **Ein Build-Skript, das später erscheint.** Das Dasein von `build.rs` und von `src/lib.rs` im
   Ordner des Pakets der Seite und jeder lokalen Bibliothek wird wie die Manifeste beobachtet, weil
   cargo sie ohne eine Zeile in einem Manifest findet. Ein `build.rs`, das geschrieben wird, während
@@ -96,7 +106,43 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   läuft.
 - **Ein gestoppter Analyseprozess hinterlässt nichts.** Die kompilierten Bibliotheken eines
   Analyseprozesses liegen in einem eigenen Ordner im Cache, und der Server entfernt ihn, wenn er den
-  Prozess stoppt.
+  Prozess stoppt. Jedes Übersetzen hinterlässt dort eine Bibliothek und eine Datei der
+  Abhängigkeiten; bisher blieb die Datei der Abhängigkeiten jedes früheren Übersetzens liegen, weil
+  der Compiler sie `mylib-<name>.d` nennt und das Entfernen `libmylib-<name>.d` suchte.
+- **Ein globaler Allokator irgendwo im Programm.** Ob das Programm einen `#[global_allocator]` hat,
+  wird jede Crate des Programms gefragt, wie der Compiler es fragt (`has_global_allocator` jeder
+  Crate, nachgelesen in `inject_allocator_crate` des festgelegten Compilers), und nicht mehr die
+  Seite allein. Ein zählender Allokator in einer lokalen Bibliothek oder in einer Crate von
+  crates.io läuft jetzt wie einer in der Seite. Bisher wurde er still übergangen: Die Seite
+  antwortete `12345 0`, wo `cargo run` `12345 1` gibt, und für eine Crate von crates.io galt das
+  seit 0.1.15. Zwei globale Allokatoren im Programm oder ein `#[alloc_error_handler]` neben dem der
+  Standardbibliothek geben den Fehler des Compilers mit seinen Worten, den der Compiler nur dort
+  meldet, wo er ein Programm linkt, also nicht, wenn er eine Bibliothek kompiliert. Ein Allokator
+  einer anderen Crate, deren Funktionen ohne MIR kommen, wird mit einer 501 beantwortet, die die
+  Crate nennt.
+- **Eine Funktion, die der Lader vor oder nach `main` ausführt, wird abgelehnt.** Ein Static, das
+  eine Funktion in einen Abschnitt legt, den der Lader des Systems ausführt, etwa
+  `#[used] #[link_section = ".init_array"]`, wie die Crate `ctor` es schreibt, lässt die Funktion
+  nativ vor `main` laufen, oder bei `.fini_array` danach. Rusterpret führte sie nie aus: Eine Probe
+  antwortete `0`, wo `cargo run` `5` ausgibt, still, seit 0.1.0. Jetzt wird ein solches Static in
+  der Seite, in einer lokalen Bibliothek oder in einer Crate von crates.io bei der Vorbereitung der
+  Seite mit einer 501 beantwortet, die den Abschnitt, das Static und die Crate nennt. Gefragt wird
+  der Compiler nach dem Attribut (`link_section` von `codegen_fn_attrs`), nicht der Text. Die
+  Abschnitte sind die, die ein natives Programm der festgelegten Toolchain ausführt, einzeln gegen
+  `cargo run` ausprobiert: `.preinit_array`, `.init_array` und `.init_array.<n>` vor `main`,
+  `.fini_array` und `.fini_array.<n>` danach, die Felder, die der Lader liest (`DT_PREINIT_ARRAY`,
+  `DT_INIT_ARRAY`, `DT_FINI_ARRAY` in `elf.h`). `.ctors` und `.dtors` laufen mit dem Linker der
+  Toolchain (`rust-lld`) nicht, also bleiben sie erlaubt und antworten wie nativ, wie jeder andere
+  Abschnitt, etwa `.data.mine`. Auf macOS werden `__mod_init_func` und `__mod_term_func` abgelehnt;
+  diese Liste ist auf einem Mac noch nicht geprüft. Die Crates der Toolchain sind ausgenommen, weil
+  die Standardbibliothek selbst auf Linux eine Funktion in `.init_array` legt, um die Argumente des
+  Prozesses zu lesen.
+- **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
+  Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
+  `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
+  mit dem Übersetzen. Die Grenzen von 0.1.16 für die Diagnosen, 1,000 Einträge und 128 KiB JSON,
+  gelten für die Seite und ihre Bibliotheken zusammen, wo die 128 KiB bisher für jedes Übersetzen
+  allein galten.
 
 Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
 ein absoluter Pfad nennt, eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners
@@ -106,18 +152,23 @@ normale Abhängigkeit verwendet.
 ### Die Umgebung, die cargo einem Paket gibt
 
 Wenn cargo ein Paket kompiliert, setzt es Variablen wie `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
-`CARGO_MANIFEST_DIR` und `CARGO_CRATE_NAME` (`fill_env` in der Quelle des festgelegten cargo) und die
-Variablen von `[env]` seiner Konfiguration. Bisher
-bekam eine Seite eines Projekts oder eine lokale Bibliothek, die mit `option_env!` nach einer davon
-fragte, `None`, und mit `env!` eine Diagnose, wo `cargo run` den Wert gibt; unter `cargo test` erbte
-der Server sie von cargo, sodass die Tests es nicht sahen. Jetzt schaut die Analyse nach der
-Expansion der Makros nach, nach welchen Variablen die Seite oder die Bibliothek gefragt hat, und eine
-Variable dieser Liste oder ein Name, den `cargo config get env` für die wirksame Konfiguration nennt,
-wird mit einer 501 beantwortet, die sie nennt. Eine Seite ohne `Cargo.toml`
-bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme eingeschaltet ist,
-werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie mit `rustc` allein:
-Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des Entwicklers setzt. Die Server
-der Tests starten ohne eine geerbte Variable von cargo. Das gilt für Seiten seit 0.1.15.
+`CARGO_MANIFEST_DIR` und `CARGO_CRATE_NAME` (`fill_env` in der Quelle des festgelegten cargo) und
+die Variablen von `[env]` seiner Konfiguration. Bisher bekam eine Seite eines Projekts oder eine
+lokale Bibliothek, die mit `option_env!` nach einer davon fragte, `None`, und mit `env!` eine
+Diagnose, wo `cargo run` den Wert gibt; unter `cargo test` erbte der Server sie von cargo, sodass
+die Tests es nicht sahen. Jetzt schaut die Analyse nach der Expansion der Makros nach, nach welchen
+Variablen die Seite oder die Bibliothek gefragt hat, und eine Variable dieser Liste oder ein Name,
+den `cargo config get env` für die wirksame Konfiguration nennt, wird mit einer 501 beantwortet, die
+sie nennt. Die Liste enthält jede Variable, die `cargo check -vv` für eine Bibliothekseinheit zeigt,
+darunter den Suchpfad der dynamischen Bibliotheken (`LD_LIBRARY_PATH` auf Linux, der Name aus
+`dylib_path_envvar` in cargo), und `CARGO_MAKEFLAGS`, das der Jobserver von cargo setzt; ein Test
+liest die Variablen aus `cargo check -vv` und scheitert an jeder, die nicht mit einer 501
+beantwortet wird. Bisher antworteten diese beiden mit dem Wert des Servers. Eine Seite ohne
+`Cargo.toml` bekommt `None`, wie mit `rustc` allein. Solange die Schnittstelle für Programme
+eingeschaltet ist, werden die Namen von `[env]` nicht erfragt, und eine solche Variable fehlt, wie
+mit `rustc` allein: Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des
+Entwicklers setzt. Die Server der Tests starten ohne eine geerbte Variable von cargo. Das gilt für
+Seiten seit 0.1.15.
 
 ### In 0.1.17 noch nicht unterstützt
 
@@ -150,7 +201,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-35 neue Tests:
+47 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -168,6 +219,10 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   dreimal allein geändert, gegen `cargo run`, und eine Seite, die die innere Bibliothek nennt, ohne
   sie zu deklarieren, was wie nativ mit `E0433` scheitert;
 - ein Modul einer Bibliothek, das bei der ersten Anfrage fehlt und später geschrieben wird;
+- eine äußere Bibliothek, deren Diagnose eine Funktion nennt, die der inneren fehlt, und dann nur
+  die innere berichtigt, gegen `cargo run`;
+- eine Bibliothek, die kompiliert wurde, bevor eine Konfiguration einen Namen von `[env]` setzte,
+  nach dem sie fragt, die erneut kompiliert wird und mit 501 antwortet;
 - ein Workspace mit Mitgliedern und einer ohne Paket, mit und ohne Schnittstelle;
 - eine lokale Bibliothek, die ein prozedurales Makro ist, deren Kontrolle zeigt, dass
   `cargo check` es ausführt, und eine, deren Manifest `cargo-features` verlangt;
@@ -221,7 +276,37 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - eine generische Funktion, eine generische Methode, ein const, zwei Statics und ein Typ mit `Drop`
   einer Bibliothek, jeweils allein geändert und dann zurück, gegen `cargo run`;
 - ein Bibliotheksziel des Pakets der Seite, das ein Pfad mit `..` außerhalb seines Ordners legt, was
-  mit 501 antwortet und nichts außerhalb schreibt.
+  mit 501 antwortet und nichts außerhalb schreibt;
+- ein zählender globaler Allokator in einer lokalen Bibliothek und in einer Test-Crate der
+  Verzeichnisquelle, gegen `cargo run`, und zwei globale Allokatoren im Programm, der Seite und
+  einer Bibliothek und einer Bibliothek und einer Crate von crates.io, und ein
+  `#[alloc_error_handler]` in einer Seite, die jeweils wie nativ den Fehler des Compilers geben;
+- jede Variable, die `cargo check -vv` für eine Bibliothekseinheit zeigt, und `CARGO_MAKEFLAGS`,
+  nach denen jeweils eine Seite fragt und die mit 501 beantwortet werden;
+- fünf Übersetzungen einer Bibliothek, eine davon mit einem Fehler, nach denen ihr Ordner eine
+  Bibliothek und eine Datei der Abhängigkeiten enthält;
+- ein Ordner `part.rs` neben `part/mod.rs` in einer Bibliothek und neben einer Seite, gegen einen
+  frisch gestarteten Compiler, und der Ordner wieder entfernt;
+- eine Bibliothek mit einer Warnung und drei Änderungen allein der Seite, jede gegen `cargo run`,
+  mit demselben Eintrag in `run` und `describe` und der Warnung im Protokoll jedes Mal, und dasselbe
+  mit einer inneren Bibliothek mit einer Warnung unter einer äußeren ohne;
+- 400 Warnungen einer Bibliothek und 400 der Seite, die sich den Raum von 128 KiB teilen;
+- eine Funktion in `.init_array` der Seite, in `.preinit_array` einer lokalen Bibliothek, in
+  `.init_array.00200` einer Test-Crate der Verzeichnisquelle und in `.fini_array` der Seite, die
+  jeweils nativ laufen und hier abgelehnt werden, und ein Static in `.data.mine` und eines in
+  `.ctors`, die wie `cargo run` antworten;
+- solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
+  crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
+  Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,
+  während die Argumente der Bibliothek gleich bleiben, also wird die Bibliothek nur wegen dieses
+  Vergleichs erneut übersetzt, und die Datei wird ihr nicht gezeigt;
+- eine äußere Bibliothek über einer inneren, deren Name bei jedem Übersetzen gleich bleibt, durch
+  einen Schalter der Tests, mit drei Änderungen der inneren, gegen `cargo run`;
+- die dreizehn Seiten der Delta-Prüfung (Arrays und Slices, Funktionszeiger und rohe Zeiger, `dyn`,
+  Closures, Konstanten, Statics, ein Thread-lokaler Wert, `#[track_caller]`, `Drop`, `Clone`, eine
+  Crate von crates.io, ein Enum) über die Stände einer Bibliothek, deren Typen ihre Größe und ihr
+  Layout ändern, jede Seite gegen `cargo run`, einmal mit einem neuen Namen bei jedem Übersetzen und
+  einmal mit einem festen Namen: sechs Stände in `quick`, alle elf in `full`.
 
 Geändert: Die beiden Tests einer Pfad-Abhängigkeit innerhalb des ausgelieferten Ordners treffen
 jetzt auf die Ablehnung des Build-Skripts ihrer Bibliothek, die sie nennen; der Test von `[patch]`
@@ -235,7 +320,8 @@ weggelassen, und der Test jeder scheiterte: zehn Schutzstellen in
 `mutations-f1.txt` daneben. Dort ändert die alte Benennung allein keine Antwort, weil nichts von
 einer Bibliothek behalten wird; ohne beide Schutzstellen scheitern alle fünf Tests, vier davon
 Tests von Antworten, und die Zählung der behaltenen Funktionen scheitert, wenn nur die zweite
-fehlt.
+fehlt. Die Korrekturen der Delta-Prüfung wurden ebenso weggelassen, jede in einem eigenen Bau:
+`research/2026-12-05-local-library/results/mutations-delta2.txt`.
 
 ### Gemessen
 
@@ -277,6 +363,24 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
   Quelle in `cargo metadata` für eine lokale Bibliothek, auch eines, das `[patch]` aus einem Ordner
   nimmt, und der Test von `[patch]` antwortete mit dem gepatchten Code. Regel: Was das Projekt
   deklariert, entscheidet, nicht was den Metadaten fehlt.
+- **Eine Frage an das Programm, gestellt an die Seite.** Ob das Programm einen eigenen Allokator
+  hat, wurde allein die Funktionen der Seite gefragt, also wurde der Allokator einer Bibliothek
+  still übergangen. Regel: Eine Eigenschaft des ganzen Programms wird jede Crate des Programms
+  gefragt, so wie der Compiler fragt.
+- **Was ein Schritt gibt, gibt er auch, wenn sein Ergebnis übernommen wird.** Eine übernommene
+  Bibliothek gab ihre Datei und ihre Quellen zurück, aber nicht ihre Warnungen, also hing, was ein
+  Programm über seinen Code erfuhr, davon ab, ob eine Bibliothek neu übersetzt worden war. Regel:
+  Ein übernommenes Ergebnis bringt alles mit, was das erste Übersetzen brachte, auch seine
+  Meldungen.
+- **Was vor `main` läuft, wurde nie gefragt.** Seit 0.1.0 läuft eine Seite ab ihrem Einstiegspunkt,
+  und niemand fragte, was ein natives Programm vor `main` oder danach ausführt. Ein Static in
+  `.init_array` gab eine still falsche Antwort, in einer Seite wie in einer Bibliothek. Regel:
+  Alles, was ein natives Programm außerhalb der aufgerufenen Funktionen tut, gehört zu den Fragen an
+  eine neue Art von Code, der Lader wie der Allokator.
+- **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
+  Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
+  behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der
+  Delta-Prüfung. Regel: Jede Schicht einer Abwehr bekommt einen Test, der sie allein laufen lässt.
 
 ## 0.1.16 (2026-12-05)
 
@@ -494,6 +598,100 @@ Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezäh
 harten Links, nachdem er seinen Namen bekommen hat, die Prüfung der Quelle eines harten Links, bevor
 etwas angelegt wird, und die Zeile des Logs zu einem Rest.
 
+### Gemessen
+
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-05 von 16:42 bis 17:34
+gemessen, auf dem Commit `a97e2db`, dessen Programm das veröffentlichte ist, bei einer Last von 1.17
+bis 4.47, nach einem Neustart der Maschine um 05:31 an diesem Tag. Der Benchmark, die ersten Starts
+und die Phasen `pause` und `pages` liefen abwechselnd gegen `rusterpret` 0.1.15 wie von crates.io
+installiert. Während des Benchmarks nahm ein Lauf von Miri eines anderen Agenten etwa einen
+Prozessor. Die Zahlen stehen mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md), die Rohausgabe
+liegt in `research/2026-12-05-0.1.16/measurement/`.
+
+- **Seiten antworten wie in 0.1.15.** Jede Zeile des Benchmarks überlappte den Bereich von 0.1.15;
+  die Antwort mit einer Diagnose lag an seinem oberen Ende, 10.45 bis 10.64 ms gegen 10.34 bis 10.47
+  ms.
+- **Die vier Wege der Schnittstelle:** Im Durchgang, von 17:15 bis 17:20, brauchte die erste Anfrage
+  nach einer Änderung der kleinen Seite 20.3 bis 25.8 ms; jeder Lauf danach und beide Programme
+  nebeneinander brauchten etwa 7 ms. Die Phase maß das Speichern und die Anfrage zusammen. In der
+  Phase `install` desselben Durchgangs brauchte das Speichern einer kleinen Datei in ihrem ersten
+  Lauf im Median 19.7 ms und in den beiden danach 0.15 ms; die Phase `interface` selbst trennte sie
+  nicht. Jetzt tut sie es, und ein Lauf mit der Trennung ergab 6.7 bis 7.6 ms für die kleine Seite,
+  davon 0.1 bis 0.5 ms für das Speichern. Warum ein Speichern in diesem Zeitfenster etwa 20 ms
+  brauchte, ist nicht bestimmt.
+- **Ein Projekt mit `strsim`:** In einem Lauf der Phase allein um 19:20 brauchten die späteren
+  Starts 259 bis 265 ms und eine Änderung der `Cargo.toml` 260 bis 263 ms, wie in 0.1.15, und eine
+  Änderung der Seite 6.88 bis 7.23 ms, gegen 7.03 bis 7.08 ms. Im Durchgang, im Zeitfenster des
+  langsamen Speicherns, brauchte eine Änderung der Seite 22.0 bis 24.8 ms.
+- **Eine frische Installation unter Linux** brauchte 46.0 bis 48.4 Sekunden einmalige Einrichtung,
+  gegen 42.9 bis 44.3 Sekunden für 0.1.15, davon den Download der Toolchain 20.6 bis 22.6 s; der
+  erste Start brauchte 14.3 bis 14.6 s.
+- **Das Programm ist 63,760 Bytes größer,** 1,945,056 Bytes gegen 1,881,296 Bytes von 0.1.15 wie
+  installiert, 3.4 Prozent.
+
+### Überprüfung von 0.1.16
+
+- 170 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
+  `measure.py` laufen: der Benchmark und der Dauerlauf.
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie des Commits `2c629d6`,
+  mit gesetztem `RUSTERPRET_REFERENCE` und mit vorher geleertem Cache-Ordner der Kopie, sodass jeder
+  Test einen ersten Start traf. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des
+  Pakets des Gasts, die 170 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter Linux
+  interpretiert (169 bestanden, einer mit Begründung ausgelassen), der Test der Seite in Node (40
+  Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
+  Transport), der tiefe Zufallslauf mit dem neuen Seed 1796492104 und 20,000 Runden, drei Minuten
+  Fuzzing für jedes der vier Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem
+  früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein
+  `unsafe`, keine Atomics und keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan
+  eingerichtet, und der Lauf sagt das. Seit `2c629d6` änderten sich nur Dokumente und die Rohdaten
+  in `research/`.
+- Eine unabhängige Prüfung las den ersten Kandidaten `d3216c1` mit eigenen Fällen und fand die vier
+  Dinge, die dieser Abschnitt als Befunde der Prüfung nennt; eine zweite Runde las `92bf313` und fand,
+  dass die Grenzen Bytes des Textes zählten und dass ein harter Link vor seiner Prüfung umbenannt
+  werden konnte; eine dritte Runde las `79098f4` und fand die Namen mit Punkt, die liegen blieben,
+  während sich die Rechte eines Ordners änderten. Jedes ist mit einem Test behoben; der koordinierende
+  Thread las die letzte Korrektur, `9c4356e`. Die Fälle der Prüfung dienten als Vorlagen der Tests.
+- Jeder Schutz, den „Tests“ nennt, wurde einmal von Hand herausgenommen, und sein Test scheiterte
+  jedes Mal.
+- Die Grenzen dessen, was cargo einem Crate gibt, die die README nennt, liefen gegen `cargo run`
+  derselben Projekte mit dem Programm von 0.1.16 und mit 0.1.15 wie installiert, mit denselben
+  Antworten in beiden (`research/2026-12-05-0.1.16/probes/`).
+- Die Messung lief mit `measure.py` am 2026-12-05 von 16:42 bis 17:34, wie oben beschrieben, und
+  die Phase `interface` lief bis 18:31 noch viermal, um zu finden, was sie langsam machte, und die
+  Phase `crates` um 19:20 noch einmal allein; alle Läufe liegen in
+  `research/2026-12-05-0.1.16/measurement/`.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief mit dem Programm
+  des Commits `a97e2db`, dessen Code der endgültige ist, und ergab das Ergebnis, das die Tabelle
+  nennt; `cargo package` und die Installation des gepackten Crates liefen auf den Dokumenten des
+  Endkandidaten. Die Zeiten in der Tabelle nennen die Last, wo sie hoch war. Auf der Linux-Maschine
+  nicht wiederholt: eine Seite im Browser öffnen, wofür sie keinen Browser hat, und die zwei Befehle
+  des Abschnitts für Assistenten, für die dort keiner der beiden Clients angemeldet ist.
+- Auf dem Mac lief nichts von 0.1.16, weil der Prüfrechner nicht verfügbar war. Dort zu prüfen: die
+  170 Tests, darunter der harte Link, der einem Link folgt, dessen Seite die Konstanten von macOS
+  nutzt, und die harten Links von Links, deren Quelle macOS folgt, wenn sie auf einen Schrägstrich
+  endet; die Diagnosen als Daten über die drei Wege; der Einzeilen-Installer und der erste Start.
+  Die Prüfungen von 0.1.13 bis 0.1.15 auf dem Mac so, wie ein Nutzer sie installiert, und die Abnahme
+  des ersten externen Crates dort stehen weiter aus, Letztere nach der Reihenfolge vom 2026-12-05
+  zuerst.
+- Nicht gelaufen: ein Client unter Linux, das Plugin von GitHub installiert, eine Einreichung bei
+  einem Verzeichnis und alles auf dem Mac.
+
+### Veröffentlichung von 0.1.16
+
+Veröffentlicht am 2026-12-05: der Commit `379af67` mit dem Tag `v0.1.16` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.16 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux (`research/2026-12-05-0.1.16/publication/`):
+
+- Der Einzeiler zur Installation aus der README, von GitHub geholt, installierte `rusterpret` 0.1.16 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 12.2 Sekunden, der Build 10.9 Sekunden. Der erste Start des installierten Befehls dauerte 14.8 Sekunden, bis die Adresse ausgegeben war, mit der Vorbereitung der Standardbibliothek. Danach lieferte er ein neues `hello.rs` aus: `42`, und `48`, nachdem `6 * 7` zu `6 * 8` geändert war. Der installierte Befehl hat 1,945,224 Bytes, 168 mehr als der Build im Checkout. Das wurde nicht untersucht.
+- Das Projekt mit `strsim`, mit dem installierten Befehl: eine Kopie von `research/2026-12-04-first-crate/project/` aus dem frischen Klon weiter unten, mit einem Cargo-Home, das crates.io aus `tests/crates/` des Klons nimmt. `rusterpret serve` bereitete die Abhängigkeiten in 473 ms vor, bevor es seine Adresse ausgab, antwortete `1` und `3`, nachdem `index-two.rs` über `index.rs` kopiert war, ohne Neustart. `rusterpret mcp` auf demselben Projekt, über seine Standardeingabe: `run` von `/` antwortete 200 mit `1`; nach `write` von `index.rs` mit dem Inhalt von `index-two.rs` antwortete `run` 200 mit `3`, und `describe` nannte die Abhängigkeiten `ready` mit `strsim 0.11.1` und trug `diagnostics` ohne Eintrag, für die Version 2 der Seite.
+- Eine Seite mit einer ungenutzten Variablen, mit `--api` vom installierten Befehl ausgeliefert: `run` über die HTTP-API antwortete 200 mit dem Rumpf `42` und einem Eintrag in `diagnostics`, der Warnung `unused_variables` in `warn.rs` in Zeile 2, Spalte 9, und `GET` antwortete `42`. Das installierte 0.1.15 antwortete auf dasselbe `run` mit dem Rumpf `42` und ohne `diagnostics`.
+- Ein Update: dieselbe Zeile, für ein Verzeichnis ausgeführt, das `rusterpret` 0.1.15 enthielt, ersetzte es in 11.1 Sekunden durch 0.1.16, der Build dauerte 10.5 Sekunden. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab seine Adresse nach 14.6 Sekunden aus, und er lieferte `hello.rs` mit `42` aus. Der Ordner von 0.1.15 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB. Der so installierte Befehl hat 1,945,224 Bytes, so viele wie der in ein leeres Verzeichnis installierte.
+- Auf einem Rechner ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: Dieselbe Zeile installierte rustup 1.29.3, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zur Voreinstellung machte, dann `rusterpret` 0.1.16. 32.3 Sekunden insgesamt, 11.0 Sekunden für den Build. Der Installer von rustup meldete wieder, dass das Home-Verzeichnis nicht das des Nutzers sei, und machte weiter. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 14.5 Sekunden dauerte, und `hello.rs` antwortete `42`, dann `48`. Der dort installierte Befehl hat 1,949,112 Bytes, 3,888 mehr als der in ein leeres Verzeichnis installierte; auch das wurde nicht untersucht.
+- Ein frischer Klon des Repositorys, bei `379af67` mit dem Tag `v0.1.16`: Der installierte Befehl lieferte sein `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` bestand im ersten Lauf, mit 170 bestandenen und 2 ignorierten Tests, in 83.8 Sekunden. Er lief einmal.
+- Bevor der Eintrag für die MCP Registry eingereicht wird: Die README, die crates.io für 0.1.16 gerendert hat, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal, gefolgt von `<`, und `mcp-publisher validate` 1.8.21 fand die `server.json` des Tags `v0.1.16` gültig, mit der Version 0.1.16. Eingereicht wurde nichts.
+
+Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf dem Rechner außerhalb der Verzeichnisse dieser Prüfung nichts verändert.
+
 ### In 0.1.16 noch nicht unterstützt
 
 Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
@@ -501,6 +699,13 @@ Alles, was für 0.1.15 aufgeführt ist, gilt weiter. Dazu:
 - **Ein Link mit `..` in seinem Ziel, den eine Seite anlegt,** auch als harter Link eines Links. Er
   wird mit 501 beantwortet.
 - **Parameter von 128-Bit-Ganzzahltypen und vom Typ `&mut str`.** Sie werden mit 501 beantwortet.
+- **Was cargo einem Crate gibt und die Seite nicht bekommt,** wie in 0.1.15: die Variablen von
+  cargo, die `rustflags` und `[env]` einer Konfiguration, ein Profil und `[lints]`; drei davon
+  antworten mit 200 und einem anderen Wert als `cargo run`. Dazu eine Diagnose, die nach einem
+  doppelt gefundenen Modul bleibt, ein `build.rs`, das nach dem Start erscheint, und ein Crate, das
+  `unused_crate_dependencies` verbietet. Die README nennt sie.
+- **Ein `#[global_allocator]`, den eine Abhängigkeit festlegt,** wie in 0.1.15: Die Seite
+  antwortet mit 200 und einem anderen Wert als `cargo run`.
 - **Der Browser zeigt nichts von einer Warnung.** Was er zeigen soll, ist nicht entschieden.
 - **Die Befunde eines 501** (ein Konstrukt, das der Interpreter nicht ausführen kann, mit Zeile und
   Spalte) sind ein Text, keine Daten.

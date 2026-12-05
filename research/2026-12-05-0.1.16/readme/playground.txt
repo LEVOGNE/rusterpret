@@ -1,0 +1,50 @@
+== program: /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/wt/target/release/rusterpret, usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+== 1 default playground
+rusterpret 0.1.16 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/rusterpret-playground-24812
+http://127.0.0.1:24812/
+previews at http://127.0.0.1:24813/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+session answer keys: ['file', 'idle_seconds', 'isolation', 'preview', 'session'] 32 none 600
+describe: {"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+form: 303 http://127.0.0.1:24813/.rusterpret/preview/<key>/
+after form: 2 buttons Erledigt;   <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+write: {'file': 'index.rs', 'bytes': 3486, 'created': False}
+after write: 2 buttons Abhaken, 0 buttons Erledigt;   <li><strong>A-102</strong> Rechnung senden: erledigt</li>
+second session: 3 buttons Erledigt, 0 cases done
+reset: old preview 404, old session 401, new preview 3 buttons Erledigt, 0 cases done
+broken page: {'file': 'index.rs', 'bytes': 35, 'created': False}
+HTTP/1.1 500 Internal Server Error
+X-Rusterpret-Error: diagnostic
+error[E0308]: mismatched types
+error: aborting due to 1 previous error
+root of the preview port: 404 and /about there: 404; a preview at the port of the editor: 404
+foreign origin: 403; foreign host: 403
+editor page: 200 text/html; charset=utf-8, script 200 text/javascript; charset=utf-8
+-- stopped
+== 2 one session at most
+rusterpret 0.1.16 playground, at most 1 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/rusterpret-playground-24812
+http://127.0.0.1:24812/
+previews at http://127.0.0.1:24813/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+first 200
+{"error":{"kind":"busy","message":"All 1 sessions of this playground are in use. A session ends after 600 s without use, so try again in a while."}}
+second 503
+-- stopped
+== 3 idle 2 s
+rusterpret 0.1.16 playground, at most 8 sessions, each ends after 2 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/rusterpret-playground-24812
+http://127.0.0.1:24812/
+previews at http://127.0.0.1:24813/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+at once: 200
+after 3.5 s: 404
+2
+-- stopped
+== 4 one address
+rusterpret 0.1.16 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/7c9f9b49c9984b3d9d36f499dc9da460/rusterpret-playground-24812
+http://127.0.0.1:24812/
+previews at the same address: only the sandbox of the browser keeps a preview apart from the application
+isolation: none. Every session is a process of this user, so this is for development only
+preview: .rusterpret/preview/<key>/
+HTTP/1.1 200 OK
+Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'
+-- stopped

@@ -1,0 +1,6 @@
+$ RUSTERPRET_CACHE=<cache> bash probe.sh <target/release/rusterpret of a97e2db> 24813
+project: cargo run prints 12345 1, rusterpret 0.1.16 answers 12345 0 (200)
+page-alone: cargo run prints 12345 1, rusterpret 0.1.16 answers 12345 1 (200)
+$ RUSTERPRET_CACHE=<cache> bash probe.sh <rusterpret 0.1.15 as installed from crates.io> 24813
+project: cargo run prints 12345 1, rusterpret 0.1.15 answers 12345 0 (200)
+page-alone: cargo run prints 12345 1, rusterpret 0.1.15 answers 12345 1 (200)

@@ -4,12 +4,14 @@
 #![feature(offset_of_enum)]
 
 extern crate rustc_abi;
+extern crate rustc_ast;
 extern crate rustc_attr_ir;
 extern crate rustc_driver;
 extern crate rustc_errors;
 extern crate rustc_hir;
 extern crate rustc_interface;
 extern crate rustc_lint_defs;
+extern crate rustc_metadata;
 extern crate rustc_middle;
 extern crate rustc_span;
 
@@ -40,7 +42,7 @@ use rustc_errors::formatting::{format_diag_message, format_diag_messages};
 use rustc_errors::json::JsonEmitter;
 use rustc_errors::{AutoStream, CodeSuggestion, ColorConfig, DiagInner, Level, Suggestions};
 use rustc_hir::def::DefKind;
-use rustc_hir::def_id::{CRATE_DEF_ID, CrateNum, DefId, LocalDefId};
+use rustc_hir::def_id::{CRATE_DEF_ID, CrateNum, DefId, DefIndex, LOCAL_CRATE, LocalDefId};
 use rustc_interface::interface::{Compiler, Config};
 use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrFlags;
 use rustc_middle::mir;
@@ -291,7 +293,7 @@ macro_rules! entry_rule {
 
 macro_rules! diagnostics_schema {
     () => {
-        r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when entries were left out: after the first 1000, or once the entries hold 256 KiB of text. A message or a note longer than 4096 bytes is cut and ends with the number of bytes left out."},"omitted":{"type":"integer","description":"How many entries were left out."}},"required":["items","truncated","omitted"],"additionalProperties":false}"#
+        r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when entries were left out: after the first 1000, or once the entries of the page and its local libraries together hold 128 KiB as JSON counts it. A message or a note longer than 4096 bytes of JSON is cut and ends with the number of bytes left out."},"omitted":{"type":"integer","description":"How many entries were left out."}},"required":["items","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -5559,7 +5561,6 @@ impl<'tcx> Lowering<'tcx> {
     const CLOSER: &'static [&'static str] = &["rt", "cleanup"];
     const CALMED: &'static [&'static str] = &["panicking", "panic_count", "decrease"];
     const CAUGHT: &'static str = "__rust_panic_cleanup";
-    const ALLOCATOR: &'static str = "__rust_alloc";
     const MIRI_TRACKED: &'static str = "cfg_attr(miri, track_caller)";
     const REFUSED: [(&'static str, &'static str); 3] = [
         ("std::env::args_os", "the arguments of the process"),
@@ -5571,8 +5572,29 @@ impl<'tcx> Lowering<'tcx> {
     ];
 
     fn program(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        if Self::allocator(tcx, Symbol::intern(Self::ALLOCATOR)).is_none() {
+        let loaded = Self::loaded(tcx);
+        if !loaded.is_empty() {
+            return Err(loaded);
+        }
+        let allocating = Self::holders(tcx, |krate| tcx.has_global_allocator(krate));
+        let Some(&holder) = allocating.first() else {
             return Self::passes(tcx, stock);
+        };
+        let ready = rustc_ast::expand::allocator::ALLOCATOR_METHODS
+            .iter()
+            .all(|method| {
+                let name = rustc_ast::expand::allocator::global_fn_name(method.name);
+                Self::allocator(tcx, Symbol::intern(&name))
+                    .is_some_and(|found| tcx.is_mir_available(found.def_id()))
+            });
+        if !ready {
+            return Err(vec![Finding {
+                position: None,
+                text: format!(
+                    "the global allocator of the crate `{}`, whose functions the compiler gives without MIR",
+                    tcx.crate_name(holder)
+                ),
+            }]);
         }
         let mut own = Stock {
             closed: true,
@@ -5585,17 +5607,117 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn allocator(tcx: TyCtxt<'tcx>, name: Symbol) -> Option<Instance<'tcx>> {
-        tcx.hir_body_owners()
-            .find(|owner| {
-                let internal = CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL;
-                tcx.def_kind(*owner) == DefKind::Fn
-                    && tcx.item_name(owner.to_def_id()) == name
-                    && tcx
-                        .codegen_fn_attrs(owner.to_def_id())
-                        .flags
-                        .contains(internal)
+        let internal = CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL;
+        let defines = |definition: DefId| {
+            tcx.def_kind(definition) == DefKind::Fn
+                && tcx.opt_item_name(definition) == Some(name)
+                && tcx.codegen_fn_attrs(definition).flags.contains(internal)
+        };
+        let own = tcx
+            .hir_body_owners()
+            .map(LocalDefId::to_def_id)
+            .find(|definition| defines(*definition));
+        own.or_else(|| {
+            Self::holders(tcx, |krate| tcx.has_global_allocator(krate))
+                .into_iter()
+                .filter(|krate| *krate != LOCAL_CRATE)
+                .find_map(|krate| {
+                    let count =
+                        rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
+                    (0..count)
+                        .map(|index| DefId {
+                            krate,
+                            index: DefIndex::from_usize(index),
+                        })
+                        .find(|definition| defines(*definition))
+                })
+        })
+        .map(|definition| Instance::mono(tcx, definition))
+    }
+
+    fn loaded(tcx: TyCtxt<'tcx>) -> Vec<Finding> {
+        let toolchain = tcx.sess.target_tlib_path.dir.clone();
+        let darwin = tcx.sess.target.is_like_darwin;
+        let own = tcx
+            .hir_crate_items(())
+            .definitions()
+            .map(LocalDefId::to_def_id)
+            .collect::<Vec<_>>();
+        let foreign = tcx
+            .crates(())
+            .iter()
+            .copied()
+            .filter(|krate| {
+                !tcx.crate_extern_paths(*krate)
+                    .iter()
+                    .any(|file| file.starts_with(&toolchain))
             })
-            .map(|owner| Instance::mono(tcx, owner.to_def_id()))
+            .flat_map(|krate| {
+                let count =
+                    rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
+                (0..count).map(move |index| DefId {
+                    krate,
+                    index: DefIndex::from_usize(index),
+                })
+            });
+        own.into_iter()
+            .chain(foreign)
+            .filter(|definition| matches!(tcx.def_kind(*definition), DefKind::Static { .. }))
+            .filter_map(|definition| {
+                let section = tcx.codegen_fn_attrs(definition).link_section?;
+                let when = Loader::runs(darwin, section.as_str())?;
+                let place = match definition.is_local() {
+                    true => String::from("the page"),
+                    false => format!("the crate `{}`", tcx.crate_name(definition.krate)),
+                };
+                Some(Finding {
+                    position: None,
+                    text: format!(
+                        "a function the loader runs {when} (`{section}`), placed there by the static `{}` of {place}",
+                        tcx.def_path_str(definition)
+                    ),
+                })
+            })
+            .collect()
+    }
+
+    fn holders(tcx: TyCtxt<'tcx>, holds: impl Fn(CrateNum) -> bool) -> Vec<CrateNum> {
+        std::iter::once(LOCAL_CRATE)
+            .chain(tcx.crates(()).iter().copied())
+            .filter(|krate| holds(*krate))
+            .collect()
+    }
+
+    fn conflicts(tcx: TyCtxt<'tcx>) -> Vec<String> {
+        let named = |krate: CrateNum| match krate == LOCAL_CRATE {
+            true => String::from("this crate"),
+            false => tcx.crate_name(krate).to_string(),
+        };
+        let mut found = Vec::new();
+        let allocators = Self::holders(tcx, |krate| tcx.has_global_allocator(krate));
+        if let [first, rest @ ..] = allocators.as_slice() {
+            let place = match *first == LOCAL_CRATE {
+                true => named(*first),
+                false => format!("`{}`", named(*first)),
+            };
+            for other in rest {
+                found.push(format!(
+                    "the `#[global_allocator]` in {place} conflicts with global allocator in `{}`",
+                    named(*other)
+                ));
+            }
+        }
+        let handlers = Self::holders(tcx, |krate| tcx.has_alloc_error_handler(krate));
+        if let [first, rest @ ..] = handlers.as_slice() {
+            for other in rest {
+                found.push(format!(
+                    "the `#[alloc_error_handler]` in `{}` conflicts with allocation error handler in `{}`",
+                    named(*first),
+                    named(*other)
+                ));
+            }
+        }
+        found
     }
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
@@ -9111,6 +9233,7 @@ impl Write for Diagnostics {
     }
 }
 
+#[derive(Clone)]
 struct Notice {
     level: String,
     code: String,
@@ -9167,14 +9290,15 @@ impl Notice {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Notices {
     items: Vec<Notice>,
     truncated: bool,
     omitted: usize,
+    spent: usize,
 }
 
-wire!(struct Notices { items, truncated, omitted });
+wire!(struct Notices { items, truncated, omitted, spent });
 
 impl Notices {
     const LIMIT: usize = 1_000;
@@ -9196,15 +9320,28 @@ impl Notices {
         }
     }
 
+    fn full(&self) -> bool {
+        self.items.len() >= Self::LIMIT
+    }
+
+    fn left_out(&mut self) {
+        self.truncated = true;
+        self.omitted += 1;
+    }
+
+    fn admit(&mut self, notice: Notice) {
+        let size = notice.size();
+        if self.full() || self.spent + size > Self::ROOM {
+            self.left_out();
+            return;
+        }
+        self.spent += size;
+        self.items.push(notice);
+    }
+
     fn absorb(&mut self, other: Notices) {
         for notice in other.items {
-            match self.items.len() < Self::LIMIT {
-                true => self.items.push(notice),
-                false => {
-                    self.truncated = true;
-                    self.omitted += 1;
-                }
-            }
+            self.admit(notice);
         }
         self.truncated |= other.truncated;
         self.omitted += other.omitted;
@@ -9234,7 +9371,6 @@ struct Notary {
     named: JsonEmitter,
     sink: Diagnostics,
     noted: Arc<Mutex<Notices>>,
-    spent: usize,
 }
 
 impl Notary {
@@ -9257,14 +9393,14 @@ impl Notary {
             named,
             sink,
             noted,
-            spent: 0,
         }
     }
 
     fn left_out(&self) {
-        let mut noted = self.noted.lock().unwrap_or_else(PoisonError::into_inner);
-        noted.truncated = true;
-        noted.omitted += 1;
+        self.noted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .left_out();
     }
 
     fn note(&mut self, diagnostic: &DiagInner) {
@@ -9285,9 +9421,7 @@ impl Notary {
             .noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .items
-            .len()
-            >= Notices::LIMIT;
+            .full();
         if full {
             self.left_out();
             return;
@@ -9341,17 +9475,10 @@ impl Notary {
             end_column,
             notes,
         };
-        let size = notice.size();
-        if self.spent + size > Notices::ROOM {
-            self.left_out();
-            return;
-        }
-        self.spent += size;
         self.noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .items
-            .push(notice);
+            .admit(notice);
     }
 
     fn code(&mut self, diagnostic: &DiagInner) -> String {
@@ -9403,16 +9530,25 @@ wire!(struct Seen { path, mark, refused });
 struct Sources(Arc<Mutex<Vec<Seen>>>);
 
 impl Sources {
+    const PRESENT: u64 = u64::MAX;
+
     fn mark(bytes: &[u8]) -> u64 {
         let mut hasher = DefaultHasher::new();
         hasher.write(bytes);
-        hasher.finish()
+        hasher.finish().min(Self::PRESENT - 1)
     }
 
-    fn note(&self, path: &Path, content: Option<&[u8]>) {
+    fn state(path: &Path) -> Option<u64> {
+        match fs::read(path) {
+            Ok(bytes) => Some(Self::mark(&bytes)),
+            Err(_) => path.exists().then_some(Self::PRESENT),
+        }
+    }
+
+    fn note(&self, path: &Path, mark: Option<u64>) {
         self.keep(Seen {
             path: path.display().to_string(),
-            mark: content.map(Self::mark),
+            mark,
             refused: false,
         });
     }
@@ -9451,10 +9587,8 @@ impl Sources {
                 .filter(|entry| !Path::new(&entry.path).starts_with(border));
             outside.for_each(|entry| Gate::pass("outside", &entry.path));
         }
-        seen.iter().all(|entry| {
-            let found = || fs::read(&entry.path).ok();
-            !entry.refused && found().as_deref().map(Self::mark) == entry.mark
-        })
+        seen.iter()
+            .all(|entry| !entry.refused && Self::state(Path::new(&entry.path)) == entry.mark)
     }
 }
 
@@ -9528,8 +9662,21 @@ impl Snapshot {
             Ok(bytes)
         };
         let (real, found) = self.reached(path, opened, |real| fs::read(real))?;
-        self.sources.note(&real, found.as_deref().ok());
+        let mark = match &found {
+            Ok(bytes) => Some(Sources::mark(bytes)),
+            Err(_) => self
+                .exists(path)
+                .filter(|(_, exists)| *exists)
+                .map(|_| Sources::PRESENT),
+        };
+        self.sources.note(&real, mark);
         found
+    }
+
+    fn exists(&self, path: &Path) -> Option<(PathBuf, bool)> {
+        let present = |reach: &Reach| Ok(reach.folder.symlink_metadata(&reach.name).is_ok());
+        let (real, found) = self.reached(path, present, |real| Ok(real.exists())).ok()?;
+        Some((real, found.unwrap_or(false)))
     }
 
     fn shipped(&self, plain: &Path) -> bool {
@@ -9542,14 +9689,9 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return true;
         }
-        let file = |reach: &Reach| {
-            let found = reach.folder.symlink_metadata(&reach.name);
-            Ok(found.is_ok_and(|data| data.is_file()))
-        };
-        let Ok((real, found)) = self.reached(path, file, |real| Ok(real.is_file())) else {
+        let Some((real, exists)) = self.exists(path) else {
             return false;
         };
-        let exists = found.unwrap_or(false);
         match exists {
             true => {
                 let _ = self.read(path);
@@ -9689,6 +9831,12 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
+    const NAMED: &'static str = "fixed";
+
+    fn fixed() -> bool {
+        std::env::var_os(Self::SETTING).is_some() && std::env::var_os(Self::FIXED).is_some()
+    }
 
     fn read(path: &Path) {
         if std::env::var_os(Self::READS).is_some() {
@@ -9974,8 +10122,46 @@ impl Callbacks for Frontend {
         if self.path != Stock::NAME || !self.root.is_empty() {
             Gate::pass("analysis", &self.path);
         }
+        let conflicts = Lowering::conflicts(tcx);
+        if !conflicts.is_empty() {
+            for conflict in conflicts {
+                tcx.dcx().err(conflict);
+            }
+            return Compilation::Stop;
+        }
         self.lowered = Some(Lowering::program(tcx, &mut self.stock));
         Compilation::Stop
+    }
+}
+
+struct Loader;
+
+impl Loader {
+    const STARTS: &'static str = ".init_array";
+    const ENDS: &'static str = ".fini_array";
+    const FIRST: &'static str = ".preinit_array";
+    const DARWIN_STARTS: &'static str = "__mod_init_func";
+    const DARWIN_ENDS: &'static str = "__mod_term_func";
+    const BEFORE: &'static str = "before main";
+    const AFTER: &'static str = "after main";
+
+    fn runs(darwin: bool, section: &str) -> Option<&'static str> {
+        let named = |base: &str| {
+            section == base
+                || section
+                    .strip_prefix(base)
+                    .is_some_and(|rest| rest.starts_with('.'))
+        };
+        match darwin {
+            true => match section.split(',').nth(1).map(str::trim) {
+                Some(Self::DARWIN_STARTS) => Some(Self::BEFORE),
+                Some(Self::DARWIN_ENDS) => Some(Self::AFTER),
+                _ => None,
+            },
+            false if section == Self::FIRST || named(Self::STARTS) => Some(Self::BEFORE),
+            false if named(Self::ENDS) => Some(Self::AFTER),
+            false => None,
+        }
     }
 }
 
@@ -10003,8 +10189,12 @@ struct Crafted {
     other: Vec<String>,
     shipped: Vec<String>,
     apart: bool,
+    used: Vec<u64>,
+    number: u64,
     seen: Vec<Seen>,
     file: PathBuf,
+    report: String,
+    notices: Notices,
 }
 
 #[derive(Default)]
@@ -10035,7 +10225,17 @@ impl Workbench {
 
     fn mark(&mut self) -> String {
         self.turns += 1;
-        format!("{:016x}{:x}", self.seed, self.turns)
+        match Gate::fixed() {
+            true => String::from(Gate::NAMED),
+            false => format!("{:016x}{:x}", self.seed, self.turns),
+        }
+    }
+
+    fn written(&self, crate_name: &str, mark: &str) -> [PathBuf; 2] {
+        [
+            self.folder.join(format!("lib{crate_name}-{mark}.rmeta")),
+            self.folder.join(format!("{crate_name}-{mark}.d")),
+        ]
     }
 
     fn of(library: &Path, process: u32) -> PathBuf {
@@ -10053,6 +10253,7 @@ impl Workbench {
         noted: &Arc<Mutex<Notices>>,
     ) -> Result<(PathBuf, Vec<Seen>), Unbuilt> {
         let mut given = local.arguments.clone();
+        let mut numbers = Vec::new();
         for used in &local.uses {
             let Some(crafted) = self.crafted.get(&used.source) else {
                 let report = format!(
@@ -10065,6 +10266,7 @@ impl Workbench {
                 String::from("--extern"),
                 format!("{}={}", used.name, crafted.file.display()),
             ]);
+            numbers.push(crafted.number);
         }
         if !local.uses.is_empty() {
             given.extend([
@@ -10078,9 +10280,17 @@ impl Workbench {
                 && earlier.environment == local.environment
                 && earlier.other == job.environment
                 && earlier.shipped == job.shipped
+                && earlier.used == numbers
                 && earlier.file.is_file()
                 && Sources::unchanged(&earlier.seen, Path::new(&job.root))
         }) {
+            if !earlier.report.is_empty() {
+                eprint!("{}", earlier.report);
+            }
+            noted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .absorb(earlier.notices.clone());
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
         let apart = earlier.is_some_and(|earlier| earlier.apart);
@@ -10111,9 +10321,7 @@ impl Workbench {
             environment: local.environment.clone(),
             other: job.environment.clone(),
         };
-        let file = self
-            .folder
-            .join(format!("lib{}-{mark}.rmeta", local.crate_name));
+        let written = self.written(&local.crate_name, &mark);
         let first = match apart {
             true => None,
             false => Some(craft.run()).filter(|attempt| attempt.strayed.is_empty()),
@@ -10121,14 +10329,21 @@ impl Workbench {
         let (attempt, apart) = match first {
             Some(attempt) => (attempt, false),
             None => {
-                let _ = fs::remove_file(&file);
+                for file in &written {
+                    let _ = fs::remove_file(file);
+                }
                 (craft.apart(), true)
             }
         };
         let seen = attempt.seen;
+        let succeeded = attempt.state == Craft::COMPILED && attempt.strayed.is_empty();
+        if !succeeded || !written[0].is_file() {
+            for file in &written {
+                let _ = fs::remove_file(file);
+            }
+        }
         if !attempt.strayed.is_empty() {
             let place = format!("the local library {}", local.path);
-            let _ = fs::remove_file(&file);
             return Err(Unbuilt::new(
                 Trouble::Compiler,
                 Environment::report(&place, &attempt.strayed),
@@ -10136,16 +10351,19 @@ impl Workbench {
                 false,
             ));
         }
+        let notices = attempt.notices;
         noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .absorb(attempt.notices);
+            .absorb(notices.clone());
         let report = attempt.report;
+        let [file, _] = written;
         match attempt.state {
             Craft::COMPILED if file.is_file() => {
                 if !report.is_empty() {
                     eprint!("{report}");
                 }
+                let number = self.turns;
                 let replaced = self.crafted.insert(
                     local.source.clone(),
                     Crafted {
@@ -10154,13 +10372,25 @@ impl Workbench {
                         other: job.environment.clone(),
                         shipped: job.shipped.clone(),
                         apart,
+                        used: numbers,
+                        number,
                         seen: seen.clone(),
                         file: file.clone(),
+                        report,
+                        notices,
                     },
                 );
                 if let Some(replaced) = replaced.filter(|replaced| replaced.file != file) {
                     let _ = fs::remove_file(&replaced.file);
-                    let _ = fs::remove_file(replaced.file.with_extension("d"));
+                    let dependencies = replaced
+                        .file
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .and_then(|name| name.strip_prefix("lib"))
+                        .map(|name| replaced.file.with_file_name(name).with_extension("d"));
+                    if let Some(dependencies) = dependencies {
+                        let _ = fs::remove_file(dependencies);
+                    }
                 }
                 Ok((file, seen))
             }
@@ -10909,7 +11139,7 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS] {
+            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS, Gate::FIXED] {
                 if let Some(value) = std::env::var_os(kept) {
                     command.env(kept, value);
                 }

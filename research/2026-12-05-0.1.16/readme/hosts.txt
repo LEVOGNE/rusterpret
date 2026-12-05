@@ -1,0 +1,19 @@
+=== mcp --port 0: rusterpret mcp <copy of examples/site> --port 0
+about names the port 45823
+readOnlyHint of run, get and evaluate: False, False, False
+GET /double?x=21 with Host: 127.0.0.1:45823 -> 200 42
+GET /double?x=21 with Host: localhost:45823 -> 200 42
+GET /double?x=21 with Host: rebound.example -> 403 While its interface for programs is on, this server answers 
+=== mcp --port with --host: rusterpret mcp <copy of examples/site> --port 24812 --host rebound.example
+about names the port 24812
+readOnlyHint of run, get and evaluate: False, False, False
+GET /double?x=21 with Host: rebound.example -> 200 42
+GET /double?x=21 with Host: other.example -> 403 While its interface for programs is on, this server answers 
+=== serve --api: rusterpret serve <copy of examples/site> --api
+GET /about.html with Host: rebound.example -> 403
+GET /about.html with Host: 127.0.0.1:24812 -> 200
+=== serve without --api: rusterpret serve <copy of examples/site> 
+GET /about.html with Host: rebound.example -> 200
+GET /about.html with Host: anything.example -> 200
+=== serve --host without --api
+exit 2: usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-lim

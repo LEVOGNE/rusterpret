@@ -47,6 +47,318 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.16
+
+Mesuré le 2026-12-05 sur la machine Linux décrite sous 0.0.3, avec la même toolchain. Ce qui a changé
+sur le chemin d'une requête : l'analyse note les avertissements et les diagnostics du compilateur
+sous forme de données à côté de leur texte, et les réponses de l'interface les portent. La machine a
+été redémarrée le 2026-12-05 à 05:31, après la mesure des tableaux de la 0.1.15. La 0.1.16 est donc
+comparée à la 0.1.15 en alternance là où `measure.py` exécute les deux programmes, dans le benchmark
+et les phases `starts`, `pause` et `pages`, aux exécutions de la 0.1.15 du même jour pour
+`interface` et `playground`, et à la section de la 0.1.15 pour `crates` et `install`.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-05 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les réglages par défaut de cargo, binaire de 1,945,056 octets |
+| Comparé avec | `rusterpret` 0.1.15 tel qu'installé depuis crates.io, 1,881,296 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | une passe, de 16:42 à 17:34, avec une charge de 1.17 à 4.47 dans les lignes de son journal ; aucune des 25 attentes de `measure.py` d'une charge sous 0.9 ne l'a atteinte. Une exécution de Miri d'un autre agent a pris environ un processeur pendant le benchmark : ses exécutions gardées ont rencontré de 1.02 à 1.08 processeurs d'autres processus, les phases suivantes de 0.10 à 0.14 ; la phase `crates` de nouveau seule de 19:20 à 19:21, sous une charge de 0.85 à 0.91, avec `measure.py` de `2c629d6`, qui n'a changé que la phase `interface` |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Tout dans cette section a été mesuré avec `measure.py` du dépôt sur le commit `a97e2db`, dont le
+programme est celui qui est publié. Chaque tableau donne la valeur la plus basse et la plus haute de
+trois exécutions, en millisecondes sauf indication contraire d'une colonne, sauf le tableau de
+l'installation unique, avec une valeur par exécution, le tableau de la phase `pause`, avec 15
+démarrages par ligne, et celui avec 24 pages, avec une exécution par version. Les bibliothèques
+préparées ont été retirées du cache de pages avant chaque exécution du benchmark. Les phases
+`written`, `older_written`, `reread`, `long` et `endurance` n'ont pas tourné, comme pour la 0.1.15.
+La sortie brute de la passe et des exécutions qui l'ont suivie se trouve dans
+`research/2026-12-05-0.1.16/measurement/`.
+
+### Requêtes dans la 0.1.16
+
+Le benchmark de `tests/acceptance.rs`, trois exécutions contre la 0.1.15 et trois contre la 0.1.16,
+en alternance, chacune avec environ un processeur d'autres processus.
+
+| Mesure | Échantillons par exécution | Médiane 0.1.15 | p95 0.1.15 | Médiane 0.1.16 | p95 0.1.16 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Du démarrage du processus à l'ouverture du port | 20 | 6.529 à 7.338 | 7.566 à 10.901 | 6.507 à 7.015 | 10.617 à 11.100 |
+| Première requête d'un processus neuf (première préparation comprise) | 20 | 35.191 à 37.377 | 50.419 à 51.073 | 35.823 à 36.272 | 50.349 à 53.149 |
+| Requête sur une version réutilisée, programme de 7 lignes, `x=7` | 5000 | 0.156 à 0.205 | 0.194 à 0.246 | 0.146 à 0.199 | 0.187 à 0.236 |
+| Requête après une modification, programme de 7 lignes | 300 | 6.349 à 6.622 | 7.412 à 8.525 | 6.462 à 6.525 | 8.189 à 9.051 |
+| Requête après une modification, programme de 59 lignes | 300 | 8.059 à 8.308 | 9.738 à 11.266 | 8.262 à 8.337 | 9.706 à 12.083 |
+| Requête après une modification, erreur de type (la réponse est le diagnostic) | 300 | 10.335 à 10.466 | 11.600 à 22.417 | 10.454 à 10.640 | 12.465 à 15.906 |
+| Requête après une modification, programme de 196 lignes (`abstractions.rs`) | 300 | 37.122 à 40.669 | 47.149 à 50.271 | 37.627 à 39.133 | 47.413 à 49.686 |
+| Requête après une modification d'un module, page et module de 101 lignes (`examples/vorgaenge`) | 300 | 25.496 à 25.659 | 33.707 à 36.199 | 25.471 à 25.541 | 27.134 à 33.381 |
+| Requête `fib(27)`, interprétée | 30 | 33.721 à 34.148 | 34.965 à 35.206 | 33.926 à 34.404 | 35.578 à 41.065 |
+| `fib(27)` en Rust natif, même fichier, dans le processus de test, après 300 ms de chauffe | 300 | 0.601 à 0.615 | 0.611 à 0.630 | 0.607 à 0.633 | 0.615 à 0.643 |
+| Requête arrêtée par la limite de pas | 10 | 520.766 à 524.282 | 526.133 à 537.256 | 520.962 à 535.270 | 529.731 à 560.337 |
+
+- **Chaque ligne a recoupé la plage de la 0.1.15.** Une requête d'une page préparée de 7 lignes a
+  pris de 0.146 à 0.199 ms en médiane contre 0.156 à 0.205 ms, et la première requête après une
+  modification de 6.46 à 6.53 ms contre 6.35 à 6.62 ms.
+- **La réponse avec un diagnostic se situait en haut de la plage :** de 10.454 à 10.640 ms contre
+  10.335 à 10.466 ms. C'est le chemin sur lequel l'analyse note désormais les données du diagnostic.
+
+| Mesure | Échantillons par exécution | Médiane 0.1.15 | p95 0.1.15 | Médiane 0.1.16 | p95 0.1.16 | Plus haute 0.1.16 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Formulaire qui stocke une affaire : verrou, nouveau fichier, `sync_all`, `rename`, `sync_all` du dossier | 300 | 67.063 à 67.082 | 78.150 à 89.571 | 67.054 à 67.057 | 68.307 à 78.387 | 91.014 à 133.961 |
+| Formulaire pour une affaire déjà stockée : verrou et lecture | 300 | 0.394 à 0.421 | 0.481 à 0.675 | 0.416 à 0.427 | 0.506 à 0.709 | 0.905 à 1.124 |
+| Liste lue depuis le stockage | 300 | 0.373 à 0.386 | 0.395 à 0.671 | 0.365 à 0.391 | 0.384 à 0.679 | 0.473 à 0.728 |
+
+La première requête, envoyée un moment après l'affichage de l'adresse, mesurée par la phase
+`pause` : 15 démarrages du serveur avec `examples/calculator.rs` par ligne.
+
+| Pause avant la première requête | Médiane 0.1.15 | Plus basse et plus haute 0.1.15 | Médiane 0.1.16 | Plus basse et plus haute 0.1.16 |
+| --- | ---: | ---: | ---: | ---: |
+| aucune | 41.3 | 33.5 à 1340.4 | 36.0 | 33.5 à 43.9 |
+| 0.2 seconde | 27.0 | 24.9 à 41.8 | 26.5 | 25.5 à 42.3 |
+| 0.5 seconde | 26.4 | 24.6 à 39.4 | 26.7 | 25.4 à 41.9 |
+| 1.0 seconde | 26.5 | 25.5 à 43.6 | 26.3 | 25.1 à 41.9 |
+
+- **La première requête prend autant de temps que dans la 0.1.15,** à 0.5 ms près en médiane, sauf
+  la ligne sans pause, où une première requête de la 0.1.15 a pris 1340.4 ms et sa médiane était de
+  41.3 ms.
+
+### Pages ordinaires dans la 0.1.16
+
+Les programmes de test du projet et l'exemple de recette, chacun comme page préparée avec `x=39` et
+comme la même fonction compilée nativement dans le processus de test, chronométrés 2,000 fois par
+exécution après 300 ms de chauffe. Les temps natifs sont en microsecondes.
+
+| Programme | Lignes | Pas par requête, 0.1.15 | Pas par requête, 0.1.16 | Médiane 0.1.15 | Médiane 0.1.16 | p95 0.1.16 | Médiane native, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la plus petite page | 7 | 447 | 447 | 0.170 à 0.206 | 0.149 à 0.171 | 0.171 à 0.233 | 0.04 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.226 à 0.267 | 0.224 à 0.261 | 0.294 à 0.330 | 0.38 à 0.39 |
+| `examples/vorgaenge`, page et module | 101 | 9,957 | 9,957 | 0.331 à 0.339 | 0.328 à 0.338 | 0.543 à 0.574 | 0.51 à 0.53 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.387 à 0.422 | 0.376 à 0.417 | 0.647 à 0.660 | 1.34 à 1.40 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.368 à 0.417 | 0.374 à 0.414 | 0.425 à 0.623 | 1.65 à 1.72 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.464 à 0.502 | 0.463 à 0.468 | 0.712 à 0.806 | 1.92 à 1.99 |
+| `system.rs` | 101 | 39,775 à 39,959 | 39,775 à 39,915 | 0.505 à 0.528 | 0.496 à 0.505 | 0.669 à 0.871 | 1.33 à 1.36 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.821 à 0.867 | 0.857 à 0.868 | 0.951 à 0.952 | 4.64 à 4.79 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.042 à 1.096 | 1.050 à 1.098 | 1.153 à 1.248 | 5.29 à 5.60 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.422 à 3.481 | 3.317 à 3.437 | 3.945 à 4.247 | 26.51 à 27.24 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.945 à 9.015 | 8.887 à 9.213 | 10.125 à 10.424 | 88.89 à 90.29 |
+
+- **Chaque programme répond dans les plages de la 0.1.15 ou les recoupe,** avec le même nombre de
+  pas ; `system.rs` démarre son `HashMap` avec des octets aléatoires dans les deux versions.
+
+### Le même appel par quatre voies dans la 0.1.16
+
+La phase `interface`, comme dans la section de la 0.1.2 : un serveur avec `--api` et un avec
+`rusterpret mcp` sur un dossier de deux pages, `examples/calculator.rs` de 8 lignes et
+`abstractions.rs` de 196 lignes, interrogées par quatre voies par un client en Python. La phase ne
+mesure que le nouveau programme. Dans la passe, elle a tourné de 17:15 à 17:20, avec 0.10 à 0.12
+processeur d'autres processus.
+
+Une page inchangée :
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : GET | `/small` | 8 | 2000 | 0.295 à 0.374 | 0.351 à 0.401 | 0.794 à 0.915 |
+| API HTTP : run | `/small` | 8 | 2000 | 0.384 à 0.389 | 0.397 à 0.414 | 0.715 à 0.816 |
+| MCP sur HTTP : run | `/small` | 8 | 2000 | 0.408 à 0.410 | 0.423 à 0.450 | 0.738 à 0.853 |
+| MCP sur l'entrée standard : run | `/small` | 8 | 2000 | 0.114 à 0.123 | 0.198 à 0.239 | 0.276 à 0.323 |
+| Navigateur : GET | `/large` | 196 | 2000 | 0.553 à 0.554 | 0.582 à 0.595 | 1.141 à 1.374 |
+| API HTTP : run | `/large` | 196 | 2000 | 0.587 à 0.588 | 0.611 à 0.629 | 1.227 à 1.389 |
+| MCP sur HTTP : run | `/large` | 196 | 2000 | 0.617 à 0.619 | 0.645 à 0.675 | 1.130 à 1.220 |
+| MCP sur l'entrée standard : run | `/large` | 196 | 2000 | 0.295 à 0.313 | 0.329 à 0.570 | 0.401 à 0.849 |
+
+La première requête après une modification, dans la passe, telle que mesurée :
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : enregistrer et GET | `/small` | 8 | 200 | 23.330 à 25.822 | 37.450 à 47.108 | 59.595 à 85.128 |
+| API HTTP : write et run | `/small` | 8 | 200 | 24.287 à 25.771 | 41.891 à 45.544 | 58.460 à 98.668 |
+| MCP sur HTTP : write et run | `/small` | 8 | 200 | 23.159 à 24.930 | 38.417 à 48.548 | 66.236 à 375.909 |
+| MCP sur l'entrée standard : write et run | `/small` | 8 | 200 | 20.314 à 23.596 | 33.916 à 36.992 | 51.522 à 56.091 |
+| Navigateur : enregistrer et GET | `/large` | 196 | 200 | 37.076 à 37.229 | 43.454 à 49.564 | 51.542 à 258.187 |
+| API HTTP : write et run | `/large` | 196 | 200 | 37.472 à 37.740 | 47.529 à 50.064 | 54.724 à 299.986 |
+| MCP sur HTTP : write et run | `/large` | 196 | 200 | 37.672 à 37.876 | 46.853 à 49.948 | 52.416 à 202.844 |
+| MCP sur l'entrée standard : write et run | `/large` | 196 | 200 | 36.439 à 36.632 | 42.009 à 43.638 | 46.528 à 269.204 |
+
+- **Après une modification de la petite page, la passe a pris de 20.3 à 25.8 ms,** là où la 0.1.15 a
+  pris de 6.13 à 6.78 ms le même jour et de 6.76 à 7.58 ms dans sa section. La grande page a pris de
+  36.4 à 37.9 ms, contre 34.0 à 34.7 ms et 36.6 à 37.7 ms. Une page inchangée a recoupé les plages
+  de la 0.1.15.
+- **Le même programme n'a été plus lent dans aucune exécution après la passe.** Les deux programmes
+  côte à côte dans la même boucle de 100 modifications, à 17:36 : la petite page de 6.84 à 7.14 ms
+  pour la 0.1.15 et de 6.84 à 7.07 ms pour la 0.1.16, la grande page de 37.4 à 40.8 ms et de 36.6 à
+  37.9 ms. La phase seule à 17:40, les phases `pages` et `interface` à 17:47, et `starts`, `pause`,
+  `pages` et `interface` à 17:57, chaque fois avec trois exécutions : la petite page de 6.66 à 7.69
+  ms par chaque voie, la grande de 37.0 à 42.7 ms. Ces exécutions ont rencontré de 0.94 à 1.23
+  processeur d'autres processus, plus que la passe.
+- **La phase `interface` a mesuré l'enregistrement et la requête ensemble.** La phase `install` de
+  la même passe les mesure séparément, elle aussi avec `examples/calculator.rs` : dans sa première
+  exécution, à 17:28, l'enregistrement seul a pris 19.694 ms en médiane et la requête suivante 6.801
+  ms ; dans ses exécutions de 17:30 et 17:32, l'enregistrement a pris 0.159 et 0.152 ms. La phase
+  `crates`, de 17:25 à 17:27, a pris de 22.04 à 24.79 ms pour un enregistrement et un `GET` d'une
+  page de 6 lignes, contre 7.03 à 7.08 ms dans la 0.1.15. Que l'enregistrement ait fait la
+  différence dans la phase `interface` elle-même est une conclusion tirée de ces phases, pas une
+  mesure de celle-ci. Pourquoi l'enregistrement d'un petit fichier a pris environ 20 ms dans cette
+  fenêtre n'est pas déterminé.
+
+Depuis, la phase mesure l'enregistrement et la requête séparément, garde les journaux des deux
+serveurs et note la pression sur le disque de `/proc/pressure/io`. `measure.py` enregistre avec
+`Path.write_text`, qui tronque, écrit et ferme sans synchronisation, et `write` de l'interface ouvre
+avec `truncate` et écrit sans `sync_all`. Une exécution de cette phase seule ainsi, de 18:21 à
+18:31, avec 1.02 à 1.03 processeur d'autres processus et de 12 à 17 ms par exécution pendant
+lesquelles un processus attendait le disque :
+
+| Voie | Page | Modification jusqu'à la réponse, médiane | Dont l'enregistrement, médiane | L'enregistrement, maximum | Dont la requête, médiane |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Navigateur | `/small` | 6.854 à 7.186 | 0.109 à 0.137 | 0.217 à 25.263 | 6.741 à 7.051 |
+| API HTTP | `/small` | 6.907 à 7.578 | 0.379 à 0.536 | 0.706 à 18.218 | 6.529 à 7.044 |
+| MCP sur HTTP | `/small` | 6.929 à 7.614 | 0.393 à 0.537 | 0.749 à 29.651 | 6.520 à 7.072 |
+| MCP sur l'entrée standard | `/small` | 6.665 à 6.748 | 0.125 à 0.131 | 0.229 à 26.334 | 6.504 à 6.606 |
+| Navigateur | `/large` | 37.205 à 40.264 | 0.162 à 0.217 | 0.300 à 1.264 | 36.965 à 40.033 |
+| API HTTP | `/large` | 36.836 à 37.534 | 0.712 à 0.831 | 1.027 à 1.116 | 36.132 à 36.741 |
+| MCP sur HTTP | `/large` | 37.108 à 37.623 | 0.773 à 0.861 | 1.050 à 13.225 | 36.327 à 36.739 |
+| MCP sur l'entrée standard | `/large` | 40.112 à 40.811 | 0.239 à 0.247 | 0.389 à 0.718 | 39.836 à 40.588 |
+
+- **Dans cette exécution, un enregistrement a pris en médiane environ 0.1 à 0.9 ms, et des
+  enregistrements isolés de la petite page jusqu'à 18 à 29 ms.**
+
+### Le playground dans la 0.1.16
+
+La phase `playground`, comme dans la section de la 0.1.13, trois exécutions, chacune un playground
+pour 15 sessions sans frontière, avec ses aperçus sur un second port. La page est
+`examples/playground/index.rs`, de 124 lignes. Les exécutions ont rencontré de 0.13 à 0.14
+processeur d'autres processus.
+
+| Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
+| --- | ---: | ---: | ---: | ---: |
+| Le démarrage d'une session : `POST /.rusterpret/playground/session` jusqu'à sa réponse | 15 | 7.861 à 8.802 | 8.408 à 10.652 | 8.430 à 12.145 |
+| Le premier aperçu d'une session, qui prépare sa page | 15 | 71.541 à 73.710 | 82.742 à 87.227 | 87.631 à 89.821 |
+| Un aperçu inchangé | 2000 | 0.431 à 0.687 | 0.546 à 0.747 | 1.147 à 1.214 |
+| Un enregistrement par l'interface jusqu'à ce que l'aperçu le montre | 200 | 24.154 à 25.161 | 34.172 à 35.061 | 38.925 à 176.682 |
+| Une réinitialisation : la session se termine et une nouvelle démarre | 15 | 10.842 à 11.110 | 11.503 à 14.960 | 11.555 à 15.686 |
+| Le premier aperçu après une réinitialisation | 15 | 70.600 à 72.150 | 75.046 à 85.504 | 84.888 à 89.920 |
+| La même page depuis `serve` : un `GET` inchangé | 2000 | 0.388 à 0.463 | 0.472 à 0.502 | 0.968 à 1.084 |
+| La même page depuis `serve` : un enregistrement sur le disque et le `GET` | 200 | 24.076 à 24.228 | 34.132 à 35.489 | 45.083 à 295.380 |
+
+| Mémoire résidente | Échantillons par exécution | Médiane |
+| --- | ---: | ---: |
+| Le serveur d'une session après son premier aperçu | 15 | 32.1 MiB |
+| Le processus d'analyse d'une session après son premier aperçu | 15 | 96.1 à 96.2 MiB |
+| Les deux processus d'une session après son premier aperçu | 15 | 128.1 à 128.2 MiB |
+| Les deux processus d'une session après 200 enregistrements | 1 | 142.7 à 142.9 MiB |
+| Le playground lui-même avec 15 sessions | 1 | 28.9 à 29.0 MiB |
+
+- **Une session démarre en 7.9 à 8.8 ms,** contre 8.37 à 8.42 ms pour la 0.1.15 le même jour, et son
+  premier aperçu prend de 71.5 à 73.7 ms, contre 72.4 à 73.4 ms dans sa section. Un enregistrement
+  jusqu'à ce que l'aperçu le montre a pris de 24.2 à 25.2 ms, et la même page depuis `serve` de 24.1
+  à 24.2 ms dans les mêmes exécutions.
+- **Une session occupe de 128.1 à 128.2 MiB dans ses deux processus après son premier aperçu,** comme
+  dans la 0.1.15 avec 128.1 à 128.3 MiB.
+
+### Un projet avec une bibliothèque de crates.io dans la 0.1.16
+
+La phase `crates`, comme dans la section de la 0.1.15, trois exécutions seules le 2026-12-05 de
+19:20 à 19:21, sous une charge de 0.85 à 0.91, avec 0.03 à 0.04 processeur d'autres processus. Dans
+la passe, elle a tourné de 17:25 à 17:27, dans la fenêtre où un enregistrement était lent, voir la
+phase `interface` ci-dessus ; les points ci-dessous donnent aussi ces exécutions.
+
+| Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
+| --- | ---: | ---: | ---: | ---: |
+| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 465.90 à 493.00 |  |  |
+| Dont la préparation des dépendances, selon le journal | 1 | 458 à 485 |  |  |
+| Les démarrages suivants sur le même projet | 4 | 259.05 à 265.04 | 260.11 à 268.00 |  |
+| Dont la préparation des dépendances, selon le journal | 4 | 248 à 252 | 250 à 253 |  |
+| Une requête inchangée | 2000 | 0.36 à 0.48 | 0.51 à 0.53 | 35.16 à 35.30 |
+| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 6.88 à 7.23 | 8.19 à 8.50 | 11.09 à 41.62 |
+| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 260.19 à 263.49 | 265.82 à 268.54 | 270.21 à 275.04 |
+
+- **Les démarrages suivants et une modification de `Cargo.toml` ont pris autant de temps que dans
+  la 0.1.15 :** de 259 à 265 ms contre 265 à 279 ms, et de 260 à 263 ms contre 262 à 265 ms ; dans
+  la passe, de 267 à 275 ms et de 258 à 261 ms.
+- **Une modification de la page a pris de 6.88 à 7.23 ms,** contre 7.03 à 7.08 ms dans la 0.1.15.
+  Dans la passe, elle a pris de 22.04 à 24.79 ms en médiane et de 34.86 à 43.69 ms au p95.
+- **Le premier démarrage sur le projet a pris de 466 à 493 ms,** contre 405 à 467 ms dans la
+  0.1.15 et 506 à 536 ms dans la passe, avec un nouveau dossier du projet dans le dossier de cache à
+  chaque exécution. Pourquoi n'a pas été examiné.
+
+### Une installation neuve sous Linux dans la 0.1.16
+
+La phase `install`, trois exécutions, comme décrit sous 0.1.7, depuis le checkout à `a97e2db`, de
+17:28 à 17:34. Chaque réponse a été vérifiée pour son statut, sa version, la façon dont elle a été
+préparée et son corps.
+
+| Étape | Exécution 1 | Exécution 2 | Exécution 3 |
+| --- | ---: | ---: | ---: |
+| rustup, téléchargé et configuré | 0.9 s | 0.7 s | 1.0 s |
+| La toolchain, téléchargée et installée | 22.6 s | 20.6 s | 21.3 s |
+| Taille de la toolchain | 1,527,084,112 octets | 1,527,084,112 octets | 1,527,084,112 octets |
+| `cargo install` | 10.3 s | 10.4 s | 10.4 s |
+| Taille de la commande installée | 1,949,696 octets | 1,949,808 octets | 1,949,648 octets |
+| Premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 14.59 s | 14.31 s | 14.60 s |
+| Dont la préparation de la bibliothèque standard | 14.58 s | 14.30 s | 14.60 s |
+| Taille du dossier de cache ensuite | 105,764,226 octets | 105,764,337 octets | 105,764,642 octets |
+| Première requête après le premier démarrage, `/calculator` | 112.15 ms | 115.70 ms | 109.60 ms |
+
+| Mesure | Échantillons par exécution | Médiane `/calculator` | p95 `/calculator` | Médiane `/vorgaenge` | p95 `/vorgaenge` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Première requête après un démarrage du serveur | 15 | 30.46 à 31.09 | 33.10 à 39.76 | 48.85 à 49.32 | 52.15 à 54.39 |
+| Requête inchangée de la page préparée | 2000 | 0.281 | 0.365 à 0.381 | 0.381 à 0.499 | 0.490 à 0.632 |
+| Première requête après une modification, depuis la fin de l'enregistrement | 200 | 6.165 à 6.801 | 8.524 à 9.433 | 22.505 à 23.104 | 24.490 à 27.974 |
+| L'enregistrement lui-même | 200 | 0.152 à 19.694 | 46.946 à 469.553 | 0.146 à 0.242 | 0.237 à 10.826 |
+| D'avant l'enregistrement jusqu'à la réponse | 200 | 6.335 à 26.798 | 54.376 à 477.129 | 22.691 à 24.202 | 28.271 à 36.115 |
+
+| Mesure | Échantillons par exécution | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| Démarrage du serveur avec la bibliothèque préparée, jusqu'à l'affichage de l'adresse | 30 | 5 à 6 ms | 8 à 9 ms |
+| Mémoire résidente du serveur après l'exécution | 1 | 92.5 à 92.7 MiB |  |
+| Mémoire résidente de ses processus d'analyse après l'exécution | 1 | 159.6 à 160.0 MiB |  |
+
+- **L'installation unique a pris de 46.0 à 48.4 secondes,** contre 42.9 à 44.3 secondes dans la
+  0.1.15 : la toolchain de 20.6 à 22.6 s contre 18.2 à 19.9 s, la construction de 10.3 à 10.4 s
+  contre 9.3 à 9.7 s, et le premier démarrage de 14.3 à 14.6 s contre 14.3 à 14.6 s. La commande
+  installée fait de 1,949,648 à 1,949,808 octets, de 80,792 à 81,056 octets de plus que la 0.1.15.
+- **La première requête après une modification a pris de 6.2 à 6.8 ms pour
+  `examples/calculator.rs`,** contre 6.1 à 6.3 ms, comptée depuis la fin de l'enregistrement, et de
+  22.5 à 23.1 ms pour `examples/vorgaenge` contre 22.6 à 22.8 ms. L'enregistrement lui-même a pris
+  19.7 ms en médiane dans la première exécution et 0.15 ms dans les deux autres.
+
+### Le premier démarrage et la taille dans la 0.1.16
+
+| Mesure | 0.1.15 | 0.1.16 |
+| --- | ---: | ---: |
+| Premier démarrage avec un dossier de cache vide jusqu'à l'affichage de l'adresse, trois démarrages chacun, en alternance | 14.94 à 15.37 s | 14.86 à 15.18 s |
+| Bibliothèque standard préparée dans le dossier de cache | 104,683,038 octets | 104,683,038 octets |
+| Binaire release | 1,881,296 octets tel qu'installé | 1,945,056 octets |
+| `cargo build --release` depuis un répertoire cible vide | 9.50 s dans la section de la 0.1.15 | 10.42 s, avec une charge de 2.5 |
+| Fichier des fonctions de bibliothèque traduites dans le dossier de cache | 792,072 octets | 792,072 octets |
+| Mémoire résidente du serveur avant 2,000 préparations supplémentaires | 34.2 à 36.1 MiB | 34.2 à 36.2 MiB |
+| Mémoire résidente du serveur après celles-ci | 34.2 à 36.1 MiB | 34.2 à 36.2 MiB |
+
+Les premiers démarrages des deux versions se recoupent, et la bibliothèque préparée est la même. Le
+binaire est plus grand de 3.4 pour cent, 63,760 octets de plus que la 0.1.15 telle qu'installée ; la
+0.1.16 ajoute l'émetteur des diagnostics, leurs données et les vérifications d'un lien physique. Sur
+les 2,000 préparations du benchmark, le serveur n'a grandi dans aucune des deux versions.
+
+### Mémoire avec 24 pages dans la 0.1.16
+
+La phase `pages`, comme dans la section de la 0.1.4, une exécution par version, à 17:14, et de
+nouveau dans deux exécutions ultérieures à 17:47 et 18:11.
+
+| Après | 0.1.15, serveur | 0.1.16, serveur | 0.1.15, processus d'analyse | 0.1.16, processus d'analyse |
+| --- | ---: | ---: | ---: | ---: |
+| la première page | 7.1 MiB | 7.1 MiB | 26.7 MiB | 27.0 MiB |
+| 24 pages, première préparation de chacune | 75.9 MiB | 75.9 MiB | 118.0 MiB | 126.2 MiB |
+| la première modification de chaque page | 82.0 MiB | 82.0 MiB | 120.7 MiB | 132.6 MiB |
+| la seconde modification de chaque page | 82.3 MiB | 82.3 MiB | 121.7 MiB | 133.2 MiB |
+
+- **Le serveur prend autant de mémoire que dans la 0.1.15.** Le processus d'analyse de la 0.1.16 se
+  situait de 8.2 à 11.9 MiB au-dessus de la 0.1.15 dans cette exécution. Dans les deux exécutions
+  ultérieures, il se situait à 119.9 et 123.7 MiB après les 24 pages, contre 125.0 et 119.3 MiB pour
+  la 0.1.15, et à 135.1 et 133.6 MiB après la deuxième modification, contre 133.4 et 134.9 MiB ;
+  dans sa propre section, la 0.1.15 se situait à 121.0 et 135.0 MiB. Une exécution par version ne
+  sépare pas les deux.
+
 ## 0.1.15
 
 Mesuré le 2026-12-04 sur la machine Linux décrite dans la 0.0.3, avec la même toolchain et après le

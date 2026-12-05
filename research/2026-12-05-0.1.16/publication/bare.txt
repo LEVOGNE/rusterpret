@@ -1,0 +1,24 @@
+installer exit 0: 32.271301780 s
+Rusterpret 0.1.16: installing rustup, the official installer of Rust from https://rustup.rs ...
+info: profile set to default
+info: default host tuple is x86_64-unknown-linux-gnu
+Rust is installed now. Great!
+This would reload your PATH environment variable to include
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+info: default toolchain set to nightly-2026-11-14-x86_64-unknown-linux-gnu
+    Finished `release` profile [optimized] target(s) in 11.02s
+   Installed package `rusterpret v0.1.16` (executable `rusterpret`)
+Rusterpret 0.1.16 is installed. Try it:
+The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH.
+1,5G
+found: <T>/home-0.1.16/.cargo/bin/rusterpret
+first start: 14.516927186 s
+answer: 42
+after the edit: 48
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.16 serving hello.rs

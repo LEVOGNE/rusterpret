@@ -1,0 +1,52 @@
+The delta review of 2be955a and 49b4225: mutations of the corrections, run on 2026-12-05
+
+Each mutation was written into src/main.rs as shown below, the acceptance tests were built, the
+named tests ran with the selection of `quick` (six of the eleven states of the thirteen pages), and
+src/main.rs was restored. "misses" counts the comparisons of the thirteen pages that differ from
+`cargo run`, in the run with a new name at every compile and in the run with a fixed name
+(RUSTERPRET_GATE with RUSTERPRET_GATE_FIXED).
+
+  walk                        the rule for type arguments in what an analysis process keeps
+                              (the five places of `self.own` in `Lowering::pure` and around it)
+                              back to `is_local`
+                              thirteen_pages...: FAILED, misses: new name 6, fixed name 10
+                              With the new name the page `d_closure` gets no answer from the first
+                              preparation on; with the fixed name `c_dyn` answers `shape3:496`
+                              where `cargo run` gives `shape3:16`, and `l_enum` reaches code the
+                              compiler proved unreachable.
+  mark                        `let mark = String::from("00000000000000aa");`
+                              thirteen_pages...: ok, misses: new name 0, fixed name 0
+  mark and walk               both
+                              thirteen_pages...: FAILED, misses: new name 10, fixed name 10
+  used-off                    `&& earlier.used == numbers` removed from the comparison
+                              an_outer_library_is_compiled_again_after_its_inner_library...: FAILED
+  reused-notices-empty        a library taken over gives no warnings and prints no text
+                              the_warnings_of_a_local_library_that_is_taken_over...: FAILED
+  shipped-off                 `&& earlier.shipped == job.shipped` removed from the comparison
+                              a_local_library_that_includes_a_file_of_a_source_no_longer_in_the_plan...: FAILED
+  replaced-dependencies-kept  the file of dependencies of a replaced library searched as
+                              `libmylib-<name>.d` again
+                              a_local_library_compiled_five_times...: FAILED
+  failed-dependencies-kept    nothing removed after a compile that failed
+                              a_local_library_compiled_five_times...: FAILED
+  exists-is-file              the reader of files answers `is_file()` again where the compiler
+                              asks `path.exists()`
+                              a_folder_with_the_name_of_a_module_file...: FAILED
+  present-noted-absent        a path that exists but cannot be read is noted as absent
+                              a_folder_with_the_name_of_a_module_file...: FAILED
+  allocator-page-only         the allocator searched in the page alone
+                              a_global_allocator_in_a_local_library_or_a_crate_from_crates_io...: FAILED
+  conflicts-off               two allocators in the program not reported
+                              a_global_allocator_in_a_local_library_or_a_crate_from_crates_io...: FAILED
+  searched-off                LD_LIBRARY_PATH left out of the list of 501
+                              every_variable_cargo_sets_for_a_library_unit...: FAILED
+  makeflags-off               CARGO_MAKEFLAGS left out of the list of 501
+                              every_variable_cargo_sets_for_a_library_unit...: FAILED
+  loader-off                  the refusal of a function the loader runs taken out
+                              a_function_the_loader_runs_before_or_after_main...: FAILED (200)
+  limits-per-part             the warnings of a library added without the limits of the sum
+                              the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together: FAILED
+
+So the type rule is guarded by the thirteen pages already with a new name, because a function kept
+by the wrong rule also breaks a first preparation; the mark alone changes no answer, because
+nothing of a local library is kept; and with both taken away both runs fail.
