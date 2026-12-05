@@ -111,7 +111,7 @@ expansión de las macros por qué variables preguntó la página o la biblioteca
 lista, o un nombre que `cargo config get env` da para la configuración vigente, se responde con un
 501 que la nombra. Una página sin `Cargo.toml` recibe `None`, como con
 `rustc` solo. Los servidores de las pruebas arrancan sin ninguna variable heredada de cargo. Esto
-vale para las páginas desde la 0.1.15, que la 0.1.16 nombra como límite conocido.
+vale para las páginas desde la 0.1.15.
 
 ### Todavía no admitido en la 0.1.17
 
@@ -377,12 +377,18 @@ un solo lugar, así que un enlace de una página no lleva fuera de la carpeta se
 movimiento. Un enlace duro que una página crea de un enlace recibe la misma comprobación, porque copia
 el enlace con su destino: la revisión creó un enlace duro del enlace del desarrollador `a/up → ../c`
 en la raíz de la carpeta, donde llevaba fuera enseguida. Rusterpret rechaza un nombre que ya existe
-con `EEXIST`, como Rust nativo, antes de enlazar nada, después enlaza el origen bajo un nombre propio
+con `EEXIST`, como Rust nativo, antes de enlazar nada. Cuando el origen es un enlace, lee y comprueba
+su destino antes de crear nada, así que un enlace con `..` no deja ninguna entrada. Después enlaza el
+origen bajo un nombre propio
 que empieza por un punto, en la misma carpeta, que con la interfaz activa no alcanza ni una página
 ni la interfaz, comprueba esa entrada, cuyo destino no puede cambiar, y solo entonces la enlaza bajo
 el nombre que pidió la página. La primera corrección comprobaba la entrada con su nombre definitivo
 después de crearla, y la nueva revisión hizo que una página la renombrara en ese momento: uno de
-1,000 intentos pasó la comprobación. Un enlace del desarrollador que una página mueve puede llevar
+1,000 intentos pasó la comprobación. Una segunda ronda de esa revisión cambió los permisos de la
+carpeta en un bucle, de modo que el nombre con punto se podía crear pero no eliminar, y encontró de
+92 a 108 de ellos abandonados, entre ellos enlaces con `..`; ahora no se crea ningún enlace así, y un
+nombre con punto que no se puede eliminar se nombra en el log del servidor con el error del sistema.
+Un enlace del desarrollador que una página mueve puede llevar
 fuera después, y el muro rechaza cada acceso a través de él.
 
 - **También cerrado:** un destino con `..` a través de una carpeta que todavía no existe. Una página
@@ -409,7 +415,7 @@ versión preparada.
 
 ### Pruebas
 
-169 pruebas. Nuevas:
+170 pruebas. Nuevas:
 
 - las advertencias y los diagnósticos como datos por la API HTTP, por MCP sobre HTTP y por MCP sobre
   la entrada estándar, comparados cada vez con `rustc --error-format=json` de los mismos archivos: una
@@ -443,7 +449,10 @@ versión preparada.
   ninguno de los cuales se crea, y siete enlaces duros sobre nombres que existen o no, respondidos
   como de forma nativa;
 - un enlace duro que sigue a un enlace (`AT_SYMLINK_FOLLOW`), que enlaza el archivo, comparado con
-  Rust nativo.
+  Rust nativo;
+- 300 enlaces duros de un enlace con `..` y 300 de un archivo mientras una página cambia los permisos
+  de su carpeta en un bucle, tras lo cual ningún nombre con punto es un enlace y cada uno que queda
+  está en el log.
 
 Cambiado: la prueba de S3 de la 0.1.15 crea sus enlaces como el desarrollador y comprueba que una
 página recibe 501 para ellos; la prueba de un enlace que crea una página mientras una lectura está
@@ -460,7 +469,8 @@ lugar de `<outside>`, sin marcadores en un mensaje, un emisor de texto que omite
 comprobación de `..` solo en la primera parte del destino, sin comprobación de un enlace duro,
 `&mut str` aceptado, enteros de 128 bits aceptados, los tipos largos escritos en un archivo, y cada
 uno de los tres límites en bytes elevado, los límites contados en bytes del texto en lugar de JSON,
-y la comprobación de un enlace duro después de recibir su nombre.
+la comprobación de un enlace duro después de recibir su nombre, la comprobación del origen de un
+enlace duro antes de crear nada, y la línea del log sobre un resto.
 
 ### Todavía no admitido en la 0.1.16
 

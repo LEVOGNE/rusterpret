@@ -115,7 +115,7 @@ Expansion der Makros nach, nach welchen Variablen die Seite oder die Bibliothek 
 Variable dieser Liste oder ein Name, den `cargo config get env` für die wirksame Konfiguration nennt,
 wird mit einer 501 beantwortet, die sie nennt. Eine Seite ohne `Cargo.toml`
 bekommt `None`, wie mit `rustc` allein. Die Server der Tests starten ohne eine geerbte Variable von
-cargo. Das gilt für Seiten seit 0.1.15, was 0.1.16 als bekannte Grenze nennt.
+cargo. Das gilt für Seiten seit 0.1.15.
 
 ### In 0.1.17 noch nicht unterstützt
 
@@ -389,12 +389,17 @@ aus dem ausgelieferten Ordner hinausführt. Ein harter Link, den eine Seite von 
 bekommt dieselbe Prüfung, weil er den Link mit seinem Ziel kopiert: Die Prüfung legte einen harten
 Link vom Link des Entwicklers `a/up → ../c` an der Spitze des Ordners an, wo er sofort hinausführte.
 Rusterpret lehnt einen Namen, den es schon gibt, mit `EEXIST` ab, wie natives Rust, bevor es
-irgendetwas verlinkt, verlinkt dann die Quelle unter einem eigenen Namen, der mit einem Punkt
+irgendetwas verlinkt. Ist die Quelle ein Link, liest und prüft es sein Ziel, bevor irgendetwas
+angelegt wird, sodass ein Link mit `..` gar keinen Eintrag hinterlässt. Dann verlinkt es die Quelle unter einem eigenen Namen, der mit einem Punkt
 beginnt, im selben Ordner, den bei eingeschalteter Schnittstelle weder eine Seite noch die
 Schnittstelle erreicht, prüft diesen Eintrag, dessen Ziel sich nicht ändern kann, und verlinkt ihn
 erst dann unter dem Namen, den die Seite verlangt hat. Die erste Korrektur prüfte den Eintrag unter
 seinem endgültigen Namen, nachdem er angelegt war, und die Nachprüfung ließ ihn in diesem Moment von
-einer Seite umbenennen: Einer von 1,000 Versuchen kam an der Prüfung vorbei. Ein Link des
+einer Seite umbenennen: Einer von 1,000 Versuchen kam an der Prüfung vorbei. Eine zweite Runde
+dieser Prüfung wechselte die Rechte des Ordners in einer Schleife, sodass der Name mit Punkt angelegt,
+aber nicht entfernt werden konnte, und fand 92 bis 108 davon liegen gelassen, darunter Links mit
+`..`; jetzt entsteht kein solcher Link, und ein Name mit Punkt, der sich nicht entfernen lässt, wird
+im Log des Servers mit dem Fehler des Systems genannt. Ein Link des
 Entwicklers, den eine Seite verschiebt, kann danach hinausführen, und die Mauer lehnt jeden Zugriff
 über ihn ab.
 
@@ -422,7 +427,7 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
 
 ### Tests
 
-169 Tests. Neu:
+170 Tests. Neu:
 
 - die Warnungen und die Diagnosen als Daten über die HTTP-API, MCP über HTTP und MCP über die
   Standardeingabe, jeweils verglichen mit `rustc --error-format=json` derselben Dateien: eine
@@ -456,7 +461,10 @@ seit 0.1.15 als Test. Sein `describe` prüft jetzt auch die Diagnosen der vorber
   von denen keiner angelegt wird, und sieben harte Links auf Namen, die es gibt oder nicht, beantwortet
   wie nativ;
 - ein harter Link, der einem Link folgt (`AT_SYMLINK_FOLLOW`) und die Datei verlinkt, verglichen mit
-  nativem Rust.
+  nativem Rust;
+- 300 harte Links eines Links mit `..` und 300 einer Datei, während eine Seite die Rechte ihres
+  Ordners in einer Schleife wechselt, wonach kein Name mit Punkt ein Link ist und jeder übrige im Log
+  steht.
 
 Geändert: Der Test zu S3 aus 0.1.15 legt seine Links als Entwickler an und prüft, dass eine Seite
 für sie 501 bekommt; der Test eines Links, den eine Seite anlegt, während ein Lesen angehalten ist,
@@ -473,8 +481,9 @@ anstelle von `<outside>`, keine Platzhalter in einer Meldung, ein Text-Emitter, 
 `--explain` weglässt, eine alte Kopie der Regel in den Anweisungen, keine Regel im Prompt, die
 Prüfung auf `..` nur im ersten Teil des Ziels, keine Prüfung eines harten Links, `&mut str`
 angenommen, 128-Bit-Ganzzahlen angenommen, die langen Typen in eine Datei geschrieben, jede der drei
-Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezählt und die Prüfung
-eines harten Links, nachdem er seinen Namen bekommen hat.
+Grenzen in Bytes angehoben, die Grenzen in Bytes des Textes statt in JSON gezählt, die Prüfung eines
+harten Links, nachdem er seinen Namen bekommen hat, die Prüfung der Quelle eines harten Links, bevor
+etwas angelegt wird, und die Zeile des Logs zu einem Rest.
 
 ### In 0.1.16 noch nicht unterstützt
 
