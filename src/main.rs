@@ -9753,14 +9753,14 @@ impl Frontend {
                     }
                     crafted.extend(seen);
                 }
-                Err((trouble, report, seen, retire)) => {
+                Err(unbuilt) => {
                     let mut notices =
                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
                     notices.placed(&job.root);
                     return Verdict {
-                        outcome: Outcome::Rejected(trouble, report),
-                        retire,
-                        sources: seen,
+                        outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
+                        retire: unbuilt.retire,
+                        sources: unbuilt.seen,
                         notices,
                     };
                 }
@@ -9914,6 +9914,24 @@ impl Callbacks for Frontend {
     }
 }
 
+struct Unbuilt {
+    trouble: Trouble,
+    report: String,
+    seen: Vec<Seen>,
+    retire: bool,
+}
+
+impl Unbuilt {
+    fn new(trouble: Trouble, report: String, seen: Vec<Seen>, retire: bool) -> Unbuilt {
+        Unbuilt {
+            trouble,
+            report,
+            seen,
+            retire,
+        }
+    }
+}
+
 struct Crafted {
     arguments: Vec<String>,
     seen: Vec<Seen>,
@@ -9970,7 +9988,7 @@ impl Workbench {
         local: &Local,
         job: &Job,
         noted: &Arc<Mutex<Notices>>,
-    ) -> Result<(PathBuf, Vec<Seen>), (Trouble, String, Vec<Seen>, bool)> {
+    ) -> Result<(PathBuf, Vec<Seen>), Unbuilt> {
         let mut given = local.arguments.clone();
         for used in &local.uses {
             let Some(crafted) = self.crafted.get(&used.source) else {
@@ -9978,7 +9996,7 @@ impl Workbench {
                     "rusterpret: the local library {} uses {}, which was not compiled before it.",
                     local.path, used.name
                 );
-                return Err((Trouble::Compiler, report, Vec::new(), false));
+                return Err(Unbuilt::new(Trouble::Compiler, report, Vec::new(), false));
             };
             given.extend([
                 String::from("--extern"),
@@ -10008,7 +10026,7 @@ impl Workbench {
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
                 local.path
             );
-            return Err((Trouble::Compiler, report, Vec::new(), false));
+            return Err(Unbuilt::new(Trouble::Compiler, report, Vec::new(), false));
         }
         let mut arguments = vec![String::from("rusterpret")];
         arguments.extend(given.iter().cloned());
@@ -10066,7 +10084,7 @@ impl Workbench {
                 }
                 Ok((file, seen))
             }
-            Ok(Ok(())) => Err((
+            Ok(Ok(())) => Err(Unbuilt::new(
                 Trouble::Compiler,
                 format!(
                     "rusterpret: the compiler wrote no library for the local library {}.\n\n{report}",
@@ -10075,7 +10093,7 @@ impl Workbench {
                 seen,
                 false,
             )),
-            Ok(Err(_)) => Err((
+            Ok(Err(_)) => Err(Unbuilt::new(
                 Trouble::Diagnostic,
                 format!(
                     "rusterpret: the local library {} does not compile.\n\n{report}",
@@ -10084,7 +10102,7 @@ impl Workbench {
                 seen,
                 false,
             )),
-            Err(_) => Err((
+            Err(_) => Err(Unbuilt::new(
                 Trouble::Compiler,
                 format!(
                     "rusterpret: the Rust compiler crashed while compiling the local library {}. A new analysis process serves the next request.\n\n{report}",
@@ -14275,7 +14293,7 @@ impl Control<'_> {
             ),
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
             output: concat!(
-                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
+                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"report":{"type":"string"}},"required":["state","packages","libraries"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
                 diagnostics_schema!(),
                 r#"},"required":["page","kind"],"additionalProperties":false}"#
             ),

@@ -16052,3 +16052,48 @@ fn a_local_library_named_by_an_absolute_path_is_refused_as_not_supported_yet() {
         reply.body
     );
 }
+
+#[test]
+fn a_module_of_a_local_library_that_is_written_after_the_first_request_is_found_at_the_next() {
+    let project = Local::project("local-module");
+    let library = Local::origin(Local::LIBRARY);
+    fs::write(
+        project.site.join(Local::LIBRARY),
+        format!(
+            "mod extra;\n\n{}",
+            library.replace("self.start + 1", "self.start + extra::step()")
+        ),
+    )
+    .expect("the library with a module");
+    let live = project.serve(&[], &[]);
+    let missing = live.get("/");
+    assert_eq!(
+        (missing.status, missing.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        missing.body
+    );
+    assert!(missing.body.contains("error[E0583]"), "{}", missing.body);
+    Live::put(
+        &project.site.join("mylib/src/extra.rs"),
+        b"pub fn step() -> i32 {\n    5\n}\n",
+    );
+    let found = live.get("/");
+    assert_eq!(
+        (found.status, found.body.as_str()),
+        (200, project.native().as_str()),
+        "{}",
+        live.told()
+    );
+    Live::put(
+        &project.site.join("mylib/src/extra.rs"),
+        b"pub fn step() -> i32 {\n    6\n}\n",
+    );
+    let changed = live.get("/");
+    assert_eq!(
+        (changed.status, changed.body.as_str()),
+        (200, "6"),
+        "{}",
+        live.told()
+    );
+}
