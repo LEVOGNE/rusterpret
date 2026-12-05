@@ -10297,6 +10297,8 @@ impl Graph {
                 }
             }
         }
+        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let grounds = (real(root), real(served));
         let (mut findings, mut shipped, mut named) = (Vec::new(), Vec::new(), Vec::new());
         for id in &reached {
             let Some(found) = package(id) else {
@@ -10314,12 +10316,13 @@ impl Graph {
                 .parent()
                 .map(Path::to_path_buf)
                 .unwrap_or_default();
+            let inside = fs::canonicalize(&place)
+                .is_ok_and(|real| real.starts_with(&grounds.0) || real.starts_with(&grounds.1));
             let kinds: Vec<&str> = Self::items(Some(found), "targets")
                 .iter()
                 .flat_map(|target| Self::items(Some(target), "kind"))
                 .filter_map(Json::as_text)
                 .collect();
-            let inside = place.starts_with(root) || place.starts_with(served);
             let source = found.get("source").and_then(Json::as_text);
             if *id != top_id && source.is_none() && !inside {
                 let outside = String::from(Self::OUTSIDE);
@@ -10646,9 +10649,11 @@ impl Crates {
                 text.replace_range(at..at + prefix.len() + name, "<copy>");
             }
         }
-        let cache = Library::home().unwrap_or_default();
-        let mut places: Vec<(String, &str)> = spellings(&cache)
+        let written = Library::home().unwrap_or_default();
+        let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
+        let mut places: Vec<(String, &str)> = spellings(&written)
             .into_iter()
+            .chain(spellings(kept))
             .map(|spelling| (spelling, "<cache>"))
             .chain(
                 spellings(&self.home)
@@ -15372,25 +15377,26 @@ impl Hull {
 }
 
 enum Border {
-    Local,
+    Local(PathBuf),
     Machine(Hull),
 }
 
 impl Border {
     fn name(&self) -> &'static str {
         match self {
-            Border::Local => "none",
+            Border::Local(_) => "none",
             Border::Machine(_) => "machine",
         }
     }
 
     fn open(&self, folder: &Path) -> io::Result<(Plug, Line)> {
         match self {
-            Border::Local => {
+            Border::Local(cache) => {
                 let mut process = Command::new(std::env::current_exe()?)
                     .arg("mcp")
                     .arg(folder)
                     .env(Crates::SESSION, "1")
+                    .env(Library::CACHE, cache)
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::inherit())
@@ -15702,9 +15708,9 @@ impl Playground {
         (!(shared && apart)).then_some(chosen)
     }
 
-    fn border(hull: Option<Hull>) -> Result<Border, String> {
+    fn border(hull: Option<Hull>, cache: PathBuf) -> Result<Border, String> {
         let Some(hull) = hull else {
-            return Ok(Border::Local);
+            return Ok(Border::Local(cache));
         };
         if !cfg!(target_os = "linux") {
             return Err(String::from(
@@ -15747,7 +15753,14 @@ impl Playground {
         };
         let preview = other.as_ref().map_or(port, |(preview, _)| *preview);
         let journal = Arc::new(Journal::new(true));
-        if let Err(message) = Library::prepare(&journal) {
+        let cache = match Library::settled(None) {
+            Ok(cache) => cache,
+            Err((code, refused)) => {
+                eprintln!("rusterpret: {refused}");
+                return code;
+            }
+        };
+        if let Err(message) = Library::prepare(&cache, &journal) {
             eprintln!("rusterpret: {message}");
             return ExitCode::FAILURE;
         }
@@ -15762,7 +15775,7 @@ impl Playground {
         }
         let mut hosts = Access::hosts(port).to_vec();
         hosts.extend(chosen.hosts);
-        let border = match Self::border(chosen.hull) {
+        let border = match Self::border(chosen.hull, cache) {
             Ok(border) => border,
             Err(message) => {
                 eprintln!("rusterpret: {message}");
@@ -15823,7 +15836,7 @@ impl Playground {
             ));
         }
         match &self.border {
-            Border::Local => journal.note(
+            Border::Local(_) => journal.note(
                 "isolation: none. Every session is a process of this user, so this is for development only",
             ),
             Border::Machine(hull) => journal.note(format!(
@@ -16323,6 +16336,7 @@ enum Whereabouts {
     Known(PathBuf),
     Untold,
     Changing,
+    Barred(String),
 }
 
 struct Library;
@@ -16350,6 +16364,7 @@ impl Library {
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
+    const CACHE: &'static str = "RUSTERPRET_CACHE";
     const APART: &'static str = "While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot.";
 
     fn resolved(path: &Path) -> Whereabouts {
@@ -16394,9 +16409,69 @@ impl Library {
                     false => Whereabouts::Untold,
                 })
             }
-            Ok(entry) if entry.is_symlink() => Err(Whereabouts::Untold),
+            Err(error) => Ok(Whereabouts::Barred(format!("{}: {error}", next.display()))),
+            Ok(entry) if entry.is_symlink() => match fs::metadata(&next) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => Err(Whereabouts::Untold),
+                Err(error) => Ok(Whereabouts::Barred(format!("{}: {error}", next.display()))),
+                Ok(_) => Err(Whereabouts::Changing),
+            },
             Ok(_) => Err(Whereabouts::Changing),
-            Err(_) => Ok(Whereabouts::Untold),
+        }
+    }
+
+    fn open(path: &Path, served: &Path) -> Option<std::ffi::OsString> {
+        let first = path.strip_prefix(served).ok()?.components().next()?;
+        let name = first.as_os_str();
+        (!name.as_encoded_bytes().starts_with(b".")).then(|| name.to_owned())
+    }
+
+    fn passage(home: &Path, served: &Path) -> Option<PathBuf> {
+        let whole = std::path::absolute(home).ok()?;
+        let mut reached = PathBuf::new();
+        for part in whole.components() {
+            match part {
+                std::path::Component::ParentDir => {
+                    reached.pop();
+                }
+                std::path::Component::CurDir => {}
+                std::path::Component::Normal(name) => {
+                    let entry = reached.join(name);
+                    if Self::open(&entry, served).is_some() {
+                        return Some(entry);
+                    }
+                    reached = fs::canonicalize(&entry).unwrap_or(entry);
+                }
+                other => reached.push(other),
+            }
+        }
+        None
+    }
+
+    fn settled(served: Option<&Path>) -> Result<PathBuf, (ExitCode, String)> {
+        let failed = |message: String| (ExitCode::FAILURE, message);
+        let home = Self::home().ok_or_else(|| {
+            failed(String::from(
+                "no cache folder: set HOME or RUSTERPRET_CACHE",
+            ))
+        })?;
+        if let Some(refused) = served.and_then(|folder| Self::crossed(&home, folder)) {
+            return Err(refused);
+        }
+        fs::create_dir_all(&home).map_err(|error| {
+            failed(format!(
+                "the cache folder {} cannot be made: {error}",
+                home.display()
+            ))
+        })?;
+        let kept = fs::canonicalize(&home).map_err(|error| {
+            failed(format!(
+                "the cache folder {} cannot be found after it was made: {error}",
+                home.display()
+            ))
+        })?;
+        match served.and_then(|folder| Self::crossed(&kept, folder)) {
+            Some(refused) => Err(refused),
+            None => Ok(kept),
         }
     }
 
@@ -16420,10 +16495,21 @@ impl Library {
                     ),
                 ));
             }
+            Whereabouts::Barred(found) => {
+                return Some((
+                    ExitCode::FAILURE,
+                    format!(
+                        "the path of the cache folder {} cannot be followed: {found}",
+                        home.display()
+                    ),
+                ));
+            }
         };
         let served = match Self::resolved(folder) {
             Whereabouts::Known(served) => served,
-            Whereabouts::Untold | Whereabouts::Changing => folder.to_path_buf(),
+            Whereabouts::Untold | Whereabouts::Changing | Whereabouts::Barred(_) => {
+                folder.to_path_buf()
+            }
         };
         if served.starts_with(&cache) {
             return refused(format!(
@@ -16432,17 +16518,25 @@ impl Library {
                 home.display()
             ));
         }
-        let first = cache.strip_prefix(&served).ok()?.components().next()?;
-        let name = first.as_os_str();
-        match name.as_encoded_bytes().starts_with(b".") {
-            true => None,
-            false => refused(format!(
+        if let Some(name) = Self::open(&cache, &served) {
+            return refused(format!(
                 "the cache folder {} lies inside the served folder {} below {}, a name that does not start with a dot",
                 home.display(),
                 folder.display(),
                 name.display()
-            )),
+            ));
         }
+        let entry = Self::passage(home, &served)?;
+        Some((
+            ExitCode::from(2),
+            format!(
+                "the path of the cache folder {} leads through {}, which lies in the part of the served folder {} that a program can change while the interface for programs is on. A program could then decide where the next start puts the cache. Set RUSTERPRET_CACHE to the folder the path leads to: {}",
+                home.display(),
+                entry.display(),
+                folder.display(),
+                cache.display()
+            ),
+        ))
     }
 
     fn home() -> Option<PathBuf> {
@@ -16456,15 +16550,14 @@ impl Library {
         } else {
             ".cache/rusterpret"
         };
-        named("RUSTERPRET_CACHE")
+        named(Self::CACHE)
             .or_else(|| named("XDG_CACHE_HOME").map(|cache| cache.join("rusterpret")))
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare(journal: &Journal) -> Result<PathBuf, String> {
+    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, String> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
-        let home = Self::home().ok_or("no cache folder: set HOME or RUSTERPRET_CACHE")?;
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
@@ -16678,17 +16771,14 @@ impl Cli {
         });
         let journal = Arc::new(Journal::new(served));
         let guarded = options.api || !served;
-        let crossed = Library::home().filter(|_| guarded).and_then(|home| {
-            Library::crossed(&home, site.folder()).or_else(|| {
-                let _ = fs::create_dir_all(&home);
-                Library::crossed(&home, site.folder())
-            })
-        });
-        if let Some((code, crossed)) = crossed {
-            eprintln!("rusterpret: {crossed}");
-            return code;
-        }
-        let library = match Library::prepare(&journal) {
+        let cache = match Library::settled(guarded.then(|| site.folder())) {
+            Ok(cache) => cache,
+            Err((code, refused)) => {
+                eprintln!("rusterpret: {refused}");
+                return code;
+            }
+        };
+        let library = match Library::prepare(&cache, &journal) {
             Ok(library) => library,
             Err(message) => {
                 eprintln!("rusterpret: {message}");

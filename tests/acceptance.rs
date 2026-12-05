@@ -13091,6 +13091,321 @@ fn while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_chec
 }
 
 #[test]
+fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start()
+ {
+    let project = Project::copied("crate-cache-passage");
+    let site = &project.site;
+    let outside = project.directory.join("outside");
+    fs::create_dir_all(site.join("vis")).expect("a visible folder");
+    fs::create_dir_all(&outside).expect("a folder outside");
+    std::os::unix::fs::symlink(&outside, site.join("vis/out")).expect("a link below a folder");
+    std::os::unix::fs::symlink(&outside, site.join("rooted")).expect("a link in the folder");
+    let real = fs::canonicalize(&outside).expect("the folder outside");
+    let seen = fs::canonicalize(site).expect("the served folder");
+    for (written, through, leads) in [
+        ("vis/out/rusterpret", "vis", real.join("rusterpret")),
+        ("rooted/rusterpret", "rooted", real.join("rusterpret")),
+        ("rooted", "rooted", real.clone()),
+        (
+            "vis/../.cache/rusterpret",
+            "vis",
+            seen.join(".cache/rusterpret"),
+        ),
+    ] {
+        let (code, error) = Project::unstarted(site, &site.join(written));
+        assert_eq!(code, Some(2), "{written}: {error}");
+        let passage = format!(
+            "leads through {}, which lies in the part of the served folder",
+            seen.join(through).display()
+        );
+        assert!(error.contains(&passage), "{written}: {error}");
+        let advice = format!(
+            "Set RUSTERPRET_CACHE to the folder the path leads to: {}",
+            leads.display()
+        );
+        assert!(error.trim_end().ends_with(&advice), "{written}: {error}");
+    }
+    assert_eq!(
+        fs::read_dir(&outside).expect("the folder outside").count(),
+        0,
+        "the cache was made in the folder outside"
+    );
+    assert!(
+        !site.join(".cache").exists(),
+        "the cache was made below the served folder"
+    );
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache() {
+    let project = Project::copied("crate-cache-kept");
+    project.warmed();
+    let apart = project.directory.join("apart");
+    let kept = project.directory.join("kept");
+    fs::create_dir_all(&apart).expect("a folder on the written path");
+    let cache = Project::mirror(&kept);
+    std::os::unix::fs::symlink(&kept, apart.join("link")).expect("a link on the written path");
+    let written = apart.join("link/cache").display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", written.as_str()),
+        ],
+    );
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+    fs::rename(&apart, project.directory.join("moved")).expect("the folder is moved away");
+    fs::create_dir_all(apart.join("link")).expect("another folder in its place");
+    fs::write(
+        project.site.join("index.rs"),
+        Project::origin("index-two.rs"),
+    )
+    .expect("the changed page");
+    let changed = live.get("/");
+    assert_eq!(
+        (changed.status, changed.body.as_str()),
+        (200, "3"),
+        "{}",
+        live.told()
+    );
+    project.manifest(&format!("{}\n# changed\n", Project::origin("Cargo.toml")));
+    let again = live.get("/");
+    assert_eq!(
+        (again.status, again.body.as_str()),
+        (200, "3"),
+        "{}",
+        live.told()
+    );
+    let elsewhere = project.directory.join("elsewhere");
+    Live::put(&elsewhere.join("Cargo.toml"), b"broken\n");
+    project.manifest(&format!(
+        "{}\nelsewhere = {{ path = {:?} }}\n",
+        Project::origin("Cargo.toml"),
+        elsewhere.display().to_string()
+    ));
+    let failed = live.get("/");
+    assert_eq!(failed.status, 500, "{}", failed.body);
+    let (mut folders, mut messages) = (vec![cache.clone()], 0);
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => folders.push(entry.path()),
+                _ => messages += usize::from(entry.file_name() == "message-of-cargo.txt"),
+            }
+        }
+    }
+    assert_eq!(
+        messages, 1,
+        "the message of cargo is in the cache folder the start checked"
+    );
+    assert_eq!(
+        fs::read_dir(apart.join("link"))
+            .expect("the folder put in the place of the link")
+            .count(),
+        0,
+        "the cache moved to the folder that was put in its place"
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system()
+ {
+    let project = Project::copied("crate-cache-barred");
+    let file = project.directory.join("file");
+    fs::write(&file, "a file on the way\n").expect("a file on the way");
+    let locked = project.directory.join("locked");
+    fs::create_dir_all(&locked).expect("a folder");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("a locked folder");
+    for (cache, named) in [
+        (file.join("cache"), "Not a directory"),
+        (locked.join("cache"), "Permission denied"),
+    ] {
+        let (code, error) = Project::unstarted(&project.site, &cache);
+        assert_eq!(code, Some(1), "{error}");
+        assert!(error.contains("cannot be followed"), "{error}");
+        assert!(error.contains(named), "{error}");
+        assert!(!error.contains("a link on its way"), "{error}");
+    }
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("an open folder");
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside()
+{
+    let project = Project::copied("crate-named-linked");
+    let outside = project.directory.join("scripted");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"secret-name\"\nversion = \"9.9.9\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(&outside.join("src/lib.rs"), b"");
+    fs::create_dir_all(project.site.join("inner")).expect("a folder of the project");
+    std::os::unix::fs::symlink(&outside, project.site.join("inner/linked"))
+        .expect("a link that leads outside");
+    project.manifest(&format!(
+        "{}secret-name = {{ path = \"inner/linked\" }}\n",
+        Project::origin("Cargo.toml")
+    ));
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(&live, "a path dependency leads outside the served folder");
+    let reply = live.get("/");
+    for kept in ["secret-name", "9.9.9", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-name"), "{}", logged.body);
+}
+
+#[test]
+fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access() {
+    let secret = "SECRET-BEHIND-A-MOVED-LINK";
+    let live = Live::interface("moved-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/b", "a/c3", "a/c4"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    let victim = live.directory.join("victim");
+    Live::put(&victim.join("secret.txt"), format!("{secret}\n").as_bytes());
+    Live::put(
+        &victim.join("module.rs"),
+        format!("pub fn value() -> i32 {{\n    7\n}}\n// {secret}\n").as_bytes(),
+    );
+    let count = std::cell::Cell::new(0);
+    let source = |text: &str| {
+        count.set(count.get() + 1);
+        let name = format!("step{}", count.get());
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    let page = |expression: &str| {
+        source(&format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        ))
+    };
+    let done = |reply: Reply, what: &str| {
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "Ok(())"),
+            "{what}"
+        );
+    };
+    for place in ["a/b/l1", "a/b/l2", "a/c3/l3", "a/c4/l4"] {
+        done(
+            page(&format!(
+                "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
+            )),
+            place,
+        );
+        assert!(
+            fs::canonicalize(live.site(place)).is_err(),
+            "{place} leads into the served folder, to a name that is not there"
+        );
+    }
+    done(
+        page("fs::rename(\"a/b/l1\", \"a/l1\")"),
+        "a page moves the link itself",
+    );
+    let refused = live.api("move", r#"{"from":"a/b/l2","to":"a/l2"}"#);
+    assert_eq!(refused.status, 400, "{}", refused.body);
+    assert!(
+        refused.body.contains("`move` moves no links"),
+        "{}",
+        refused.body
+    );
+    done(
+        page("fs::rename(\"a/c3\", \"c3\")"),
+        "a page moves the folder that holds the link",
+    );
+    let moved = live.api("move", r#"{"from":"a/c4","to":"c4"}"#);
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    let outside = fs::canonicalize(&victim).expect("the folder outside");
+    for link in ["a/l1", "c3/l3", "c4/l4"] {
+        assert_eq!(
+            fs::canonicalize(live.site(link)).expect("where the link leads"),
+            outside,
+            "{link} leads outside after the move"
+        );
+        let (file, module) = (format!("{link}/secret.txt"), format!("{link}/module.rs"));
+        for (operation, arguments) in [
+            ("read", format!("{{\"file\":\"{file}\"}}")),
+            (
+                "write",
+                format!("{{\"file\":\"{link}/planted.txt\",\"content\":\"planted\"}}"),
+            ),
+            (
+                "write",
+                format!("{{\"file\":\"{file}\",\"content\":\"overwritten\"}}"),
+            ),
+            (
+                "move",
+                format!("{{\"from\":\"{file}\",\"to\":\"stolen.txt\"}}"),
+            ),
+            ("remove", format!("{{\"file\":\"{file}\"}}")),
+        ] {
+            let reply = live.api(operation, &arguments);
+            assert_eq!(reply.status, 403, "{operation} {arguments}: {}", reply.body);
+            assert!(!reply.body.contains(secret), "{operation} {arguments}");
+        }
+        let asked = live.api("get", &format!("{{\"address\":\"/{file}\"}}"));
+        assert_eq!(asked.status, 200, "{}", asked.body);
+        assert!(asked.body.contains("\"status\":404"), "{}", asked.body);
+        assert!(!asked.body.contains(secret), "{}", asked.body);
+        let direct = live.get(&format!("/{file}"));
+        assert_eq!(direct.status, 404, "{}", direct.body);
+        for expression in [
+            format!("fs::read_to_string(\"{file}\")"),
+            format!("fs::write(\"{link}/planted-at-runtime.txt\", \"x\")"),
+            format!("fs::read_dir(\"{link}\").map(|entries| entries.count())"),
+            format!("fs::canonicalize(\"{link}\")"),
+        ] {
+            let reply = page(&expression);
+            assert_eq!(reply.status, 501, "{expression}: {}", reply.body);
+            assert!(
+                reply.body.contains("which lies outside the served folder"),
+                "{expression}: {}",
+                reply.body
+            );
+            assert!(!reply.body.contains(secret), "{expression}");
+        }
+        for text in [
+            format!("pub fn run() -> String {{\n    String::from(include_str!(\"{file}\"))\n}}\n"),
+            format!(
+                "#[path = \"{module}\"]\nmod taken;\n\npub fn run() -> i32 {{\n    taken::value()\n}}\n"
+            ),
+        ] {
+            let reply = source(&text);
+            assert_eq!(reply.status, 500, "{text}: {}", reply.body);
+            assert!(!reply.body.contains(secret), "{text}");
+        }
+    }
+    assert_eq!(
+        fs::read_to_string(victim.join("secret.txt")).expect("the file outside"),
+        format!("{secret}\n")
+    );
+    let mut left: Vec<String> = fs::read_dir(&victim)
+        .expect("the folder outside")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["module.rs", "secret.txt"]);
+    assert!(!live.site("stolen.txt").exists());
+}
+
+#[test]
 fn while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start() {
     let directory = Live::directory("crate-served-inside");
     let cache = directory.join("cache");

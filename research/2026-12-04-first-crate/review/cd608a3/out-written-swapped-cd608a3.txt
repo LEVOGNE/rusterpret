@@ -1,0 +1,50 @@
+{
+  "case": "S1 start: RUSTERPRET_CACHE=site/vis/out/rusterpret, vis/out is a link of the developer to a folder outside",
+  "outcome": "started and serves",
+  "cache_really_in": [
+    "T/probe/runs/cd608a3/written/s1/outside-cache/rusterpret"
+  ]
+}
+{
+  "case": "S2a a page renames the link rootlink, which lies directly in the served folder and leads outside",
+  "status": 501,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"rootlink\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "S2b a page removes the link rootlink",
+  "status": 501,
+  "body": "rusterpret: runtime error in `run`: the program reached the file \"rootlink\", which lies outside the served folder: a page reaches only files below its folder"
+}
+{
+  "case": "S1a a page renames the folder vis and makes a folder vis/out of its own",
+  "status": 200,
+  "body": "(Ok(()), Ok(()))"
+}
+{
+  "case": "S1a after",
+  "vis_out_is_a_link": false,
+  "vis_out_is_a_folder_of_the_page": true,
+  "rootlink_still_a_link": true
+}
+{
+  "case": "S1b a preparation that fails on a foreign Cargo.toml with a secret",
+  "status": 500,
+  "secret_in_reply": false,
+  "body": "rusterpret: cargo metadata ended with exit status: 101 for T/probe/runs/cd608a3/written/s1/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because ca"
+}
+{
+  "case": "S1c where the message of cargo was written",
+  "inside_the_served_folder": [
+    "T/probe/runs/cd608a3/written/s1/site/vis/out/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/0a60b3002af3e6e2/message-of-cargo.txt"
+  ],
+  "in_the_folder_outside": []
+}
+{
+  "case": "S1d read the message of cargo through the interface",
+  "request": "POST /.rusterpret/api/read {\"file\": \"vis/out/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/0a60b3002af3e6e2/message-of-cargo.txt\"}",
+  "expected": "403, as in L5 and A1",
+  "status": 200,
+  "secret_in_reply": true,
+  "body": "{\"file\":\"vis/out/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/0a60b3002af3e6e2/message-of-cargo.txt\",\"content\":\"rusterpret: cargo metadata ended with exit status: 101 for T/probe/runs/cd608a3/written/s1/site/Cargo.toml, so the dependencies are not prepared.\\n\\nerror: key with no value, expected `=`\\n --> ../foreign/Cargo.toml:2:5\\n  |\\n2 | not toml SECRET-WRITTEN-PATH-2305\\n  |     ^\\nerror: key with no valu",
+  "verdict": "FAILS: the line of the foreign file reaches the program through the cache that now lies in the visible part of the served folder"
+}

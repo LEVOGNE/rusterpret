@@ -5,12 +5,13 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1])
 MAIN = ROOT / "src/main.rs"
+FILTERS = ["cache_folder", "cache_path", "written_path_of_the_cache", "reached_through_a_link"]
 
 MUTANTS = [
     (
-        "every cache inside the served folder refused, also below a first name with a dot",
-        "        match name.as_encoded_bytes().starts_with(b\".\") {\n            true => None,\n",
-        "        match name.as_encoded_bytes().starts_with(b\".\") {\n            true => refused(String::from(\"refused by the mutant\")),\n",
+        "a first name with a dot counts like any other name: every cache inside the served folder is refused",
+        "        (!name.as_encoded_bytes().starts_with(b\".\")).then(|| name.to_owned())\n",
+        "        Some(name.to_owned())\n",
     ),
     (
         "`..` after a folder that does not exist yet is joined as it is written",
@@ -19,23 +20,43 @@ MUTANTS = [
     ),
     (
         "a link on the way that leads to nothing yet is taken as a folder that is not there yet",
-        "            Ok(entry) if entry.is_symlink() => Err(Whereabouts::Untold),\n",
-        "            Ok(entry) if entry.is_symlink() => Ok(Whereabouts::Known(\n                rest.iter().fold(real, |whole, part| whole.join(part)),\n            )),\n",
+        "                Err(error) if error.kind() == io::ErrorKind::NotFound => Err(Whereabouts::Untold),\n",
+        "                Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Whereabouts::Known(\n                    rest.iter().fold(real, |whole, part| whole.join(part)),\n                )),\n",
     ),
     (
         "a folder that appeared between the two looks is not looked at again",
-        "            Ok(_) => Err(Whereabouts::Changing),\n",
-        "            Ok(_) => Ok(Whereabouts::Untold),\n",
+        "            Ok(_) => Err(Whereabouts::Changing),\n        }\n",
+        "            Ok(_) => Ok(Whereabouts::Untold),\n        }\n",
+    ),
+    (
+        "an error of the system at a look is reported as a link to nothing",
+        "            Err(error) => Ok(Whereabouts::Barred(format!(\"{}: {error}\", next.display()))),\n            Ok(entry) if",
+        "            Err(_) => Ok(Whereabouts::Untold),\n            Ok(entry) if",
     ),
     (
         "no second comparison after the cache folder is made",
-        "            Library::crossed(&home, site.folder()).or_else(|| {\n                let _ = fs::create_dir_all(&home);\n                Library::crossed(&home, site.folder())\n            })\n",
-        "            Library::crossed(&home, site.folder())\n",
+        "        match served.and_then(|folder| Self::crossed(&kept, folder)) {\n",
+        "        match served\n            .and_then(|folder| Self::crossed(&kept, folder))\n            .filter(|_| false)\n        {\n",
     ),
     (
         "the served folder inside the cache folder is not looked at",
         "        if served.starts_with(&cache) {\n",
         "        if served.starts_with(&cache) && served != served {\n",
+    ),
+    (
+        "the written path of the cache folder is used after the check, not the resolved one",
+        "            None => Ok(kept),\n",
+        "            None => Ok(home),\n",
+    ),
+    (
+        "the written path may lead through the part of the served folder a program can change",
+        "        let entry = Self::passage(home, &served)?;\n",
+        "        let entry = Self::passage(home, &served).filter(|_| false)?;\n",
+    ),
+    (
+        "the place of a package is compared as cargo writes it, with its links not resolved",
+        "            let inside = fs::canonicalize(&place)\n                .is_ok_and(|real| real.starts_with(&grounds.0) || real.starts_with(&grounds.1));\n",
+        "            let inside = place.starts_with(root) || place.starts_with(served);\n",
     ),
 ]
 
@@ -45,7 +66,7 @@ class Mutants:
         self.original = MAIN.read_text()
 
     def run(self):
-        print(f"checkout {ROOT}, tests: cargo test --test acceptance -- cache_folder")
+        print(f"tests: cargo test --test acceptance -- {' '.join(FILTERS)}")
         try:
             for label, old, new in MUTANTS:
                 if self.original.count(old) != 1:
@@ -58,7 +79,7 @@ class Mutants:
 
     def tested(self, label):
         done = subprocess.run(
-            ["cargo", "test", "--test", "acceptance", "--", "cache_folder"],
+            ["cargo", "test", "--test", "acceptance", "--", *FILTERS],
             cwd=ROOT,
             capture_output=True,
             text=True,
