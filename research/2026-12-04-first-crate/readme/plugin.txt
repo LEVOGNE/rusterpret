@@ -1,0 +1,20 @@
+Validating plugin manifest: <T>/crate/claude-plugin/.claude-plugin/plugin.json
+
+Provides:
+
+  ❯ mcpServers: rusterpret stdio rusterpret ["mcp","${CLAUDE_PROJECT_DIR}","--port","0"]
+  ❯ skills: rusterpret:preview-rust-page
+
+Hosts not read for: mcpServers (1), skills (1)
+
+Plugin directory checks for <T>/crate/claude-plugin. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+✔ These checks found nothing to report
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✔ Validation passed
+Validating marketplace manifest: <T>/crate/.claude-plugin/marketplace.json
+
+✔ Validation passed
+2.1.332 (Claude Code)

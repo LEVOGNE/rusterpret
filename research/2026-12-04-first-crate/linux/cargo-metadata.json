@@ -1,0 +1,193 @@
+{
+ "build_directory": "<tmp>/step1/project/target",
+ "metadata": null,
+ "packages": [
+  {
+   "authors": [],
+   "categories": [],
+   "default_run": null,
+   "dependencies": [
+    {
+     "features": [],
+     "kind": null,
+     "name": "strsim",
+     "optional": false,
+     "registry": null,
+     "rename": null,
+     "req": "=0.11.1",
+     "source": "registry+https://github.com/rust-lang/crates.io-index",
+     "target": null,
+     "uses_default_features": true
+    }
+   ],
+   "description": null,
+   "documentation": null,
+   "edition": "2024",
+   "features": {},
+   "homepage": null,
+   "id": "path+file://<tmp>/step1/project#crate-page@0.1.0",
+   "keywords": [],
+   "license": null,
+   "license_file": null,
+   "links": null,
+   "manifest_path": "<tmp>/step1/project/Cargo.toml",
+   "metadata": null,
+   "name": "crate-page",
+   "publish": [],
+   "readme": null,
+   "repository": null,
+   "rust_version": null,
+   "source": null,
+   "targets": [
+    {
+     "crate_types": [
+      "lib"
+     ],
+     "doc": true,
+     "doctest": true,
+     "edition": "2024",
+     "kind": [
+      "lib"
+     ],
+     "name": "crate_page",
+     "src_path": "<tmp>/step1/project/index.rs",
+     "test": true
+    },
+    {
+     "crate_types": [
+      "bin"
+     ],
+     "doc": true,
+     "doctest": false,
+     "edition": "2024",
+     "kind": [
+      "bin"
+     ],
+     "name": "crate-page",
+     "src_path": "<tmp>/step1/project/src/main.rs",
+     "test": true
+    }
+   ],
+   "version": "0.1.0"
+  },
+  {
+   "authors": [
+    "Danny Guo <danny@dannyguo.com>",
+    "maxbachmann <oss@maxbachmann.de>"
+   ],
+   "categories": [
+    "text-processing"
+   ],
+   "default_run": null,
+   "dependencies": [],
+   "description": "Implementations of string similarity metrics. Includes Hamming, Levenshtein,\nOSA, Damerau-Levenshtein, Jaro, Jaro-Winkler, and S\u00f8rensen-Dice.\n",
+   "documentation": "https://docs.rs/strsim/",
+   "edition": "2015",
+   "features": {},
+   "homepage": "https://github.com/rapidfuzz/strsim-rs",
+   "id": "registry+https://github.com/rust-lang/crates.io-index#strsim@0.11.1",
+   "keywords": [
+    "string",
+    "similarity",
+    "Hamming",
+    "Levenshtein",
+    "Jaro"
+   ],
+   "license": "MIT",
+   "license_file": null,
+   "links": null,
+   "manifest_path": "<tmp>/step1/home-full/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/Cargo.toml",
+   "metadata": null,
+   "name": "strsim",
+   "publish": null,
+   "readme": "README.md",
+   "repository": "https://github.com/rapidfuzz/strsim-rs",
+   "rust_version": "1.56",
+   "source": "registry+https://github.com/rust-lang/crates.io-index",
+   "targets": [
+    {
+     "crate_types": [
+      "lib"
+     ],
+     "doc": true,
+     "doctest": true,
+     "edition": "2015",
+     "kind": [
+      "lib"
+     ],
+     "name": "strsim",
+     "src_path": "<tmp>/step1/home-full/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/src/lib.rs",
+     "test": true
+    },
+    {
+     "crate_types": [
+      "bin"
+     ],
+     "doc": false,
+     "doctest": false,
+     "edition": "2015",
+     "kind": [
+      "test"
+     ],
+     "name": "lib",
+     "src_path": "<tmp>/step1/home-full/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/tests/lib.rs",
+     "test": true
+    },
+    {
+     "crate_types": [
+      "bin"
+     ],
+     "doc": false,
+     "doctest": false,
+     "edition": "2015",
+     "kind": [
+      "bench"
+     ],
+     "name": "benches",
+     "src_path": "<tmp>/step1/home-full/registry/src/index.crates.io-1949cf8c6b5b557f/strsim-0.11.1/benches/benches.rs",
+     "test": false
+    }
+   ],
+   "version": "0.11.1"
+  }
+ ],
+ "resolve": {
+  "nodes": [
+   {
+    "dependencies": [
+     "registry+https://github.com/rust-lang/crates.io-index#strsim@0.11.1"
+    ],
+    "deps": [
+     {
+      "dep_kinds": [
+       {
+        "kind": null,
+        "target": null
+       }
+      ],
+      "name": "strsim",
+      "pkg": "registry+https://github.com/rust-lang/crates.io-index#strsim@0.11.1"
+     }
+    ],
+    "features": [],
+    "id": "path+file://<tmp>/step1/project#crate-page@0.1.0"
+   },
+   {
+    "dependencies": [],
+    "deps": [],
+    "features": [],
+    "id": "registry+https://github.com/rust-lang/crates.io-index#strsim@0.11.1"
+   }
+  ],
+  "root": "path+file://<tmp>/step1/project#crate-page@0.1.0"
+ },
+ "target_directory": "<tmp>/step1/project/target",
+ "version": 1,
+ "workspace_default_members": [
+  "path+file://<tmp>/step1/project#crate-page@0.1.0"
+ ],
+ "workspace_members": [
+  "path+file://<tmp>/step1/project#crate-page@0.1.0"
+ ],
+ "workspace_root": "<tmp>/step1/project"
+}

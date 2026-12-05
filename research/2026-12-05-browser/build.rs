@@ -111,7 +111,7 @@ impl Extract {
     const CUT: &'static str = "cut";
     const FIRST: &'static str = "struct Packet(Vec<u8>);";
     const LAST: &'static str = "impl<'p> Machine<'p> {";
-    const ALSO: [&'static str; 12] = [
+    const ALSO: [&'static str; 13] = [
         "struct Seen {",
         "wire!(struct Seen {",
         "enum Trouble {",
@@ -121,6 +121,7 @@ impl Extract {
         "wire!(enum Outcome {",
         "struct Job {",
         "wire!(struct Job {",
+        "impl Job {",
         "struct Verdict {",
         "wire!(struct Verdict {",
         "impl<T: Wire> Wire for Option<T> {",

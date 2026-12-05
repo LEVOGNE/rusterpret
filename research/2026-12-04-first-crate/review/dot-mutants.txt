@@ -1,0 +1,250 @@
+tests: cargo test --test acceptance -- cache_folder cache_path written_path_of_the_cache names_no_package
+
+a first name with a dot counts like any other name: every cache inside the served folder is refused: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  FAILED while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  FAILED while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  3 of 13 failed
+    thread 'while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach' (579924) panicked at tests/acceptance.rs:671:17:
+    rusterpret: the cache folder <checkout>/target/tmp/rusterpret-579919-crate-cache-dot/site/.cache/cache lies inside the served folder <checkout>/target/tmp/rusterpret-579919-crate-c
+    thread 'while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start' (579927) panicked at tests/acceptance.rs:13152:9:
+    thread 'while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves' (579932) panicked at tests/acceptance.rs:671:17:
+    rusterpret: the path of the cache folder <checkout>/target/tmp/rusterpret-579919-crate-cache-resolved/site/.outer/cache leads through <checkout>/target/tmp/rusterpret-579919-crate-
+
+`..` after a folder that does not exist yet is joined as it is written: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves' (581147) panicked at tests/acceptance.rs:12989:9:
+
+a link on the way that leads to nothing yet is taken as a folder that is not there yet: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves' (582095) panicked at tests/acceptance.rs:12989:9:
+
+a folder that appeared between the two looks is not looked at again: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  FAILED while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread '<unnamed>' (583162) panicked at tests/acceptance.rs:671:17:
+    rusterpret: where the cache folder <checkout>/target/tmp/rusterpret-583116-crate-cache-raced/apart/cache ends cannot be told before it exists, because a link on its way leads to nothing yet or `..` follows a folder that does not exist yet. 
+    thread 'while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start' (583120) panicked at tests/acceptance.rs:13084:24:
+
+an error of the system at a look is reported as a link to nothing: built
+  FAILED while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system' (584230) panicked at tests/acceptance.rs:13264:9:
+
+no second comparison after the cache folder is made: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  0 of 13 failed
+
+the served folder inside the cache folder is not looked at: built
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  FAILED while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  FAILED while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  2 of 13 failed
+    thread 'while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start' (586725) panicked at tests/acceptance.rs:13490:5:
+    thread 'while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves' (586726) panicked at tests/acceptance.rs:12988:9:
+
+the written path of the cache folder is used after the check, not the resolved one: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  FAILED a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache' (590590) panicked at tests/acceptance.rs:13205:5:
+    rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-590588-crate-cache-kept/site with cargo ...
+
+the written path may lead through the part of the served folder a program can change: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  FAILED while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start' (591976) panicked at tests/acceptance.rs:13147:9:
+
+a link on the way is resolved in one step, and the stations of its target are not looked at: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  FAILED while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start' (594881) panicked at tests/acceptance.rs:13147:9:
+
+links that lead to each other are not reported: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  FAILED while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start' (596879) panicked at tests/acceptance.rs:13162:5:
+
+with the interface on, a path dependency inside the served folder is named like without it: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  FAILED while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder' (597946) panicked at tests/acceptance.rs:11499:9:
+    rusterpret: the project asks for what this version does not prepare:
+    rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-597937-crate-named-inside/site with cargo ...
+
+the place of a package is compared as cargo writes it, with its links not resolved: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  FAILED while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  1 of 13 failed
+    thread 'while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside' (599012) panicked at tests/acceptance.rs:11499:9:
+    rusterpret: the project asks for what this version does not prepare:
+    rusterpret: preparing the dependencies of <checkout>/target/tmp/rusterpret-599001-crate-named-linked/site with cargo ...
+
+the code as committed: built
+  ok     while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+  ok     while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system
+  ok     while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start
+  ok     a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+  ok     while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder
+  ok     while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder
+  ok     while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach
+  ok     while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start
+  ok     while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves
+  ok     a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+  ok     seed_of_an_analysis_process_is_kept_in_the_cache_folder
+  0 of 13 failed
+exit 0

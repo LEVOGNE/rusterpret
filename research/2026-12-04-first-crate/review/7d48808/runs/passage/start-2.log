@@ -1,0 +1,4 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.15 serving /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/7d48808/passage/x3/site
+http://127.0.0.1:27406/
+api http://127.0.0.1:27406/.rusterpret/api and mcp http://127.0.0.1:27406/.rusterpret/mcp, token from RUSTERPRET_TOKEN

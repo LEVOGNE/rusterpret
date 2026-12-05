@@ -1,0 +1,7 @@
+50 starts of /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate/target/release/rusterpret on /srv/az5-runner/.az5-runner/tmp/d18162b3b1294e9db768a164bb4ee8fc/crate/../portrelease/project at port 20016, each killed and waited for right after it printed its address
+start 19: the port was still bound after the kill of 3054273 and its wait; listening sockets ['70158222'], held by processes []; free after 0.0 ms more
+start 23: the port was still bound after the kill of 3054608 and its wait; listening sockets ['70180118'], held by processes []; free after 0.0 ms more
+start 24: the port was still bound after the kill of 3054690 and its wait; listening sockets ['70148481'], held by processes []; free after 0.0 ms more
+start 31: the port was still bound after the kill of 3055264 and its wait; listening sockets ['70188149'], held by processes []; free after 0.0 ms more
+start 38: the port was still bound after the kill of 3055845 and its wait; listening sockets ['70183163'], held by processes []; free after 0.0 ms more
+5 of 50 starts left the port bound after the wait

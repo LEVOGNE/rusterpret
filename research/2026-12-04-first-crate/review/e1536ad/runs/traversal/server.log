@@ -1,0 +1,13 @@
+rusterpret 0.1.15 serving /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/traversal/site
+http://127.0.0.1:27401/
+api http://127.0.0.1:27401/.rusterpret/api and mcp http://127.0.0.1:27401/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+wrote index.rs (138 bytes)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.lock (284 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (581 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/traversal/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/traversal/site in 543 ms (ready: strsim 0.11.1)
+prepared index.rs version 1 in 63 ms (ready, 973 library functions kept, 4 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

@@ -41,6 +41,357 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.15
+
+Measured on 2026-12-04 on the Linux machine described under 0.0.3, with the same toolchain and after
+the same start of the machine as the measurements of 0.1.1 to 0.1.14. What changed on the way of a
+request: a page of a folder with a `Cargo.toml` and a `Cargo.lock` can call the libraries of its
+dependencies, which the server prepares with cargo before it prints its address and again after a
+change of one of these files; the new phase `crates` measures that. For a folder without them the
+benchmark and the phases `pause`, `pages`, `interface` and `playground` compare the new program with
+0.1.14 and 0.1.13.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-44, `x86_64-unknown-linux-gnu`, running since the restart of 2026-11-28 at 17:40 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 1,864,200 bytes as measured; the published program, with the start check of `7d48808`, has 1,881,248 bytes |
+| Compared with | `rusterpret` 0.1.14 as installed from crates.io, 1,733,984 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | one pass, from 21:49 to 22:30, at a load of 0.07 to 3.26 in the lines of its log; all 28 waits of `measure.py` for a load below 0.9 reached it, and the kept runs met 0.02 to 0.09 processors of other processes. The check of the port stopped the phase `crates` twice, at 22:14 and at 22:16, see the last part of this section |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Everything in this section was measured with `measure.py` of the repository on the commit `cf1472e`;
+when the measurement began, the checkout stood at `1565303`, which differs from it only in
+`README.md` and `CHANGELOG.md`. Its program is the published one apart from the start check of the
+cache folder of `7d48808`, which came after the measurement and runs once when a server starts; the
+phases `interface` and `playground` were run again with it, see the part on the start check below.
+Every table gives the lowest and the highest value of three runs, in milliseconds unless a column
+says otherwise, except the table of the one-time setup, with one value per run, the table of the
+phase `pause`, with 15 starts per line, and the one with 24 pages, with one run per version. The
+prepared libraries were dropped from the page cache before every run of the benchmark. The phases
+`written`, `older_written`, `reread`, `long` and `endurance` were not run, as for 0.1.14. The phases
+`crates` and `install` ran through a wrapper around `measure.py`, as the last part of this section
+describes. The raw output, the wrapper and the reproduction of the port are in
+`research/2026-12-04-first-crate/measurement/`.
+
+### Requests in 0.1.15
+
+The benchmark of `tests/acceptance.rs`, three runs against 0.1.14 and three against 0.1.15, in turn.
+The kept runs met 0.09, 0.07 and 0.04 processors of other processes for 0.1.14 and 0.06, 0.04 and
+0.04 for 0.1.15.
+
+| Measurement | Samples per run | 0.1.14 median | 0.1.14 p95 | 0.1.15 median | 0.1.15 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 6.754 to 6.932 | 7.313 to 8.205 | 6.781 to 6.971 | 7.776 to 8.780 |
+| First request of a fresh process (includes the first preparation) | 20 | 35.092 to 35.898 | 50.587 to 52.257 | 35.793 to 36.656 | 38.412 to 52.291 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.145 to 0.190 | 0.175 to 0.234 | 0.155 to 0.187 | 0.198 to 0.246 |
+| Request after an edit, 7-line program | 300 | 6.500 to 6.637 | 7.726 to 9.202 | 6.439 to 6.592 | 7.994 to 9.168 |
+| Request after an edit, 59-line program | 300 | 8.262 to 8.301 | 9.285 to 11.075 | 8.063 to 8.338 | 9.601 to 11.126 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 10.276 to 10.522 | 11.311 to 14.395 | 10.142 to 10.420 | 11.443 to 15.607 |
+| Request after an edit, 196-line program (`abstractions.rs`) | 300 | 36.246 to 36.816 | 41.964 to 43.889 | 36.030 to 36.590 | 43.061 to 45.561 |
+| Request after an edit of a module, page and module of 101 lines (`examples/vorgaenge`) | 300 | 25.315 to 25.553 | 27.816 to 33.991 | 25.417 to 25.465 | 26.919 to 27.835 |
+| Request `fib(27)`, interpreted | 30 | 33.239 to 33.537 | 34.643 to 41.899 | 33.423 to 38.567 | 34.617 to 42.918 |
+| `fib(27)` in native Rust, same file, inside the test process, after 300 ms of warming | 300 | 0.601 to 0.620 | 0.622 to 0.631 | 0.589 to 0.599 | 0.597 to 0.618 |
+| Request stopped by the step limit | 10 | 514.167 to 518.517 | 525.314 to 527.225 | 513.429 to 538.144 | 522.466 to 561.685 |
+
+- **Every line overlapped the range of 0.1.14,** apart from `fib(27)` in native Rust, which runs in
+  the test process and not in Rusterpret. A request of a prepared 7-line page took 0.155 to 0.187 ms
+  in the median against 0.145 to 0.190 ms, and the first request after an edit of it 6.44 to 6.59 ms
+  against 6.50 to 6.64 ms.
+- **In the third run of 0.1.15 two lines lay higher:** `fib(27)` took 38.57 ms and the step limit
+  538.1 ms in the median, where the two other runs took 33.42 to 34.22 ms and 513.4 to 520.5 ms, as
+  0.1.14 did with 33.24 to 33.54 ms and 514.2 to 518.5 ms. The run met 0.04 processors of other
+  processes, and why it lay higher was not looked into.
+- **In every run one first request of a fresh process took 918.7 to 947.6 ms,** against 979.3 to
+  983.7 ms in 0.1.14; which one was not looked into, as in the section of 0.1.14.
+
+| Measurement | Samples per run | 0.1.14 median | 0.1.14 p95 | 0.1.15 median | 0.1.15 p95 | 0.1.15 highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Form that stores a case: lock, new file, `sync_all`, `rename`, `sync_all` of the folder | 300 | 66.987 to 67.079 | 67.967 to 89.588 | 66.999 to 67.051 | 68.003 to 89.627 | 102.063 to 122.453 |
+| Form for a case that is stored already: lock and read | 300 | 0.402 to 0.419 | 0.568 to 0.801 | 0.419 to 0.433 | 0.746 to 0.777 | 1.055 to 1.313 |
+| List read from the store | 300 | 0.364 to 0.387 | 0.431 to 0.638 | 0.370 to 0.384 | 0.402 to 0.578 | 0.697 to 0.711 |
+
+- **Storing a case took 67.00 to 67.05 ms in the median,** against 66.99 to 67.08 ms. A case that is
+  stored already took 0.419 to 0.433 ms against 0.402 to 0.419 ms, and the list 0.370 to 0.384 ms
+  against 0.364 to 0.387 ms.
+
+The first request, sent a while after the address was printed, measured by the phase `pause`: 15
+starts of the server with `examples/calculator.rs` per line.
+
+| Pause before the first request | 0.1.14 median | 0.1.14 lowest and highest | 0.1.15 median | 0.1.15 lowest and highest |
+| --- | ---: | ---: | ---: | ---: |
+| none | 36.3 | 34.1 to 960.1 | 35.7 | 34.6 to 52.5 |
+| 0.2 seconds | 27.3 | 25.8 to 39.1 | 27.3 | 26.3 to 37.1 |
+| 0.5 seconds | 27.4 | 25.8 to 37.7 | 26.9 | 26.1 to 42.0 |
+| 1.0 seconds | 27.3 | 26.3 to 42.8 | 27.5 | 26.0 to 29.3 |
+
+- **The first request takes as long as in 0.1.14,** within 0.6 ms in the median on every line. One
+  of the 15 first requests of 0.1.14 without a pause took 960.1 ms.
+
+### Ordinary pages in 0.1.15
+
+The test programs of the project and the acceptance example, each as a prepared page with `x=39` and
+as the same function compiled natively into the test process, timed 2,000 times per run after 300 ms
+of warming. The native times are in microseconds.
+
+| Program | Lines | Steps per request, 0.1.14 | Steps per request, 0.1.15 | 0.1.14 median | 0.1.15 median | 0.1.15 p95 | Native median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, the smallest page | 7 | 447 | 447 | 0.148 to 0.185 | 0.146 to 0.184 | 0.169 to 0.237 | 0.03 to 0.04 |
+| `waiting.rs` | 49 | 4,980 | 4,980 | 0.219 to 0.259 | 0.219 to 0.252 | 0.268 to 0.329 | 0.32 to 0.35 |
+| `examples/vorgaenge`, page and module | 101 | 9,957 | 9,957 | 0.328 to 0.370 | 0.311 to 0.340 | 0.353 to 0.557 | 0.51 to 0.53 |
+| `abstractions.rs` | 196 | 25,672 | 25,672 | 0.380 to 0.419 | 0.381 to 0.427 | 0.443 to 0.494 | 1.26 to 1.34 |
+| `shapes.rs` | 169 | 26,525 | 26,525 | 0.370 to 0.376 | 0.370 to 0.417 | 0.469 to 0.626 | 1.54 to 1.62 |
+| `numbers.rs` | 72 | 35,693 | 35,693 | 0.460 to 0.498 | 0.456 to 0.496 | 0.499 to 0.545 | 1.77 to 1.87 |
+| `system.rs` | 101 | 39,664 to 39,834 | 39,755 to 39,846 | 0.500 to 0.549 | 0.487 to 0.520 | 0.549 to 0.569 | 1.23 to 1.29 |
+| `details.rs` | 212 | 83,337 | 83,337 | 0.821 to 0.863 | 0.821 to 0.858 | 0.944 to 1.040 | 4.49 to 4.53 |
+| `collections.rs` | 127 | 130,905 | 130,905 | 1.045 to 1.055 | 1.056 to 1.065 | 1.167 to 1.229 | 5.15 to 5.38 |
+| `math.rs` | 189 | 392,548 | 392,548 | 3.316 to 3.405 | 3.314 to 3.384 | 3.650 to 4.446 | 24.79 to 26.32 |
+| `integers.rs` | 214 | 1,148,961 | 1,148,961 | 8.822 to 8.925 | 8.918 to 9.055 | 10.061 to 10.383 | 79.05 to 81.11 |
+
+- **Ten of the eleven programs answer within the ranges of 0.1.14 or overlap them,** with the same
+  number of steps; `system.rs` starts its `HashMap` from random bytes in both versions.
+- **`collections.rs` lay higher in every run,** 1.056 to 1.065 ms against 1.045 to 1.055 ms, with
+  the same steps. Why was not looked into.
+
+### The same call through four ways in 0.1.15
+
+The phase `interface`, as in the section of 0.1.2: one server with `--api` and one with
+`rusterpret mcp` on a folder of two pages, `examples/calculator.rs` with 8 lines and
+`abstractions.rs` with 196 lines, asked through four ways by a client in Python, with 0.02 to 0.04
+processors of other processes. The phase measures the new program only; the numbers of 0.1.14 are
+those of its section.
+
+An unchanged page:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.291 to 0.354 | 0.367 to 0.370 | 0.836 to 0.912 |
+| HTTP API: run | `/small` | 8 | 2000 | 0.321 to 0.383 | 0.397 to 0.405 | 0.558 to 0.688 |
+| MCP over HTTP: run | `/small` | 8 | 2000 | 0.406 to 0.453 | 0.423 to 0.511 | 0.582 to 0.700 |
+| MCP over standard input: run | `/small` | 8 | 2000 | 0.099 to 0.113 | 0.105 to 0.206 | 0.261 to 0.613 |
+| Browser: GET | `/large` | 196 | 2000 | 0.555 to 0.621 | 0.587 to 0.667 | 1.115 to 1.181 |
+| HTTP API: run | `/large` | 196 | 2000 | 0.585 to 0.587 | 0.611 to 0.617 | 1.117 to 1.144 |
+| MCP over HTTP: run | `/large` | 196 | 2000 | 0.615 to 0.616 | 0.643 to 0.656 | 1.114 to 1.219 |
+| MCP over standard input: run | `/large` | 196 | 2000 | 0.300 to 0.305 | 0.308 to 0.562 | 0.377 to 0.682 |
+
+The first request after a change:
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: save and GET | `/small` | 8 | 200 | 6.924 to 7.217 | 7.985 to 10.424 | 10.129 to 46.791 |
+| HTTP API: write and run | `/small` | 8 | 200 | 7.250 to 7.498 | 7.817 to 10.360 | 9.165 to 44.615 |
+| MCP over HTTP: write and run | `/small` | 8 | 200 | 7.388 to 7.584 | 8.119 to 8.490 | 10.655 to 26.348 |
+| MCP over standard input: write and run | `/small` | 8 | 200 | 6.761 to 6.813 | 7.873 to 9.209 | 14.169 to 30.865 |
+| Browser: save and GET | `/large` | 196 | 200 | 37.161 to 37.264 | 43.632 to 44.164 | 50.409 to 56.220 |
+| HTTP API: write and run | `/large` | 196 | 200 | 37.350 to 37.529 | 47.669 to 50.923 | 52.140 to 53.581 |
+| MCP over HTTP: write and run | `/large` | 196 | 200 | 37.455 to 37.648 | 47.613 to 48.356 | 52.676 to 53.935 |
+| MCP over standard input: write and run | `/large` | 196 | 200 | 36.640 to 36.959 | 42.516 to 43.665 | 46.382 to 54.109 |
+
+- **After a change every line overlapped the range of 0.1.14:** 6.76 to 7.58 ms for the small page,
+  against 6.66 to 7.49 ms, and 36.64 to 37.65 ms for the large one, against 36.46 to 37.78 ms.
+- **For an unchanged page two lines of the large page lay higher in every run:** the HTTP API took
+  0.585 to 0.587 ms in the median against 0.580 to 0.582 ms, and MCP over HTTP 0.615 to 0.616 ms
+  against 0.609 to 0.612 ms, 0.003 to 0.007 ms more. Why was not looked into. The other lines
+  overlapped the ranges of 0.1.14.
+
+### The playground in 0.1.15
+
+The phase `playground`, as in the section of 0.1.13, three runs, each one playground for 15 sessions
+without a border, with its previews at a second port. The page is `examples/playground/index.rs`,
+124 lines. The runs met 0.03, 0.02 and 0.04 processors of other processes, at a load of 0.95 to 1.01
+when they ended. The playground was not measured for 0.1.14; the numbers of 0.1.13 are those of its
+section, which was measured on a busy machine.
+
+| Measurement | Samples per run | Median | p95 | Highest |
+| --- | ---: | ---: | ---: | ---: |
+| The start of a session: `POST /.rusterpret/playground/session` until its answer | 15 | 7.718 to 8.351 | 8.440 to 10.546 | 8.588 to 10.577 |
+| The first preview of a session, which prepares its page | 15 | 72.355 to 73.354 | 74.635 to 86.284 | 79.814 to 86.892 |
+| An unchanged preview | 2000 | 0.508 to 0.613 | 0.553 to 0.769 | 1.096 to 1.236 |
+| A save through the interface until the preview shows it | 200 | 23.872 to 24.341 | 26.060 to 27.845 | 34.700 to 37.144 |
+| A reset: the session ends and a new one starts | 15 | 10.751 to 10.764 | 11.549 to 11.910 | 11.578 to 12.382 |
+| The first preview after a reset | 15 | 70.922 to 73.701 | 75.168 to 77.169 | 76.299 to 85.191 |
+| The same page from `serve`: an unchanged `GET` | 2000 | 0.373 to 0.441 | 0.454 to 0.581 | 0.910 to 1.096 |
+| The same page from `serve`: a save on the disk and the `GET` | 200 | 23.346 to 23.503 | 25.584 to 26.725 | 32.971 to 34.827 |
+
+| Resident memory | Samples per run | Median |
+| --- | ---: | ---: |
+| The server of a session after its first preview | 15 | 31.9 to 32.0 MiB |
+| The analysis process of a session after its first preview | 15 | 96.2 to 96.3 MiB |
+| Both processes of a session after its first preview | 15 | 128.1 to 128.3 MiB |
+| Both processes of a session after 200 saves | 1 | 142.6 to 142.8 MiB |
+| The playground itself with 15 sessions | 1 | 28.8 MiB |
+
+- **A session starts in about 8 ms, and its first preview takes 72 to 73 ms,** as in 0.1.13 with 7.8
+  to 8.3 ms and 71 to 74 ms; a reset takes 10.8 ms and the first preview after it 71 to 74 ms.
+- **An unchanged preview took 0.508 to 0.613 ms in the median,** 0.08 to 0.23 ms more than the same
+  page from `serve` in the same run; in 0.1.13 it took 0.507 to 0.512 ms. **A save until the preview
+  shows it took 23.9 to 24.3 ms,** 0.4 to 1.0 ms more than a save on the disk and a `GET` from
+  `serve` in the same run.
+- **A session holds 128.1 to 128.3 MiB in its two processes after its first preview,** against 127.8
+  to 127.9 MiB in 0.1.13, and 142.6 to 142.8 MiB after 200 saves, against 142.4 to 142.5 MiB. The
+  server of a session grew from 31.7 to 31.9 to 32.0 MiB.
+
+### A project with a library from crates.io in 0.1.15
+
+The phase `crates`, new in this version, three runs. Each copies the project of the acceptance,
+`research/2026-12-04-first-crate/project/`, whose page of 6 lines calls `strsim` 0.11.1, into a
+folder of its own, with a cargo home whose `config.toml` takes crates.io from the directory source
+`tests/crates/`, so that nothing is downloaded. It starts the server five times on the project and
+reads from its log how long the preparation of the dependencies took, then asks the page 2,000
+times, saves the page 200 times, each save the other of the values `3` and `1`, and saves
+`Cargo.toml` 20 times with a comment added, each save followed by one request. Every answer is
+checked for its value, and every answer after a save for whether this request prepared it. The runs
+met 0.02, 0.02 and 0.04 processors of other processes. A client in Python, a new connection for
+every request.
+
+| Measurement | Samples per run | Median | p95 | Highest |
+| --- | ---: | ---: | ---: | ---: |
+| The first start on the project, until the address is printed | 1 | 405.27 to 466.72 | | |
+| Of it the preparation of the dependencies, as logged | 1 | 398 to 459 | | |
+| The later starts on the same project | 4 | 265.31 to 279.32 | 265.71 to 279.72 | |
+| Of them the preparation of the dependencies, as logged | 4 | 257 to 261 | 258 to 272 | |
+| An unchanged request | 2000 | 0.37 to 0.49 | 0.46 to 0.56 | 35.80 to 36.19 |
+| Save and `GET`, the first request after a change of the page | 200 | 7.03 to 7.08 | 7.80 to 8.21 | 10.41 to 122.19 |
+| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 262.29 to 265.05 | 268.01 to 270.03 | 268.49 to 281.17 |
+
+- **A change of the page is as quick as on a folder without a `Cargo.toml`:** 7.03 to 7.08 ms from
+  the save to the answer, where the small page of the phase `interface`, with 8 lines and no
+  library, took 6.92 to 7.22 ms as a browser saves and asks. An unchanged request took 0.37 to 0.49
+  ms.
+- **A start on the project, and the first request after a change of `Cargo.toml`, take about a
+  quarter of a second more,** for cargo: a later start took 265 to 279 ms until the address, 257 to
+  261 ms of it the preparation of the dependencies, and a change of `Cargo.toml` 262 to 265 ms until
+  the answer.
+- **The first start of a run took 405.27, 466.72 and 461.73 ms,** 398, 459 and 454 ms of it the
+  preparation. The cache folder keeps what cargo checked in one folder per project; in the second
+  and the third run the folder of the project was new, while the folder of the first run had been
+  prepared before, by the two attempts that the check of the port stopped and by the reproduction of
+  the port. What the first start of the first run did beyond the later ones was not looked into.
+
+### A fresh installation on Linux in 0.1.15
+
+The phase `install`, three runs, as described under 0.1.7, from the checkout at `cf1472e`, from
+22:25 to 22:30. A first start of the phase at 22:23 recorded the checkout as changed, because the
+wrapper had left a folder of compiled Python, `__pycache__`, in it; it was stopped after its first
+run, the folder was removed, and its numbers are not used. Every answer was checked for its status,
+its version, how it was prepared and its body. The runs began at a load of 0.84 to 0.88.
+
+| Step | Run 1 | Run 2 | Run 3 |
+| --- | ---: | ---: | ---: |
+| rustup, downloaded and set up | 0.8 s | 0.7 s | 0.7 s |
+| The toolchain, downloaded and installed | 18.6 s | 18.2 s | 19.9 s |
+| Size of the toolchain | 1,527,084,112 bytes | 1,527,084,112 bytes | 1,527,084,112 bytes |
+| `cargo install` | 9.5 s | 9.7 s | 9.3 s |
+| Size of the installed command | 1,868,856 bytes | 1,868,776 bytes | 1,868,752 bytes |
+| First start with an empty cache folder, until the address is printed | 14.57 s | 14.30 s | 14.44 s |
+| Of it the preparation of the standard library | 14.56 s | 14.30 s | 14.43 s |
+| Size of the cache folder afterwards | 105,764,329 bytes | 105,764,201 bytes | 105,764,605 bytes |
+| First request after the first start, `/calculator` | 109.58 ms | 124.84 ms | 113.06 ms |
+
+| Measurement | Samples per run | `/calculator` median | `/calculator` p95 | `/vorgaenge` median | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First request after a start of the server | 15 | 30.11 to 30.77 | 31.28 to 32.90 | 47.52 to 48.64 | 49.37 to 50.64 |
+| Unchanged request of the prepared page | 2000 | 0.279 to 0.292 | 0.355 to 0.390 | 0.370 to 0.504 | 0.480 to 0.534 |
+| First request after a change, from the end of the save | 200 | 6.111 to 6.317 | 8.627 to 9.428 | 22.556 to 22.759 | 24.346 to 27.285 |
+| The save itself | 200 | 0.146 to 0.151 | 172.888 to 348.331 | 0.078 to 0.121 | 0.219 to 0.230 |
+| From before the save to the answer | 200 | 6.271 to 6.490 | 182.588 to 355.903 | 22.743 to 22.866 | 24.620 to 27.369 |
+
+| Measurement | Samples per run | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Start of the server with the prepared library, until the address is printed | 30 | 5 to 6 ms | 6 to 8 ms |
+| Resident memory of the server after the run | 1 | 92.5 to 92.6 MiB | |
+| Resident memory of its analysis processes after the run | 1 | 156.3 to 160.4 MiB | |
+
+What the numbers say, against the section of 0.1.14:
+
+- **The one-time setup took 42.9 to 44.3 seconds,** against 43.9 to 44.7 seconds in 0.1.14: the
+  toolchain 18.2 to 19.9 s against 20.3 to 21.0 s, the build 9.3 to 9.7 s against 8.8 to 8.9 s, and
+  the first start 14.3 to 14.6 s against 13.9 to 14.4 s. The installed command has 1,868,752 to
+  1,868,856 bytes, 130,176 to 130,480 bytes more than 0.1.14.
+- **The first request after a start of the server took 30.1 to 30.8 ms for
+  `examples/calculator.rs`,** against 29.7 to 30.1 ms, and 47.5 to 48.6 ms for `examples/vorgaenge`
+  against 48.5 to 48.6 ms. The first request after a change took 6.1 to 6.3 ms against 6.1 to 6.3
+  ms, counted from the end of the save, and an unchanged request 0.279 to 0.292 ms against 0.278 to
+  0.377 ms.
+- **The save itself took 0.15 ms in the median and 173 to 348 ms at p95** for the small page; the
+  disk is a hard disk.
+
+### The first start and the size in 0.1.15
+
+| Measurement | 0.1.14 | 0.1.15 |
+| --- | ---: | ---: |
+| First start with an empty cache folder until the address is printed, three starts each, in turn | 14.03 to 14.71 s | 14.64 to 14.83 s |
+| Prepared standard library in the cache folder | 104,683,038 bytes | 104,683,038 bytes |
+| Release binary | 1,733,984 bytes as installed | 1,864,200 bytes |
+| `cargo build --release` from a clean target directory | 8.80 s in the section of 0.1.14 | 9.50 s, at a load of 0.87 |
+| File of the translated library functions in the cache folder | 792,072 bytes | 792,072 bytes |
+| Resident memory of the server before 2,000 further preparations | 35.9 MiB | 34.1 to 36.1 MiB |
+| Resident memory of the server after them | 35.9 MiB | 34.1 to 36.1 MiB |
+
+The first starts of the two versions overlap. The prepared library is the same. The binary is 7.5
+percent larger, 130,216 bytes more than 0.1.14 as installed; 0.1.15 adds the preparation of the
+dependencies with cargo and its checks. Over the 2,000 preparations of the benchmark the server did
+not grow in either version.
+
+### Memory with 24 pages in 0.1.15
+
+The phase `pages`, as in the section of 0.1.4, one run per version, at 22:10, at a load of 0.6 to
+0.7.
+
+| After | 0.1.14, server | 0.1.15, server | 0.1.14, analysis process | 0.1.15, analysis process |
+| --- | ---: | ---: | ---: | ---: |
+| the first page | 7.1 MiB | 7.1 MiB | 26.3 MiB | 26.3 MiB |
+| 24 pages, first preparation of each | 76.0 MiB | 75.9 MiB | 126.2 MiB | 121.0 MiB |
+| the first edit of every page | 82.0 MiB | 82.0 MiB | 132.3 MiB | 133.9 MiB |
+| the second edit of every page | 82.3 MiB | 82.3 MiB | 133.7 MiB | 135.0 MiB |
+
+- **The server takes as much memory as in 0.1.14.** The analysis process lay 5.2 MiB below 0.1.14
+  after the first preparation of the 24 pages and 1.6 and 1.3 MiB above it after the two edits, with
+  one run each; in 0.1.14 the same lines had lain between 2.7 MiB below and 8.5 MiB above 0.1.13.
+
+### The start check, measured again in 0.1.15
+
+The start check of the cache folder changed after the measurement, up to `7d48808`: every start now
+resolves the path of the cache folder once, and a start with the interface on walks it part by part.
+The phases `interface` and `playground` start servers and sessions with the interface on and were
+run again on `7d48808` on 2026-12-05, from 13:27 to 13:31, three runs each, with 0.02 to 0.04
+processors of other processes. The machine had been restarted at 05:31 that day, so these runs do
+not share the start of the machine with the tables above and do not replace them. The raw output is
+in `research/2026-12-04-first-crate/measurement/start-check/`.
+
+- **No request was slower.** Every line of the phase `interface` overlapped its table or lay below
+  it: the first request after a change took 6.13 to 6.78 ms for the small page and 34.00 to 34.74 ms
+  for the large one, against 6.76 to 7.58 ms and 36.64 to 37.65 ms. The same page from `serve`,
+  without the interface, was faster as well, 21.15 to 21.40 ms for a save and a `GET` against 23.35
+  to 23.50 ms, so the difference comes with the restart of the machine and not with the code.
+- **The start of a session took 8.37 to 8.42 ms in the median,** against 7.72 to 8.35 ms, and a
+  reset 10.87 to 10.90 ms against 10.75 to 10.76 ms. A session starts a server with the interface
+  on, which makes the check. Whether the check or the restart of the machine accounts for the
+  difference was not measured apart.
+
+### The check of the port in 0.1.15
+
+Before every server it starts, `measure.py` checks that its port is free. The phase `crates` starts
+the server five times in a row and kills each start right after it printed its address. At 22:14 and
+at 22:16 the check found the port taken about a second after the start of the phase, and the
+measurement stopped. The reproduction in
+`research/2026-12-04-first-crate/measurement/port-release.py` starts the server 50 times in the same
+way: in 5 starts the listening socket was still bound after the kill and the wait for the process,
+held by no process, and free again in less than a millisecond (`port-release.txt`); a first
+reproduction that was not kept found 3 in 25. Many connections in the state `TIME-WAIT` do not cause
+it: after 3,000 requests the port was free.
+
+The phases `crates` and `install` then ran through
+`research/2026-12-04-first-crate/measurement/measure-retry.py`, which wraps the check of the port of
+`measure.py` so that it waits up to 2 seconds for the port; it waited twice, 10 ms each time, both
+in the phase `crates`. `measure.py` got the same change after the measurement, in `e1536ad`, and the
+phase `crates` then ran three times in a row without the wrapper. This concerns the measurement
+only: no test starts a server twice on a fixed port, and a person does not start one again within a
+millisecond.
+
 ## 0.1.14
 
 Measured on 2026-12-04 on the Linux machine described under 0.0.3, with the same toolchain and

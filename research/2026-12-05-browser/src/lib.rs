@@ -876,6 +876,9 @@ impl Analysis {
             root: root.display().to_string(),
             within: String::new(),
             held: 0,
+            edition: String::from(Job::EDITION),
+            options: Vec::new(),
+            shipped: Vec::new(),
         };
         let (_, input, output) = self.started()?;
         let exchanged = Packet::of(&job)

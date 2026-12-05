@@ -1,0 +1,22 @@
+=== rusterpret serve in the project, with strsim in the cargo home
+rusterpret: preparing the dependencies of <T>/readme-out-015/crates/project with cargo ...
+prepared the dependencies of <T>/readme-out-015/crates/project in 987 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <T>/readme-out-015/crates/project
+http://127.0.0.1:20010/
+GET /: 1
+GET / after index-two.rs was copied over index.rs: 3
+=== cargo run in the same project
+index.rs: 1
+index-two.rs: 3
+=== --api with the cache folder in cache/rusterpret of the project
+exit code 2
+rusterpret: the cache folder <T>/readme-out-015/crates/project/cache/rusterpret lies inside the served folder <T>/readme-out-015/crates/project below cache, a name that does not start with a dot. While the interface for programs is on, a program could change what Rusterpret prepared there. Set RUSTERPRET_CACHE to a folder outside the served folder, or to one below a first name in it that starts with a dot.
+made: nothing
+=== --api with the cache folder in .cache/rusterpret of the project
+rusterpret: preparing the dependencies of <T>/readme-out-015/crates/project with cargo ...
+prepared the dependencies of <T>/readme-out-015/crates/project in 313 ms (ready: strsim 0.11.1)
+rusterpret 0.1.15 serving <T>/readme-out-015/crates/project
+http://127.0.0.1:20010/
+GET /: 1
+read .cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/ready: 403
+=== done

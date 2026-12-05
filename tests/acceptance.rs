@@ -250,6 +250,37 @@ impl Held {
     }
 }
 
+struct Said {
+    lines: Arc<Mutex<Vec<String>>>,
+    reader: thread::JoinHandle<()>,
+}
+
+impl Said {
+    fn of(stream: impl Read + Send + 'static) -> Said {
+        let lines = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&lines);
+        let reader = thread::spawn(move || {
+            for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                kept.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(line);
+            }
+        });
+        Said { lines, reader }
+    }
+
+    fn shown(&self) -> String {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !self.reader.is_finished() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.lines
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .join("\n")
+    }
+}
+
 struct Gate {
     address: String,
     held: Mutex<Receiver<Held>>,
@@ -283,6 +314,18 @@ impl Gate {
         self.held.lock().expect("gate").recv_timeout(patience).ok()
     }
 
+    fn waved<T: Send>(&self, work: impl FnOnce() -> T + Send) -> T {
+        thread::scope(|scope| {
+            let done = scope.spawn(work);
+            while !done.is_finished() {
+                if let Some(held) = self.within(Duration::from_millis(20)) {
+                    held.release();
+                }
+            }
+            done.join().expect("the work behind the gate")
+        })
+    }
+
     fn any(&self) -> Held {
         self.held
             .lock()
@@ -305,6 +348,7 @@ struct Live {
     file: PathBuf,
     log: Mutex<Receiver<String>>,
     record: Arc<Mutex<Vec<String>>>,
+    errors: Said,
 }
 
 impl Live {
@@ -613,18 +657,23 @@ impl Live {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let mut address = String::new();
         let mut started = Vec::new();
         while address.is_empty() {
             let mut line = String::new();
-            assert!(
-                output.read_line(&mut line).expect("startup output") > 0,
-                "rusterpret ended during startup"
-            );
+            if output.read_line(&mut line).expect("startup output") == 0 {
+                let status = child.wait().expect("the end of the server");
+                panic!(
+                    "rusterpret ended during startup with {status}\nits standard output:\n{}\nits standard error:\n{}",
+                    started.join("\n"),
+                    errors.shown()
+                );
+            }
             if let Some(rest) = line.trim().strip_prefix("http://") {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
@@ -648,6 +697,7 @@ impl Live {
             file,
             log: Mutex::new(receiver),
             record,
+            errors,
         }
     }
 
@@ -882,9 +932,10 @@ impl Drop for Live {
         let _ = self.child.wait();
         if thread::panicking() {
             eprintln!(
-                "the log of the server at {}:\n{}",
+                "the log of the server at {}:\n{}\nits standard error:\n{}",
                 self.address,
-                self.told()
+                self.told(),
+                self.errors.shown()
             );
         }
         let _ = fs::remove_dir_all(&self.directory);
@@ -6129,6 +6180,7 @@ struct Pipe {
     input: Option<ChildStdin>,
     lines: Receiver<String>,
     site: PathBuf,
+    errors: Said,
 }
 
 impl Pipe {
@@ -6178,9 +6230,10 @@ impl Pipe {
             .env("RUSTERPRET_PROBE", "visible")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
             .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = BufReader::new(child.stdout.take().expect("piped stdout"));
         let (sender, lines) = mpsc::channel();
         thread::spawn(move || {
@@ -6193,6 +6246,7 @@ impl Pipe {
             child,
             lines,
             site,
+            errors,
         }
     }
 
@@ -6208,7 +6262,12 @@ impl Pipe {
         let reply = self
             .lines
             .recv_timeout(Duration::from_secs(60))
-            .unwrap_or_else(|_| panic!("no answer to {line}"));
+            .unwrap_or_else(|_| {
+                panic!(
+                    "no answer to {line}\nthe standard error of the server:\n{}",
+                    self.errors.shown()
+                )
+            });
         assert!(
             reply
                 .trim_start_matches('[')
@@ -11301,4 +11360,2299 @@ impl Endurance {
 #[ignore = "measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`"]
 fn endurance() {
     Endurance::run();
+}
+
+struct Project {
+    directory: PathBuf,
+    site: PathBuf,
+    home: PathBuf,
+    mark: PathBuf,
+}
+
+impl Project {
+    const ORIGIN: &'static str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/research/2026-12-04-first-crate/project"
+    );
+    const CRATES: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/crates");
+    const MARKED: &'static str = "RUSTERPRET_TEST_MARK";
+    const SCRIBE: &'static str = "[package]\nname = \"script-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-scribe = \"=0.1.0\"\n";
+    const NOTED: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_scribe::noted()\n}\n";
+
+    fn lay(name: &str, files: &[(&str, &str)]) -> Project {
+        let directory = Live::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Live::put(&site.join(path), content.as_bytes());
+        }
+        let home = directory.join("cargo-home");
+        Live::put(
+            &home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
+                Self::CRATES
+            )
+            .as_bytes(),
+        );
+        let mark = directory.join("mark");
+        Project {
+            directory,
+            site,
+            home,
+            mark,
+        }
+    }
+
+    fn origin(file: &str) -> String {
+        fs::read_to_string(Path::new(Self::ORIGIN).join(file))
+            .expect("a file of the debugger's project")
+    }
+
+    fn copied(name: &str) -> Project {
+        let files = [
+            "Cargo.toml",
+            "Cargo.lock",
+            "index.rs",
+            "rust-toolchain.toml",
+            "src/main.rs",
+        ]
+        .map(|file| (file, Self::origin(file)));
+        let laid: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(file, content)| (*file, content.as_str()))
+            .collect();
+        Self::lay(name, &laid)
+    }
+
+    fn cargo(&self, arguments: &[&str]) -> std::process::Output {
+        Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+            .current_dir(&self.site)
+            .args(arguments)
+            .arg("--manifest-path")
+            .arg(self.site.join("Cargo.toml"))
+            .env("CARGO_HOME", &self.home)
+            .env(Self::MARKED, &self.mark)
+            .env("CARGO_NET_RETRY", "0")
+            .env_remove("RUSTFLAGS")
+            .output()
+            .expect("cargo runs")
+    }
+
+    fn succeeded(output: std::process::Output) -> String {
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    }
+
+    fn native(&self) -> String {
+        let target = self.directory.join("native").display().to_string();
+        Self::succeeded(self.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+        ]))
+    }
+
+    fn checked(&self) {
+        let target = self.directory.join("control").display().to_string();
+        Self::succeeded(self.cargo(&["check", "--locked", "--offline", "--target-dir", &target]));
+    }
+
+    fn locked(&self) {
+        Self::succeeded(self.cargo(&["generate-lockfile", "--offline"]));
+    }
+
+    fn serve(&self, options: &[&str], settings: &[(&str, &str)]) -> Live {
+        let mut command = Live::server();
+        command
+            .current_dir(&self.site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("CARGO_HOME", &self.home)
+            .env("HOME", &self.directory)
+            .env(Self::MARKED, &self.mark)
+            .envs(settings.iter().copied());
+        Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
+    }
+
+    fn refused(&self, live: &Live, named: &str) {
+        let reply = live.get("/");
+        let ran = fs::read_to_string(&self.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{}", reply.body);
+    }
+
+    fn control(&self) {
+        self.checked();
+        assert!(
+            self.mark.exists(),
+            "the control: cargo check itself runs the native code that the refusal kept from running"
+        );
+    }
+}
+
+#[test]
+fn a_page_calls_a_library_from_crates_io_like_native_rust_and_a_change_of_the_page_runs_no_cargo() {
+    let project = Project::copied("crate-strsim");
+    let (first, second) = (Project::origin("index.rs"), Project::origin("index-two.rs"));
+    let one = project.native();
+    fs::write(project.site.join("index.rs"), &second).expect("the page after the edit");
+    let three = project.native();
+    fs::write(project.site.join("index.rs"), &first).expect("the page before the edit");
+    assert_eq!((one.as_str(), three.as_str()), ("1", "3"));
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        live.told()
+    );
+    fs::write(project.site.join("index.rs"), &second).expect("the edit");
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.body.as_str()),
+        (200, three.as_str()),
+        "{}",
+        live.told()
+    );
+    let told = live.told();
+    assert_eq!(
+        told.matches("prepared the dependencies of").count(),
+        1,
+        "{told}"
+    );
+    assert!(told.contains("(ready: strsim 0.11.1)"), "{told}");
+    let started = told
+        .find("prepared the dependencies of")
+        .expect("the preparation");
+    let announced = told.find("http://").expect("the address");
+    assert!(
+        started < announced,
+        "the dependencies are prepared before the address is announced\n{told}"
+    );
+}
+
+#[test]
+fn a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-script",
+        &[
+            ("Cargo.toml", Project::SCRIBE),
+            ("index.rs", Project::NOTED),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "rusterpret-test-scribe 0.1.0 has a build script");
+    project.control();
+}
+
+#[test]
+fn a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-macro",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"macro-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-user = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    rusterpret_test_user::used()\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "rusterpret-test-maker 0.1.0 is a procedural macro");
+    project.control();
+}
+
+#[test]
+fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-outside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"outside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\noutside = { path = \"../outside\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    outside::noted()\n}\n",
+            ),
+        ],
+    );
+    let outside = project.directory.join("outside");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"outside\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(
+        &outside.join("src/lib.rs"),
+        b"pub fn noted() -> i32 {\n    1\n}\n",
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(&live, "a path dependency leads outside the served folder");
+    project.control();
+}
+
+#[test]
+fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart() {
+    let seven = "pub fn run() -> i32 {\n    7\n}\n";
+    let project = Project::lay("crate-created", &[("index.rs", seven)]);
+    let live = project.serve(&[], &[]);
+    let plain = live.get("/");
+    assert_eq!((plain.status, plain.body.as_str()), (200, "7"));
+    assert!(
+        !live.told().contains("preparing the dependencies"),
+        "{}",
+        live.told()
+    );
+    let prepared = |count: usize| {
+        let told = live.told();
+        assert_eq!(
+            told.matches("prepared the dependencies of").count(),
+            count,
+            "{told}"
+        );
+    };
+    for file in ["Cargo.toml", "Cargo.lock", "index.rs", "src/main.rs"] {
+        Live::put(&project.site.join(file), Project::origin(file).as_bytes());
+    }
+    let one = project.native();
+    let created = live.get("/");
+    assert_eq!(
+        (created.status, created.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        live.told()
+    );
+    prepared(1);
+    fs::write(
+        project.site.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n",
+    )
+    .expect("a lockfile without strsim");
+    let stale = live.get("/");
+    assert_eq!(
+        (stale.status, stale.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        stale.body
+    );
+    assert!(stale.body.contains("--frozen"), "{}", stale.body);
+    prepared(2);
+    fs::write(
+        project.site.join("Cargo.lock"),
+        Project::origin("Cargo.lock"),
+    )
+    .expect("the lockfile");
+    let restored = live.get("/");
+    assert_eq!(
+        (restored.status, restored.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        restored.body
+    );
+    prepared(3);
+    fs::remove_file(project.site.join("Cargo.toml")).expect("the manifest removed");
+    fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+    let missing = live.get("/");
+    assert_eq!(
+        (missing.status, missing.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        missing.body
+    );
+    assert!(missing.body.contains("strsim"), "{}", missing.body);
+    fs::write(project.site.join("index.rs"), seven).expect("a page without dependencies");
+    let again = live.get("/");
+    assert_eq!((again.status, again.body.as_str()), (200, "7"));
+    prepared(3);
+}
+
+#[test]
+fn a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_goes_on() {
+    let gate = Gate::open();
+    let project = Project::copied("crate-limit");
+    let live = project.serve(
+        &["--analysis-limit", "3"],
+        &[("RUSTERPRET_GATE", gate.address.as_str())],
+    );
+    let held = gate.any();
+    assert!(held.page.starts_with("dependencies "), "{}", held.page);
+    assert!(
+        live.told()
+            .contains("the dependencies are still being prepared after 3 s"),
+        "{}",
+        live.told()
+    );
+    let late = live.get("/");
+    assert_eq!(
+        (late.status, late.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        late.body
+    );
+    assert!(
+        late.body
+            .contains("were not prepared within the limit of 3 s"),
+        "{}",
+        late.body
+    );
+    held.release();
+    let checking = gate.any();
+    assert!(checking.page.starts_with("checking "), "{}", checking.page);
+    checking.release();
+    live.logged("prepared the dependencies of");
+    let reply = live.through(&gate, "/", "index.rs");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+    assert_eq!(
+        live.told().matches("preparing the dependencies").count(),
+        1,
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_path_dependency_inside_the_served_folder_is_refused_before_cargo_checks_anything() {
+    let project = Project::lay(
+        "crate-inside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"inside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nlocal = { path = \"local\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    local::noted()\n}\n"),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"local\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+            ),
+            (
+                "local/build.rs",
+                "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script inside ran\");\n    }\n}\n",
+            ),
+            ("local/src/lib.rs", "pub fn noted() -> i32 {\n    1\n}\n"),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    project.refused(
+        &live,
+        "local 0.1.0 is a path dependency, and a local library is not supported yet",
+    );
+    project.control();
+}
+
+#[test]
+fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
+    let booth = Booth::start("crate-session", &[]);
+    let visitor = booth.open();
+    let manifest = Wire::quoted(&Project::origin("Cargo.toml"));
+    booth.api(
+        &visitor,
+        "write",
+        &format!("{{\"file\":\"Cargo.toml\",\"content\":{manifest}}}"),
+    );
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(shown.status, 501, "{}", shown.body);
+    assert!(
+        shown
+            .body
+            .contains("not supported in a session of the playground"),
+        "{}",
+        shown.body
+    );
+    let described = booth.api(&visitor, "describe", r#"{"page":"/"}"#);
+    assert_eq!(
+        described.get("dependencies").get("state").text(),
+        "unsupported"
+    );
+    booth.api(&visitor, "remove", r#"{"file":"Cargo.toml"}"#);
+    assert_eq!(booth.show(&visitor, "/").status, 200);
+}
+
+#[test]
+fn the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp() {
+    let edited = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&Project::origin("index-two.rs"))
+    );
+    let (run, page) = (r#"{"page":"/"}"#, r#"{"page":"/"}"#);
+    let project = Project::copied("crate-api");
+    let one = project.native();
+    fs::write(
+        project.site.join("index.rs"),
+        Project::origin("index-two.rs"),
+    )
+    .expect("the edit");
+    let three = project.native();
+    fs::write(project.site.join("index.rs"), Project::origin("index.rs")).expect("the page");
+    let expected = [(200, one), (200, three)];
+    let ready = |described: &Parsed, way: &str| {
+        let dependencies = described.get("dependencies");
+        assert_eq!(dependencies.get("state").text(), "ready", "{way}");
+        assert_eq!(
+            dependencies.get("packages").items(),
+            [Parsed::Text(String::from("strsim 0.11.1"))],
+            "{way}"
+        );
+    };
+
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let operated = |operation: &str, arguments: &str| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    let before = Section::answer(&operated("run", run));
+    ready(&operated("describe", page), "api");
+    operated("write", &edited);
+    let after = Section::answer(&operated("run", run));
+    assert_eq!([before, after], expected, "api");
+    drop(live);
+
+    let project = Project::copied("crate-mcp-http");
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let called = |tool: &'static str, arguments: &str| {
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(1, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    };
+    let before = Section::answer(&called("run", run));
+    ready(&called("describe", page), "mcp over http");
+    called("write", &edited);
+    let after = Section::answer(&called("run", run));
+    assert_eq!([before, after], expected, "mcp over http");
+    drop(live);
+
+    let project = Project::copied("crate-mcp-stdio");
+    let mut command = Live::server();
+    command
+        .arg("mcp")
+        .arg(&project.site)
+        .env("CARGO_HOME", &project.home);
+    let mut pipe = Pipe::piped(command, project.site.clone());
+    let before = Section::answer(&Effects::answered(&mut pipe, "run", run));
+    ready(
+        &Effects::answered(&mut pipe, "describe", page),
+        "mcp over stdio",
+    );
+    Effects::answered(&mut pipe, "write", &edited);
+    let after = Section::answer(&Effects::answered(&mut pipe, "run", run));
+    assert_eq!([before, after], expected, "mcp over stdio");
+}
+
+#[test]
+fn an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check() {
+    let project = Project::lay(
+        "crate-broken",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"broken-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-broken = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    rusterpret_test_broken::broken()\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("cargo check ended with"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("error[E0308]"), "{}", reply.body);
+}
+
+#[test]
+fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
+    let project = Project::copied("crate-source");
+    fs::write(
+        project.site.join("index.rs"),
+        "pub fn run() -> i32 {\n    match strsim::hamming(1, \"cafe\") {\n        Ok(distance) => distance as i32,\n        Err(_) => -1,\n    }\n}\n",
+    )
+    .expect("a page with a type error in a call of strsim");
+    let live = project.serve(&["--api"], &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("strsim-0.11.1/src/lib.rs"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+}
+
+struct Race;
+
+struct Stopper<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl Drop for Stopper<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+impl Race {
+    const PLAIN: &'static str = "[package]\nname = \"race-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-optional = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    rusterpret_test_optional::value()\n}\n";
+
+    fn featured() -> String {
+        Self::PLAIN.replace(
+            "rusterpret-test-optional = \"=0.1.0\"",
+            "rusterpret-test-optional = { version = \"=0.1.0\", features = [\"scribe\"] }",
+        )
+    }
+
+    fn changed() -> String {
+        format!("{}\n# changed\n", Self::PLAIN)
+    }
+
+    fn project(name: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[("Cargo.toml", Self::PLAIN), ("index.rs", Self::PAGE)],
+        );
+        project.locked();
+        project
+    }
+
+    fn lock(name: &str) -> String {
+        let featured = Self::featured();
+        let scratch = Project::lay(name, &[("Cargo.toml", &featured), ("index.rs", Self::PAGE)]);
+        scratch.locked();
+        let lock = fs::read_to_string(scratch.site.join("Cargo.lock")).expect("the lockfile");
+        let _ = fs::remove_dir_all(&scratch.directory);
+        lock
+    }
+
+    fn sorted<T>(
+        gate: &Gate,
+        kept_kind: &str,
+        body: impl FnOnce(&Receiver<Held>, &Receiver<String>) -> T,
+    ) -> T {
+        let (keep, kept) = mpsc::channel();
+        let (tell, told) = mpsc::channel();
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                    let Some(held) = gate.within(Duration::from_millis(50)) else {
+                        continue;
+                    };
+                    let name = held.page.clone();
+                    if name.starts_with(kept_kind) {
+                        let _ = keep.send(held);
+                    } else {
+                        held.release();
+                    }
+                    let _ = tell.send(name);
+                }
+            });
+            let _stopper = Stopper(&stop);
+            body(&kept, &told)
+        })
+    }
+
+    fn checking(kept: &Receiver<Held>) -> Held {
+        kept.recv_timeout(Gate::PATIENCE)
+            .expect("cargo must wait at the gate before it checks")
+    }
+
+    fn seen(told: &Receiver<String>, part: &str) {
+        loop {
+            let name = told
+                .recv_timeout(Gate::PATIENCE)
+                .unwrap_or_else(|_| panic!("nothing reached the gate with {part}"));
+            if name.contains(part) {
+                return;
+            }
+        }
+    }
+
+    fn started(
+        project: &Project,
+        options: &[&str],
+        settings: &[(&str, &str)],
+        kept: &Receiver<Held>,
+    ) -> Live {
+        thread::scope(|scope| {
+            let launched = scope.spawn(|| project.serve(options, settings));
+            Self::checking(kept).release();
+            launched.join().expect("the server starts")
+        })
+    }
+
+    fn followed(reply: &Reply, live: &Live) {
+        let told = live.told();
+        assert_eq!(
+            told.matches("(ready: rusterpret-test-optional 0.1.0)")
+                .count(),
+            2,
+            "cargo built the checked bytes once at the start and once while the manifest changed\n{told}"
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "the request follows the newest state of the files and gets its refusal\n{}",
+            reply.body
+        );
+    }
+
+    fn after(project: &Project, live: &Live) {
+        let ran = fs::read_to_string(&project.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        let reply = live.get("/");
+        let ran = fs::read_to_string(&project.mark).ok();
+        assert_eq!(
+            ran,
+            None,
+            "native code of a dependency ran\n{}",
+            live.told()
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("rusterpret-test-scribe 0.1.0 has a build script"),
+            "{}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks() {
+    let lock = Race::lock("crate-race-interface-lock");
+    let gate = Gate::open();
+    let project = Race::project("crate-race-interface");
+    let settings = [
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+    ];
+    Race::sorted(&gate, "checking", |kept, _| {
+        let live = Race::started(&project, &["--api"], &settings, kept);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            for (file, content) in [
+                ("Cargo.toml", Race::featured()),
+                ("Cargo.lock", lock.clone()),
+            ] {
+                let written = format!(
+                    "{{\"file\":\"{file}\",\"content\":{}}}",
+                    Wire::quoted(&content)
+                );
+                let answer = live.api("write", &written);
+                assert_eq!(answer.status, 200, "{}", answer.body);
+            }
+            checking.release();
+            asked.join().expect("the request during the change")
+        });
+        Race::followed(&reply, &live);
+        Race::after(&project, &live);
+    });
+}
+
+#[test]
+fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks() {
+    let lock = Race::lock("crate-race-page-lock");
+    let gate = Gate::open();
+    let project = Race::project("crate-race-page");
+    Live::put(&project.site.join("gate.lock"), b"");
+    let writer = format!(
+        "use std::fs::{{self, File}};\n\npub fn run() -> i32 {{\n    let gate = File::open(\"gate.lock\").expect(\"the gate\");\n    gate.lock().expect(\"the lock\");\n    fs::write(\"Cargo.toml\", {:?}).expect(\"the manifest\");\n    fs::write(\"Cargo.lock\", {:?}).expect(\"the lockfile\");\n    1\n}}\n",
+        Race::featured(),
+        lock
+    );
+    Live::put(&project.site.join("writer.rs"), writer.as_bytes());
+    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+    Race::sorted(&gate, "checking", |kept, told| {
+        let live = Race::started(&project, &[], &settings, kept);
+        let held = fs::File::open(project.site.join("gate.lock")).expect("the gate");
+        held.lock().expect("the test holds the gate");
+        let (written, reply) = thread::scope(|scope| {
+            let writing = scope.spawn(|| live.get("/writer"));
+            Race::seen(told, "gate.lock");
+            fs::write(project.site.join("Cargo.toml"), Race::changed())
+                .expect("a change of the manifest");
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            held.unlock().expect("the gate opens");
+            let written = writing.join().expect("the page that writes");
+            checking.release();
+            (
+                written,
+                asked.join().expect("the request during the change"),
+            )
+        });
+        assert_eq!(
+            (written.status, written.body.as_str()),
+            (200, "1"),
+            "{}",
+            written.body
+        );
+        assert_eq!(
+            fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest"),
+            Race::featured()
+        );
+        Race::followed(&reply, &live);
+        Race::after(&project, &live);
+    });
+}
+
+#[test]
+fn cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script() {
+    let project = Project::lay(
+        "crate-linker",
+        &[
+            ("Cargo.toml", Project::SCRIBE),
+            ("index.rs", Project::NOTED),
+        ],
+    );
+    project.locked();
+    let host = Command::new(std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
+        .arg("-vV")
+        .output()
+        .expect("rustc runs");
+    let host = String::from_utf8_lossy(&host.stdout)
+        .lines()
+        .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+        .expect("the host of rustc");
+    let linker = format!(
+        "CARGO_TARGET_{}_LINKER",
+        host.to_uppercase().replace(['-', '.'], "_")
+    );
+    let target = project.directory.join("linked").display().to_string();
+    let checked = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .current_dir(&project.site)
+        .args([
+            "check",
+            "--locked",
+            "--offline",
+            "--target",
+            &host,
+            "--target-dir",
+            &target,
+        ])
+        .env("CARGO_HOME", &project.home)
+        .env(Project::MARKED, &project.mark)
+        .env(&linker, "/nonexistent/rusterpret-links-no-native-code")
+        .output()
+        .expect("cargo runs");
+    let ran = fs::read_to_string(&project.mark).ok();
+    assert_eq!(ran, None, "the build script ran");
+    assert!(!checked.status.success());
+    assert!(
+        String::from_utf8_lossy(&checked.stderr).contains("rusterpret-links-no-native-code"),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    project.control();
+}
+
+struct Watched {
+    port: u16,
+    connections: Receiver<()>,
+}
+
+impl Watched {
+    fn open() -> Watched {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
+        let port = listener.local_addr().expect("its port").port();
+        let (reached, connections) = mpsc::channel();
+        thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                drop(stream);
+                if reached.send(()).is_err() {
+                    break;
+                }
+            }
+        });
+        Watched { port, connections }
+    }
+
+    fn untouched(&self, live: &Live) {
+        assert!(
+            self.connections.try_recv().is_err(),
+            "cargo reached the stand-in at port {}\n{}",
+            self.port,
+            live.told()
+        );
+    }
+
+    fn reached(&self, output: &std::process::Output) {
+        assert!(
+            self.connections.recv_timeout(Gate::PATIENCE).is_ok(),
+            "the control: cargo without --frozen reaches the stand-in\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+impl Project {
+    const TOKEN: [(&'static str, &'static str); 1] = [("RUSTERPRET_TOKEN", Live::TOKEN)];
+
+    fn backend(&self) -> String {
+        let backend = self.directory.join("backend.so");
+        Live::put(&backend, b"not a library");
+        format!("{:?}", backend.display().to_string())
+    }
+
+    fn manifest(&self, text: &str) {
+        fs::write(self.site.join("Cargo.toml"), text).expect("the manifest");
+    }
+
+    fn said(&self) -> String {
+        let site = self.site.display().to_string();
+        let mut found: Vec<(SystemTime, String)> = fs::read_dir(Live::CACHE)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path().join("crates"))
+            .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
+            .map(|entry| entry.path().join("message-of-cargo.txt"))
+            .filter_map(|file| {
+                let changed = fs::metadata(&file).and_then(|data| data.modified()).ok()?;
+                let text = fs::read_to_string(&file).ok()?;
+                text.contains(&site).then_some((changed, text))
+            })
+            .collect();
+        found.sort();
+        found.pop().map(|(_, text)| text).unwrap_or_default()
+    }
+
+    fn diagnosed(&self, live: &Live, case: &str, expected: &str) -> Reply {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{case}\n{}",
+            reply.body
+        );
+        let guarded = reply
+            .body
+            .contains("While the interface for programs is on, the message of cargo");
+        let said = if guarded {
+            self.said()
+        } else {
+            reply.body.clone()
+        };
+        assert!(said.contains(expected), "{case}\n{}\n{said}", reply.body);
+        assert!(
+            !said.contains("codegen backend"),
+            "{case}: rustc tried to load a codegen backend\n{said}"
+        );
+        reply
+    }
+
+    fn loaded(&self, case: &str) {
+        let target = self.directory.join("control").display().to_string();
+        let checked = self.cargo(&["check", "--locked", "--offline", "--target-dir", &target]);
+        let error = String::from_utf8_lossy(&checked.stderr);
+        assert!(
+            error.contains("couldn't load codegen backend"),
+            "the control for {case}: cargo itself makes rustc load the backend\n{error}"
+        );
+    }
+}
+
+#[test]
+fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
+    let project = Project::copied("crate-spelling");
+    let tail = format!(
+        "{}\n[profile.dev]\ncodegen-backend = {}\n",
+        Project::origin("Cargo.toml"),
+        project.backend()
+    );
+    let spellings = [
+        "\u{feff}cargo-features = [\"codegen-backend\"]",
+        "\"cargo-features\" = [\"codegen-backend\"]",
+        "\"cargo\\u002dfeatures\" = [\"codegen-backend\"]",
+        "\"cargo\\x2dfeatures\" = [\"codegen-backend\"]",
+        "\"\\U00000063argo-features\" = [\"codegen-backend\"]",
+    ];
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    for spelling in spellings {
+        project.manifest(&format!("{spelling}\n\n{tail}"));
+        project.diagnosed(
+            &live,
+            spelling,
+            "the feature `codegen-backend` is not in the list of allowed features: []",
+        );
+    }
+    for spelling in spellings {
+        project.manifest(&format!("{spelling}\n\n{tail}"));
+        project.loaded(spelling);
+    }
+}
+
+#[test]
+fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused() {
+    let project = Project::copied("crate-unlocked");
+    let config = project.home.join("config.toml");
+    let mut unlocked = fs::read_to_string(&config).expect("the configuration of the test");
+    unlocked.push_str("\n[unstable]\ncodegen-backend = true\nprofile-rustflags = true\n");
+    fs::write(&config, unlocked).expect("the unlocking configuration");
+    let backend = project.backend();
+    let keys = [
+        (
+            "codegen-backend",
+            backend.clone(),
+            "feature `codegen-backend` is required",
+        ),
+        (
+            "rustflags",
+            format!("[\"-Zcodegen-backend={}\"]", backend.trim_matches('"')),
+            "feature `profile-rustflags` is required",
+        ),
+    ];
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    for (key, value, expected) in &keys {
+        project.manifest(&format!(
+            "{}\n[profile.dev]\n{key} = {value}\n",
+            Project::origin("Cargo.toml")
+        ));
+        project.diagnosed(&live, key, expected);
+        project.loaded(key);
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_reach_it() {
+    let jobs = [("CARGO_BUILD_JOBS", "0")];
+    let plain = Project::copied("crate-environment-plain");
+    let reached = plain.serve(&[], &jobs).get("/");
+    assert_eq!(
+        (reached.status, reached.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "the control: without the interface the environment reaches cargo\n{}",
+        reached.body
+    );
+    assert!(
+        reached.body.contains("jobs may not be 0"),
+        "{}",
+        reached.body
+    );
+    let guarded = Project::copied("crate-environment-interface");
+    let backend = guarded.backend();
+    let settings = [
+        ("CARGO_BUILD_JOBS", "0"),
+        ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+    ];
+    let live = guarded.serve(&["--api"], &settings);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    guarded.manifest(&format!(
+        "{}\n[profile.dev]\ncodegen-backend = {backend}\n",
+        Project::origin("Cargo.toml")
+    ));
+    guarded.diagnosed(
+        &live,
+        "CARGO_UNSTABLE_CODEGEN_BACKEND",
+        "feature `codegen-backend` is required",
+    );
+    let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .current_dir(&guarded.site)
+        .args(["check", "--locked", "--offline", "--target-dir"])
+        .arg(guarded.directory.join("control"))
+        .env("CARGO_HOME", &guarded.home)
+        .env("CARGO_UNSTABLE_CODEGEN_BACKEND", "true")
+        .output()
+        .expect("cargo runs");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("couldn't load codegen backend"),
+        "the control: the setting from the environment unlocks the backend for cargo itself\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn a_dependency_from_git_named_by_an_escaped_key_reaches_no_network() {
+    let watched = Watched::open();
+    let port = watched.port;
+    let manifest = format!(
+        "[package]\nname = \"git-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ \"gi\\u0074\" = \"http://127.0.0.1:{port}/remote.git\" }}\n"
+    );
+    let lock = format!(
+        "version = 4\n\n[[package]]\nname = \"git-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = 'git+http://127.0.0.1:{port}/remote.git#0123456789abcdef0123456789abcdef01234567'\n"
+    );
+    let project = Project::lay(
+        "crate-git",
+        &[
+            ("Cargo.toml", &manifest),
+            ("Cargo.lock", &lock),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    remote::noted()\n}\n",
+            ),
+        ],
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.diagnosed(&live, "git", "--frozen");
+    watched.untouched(&live);
+    let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
+    watched.reached(&fetched);
+}
+
+#[test]
+fn a_dependency_from_another_registry_reaches_no_network() {
+    for (name, index) in [("crate-sparse", "sparse+http"), ("crate-index", "http")] {
+        let watched = Watched::open();
+        let port = watched.port;
+        let address = format!("{index}://127.0.0.1:{port}/index/");
+        let source = match index {
+            "http" => format!("registry+http://127.0.0.1:{port}/index/"),
+            _ => address.clone(),
+        };
+        let manifest = format!(
+            "[package]\nname = \"index-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nremote = {{ version = \"=0.1.0\", registry-index = \"{address}\" }}\n"
+        );
+        let lock = format!(
+            "version = 4\n\n[[package]]\nname = \"index-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"remote\",\n]\n\n[[package]]\nname = \"remote\"\nversion = \"0.1.0\"\nsource = \"{source}\"\nchecksum = \"0000000000000000000000000000000000000000000000000000000000000000\"\n"
+        );
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", &manifest),
+                ("Cargo.lock", &lock),
+                (
+                    "index.rs",
+                    "pub fn run() -> i32 {\n    remote::noted()\n}\n",
+                ),
+            ],
+        );
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        project.diagnosed(&live, &address, "--frozen");
+        watched.untouched(&live);
+        let fetched = project.cargo(&["metadata", "--format-version", "1", "--locked"]);
+        watched.reached(&fetched);
+    }
+}
+
+#[test]
+fn a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch() {
+    let watched = Watched::open();
+    let proxy = format!("http://127.0.0.1:{}", watched.port);
+    let project = Project::copied("crate-offline");
+    fs::remove_file(project.home.join("config.toml")).expect("an empty cargo home");
+    Live::put(&project.site.join("about.html"), b"<p>about</p>\n");
+    let live = project.serve(&[], &[("CARGO_HTTP_PROXY", proxy.as_str())]);
+    let reply = project.diagnosed(&live, "an empty cargo home", "cargo fetch");
+    assert!(reply.body.contains("--frozen"), "{}", reply.body);
+    watched.untouched(&live);
+    assert_eq!(live.get("/about.html").status, 200);
+    assert_eq!(live.get("/").status, 500);
+}
+
+#[test]
+fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
+    for (name, member) in [
+        ("crate-workspace-listed", false),
+        ("crate-workspace-named", true),
+    ] {
+        let project = Project::copied(name);
+        Live::put(
+            &project.directory.join("Cargo.toml"),
+            b"[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n",
+        );
+        Live::put(
+            &project.directory.join("Cargo.lock"),
+            Project::origin("Cargo.lock").as_bytes(),
+        );
+        if member {
+            let named = Project::origin("Cargo.toml")
+                .replace("publish = false\n", "publish = false\nworkspace = \"..\"\n");
+            project.manifest(&named);
+        }
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}\n{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("belongs to the workspace of"),
+            "{name}\n{}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
+    let project = Project::copied("crate-wrapper");
+    let wrapper = project.directory.join("wrapper.sh");
+    Live::put(
+        &wrapper,
+        format!(
+            "#!/bin/sh\necho wrapped > '{}'\nexec \"$@\"\n",
+            project.mark.display()
+        )
+        .as_bytes(),
+    );
+    fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755))
+        .expect("an executable wrapper");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        format!(
+            "[build]\nrustc-wrapper = {:?}\n",
+            wrapper.display().to_string()
+        )
+        .as_bytes(),
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    let ran = fs::read_to_string(&project.mark).ok();
+    assert_eq!(ran, None, "the wrapper ran\n{}", live.told());
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+    project.cargo(&["metadata", "--format-version", "1", "--locked", "--offline"]);
+    assert!(
+        project.mark.exists(),
+        "the control: cargo itself runs the wrapper of the configuration"
+    );
+}
+
+#[test]
+fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
+    for (name, options, said, named) in [
+        (
+            "crate-patch",
+            &[][..],
+            "strsim 0.11.1 is a path dependency",
+            true,
+        ),
+        (
+            "crate-patch-interface",
+            &["--api"][..],
+            "a path dependency: a local library is not supported yet",
+            false,
+        ),
+    ] {
+        let project = Project::copied(name);
+        Live::put(
+            &project.site.join("local-strsim/Cargo.toml"),
+            b"[package]\nname = \"strsim\"\nversion = \"0.11.1\"\nedition = \"2015\"\n",
+        );
+        Live::put(
+            &project.site.join("local-strsim/src/lib.rs"),
+            b"pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n",
+        );
+        project.manifest(&format!(
+            "{}\n[patch.crates-io]\nstrsim = {{ path = \"local-strsim\" }}\n",
+            Project::origin("Cargo.toml")
+        ));
+        project.locked();
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains(said), "{}", reply.body);
+        assert_eq!(
+            reply.body.contains("strsim 0.11.1"),
+            named,
+            "{}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused() {
+    let project = Project::copied("crate-build-std");
+    let config = project.home.join("config.toml");
+    let mut set = fs::read_to_string(&config).expect("the configuration of the test");
+    set.push_str("\n[unstable]\nbuild-std = [\"core\"]\n");
+    fs::write(&config, set).expect("a configuration with build-std");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("the configuration of cargo sets unstable.build-std"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
+    let without = "[package]\nname = \"crate-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
+    let locked = "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n";
+    let gate = Gate::open();
+    let project = Project::copied("crate-mark");
+    let write = |manifest: &str, lock: &str| {
+        project.manifest(manifest);
+        fs::write(project.site.join("Cargo.lock"), lock).expect("the lockfile");
+    };
+    write(without, locked);
+    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+    Race::sorted(&gate, "dependencies", |kept, _| {
+        let live = Race::started(&project, &[], &settings, kept);
+        let (first, second) = thread::scope(|scope| {
+            write(
+                &Project::origin("Cargo.toml"),
+                &Project::origin("Cargo.lock"),
+            );
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            write(without, locked);
+            held.release();
+            let first = asked.join().expect("the request while the files changed");
+            write(
+                &Project::origin("Cargo.toml"),
+                &Project::origin("Cargo.lock"),
+            );
+            let asked = scope.spawn(|| live.get("/"));
+            Race::checking(kept).release();
+            (
+                first,
+                asked
+                    .join()
+                    .expect("the request after the files were restored"),
+            )
+        });
+        assert_eq!(first.status, 500, "{}", first.body);
+        assert!(first.body.contains("strsim"), "{}", first.body);
+        assert_eq!(
+            (second.status, second.body.as_str()),
+            (200, "1"),
+            "the restored files are prepared for themselves\n{}\n{}",
+            second.body,
+            live.told()
+        );
+    });
+}
+
+#[test]
+fn a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy() {
+    let project = Project::copied("crate-traversal");
+    let victims = project.directory.join("victims");
+    let kept = victims.join("kept.rs");
+    Live::put(&kept, b"fn main() {\n    println!(\"kept\");\n}\n");
+    let created = victims.join("created");
+    let climbed = |file: &Path| {
+        let below = file.display().to_string();
+        format!("{}{}", "../".repeat(40), below.trim_start_matches('/'))
+    };
+    let manifest = format!(
+        "{}\n[[bin]]\nname = \"kept\"\npath = {:?}\n\n[[example]]\nname = \"new\"\npath = {:?}\n",
+        Project::origin("Cargo.toml"),
+        climbed(&kept),
+        climbed(&created.join("new.rs"))
+    );
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let written = format!(
+        "{{\"file\":\"Cargo.toml\",\"content\":{}}}",
+        Wire::quoted(&manifest)
+    );
+    let answer = live.api("write", &written);
+    assert_eq!(answer.status, 200, "{}", answer.body);
+    let reply = live.get("/");
+    assert_eq!(
+        fs::read_to_string(&kept).expect("the file outside"),
+        "fn main() {\n    println!(\"kept\");\n}\n",
+        "a file outside the served folder was changed\n{}",
+        live.told()
+    );
+    assert!(
+        !created.exists(),
+        "a folder outside the served folder was created\n{}",
+        live.told()
+    );
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+}
+
+impl Project {
+    fn configured(&self, more: &str) {
+        let config = self.home.join("config.toml");
+        let mut text = fs::read_to_string(&config).expect("the configuration of the test");
+        text.push_str(more);
+        fs::write(&config, text).expect("the configuration of the test");
+    }
+
+    fn mirrored(from: &Path, to: &Path) {
+        fs::create_dir_all(to).expect("a folder of the mirror");
+        for entry in fs::read_dir(from).expect("a folder of the cache") {
+            let entry = entry.expect("an entry of the cache");
+            let target = to.join(entry.file_name());
+            if entry.file_type().expect("its type").is_dir() {
+                Self::mirrored(&entry.path(), &target);
+            } else {
+                fs::hard_link(entry.path(), &target).expect("a link of a file of the cache");
+            }
+        }
+    }
+
+    fn warmed(&self) {
+        let own = format!("rusterpret-{}-", std::process::id());
+        let name = self
+            .directory
+            .file_name()
+            .expect("the name of the folder of the test")
+            .to_string_lossy()
+            .into_owned();
+        let tag = name.strip_prefix(&own).unwrap_or(&name);
+        drop(Live::start(&format!("{tag}-library"), Live::DOUBLED));
+    }
+
+    fn mirror(folder: &Path) -> PathBuf {
+        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
+        let cache = folder.join("cache");
+        let ready: Vec<fs::DirEntry> = fs::read_dir(Live::CACHE)
+            .expect("the cache of the tests")
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(&version))
+            .filter(|entry| entry.path().join("ready").is_file())
+            .collect();
+        assert!(
+            !ready.is_empty(),
+            "no standard library is prepared for this version"
+        );
+        for entry in ready {
+            let (from, to) = (entry.path(), cache.join(entry.file_name()));
+            Self::mirrored(&from.join("library"), &to.join("library"));
+            fs::copy(from.join("ready"), to.join("ready")).expect("the mark of a prepared library");
+        }
+        cache
+    }
+
+    fn cache_below(&self, folder: &Path) -> PathBuf {
+        self.warmed();
+        Self::mirror(folder)
+    }
+}
+
+#[test]
+fn a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source() {
+    let watched = Watched::open();
+    let address = format!("http://127.0.0.1:{}/strsim.git", watched.port);
+    let project = Project::copied("crate-git-held");
+    project.configured(&format!(
+        "\n[source.remote]\ngit = {address:?}\nreplace-with = \"vendored\"\n"
+    ));
+    project.manifest(&format!(
+        "[package]\nname = \"crate-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstrsim = {{ git = {address:?} }}\n"
+    ));
+    let lock = format!(
+        "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\ndependencies = [\n \"strsim\",\n]\n\n[[package]]\nname = \"strsim\"\nversion = \"0.11.1\"\nsource = \"git+{address}#0123456789abcdef0123456789abcdef01234567\"\nchecksum = \"7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f\"\n"
+    );
+    fs::write(project.site.join("Cargo.lock"), lock).expect("the lockfile");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains(&format!("strsim 0.11.1 comes from git+{address}")),
+        "{}",
+        reply.body
+    );
+    watched.untouched(&live);
+}
+
+#[test]
+fn a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built() {
+    let project = Project::copied("crate-build-std-plain");
+    project.configured("\n[unstable]\nbuild-std = [\"core\"]\n");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains("is not in the list of allowed features"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        !live.told().contains("(ready"),
+        "the dependencies were prepared with a standard library built from source\n{}",
+        live.told()
+    );
+}
+
+impl Project {
+    fn unstarted(site: &Path, cache: &Path) -> (Option<i32>, String) {
+        let mut child = Live::server()
+            .current_dir(site)
+            .args(["--port", "0", "--api"])
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", cache)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("rusterpret runs");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while child.try_wait().expect("the state of the server").is_none()
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let _ = child.kill();
+        let output = child.wait_with_output().expect("the end of the server");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start()
+ {
+    let project = Project::copied("crate-cache-inside");
+    for inner in ["cache/rusterpret", "work/.cache/x"] {
+        let (code, error) = Project::unstarted(&project.site, &project.site.join(inner));
+        assert_eq!(code, Some(2), "{inner}: {error}");
+        assert!(
+            error.contains("lies inside the served folder"),
+            "{inner}: {error}"
+        );
+        let first = inner.split('/').next().expect("a first name");
+        assert!(
+            !project.site.join(first).exists(),
+            "{inner}: the cache folder was made inside the served folder"
+        );
+    }
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach()
+ {
+    let project = Project::copied("crate-cache-dot");
+    let cache = project.cache_below(&project.site.join(".cache"));
+    let prepared = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .next()
+        .expect("the prepared standard library")
+        .file_name();
+    let kept = format!(".cache/cache/{}/ready", prepared.to_string_lossy());
+    let shown = cache.display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", shown.as_str()),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+    for (operation, arguments) in [
+        ("read", format!("{{\"file\":\"{kept}\"}}")),
+        (
+            "write",
+            String::from("{\"file\":\".cache/cache/planted.txt\",\"content\":\"planted\"}"),
+        ),
+        ("remove", format!("{{\"file\":\"{kept}\"}}")),
+        (
+            "move",
+            String::from("{\"from\":\".cache\",\"to\":\"moved\"}"),
+        ),
+        (
+            "move",
+            String::from("{\"from\":\"index.rs\",\"to\":\".cache/cache/index.rs\"}"),
+        ),
+    ] {
+        let answer = live.api(operation, &arguments);
+        assert_eq!(
+            answer.status, 403,
+            "{operation} {arguments}: {}",
+            answer.body
+        );
+    }
+    assert!(project.site.join(&kept).is_file(), "{kept} is gone");
+    assert!(!cache.join("planted.txt").exists(), "a file was planted");
+    assert!(
+        !cache.join("index.rs").exists(),
+        "a page was moved into the cache"
+    );
+    assert!(!project.site.join("moved").exists(), "the cache was moved");
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+}
+
+#[test]
+fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves() {
+    let project = Project::copied("crate-cache-resolved");
+    let site = &project.site;
+    let outside = project.directory.join("outside");
+    fs::create_dir_all(site.join("visible")).expect("a visible folder");
+    fs::create_dir_all(site.join(".deep")).expect("a folder with a dot");
+    fs::create_dir_all(&outside).expect("a folder outside");
+    std::os::unix::fs::symlink(site.join("visible"), site.join(".linked")).expect("a link");
+    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
+    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
+        .expect("a link to a link that leads outside");
+    std::os::unix::fs::symlink(site.join("visible/store"), site.join(".deep/rusterpret"))
+        .expect("a link to nothing yet");
+    let refused = |inner: &str, said: &str, unmade: &[&str]| {
+        let (code, error) = Project::unstarted(site, &site.join(inner));
+        assert_eq!(code, Some(2), "{inner}: {error}");
+        assert!(error.contains(said), "{inner}: {error}");
+        for name in unmade {
+            assert!(
+                fs::symlink_metadata(site.join(name)).is_err(),
+                "{inner}: {name} was made"
+            );
+        }
+    };
+    refused(
+        "projects/.cache/rusterpret",
+        "lies inside the served folder",
+        &["projects"],
+    );
+    refused(
+        ".linked/rusterpret",
+        "lies inside the served folder",
+        &["visible/rusterpret"],
+    );
+    refused(
+        ".cache/../visible/rusterpret",
+        "cannot be told before it exists",
+        &[".cache", "visible/rusterpret"],
+    );
+    refused("", "lies inside the cache folder", &[]);
+    refused(
+        ".x/../visible/.cache/rusterpret",
+        "cannot be told before it exists",
+        &[".x", "visible/.cache"],
+    );
+    refused(
+        ".deep/rusterpret",
+        "cannot be told before it exists",
+        &["visible/store"],
+    );
+    fs::create_dir(site.join("visible/store")).expect("the target of the link");
+    refused(".deep/rusterpret", "lies inside the served folder", &[]);
+    assert_eq!(
+        fs::read_dir(site.join("visible/store"))
+            .expect("the target of the link")
+            .count(),
+        0,
+        "the cache was made in the visible folder"
+    );
+    let cache = project.cache_below(&outside);
+    let through = site.join(".outer/cache").display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", through.as_str()),
+        ],
+    );
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+    assert!(
+        fs::read_dir(&cache)
+            .expect("the cache folder outside")
+            .flatten()
+            .any(|entry| entry.path().join("crates").is_dir()),
+        "the dependencies were not prepared in the folder outside"
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start()
+ {
+    let project = Project::copied("crate-cache-raced");
+    project.warmed();
+    let gate = Gate::open();
+    let apart = project.directory.join("apart");
+    let first = fs::canonicalize(&project.directory)
+        .expect("the folder of the test")
+        .join("apart");
+    let shown = apart.join("cache").display().to_string();
+    let settings = [
+        ("RUSTERPRET_TOKEN", Live::TOKEN),
+        ("RUSTERPRET_CACHE", shown.as_str()),
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_STARTS", "1"),
+    ];
+    let live = thread::scope(|scope| {
+        let started = scope.spawn(|| project.serve(&["--api"], &settings));
+        let held = gate.any();
+        assert_eq!(held.page, format!("start {}", first.display()));
+        assert!(
+            !apart.exists(),
+            "the check looked after the folder was made"
+        );
+        Project::mirror(&apart);
+        held.release();
+        while !started.is_finished() {
+            if let Some(later) = gate.within(Duration::from_millis(20)) {
+                assert!(!later.page.starts_with("start "), "{}", later.page);
+                later.release();
+            }
+        }
+        started.join().expect("the server starts")
+    });
+    let reply = gate.waved(|| live.get("/"));
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start()
+ {
+    let project = Project::copied("crate-cache-passage");
+    let site = &project.site;
+    let outside = project.directory.join("outside");
+    fs::create_dir_all(site.join("vis")).expect("a visible folder");
+    fs::create_dir_all(&outside).expect("a folder outside");
+    std::os::unix::fs::symlink(&outside, site.join("vis/out")).expect("a link below a folder");
+    std::os::unix::fs::symlink(&outside, site.join("rooted")).expect("a link in the folder");
+    let real = fs::canonicalize(&outside).expect("the folder outside");
+    let seen = fs::canonicalize(site).expect("the served folder");
+    let beside = project.directory.join("beside");
+    fs::create_dir_all(&beside).expect("a folder beside the served folder");
+    std::os::unix::fs::symlink(site.join("vis/out"), beside.join("link"))
+        .expect("a link outside to a link in a visible folder");
+    std::os::unix::fs::symlink("vis/out", site.join(".c"))
+        .expect("a link with a dot to a link in a visible folder");
+    std::os::unix::fs::symlink("second", beside.join("first")).expect("the first link of a chain");
+    std::os::unix::fs::symlink(site.join("vis/out"), beside.join("second"))
+        .expect("the second link of a chain");
+    for (written, through, leads) in [
+        (
+            site.join("vis/out/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
+        (
+            site.join("rooted/rusterpret"),
+            "rooted",
+            real.join("rusterpret"),
+        ),
+        (site.join("rooted"), "rooted", real.clone()),
+        (
+            site.join("vis/../.cache/rusterpret"),
+            "vis",
+            seen.join(".cache/rusterpret"),
+        ),
+        (
+            beside.join("link/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
+        (site.join(".c/rusterpret"), "vis", real.join("rusterpret")),
+        (
+            beside.join("first/rusterpret"),
+            "vis",
+            real.join("rusterpret"),
+        ),
+    ] {
+        let written = written.display().to_string();
+        let (code, error) = Project::unstarted(site, Path::new(&written));
+        assert_eq!(code, Some(2), "{written}: {error}");
+        let passage = format!(
+            "leads through {}, which lies in the part of the served folder",
+            seen.join(through).display()
+        );
+        assert!(error.contains(&passage), "{written}: {error}");
+        let advice = format!(
+            "Set RUSTERPRET_CACHE to the folder the path leads to: {}",
+            leads.display()
+        );
+        assert!(error.trim_end().ends_with(&advice), "{written}: {error}");
+    }
+    std::os::unix::fs::symlink("round", beside.join("around")).expect("a link of a circle");
+    std::os::unix::fs::symlink("around", beside.join("round")).expect("the other link of it");
+    let (code, error) = Project::unstarted(site, &beside.join("around/rusterpret"));
+    assert_eq!(code, Some(2), "{error}");
+    assert!(
+        error.contains("does not end") && error.contains("links that lead to each other"),
+        "{error}"
+    );
+    assert_eq!(
+        fs::read_dir(&outside).expect("the folder outside").count(),
+        0,
+        "the cache was made in the folder outside"
+    );
+    assert!(
+        !site.join(".cache").exists(),
+        "the cache was made below the served folder"
+    );
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache() {
+    let project = Project::copied("crate-cache-kept");
+    project.warmed();
+    let apart = project.directory.join("apart");
+    let kept = project.directory.join("kept");
+    fs::create_dir_all(&apart).expect("a folder on the written path");
+    let cache = Project::mirror(&kept);
+    std::os::unix::fs::symlink(&kept, apart.join("link")).expect("a link on the written path");
+    let written = apart.join("link/cache").display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", written.as_str()),
+        ],
+    );
+    assert_eq!(live.get("/").body, "1", "{}", live.told());
+    fs::rename(&apart, project.directory.join("moved")).expect("the folder is moved away");
+    fs::create_dir_all(apart.join("link")).expect("another folder in its place");
+    fs::write(
+        project.site.join("index.rs"),
+        Project::origin("index-two.rs"),
+    )
+    .expect("the changed page");
+    let changed = live.get("/");
+    assert_eq!(
+        (changed.status, changed.body.as_str()),
+        (200, "3"),
+        "{}",
+        live.told()
+    );
+    project.manifest(&format!("{}\n# changed\n", Project::origin("Cargo.toml")));
+    let again = live.get("/");
+    assert_eq!(
+        (again.status, again.body.as_str()),
+        (200, "3"),
+        "{}",
+        live.told()
+    );
+    let elsewhere = project.directory.join("elsewhere");
+    Live::put(&elsewhere.join("Cargo.toml"), b"broken\n");
+    project.manifest(&format!(
+        "{}\nelsewhere = {{ path = {:?} }}\n",
+        Project::origin("Cargo.toml"),
+        elsewhere.display().to_string()
+    ));
+    let failed = live.get("/");
+    assert_eq!(failed.status, 500, "{}", failed.body);
+    let (mut folders, mut messages) = (vec![cache.clone()], 0);
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => folders.push(entry.path()),
+                _ => messages += usize::from(entry.file_name() == "message-of-cargo.txt"),
+            }
+        }
+    }
+    assert_eq!(
+        messages, 1,
+        "the message of cargo is in the cache folder the start checked"
+    );
+    assert_eq!(
+        fs::read_dir(apart.join("link"))
+            .expect("the folder put in the place of the link")
+            .count(),
+        0,
+        "the cache moved to the folder that was put in its place"
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system()
+ {
+    let project = Project::copied("crate-cache-barred");
+    let file = project.directory.join("file");
+    fs::write(&file, "a file on the way\n").expect("a file on the way");
+    let locked = project.directory.join("locked");
+    fs::create_dir_all(&locked).expect("a folder");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("a locked folder");
+    for (cache, named) in [
+        (file.join("cache"), "Not a directory"),
+        (locked.join("cache"), "Permission denied"),
+    ] {
+        let (code, error) = Project::unstarted(&project.site, &cache);
+        assert_eq!(code, Some(1), "{error}");
+        assert!(error.contains("cannot be followed"), "{error}");
+        assert!(error.contains(named), "{error}");
+        assert!(!error.contains("a link on its way"), "{error}");
+    }
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("an open folder");
+    let _ = fs::remove_dir_all(&project.directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside()
+{
+    let project = Project::copied("crate-named-linked");
+    let outside = project.directory.join("scripted");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"secret-name\"\nversion = \"9.9.9\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(&outside.join("src/lib.rs"), b"");
+    fs::create_dir_all(project.site.join("inner")).expect("a folder of the project");
+    std::os::unix::fs::symlink(&outside, project.site.join("inner/linked"))
+        .expect("a link that leads outside");
+    project.manifest(&format!(
+        "{}secret-name = {{ path = \"inner/linked\" }}\n",
+        Project::origin("Cargo.toml")
+    ));
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(&live, "a path dependency leads outside the served folder");
+    let reply = live.get("/");
+    for kept in ["secret-name", "9.9.9", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-name"), "{}", logged.body);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_dependency_inside_the_served_folder()
+ {
+    let project = Project::lay(
+        "crate-named-inside",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"inside-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nsecret-inside = { path = \"local\" }\n",
+            ),
+            ("index.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+            (
+                "local/Cargo.toml",
+                "[package]\nname = \"secret-inside\"\nversion = \"7.7.7\"\nedition = \"2021\"\n",
+            ),
+            (
+                "local/build.rs",
+                "fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script inside ran\");\n    }\n}\n",
+            ),
+            ("local/src/lib.rs", ""),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(
+        &live,
+        "a path dependency: a local library is not supported yet",
+    );
+    let reply = live.get("/");
+    for kept in ["secret-inside", "7.7.7", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-inside"), "{}", logged.body);
+}
+
+#[test]
+fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access() {
+    let secret = "SECRET-BEHIND-A-MOVED-LINK";
+    let live = Live::interface("moved-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/b", "a/c3", "a/c4"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    let victim = live.directory.join("victim");
+    Live::put(&victim.join("secret.txt"), format!("{secret}\n").as_bytes());
+    Live::put(
+        &victim.join("module.rs"),
+        format!("pub fn value() -> i32 {{\n    7\n}}\n// {secret}\n").as_bytes(),
+    );
+    let count = std::cell::Cell::new(0);
+    let source = |text: &str| {
+        count.set(count.get() + 1);
+        let name = format!("step{}", count.get());
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    let page = |expression: &str| {
+        source(&format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        ))
+    };
+    let done = |reply: Reply, what: &str| {
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "Ok(())"),
+            "{what}"
+        );
+    };
+    for place in ["a/b/l1", "a/b/l2", "a/c3/l3", "a/c4/l4"] {
+        done(
+            page(&format!(
+                "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
+            )),
+            place,
+        );
+        assert!(
+            fs::canonicalize(live.site(place)).is_err(),
+            "{place} leads into the served folder, to a name that is not there"
+        );
+    }
+    done(
+        page("fs::rename(\"a/b/l1\", \"a/l1\")"),
+        "a page moves the link itself",
+    );
+    let refused = live.api("move", r#"{"from":"a/b/l2","to":"a/l2"}"#);
+    assert_eq!(refused.status, 400, "{}", refused.body);
+    assert!(
+        refused.body.contains("`move` moves no links"),
+        "{}",
+        refused.body
+    );
+    done(
+        page("fs::rename(\"a/c3\", \"c3\")"),
+        "a page moves the folder that holds the link",
+    );
+    let moved = live.api("move", r#"{"from":"a/c4","to":"c4"}"#);
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    let outside = fs::canonicalize(&victim).expect("the folder outside");
+    for link in ["a/l1", "c3/l3", "c4/l4"] {
+        assert_eq!(
+            fs::canonicalize(live.site(link)).expect("where the link leads"),
+            outside,
+            "{link} leads outside after the move"
+        );
+        let (file, module) = (format!("{link}/secret.txt"), format!("{link}/module.rs"));
+        for (operation, arguments) in [
+            ("read", format!("{{\"file\":\"{file}\"}}")),
+            (
+                "write",
+                format!("{{\"file\":\"{link}/planted.txt\",\"content\":\"planted\"}}"),
+            ),
+            (
+                "write",
+                format!("{{\"file\":\"{file}\",\"content\":\"overwritten\"}}"),
+            ),
+            (
+                "move",
+                format!("{{\"from\":\"{file}\",\"to\":\"stolen.txt\"}}"),
+            ),
+            ("remove", format!("{{\"file\":\"{file}\"}}")),
+        ] {
+            let reply = live.api(operation, &arguments);
+            assert_eq!(reply.status, 403, "{operation} {arguments}: {}", reply.body);
+            assert!(!reply.body.contains(secret), "{operation} {arguments}");
+        }
+        let asked = live.api("get", &format!("{{\"address\":\"/{file}\"}}"));
+        assert_eq!(asked.status, 200, "{}", asked.body);
+        assert!(asked.body.contains("\"status\":404"), "{}", asked.body);
+        assert!(!asked.body.contains(secret), "{}", asked.body);
+        let direct = live.get(&format!("/{file}"));
+        assert_eq!(direct.status, 404, "{}", direct.body);
+        for expression in [
+            format!("fs::read_to_string(\"{file}\")"),
+            format!("fs::write(\"{link}/planted-at-runtime.txt\", \"x\")"),
+            format!("fs::read_dir(\"{link}\").map(|entries| entries.count())"),
+            format!("fs::canonicalize(\"{link}\")"),
+        ] {
+            let reply = page(&expression);
+            assert_eq!(reply.status, 501, "{expression}: {}", reply.body);
+            assert!(
+                reply.body.contains("which lies outside the served folder"),
+                "{expression}: {}",
+                reply.body
+            );
+            assert!(!reply.body.contains(secret), "{expression}");
+        }
+        for text in [
+            format!("pub fn run() -> String {{\n    String::from(include_str!(\"{file}\"))\n}}\n"),
+            format!(
+                "#[path = \"{module}\"]\nmod taken;\n\npub fn run() -> i32 {{\n    taken::value()\n}}\n"
+            ),
+        ] {
+            let reply = source(&text);
+            assert_eq!(reply.status, 500, "{text}: {}", reply.body);
+            assert!(!reply.body.contains(secret), "{text}");
+        }
+    }
+    assert_eq!(
+        fs::read_to_string(victim.join("secret.txt")).expect("the file outside"),
+        format!("{secret}\n")
+    );
+    let mut left: Vec<String> = fs::read_dir(&victim)
+        .expect("the folder outside")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["module.rs", "secret.txt"]);
+    assert!(!live.site("stolen.txt").exists());
+}
+
+#[test]
+fn while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start() {
+    let directory = Live::directory("crate-served-inside");
+    let cache = directory.join("cache");
+    let site = cache.join("served");
+    Live::put(&site.join("index.rs"), b"pub fn run() -> i32 {\n    1\n}\n");
+    let (code, error) = Project::unstarted(&site, &cache);
+    assert_eq!(code, Some(2), "{error}");
+    assert!(error.contains("lies inside the cache folder"), "{error}");
+    let made: Vec<String> = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(made, ["served"], "nothing was prepared in the cache folder");
+    let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder() {
+    let project = Project::copied("crate-named-outside");
+    let outside = project.directory.join("scripted");
+    Live::put(
+        &outside.join("Cargo.toml"),
+        b"[package]\nname = \"secret-name\"\nversion = \"9.9.9\"\nedition = \"2021\"\n",
+    );
+    Live::put(
+        &outside.join("build.rs"),
+        b"fn main() {\n    if let Some(path) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        let _ = std::fs::write(path, \"the build script outside ran\");\n    }\n}\n",
+    );
+    Live::put(&outside.join("src/lib.rs"), b"");
+    project.manifest(&format!(
+        "{}secret-name = {{ path = {:?} }}\n",
+        Project::origin("Cargo.toml"),
+        outside.display().to_string()
+    ));
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    project.refused(&live, "a path dependency leads outside the served folder");
+    let reply = live.get("/");
+    for kept in ["secret-name", "9.9.9", "build script"] {
+        assert!(!reply.body.contains(kept), "{kept}\n{}", reply.body);
+    }
+    let logged = live.api("log", "{}");
+    assert!(!logged.body.contains("secret-name"), "{}", logged.body);
+}
+
+#[test]
+fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
+    let project = Project::copied("crate-cache-workspace");
+    let above = project.directory.join("workspace");
+    Live::put(&above.join("Cargo.toml"), b"[workspace]\n");
+    let cache = project.cache_below(&above);
+    let shown = cache.display().to_string();
+    let live = project.serve(
+        &["--api"],
+        &[
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+            ("RUSTERPRET_CACHE", shown.as_str()),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("Set RUSTERPRET_CACHE"),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("<copy>"), "{}", reply.body);
+    assert!(!reply.body.contains(&shown), "{}", reply.body);
+    assert!(
+        !reply.body.contains(&project.home.display().to_string()),
+        "{}",
+        reply.body
+    );
+    assert!(live.told().contains(&shown), "{}", live.told());
+    let logged = live.api("log", "{}");
+    assert_eq!(logged.status, 200, "{}", logged.body);
+    assert!(!logged.body.contains(&shown), "{}", logged.body);
+    assert!(
+        logged.body.contains("The message of cargo is in <cache>/"),
+        "{}",
+        logged.body
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log()
+ {
+    let secret = "SECRET-VALUE-123";
+    let open = |name: &str, options: &[&str]| {
+        let project = Project::copied(name);
+        let elsewhere = project.directory.join("elsewhere");
+        Live::put(
+            &elsewhere.join("Cargo.toml"),
+            format!("secret line = \"{secret}\"\nbroken\n").as_bytes(),
+        );
+        project.manifest(&format!(
+            "{}\nelsewhere = {{ path = {:?} }}\n",
+            Project::origin("Cargo.toml"),
+            elsewhere.display().to_string()
+        ));
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        (project, live, reply)
+    };
+    let (plain, plain_live, shown) = open("crate-quoted-plain", &[]);
+    assert!(
+        shown.body.contains(secret),
+        "the control: without the interface the message of cargo is the answer\n{}",
+        shown.body
+    );
+    drop(plain_live);
+    drop(plain);
+    let (project, live, reply) = open("crate-quoted-interface", &["--api"]);
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(!reply.body.contains(secret), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a manifest that the project names cannot be read"),
+        "{}",
+        reply.body
+    );
+    let logged = live.api("log", "{}");
+    assert_eq!(logged.status, 200, "{}", logged.body);
+    assert!(!logged.body.contains(secret), "{}", logged.body);
+    assert!(!live.told().contains(secret), "{}", live.told());
+    let kept = fs::read_dir(Live::CACHE)
+        .expect("the cache of the tests")
+        .flatten()
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(env!("CARGO_PKG_VERSION"))
+        })
+        .map(|entry| entry.path().join("crates"))
+        .flat_map(|crates| fs::read_dir(crates).into_iter().flatten().flatten())
+        .map(|entry| entry.path().join("message-of-cargo.txt"))
+        .filter_map(|file| fs::read_to_string(file).ok())
+        .any(|message| {
+            message.contains(secret) && message.contains(&project.site.display().to_string())
+        });
+    assert!(
+        kept,
+        "the developer finds the message of cargo in the cache folder"
+    );
 }

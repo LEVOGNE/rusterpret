@@ -1,0 +1,7 @@
+cargo metadata of cargo ede6cefea on manifests that turn on cargo-features in four spellings, with and
+without -Zallow-features=, and with the table [unstable] of a configuration, on 2026-12-04 at 20:51.
+Without -Zallow-features= every spelling is taken; with it cargo refuses each:
+  the feature `codegen-backend` is not in the list of allowed features: []
+With [unstable] codegen-backend = true in the cargo home, a manifest with [profile.dev] codegen-backend and no
+cargo-features is taken even with -Zallow-features= (exit 0); with --config unstable.codegen-backend=false it is
+refused: feature `codegen-backend` is required.

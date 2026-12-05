@@ -1,0 +1,78 @@
+Rusterpret 0.1.15: installing rustup, the official installer of Rust from https://rustup.rs ...
+info: downloading installer
+error: $HOME differs from euid-obtained home directory: you may be using sudo
+error: $HOME directory: <T>/home-0.1.15
+error: euid-obtained home directory: /srv/az5-runner
+info: profile set to default
+info: default host tuple is x86_64-unknown-linux-gnu
+info: skipping toolchain installation
+
+
+Rust is installed now. Great!
+
+To get started you may need to restart your current shell.
+This would reload your PATH environment variable to include
+Cargo's bin directory ($HOME/.cargo/bin).
+
+To configure your current shell, you need to source the
+corresponding env file under $HOME/.cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
+Rusterpret 0.1.15: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+info: syncing channel updates for nightly-2026-11-14-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-14 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+info: downloading 6 components
+
+  nightly-2026-11-14-x86_64-unknown-linux-gnu installed - rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+
+info: default toolchain set to nightly-2026-11-14-x86_64-unknown-linux-gnu
+info: checking for self-update (current version: 1.29.3)
+Rusterpret 0.1.15: building the rusterpret command ...
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.15
+  Installing rusterpret v0.1.15
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.15
+    Finished `release` profile [optimized] target(s) in 11.85s
+  Installing <T>/home-0.1.15/.cargo/bin/rusterpret
+   Installed package `rusterpret v0.1.15` (executable `rusterpret`)
+
+Rusterpret 0.1.15 is installed. Try it:
+
+    echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
+    rusterpret serve hello.rs
+
+Then open http://127.0.0.1:8787/ in your browser.
+The first start prepares the standard library once, which takes about 15 seconds.
+
+The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH.

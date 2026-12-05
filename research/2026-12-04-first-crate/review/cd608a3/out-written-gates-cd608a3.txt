@@ -1,0 +1,64 @@
+{
+  "case": "G1 a link from a dot folder gets its visible target between two looks",
+  "cache": "T/probe/runs/cd608a3/written/g1/site/.deep/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "looks_at_the_gate": [
+    "start T/probe/runs/cd608a3/written/g1/site/.deep/rusterpret"
+  ],
+  "said": [
+    "rusterpret: the cache folder T/probe/runs/cd608a3/written/g1/site/.deep/rusterpret lies inside the served folder T/probe/runs/cd608a3/"
+  ]
+}
+{
+  "case": "G1 after",
+  "cache_files_in_visible_store": []
+}
+{
+  "case": "G2 another server makes .cache/rusterpret during the look (the case of the correction)",
+  "cache": "T/probe/runs/cd608a3/written/g2/site/.cache/rusterpret",
+  "expected": "started and serves",
+  "outcome": "started and serves",
+  "looks_at_the_gate": [
+    "start T/probe/runs/cd608a3/written/g2/site/.cache"
+  ],
+  "said": []
+}
+{
+  "case": "G3 .cache appears as a link to a visible folder during the look",
+  "cache": "T/probe/runs/cd608a3/written/g3/site/.cache/rusterpret",
+  "expected": "refused",
+  "outcome": "ended with exit 2",
+  "looks_at_the_gate": [
+    "start T/probe/runs/cd608a3/written/g3/site/.cache",
+    "start T/probe/runs/cd608a3/written/g3/site/visible/rusterpret"
+  ],
+  "said": [
+    "rusterpret: the cache folder T/probe/runs/cd608a3/written/g3/site/.cache/rusterpret lies inside the served folder T/probe/runs/cd608a3"
+  ]
+}
+{
+  "case": "G3 after",
+  "entries_in_visible": []
+}
+{
+  "case": "G4 at every look the next missing part has just been made",
+  "cache": "T/probe/runs/cd608a3/written/g4/site/.a/b/c/d",
+  "expected": "started and serves, or exit 1 with the message of a change",
+  "outcome": "started and serves",
+  "looks_at_the_gate": [
+    "start T/probe/runs/cd608a3/written/g4/site/.a",
+    "start T/probe/runs/cd608a3/written/g4/site/.a/b",
+    "start T/probe/runs/cd608a3/written/g4/site/.a/b/c",
+    "start T/probe/runs/cd608a3/written/g4/site/.a/b/c/d"
+  ],
+  "said": []
+}
+{
+  "case": "G5 RUSTERPRET_GATE alone, without RUSTERPRET_GATE_STARTS: the start check does not come to the gate",
+  "cache": "T/probe/runs/cd608a3/written/g5/site/.cache/rusterpret",
+  "expected": "started and serves, no look at the gate",
+  "outcome": "started and serves",
+  "looks_at_the_gate": [],
+  "said": []
+}

@@ -1,0 +1,90 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.15 serving /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/dotcache/site
+http://127.0.0.1:27403/
+api http://127.0.0.1:27403/.rusterpret/api and mcp http://127.0.0.1:27403/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+wrote Cargo.lock (284 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote Cargo.toml (271 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/dotcache/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/dotcache/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/dotcache/site/.cache/rusterpret/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/e12e9bb2ff2e02e8/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/ed0a0bc4b981446ab935242503f03ae2/probe/runs/e1536ad/dotcache/site in 61 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/read -> 403 Forbidden
+POST /.rusterpret/api/read -> 403 Forbidden
+POST /.rusterpret/api/write -> 403 Forbidden
+POST /.rusterpret/api/move -> 403 Forbidden
+POST /.rusterpret/api/move -> 403 Forbidden
+POST /.rusterpret/api/pages -> 200 OK
+GET /c/0.1.15-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/e12e9bb2ff2e02e8/message-of-cargo.txt -> 404 Not Found
+removed Cargo.toml
+POST /.rusterpret/api/remove -> 200 OK
+removed Cargo.lock
+POST /.rusterpret/api/remove -> 200 OK
+prepared spare.rs version 1 in 390 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET /spare -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step0.rs (261 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step0.rs version 1 in 66 ms (ready, 973 library functions kept, 103 translated, 1076 sent)
+GET /step0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step1.rs (245 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step1.rs version 1 in 60 ms (ready, 973 library functions kept, 103 translated, 1076 sent)
+GET /step1 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step2.rs (359 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step2.rs version 1 in 79 ms (ready, 973 library functions kept, 103 translated, 1076 sent)
+GET /step2 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step3.rs (153 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step3.rs version 1 in 46 ms (ready, 973 library functions kept, 43 translated, 1016 sent)
+GET /step3 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step4.rs (161 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step4.rs version 1 in 49 ms (ready, 973 library functions kept, 43 translated, 1016 sent)
+GET /step4 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step5.rs (136 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step5.rs version 1 in 55 ms (ready, 973 library functions kept, 86 translated, 1059 sent)
+GET /step5 -> 200 OK X-Rusterpret-Steps=2139 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step6.rs (222 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step6.rs version 1 in 53 ms (ready, 973 library functions kept, 43 translated, 1016 sent)
+GET /step6 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step7.rs (281 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step7.rs version 1 in 60 ms (ready, 973 library functions kept, 118 translated, 1091 sent)
+GET /step7 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step8.rs (220 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step8.rs version 1 in 54 ms (ready, 973 library functions kept, 86 translated, 1059 sent)
+GET /step8 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote step9.rs (359 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared step9.rs version 1 in 60 ms (ready, 973 library functions kept, 124 translated, 1097 sent)
+GET /step9 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote include41.rs (177 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared include41.rs version 1 in 14 ms (diagnostic)
+GET /include41 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote include43.rs (161 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared include43.rs version 1 in 13 ms (diagnostic)
+GET /include43 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote include45.rs (275 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared include45.rs version 1 in 8 ms (diagnostic)
+GET /include45 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote module47.rs (107 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared module47.rs version 1 in 3 ms (diagnostic)
+GET /module47 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote module49.rs (91 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared module49.rs version 1 in 4 ms (diagnostic)
+GET /module49 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote module51.rs (205 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared module51.rs version 1 in 4 ms (diagnostic)
+GET /module51 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK
