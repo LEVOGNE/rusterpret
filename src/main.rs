@@ -10688,12 +10688,12 @@ impl Shim {
                 arguments.push(String::from("--cap-lints=allow"));
             }
         }
-        let error = Command::new(&rustc)
-            .args(&arguments)
-            .args(Self::OURS)
-            .arg("--sysroot")
-            .arg(&self.library)
-            .exec();
+        let mut command = Command::new(&rustc);
+        command.args(&arguments);
+        if !values("--target").is_empty() {
+            command.args(Self::OURS).arg("--sysroot").arg(&self.library);
+        }
+        let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
         ExitCode::from(1)
     }
