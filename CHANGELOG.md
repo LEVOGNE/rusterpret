@@ -97,10 +97,11 @@ again; a path that still changes at its last look ends the start with exit code 
 start again. The cache folder that was checked is the one that is used: after the check its path is
 resolved once, and the process uses only that path. A written path that leads through a folder or a
 link in the visible part of the served folder is refused, because a program could otherwise decide
-where the next start puts the cache. An answer and the log of the interface name the cache, the copy
-and the cargo home by placeholders, and a refusal names no package whose source is a path outside
-the served folder. The kind of a failure still tells a program whether a path it chose holds a
-`Cargo.toml` that cargo can read, one it cannot read, or none.
+where the next start puts the cache. A link on the path is followed through every station of its
+target, and links that lead to each other end the start. An answer and the log of the interface name
+the cache, the copy and the cargo home by placeholders, and a refusal names no package that is a
+path dependency, inside the served folder or outside it. The kind of a failure still tells a program
+whether a path it chose holds a `Cargo.toml` that cargo can read, one it cannot read, or none.
 
 ### The playground and one file
 
@@ -122,7 +123,7 @@ through such a link is refused, which a test records now, and the README says so
 
 ### Tests
 
-152 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
+153 tests. New for the first external crate, all in `tests/acceptance.rs`, with `strsim` 0.11.1
 from crates.io unchanged and five packages of the tests as a directory source of cargo in
 `tests/crates/`, so that no test needs the network:
 
@@ -165,6 +166,10 @@ from crates.io unchanged and five packages of the tests as a directory source of
   the cache; a cache path the system cannot follow, answered with the error of the system; a path
   dependency through a link that leads outside, whose package no refusal names; and a link that
   leads outside after it or its folder was moved, refused at every access.
+- a cache path through a link whose target leads through a visible folder, from outside the served
+  folder, through a name with a dot and through a chain of two links, each refused, and links that
+  lead to each other; and a path dependency inside the served folder, whose package no refusal names
+  while the interface is on.
 
 Ten of the new tests fail against the program of `ca998c4`, the first candidate the review read,
 each at its finding (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`); the test
@@ -335,6 +340,13 @@ Everything listed for 0.1.14 still applies. In addition:
   moved afterwards can lead out. Every access through it is refused, but the sentence said more.
   Rule: a sentence about a border names the moment it holds for, and a test records the state after
   the other moments.
+- **The step check followed the parts as they were written, not the way the system goes.** The check
+  of the written path of the cache folder resolved every written part in one step, so it did not see
+  the stations between a link and where it leads: a link outside the served folder that led to a
+  link in a visible folder passed, and a program that changed the visible link chose where the next
+  start put the cache. The review found it with a case. The check now unfolds every link by hand and
+  looks at every station. Rule: a check of a path walks it the way the system does, one name and one
+  link at a time.
 
 ## 0.1.14 (2026-12-04)
 

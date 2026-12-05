@@ -100,10 +100,11 @@ bir yol, başlatmayı 1 çıkış koduyla ve yeniden başlatma tavsiyesiyle biti
 klasörü, kullanılan klasördür: denetimden sonra yolu bir kez çözülür ve süreç yalnızca bu yolu
 kullanır. Sunulan klasörün görünür kısmındaki bir klasörden ya da bağlantıdan geçen yazılmış bir yol
 reddedilir, çünkü aksi halde bir program sonraki başlatmanın önbelleği nereye koyacağını
-belirleyebilirdi. Bir yanıt ve arayüzün günlüğü önbelleği, kopyayı ve cargo klasörünü yer
-tutucularla adlandırır ve bir ret, kaynağı sunulan klasörün dışındaki bir yol olan hiçbir paketi
-adlandırmaz. Bir hatanın türü bir programa, seçtiği bir yolun cargo'nun okuyabildiği bir
-`Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip içermediğini hâlâ söyler.
+belirleyebilirdi. Yoldaki bir bağlantı, hedefinin her durağı üzerinden izlenir ve birbirine götüren
+bağlantılar başlatmayı bitirir. Bir yanıt ve arayüzün günlüğü önbelleği, kopyayı ve cargo klasörünü
+yer tutucularla adlandırır ve bir ret, sunulan klasörün içinde ya da dışında olsun, yol bağımlılığı
+olan hiçbir paketi adlandırmaz. Bir hatanın türü bir programa, seçtiği bir yolun cargo'nun
+okuyabildiği bir `Cargo.toml`, okuyamadığı birini ya da hiçbirini içerip içermediğini hâlâ söyler.
 
 ### Playground ve tek bir dosya
 
@@ -126,7 +127,7 @@ bunu artık bir test kaydeder ve README de böyle söyler.
 
 ### Testler
 
-152 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
+153 test. İlk harici crate için yeni olanlar, hepsi `tests/acceptance.rs` içinde; crates.io'dan
 değiştirilmemiş `strsim` 0.11.1 ve `tests/crates/` içinde cargo'nun dizin kaynağı olarak testlerin
 beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
 
@@ -168,6 +169,10 @@ beş paketiyle, böylece hiçbir test ağa ihtiyaç duymaz:
   önbelleği taşımaz; sistemin izleyemediği bir önbellek yolu, sistemin hatasıyla yanıtlanır; dışarı
   götüren bir bağlantı üzerinden bir yol bağımlılığı, paketini hiçbir ret adlandırmaz; ve kendisi ya
   da klasörü taşındıktan sonra dışarı götüren bir bağlantı, her erişimde reddedilir.
+- hedefi görünür bir klasörden geçen bir bağlantı üzerinden bir önbellek yolu; sunulan klasörün
+  dışından, noktalı bir ad üzerinden ve iki bağlantılık bir zincir üzerinden, her biri reddedilir;
+  ayrıca birbirine götüren bağlantılar; ve arayüz açıkken paketini hiçbir reddin adlandırmadığı,
+  sunulan klasörün içindeki bir yol bağımlılığı.
 
 Yeni testlerden on tanesi, incelemenin okuduğu ilk aday olan `ca998c4` programına karşı, her biri
 kendi bulgusunda başarısız olur
@@ -346,6 +351,13 @@ karşı dönüşümlü çalıştı. Sayılar yöntemleriyle birlikte [`BENCHMARK
   oluşturulduğu an için gösteriyordu; sonradan taşınan bir bağlantı dışarı götürebilir. Onun
   üzerinden her erişim reddedilir, ama cümle daha fazlasını söylüyordu. Kural: bir sınır hakkındaki
   bir cümle geçerli olduğu anı adlandırır ve bir test diğer anlardan sonraki durumu kaydeder.
+- **Adım denetimi, sistemin gittiği yolu değil, yazıldığı haliyle parçaları izliyordu.** Önbellek
+  klasörünün yazılmış yolunun denetimi, yazılmış her parçayı tek seferde çözüyor ve bu yüzden bir
+  bağlantı ile götürdüğü yer arasındaki durakları görmüyordu: sunulan klasörün dışında olup görünür
+  bir klasördeki bir bağlantıya götüren bir bağlantı geçiyordu ve görünür bağlantıyı değiştiren bir
+  program, sonraki başlatmanın önbelleği nereye koyacağını seçiyordu. İnceleme bunu bir vakayla
+  buldu. Denetim artık her bağlantıyı elle açar ve her durağa bakar. Kural: bir yolun denetimi, onu
+  sistemin yaptığı gibi yürür; her seferinde bir ad ve bir bağlantı.
 
 ## 0.1.14 (2026-12-04)
 

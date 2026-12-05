@@ -1166,36 +1166,45 @@ and a fixed case as well.
     as it was written: with `RUSTERPRET_CACHE` written through a visible folder of the served
     folder, a page moved that folder away, put another in its place, and the interface read the
     message of cargo there. With the interface on, the written path may also lead through no entry
-    in the visible part of the served folder, the served folder itself excepted (`Library::passage`:
-    for every part of the absolute path the parent resolved and the name added), because a program
-    could otherwise decide where the next start puts the cache; the message names the entry and the
-    folder the path leads to. An error of the system at a look, such as a file on the way or a
-    folder without permission, is reported as that error, with exit code 1. Once the check passes,
-    the start makes the cache folder and compares again (both decided by the coordinator on
-    2026-12-04 at 22:05). No test fails without the second comparison, which guards only against a
-    change between the check and the making; no part of the path of the cache can be written by the
-    interface or a page. No case of the review forces it either. A cache below `work/.cache` and
-    `~/Library/Caches/rusterpret` on macOS stay refused, and so does the served folder inside the
-    cache folder. When cargo fails on the copy and a folder above it holds a `Cargo.toml`, the
-    answer says that the cache folder lies inside a Cargo project, because cargo may take the copy
-    as a member of that workspace. While the interface is on, an answer and the log that the
-    operation `log` gives out name the cache folder, the copy and the cargo home by `<cache>`,
-    `<copy>` and `<cargo-home>`; the terminal of the developer keeps the paths (`Journal::parted`).
-    While the interface is on, the message of cargo reaches neither the answer nor the log, which
-    the operation `log` gives out: cargo reads the `Cargo.toml` of every path a path dependency or
-    `package.workspace` names before Rusterpret can refuse it, and when that file is not valid TOML
-    its message quotes a line of it, which let a program read a line of any file named `Cargo.toml`
-    the user may read. The answer and the log name the kind of the failure (a lockfile that does not
-    fit, an unstable feature of cargo, a source missing offline, a manifest that cannot be read, a
-    workspace around the copy), the advice and the file in the cache folder that holds the message
-    (`message-of-cargo.txt`). A refusal names no package whose source is a path outside the served
-    folder, also not its build script, its procedural macro or the members of a workspace, because
-    the name and the version come from that outside file; the source of a package is checked before
-    its targets. The place of a package is resolved before it is compared with the served folder
-    (`Graph::read`, since `5f3eec3`), so a path dependency through a link that leads outside names
-    nothing either; a place that cannot be resolved counts as outside. What stays is an oracle, and
-    it is named in the README: the kind of the failure tells a program whether a path it chose holds
-    a `Cargo.toml` cargo can read, one it cannot read, or none. A page without a `Cargo.toml` was
+    in the visible part of the served folder, the served folder itself excepted
+    (`Library::passage`), because a program could otherwise decide where the next start puts the
+    cache; the message names the entry and the folder the path leads to. Until `7d48808` the check
+    resolved every written part in one step and did not see the stations between a link and where it
+    leads, so a link outside the served folder that led to a link in a visible folder passed (the
+    review's cases N1 and N2); now it unfolds every link by hand, an absolute target from the root
+    and a relative one from the folder of the link, and looks at every station. After 40 links one
+    more ends the start with exit code 2 and a sentence about links that lead to each other. An
+    error of the system at a look, such as a file on the way or a folder without permission, is
+    reported as that error, with exit code 1. Once the check passes, the start makes the cache
+    folder and compares again (both decided by the coordinator on 2026-12-04 at 22:05). No test
+    fails without the second comparison, which guards only against a change between the check and
+    the making; no part of the path of the cache can be written by the interface or a page. No case
+    of the review forces it either. A cache below `work/.cache` and `~/Library/Caches/rusterpret` on
+    macOS stay refused, and so does the served folder inside the cache folder. When cargo fails on
+    the copy and a folder above it holds a `Cargo.toml`, the answer says that the cache folder lies
+    inside a Cargo project, because cargo may take the copy as a member of that workspace. While the
+    interface is on, an answer and the log that the operation `log` gives out name the cache folder,
+    the copy and the cargo home by `<cache>`, `<copy>` and `<cargo-home>`; the terminal of the
+    developer keeps the paths (`Journal::parted`). While the interface is on, the message of cargo
+    reaches neither the answer nor the log, which the operation `log` gives out: cargo reads the
+    `Cargo.toml` of every path a path dependency or `package.workspace` names before Rusterpret can
+    refuse it, and when that file is not valid TOML its message quotes a line of it, which let a
+    program read a line of any file named `Cargo.toml` the user may read. The answer and the log
+    name the kind of the failure (a lockfile that does not fit, an unstable feature of cargo, a
+    source missing offline, a manifest that cannot be read, a workspace around the copy), the advice
+    and the file in the cache folder that holds the message (`message-of-cargo.txt`). A refusal
+    names no package whose source is a path outside the served folder, also not its build script,
+    its procedural macro or the members of a workspace, because the name and the version come from
+    that outside file; the source of a package is checked before its targets. The place of a package
+    is resolved before it is compared with the served folder (`Graph::read`, since `5f3eec3`), so a
+    path dependency through a link that leads outside names nothing either; a place that cannot be
+    resolved counts as outside. Since `7d48808`, while the interface is on, a finding about a path
+    dependency names no package inside the served folder either, because a folder can be swapped
+    between the run of cargo and the comparison (decided by the coordinator on 2026-12-05): inside
+    it says "a path dependency: a local library is not supported yet", outside the general sentence.
+    Without the interface a dependency inside is named as before. What stays is an oracle, and it is
+    named in the README: the kind of the failure tells a program whether a path it chose holds a
+    `Cargo.toml` cargo can read, one it cannot read, or none. A page without a `Cargo.toml` was
     never open this way: the compiler sees no file outside the folder while the interface is on
     (`a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`).
   - **Which layer holds what, checked by builds with a layer left out**

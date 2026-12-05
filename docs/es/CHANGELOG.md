@@ -105,10 +105,12 @@ la comprobación mira su ruta, la comprobación mira de nuevo; una ruta que sigu
 carpeta de caché que se comprobó es la que se usa: después de la comprobación su ruta se resuelve
 una vez, y el proceso usa solo esa ruta. Una ruta escrita que pasa por una carpeta o un enlace de la
 parte visible de la carpeta servida se rechaza, porque de otro modo un programa podría decidir dónde
-pone la caché el siguiente arranque. Una respuesta y el registro de la interfaz nombran la caché, la
-copia y la carpeta de cargo con marcadores, y un rechazo no nombra ningún paquete cuya fuente sea
-una ruta fuera de la carpeta servida. El tipo de un fallo sigue diciendo a un programa si una ruta
-que eligió contiene un `Cargo.toml` que cargo puede leer, uno que no puede leer, o ninguno.
+pone la caché el siguiente arranque. Un enlace de la ruta se sigue por cada estación de su destino,
+y los enlaces que llevan uno a otro terminan el arranque. Una respuesta y el registro de la interfaz
+nombran la caché, la copia y la carpeta de cargo con marcadores, y un rechazo no nombra ningún
+paquete que sea una dependencia de ruta, dentro o fuera de la carpeta servida. El tipo de un fallo
+sigue diciendo a un programa si una ruta que eligió contiene un `Cargo.toml` que cargo puede leer,
+uno que no puede leer, o ninguno.
 
 ### El playground y un solo archivo
 
@@ -132,7 +134,7 @@ registra una prueba, y el README lo dice así.
 
 ### Pruebas
 
-152 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
+153 pruebas. Nuevas para el primer crate externo, todas en `tests/acceptance.rs`, con `strsim`
 0.11.1 de crates.io sin cambios y cinco paquetes de las pruebas como fuente de directorio de cargo
 en `tests/crates/`, para que ninguna prueba necesite la red:
 
@@ -178,6 +180,10 @@ en `tests/crates/`, para que ninguna prueba necesite la red:
   del sistema; una dependencia de ruta a través de un enlace que lleva fuera, cuyo paquete no nombra
   ningún rechazo; y un enlace que lleva fuera después de que él o su carpeta se movieran, rechazado
   en cada acceso.
+- una ruta de caché a través de un enlace cuyo destino pasa por una carpeta visible, desde fuera de
+  la carpeta servida, a través de un nombre con punto y a través de una cadena de dos enlaces, cada
+  una rechazada, y enlaces que llevan uno a otro; y una dependencia de ruta dentro de la carpeta
+  servida, cuyo paquete no nombra ningún rechazo mientras la interfaz está activa.
 
 Diez de las pruebas nuevas fallan contra el programa de `ca998c4`, el primer candidato que leyó la
 revisión, cada una en su hallazgo
@@ -366,6 +372,14 @@ Todo lo enumerado para la 0.1.14 sigue valiendo. Además:
   enlace que se mueve después puede llevar fuera. Cada acceso a través de él se rechaza, pero la
   frase decía más. Regla: una frase sobre una frontera nombra el momento para el que vale, y una
   prueba registra el estado después de los demás momentos.
+- **La comprobación por pasos seguía las partes tal como estaban escritas, no el camino que recorre
+  el sistema.** La comprobación de la ruta escrita de la carpeta de caché resolvía cada parte
+  escrita de una vez, así que no veía las estaciones entre un enlace y su destino: un enlace fuera
+  de la carpeta servida que llevaba a un enlace de una carpeta visible pasaba, y un programa que
+  cambiaba el enlace visible elegía dónde ponía la caché el siguiente arranque. La revisión lo
+  encontró con un caso. La comprobación despliega ahora cada enlace a mano y mira cada estación.
+  Regla: una comprobación de una ruta la recorre como lo hace el sistema, un nombre y un enlace cada
+  vez.
 
 ## 0.1.14 (2026-12-04)
 

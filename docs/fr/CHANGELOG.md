@@ -105,11 +105,12 @@ dossier de cache pendant que la vérification regarde son chemin, la vérificati
 le conseil de redémarrer. Le dossier de cache qui a été vérifié est celui qui est utilisé : après la
 vérification, son chemin est résolu une fois, et le processus n'utilise que ce chemin. Un chemin
 écrit qui passe par un dossier ou un lien de la partie visible du dossier servi est refusé, parce
-qu'un programme pourrait sinon décider où le prochain démarrage place le cache. Une réponse et le
-journal de l'interface nomment le cache, la copie et le dossier de cargo par des marqueurs, et un
-refus ne nomme aucun paquet dont la source est un chemin hors du dossier servi. Le type d'un échec
-dit encore à un programme si un chemin qu'il a choisi contient un `Cargo.toml` que cargo peut lire,
-un qu'il ne peut pas lire, ou aucun.
+qu'un programme pourrait sinon décider où le prochain démarrage place le cache. Un lien sur le
+chemin est suivi par chaque étape de sa cible, et des liens qui mènent l'un à l'autre terminent le
+démarrage. Une réponse et le journal de l'interface nomment le cache, la copie et le dossier de
+cargo par des marqueurs, et un refus ne nomme aucun paquet qui est une dépendance de chemin, dans le
+dossier servi ou en dehors. Le type d'un échec dit encore à un programme si un chemin qu'il a choisi
+contient un `Cargo.toml` que cargo peut lire, un qu'il ne peut pas lire, ou aucun.
 
 ### Le playground et un seul fichier
 
@@ -133,7 +134,7 @@ README le dit ainsi.
 
 ### Tests
 
-152 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
+153 tests. Nouveaux pour le premier crate externe, tous dans `tests/acceptance.rs`, avec
 `strsim` 0.11.1 de crates.io inchangé et cinq paquets des tests comme source de répertoire de cargo
 dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
 
@@ -179,6 +180,10 @@ dans `tests/crates/`, pour qu'aucun test n'ait besoin du réseau :
   du système ; une dépendance de chemin par un lien qui mène au-dehors, dont aucun refus ne nomme le
   paquet ; et un lien qui mène au-dehors après que lui ou son dossier a été déplacé, refusé à chaque
   accès.
+- un chemin de cache par un lien dont la cible passe par un dossier visible, depuis l'extérieur du
+  dossier servi, par un nom avec point et par une chaîne de deux liens, chacun refusé, et des liens
+  qui mènent l'un à l'autre ; et une dépendance de chemin à l'intérieur du dossier servi, dont aucun
+  refus ne nomme le paquet tant que l'interface est active.
 
 Dix des nouveaux tests échouent contre le programme de `ca998c4`, le premier candidat que la revue a
 lu, chacun sur sa constatation (`research/2026-12-04-first-crate/review/new-tests-with-ca998c4.txt`)
@@ -368,6 +373,13 @@ Tout ce qui est listé pour la 0.1.14 reste valable. En plus :
   lien déplacé ensuite peut mener au-dehors. Chaque accès par ce lien est refusé, mais la phrase en
   disait plus. Règle : une phrase sur une frontière nomme le moment pour lequel elle vaut, et un
   test consigne l'état après les autres moments.
+- **La vérification pas à pas suivait les parties telles qu'elles étaient écrites, pas le trajet que
+  suit le système.** La vérification du chemin écrit du dossier de cache résolvait chaque partie
+  écrite d'un seul coup, et ne voyait donc pas les étapes entre un lien et sa cible : un lien hors
+  du dossier servi qui menait à un lien d'un dossier visible passait, et un programme qui modifiait
+  le lien visible choisissait où le démarrage suivant plaçait le cache. La revue l'a trouvé avec un
+  cas. La vérification déplie désormais chaque lien à la main et regarde chaque étape. Règle : une
+  vérification d'un chemin le parcourt comme le fait le système, un nom et un lien à la fois.
 
 ## 0.1.14 (2026-12-04)
 

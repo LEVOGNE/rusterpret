@@ -106,11 +106,13 @@ noch ändert, beendet den Start mit Exit-Code 1 und dem Rat, noch einmal zu star
 Cache-Ordner, der geprüft wurde, ist der, der benutzt wird: Nach der Prüfung wird sein Pfad einmal
 aufgelöst, und der Prozess benutzt nur diesen Pfad. Ein geschriebener Pfad, der durch einen Ordner
 oder einen Link im sichtbaren Teil des ausgelieferten Ordners führt, wird abgelehnt, weil ein
-Programm sonst bestimmen könnte, wohin der nächste Start den Cache legt. Eine Antwort und das
-Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit Platzhaltern, und
-eine Ablehnung nennt kein Paket, dessen Quelle ein Pfad außerhalb des ausgelieferten Ordners ist.
-Die Art eines Fehlers verrät einem Programm weiterhin, ob ein Pfad, den es gewählt hat, eine
-`Cargo.toml` enthält, die cargo lesen kann, eine, die es nicht lesen kann, oder keine.
+Programm sonst bestimmen könnte, wohin der nächste Start den Cache legt. Einem Link auf dem Pfad
+wird durch jede Station seines Ziels gefolgt, und Links, die aufeinander führen, beenden den Start.
+Eine Antwort und das Protokoll der Schnittstelle nennen den Cache, die Kopie und das Cargo-Home mit
+Platzhaltern, und eine Ablehnung nennt kein Paket, das eine Pfad-Abhängigkeit ist, ob innerhalb oder
+außerhalb des ausgelieferten Ordners. Die Art eines Fehlers verrät einem Programm weiterhin, ob ein
+Pfad, den es gewählt hat, eine `Cargo.toml` enthält, die cargo lesen kann, eine, die es nicht lesen
+kann, oder keine.
 
 ### Der Playground und eine einzelne Datei
 
@@ -134,7 +136,7 @@ jetzt ein Test festhält, und die README sagt es so.
 
 ### Tests
 
-152 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
+153 Tests. Neu für das erste externe Crate, alle in `tests/acceptance.rs`, mit `strsim` 0.11.1
 von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von cargo in
 `tests/crates/`, sodass kein Test das Netz braucht:
 
@@ -180,6 +182,11 @@ von crates.io unverändert und fünf Paketen der Tests als Verzeichnisquelle von
   beantwortet mit dem Fehler des Systems; eine Pfad-Abhängigkeit über einen Link, der hinausführt,
   deren Paket keine Ablehnung nennt; und ein Link, der hinausführt, nachdem er oder sein Ordner
   verschoben wurde, bei jedem Zugriff abgelehnt.
+- ein Cache-Pfad über einen Link, dessen Ziel durch einen sichtbaren Ordner führt, von außerhalb des
+  ausgelieferten Ordners, über einen Namen mit Punkt und über eine Kette aus zwei Links, jeweils
+  abgelehnt, und Links, die aufeinander führen; und eine Pfad-Abhängigkeit innerhalb des
+  ausgelieferten Ordners, deren Paket keine Ablehnung nennt, solange die Schnittstelle eingeschaltet
+  ist.
 
 Zehn der neuen Tests scheitern gegen das Programm von `ca998c4`, dem ersten Kandidaten, den die
 Prüfung las, jeder an seinem Befund
@@ -367,6 +374,14 @@ Alles, was für 0.1.14 aufgeführt ist, gilt weiterhin. Dazu kommt:
   wird; ein Link, der danach verschoben wird, kann hinausführen. Jeder Zugriff darüber wird
   abgelehnt, aber der Satz sagte mehr. Regel: Ein Satz über eine Grenze nennt den Moment, für den er
   gilt, und ein Test hält den Zustand nach den anderen Momenten fest.
+- **Die Schrittprüfung folgte den Teilen, wie sie geschrieben waren, nicht dem Weg, den das System
+  geht.** Die Prüfung des geschriebenen Pfads des Cache-Ordners löste jeden geschriebenen Teil in
+  einem Zug auf und sah deshalb die Stationen zwischen einem Link und seinem Ziel nicht: Ein Link
+  außerhalb des ausgelieferten Ordners, der auf einen Link in einem sichtbaren Ordner führte, ging
+  durch, und ein Programm, das den sichtbaren Link änderte, bestimmte, wohin der nächste Start den
+  Cache legte. Die Prüfung fand es mit einem Fall. Die Schrittprüfung klappt jetzt jeden Link von
+  Hand auf und sieht jede Station an. Regel: Eine Prüfung eines Pfads geht ihn so, wie das System
+  ihn geht, einen Namen und einen Link nach dem anderen.
 
 ## 0.1.14 (2026-12-04)
 
