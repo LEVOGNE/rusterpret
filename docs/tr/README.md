@@ -848,7 +848,8 @@ aynı şekilde reddedilenler: bir static onu
 `global_asm!` ile assembly, çıplak bir fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü
 metni okunmaz, ve `#[no_mangle]` ya da `#[export_name]` ile sabit bir sembol adı altında dışa
 aktarılan ve native olarak C kütüphanesinin bir fonksiyonunun yerini alabilen bir fonksiyon ya da
-static.
+static, ve `#[link(name = …)]` ile adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve
+yükleyicinin başlatıcılarını çalıştıracağı native bir kütüphane.
 
 ## Nasıl çalışır
 

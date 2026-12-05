@@ -5637,34 +5637,58 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn loaded(tcx: TyCtxt<'tcx>) -> Vec<Finding> {
-        let toolchain = tcx.sess.target_tlib_path.dir.clone();
+        let shipped = tcx.sess.target_tlib_path.dir.clone();
         let darwin = tcx.sess.target.is_like_darwin;
+        let (toolchain, foreign): (Vec<CrateNum>, Vec<CrateNum>) =
+            tcx.crates(()).iter().copied().partition(|krate| {
+                tcx.crate_extern_paths(*krate)
+                    .iter()
+                    .any(|file| file.starts_with(&shipped))
+            });
         let own = tcx
             .hir_crate_items(())
             .definitions()
             .map(LocalDefId::to_def_id)
             .collect::<Vec<_>>();
-        let foreign = tcx
-            .crates(())
-            .iter()
-            .copied()
-            .filter(|krate| {
-                !tcx.crate_extern_paths(*krate)
-                    .iter()
-                    .any(|file| file.starts_with(&toolchain))
+        let definitions = foreign.iter().copied().flat_map(|krate| {
+            let count = rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
+            (0..count).map(move |index| DefId {
+                krate,
+                index: DefIndex::from_usize(index),
             })
-            .flat_map(|krate| {
-                let count =
-                    rustc_metadata::creader::CStore::from_tcx(tcx).num_def_ids_untracked(krate);
-                (0..count).map(move |index| DefId {
-                    krate,
-                    index: DefIndex::from_usize(index),
-                })
-            });
-        own.into_iter()
-            .chain(foreign)
+        });
+        let mut findings: Vec<Finding> = own
+            .into_iter()
+            .chain(definitions)
             .filter_map(|definition| Self::outside(tcx, darwin, definition))
-            .collect()
+            .collect();
+        let known: Vec<Symbol> = toolchain
+            .iter()
+            .flat_map(|krate| {
+                tcx.native_libraries(*krate)
+                    .iter()
+                    .map(|library| library.name)
+            })
+            .collect();
+        for krate in std::iter::once(LOCAL_CRATE).chain(foreign) {
+            let place = match krate == LOCAL_CRATE {
+                true => String::from("the page"),
+                false => format!("the crate `{}`", tcx.crate_name(krate)),
+            };
+            for library in tcx.native_libraries(krate) {
+                let finding = Finding {
+                    position: None,
+                    text: format!(
+                        "a native library the loader would load (`{}`), named by {place}",
+                        library.name
+                    ),
+                };
+                if !known.contains(&library.name) && !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+        }
+        findings
     }
 
     fn outside(tcx: TyCtxt<'tcx>, darwin: bool, definition: DefId) -> Option<Finding> {

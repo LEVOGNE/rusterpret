@@ -873,7 +873,9 @@ vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_
 `__mod_init_func` und `__mod_term_func`), Assembler mit `global_asm!`, eine nackte Funktion und ein
 `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine Funktion oder ein Static, die
 unter einem festen Symbolnamen mit `#[no_mangle]` oder `#[export_name]` exportiert werden und nativ
-an die Stelle einer Funktion der C-Bibliothek treten können.
+an die Stelle einer Funktion der C-Bibliothek treten können, und eine native Bibliothek, die mit
+`#[link(name = …)]` genannt wird und die keine Crate der Toolchain nennt, deren Initialisierer der
+Lader ausführen würde.
 
 ## So funktioniert es
 

@@ -84,7 +84,7 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and twelve packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and thirteen packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, `rusterpret-test-linked`, which names the six native libraries of `libc` on Linux, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
 | `tests/lab/` | the thirteen pages of the delta review of 2026-12-05, the template of their local library and the native program that calls all of them (`driver.rs`, not `main.rs`, so that cargo does not take the folder for a test of its own); the acceptance tests read them with `include_str!` |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
@@ -1429,6 +1429,13 @@ and a fixed case as well.
     definitions. Inline assembly is found in the MIR of each function, whether anything calls it
     or not, because the compiler assembles the text of every function it compiles. No list of
     platform symbols decides for the names: it would differ for each platform and C library.
+  - **A native library is allowed only when the toolchain names it as well.** A library named with
+    `#[link(name = …)]` by the page or a crate outside the toolchain is answered with 501 unless a
+    crate of the toolchain names the same library in the same run, read from `native_libraries` of
+    the compiler for both (coordinator, 2026-12-05). Natively the loader loads the library and runs
+    its initializers; a library the standard library links anyway changes nothing. The toolchain of
+    this version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux, the six of the
+    crate `libc` among them.
   - **The reader of files answers as the compiler's.** Whether a file exists is answered as
     `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
     a path that exists but cannot be read is recorded with a mark of its own, so that the folder
@@ -2230,11 +2237,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   name of its own. Left as they are: `.text.startup` and other sections, which answer as natively;
   `#[used(linker)]`, which is refused already with its name; `#[link_ordinal]`, which acts only for
   `raw-dylib` on Windows; and the hooks of the runtime (`__rust_*`) in a library, which answer as
-  natively. Open: a native library named with `#[link(name = …)]`. Natively the loader loads it and
-  runs its initializers before `main`; a call into it is answered with 501 when it is reached, but
-  its initializers do not run here. The crate `libc` from crates.io names `util`, `rt`, `pthread`,
-  `m`, `dl` and `c` on Linux, which the standard library loads as well, so a refusal would have to
-  leave the libraries of the toolchain out and needs a decision first.
+  natively. A native library named with `#[link(name = …)]` is refused unless the toolchain names
+  it as well (decisions above).
 - **An unstable feature in a local library.** A page may turn on `#![feature]`, a local library gets
   `E0725` because its settings hold `-Zallow-features=` from 0.1.15, as a dependency from crates.io
   does. Natively both work with the pinned nightly. Whether page and libraries become the same is

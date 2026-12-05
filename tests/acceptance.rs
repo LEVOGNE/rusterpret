@@ -18535,3 +18535,61 @@ fn assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_loc
         Assembled::refused(name, &files, named, *native);
     }
 }
+
+#[test]
+fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names_answers_as_natively()
+ {
+    let linked = "[package]\nname = \"counted-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-linked = \"=0.1.0\"\n";
+    let allowed = Counted::project(
+        "native-linked",
+        linked,
+        "pub fn run() -> i32 {\n    rusterpret_test_linked::value()\n}\n",
+        None,
+    );
+    let native = allowed.native();
+    assert_eq!(native, "7", "natively");
+    let live = allowed.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "the six libraries of the crate libc on Linux are named by the toolchain as well\n{}",
+        live.told()
+    );
+    drop(live);
+
+    let page = Local::project("native-page");
+    Live::put(
+        &page.site.join("index.rs"),
+        b"#[link(name = \"z\")]\nunsafe extern \"C\" {}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n",
+    );
+    let library = Local::project("native-library");
+    Live::put(
+        &library.site.join(Local::LIBRARY),
+        format!(
+            "#[link(name = \"z\")]\nunsafe extern \"C\" {{}}\n\n{}",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    for (project, named) in [
+        (
+            &page,
+            "a native library the loader would load (`z`), named by the page",
+        ),
+        (
+            &library,
+            "a native library the loader would load (`z`), named by the crate `mylib`",
+        ),
+    ] {
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{named}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{}", reply.body);
+    }
+}

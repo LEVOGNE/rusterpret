@@ -864,7 +864,9 @@ fonction que le chargeur du système exécute avant ou après `main` parce qu'un
 `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`), l'assembleur avec `global_asm!`,
 une fonction nue et un `asm!` où que ce soit dans le code, parce que son texte n'est pas lu, et une
 fonction ou un static exportés sous un nom de symbole fixe avec `#[no_mangle]` ou `#[export_name]`,
-qui en natif peuvent prendre la place d'une fonction de la bibliothèque C.
+qui en natif peuvent prendre la place d'une fonction de la bibliothèque C, et une bibliothèque
+native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, dont le chargeur
+exécuterait les initialiseurs.
 
 ## Fonctionnement
 

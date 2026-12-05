@@ -140,6 +140,14 @@ file that was missing gives the new result at the next request, and runs no carg
   assembly in the MIR of each function; the crates of the toolchain are left out. An `asm!` that the
   page reaches is named with its line, as before. All of this has probably been so since 0.1.0; it
   was not tried against an earlier version.
+- **A native library the toolchain does not name is refused.** A library that the page, a local
+  library or a crate from crates.io names with `#[link(name = …)]` is loaded natively, and the
+  loader runs its initializers before `main`, which Rusterpret never did. It is answered with 501
+  when the page is prepared, naming the library and the crate, unless a crate of the toolchain names
+  the same library in the same run (`native_libraries` of the compiler); the toolchain of this
+  version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux
+  (`rustc --print native-static-libs`), which covers the six the crate `libc` names there. The crate
+  `libc` itself has a build script and is refused for that since 0.1.15.
 - **The warnings of a library that is taken over.** A library compiled before and taken over brings
   its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
   of the server, as `cargo run` shows them every time. Until now they came only with the compile.
@@ -203,7 +211,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-48 new tests:
+49 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -297,6 +305,9 @@ package that a manifest of the project names with `path`.
   empty section in the page, and `getpid` under `#[no_mangle]` in the page, in a local library and
   in a test crate, each against `cargo run`, and `_init` under `#[no_mangle]` and under
   `#[export_name]` in a page, which do not link natively; all are answered with 501;
+- `#[link(name = "z")]` in the page and in a local library, answered with 501, and a test crate of
+  the directory source that names the six libraries of `libc` on Linux, which answers as
+  `cargo run`;
 - while the interface is on, a library that includes a file of a crate from crates.io by its path,
   after which the configuration takes that crate from a copy of the directory source: the first
   folder is no longer one whose sources may be shown, while the arguments of the library stay the

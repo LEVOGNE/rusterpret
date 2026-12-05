@@ -851,7 +851,9 @@ cargador del sistema ejecuta antes o después de `main` porque un static la pone
 `.init_array` o `.fini_array` (en macOS `__mod_init_func` y `__mod_term_func`), el ensamblador con
 `global_asm!`, una función desnuda y un `asm!` en cualquier parte del código, porque su texto no se
 lee, y una función o un static exportados con un nombre de símbolo fijo mediante `#[no_mangle]` o
-`#[export_name]`, que de forma nativa pueden ocupar el lugar de una función de la biblioteca de C.
+`#[export_name]`, que de forma nativa pueden ocupar el lugar de una función de la biblioteca de C,
+y una biblioteca nativa nombrada con `#[link(name = …)]` que ningún crate de la toolchain nombra,
+cuyos inicializadores ejecutaría el cargador.
 
 ## Cómo funciona
 

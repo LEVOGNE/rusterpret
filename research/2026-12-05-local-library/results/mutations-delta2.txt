@@ -52,6 +52,10 @@ src/main.rs was restored. "misses" counts the comparisons of the thirteen pages 
                               assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
   inline-asm-off              an `asm!` in a function not reported
                               assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
+  native-off                  a native library outside the toolchain not reported
+                              a_native_library_that_the_toolchain_does_not_name...: FAILED
+  native-toolchain-ignored    the libraries the toolchain names not allowed
+                              a_native_library_that_the_toolchain_does_not_name...: FAILED
   limits-per-part             the warnings of a library added without the limits of the sum
                               the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together: FAILED
 

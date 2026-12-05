@@ -822,7 +822,8 @@ a static puts it into `.preinit_array`, `.init_array` or `.fini_array` (on macOS
 and `__mod_term_func`), assembly with `global_asm!`, a naked function and an `asm!` anywhere in the
 code, because its text is not read, and a function or a static exported under a fixed symbol name
 with `#[no_mangle]` or `#[export_name]`, which natively can take the place of a function of the C
-library.
+library, and a native library named with `#[link(name = …)]` that no crate of the toolchain names,
+whose initializers the loader would run.
 
 ## How it works
 

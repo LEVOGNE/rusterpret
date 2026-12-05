@@ -154,6 +154,15 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `codegen_fn_attrs` und der Inline-Assembler in der MIR jeder Funktion; die Crates der Toolchain
   sind ausgenommen. Ein `asm!`, das die Seite erreicht, wird wie bisher mit seiner Zeile genannt.
   All das war vermutlich seit 0.1.0 so; es wurde nicht gegen eine frühere Version nachgestellt.
+- **Eine native Bibliothek, die die Toolchain nicht nennt, wird abgelehnt.** Eine Bibliothek, die
+  die Seite, eine lokale Bibliothek oder eine Crate von crates.io mit `#[link(name = …)]` nennt,
+  wird nativ geladen, und der Lader führt ihre Initialisierer vor `main` aus, was Rusterpret nie
+  tat. Sie wird bei der Vorbereitung der Seite mit 501 beantwortet, die Bibliothek und Crate nennt,
+  es sei denn, eine Crate der Toolchain nennt im selben Lauf dieselbe Bibliothek (`native_libraries`
+  des Compilers); die Toolchain dieser Version nennt auf Linux `gcc_s`, `util`, `rt`, `pthread`,
+  `m`, `dl` und `c` (`rustc --print native-static-libs`), was die sechs abdeckt, die die Crate
+  `libc` dort nennt. Die Crate `libc` selbst hat ein Build-Skript und wird deshalb seit 0.1.15
+  abgelehnt.
 - **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
   Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
   `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
@@ -222,7 +231,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-48 neue Tests:
+49 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -323,6 +332,9 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   Seite, in einer lokalen Bibliothek und in einer Test-Crate, jeweils gegen `cargo run`, und `_init`
   unter `#[no_mangle]` und unter `#[export_name]` in einer Seite, die nativ nicht linken; alle
   werden mit 501 beantwortet;
+- `#[link(name = "z")]` in der Seite und in einer lokalen Bibliothek, mit 501 beantwortet, und eine
+  Test-Crate der Verzeichnisquelle, die die sechs Bibliotheken von `libc` auf Linux nennt und wie
+  `cargo run` antwortet;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
   crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
   Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,

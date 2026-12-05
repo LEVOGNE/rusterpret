@@ -149,6 +149,15 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   her fonksiyonun MIR'ındaki satır içi assembly; araç zincirinin crate'leri hariç tutulur. Sayfanın
   ulaştığı bir `asm!`, eskisi gibi satırıyla adlandırılır. Bütün bunlar muhtemelen 0.1.0'dan beri
   böyleydi; daha eski bir sürüme karşı yeniden üretilmedi.
+- **Araç zincirinin adlandırmadığı native bir kütüphane reddedilir.** Sayfanın, yerel bir
+  kütüphanenin ya da crates.io'dan bir crate'in `#[link(name = …)]` ile adlandırdığı bir kütüphane
+  native olarak yüklenir ve yükleyici onun başlatıcılarını `main`'den önce çalıştırır; Rusterpret
+  bunu hiç yapmadı. Aynı çalıştırmada araç zincirinin bir crate'i aynı kütüphaneyi adlandırmıyorsa
+  (derleyicinin `native_libraries` sorgusu), sayfa hazırlanırken kütüphaneyi ve crate'i adlandıran
+  bir 501 ile yanıtlanır; bu sürümün araç zinciri Linux'ta `gcc_s`, `util`, `rt`, `pthread`, `m`,
+  `dl` ve `c` adlarını verir (`rustc --print native-static-libs`), bu da `libc` crate'inin orada
+  adlandırdığı altısını kapsar. `libc` crate'inin kendisinin bir build script'i vardır ve bu yüzden
+  0.1.15'ten beri reddedilir.
 - **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
   kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
   alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
@@ -216,7 +225,7 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-48 yeni test:
+49 yeni test:
 
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
@@ -313,6 +322,8 @@ adlandırdığı bir pakettir.
   `global_asm!`, ve sayfada, yerel bir kütüphanede ve bir test crate'inde `#[no_mangle]` altında
   `getpid`, her biri `cargo run`'a karşı, ve bir sayfada `#[no_mangle]` ve `#[export_name]` altında
   `_init`, bunlar native olarak bağlanmaz; hepsi 501 ile yanıtlanır;
+- sayfada ve yerel bir kütüphanede `#[link(name = "z")]`, 501 ile yanıtlanır, ve Linux'ta `libc`'nin
+  altı kütüphanesini adlandıran ve `cargo run` gibi yanıt veren, dizin kaynağının bir test crate'i;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
   ardından yapılandırma bu crate'i dizin kaynağının bir kopyasından alır: ilk klasör artık
   kaynakları gösterilebilecek bir klasör değildir, kütüphanenin argümanları ise aynı kalır; bu

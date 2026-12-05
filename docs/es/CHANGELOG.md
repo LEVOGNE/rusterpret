@@ -150,6 +150,15 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   ensamblador en línea en el MIR de cada función; los crates de la toolchain quedan fuera. Un `asm!`
   al que llega la página se nombra con su línea, como antes. Todo esto fue así probablemente desde
   la 0.1.0; no se reprodujo con una versión anterior.
+- **Se rechaza una biblioteca nativa que la toolchain no nombra.** Una biblioteca que la página, una
+  biblioteca local o un crate de crates.io nombran con `#[link(name = …)]` se carga de forma nativa,
+  y el cargador ejecuta sus inicializadores antes de `main`, cosa que Rusterpret nunca hizo. Se
+  responde con 501 al preparar la página, nombrando la biblioteca y el crate, salvo que un crate de
+  la toolchain nombre la misma biblioteca en la misma ejecución (`native_libraries` del
+  compilador); la toolchain de esta versión nombra en Linux `gcc_s`, `util`, `rt`, `pthread`, `m`,
+  `dl` y `c` (`rustc --print native-static-libs`), lo que cubre las seis que nombra allí el crate
+  `libc`. El propio crate `libc` tiene un script de compilación y por eso se rechaza desde la
+  0.1.15.
 - **Las advertencias de una biblioteca que se reutiliza.** Una biblioteca compilada antes y
   reutilizada trae sus advertencias en cada preparación, en `diagnostics` de la respuesta y de
   `describe` y en el registro del servidor, como `cargo run` las muestra cada vez. Hasta ahora solo
@@ -217,7 +226,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-48 pruebas nuevas:
+49 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -315,6 +324,9 @@ paquete que un manifiesto del proyecto nombra con `path`.
   con una sección vacía en la página, y `getpid` bajo `#[no_mangle]` en la página, en una biblioteca
   local y en un crate de prueba, cada uno contra `cargo run`, y `_init` bajo `#[no_mangle]` y bajo
   `#[export_name]` en una página, que de forma nativa no enlazan; todos se responden con 501;
+- `#[link(name = "z")]` en la página y en una biblioteca local, respondido con 501, y un crate de
+  prueba de la fuente de directorio que nombra las seis bibliotecas de `libc` en Linux y responde
+  como `cargo run`;
 - mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io
   por su ruta, tras lo cual la configuración toma ese crate de una copia de la fuente de directorio:
   la primera carpeta ya no es una cuyas fuentes se pueden mostrar, mientras los argumentos de la
