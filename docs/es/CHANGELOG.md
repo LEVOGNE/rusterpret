@@ -133,6 +133,23 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   todavía no está comprobada en un Mac. Los crates de la toolchain quedan fuera, porque la propia
   biblioteca estándar pone en Linux una función en `.init_array` para leer los argumentos del
   proceso.
+- **Se rechazan el ensamblador, las funciones desnudas y los nombres de símbolo fijos.** Un
+  `global_asm!`, una función desnuda (`#[unsafe(naked)]` con `naked_asm!`) y un `asm!` en cualquier
+  parte del código de la página, de una biblioteca local o de un crate de crates.io se responden con
+  501 al preparar la página, y también una función o un static exportados con un nombre de símbolo
+  fijo mediante `#[no_mangle]` o `#[export_name]`. El texto del ensamblador no se lee: con
+  `.pushsection .init_array` pone una función antes de `main` como lo hace un static, y el
+  compilador lo ensambla también donde el código nunca se llama; la revisión delta encontró una
+  página que respondía `1` donde `cargo run` imprime `51`. Un nombre de símbolo fijo ocupa de forma
+  nativa el lugar de una función de la biblioteca de C:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }` hace que `std::process::id()` dé `4242`
+  bajo `cargo run`, donde Rusterpret respondía con el número de su proceso, y `_init`, `_fini` o
+  `main` ni siquiera enlazan. No decide ninguna lista de símbolos, porque sería distinta para cada
+  plataforma y cada biblioteca de C. Se pregunta al compilador: el tipo `GlobalAsm` de una
+  definición, la marca de las funciones desnudas y el nombre de símbolo en `codegen_fn_attrs`, y el
+  ensamblador en línea en el MIR de cada función; los crates de la toolchain quedan fuera. Un `asm!`
+  al que llega la página se nombra con su línea, como antes. Todo esto fue así probablemente desde
+  la 0.1.0; no se reprodujo con una versión anterior.
 - **Las advertencias de una biblioteca que se reutiliza.** Una biblioteca compilada antes y
   reutilizada trae sus advertencias en cada preparación, en `diagnostics` de la respuesta y de
   `describe` y en el registro del servidor, como `cargo run` las muestra cada vez. Hasta ahora solo
@@ -177,6 +194,11 @@ la versión siguiente toma las tres de las propias llamadas de cargo al compilad
   `cfg!(fast)` es falso, como en la 0.1.15.
 - **El entorno que cargo fija para un paquete,** ahora respondido con 501 como arriba.
 
+Una biblioteca local no puede activar una característica inestable del compilador con
+`#![feature]`: el compilador responde `E0725`, como para un crate de crates.io, porque ambos se
+compilan con `-Zallow-features=`. Una página sí puede activarla, como de forma nativa con la nightly
+fijada.
+
 ### Seguridad
 
 Los rechazos de la 0.1.15 valen también para las bibliotecas locales: un script de compilación, una
@@ -195,7 +217,7 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-47 pruebas nuevas:
+48 pruebas nuevas:
 
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
@@ -287,6 +309,12 @@ paquete que un manifiesto del proyecto nombra con `path`.
   `.init_array.00200` de un crate de prueba de la fuente de directorio y en `.fini_array` de la
   página, cada una de las cuales se ejecuta de forma nativa y aquí se rechaza, y un static en
   `.data.mine` y otro en `.ctors`, que responden como `cargo run`;
+- un `global_asm!` que pone una función en `.init_array`, una función desnuda que hace lo mismo con
+  `naked_asm!` y un `asm!` en una función que nadie llama, cada uno en la página y en una biblioteca
+  local, los dos primeros también en crates de prueba de la fuente de directorio, un `global_asm!`
+  con una sección vacía en la página, y `getpid` bajo `#[no_mangle]` en la página, en una biblioteca
+  local y en un crate de prueba, cada uno contra `cargo run`, y `_init` bajo `#[no_mangle]` y bajo
+  `#[export_name]` en una página, que de forma nativa no enlazan; todos se responden con 501;
 - mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io
   por su ruta, tras lo cual la configuración toma ese crate de una copia de la fuente de directorio:
   la primera carpeta ya no es una cuyas fuentes se pueden mostrar, mientras los argumentos de la
@@ -366,6 +394,12 @@ peticiones de cada tipo, una tras otra, cada cambio escrito justo antes de su pe
   static en `.init_array` daba una respuesta falsa en silencio, en una página igual que en una
   biblioteca. Regla: todo lo que un programa nativo hace fuera de las funciones que se llaman forma
   parte de las preguntas ante un tipo nuevo de código, el cargador igual que el asignador.
+- **Se cerró un camino, no se respondió la pregunta.** Para la función en `.init_array` se rechazó
+  el único camino conocido para ejecutar código antes de `main`, un static, y quedó sin respuesta la
+  pregunta de qué más puede poner código allí: la revisión delta encontró `global_asm!`, funciones
+  desnudas y nombres de símbolo fijos en menos de una hora. Regla: cuando se encuentra un tipo de
+  diferencia silenciosa, se enumeran desde la fuente todos los caminos hacia ella antes de cerrar el
+  primero.
 - **Una protección ocultó la pérdida de otra.** Con el nombre nuevo en cada compilación, todas las
   pruebas siguieron en verde cuando se retiró la regla para los argumentos de tipo en lo que guarda
   un proceso de análisis; solo con un nombre fijo fallaron 17 de 143 comparaciones de la revisión

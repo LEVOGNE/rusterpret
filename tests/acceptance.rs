@@ -18279,3 +18279,259 @@ fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_
         );
     }
 }
+
+type Case = (
+    &'static str,
+    Vec<(String, String)>,
+    &'static str,
+    Option<&'static str>,
+);
+
+struct Assembled;
+
+impl Assembled {
+    const STARTED: &'static str = "use std::sync::atomic::{AtomicI32, Ordering};\n\npub static STARTED: AtomicI32 = AtomicI32::new(0);\n\npub extern \"C\" fn start() {\n    STARTED.store(5, Ordering::Relaxed);\n}\n";
+    const GLOBAL: &'static str = "\ncore::arch::global_asm!(\n    \".pushsection .init_array,\\\"aw\\\"\",\n    \".balign 8\",\n    \".quad {start}\",\n    \".popsection\",\n    start = sym start,\n);\n";
+    const NAKED: &'static str = "\n#[unsafe(naked)]\npub extern \"C\" fn trampoline() {\n    core::arch::naked_asm!(\n        \".pushsection .init_array,\\\"aw\\\"\",\n        \".balign 8\",\n        \".quad {start}\",\n        \".popsection\",\n        \"ret\",\n        start = sym start,\n    );\n}\n";
+    const INLINE: &'static str = "\npub fn never() {\n    unsafe {\n        core::arch::asm!(\n            \".pushsection .init_array,\\\"aw\\\"\",\n            \".balign 8\",\n            \".quad {start}\",\n            \".popsection\",\n            start = sym start,\n        );\n    }\n}\n";
+    const EMPTY: &'static str =
+        "\ncore::arch::global_asm!(\".pushsection .text.mine,\\\"ax\\\"\", \".popsection\");\n";
+    const GETPID: &'static str =
+        "\n#[unsafe(no_mangle)]\npub extern \"C\" fn getpid() -> i32 {\n    4242\n}\n";
+    const TOP: &'static str = "[package]\nname = \"counted-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-assembled = \"=0.1.0\"\nrusterpret-test-naked = \"=0.1.0\"\nrusterpret-test-getpid = \"=0.1.0\"\n";
+
+    fn page(own: &str, body: &str) -> String {
+        format!(
+            "{}{own}\npub fn run() -> String {{\n    {body}\n}}\n",
+            Self::STARTED
+        )
+    }
+
+    fn library(own: &str) -> String {
+        format!(
+            "{}{own}\npub fn value() -> i32 {{\n    STARTED.load(Ordering::Relaxed)\n}}\n",
+            Self::STARTED
+        )
+    }
+
+    fn refused(name: &str, files: &[(&str, &str)], named: &str, native: Option<&str>) {
+        let project = Counted::project(name, Self::TOP, "pub fn run() -> i32 {\n    1\n}\n", None);
+        for (file, content) in files {
+            Live::put(&project.site.join(file), content.as_bytes());
+        }
+        project.locked();
+        match native {
+            Some(expected) => assert_eq!(project.native(), expected, "{name}: natively"),
+            None => {
+                let told = Counted::failed(&project);
+                assert!(
+                    told.contains("_init"),
+                    "{name}: natively the link fails\n{told}"
+                );
+            }
+        }
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{name}: {}", reply.body);
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the assembly of these cases writes the sections of ELF"
+)]
+fn assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_local_library_and_a_crate_from_crates_io()
+ {
+    let library_page = "pub fn run() -> String {\n    (mylib::value() * 10 + 1).to_string()\n}\n";
+    let mylib = (
+        "mylib/Cargo.toml",
+        "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    );
+    let with_library = "[package]\nname = \"counted-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-assembled = \"=0.1.0\"\nrusterpret-test-naked = \"=0.1.0\"\nrusterpret-test-getpid = \"=0.1.0\"\nmylib = { path = \"mylib\" }\n";
+    let global = "assembly at the level of the crate (`global_asm!`)";
+    let naked = "a naked function, `";
+    let inline = "inline assembly (`asm!`) in `";
+    let fixed = "an item exported under a fixed symbol name (`getpid`)";
+    let shown = "(STARTED.load(Ordering::Relaxed) * 10 + 1).to_string()";
+    let cases: Vec<Case> = vec![
+        (
+            "loader-global-page",
+            vec![(
+                String::from("index.rs"),
+                Assembled::page(Assembled::GLOBAL, shown),
+            )],
+            global,
+            Some("51"),
+        ),
+        (
+            "loader-naked-page",
+            vec![(
+                String::from("index.rs"),
+                Assembled::page(Assembled::NAKED, shown),
+            )],
+            naked,
+            Some("51"),
+        ),
+        (
+            "loader-inline-page",
+            vec![(
+                String::from("index.rs"),
+                Assembled::page(Assembled::INLINE, shown),
+            )],
+            inline,
+            Some("51"),
+        ),
+        (
+            "loader-empty-page",
+            vec![(
+                String::from("index.rs"),
+                Assembled::page(Assembled::EMPTY, shown),
+            )],
+            global,
+            Some("1"),
+        ),
+        (
+            "loader-getpid-page",
+            vec![(
+                String::from("index.rs"),
+                format!(
+                    "{}\npub fn run() -> String {{\n    std::process::id().to_string()\n}}\n",
+                    Assembled::GETPID
+                ),
+            )],
+            fixed,
+            Some("4242"),
+        ),
+        (
+            "loader-init-page",
+            vec![(
+                String::from("index.rs"),
+                String::from(
+                    "#[unsafe(no_mangle)]\npub extern \"C\" fn _init() {}\n\npub fn run() -> String {\n    String::from(\"1\")\n}\n",
+                ),
+            )],
+            "an item exported under a fixed symbol name (`_init`)",
+            None,
+        ),
+        (
+            "loader-export-page",
+            vec![(
+                String::from("index.rs"),
+                String::from(
+                    "#[unsafe(export_name = \"_init\")]\npub extern \"C\" fn early() {}\n\npub fn run() -> String {\n    String::from(\"1\")\n}\n",
+                ),
+            )],
+            "an item exported under a fixed symbol name (`_init`), the function `early`",
+            None,
+        ),
+        (
+            "loader-global-library",
+            vec![
+                (String::from("Cargo.toml"), String::from(with_library)),
+                (String::from(mylib.0), String::from(mylib.1)),
+                (
+                    String::from(Local::LIBRARY),
+                    Assembled::library(Assembled::GLOBAL),
+                ),
+                (String::from("index.rs"), String::from(library_page)),
+            ],
+            global,
+            Some("51"),
+        ),
+        (
+            "loader-naked-library",
+            vec![
+                (String::from("Cargo.toml"), String::from(with_library)),
+                (String::from(mylib.0), String::from(mylib.1)),
+                (
+                    String::from(Local::LIBRARY),
+                    Assembled::library(Assembled::NAKED),
+                ),
+                (String::from("index.rs"), String::from(library_page)),
+            ],
+            naked,
+            Some("51"),
+        ),
+        (
+            "loader-inline-library",
+            vec![
+                (String::from("Cargo.toml"), String::from(with_library)),
+                (String::from(mylib.0), String::from(mylib.1)),
+                (
+                    String::from(Local::LIBRARY),
+                    Assembled::library(Assembled::INLINE),
+                ),
+                (String::from("index.rs"), String::from(library_page)),
+            ],
+            inline,
+            Some("51"),
+        ),
+        (
+            "loader-getpid-library",
+            vec![
+                (String::from("Cargo.toml"), String::from(with_library)),
+                (String::from(mylib.0), String::from(mylib.1)),
+                (
+                    String::from(Local::LIBRARY),
+                    format!(
+                        "{}\npub fn value() -> u32 {{\n    std::process::id()\n}}\n",
+                        Assembled::GETPID
+                    ),
+                ),
+                (
+                    String::from("index.rs"),
+                    String::from("pub fn run() -> String {\n    mylib::value().to_string()\n}\n"),
+                ),
+            ],
+            fixed,
+            Some("4242"),
+        ),
+        (
+            "loader-global-crate",
+            vec![(
+                String::from("index.rs"),
+                String::from(
+                    "pub fn run() -> String {\n    (rusterpret_test_assembled::started() * 10 + 1).to_string()\n}\n",
+                ),
+            )],
+            "of the crate `rusterpret_test_assembled`",
+            Some("51"),
+        ),
+        (
+            "loader-naked-crate",
+            vec![(
+                String::from("index.rs"),
+                String::from(
+                    "pub fn run() -> String {\n    (rusterpret_test_naked::started() * 10 + 1).to_string()\n}\n",
+                ),
+            )],
+            "a naked function, `rusterpret_test_naked::trampoline` of the crate `rusterpret_test_naked`",
+            Some("51"),
+        ),
+        (
+            "loader-getpid-crate",
+            vec![(
+                String::from("index.rs"),
+                String::from(
+                    "pub fn run() -> String {\n    rusterpret_test_getpid::id().to_string()\n}\n",
+                ),
+            )],
+            "an item exported under a fixed symbol name (`getpid`), the function `rusterpret_test_getpid::getpid` of the crate `rusterpret_test_getpid`",
+            Some("4242"),
+        ),
+    ];
+    for (name, files, named, native) in &cases {
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(file, content)| (file.as_str(), content.as_str()))
+            .collect();
+        Assembled::refused(name, &files, named, *native);
+    }
+}

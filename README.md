@@ -719,7 +719,9 @@ applied yet, as the known limits below say.
 
 A library compiled before and taken over brings its warnings at every preparation, in
 `diagnostics` and in the log of the server, as `cargo run` shows them every time, and the limits of
-the diagnostics hold for the page and its libraries together.
+the diagnostics hold for the page and its libraries together. A local library cannot turn on an
+unstable feature with `#![feature]`: the compiler answers `E0725`, as for a crate from crates.io. A
+page can, as natively with the pinned nightly.
 
 ## The idea
 
@@ -814,10 +816,13 @@ of a file, the environment,
 processes and sockets, threads, `async` closures, crates with a build script or a procedural macro,
 workspaces with members, crates from git or from another registry than crates.io, foreign functions,
 inline assembly, vector operations beyond the ones the library uses for text, `f16`, `f128` and the
-fast-math intrinsics, and a function that the loader of the system runs before or after `main`
-because a static puts it into `.preinit_array`, `.init_array` or `.fini_array` (on macOS
-`__mod_init_func` and `__mod_term_func`), in the page, a local library or a crate from crates.io;
-that one is refused when the page is prepared.
+fast-math intrinsics. Refused when the page is prepared, in the page, a local library or a crate
+from crates.io alike: a function that the loader of the system runs before or after `main` because
+a static puts it into `.preinit_array`, `.init_array` or `.fini_array` (on macOS `__mod_init_func`
+and `__mod_term_func`), assembly with `global_asm!`, a naked function and an `asm!` anywhere in the
+code, because its text is not read, and a function or a static exported under a fixed symbol name
+with `#[no_mangle]` or `#[export_name]`, which natively can take the place of a function of the C
+library.
 
 ## How it works
 

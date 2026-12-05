@@ -137,6 +137,23 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   diese Liste ist auf einem Mac noch nicht geprüft. Die Crates der Toolchain sind ausgenommen, weil
   die Standardbibliothek selbst auf Linux eine Funktion in `.init_array` legt, um die Argumente des
   Prozesses zu lesen.
+- **Assembler, nackte Funktionen und feste Symbolnamen werden abgelehnt.** Ein `global_asm!`, eine
+  nackte Funktion (`#[unsafe(naked)]` mit `naked_asm!`) und ein `asm!` irgendwo im Code der Seite,
+  einer lokalen Bibliothek oder einer Crate von crates.io werden bei der Vorbereitung der Seite mit
+  501 beantwortet, ebenso eine Funktion oder ein Static, die unter einem festen Symbolnamen mit
+  `#[no_mangle]` oder `#[export_name]` exportiert werden. Der Text des Assemblers wird nicht
+  gelesen: Mit `.pushsection .init_array` legt er eine Funktion vor `main`, wie ein Static es tut,
+  und der Compiler übersetzt ihn auch dort, wo der Code nie aufgerufen wird; die Delta-Prüfung fand
+  eine Seite, die `1` antwortete, wo `cargo run` `51` ausgibt. Ein fester Symbolname tritt nativ an
+  die Stelle einer Funktion der C-Bibliothek:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }` lässt `std::process::id()` unter
+  `cargo run` `4242` geben, wo Rusterpret mit der Nummer seines Prozesses antwortete, und `_init`,
+  `_fini` oder `main` lassen sich gar nicht linken. Keine Liste von Symbolen entscheidet, weil eine
+  solche Liste je Plattform und C-Bibliothek anders wäre. Gefragt wird der Compiler: die Art
+  `GlobalAsm` einer Definition, das Kennzeichen nackter Funktionen und der Symbolname in
+  `codegen_fn_attrs` und der Inline-Assembler in der MIR jeder Funktion; die Crates der Toolchain
+  sind ausgenommen. Ein `asm!`, das die Seite erreicht, wird wie bisher mit seiner Zeile genannt.
+  All das war vermutlich seit 0.1.0 so; es wurde nicht gegen eine frühere Version nachgestellt.
 - **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
   Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
   `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
@@ -183,6 +200,10 @@ nicht, und die nächste Version holt alle drei aus cargos eigenen Aufrufen des C
   falsch ist, wie in 0.1.15.
 - **Die Umgebung, die cargo für ein Paket setzt,** jetzt wie oben mit 501 beantwortet.
 
+Eine lokale Bibliothek kann kein instabiles Merkmal des Compilers mit `#![feature]` einschalten: Der
+Compiler antwortet `E0725`, wie bei einer Crate von crates.io, weil beide mit `-Zallow-features=`
+übersetzt werden. Eine Seite kann eines einschalten, wie nativ mit der festgelegten nightly.
+
 ### Sicherheit
 
 Die Ablehnungen von 0.1.15 gelten auch für lokale Bibliotheken: ein Build-Skript, ein prozedurales
@@ -201,7 +222,7 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-47 neue Tests:
+48 neue Tests:
 
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
@@ -295,6 +316,13 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
   `.init_array.00200` einer Test-Crate der Verzeichnisquelle und in `.fini_array` der Seite, die
   jeweils nativ laufen und hier abgelehnt werden, und ein Static in `.data.mine` und eines in
   `.ctors`, die wie `cargo run` antworten;
+- ein `global_asm!`, das eine Funktion in `.init_array` legt, eine nackte Funktion, die dasselbe mit
+  `naked_asm!` tut, und ein `asm!` in einer Funktion, die niemand aufruft, jeweils in der Seite und
+  in einer lokalen Bibliothek, die ersten beiden auch in Test-Crates der Verzeichnisquelle, ein
+  `global_asm!` mit einem leeren Abschnitt in der Seite und `getpid` unter `#[no_mangle]` in der
+  Seite, in einer lokalen Bibliothek und in einer Test-Crate, jeweils gegen `cargo run`, und `_init`
+  unter `#[no_mangle]` und unter `#[export_name]` in einer Seite, die nativ nicht linken; alle
+  werden mit 501 beantwortet;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
   crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
   Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,
@@ -377,6 +405,11 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
   `.init_array` gab eine still falsche Antwort, in einer Seite wie in einer Bibliothek. Regel:
   Alles, was ein natives Programm außerhalb der aufgerufenen Funktionen tut, gehört zu den Fragen an
   eine neue Art von Code, der Lader wie der Allokator.
+- **Ein Weg wurde gesperrt, die Frage nicht beantwortet.** Für die Funktion in `.init_array` wurde
+  der eine bekannte Weg, Code vor `main` laufen zu lassen, ein Static, abgelehnt, und die Frage, was
+  sonst Code dorthin legen kann, blieb unbeantwortet: Die Delta-Prüfung fand `global_asm!`, nackte
+  Funktionen und feste Symbolnamen binnen einer Stunde. Regel: Wird eine Art stiller Abweichung
+  gefunden, werden alle Wege dorthin aus der Quelle aufgezählt, bevor der erste gesperrt wird.
 - **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
   Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
   behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der

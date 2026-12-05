@@ -748,7 +748,9 @@ appliqués, comme le disent les limites connues plus bas.
 
 Une bibliothèque compilée auparavant et reprise apporte ses avertissements à chaque préparation,
 dans `diagnostics` et dans le journal du serveur, comme `cargo run` les montre à chaque fois, et les
-limites des diagnostics valent pour la page et ses bibliothèques ensemble.
+limites des diagnostics valent pour la page et ses bibliothèques ensemble. Une bibliothèque locale
+ne peut pas activer une fonctionnalité instable avec `#![feature]` : le compilateur répond `E0725`,
+comme pour une crate de crates.io. Une page le peut, comme en natif avec la nightly épinglée.
 
 ## L'idée
 
@@ -850,16 +852,19 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du dossier
-servi, le propriétaire d'un fichier,
-l'environnement, les processus et les sockets, les threads, les fermetures `async`, les crates avec
-un script de build ou une macro procédurale, les workspaces avec des membres, les crates de git ou d'un
-registre autre que crates.io, les fonctions externes, l'assembleur en ligne, les opérations
-vectorielles au-delà de celles que la bibliothèque utilise pour le texte, `f16`, `f128` et les
-intrinsèques fast-math, et une fonction que le chargeur du système exécute avant ou après `main`
-parce qu'un static la place dans `.preinit_array`, `.init_array` ou `.fini_array` (sur macOS
-`__mod_init_func` et `__mod_term_func`), dans la page, une bibliothèque locale ou une crate de
-crates.io ; celle-là est refusée dès la préparation de la page.
+Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du
+dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, les
+threads, les fermetures `async`, les crates avec un script de build ou une macro procédurale, les
+workspaces avec des membres, les crates de git ou d'un registre autre que crates.io, les fonctions
+externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles que la bibliothèque
+utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
+page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
+fonction que le chargeur du système exécute avant ou après `main` parce qu'un static la place dans
+`.preinit_array`, `.init_array` ou
+`.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`), l'assembleur avec `global_asm!`,
+une fonction nue et un `asm!` où que ce soit dans le code, parce que son texte n'est pas lu, et une
+fonction ou un static exportés sous un nom de symbole fixe avec `#[no_mangle]` ou `#[export_name]`,
+qui en natif peuvent prendre la place d'une fonction de la bibliothèque C.
 
 ## Fonctionnement
 

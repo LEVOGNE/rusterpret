@@ -742,7 +742,9 @@ abajo.
 
 Una biblioteca compilada antes y reutilizada trae sus advertencias en cada preparación, en
 `diagnostics` y en el registro del servidor, como `cargo run` las muestra cada vez, y los límites de
-los diagnósticos valen para la página y sus bibliotecas juntas.
+los diagnósticos valen para la página y sus bibliotecas juntas. Una biblioteca local no puede
+activar una característica inestable con `#![feature]`: el compilador responde `E0725`, como para un
+crate de crates.io. Una página sí puede, como de forma nativa con la nightly fijada.
 
 ## La idea
 
@@ -843,10 +845,13 @@ el propietario de un archivo, el
 entorno, procesos y sockets, hilos, closures `async`, crates con un script de compilación o una
 macro procedimental, workspaces con miembros, crates de git o de un registry distinto de crates.io,
 funciones externas, ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca
-usa para el texto, `f16`, `f128` y los intrínsecos de fast-math, y una función que el cargador del
-sistema ejecuta antes o después de `main` porque un static la pone en `.preinit_array`,
-`.init_array` o `.fini_array` (en macOS `__mod_init_func` y `__mod_term_func`), en la página, una
-biblioteca local o un crate de crates.io; esa se rechaza ya al preparar la página.
+usa para el texto, `f16`, `f128` y los intrínsecos de fast-math. Rechazado ya al preparar la
+página, en la página, una biblioteca local o un crate de crates.io por igual: una función que el
+cargador del sistema ejecuta antes o después de `main` porque un static la pone en `.preinit_array`,
+`.init_array` o `.fini_array` (en macOS `__mod_init_func` y `__mod_term_func`), el ensamblador con
+`global_asm!`, una función desnuda y un `asm!` en cualquier parte del código, porque su texto no se
+lee, y una función o un static exportados con un nombre de símbolo fijo mediante `#[no_mangle]` o
+`#[export_name]`, que de forma nativa pueden ocupar el lugar de una función de la biblioteca de C.
 
 ## Cómo funciona
 

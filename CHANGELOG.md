@@ -124,6 +124,22 @@ file that was missing gives the new result at the next request, and runs no carg
   section, such as `.data.mine`. On macOS `__mod_init_func` and `__mod_term_func` are refused; that
   list is not checked on a Mac yet. The crates of the toolchain are left out, because the standard
   library itself puts a function into `.init_array` on Linux to read the arguments of the process.
+- **Assembly, naked functions and fixed symbol names are refused.** A `global_asm!`, a naked
+  function (`#[unsafe(naked)]` with `naked_asm!`) and an `asm!` anywhere in the code of the page,
+  of a local library or of a crate from crates.io are answered with 501 when the page is prepared,
+  and so is a function or a static exported under a fixed symbol name with `#[no_mangle]` or
+  `#[export_name]`. The text of the assembly is not read: with `.pushsection .init_array` it puts a
+  function in front of `main` as a static does, and the compiler assembles it also where the code
+  is never called; the delta review found that a page answered `1` where `cargo run` prints `51`.
+  A fixed symbol name takes the place of a function of the C library natively:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }` makes `std::process::id()` give `4242`
+  under `cargo run`, where Rusterpret answered with the number of its process, and `_init`,
+  `_fini` or `main` do not link at all. No list of symbols decides, because such a list would
+  differ for each platform and C library. The compiler is asked: the kind `GlobalAsm` of a
+  definition, the flag of naked functions and the symbol name in `codegen_fn_attrs`, and the inline
+  assembly in the MIR of each function; the crates of the toolchain are left out. An `asm!` that the
+  page reaches is named with its line, as before. All of this has probably been so since 0.1.0; it
+  was not tried against an earlier version.
 - **The warnings of a library that is taken over.** A library compiled before and taken over brings
   its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
   of the server, as `cargo run` shows them every time. Until now they came only with the compile.
@@ -166,6 +182,10 @@ all three from cargo's own calls of the compiler:
   false, as in 0.1.15.
 - **The environment cargo sets for a package,** now answered with 501 as above.
 
+A local library cannot turn on an unstable feature of the compiler with `#![feature]`: the compiler
+answers `E0725`, as for a crate from crates.io, because both are compiled with `-Zallow-features=`.
+A page can turn one on, as natively with the pinned nightly.
+
 ### Security
 
 The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, an
@@ -183,7 +203,7 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-47 new tests:
+48 new tests:
 
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
@@ -271,6 +291,12 @@ package that a manifest of the project names with `path`.
   `.init_array.00200` of a test crate of the directory source and in `.fini_array` of the page, each
   of which runs natively and is refused here, and a static in `.data.mine` and one in `.ctors`,
   which answer as `cargo run`;
+- a `global_asm!` that puts a function into `.init_array`, a naked function that does the same
+  with `naked_asm!` and an `asm!` in a function nothing calls, each in the page and in a local
+  library, the first two also in test crates of the directory source, a `global_asm!` with an
+  empty section in the page, and `getpid` under `#[no_mangle]` in the page, in a local library and
+  in a test crate, each against `cargo run`, and `_init` under `#[no_mangle]` and under
+  `#[export_name]` in a page, which do not link natively; all are answered with 501;
 - while the interface is on, a library that includes a file of a crate from crates.io by its path,
   after which the configuration takes that crate from a copy of the directory source: the first
   folder is no longer one whose sources may be shown, while the arguments of the library stay the
@@ -348,6 +374,11 @@ each kind, one after the other, each change written just before its request
   gave a silent wrong answer in a page as well as in a library. Rule: everything a native program
   does outside the functions that are called belongs to the questions of a new kind of code, the
   loader as well as the allocator.
+- **One way was closed, not the question answered.** For the function in `.init_array` the one
+  known way to run code before `main`, a static, was refused, and the question what else can put
+  code there was not answered: the delta review found `global_asm!`, naked functions and fixed
+  symbol names within the hour. Rule: when a kind of silent difference is found, every way to it is
+  listed from the source before the first one is closed.
 - **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
   when the rule for type arguments in what an analysis process keeps was taken back; only with a
   fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets

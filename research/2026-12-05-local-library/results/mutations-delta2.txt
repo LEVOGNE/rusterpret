@@ -44,6 +44,14 @@ src/main.rs was restored. "misses" counts the comparisons of the thirteen pages 
                               every_variable_cargo_sets_for_a_library_unit...: FAILED
   loader-off                  the refusal of a function the loader runs taken out
                               a_function_the_loader_runs_before_or_after_main...: FAILED (200)
+  global-asm-off              a `global_asm!` not reported
+                              assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
+  naked-off                   a naked function not reported
+                              assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
+  fixed-symbol-off            a symbol name of its own not reported
+                              assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
+  inline-asm-off              an `asm!` in a function not reported
+                              assembly_a_naked_function_and_a_fixed_symbol_name...: FAILED
   limits-per-part             the warnings of a library added without the limits of the sum
                               the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together: FAILED
 

@@ -84,7 +84,7 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and nine packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and twelve packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
 | `tests/lab/` | the thirteen pages of the delta review of 2026-12-05, the template of their local library and the native program that calls all of them (`driver.rs`, not `main.rs`, so that cargo does not take the folder for a test of its own); the acceptance tests read them with `include_str!` |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
@@ -1414,6 +1414,21 @@ and a fixed case as well.
     macOS, `__mod_init_func` and `__mod_term_func` as the section of a `link_section`, come from the
     coordinator's decision; their source, the Mach-O support of LLVM, is not in the sources of the
     toolchain on this machine, and no Mac has checked them yet.
+  - **Assembly and fixed symbol names are refused, their text is not read.** Decided by the
+    coordinator on 2026-12-05 after the delta review found a `global_asm!` and a naked function
+    that put a function into `.init_array`. A `global_asm!`, a naked function, an `asm!` in any
+    function and any function or static with a symbol name of its own (`#[no_mangle]`,
+    `#[export_name]`) in a crate outside the toolchain are answered with 501 when the page is
+    prepared. All of it is read from the compiler and also visible for other crates: the encoder
+    writes the kind of every definition (`encode_def_ids`, `rustc_metadata/src/rmeta/encoder.rs`
+    line 1486), so `DefKind::GlobalAsm` comes with it, and `codegen_fn_attrs` for every kind with
+    `has_codegen_attrs` (line 1538), which holds `NAKED` and the symbol name; `#[no_mangle]` sets
+    that name to the name of the item (`rustc_codegen_ssa/src/codegen_attrs.rs` line 97). The
+    place of a definition (`def_span`) is not written for every kind, the delta round crashed on
+    the one of a `global_asm!` of a library, so a position is asked only for the page's own
+    definitions. Inline assembly is found in the MIR of each function, whether anything calls it
+    or not, because the compiler assembles the text of every function it compiles. No list of
+    platform symbols decides for the names: it would differ for each platform and C library.
   - **The reader of files answers as the compiler's.** Whether a file exists is answered as
     `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
     a path that exists but cannot be read is recorded with a mark of its own, so that the folder
@@ -2209,6 +2224,21 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   refuses a page with 501 when it is prepared, but a local library only when the operation is
   reached, also with 501, because `Scope` reports at preparation only for the page's crate
   (`is_local`).
+- **Ways to the loader and the linker, gone through on 2026-12-05.** Refused since 0.1.17: a
+  static or a function whose `link_section` the loader runs (on a function natively undefined
+  behaviour, a crash), `global_asm!`, naked functions, `asm!` in any function, and every symbol
+  name of its own. Left as they are: `.text.startup` and other sections, which answer as natively;
+  `#[used(linker)]`, which is refused already with its name; `#[link_ordinal]`, which acts only for
+  `raw-dylib` on Windows; and the hooks of the runtime (`__rust_*`) in a library, which answer as
+  natively. Open: a native library named with `#[link(name = …)]`. Natively the loader loads it and
+  runs its initializers before `main`; a call into it is answered with 501 when it is reached, but
+  its initializers do not run here. The crate `libc` from crates.io names `util`, `rt`, `pthread`,
+  `m`, `dl` and `c` on Linux, which the standard library loads as well, so a refusal would have to
+  leave the libraries of the toolchain out and needs a decision first.
+- **An unstable feature in a local library.** A page may turn on `#![feature]`, a local library gets
+  `E0725` because its settings hold `-Zallow-features=` from 0.1.15, as a dependency from crates.io
+  does. Natively both work with the pinned nightly. Whether page and libraries become the same is
+  not decided in 0.1.17 (coordinator, 2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which
   does not run `.ctors` and `.dtors`, so a static there answers as natively. When the developer
   chooses another linker in the configuration, GNU ld through `-C link-arg=-fuse-ld=bfd` or

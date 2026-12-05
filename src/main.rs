@@ -5663,23 +5663,80 @@ impl<'tcx> Lowering<'tcx> {
             });
         own.into_iter()
             .chain(foreign)
-            .filter(|definition| matches!(tcx.def_kind(*definition), DefKind::Static { .. }))
-            .filter_map(|definition| {
-                let section = tcx.codegen_fn_attrs(definition).link_section?;
-                let when = Loader::runs(darwin, section.as_str())?;
-                let place = match definition.is_local() {
-                    true => String::from("the page"),
-                    false => format!("the crate `{}`", tcx.crate_name(definition.krate)),
-                };
-                Some(Finding {
-                    position: None,
-                    text: format!(
-                        "a function the loader runs {when} (`{section}`), placed there by the static `{}` of {place}",
-                        tcx.def_path_str(definition)
-                    ),
-                })
-            })
+            .filter_map(|definition| Self::outside(tcx, darwin, definition))
             .collect()
+    }
+
+    fn outside(tcx: TyCtxt<'tcx>, darwin: bool, definition: DefId) -> Option<Finding> {
+        let kind = tcx.def_kind(definition);
+        let place = match definition.is_local() {
+            true => String::from("the page"),
+            false => format!("the crate `{}`", tcx.crate_name(definition.krate)),
+        };
+        let named = tcx.def_path_str(definition);
+        let mut span = None;
+        let text = match kind {
+            DefKind::GlobalAsm => {
+                format!("assembly at the level of the crate (`global_asm!`), `{named}` of {place}")
+            }
+            _ if !kind.has_codegen_attrs() => return None,
+            _ => {
+                let attributes = tcx.codegen_fn_attrs(definition);
+                let what = match kind {
+                    DefKind::Static { .. } => "the static",
+                    _ => "the function",
+                };
+                let section = attributes
+                    .link_section
+                    .and_then(|section| Some((section, Loader::runs(darwin, section.as_str())?)));
+                let excluded = CodegenFnAttrFlags::FOREIGN_ITEM
+                    | CodegenFnAttrFlags::RUSTC_STD_INTERNAL_SYMBOL;
+                let symbol = attributes
+                    .symbol_name
+                    .filter(|_| !attributes.flags.intersects(excluded));
+                if let Some((section, when)) = section {
+                    format!(
+                        "a function the loader runs {when} (`{section}`), placed there by {what} `{named}` of {place}"
+                    )
+                } else if attributes.flags.contains(CodegenFnAttrFlags::NAKED) {
+                    format!("a naked function, `{named}` of {place}")
+                } else if let Some(symbol) = symbol {
+                    format!(
+                        "an item exported under a fixed symbol name (`{symbol}`), {what} `{named}` of {place}"
+                    )
+                } else {
+                    span = Some(Self::assembled(tcx, definition, kind)?);
+                    format!(
+                        "inline assembly (`asm!`) in `{named}` of {place}, which the compiler assembles also where it is never called"
+                    )
+                }
+            }
+        };
+        let position = definition.is_local().then(|| {
+            let span = span.unwrap_or_else(|| tcx.def_span(definition));
+            let found = tcx
+                .sess
+                .source_map()
+                .lookup_char_pos(span.source_callsite().lo());
+            (found.line, found.col.0 + 1)
+        });
+        Some(Finding { position, text })
+    }
+
+    fn assembled(tcx: TyCtxt<'tcx>, definition: DefId, kind: DefKind) -> Option<Span> {
+        let bodied = matches!(
+            kind,
+            DefKind::Fn | DefKind::AssocFn | DefKind::Closure | DefKind::SyntheticCoroutineBody
+        ) && tcx.is_mir_available(definition);
+        if !bodied {
+            return None;
+        }
+        tcx.optimized_mir(definition)
+            .basic_blocks
+            .iter()
+            .map(|block| block.terminator())
+            .find(|terminator| matches!(terminator.kind, mir::TerminatorKind::InlineAsm { .. }))
+            .map(|terminator| terminator.source_info.span)
     }
 
     fn holders(tcx: TyCtxt<'tcx>, holds: impl Fn(CrateNum) -> bool) -> Vec<CrateNum> {

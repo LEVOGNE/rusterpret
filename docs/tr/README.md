@@ -738,7 +738,9 @@ uygulanmaz.
 
 Daha önce derlenip yeniden kullanılan bir kütüphane, uyarılarını her hazırlıkta `diagnostics`
 içinde ve sunucunun günlüğünde getirir, `cargo run`'ın her seferinde gösterdiği gibi; tanılamaların
-sınırları sayfa ve kütüphaneleri için birlikte geçerlidir.
+sınırları sayfa ve kütüphaneleri için birlikte geçerlidir. Yerel bir kütüphane kararsız bir özelliği
+`#![feature]` ile açamaz: derleyici, crates.io'dan bir crate'te olduğu gibi `E0725` ile yanıt verir.
+Bir sayfa, sabitlenmiş nightly ile native olarak olduğu gibi açabilir.
 
 ## Fikir
 
@@ -835,14 +837,18 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
-dosyalar, bir dosyanın sahibi, ortam, süreçler
-ve soketler, thread'ler, `async` closure'lar, build script'i ya da prosedürel makrosu olan
-crate'ler, üyeleri olan workspace'ler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
-yabancı fonksiyonlar, satır içi assembly, kütüphanenin metin için kullandıklarının ötesindeki vektör
-işlemleri, `f16`, `f128` ve fast-math intrinsic'leri, ve bir static onu `.preinit_array`,
-`.init_array` ya da `.fini_array` içine koyduğu için (macOS'ta `__mod_init_func` ve
+dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, build
+script'i ya da prosedürel makrosu olan crate'ler, üyeleri olan workspace'ler, git'ten ya da
+crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
+kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
+intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
+aynı şekilde reddedilenler: bir static onu
+`.preinit_array`, `.init_array` ya da `.fini_array` içine koyduğu için (macOS'ta `__mod_init_func` ve
 `__mod_term_func`) sistemin yükleyicisinin `main`'den önce ya da sonra çalıştırdığı bir fonksiyon,
-sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te; bu, sayfa hazırlanırken reddedilir.
+`global_asm!` ile assembly, çıplak bir fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü
+metni okunmaz, ve `#[no_mangle]` ya da `#[export_name]` ile sabit bir sembol adı altında dışa
+aktarılan ve native olarak C kütüphanesinin bir fonksiyonunun yerini alabilen bir fonksiyon ya da
+static.
 
 ## Nasıl çalışır
 

@@ -760,7 +760,9 @@ werden noch nicht angewandt, wie die bekannten Grenzen unten sagen.
 
 Eine früher übersetzte und übernommene Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit,
 in `diagnostics` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt, und die Grenzen
-der Diagnosen gelten für die Seite und ihre Bibliotheken zusammen.
+der Diagnosen gelten für die Seite und ihre Bibliotheken zusammen. Eine lokale Bibliothek kann
+kein instabiles Merkmal mit `#![feature]` einschalten: Der Compiler antwortet `E0725`, wie bei einer
+Crate von crates.io. Eine Seite kann es, wie nativ mit der festgelegten nightly.
 
 ## Die Idee
 
@@ -860,15 +862,18 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Noch nicht unterstützt: Parameter von 128-Bit-Ganzzahltypen, Dateien außerhalb des ausgelieferten
-Ordners, der Eigentümer einer Datei,
-die Umgebung, Prozesse und Sockets, Threads, `async`-Closures, Crates mit einem Build-Skript oder
-einem prozeduralen Makro, Workspaces mit Mitgliedern, Crates aus git oder aus einer anderen Registry als
-crates.io, fremde Funktionen, Inline-Assembler, Vektoroperationen über die hinaus, die die
-Bibliothek für Text verwendet, `f16`, `f128` und die Fast-Math-Intrinsics, und eine Funktion, die
-der Lader des Systems vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`,
-`.init_array` oder `.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), in der
-Seite, einer lokalen Bibliothek oder einer Crate von crates.io; diese wird schon bei der
-Vorbereitung der Seite abgelehnt.
+Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures,
+Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces mit Mitgliedern, Crates aus
+git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
+Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16`, `f128` und die
+Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
+Bibliothek oder einer Crate von crates.io gleichermaßen: eine Funktion, die der Lader des Systems
+vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_array` oder
+`.fini_array` legt (auf macOS
+`__mod_init_func` und `__mod_term_func`), Assembler mit `global_asm!`, eine nackte Funktion und ein
+`asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine Funktion oder ein Static, die
+unter einem festen Symbolnamen mit `#[no_mangle]` oder `#[export_name]` exportiert werden und nativ
+an die Stelle einer Funktion der C-Bibliothek treten können.
 
 ## So funktioniert es
 
