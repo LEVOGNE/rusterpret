@@ -10256,6 +10256,7 @@ enum Standing {
 struct Setting {
     name: String,
     value: Option<String>,
+    words: Vec<String>,
 }
 
 impl Setting {
@@ -10368,10 +10369,12 @@ impl Setting {
                 inputs.push(index - 1);
                 continue;
             }
+            let first = index - 1;
             if Self::FLAGS.contains(&argument) {
                 settings.push(Setting {
                     name: argument.to_owned(),
                     value: None,
+                    words: arguments[first..index].to_vec(),
                 });
                 continue;
             }
@@ -10393,6 +10396,7 @@ impl Setting {
                 settings.push(Setting {
                     name,
                     value: Some(value),
+                    words: arguments[first..index].to_vec(),
                 });
                 continue;
             }
@@ -10415,6 +10419,7 @@ impl Setting {
             settings.push(Setting {
                 name: (*name).to_owned(),
                 value: Some(value),
+                words: arguments[first..index].to_vec(),
             });
         }
         Ok((settings, inputs))
@@ -12830,76 +12835,23 @@ impl Crates {
             Ok(plan) => plan,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let mut artifacts: Vec<(String, String)> = Vec::new();
-        if !graph.wanted.is_empty() {
-            let target = Library::target();
-            let folder = place.display().to_string();
-            let mut asked = vec![
-                "check",
-                "--frozen",
-                "--message-format=json",
-                "--target",
-                &target,
-                "--target-dir",
-                &folder,
-                "--manifest-path",
-                &copied,
-            ];
-            for id in &graph.wanted {
-                asked.extend(["-p", id.as_str()]);
-            }
-            Gate::pass("checking", &shown);
-            let output = match self.cargo(root, &place, &Self::ALLOWED, &asked, serial) {
-                Ok(output) => output,
-                Err(error) => {
-                    return failed(
-                        Trouble::Compiler,
-                        format!("rusterpret: cargo cannot be started: {error}"),
-                    );
-                }
+        drop(plan);
+        let folders: Vec<PathBuf> = std::iter::once(inner.clone())
+            .chain(graph.owned.iter().map(|own| inner.join(&own.relative)))
+            .collect();
+        let own: Vec<&str> = std::iter::once(page.id.as_str())
+            .chain(graph.owned.iter().map(|own| own.id.as_str()))
+            .collect();
+        let mut checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+            Ok(checked) => checked,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        if !folders.iter().all(|folder| checked.recorded(folder)) {
+            checked.cleared(&own, &place);
+            checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+                Ok(checked) => checked,
+                Err((trouble, report)) => return failed(trouble, report),
             };
-            let mut messages = String::new();
-            for line in String::from_utf8_lossy(&output.stdout).lines() {
-                let Some(message) = Json::parse(line) else {
-                    continue;
-                };
-                match message.get("reason").and_then(Json::as_text) {
-                    Some("compiler-artifact") => {
-                        let file = Graph::items(Some(&message), "filenames")
-                            .iter()
-                            .filter_map(Json::as_text)
-                            .find(|file| file.ends_with(".rmeta"));
-                        if let Some(file) = file {
-                            artifacts
-                                .push((Graph::text(message.get("package_id")), file.to_owned()));
-                        }
-                    }
-                    Some("compiler-message") => {
-                        let rendered = message
-                            .get("message")
-                            .and_then(|inner| inner.get("rendered"))
-                            .and_then(Json::as_text);
-                        messages.push_str(rendered.unwrap_or_default());
-                    }
-                    _ => {}
-                }
-            }
-            if let Some((trouble, report)) = self.refused(&place, serial) {
-                return failed(trouble, report);
-            }
-            if !output.status.success() {
-                let report = self.failure("check", &shown, &place, &messages, &output);
-                return failed(Trouble::Diagnostic, report);
-            }
-        }
-        let mut folders: Vec<String> = Vec::new();
-        for (_, file) in &artifacts {
-            if let Some(parent) = Path::new(file).parent() {
-                let entry = format!("dependency={}", parent.display());
-                if !folders.contains(&entry) {
-                    folders.push(entry);
-                }
-            }
         }
         let mut sources = Vec::new();
         for own in &graph.owned {
@@ -12915,49 +12867,53 @@ impl Crates {
                     ),
                 );
             };
+            let placed = checked
+                .artifacts
+                .iter()
+                .find(|(id, _)| *id == own.id)
+                .map(|(_, file)| file.clone())
+                .unwrap_or_default();
             sources.push((
-                own.id.clone(),
+                placed,
                 origin.relative.join(&origin.library).display().to_string(),
             ));
         }
-        let top = Graph::items(Some(&plan), "units").iter().find(|unit| {
-            Graph::text(unit.get("pkg_id")) == page.id
-                && unit.get("target").is_some_and(Graph::library)
-        });
-        let Some(top) = top else {
-            return failed(
-                Trouble::Compiler,
-                String::from(
-                    "rusterpret: cargo check --unit-graph planned no unit for the package of the page.",
-                ),
-            );
+        let recorded = |folder: &Path| {
+            let mut found = checked.of(folder);
+            match (found.next(), found.next()) {
+                (Some(record), None) => Ok(record),
+                (None, _) => Err((
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: cargo did not start the compiler for a package of the project in this run, so its settings are not known.",
+                    ),
+                )),
+                (Some(_), Some(_)) => Err((
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: cargo started the compiler more than once for a package of the project, and this version expects one library of each.",
+                    ),
+                )),
+            }
         };
-        let options = match self.arguments(top, &plan, &page, &artifacts, &folders, &sources) {
-            Ok(planned) => Self::paged(&planned.arguments, top),
+        let paged = recorded(&inner).and_then(|record| Taken::of(record, &sources, &self.library));
+        let (edition, options, environment) = match paged {
+            Ok(taken) => (taken.edition.clone(), taken.paged(), taken.environment),
             Err((trouble, report)) => return failed(trouble, report),
         };
         let mut unordered = Vec::new();
         for (own, (_, source)) in graph.owned.iter().zip(&sources) {
-            let unit = Graph::items(Some(&plan), "units")
-                .iter()
-                .find(|unit| Graph::text(unit.get("pkg_id")) == own.id);
-            let Some(unit) = unit else {
-                return failed(
-                    Trouble::Compiler,
-                    format!(
-                        "rusterpret: cargo check --unit-graph planned no unit for the local library {}.",
-                        own.relative.display()
-                    ),
-                );
-            };
-            match self.arguments(unit, &plan, own, &artifacts, &folders, &sources) {
-                Ok(planned) => unordered.push(Local {
+            let taken = recorded(&inner.join(&own.relative))
+                .and_then(|record| Taken::of(record, &sources, &self.library));
+            match taken {
+                Ok(taken) => unordered.push(Local {
                     name: own.name.clone(),
                     path: own.relative.display().to_string(),
                     source: source.clone(),
-                    crate_name: planned.crate_name,
-                    arguments: planned.arguments,
-                    uses: planned.uses,
+                    crate_name: taken.crate_name.clone(),
+                    arguments: taken.crafted(),
+                    uses: taken.uses,
+                    environment: taken.environment,
                 }),
                 Err((trouble, report)) => return failed(trouble, report),
             }
@@ -12979,6 +12935,7 @@ impl Crates {
             };
             locals.push(unordered.remove(ready));
         }
+        checked.cleared(&own, &place);
         let shown_page = options
             .iter()
             .map(|argument| match self.bare {
@@ -13001,7 +12958,7 @@ impl Crates {
             .collect();
         Built {
             mark,
-            edition: graph.edition,
+            edition,
             options,
             shipped: graph.shipped,
             packages: graph.packages,
@@ -13011,33 +12968,6 @@ impl Crates {
             environment,
             trouble: None,
         }
-    }
-
-    fn paged(arguments: &[String], unit: &Json) -> Vec<String> {
-        let mut options = Vec::new();
-        let mut words = arguments.iter();
-        while let Some(word) = words.next() {
-            match word.as_str() {
-                "--cfg" | "--check-cfg" | "-L" | "--extern" => {
-                    if let Some(value) = words.next() {
-                        options.extend([word.clone(), value.clone()]);
-                    }
-                }
-                "-C" | "--crate-name" | "--crate-type" | "--target" | "--sysroot" => {
-                    words.next();
-                }
-                _ => {}
-            }
-        }
-        for (setting, member) in Self::PAGED {
-            let on = matches!(
-                unit.get("profile").and_then(|profile| profile.get(member)),
-                Some(Json::Flag(true))
-            );
-            let state = if on { "on" } else { "off" };
-            options.extend([String::from("-C"), format!("{setting}={state}")]);
-        }
-        options
     }
 
     fn owning(&self, real: &Graph, serial: u64) -> Option<u64> {
@@ -13054,142 +12984,172 @@ impl Crates {
         }
         Some(mark)
     }
+}
 
-    fn arguments(
-        &self,
-        unit: &Json,
-        plan: &Json,
-        own: &Own,
-        artifacts: &[(String, String)],
-        folders: &[String],
-        locals: &[(String, String)],
-    ) -> Result<Planned, (Trouble, String)> {
-        let target = unit.get("target");
-        let profile = unit.get("profile");
-        let crate_name = Graph::text(target.and_then(|target| target.get("name")));
-        let edition = Graph::text(target.and_then(|target| target.get("edition")));
+struct Checked {
+    artifacts: Vec<(String, String)>,
+    records: Vec<Record>,
+}
+
+impl Checked {
+    const UNITS: &'static str = "build";
+    const OUTPUT: &'static str = "out";
+
+    fn of(&self, folder: &Path) -> impl Iterator<Item = &Record> {
+        let wanted = format!("{}={}", Taken::PLACED, folder.display());
+        self.records
+            .iter()
+            .filter(move |record| record.environment.contains(&wanted))
+    }
+
+    fn recorded(&self, folder: &Path) -> bool {
+        self.of(folder).next().is_some()
+    }
+
+    fn cleared(&self, own: &[&str], place: &Path) {
+        for (_, file) in self
+            .artifacts
+            .iter()
+            .filter(|(id, _)| own.contains(&id.as_str()))
+        {
+            let output = Path::new(file).parent();
+            let unit = output.and_then(Path::parent);
+            let units = unit.and_then(Path::parent).and_then(Path::parent);
+            let known = output.and_then(Path::file_name) == Some(Self::OUTPUT.as_ref())
+                && units.and_then(Path::file_name) == Some(Self::UNITS.as_ref());
+            if let Some(unit) = unit.filter(|unit| known && unit.starts_with(place)) {
+                let _ = fs::remove_dir_all(unit);
+            }
+        }
+    }
+}
+
+struct Taken {
+    crate_name: String,
+    edition: String,
+    settings: Vec<Setting>,
+    uses: Vec<Use>,
+    environment: Vec<String>,
+    library: String,
+}
+
+impl Taken {
+    const PLACED: &'static str = "CARGO_MANIFEST_DIR";
+    const ABORTING: &'static str =
+        "the settings of the compiler ask for panic = \"abort\", which is not supported yet";
+    const PROFILED: [&'static str; 3] = ["opt-level", "debug-assertions", "overflow-checks"];
+    const OFF: [&'static str; 5] = ["off", "no", "n", "false", "0"];
+
+    fn of(
+        record: &Record,
+        placed: &[(String, String)],
+        library: &Path,
+    ) -> Result<Taken, (Trouble, String)> {
+        let unread = |name: String| {
+            let report = format!(
+                "rusterpret: cargo started the compiler with {name}, which this version cannot read."
+            );
+            (Trouble::Compiler, report)
+        };
+        let (read, _) = Setting::read(&record.arguments).map_err(unread)?;
+        let mut taken = Taken {
+            crate_name: String::new(),
+            edition: String::from(Job::EDITION),
+            settings: Vec::new(),
+            uses: Vec::new(),
+            environment: record.environment.clone(),
+            library: library.display().to_string(),
+        };
+        for setting in read {
+            let value = setting.value.clone().unwrap_or_default();
+            match (setting.standing(false), setting.name.as_str()) {
+                (Standing::Refused, _) => return Err(unread(setting.shown())),
+                (Standing::Quiet, _) => {}
+                (Standing::Taken, "--crate-name") => taken.crate_name = value,
+                (Standing::Taken, "--edition") => taken.edition = value,
+                (Standing::Taken, "--codegen") if value == "panic=abort" => {
+                    let findings = [String::from(Self::ABORTING)];
+                    return Err((Trouble::Unsupported, Crates::refusal(&findings)));
+                }
+                (Standing::Taken, "--extern") => {
+                    let (name, file) = value.split_once('=').unwrap_or((value.as_str(), ""));
+                    let name = name.rsplit(':').next().unwrap_or(name);
+                    match placed.iter().find(|(found, _)| found == file) {
+                        Some((_, source)) if !file.is_empty() => taken.uses.push(Use {
+                            name: name.to_owned(),
+                            source: source.clone(),
+                        }),
+                        _ => taken.settings.push(setting),
+                    }
+                }
+                (Standing::Taken, _) => taken.settings.push(setting),
+            }
+        }
+        Ok(taken)
+    }
+
+    fn profiled(setting: &Setting) -> bool {
+        setting.name == "-O"
+            || (setting.name == "--codegen" && Self::PROFILED.contains(&setting.key()))
+    }
+
+    fn stated(&self, key: &str) -> Option<&str> {
+        self.settings
+            .iter()
+            .rev()
+            .filter(|setting| setting.name == "--codegen" && setting.key() == key)
+            .map(|setting| {
+                let value = setting.value.as_deref().unwrap_or_default();
+                value.split_once('=').map_or("on", |(_, state)| state)
+            })
+            .next()
+    }
+
+    fn paged(&self) -> Vec<String> {
+        let unoptimized = !self.settings.iter().any(|setting| setting.name == "-O")
+            && self.stated("opt-level").is_none_or(|level| level == "0");
+        let on = |state: &str| !Self::OFF.contains(&state);
+        let asserting = self.stated("debug-assertions").map_or(unoptimized, on);
+        let checking = self.stated("overflow-checks").map_or(asserting, on);
+        let mut options: Vec<String> = self
+            .settings
+            .iter()
+            .filter(|setting| !Self::profiled(setting) && setting.name != "--crate-type")
+            .flat_map(|setting| setting.words.iter().cloned())
+            .collect();
+        for (name, state) in [("debug-assertions", asserting), ("overflow-checks", checking)] {
+            let state = if state { "on" } else { "off" };
+            options.extend([String::from("-C"), format!("{name}={state}")]);
+        }
+        options
+    }
+
+    fn crafted(&self) -> Vec<String> {
         let mut arguments = vec![
             String::from("--crate-name"),
-            crate_name.clone(),
-            format!("--edition={edition}"),
-            String::from(Self::ALLOWED[0]),
+            self.crate_name.clone(),
+            format!("--edition={}", self.edition),
+            String::from(Crates::ALLOWED[0]),
         ];
-        for kind in Graph::items(target, "crate_types") {
-            arguments.extend([String::from("--crate-type"), Graph::text(Some(kind))]);
-        }
-        arguments.extend([
-            String::from("--emit=dep-info,metadata"),
-            String::from("-C"),
-            String::from("embed-bitcode=no"),
-        ]);
-        let level = profile
-            .and_then(|profile| profile.get("opt_level"))
-            .map(|level| match level {
-                Json::Number(number) => number.clone(),
-                other => Graph::text(Some(other)),
-            })
-            .unwrap_or_else(|| String::from("0"));
-        let flag = |name: &str| {
-            matches!(
-                profile.and_then(|profile| profile.get(name)),
-                Some(Json::Flag(true))
-            )
-        };
-        let (asserted, checked) = (flag("debug_assertions"), flag("overflow_checks"));
-        if level != "0" {
-            arguments.extend([String::from("-C"), format!("opt-level={level}")]);
-        }
-        match (level == "0", asserted) {
-            (false, true) => {
-                arguments.extend([String::from("-C"), String::from("debug-assertions=on")])
-            }
-            (true, false) => {
-                arguments.extend([String::from("-C"), String::from("debug-assertions=off")])
-            }
-            _ => {}
-        }
-        if checked != asserted {
-            let state = if checked { "on" } else { "off" };
-            arguments.extend([String::from("-C"), format!("overflow-checks={state}")]);
-        }
-        match profile.and_then(|profile| profile.get("debuginfo")) {
-            Some(Json::Number(number)) if number != "0" => {
-                arguments.extend([String::from("-C"), format!("debuginfo={number}")]);
-            }
-            Some(Json::Text(text)) if text != "none" && text != "0" => {
-                arguments.extend([String::from("-C"), format!("debuginfo={text}")]);
-            }
-            _ => {}
-        }
-        if Graph::text(profile.and_then(|profile| profile.get("panic"))) == "abort" {
-            return Err((
-                Trouble::Unsupported,
-                Self::refusal(&[String::from(Self::ABORTING)]),
-            ));
-        }
-        let declared: Vec<String> = own
-            .declared
-            .iter()
-            .map(|feature| format!("\"{feature}\""))
-            .collect();
-        arguments.extend([
-            String::from("--check-cfg"),
-            String::from("cfg(docsrs,test)"),
-            String::from("--check-cfg"),
-            format!("cfg(feature, values({}))", declared.join(", ")),
-        ]);
-        for feature in Graph::items(Some(unit), "features") {
-            arguments.extend([
-                String::from("--cfg"),
-                format!("feature=\"{}\"", Graph::text(Some(feature))),
-            ]);
-        }
-        arguments.extend([String::from("--target"), Graph::text(unit.get("platform"))]);
-        let units = Graph::items(Some(plan), "units");
-        let (mut externs, mut uses) = (Vec::new(), Vec::new());
-        for entry in folders {
-            arguments.extend([String::from("-L"), entry.clone()]);
-        }
-        for dependency in Graph::items(Some(unit), "dependencies") {
-            let index = match dependency.get("index") {
-                Some(Json::Number(number)) => number.parse::<usize>().ok(),
-                _ => None,
-            };
-            let used = index
-                .and_then(|index| units.get(index))
-                .map(|used| Graph::text(used.get("pkg_id")))
-                .unwrap_or_default();
-            let name = Graph::text(dependency.get("extern_crate_name"));
-            if let Some((_, source)) = locals.iter().find(|(found, _)| *found == used) {
-                uses.push(Use {
-                    name,
-                    source: source.clone(),
-                });
-                continue;
-            }
-            let Some((_, file)) = artifacts.iter().find(|(found, _)| *found == used) else {
-                let report = format!(
-                    "rusterpret: cargo check named no library for {name}, which {} uses.",
-                    match own.name.is_empty() && own.relative.as_os_str().is_empty() {
-                        true => String::from("the package of the page"),
-                        false => format!("the local library {}", own.relative.display()),
-                    }
-                );
-                return Err((Trouble::Compiler, report));
-            };
-            externs.extend([String::from("--extern"), format!("{name}={file}")]);
-        }
-        arguments.extend(externs);
-        arguments.extend([
-            String::from("-Zalways-encode-mir"),
-            String::from("--sysroot"),
-            self.library.display().to_string(),
-        ]);
-        Ok(Planned {
-            crate_name,
-            arguments,
-            uses,
-        })
+        arguments.extend(
+            self.settings
+                .iter()
+                .flat_map(|setting| setting.words.iter().cloned()),
+        );
+        arguments.extend(
+            [
+                "--emit=dep-info,metadata",
+                "-C",
+                "embed-bitcode=no",
+                "--target",
+                &Library::target(),
+                "-Zalways-encode-mir",
+                "--sysroot",
+                &self.library,
+            ]
+            .map(String::from),
+        );
+        arguments
     }
 }
 
