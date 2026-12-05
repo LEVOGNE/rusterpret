@@ -1322,6 +1322,82 @@ start with an empty cache answered `initialize` after 14.90 s, a single reading.
 the section, of `server.json` and of two plugins are records of the probe and no part of the
 program. Nothing was submitted.
 
+### Browser pages of 2026-12-05: a probe of the interpreter as WebAssembly in the browser
+
+On 2026-12-05 the owner put a text before the developer that explains why scrolling cannot be
+done with Rusterpret. The text itself did not reach the thread that runs the probe. As the
+developer's coordinating thread relayed it: Rusterpret runs Rust on the server, and scrolling has
+to compute 60 to 120 times a second in the browser. The text names three limits: no foreign
+crates (`use ruanim` does not work, only `mod ruanim;` with the file next to the page), no state
+between requests (statics start again), and no lasting connection. It proposes browser pages for
+which a `.rs` file is translated to WebAssembly and sent to the browser, with about 40 lines of
+JavaScript glue built in, and path crates.
+
+The owner asked about it, in the original:
+
+> wie wird das hier das ganze gelöst! Also rusterpret sollte gewisse "BROWSER-AKTIVITÄTEN" dem
+> Browser übergeben oder nicht?!
+
+In English: how is all of this solved here? So Rusterpret should hand certain "browser
+activities" over to the browser, or should it not?
+
+The developer recommended a way and asked whether to probe it. The owner answered, in the
+original:
+
+> ja mach das aller beste ergebnis bitte :)
+
+In English: yes, make the very best result, please.
+
+What the developer recommended, and what the owner released with that answer, is the developer's
+reading, not the owner's words:
+
+- **What has to react within one picture runs in the browser.** A request to the server per
+  picture is no way to scroll.
+- **The page is not translated to WebAssembly on every change.** That would put the generation of
+  machine code and a linker into the cycle of editing, seconds where the cycle has milliseconds
+  today, and the code of the application would no longer run in Rusterpret's own interpreter
+  (see [Rules of the code](#rules-of-the-code)).
+- **The interpreter goes to the browser instead, once.** The server checks the `.rs` file with
+  the real compiler as it does today and translates its MIR into the program of the interpreter.
+  Rusterpret delivers its interpreter once as WebAssembly and sends the program to the browser,
+  and the browser runs it at every event and for every picture. The state stays in the browser
+  between the pictures. The glue between the page and the interpreter comes with Rusterpret.
+- **It is a probe and no release.** It lies in `research/2026-12-05-browser/`, leaves
+  `src/main.rs` as it is and publishes nothing. It runs next to 0.1.15, whose order stays (see
+  [Order of 2026-12-04](#order-of-2026-12-04-the-mac-tests-then-the-first-external-crate)).
+  Whether pages that run in the browser enter the roadmap, and at which place, the owner decides
+  with the report of the probe. `use ruanim` as a local library belongs to the series 0.3.x (see
+  [Series of 2026-11-30](#series-of-2026-11-30)) and is no part of the probe. `ruanim` is a
+  project of the owner outside this repository, and the probe writes a small scroll curve of its
+  own.
+
+The steps, each with its result before the next begins:
+
+1. The interpreter built for WebAssembly: what `Machine` needs besides itself, and what of that
+   is left out in the browser or goes through a narrow interface of the host. A module that takes
+   a program in the format of `wire!`, calls a function of it with arguments and returns the
+   result, with the memory kept between two calls.
+2. Equality: the same Rust file compiled natively, run by the server in the interpreter and run
+   by the WebAssembly build of the interpreter, with the same inputs, also where an addition
+   overflows and where the program panics. Without this result nothing further is built.
+3. Speed: a function that is called for every picture and computes a scroll curve with a target,
+   a velocity, damping and snapping to sections, with its state kept between the calls. Time and
+   steps per call, in the native interpreter and in the WebAssembly build, against the 8.3 ms a
+   picture has at 120 Hz.
+4. The smallest model to look at: a server delivers a page, the module, the program and the glue,
+   the function computes the position for every picture, and the page shows its own measurement.
+   The cycle of editing with it: change the file, save, reload, and a type error shows the
+   compiler's diagnostic. The owner looks at it.
+5. The report with what the owner has to decide: how a browser page in Rust would look, how the
+   module would come into the product, what it means for the rules of the code and for the
+   interface for programs, what a program may reach in the browser, and what is open.
+
+State on 2026-12-05, before the probe: nothing of Rusterpret is measured in WebAssembly.
+`src/main.rs` is one file with eight `extern crate rustc_*` and does not build for WebAssembly as
+it is. Of the pinned toolchain only the target `x86_64-unknown-linux-gnu` is installed, with
+`rust-src`. The Linux machine has no browser: there the module runs in Node, and what a browser
+shows is for the owner to look at.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -1753,6 +1829,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   about the crate, its edition and its features; whether the interpreter runs the MIR of the
   library as it is; and what a change of `Cargo.toml`, of `Cargo.lock` or of the page prepares
   again, with the first request after each measured.
+- **The probe of 2026-12-05: the interpreter as WebAssembly in the browser** (see
+  [Browser pages of 2026-12-05](#browser-pages-of-2026-12-05-a-probe-of-the-interpreter-as-webassembly-in-the-browser)).
+  It runs next to 0.1.15 on the branch `browser-probe`, in `research/2026-12-05-browser/`, and
+  changes neither `src/main.rs` nor a release. Open, in this order: the module, the equality of
+  native Rust, the interpreter of the server and the module, the speed per picture, the smallest
+  model for the owner to look at, and the report. Not part of it: a release, a change of the rule
+  of one file, Firefox, Safari and mobile devices, and `use ruanim`. Whether browser pages enter
+  the roadmap is the owner's decision after the report.
 - **The second platform: the Mac.** 0.1.7 measured the fresh installation on Linux x86_64 and
   prepared the Mac, and the agent "Rusterpret Debugger" checked it on a MacBook with Apple M5 Max:
   the installer, the first page, the storage example, three fresh installations measured, and the
