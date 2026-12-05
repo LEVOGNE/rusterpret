@@ -394,7 +394,12 @@ marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt
   (`results/memory.txt`): the server grew from 33,780 to 34,756 KiB, the analysis process from
   105,348 KiB to 133,768 KiB after 100 changes and to 135,212 KiB after 1,000. It grows by about
   28 MB in the first 100 changes and hardly after them; the cause of that rise was not looked into.
-  The library functions the analysis process keeps stayed at 980, and no answer was wrong.
+  The library functions the analysis process keeps stayed at 980, and no answer was wrong. The same
+  scenario over 100 changes, run one after the other with the release build of `e8ab26d`, the state
+  before the checks of the delta review, and with 0.1.17 (`results/memory-e8ab26d.txt`,
+  `results/memory-0.1.17.txt`, load 0.4 to 1.1): the analysis process grew from 104,264 to
+  135,296 KiB with `e8ab26d` and from 98,492 to 134,236 KiB with 0.1.17. The rise was there before
+  the checks and their cache, and 0.1.17 does not change it.
 
 ### Mistakes and what they taught in 0.1.17
 

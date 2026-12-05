@@ -2277,6 +2277,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `target.<triple>.linker`, its default script puts `.ctors` and `.dtors` into the arrays the loader
   runs, natively they run, and Rusterpret differs silently. 0.1.18 sees the linker in the wrapper
   and can refuse `.ctors` and `.dtors` then; that belongs to its plan (coordinator, 2026-12-05).
+- **The check of a crate after a page that does not use it.** After each preparation the analysis
+  process keeps the checks of the crates of that program only (`checked.crates.retain` in
+  `Lowering::loaded`). When one analysis process prepares two pages in turn, `a.rs` with `pxfm` and
+  `b.rs` without it, `pxfm` is checked again after every preparation of `b.rs`: correct, but it
+  costs the time of the check again. Proposal: keep the entries of crates from crates.io, whose
+  hash does not change, up to a fixed number, and drop only the entries of local libraries per
+  program. Not changed in 0.1.17 (coordinator, 2026-12-05).
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
   the folder of each package is watched, the two files cargo finds without a line in a manifest
   (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).

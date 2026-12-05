@@ -413,7 +413,11 @@ olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.
   KiB'tan 100 değişiklikten sonra 133,768 KiB'a ve 1,000 değişiklikten sonra 135,212 KiB'a büyüdü.
   İlk 100 değişiklikte yaklaşık 28 MB büyür, sonrasında neredeyse hiç; bu artışın nedeni
   incelenmedi. Analiz sürecinin sakladığı kütüphane fonksiyonları 980'de kaldı ve hiçbir yanıt
-  yanlış değildi.
+  yanlış değildi. Aynı senaryo 100 değişiklik boyunca, art arda, delta incelemesinin
+  denetimlerinden önceki durum olan `e8ab26d`'nin release derlemesiyle ve 0.1.17 ile çalıştırıldı
+  (`results/memory-e8ab26d.txt`, `results/memory-0.1.17.txt`, yük 0.4 ile 1.1 arası): analiz süreci
+  `e8ab26d` ile 104,264 KiB'tan 135,296 KiB'a, 0.1.17 ile 98,492 KiB'tan 134,236 KiB'a büyüdü. Artış
+  denetimlerden ve onların önbelleğinden önce de vardı ve 0.1.17 onu değiştirmez.
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 

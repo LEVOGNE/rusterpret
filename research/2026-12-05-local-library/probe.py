@@ -740,13 +740,14 @@ class Probe:
         return found
 
     def memory(self):
-        sheet = Sheet(self.places, "memory", "Way 2 in the server: the memory of the server and of its analysis processes over 1,000 changes of one function of the local library")
+        changes = int(os.environ.get("PROBE_CHANGES", "1000"))
+        sheet = Sheet(self.places, "memory", f"Way 2 in the server: the memory of the server and of its analysis processes over {changes:,} changes of one function of the local library")
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.places.repository, capture_output=True, text=True).stdout.strip()
-        sheet.add(f"release build of commit {commit}; VmRSS from /proc, in KiB, one request after each change")
+        built = f"release build of commit {commit}" if not self.places.label else f"{self.places.rusterpret} (label {self.places.label}); the repository is at commit {commit}"
+        sheet.add(f"{built}; VmRSS from /proc, in KiB, one request after each change")
         sheet.add("")
         project = Large(self.places, "memory")
         sheet.add(f"project: {project.described()}")
-        changes = 1000
         with Server(self.places, project.root) as server:
             status, body, _ = server.get()
             wrong = 0
@@ -755,14 +756,15 @@ class Probe:
                     expected = project.library_changed(turn)
                     status, body, _ = server.get()
                     wrong += (status, body.strip()) != (200, expected)
-                if turn in (0, 1, 10, 100, 250, 500, 750, 1000):
+                if turn in (0, 1, 10, 25, 50, 75, 100, 250, 500, 750, 1000):
                     workers = self.children(server.process.pid)
                     sizes = ", ".join(str(self.resident(worker)) for worker in workers)
                     sheet.add(f"after {turn} changes: server {self.resident(server.process.pid)}, analysis processes [{sizes}]")
         log = (self.places.run / "server.log").read_text()
         kept = [line.split("(ready, ")[1].split(" library functions kept")[0] for line in log.splitlines() if "library functions kept" in line]
         sheet.add("")
-        sheet.add(f"library functions kept at the first, second and last preparation: {kept[0]}, {kept[1] if len(kept) > 1 else '-'}, {kept[-1]}")
+        if kept:
+            sheet.add(f"library functions kept at the first, second and last preparation: {kept[0]}, {kept[1] if len(kept) > 1 else '-'}, {kept[-1]}")
         sheet.add(f"answers that differed from the expected value: {wrong}")
         sheet.write()
 

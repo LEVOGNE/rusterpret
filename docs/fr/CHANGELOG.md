@@ -431,7 +431,12 @@ bibliothèques natives et des marques de la bibliothèque standard (`results/*-0
   d'analyse de 105,348 KiB à 133,768 KiB après 100 changements et à 135,212 KiB après 1,000. Il
   croît d'environ 28 MB dans les 100 premiers changements et à peine ensuite ; la cause de cette
   hausse n'a pas été examinée. Les fonctions de bibliothèque que garde le processus d'analyse sont
-  restées à 980, et aucune réponse n'était fausse.
+  restées à 980, et aucune réponse n'était fausse. Le même scénario sur 100 changements, exécuté
+  l'un après l'autre avec la construction release de `e8ab26d`, l'état d'avant les vérifications de
+  la revue delta, et avec la 0.1.17 (`results/memory-e8ab26d.txt`, `results/memory-0.1.17.txt`,
+  charge de 0.4 à 1.1) : le processus d'analyse est passé de 104,264 à 135,296 KiB avec `e8ab26d`
+  et de 98,492 à 134,236 KiB avec la 0.1.17. La hausse existait avant les vérifications et leur
+  cache, et la 0.1.17 ne la change pas.
 
 ### Erreurs de la 0.1.17 et leurs enseignements
 

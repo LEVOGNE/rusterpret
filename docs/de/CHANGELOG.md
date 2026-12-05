@@ -428,6 +428,11 @@ den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8
   105,348 KiB auf 133,768 KiB nach 100 Änderungen und auf 135,212 KiB nach 1,000. Er wächst in den
   ersten 100 Änderungen um etwa 28 MB und danach kaum noch; die Ursache dieses Anstiegs wurde nicht
   untersucht. Die behaltenen Bibliotheksfunktionen blieben bei 980, und keine Antwort war falsch.
+  Dasselbe Szenario über 100 Änderungen, nacheinander mit dem Release-Bau von `e8ab26d`, dem Stand
+  vor den Prüfungen der Delta-Prüfung, und mit 0.1.17 (`results/memory-e8ab26d.txt`,
+  `results/memory-0.1.17.txt`, Last 0.4 bis 1.1): Der Analyseprozess wuchs mit `e8ab26d` von
+  104,264 auf 135,296 KiB und mit 0.1.17 von 98,492 auf 134,236 KiB. Der Anstieg bestand schon vor
+  den Prüfungen und ihrem Zwischenspeicher, und 0.1.17 ändert ihn nicht.
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
