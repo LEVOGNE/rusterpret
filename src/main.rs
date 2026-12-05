@@ -9196,6 +9196,20 @@ impl Notices {
         }
     }
 
+    fn absorb(&mut self, other: Notices) {
+        for notice in other.items {
+            match self.items.len() < Self::LIMIT {
+                true => self.items.push(notice),
+                false => {
+                    self.truncated = true;
+                    self.omitted += 1;
+                }
+            }
+        }
+        self.truncated |= other.truncated;
+        self.omitted += other.omitted;
+    }
+
     fn placed(&mut self, root: &str) {
         let mut known: HashMap<String, String> = HashMap::new();
         for notice in &mut self.items {
@@ -9789,10 +9803,11 @@ impl Frontend {
                     let mut notices =
                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
                     notices.placed(&job.root);
+                    crafted.extend(unbuilt.seen);
                     return Verdict {
                         outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
                         retire: unbuilt.retire,
-                        sources: unbuilt.seen,
+                        sources: crafted,
                         notices,
                     };
                 }
@@ -9984,6 +9999,10 @@ impl Unbuilt {
 
 struct Crafted {
     arguments: Vec<String>,
+    environment: Vec<String>,
+    other: Vec<String>,
+    shipped: Vec<String>,
+    apart: bool,
     seen: Vec<Seen>,
     file: PathBuf,
 }
@@ -10056,11 +10075,15 @@ impl Workbench {
         let earlier = self.crafted.get(&local.source);
         if let Some(earlier) = earlier.filter(|earlier| {
             earlier.arguments == given
+                && earlier.environment == local.environment
+                && earlier.other == job.environment
+                && earlier.shipped == job.shipped
                 && earlier.file.is_file()
                 && Sources::unchanged(&earlier.seen, Path::new(&job.root))
         }) {
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
+        let apart = earlier.is_some_and(|earlier| earlier.apart);
         let mark = self.mark();
         if let Err(error) = fs::create_dir_all(&self.folder) {
             let report = format!(
@@ -10080,20 +10103,141 @@ impl Workbench {
             String::from("--out-dir"),
             self.folder.display().to_string(),
         ]);
-        let mut crafter = Crafter {
+        let craft = Craft {
+            arguments,
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
-            sources: Sources::default(),
-            diagnostics: Diagnostics::default(),
-            noted: Arc::clone(noted),
             environment: local.environment.clone(),
             other: job.environment.clone(),
+        };
+        let file = self
+            .folder
+            .join(format!("lib{}-{mark}.rmeta", local.crate_name));
+        let first = match apart {
+            true => None,
+            false => Some(craft.run()).filter(|attempt| attempt.strayed.is_empty()),
+        };
+        let (attempt, apart) = match first {
+            Some(attempt) => (attempt, false),
+            None => {
+                let _ = fs::remove_file(&file);
+                (craft.apart(), true)
+            }
+        };
+        let seen = attempt.seen;
+        if !attempt.strayed.is_empty() {
+            let place = format!("the local library {}", local.path);
+            let _ = fs::remove_file(&file);
+            return Err(Unbuilt::new(
+                Trouble::Compiler,
+                Environment::report(&place, &attempt.strayed),
+                seen,
+                false,
+            ));
+        }
+        noted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .absorb(attempt.notices);
+        let report = attempt.report;
+        match attempt.state {
+            Craft::COMPILED if file.is_file() => {
+                if !report.is_empty() {
+                    eprint!("{report}");
+                }
+                let replaced = self.crafted.insert(
+                    local.source.clone(),
+                    Crafted {
+                        arguments: given,
+                        environment: local.environment.clone(),
+                        other: job.environment.clone(),
+                        shipped: job.shipped.clone(),
+                        apart,
+                        seen: seen.clone(),
+                        file: file.clone(),
+                    },
+                );
+                if let Some(replaced) = replaced.filter(|replaced| replaced.file != file) {
+                    let _ = fs::remove_file(&replaced.file);
+                    let _ = fs::remove_file(replaced.file.with_extension("d"));
+                }
+                Ok((file, seen))
+            }
+            Craft::COMPILED => Err(Unbuilt::new(
+                Trouble::Compiler,
+                format!(
+                    "rusterpret: the compiler wrote no library for the local library {}.\n\n{report}",
+                    local.path
+                ),
+                seen,
+                false,
+            )),
+            Craft::DIAGNOSED => Err(Unbuilt::new(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: the local library {} does not compile.\n\n{report}",
+                    local.path
+                ),
+                seen,
+                false,
+            )),
+            _ => Err(Unbuilt::new(
+                Trouble::Compiler,
+                format!(
+                    "rusterpret: the Rust compiler crashed while compiling the local library {}. A new analysis process serves the next request.\n\n{report}",
+                    local.path
+                ),
+                seen,
+                !apart,
+            )),
+        }
+    }
+}
+
+struct Attempt {
+    state: u8,
+    report: String,
+    seen: Vec<Seen>,
+    notices: Notices,
+    strayed: String,
+}
+
+wire!(struct Attempt { state, report, seen, notices, strayed });
+
+struct Craft {
+    arguments: Vec<String>,
+    root: String,
+    within: String,
+    shipped: Vec<String>,
+    environment: Vec<String>,
+    other: Vec<String>,
+}
+
+wire!(struct Craft { arguments, root, within, shipped, environment, other });
+
+impl Craft {
+    const FLAG: &'static str = "--craft";
+    const COMPILED: u8 = 0;
+    const DIAGNOSED: u8 = 1;
+    const CRASHED: u8 = 2;
+
+    fn run(&self) -> Attempt {
+        let noted: Arc<Mutex<Notices>> = Arc::default();
+        let mut crafter = Crafter {
+            root: self.root.clone(),
+            within: self.within.clone(),
+            shipped: self.shipped.clone(),
+            sources: Sources::default(),
+            diagnostics: Diagnostics::default(),
+            noted: Arc::clone(&noted),
+            environment: self.environment.clone(),
+            other: self.other.clone(),
             asked: None,
         };
         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
             rustc_driver::catch_fatal_errors(|| {
-                rustc_driver::compiler_entrypoint(&arguments, &mut crafter)
+                rustc_driver::compiler_entrypoint(&self.arguments, &mut crafter)
             })
         }));
         let mut report = crafter.diagnostics.take();
@@ -10105,65 +10249,72 @@ impl Workbench {
                 refused.join(", ")
             );
         }
-        let seen = crafter.sources.take();
-        if let Some(name) = &crafter.asked {
-            let place = format!("the local library {}", local.path);
-            return Err(Unbuilt::new(
-                Trouble::Compiler,
-                Environment::report(&place, name),
-                seen,
-                false,
-            ));
+        let notices = std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
+        Attempt {
+            state: match compiled {
+                Ok(Ok(())) => Self::COMPILED,
+                Ok(Err(_)) => Self::DIAGNOSED,
+                Err(_) => Self::CRASHED,
+            },
+            report,
+            seen: crafter.sources.take(),
+            notices,
+            strayed: crafter.asked.unwrap_or_default(),
         }
-        let file = self
-            .folder
-            .join(format!("lib{}-{mark}.rmeta", local.crate_name));
-        match compiled {
-            Ok(Ok(())) if file.is_file() => {
-                if !report.is_empty() {
-                    eprint!("{report}");
-                }
-                let replaced = self.crafted.insert(
-                    local.source.clone(),
-                    Crafted {
-                        arguments: given,
-                        seen: seen.clone(),
-                        file: file.clone(),
-                    },
-                );
-                if let Some(replaced) = replaced.filter(|replaced| replaced.file != file) {
-                    let _ = fs::remove_file(&replaced.file);
-                    let _ = fs::remove_file(replaced.file.with_extension("d"));
-                }
-                Ok((file, seen))
+    }
+
+    fn apart(&self) -> Attempt {
+        let failed = |error: io::Error| Attempt {
+            state: Self::CRASHED,
+            report: format!(
+                "rusterpret: a process of its own for the library could not be used: {error}\n"
+            ),
+            seen: Vec::new(),
+            notices: Notices::default(),
+            strayed: String::new(),
+        };
+        let exchanged = || -> io::Result<Attempt> {
+            let mut command = Command::new(std::env::current_exe()?);
+            for (name, _) in Environment::handed(&self.other) {
+                command.env_remove(name);
             }
-            Ok(Ok(())) => Err(Unbuilt::new(
-                Trouble::Compiler,
-                format!(
-                    "rusterpret: the compiler wrote no library for the local library {}.\n\n{report}",
-                    local.path
-                ),
-                seen,
-                false,
-            )),
-            Ok(Err(_)) => Err(Unbuilt::new(
-                Trouble::Diagnostic,
-                format!(
-                    "rusterpret: the local library {} does not compile.\n\n{report}",
-                    local.path
-                ),
-                seen,
-                false,
-            )),
-            Err(_) => Err(Unbuilt::new(
-                Trouble::Compiler,
-                format!(
-                    "rusterpret: the Rust compiler crashed while compiling the local library {}. A new analysis process serves the next request.\n\n{report}",
-                    local.path
-                ),
-                seen,
-                true,
-            )),
+            let mut child = command
+                .envs(Environment::handed(&self.environment))
+                .arg(Self::FLAG)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()?;
+            let alone = Craft {
+                arguments: self.arguments.clone(),
+                root: self.root.clone(),
+                within: self.within.clone(),
+                shipped: self.shipped.clone(),
+                environment: self.environment.clone(),
+                other: Vec::new(),
+            };
+            let sent = child
+                .stdin
+                .take()
+                .ok_or_else(|| io::Error::other("no pipe to the process"))
+                .and_then(|input| Packet::of(&alone).send(input));
+            let answer = child
+                .stdout
+                .take()
+                .ok_or_else(|| io::Error::other("no pipe from the process"))
+                .and_then(Packet::receive::<Attempt>);
+            let _ = child.wait();
+            sent.and(answer)
+        };
+        exchanged().unwrap_or_else(failed)
+    }
+
+    fn work() -> ExitCode {
+        let Ok(craft) = Packet::receive::<Craft>(io::stdin().lock()) else {
+            return ExitCode::from(2);
+        };
+        match Packet::of(&craft.run()).send(io::stdout().lock()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::from(2),
         }
     }
 }
@@ -18852,6 +19003,9 @@ impl Cli {
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let Some(shim) = Shim::active() {
             return shim.run(std::env::args_os().skip(1).collect());
+        }
+        if arguments == [Craft::FLAG] {
+            return Craft::work();
         }
         if let [flag, library] = arguments.as_slice()
             && *flag == Worker::FLAG
