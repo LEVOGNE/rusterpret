@@ -1255,7 +1255,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
-    let entry = "`pub fn run` with parameters of integer types, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    let entry = "`pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
     let cases = [
         (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
@@ -2969,6 +2969,12 @@ fn files_answer_like_native_rust() {
     let binary = Process::built("files.rs", Live::FILES, main, &work);
     let folder = work.join("folder");
     fs::create_dir_all(&folder).expect("folder of the native program");
+    for place in [&folder, &live.site("")] {
+        fs::create_dir_all(place.join(".f27/l/sub"))
+            .expect("the folder of a link of the developer");
+        std::os::unix::fs::symlink("../target.txt", place.join(".f27/l/sub/up"))
+            .expect("a link of the developer that leads up");
+    }
     for round in 0..2 {
         for x in 0..=34 {
             let native = Command::new(&binary)
@@ -4548,15 +4554,21 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
             "nothing outside the served folder changes\n{report}"
         );
         assert_eq!(
-            (changed.status, changed.body.as_str()),
-            (200, "Ok(()) Ok(()) Ok(())"),
-            "with the interface on a page makes links as natively\n{report}"
+            (changed.status, changed.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "a page makes no link with `..` in its target\n{report}"
         );
-        assert_eq!(
-            through.as_deref().ok(),
-            Some("GEHEIM"),
-            "the link the page made leads out of the served folder\n{report}"
+        assert!(
+            changed
+                .body
+                .contains("a link to \"x/../..\" with `..` in its target"),
+            "{report}"
         );
+        assert!(
+            fs::symlink_metadata(live.site("pub")).is_err(),
+            "the page made no link\n{report}"
+        );
+        assert!(through.is_err(), "{report}");
         assert!(
             !answer.body.contains("GEHEIM"),
             "a read checked before the link was made does not follow it\n{report}"
@@ -4565,9 +4577,13 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
             "get" => assert_eq!(answer.status, 404, "{report}"),
             _ => assert!(answer.body.contains("\"status\":404"), "{report}"),
         }
-        let read = live.api("read", r#"{"file":"pub/geheim.txt"}"#);
-        assert_eq!(read.status, 403, "{}", read.body);
-        assert_eq!(live.get("/pub/geheim.txt").status, 404);
+        assert_eq!(
+            fs::read_to_string(live.site("pub-weg/geheim.txt"))
+                .ok()
+                .as_deref(),
+            Some("innen"),
+            "{report}"
+        );
     }
 }
 
@@ -7983,6 +7999,7 @@ fn mcp_prompts_lead_through_the_tools() {
     assert_eq!(modern.get("result").get("prompts").items(), prompts);
     let tools = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#));
     let mut known = vec!["pub fn run", "String", "ready"];
+    known.extend(Entry::SAID);
     for tool in tools.get("result").get("tools").items() {
         known.push(tool.get("name").text());
         known.extend(tool.get("outputSchema").get("properties").names());
@@ -11633,7 +11650,14 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
         live.told()
     );
     let prepared = |count: usize| {
-        let told = live.told();
+        let deadline = Instant::now() + Gate::PATIENCE;
+        let mut told = live.told();
+        while told.matches("prepared the dependencies of").count() < count
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(20));
+            told = live.told();
+        }
         assert_eq!(
             told.matches("prepared the dependencies of").count(),
             count,
@@ -11820,6 +11844,14 @@ fn the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp(
     fs::write(project.site.join("index.rs"), Project::origin("index.rs")).expect("the page");
     let expected = [(200, one), (200, three)];
     let ready = |described: &Parsed, way: &str| {
+        let diagnostics = described.get("diagnostics");
+        assert_eq!(
+            diagnostics.get("version"),
+            described.get("version"),
+            "{way}"
+        );
+        assert_eq!(diagnostics.get("items").items(), [], "{way}");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(false), "{way}");
         let dependencies = described.get("dependencies");
         assert_eq!(dependencies.get("state").text(), "ready", "{way}");
         assert_eq!(
@@ -11934,6 +11966,90 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         reply.body
     );
     assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    let diagnostics = described.get("diagnostics");
+    let items = diagnostics.get("items").items();
+    assert!(!items.is_empty(), "{described:?}");
+    for item in items {
+        assert_eq!(item.get("file").text(), "index.rs", "{item:?}");
+    }
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    let home = project.home.display().to_string();
+    for text in &strings {
+        assert!(!text.contains(&home), "{text}");
+        assert!(!text.contains("strsim-0.11.1"), "{text}");
+        assert!(!text.contains("pub fn hamming"), "{text}");
+    }
+
+    let reaching = "#[path = \"PLACE\"]\nmod borrowed;\n\npub fn run() -> i32 {\n    1\n}\n";
+    let source = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/crates/strsim-0.11.1/src/lib.rs"
+    ));
+    let api =
+        |operation: &str, arguments: &str| Parsed::parse(&live.api(operation, arguments).body);
+    let written = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&reaching.replace("PLACE", &source.display().to_string()))
+    );
+    api("write", &written);
+    let described = api("describe", r#"{"page":"/"}"#);
+    assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    let diagnostics = described.get("diagnostics");
+    let files: Vec<&str> = diagnostics
+        .get("items")
+        .items()
+        .iter()
+        .filter_map(|item| item.find("file"))
+        .map(Parsed::text)
+        .collect();
+    assert!(files.len() > 20, "{files:?}");
+    assert!(files.iter().all(|file| *file == "<outside>"), "{files:?}");
+    let told = live.errors.shown();
+    assert!(told.contains(&source.display().to_string()), "{told}");
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    for text in &strings {
+        assert!(!text.contains(&home), "{text}");
+        assert!(!text.starts_with('/'), "{text}");
+    }
+}
+
+#[test]
+fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder() {
+    let sysroot = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .output()
+        .expect("rustc must run");
+    let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
+    let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
+    let page =
+        format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+    let live = Live::interface("warned-library", &[("index.rs", &page)]);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    assert!(
+        described.get("report").text().contains(&module),
+        "{described:?}"
+    );
+    let diagnostics = described.get("diagnostics");
+    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    assert!(
+        diagnostics
+            .get("items")
+            .items()
+            .iter()
+            .any(|item| item.find("file") == Some(&Parsed::Text(String::from(named)))),
+        "{diagnostics:?}"
+    );
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    for text in &strings {
+        assert!(!text.contains(&sysroot), "{text}");
+        assert!(!text.starts_with('/'), "{text}");
+        assert!(!text.contains("impl FromIterator<()> for ()"), "{text}");
+    }
 }
 
 struct Race;
@@ -13395,12 +13511,18 @@ fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_ever
         );
     };
     for place in ["a/b/l1", "a/b/l2", "a/c3/l3", "a/c4/l4"] {
-        done(
-            page(&format!(
-                "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
-            )),
-            place,
+        let refused = page(&format!(
+            "std::os::unix::fs::symlink(\"../../victim\", \"{place}\")"
+        ));
+        assert_eq!(
+            (refused.status, refused.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{place}: {}",
+            refused.body
         );
+        assert!(fs::symlink_metadata(live.site(place)).is_err(), "{place}");
+        std::os::unix::fs::symlink("../../victim", live.site(place))
+            .expect("a link of the developer");
         assert!(
             fs::canonicalize(live.site(place)).is_err(),
             "{place} leads into the served folder, to a name that is not there"
@@ -13654,5 +13776,1479 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
     assert!(
         kept,
         "the developer finds the message of cargo in the cache folder"
+    );
+}
+
+struct Warned;
+
+impl Warned {
+    const FIRST: &'static str = "pub fn run(x: i32) -> i32 {\n    let unused = 5;\n    x * 2\n}\n";
+    const SECOND: &'static str = "mod helper;\n\npub fn run(x: i32) -> i32 {\n    let spare = 1;\n    let mut kept = x;\n    helper::twice(kept)\n}\n";
+    const HELPER: &'static str = "pub fn twice(x: i32) -> i32 {\n    let idle = 0;\n    x * 2\n}\n";
+    const BROKEN: &'static str =
+        "pub fn run(x: i32) -> i32 {\n    let unused = 5;\n    let y: i32 = \"2\";\n    x * y\n}\n";
+    const LIBRARY: &'static str =
+        "pub fn run() -> i32 {\n    let s = String::from(1, 2);\n    3\n}\n";
+    const EVALUATED: &'static str = "pub fn run(x: i32) -> i32 {\n    let left = x;\n    7\n}\n";
+    const BROKEN_TEXT: &'static str = "rusterpret: broken.rs does not compile.\n\nerror[E0308]: mismatched types\n --> broken.rs:3:18\n  |\n3 |     let y: i32 = \"2\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n";
+    const WARNED_TEXT: &'static str = "warning: unused variable: `unused`\n --> index.rs:2:9\n  |\n2 |     let unused = 5;\n  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: 1 warning emitted";
+    const LIMIT: usize = 1_000;
+    const FLAGS: [&'static str; 14] = [
+        "--edition",
+        "2024",
+        "-C",
+        "overflow-checks=on",
+        "-C",
+        "debug-assertions=on",
+        "-Z",
+        "trim-diagnostic-paths=no",
+        "--crate-type=lib",
+        "--crate-name=rusterpret_source",
+        "--error-format=json",
+        "--emit=metadata",
+        "--out-dir",
+        "out",
+    ];
+
+    fn said(value: Option<&Parsed>) -> String {
+        match value {
+            Some(Parsed::Text(text)) => text.clone(),
+            Some(Parsed::Number(number)) => number.clone(),
+            Some(Parsed::Object(_)) => Self::said(value.and_then(|code| code.find("code"))),
+            _ => String::from("-"),
+        }
+    }
+
+    fn line(level: &str, code: String, place: String, message: &str, notes: &[Parsed]) -> String {
+        let notes: Vec<String> = notes
+            .iter()
+            .map(|note| {
+                format!(
+                    "{}: {}",
+                    note.get("level").text(),
+                    note.get("message").text()
+                )
+            })
+            .filter(|note| !note.ends_with(") on by default"))
+            .collect();
+        format!("{level} {code} {place} {message} [{}]", notes.join(" | "))
+    }
+
+    fn native(folder: &std::path::Path, files: &[(&str, &str)], page: &str) -> Vec<String> {
+        for (name, content) in files {
+            Live::put(&folder.join(name), content.as_bytes());
+        }
+        let mut compiler = Command::new("rustc");
+        for (variable, _) in std::env::vars_os() {
+            if variable.to_string_lossy().starts_with("CARGO_") {
+                compiler.env_remove(&variable);
+            }
+        }
+        let output = compiler
+            .args(Self::FLAGS)
+            .arg(page)
+            .current_dir(folder)
+            .output()
+            .expect("rustc must run");
+        let mut native: Vec<String> = String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .map(Parsed::parse)
+            .filter(|diagnostic| ["error", "warning"].contains(&diagnostic.get("level").text()))
+            .filter_map(|diagnostic| {
+                let primary = diagnostic
+                    .get("spans")
+                    .items()
+                    .iter()
+                    .find(|span| span.get("is_primary") == &Parsed::Flag(true));
+                let code = Self::said(diagnostic.find("code"));
+                if primary.is_none() && code == "-" {
+                    return None;
+                }
+                let place = primary.map_or(String::from("-"), |span| {
+                    format!(
+                        "{}:{}:{}-{}:{}",
+                        span.get("file_name").text(),
+                        Self::said(span.find("line_start")),
+                        Self::said(span.find("column_start")),
+                        Self::said(span.find("line_end")),
+                        Self::said(span.find("column_end"))
+                    )
+                });
+                Some(Self::line(
+                    diagnostic.get("level").text(),
+                    code,
+                    place,
+                    diagnostic.get("message").text(),
+                    diagnostic.get("children").items(),
+                ))
+            })
+            .collect();
+        native.sort();
+        native
+    }
+
+    fn listed(diagnostics: &Parsed) -> Vec<String> {
+        let mut listed: Vec<String> = diagnostics
+            .get("items")
+            .items()
+            .iter()
+            .map(|item| {
+                let place = match item.find("file") {
+                    Some(Parsed::Text(file)) => format!(
+                        "{file}:{}:{}-{}:{}",
+                        Self::said(item.find("line")),
+                        Self::said(item.find("column")),
+                        Self::said(item.find("end_line")),
+                        Self::said(item.find("end_column"))
+                    ),
+                    _ => String::from("-"),
+                };
+                Self::line(
+                    item.get("level").text(),
+                    Self::said(item.find("code")),
+                    place,
+                    item.get("message").text(),
+                    item.get("notes").items(),
+                )
+            })
+            .collect();
+        listed.sort();
+        listed
+    }
+
+    fn strings(value: &Parsed, out: &mut Vec<String>) {
+        match value {
+            Parsed::Text(text) => out.push(text.clone()),
+            Parsed::List(items) => items.iter().for_each(|item| Self::strings(item, out)),
+            Parsed::Object(members) => members
+                .iter()
+                .for_each(|(_, member)| Self::strings(member, out)),
+            _ => {}
+        }
+    }
+
+    fn walked(
+        way: &str,
+        native: &std::path::Path,
+        operated: &mut dyn FnMut(&str, &str) -> Parsed,
+    ) -> Vec<String> {
+        let page = r#"{"page":"/"}"#;
+        let asked = r#"{"page":"/","arguments":{"x":21}}"#;
+        let first = Self::native(
+            &native.join("first"),
+            &[("index.rs", Self::FIRST)],
+            "index.rs",
+        );
+        let second = Self::native(
+            &native.join("second"),
+            &[("index.rs", Self::SECOND), ("helper.rs", Self::HELPER)],
+            "index.rs",
+        );
+        let broken = Self::native(
+            &native.join("broken"),
+            &[("index.rs", Self::BROKEN)],
+            "index.rs",
+        );
+        let library = Self::native(
+            &native.join("library"),
+            &[("library.rs", Self::LIBRARY)],
+            "library.rs",
+        );
+        let evaluated = Self::native(
+            &native.join("evaluated"),
+            &[("evaluate.rs", Self::EVALUATED)],
+            "evaluate.rs",
+        );
+        assert!(
+            first.iter().any(|line| line.contains("unused_variables")),
+            "{first:?}"
+        );
+        assert!(second.len() >= 3, "{second:?}");
+        assert!(
+            broken.iter().any(|line| line.contains("E0308")),
+            "{broken:?}"
+        );
+        let mut transcript = Vec::new();
+
+        let described = operated("describe", page);
+        assert_eq!(
+            described.get("state").text(),
+            "ready",
+            "{way}: {described:?}"
+        );
+        let version = described.get("version").clone();
+        let diagnostics = described.get("diagnostics");
+        assert_eq!(Self::listed(diagnostics), first, "{way}");
+        assert_eq!(diagnostics.get("version"), &version, "{way}");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(false), "{way}");
+        transcript.extend(Self::listed(diagnostics));
+        for _ in 0..2 {
+            let ran = operated("run", asked);
+            assert_eq!(Self::said(ran.find("status")), "200", "{way}: {ran:?}");
+            assert_eq!(ran.get("body").text(), "42", "{way}");
+            let headers = ran.get("headers");
+            assert_eq!(
+                headers.get("X-Rusterpret-Prepared").text(),
+                "reused",
+                "{way}"
+            );
+            assert_eq!(
+                headers.get("X-Rusterpret-Version").text(),
+                Self::said(Some(&version)),
+                "{way}"
+            );
+            assert_eq!(ran.get("diagnostics"), diagnostics, "{way}");
+        }
+
+        let helper = format!(
+            "{{\"file\":\"helper.rs\",\"content\":{}}}",
+            Wire::quoted(Self::HELPER)
+        );
+        operated("write", &helper);
+        let changed = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(Self::SECOND)
+        );
+        operated("write", &changed);
+        let ran = operated("run", asked);
+        assert_eq!(ran.get("body").text(), "42", "{way}: {ran:?}");
+        let headers = ran.get("headers");
+        assert_eq!(
+            headers.get("X-Rusterpret-Prepared").text(),
+            "fresh",
+            "{way}"
+        );
+        let newer = ran.get("diagnostics");
+        assert_eq!(Self::listed(newer), second, "{way}");
+        assert_eq!(
+            Self::said(newer.find("version")),
+            headers.get("X-Rusterpret-Version").text(),
+            "{way}"
+        );
+        assert_ne!(newer.get("version"), &version, "{way}");
+        assert!(
+            !Self::listed(newer)
+                .iter()
+                .any(|line| line.contains("`unused`")),
+            "{way}: a warning about replaced source is given as current: {newer:?}"
+        );
+        transcript.extend(Self::listed(newer));
+        let fetched = operated("get", r#"{"address":"/?x=21"}"#);
+        assert_eq!(
+            fetched.get("headers").get("X-Rusterpret-Prepared").text(),
+            "reused",
+            "{way}"
+        );
+        assert_eq!(fetched.get("diagnostics"), newer, "{way}");
+
+        let failing = format!(
+            "{{\"file\":\"index.rs\",\"content\":{}}}",
+            Wire::quoted(Self::BROKEN)
+        );
+        operated("write", &failing);
+        let described = operated("describe", page);
+        assert_eq!(described.get("state").text(), "diagnostic", "{way}");
+        let report = described.get("report").text().to_owned();
+        assert!(
+            report.starts_with("rusterpret: index.rs does not compile.\n\nerror[E0308]"),
+            "{way}: {report}"
+        );
+        let failed = described.get("diagnostics");
+        assert_eq!(Self::listed(failed), broken, "{way}");
+        assert_eq!(failed.get("version"), described.get("version"), "{way}");
+        transcript.extend(Self::listed(failed));
+        let ran = operated("run", asked);
+        assert_eq!(Self::said(ran.find("status")), "500", "{way}");
+        assert_eq!(ran.get("body").text(), report, "{way}");
+        assert_eq!(ran.get("diagnostics"), failed, "{way}");
+
+        let written = format!(
+            "{{\"file\":\"library.rs\",\"content\":{}}}",
+            Wire::quoted(Self::LIBRARY)
+        );
+        operated("write", &written);
+        let described = operated("describe", r#"{"page":"/library"}"#);
+        assert_eq!(described.get("state").text(), "diagnostic", "{way}");
+        let reported = described.get("report").text();
+        let sysroot = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .expect("rustc must run");
+        let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
+        assert!(reported.contains(&sysroot), "{way}: {reported}");
+        let named = described.get("diagnostics");
+        assert_eq!(Self::listed(named), library, "{way}");
+        let mut strings = Vec::new();
+        Self::strings(named, &mut strings);
+        for text in &strings {
+            assert!(!text.contains(&sysroot), "{way}: {text}");
+            assert!(!text.contains(Live::CACHE), "{way}: {text}");
+            assert!(!text.contains("pub const trait From"), "{way}: {text}");
+            assert!(!text.starts_with('/'), "{way}: {text}");
+        }
+        transcript.extend(Self::listed(named));
+
+        let source = format!(
+            "{{\"source\":{},\"arguments\":{{\"x\":2}}}}",
+            Wire::quoted(Self::EVALUATED)
+        );
+        let evaluation = operated("evaluate", &source);
+        assert_eq!(evaluation.get("body").text(), "7", "{way}: {evaluation:?}");
+        let noticed = evaluation.get("diagnostics");
+        assert_eq!(noticed.find("version"), None, "{way}");
+        assert_eq!(Self::listed(noticed), evaluated, "{way}");
+        transcript.extend(Self::listed(noticed));
+        transcript
+    }
+
+    fn many(count: usize) -> String {
+        let mut page = String::from("pub fn run() -> i32 {\n");
+        for index in 0..count {
+            page.push_str(&format!("    let unused{index} = {index};\n"));
+        }
+        page.push_str("    1\n}\n");
+        page
+    }
+}
+
+#[test]
+fn warnings_and_diagnostics_reach_every_way_as_data_with_the_version_they_belong_to() {
+    let files = [("index.rs", Warned::FIRST)];
+    let live = Live::interface("warned-api", &files);
+    let native = live.directory.join("native");
+    let through_api = Warned::walked("api", &native, &mut |operation, arguments| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    });
+    drop(live);
+
+    let live = Live::interface("warned-mcp-http", &files);
+    let native = live.directory.join("native");
+    let mut id = 0;
+    let over_http = Warned::walked("mcp over http", &native, &mut |tool, arguments| {
+        id += 1;
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(id, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    });
+    drop(live);
+
+    let mut pipe = Pipe::open("warned-mcp-stdio", &files);
+    let native = pipe.site.with_file_name("native");
+    let over_stdio = Warned::walked("mcp over stdio", &native, &mut |tool, arguments| {
+        Effects::answered(&mut pipe, tool, arguments)
+    });
+    assert_eq!(through_api, over_http);
+    assert_eq!(through_api, over_stdio);
+}
+
+#[test]
+fn the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15() {
+    let live = Live::interface(
+        "warned-text",
+        &[("index.rs", Warned::FIRST), ("broken.rs", Warned::BROKEN)],
+    );
+    let page = live.get("/?x=2");
+    assert_eq!((page.status, page.body.as_str()), (200, "4"));
+    let broken = live.get("/broken?x=2");
+    assert_eq!(broken.status, 500);
+    assert_eq!(broken.body, Warned::BROKEN_TEXT);
+    let ran = Parsed::parse(
+        &live
+            .api("run", r#"{"page":"/broken","arguments":{"x":2}}"#)
+            .body,
+    );
+    assert_eq!(ran.get("body").text(), Warned::BROKEN_TEXT);
+    let printed = format!("{}\n{}", live.told(), live.errors.shown());
+    assert!(printed.contains(Warned::WARNED_TEXT), "{printed}");
+}
+
+#[test]
+fn a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the_compiler() {
+    let live = Live::interface("warned-many", &[("index.rs", &Warned::many(10_000))]);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(described.get("state").text(), "ready");
+    let diagnostics = described.get("diagnostics");
+    assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true));
+    let items = diagnostics.get("items").items();
+    let omitted: usize = Warned::said(diagnostics.find("omitted"))
+        .parse()
+        .expect("omitted");
+    assert!(
+        items.len() > 100 && items.len() <= Warned::LIMIT,
+        "{}",
+        items.len()
+    );
+    assert_eq!(items.len() + omitted, 10_000);
+    for (index, item) in items.iter().enumerate() {
+        assert_eq!(
+            item.get("message").text(),
+            format!("unused variable: `unused{index}`")
+        );
+        assert_eq!(Warned::said(item.find("line")), (index + 2).to_string());
+    }
+    let ran = live.api("run", r#"{"page":"/"}"#);
+    assert!(ran.body.len() < 1024 * 1024, "{} bytes", ran.body.len());
+    let ran = Parsed::parse(&ran.body);
+    assert_eq!(ran.get("body").text(), "1");
+    assert_eq!(ran.get("diagnostics"), diagnostics);
+}
+
+struct Entry;
+
+impl Entry {
+    const NAMED: &'static str = "pub fn run(name: String) -> String {\n    name\n}\n";
+    const OPENING: &'static str = "the entry point must be `pub fn run` ";
+    const SAID: [&'static str; 8] = [
+        "bool",
+        "&str",
+        "Option<&str>",
+        "String",
+        "&'static str",
+        "status: u16",
+        "location: Option<String>",
+        "body: String",
+    ];
+
+    fn rule(live: &Live) -> String {
+        let refused = live.get("/named?name=Ada");
+        assert_eq!(refused.status, 501, "{}", refused.body);
+        let rule = refused
+            .body
+            .lines()
+            .find_map(|line| {
+                line.split_once(Self::OPENING)
+                    .map(|(_, rule)| rule.to_owned())
+            })
+            .unwrap_or_else(|| panic!("no rule of the entry point in {}", refused.body));
+        for said in Self::SAID {
+            assert!(rule.contains(&format!("`{said}`")), "{rule}");
+        }
+        rule
+    }
+
+    fn described(tools: &[Parsed], name: &str, key: &str) -> String {
+        tools
+            .iter()
+            .find(|tool| tool.get("name").text() == name)
+            .unwrap_or_else(|| panic!("no tool {name}"))
+            .get(key)
+            .text()
+            .to_owned()
+    }
+
+    fn prompted(reply: &Parsed) -> String {
+        reply.get("result").get("messages").items()[0]
+            .get("content")
+            .get("text")
+            .text()
+            .to_owned()
+    }
+}
+
+#[test]
+fn the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_through_every_way() {
+    let files = [("index.rs", Live::DOUBLED), ("named.rs", Entry::NAMED)];
+    let live = Live::interface("entry-rule", &files);
+    let rule = Entry::rule(&live);
+    let new_page = r#"{"name":"new-page","arguments":{"address":"/hello","purpose":"greet"}}"#;
+
+    let token = format!("Bearer {}", Live::TOKEN);
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    assert_eq!(index.status, 200, "{}", index.body);
+    let operations = Parsed::parse(&index.body);
+    let operations = operations.get("operations").items();
+    for name in ["describe", "run"] {
+        let summary = Entry::described(operations, name, "description");
+        assert!(summary.contains(&rule), "api {name}: {summary}");
+    }
+
+    let discovered = live.mcp(
+        &[Wire::VERSION, ("Mcp-Method", "server/discover")],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{{{}}}}}",
+            Wire::META
+        ),
+    );
+    let instructions = Parsed::parse(&discovered.body);
+    let instructions = instructions.get("result").get("instructions").text();
+    assert!(
+        instructions.contains(&rule),
+        "mcp over http: {instructions}"
+    );
+    let listed = live.mcp(
+        &[Wire::VERSION, ("Mcp-Method", "tools/list")],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{{{}}}}}",
+            Wire::META
+        ),
+    );
+    let listed = Parsed::parse(&listed.body);
+    for name in ["describe", "run"] {
+        let summary = Entry::described(
+            listed.get("result").get("tools").items(),
+            name,
+            "description",
+        );
+        assert!(summary.contains(&rule), "mcp over http {name}: {summary}");
+    }
+    let prompted = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "prompts/get"),
+            ("Mcp-Name", "new-page"),
+        ],
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"prompts/get\",\"params\":{},{}}}}}",
+            &new_page[..new_page.len() - 1],
+            Wire::META
+        ),
+    );
+    let text = Entry::prompted(&Parsed::parse(&prompted.body));
+    assert!(text.contains(&rule), "mcp over http new-page: {text}");
+
+    let mut pipe = Pipe::open("entry-rule-stdio", &files);
+    let started = Parsed::parse(&pipe.ask(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#,
+    ));
+    let instructions = started.get("result").get("instructions").text();
+    assert!(
+        instructions.contains(&rule),
+        "mcp over stdio: {instructions}"
+    );
+    let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#));
+    for name in ["describe", "run"] {
+        let summary = Entry::described(
+            listed.get("result").get("tools").items(),
+            name,
+            "description",
+        );
+        assert!(summary.contains(&rule), "mcp over stdio {name}: {summary}");
+    }
+    let text = Entry::prompted(&Parsed::parse(&pipe.ask(&format!(
+        r#"{{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{new_page}}}"#
+    ))));
+    assert!(text.contains(&rule), "mcp over stdio new-page: {text}");
+}
+
+#[test]
+fn a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward() {
+    let secret = "SECRET-BEYOND-A-LINK-OF-THE-DEVELOPER";
+    let live = Live::interface("parent-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/b/x", "a/b/y", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    Live::put(
+        &live.directory.join("c/x.txt"),
+        format!("{secret}\n").as_bytes(),
+    );
+    let count = std::cell::Cell::new(0);
+    let page = |expression: &str| {
+        count.set(count.get() + 1);
+        let name = format!("step{}", count.get());
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        );
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    for target in [
+        "x/../y",
+        "./..",
+        "..",
+        "x/..",
+        "missing/../..",
+        "x//..//y",
+        "x///..",
+        ".//../b",
+    ] {
+        let _ = fs::remove_file(live.site("a/b/l"));
+        let reply = page(&format!(
+            "std::os::unix::fs::symlink({target:?}, \"a/b/l\")"
+        ));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{target}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains(&format!("a link to {target:?} with `..` in its target")),
+            "{target}: {}",
+            reply.body
+        );
+        assert!(
+            fs::symlink_metadata(live.site("a/b/l")).is_err(),
+            "{target}: no link is made"
+        );
+    }
+    for (target, link) in [
+        ("y..", "a/b/dots"),
+        ("x/y..", "a/b/named"),
+        ("x/y", "a/b/down"),
+    ] {
+        let reply = page(&format!("std::os::unix::fs::symlink({target:?}, {link:?})"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "Ok(())"),
+            "{target}"
+        );
+        assert_eq!(
+            fs::read_link(live.site(link)).expect("the link the page made"),
+            Path::new(target)
+        );
+    }
+
+    std::os::unix::fs::symlink("../../c", live.site("a/b/d")).expect("a link of the developer");
+    let made = page("std::os::unix::fs::symlink(\"d/x.txt\", \"a/b/p\")");
+    assert_eq!((made.status, made.body.as_str()), (200, "Ok(())"));
+    let made = page("std::os::unix::fs::symlink(\"a/b/d/x.txt\", \"p\")");
+    assert_eq!((made.status, made.body.as_str()), (200, "Ok(())"));
+    let read = page("fs::read_to_string(\"a/b/p\")");
+    assert_eq!((read.status, read.body.as_str()), (200, "Ok(\"innen\")"));
+    let moved = page("fs::rename(\"a/b\", \"b\")");
+    assert_eq!((moved.status, moved.body.as_str()), (200, "Ok(())"));
+    assert_eq!(
+        fs::canonicalize(live.site("b/p")).expect("where the link leads now"),
+        fs::canonicalize(live.directory.join("c/x.txt")).expect("the file outside")
+    );
+    for (operation, arguments) in [
+        ("read", r#"{"file":"b/p"}"#),
+        ("write", r#"{"file":"b/p","content":"overwritten"}"#),
+        ("move", r#"{"from":"b/p","to":"stolen.txt"}"#),
+    ] {
+        let reply = live.api(operation, arguments);
+        assert!(
+            [400, 403].contains(&reply.status),
+            "{operation}: {} {}",
+            reply.status,
+            reply.body
+        );
+        assert!(!reply.body.contains(secret), "{operation}");
+    }
+    let direct = live.get("/b/p");
+    assert_eq!(direct.status, 404, "{}", direct.body);
+    assert!(!direct.body.contains(secret));
+    let through = page("fs::read_to_string(\"b/p\")");
+    assert_eq!(through.status, 501, "{}", through.body);
+    assert!(
+        through
+            .body
+            .contains("which lies outside the served folder"),
+        "{}",
+        through.body
+    );
+    assert!(!through.body.contains(secret));
+    let dangling = page("fs::read_to_string(\"p\")");
+    assert!(!dangling.body.contains(secret), "{}", dangling.body);
+    assert!(
+        dangling.body.contains("NotFound") || dangling.status == 501,
+        "{} {}",
+        dangling.status,
+        dangling.body
+    );
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        format!("{secret}\n")
+    );
+    assert!(!live.site("stolen.txt").exists());
+}
+
+#[test]
+fn a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version() {
+    let gate = Gate::open();
+    let live = Live::behind(
+        "warned-shared",
+        &[("index.rs", Warned::FIRST)],
+        &gate,
+        &["--port", "0", "--api"],
+    );
+    let (first, second) = thread::scope(|scope| {
+        let first = scope.spawn(|| live.api("run", r#"{"page":"/","arguments":{"x":1}}"#));
+        let held = gate.next("index.rs");
+        let second = scope.spawn(|| live.api("run", r#"{"page":"/","arguments":{"x":2}}"#));
+        live.logged("index.rs waits for the preparation of version 1");
+        held.release();
+        (
+            first.join().expect("the first request"),
+            second.join().expect("the second request"),
+        )
+    });
+    let (first, second) = (Parsed::parse(&first.body), Parsed::parse(&second.body));
+    let mut kinds = [&first, &second].map(|answer| {
+        answer
+            .get("headers")
+            .get("X-Rusterpret-Prepared")
+            .text()
+            .to_owned()
+    });
+    kinds.sort();
+    assert_eq!(kinds, ["fresh", "shared"]);
+    let diagnostics = first.get("diagnostics");
+    assert_eq!(second.get("diagnostics"), diagnostics);
+    assert_eq!(Warned::said(diagnostics.find("version")), "1");
+    let items = diagnostics.get("items").items();
+    assert_eq!(items.len(), 1, "{diagnostics:?}");
+    assert_eq!(items[0].get("code").text(), "unused_variables");
+}
+
+#[test]
+fn a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes() {
+    let live = Live::interface("hard-links", &[("index.rs", Live::DOUBLED)]);
+    for folder in ["a/sub", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    fs::write(live.site("a/sub/x.txt"), "darunter").expect("a file of the site");
+    let outside = live.directory.join("outside");
+    Live::put(&outside.join("x.txt"), b"SECRET-BEHIND-A-HARD-LINK\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    std::os::unix::fs::symlink(&outside, live.site("a/out")).expect("a link of the developer");
+    std::os::unix::fs::symlink("sub", live.site("a/plain")).expect("a link of the developer");
+    let count = std::cell::Cell::new(0);
+    let page = |expression: &str| {
+        count.set(count.get() + 1);
+        let name = format!("hard{}", count.get());
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", {expression})\n}}\n"
+        );
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        live.get(&format!("/{name}"))
+    };
+    let outward = page("fs::hard_link(\"a/up\", \"h\")");
+    assert_eq!(
+        (outward.status, outward.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        outward.body
+    );
+    assert!(
+        outward
+            .body
+            .contains("which lies outside the served folder"),
+        "{}",
+        outward.body
+    );
+    assert!(
+        fs::symlink_metadata(live.site("h")).is_err(),
+        "no link is left"
+    );
+    let climbing = page("fs::hard_link(\"a/up\", \"a/h\")");
+    assert_eq!(
+        (climbing.status, climbing.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        climbing.body
+    );
+    assert!(
+        climbing
+            .body
+            .contains("a link to \"../c\" with `..` in its target"),
+        "{}",
+        climbing.body
+    );
+    assert!(
+        fs::symlink_metadata(live.site("a/h")).is_err(),
+        "no link is left"
+    );
+    let out = page("fs::hard_link(\"a/out\", \"h2\")");
+    assert_eq!(out.status, 501, "{}", out.body);
+    assert!(
+        out.body.contains("which lies outside the served folder"),
+        "{}",
+        out.body
+    );
+    assert!(!out.body.contains("SECRET"), "{}", out.body);
+    assert!(
+        fs::symlink_metadata(live.site("h2")).is_err(),
+        "no link is left"
+    );
+    let plain = page("fs::hard_link(\"a/plain\", \"a/h3\")");
+    assert_eq!((plain.status, plain.body.as_str()), (200, "Ok(())"));
+    assert_eq!(
+        fs::read_link(live.site("a/h3")).expect("the hard link of the link"),
+        Path::new("sub")
+    );
+    let read = page("fs::read_to_string(\"a/h3/x.txt\")");
+    assert_eq!((read.status, read.body.as_str()), (200, "Ok(\"darunter\")"));
+    assert_eq!(
+        fs::read_to_string(outside.join("x.txt")).expect("the file outside"),
+        "SECRET-BEHIND-A-HARD-LINK\n"
+    );
+}
+
+#[test]
+fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+    let accepted = [
+        ("u8", "7", "7"),
+        ("u16", "7", "7"),
+        ("u32", "7", "7"),
+        ("u64", "18446744073709551615", "18446744073709551615"),
+        ("i8", "-7", "-7"),
+        ("i16", "-7", "-7"),
+        ("i32", "-7", "-7"),
+        ("i64", "-9223372036854775808", "-9223372036854775808"),
+        ("isize", "-7", "-7"),
+        ("usize", "7", "7"),
+        ("bool", "true", "true"),
+        ("&str", "abc", "\"abc\""),
+        ("&'static str", "abc", "\"abc\""),
+        ("Option<&str>", "abc", "Some(\"abc\")"),
+    ];
+    let refused = [
+        "u128",
+        "i128",
+        "String",
+        "Option<String>",
+        "Option<u8>",
+        "char",
+        "f64",
+        "&mut str",
+    ];
+    let mut files = vec![(String::from("index.rs"), String::from(Live::DOUBLED))];
+    for (index, (kind, _, _)) in accepted.iter().enumerate() {
+        files.push((
+            format!("yes{index}.rs"),
+            format!("pub fn run(v: {kind}) -> String {{\n    format!(\"{{v:?}}\")\n}}\n"),
+        ));
+    }
+    for (index, kind) in refused.iter().enumerate() {
+        files.push((
+            format!("no{index}.rs"),
+            format!("pub fn run(v: {kind}) -> String {{\n    format!(\"{{v:?}}\")\n}}\n"),
+        ));
+    }
+    let laid: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    let live = Live::interface("entry-types", &laid);
+    let token = format!("Bearer {}", Live::TOKEN);
+    let index = live.send(
+        format!(
+            "GET /.rusterpret/api HTTP/1.1\r\nHost: {}\r\nAuthorization: {token}\r\n\r\n",
+            live.address
+        )
+        .as_bytes(),
+    );
+    let operations = Parsed::parse(&index.body);
+    let summary = Entry::described(operations.get("operations").items(), "run", "description");
+    let row = include_str!("../README.md")
+        .lines()
+        .find(|line| line.starts_with("| Entry point |"))
+        .expect("the row of the entry point in the README");
+    for said in [
+        "integer types up to 64 bits",
+        "`bool`",
+        "`&str`",
+        "`Option<&str>`",
+    ] {
+        assert!(summary.contains(said), "{said}: {summary}");
+        assert!(row.contains(said), "{said}: {row}");
+    }
+    for (index, (kind, value, shown)) in accepted.iter().enumerate() {
+        let reply = live.get(&format!("/yes{index}?v={value}"));
+        assert_eq!((reply.status, reply.body.as_str()), (200, *shown), "{kind}");
+        let described = Parsed::parse(
+            &live
+                .api("describe", &format!("{{\"page\":\"/yes{index}\"}}"))
+                .body,
+        );
+        assert_eq!(described.get("state").text(), "ready", "{kind}");
+        assert_eq!(
+            described.get("parameters").items()[0].get("type").text(),
+            match *kind {
+                "&'static str" => "&str",
+                "Option<&str>" => "std::option::Option<&str>",
+                other => other,
+            },
+            "{kind}"
+        );
+    }
+    for (index, kind) in refused.iter().enumerate() {
+        let reply = live.get(&format!("/no{index}?v=1"));
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{kind}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(
+                "the entry point must be `pub fn run` with parameters of integer types up to 64 bits"
+            ),
+            "{kind}: {}",
+            reply.body
+        );
+    }
+}
+
+struct Long;
+
+impl Long {
+    const TYPE: &'static str = "pub fn run() -> i32 {\n    let x = (0..3).map(|a| a + 1).filter(|a| *a > 0).map(|a| a * 2).zip(0..3).map(|(a, b)| a + b).enumerate().skip(1).take(2).peekable();\n    let y: i32 = x;\n    y\n}\n";
+
+    fn noted(note: usize, calls: usize, denied: bool) -> String {
+        let mut page = String::new();
+        if denied {
+            page.push_str("#![deny(deprecated)]\n\n");
+        }
+        page.push_str(&format!(
+            "#[deprecated(note = \"{}\")]\nfn old() -> i32 {{\n    1\n}}\n\npub fn run() -> i32 {{\n    let mut total = 0;\n",
+            "n".repeat(note)
+        ));
+        for _ in 0..calls {
+            page.push_str("    total += old();\n");
+        }
+        page.push_str("    total\n}\n");
+        page
+    }
+
+    fn files(folder: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .expect("the served folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn bounded(diagnostics: &Parsed, way: &str) -> usize {
+        let items = diagnostics.get("items").items();
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true), "{way}");
+        for item in items {
+            let message = item.get("message").text();
+            assert!(message.len() <= 4096 + 64, "{way}: {} bytes", message.len());
+            assert!(
+                message.ends_with("more bytes]"),
+                "{way}: {}",
+                &message[message.len() - 40..]
+            );
+        }
+        let omitted: usize = Warned::said(diagnostics.find("omitted"))
+            .parse()
+            .unwrap_or_else(|_| panic!("{way}: no count of the left out entries"));
+        items.len() + omitted
+    }
+}
+
+#[test]
+fn the_analysis_writes_no_file_for_a_long_type_with_and_without_the_interface() {
+    for (name, interface) in [("long-type-interface", true), ("long-type-plain", false)] {
+        let files = [("index.rs", Long::TYPE)];
+        let live = if interface {
+            Live::interface(name, &files)
+        } else {
+            Live::folder(name, &files)
+        };
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{}",
+            reply.body
+        );
+        assert!(reply.body.contains("error[E0308]"), "{}", reply.body);
+        assert!(reply.body.contains("Peekable<"), "{}", reply.body);
+        assert!(
+            !reply.body.contains("has been written to"),
+            "{}",
+            reply.body
+        );
+        assert_eq!(Long::files(&live.site("")), ["index.rs"], "{name}");
+    }
+}
+
+#[test]
+fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
+    let page = Long::noted(100_000, 1_000, false);
+    let files = [("index.rs", page.as_str())];
+    let live = Live::interface("long-notes-api", &files);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(reply.status, 200);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "api describe"),
+        1_000
+    );
+    let ran = live.api("run", r#"{"page":"/"}"#);
+    assert!(ran.body.len() < 1024 * 1024, "{} bytes", ran.body.len());
+    let ran = Parsed::parse(&ran.body);
+    assert_eq!(ran.get("body").text(), "1000");
+    assert_eq!(ran.get("diagnostics"), described.get("diagnostics"));
+    let told = live.errors.shown();
+    assert!(
+        told.len() < 1024 * 1024,
+        "{} bytes on standard error",
+        told.len()
+    );
+    assert!(
+        told.contains("more bytes of diagnostics, which were left out"),
+        "the end of the text"
+    );
+    drop(live);
+
+    let live = Live::interface("long-notes-http", &files);
+    let reply = live.mcp(
+        &[
+            Wire::VERSION,
+            ("Mcp-Method", "tools/call"),
+            ("Mcp-Name", "describe"),
+        ],
+        &Wire::call(1, "describe", r#"{"page":"/"}"#, true),
+    );
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&Wire::returned(&reply.body));
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "mcp over http"),
+        1_000
+    );
+    drop(live);
+
+    let mut pipe = Pipe::open("long-notes-stdio", &files);
+    let line = pipe.ask(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"describe","arguments":{"page":"/"}}}"#);
+    assert!(line.len() < 1024 * 1024, "{} bytes", line.len());
+    let described = Parsed::parse(&line)
+        .get("result")
+        .get("structuredContent")
+        .clone();
+    assert_eq!(
+        Long::bounded(described.get("diagnostics"), "mcp over stdio"),
+        1_000
+    );
+
+    let single = Long::noted(400_000, 1, true);
+    let live = Live::interface("long-note-single", &[("index.rs", single.as_str())]);
+    let reply = live.api("describe", r#"{"page":"/"}"#);
+    assert!(reply.body.len() < 1024 * 1024, "{} bytes", reply.body.len());
+    let described = Parsed::parse(&reply.body);
+    assert_eq!(described.get("state").text(), "diagnostic");
+    let report = described.get("report").text();
+    assert!(report.len() < 300 * 1024, "{} bytes", report.len());
+    assert!(
+        report
+            .trim_end()
+            .ends_with("more bytes of diagnostics, which were left out."),
+        "{}",
+        &report[report.len() - 200..]
+    );
+    let items = described.get("diagnostics").get("items").items();
+    assert_eq!(items.len(), 1);
+    let message = items[0].get("message").text();
+    assert!(
+        message.starts_with("use of deprecated function `old`: nnn"),
+        "{}",
+        &message[..60]
+    );
+    assert!(
+        message.ends_with("more bytes]"),
+        "{}",
+        &message[message.len() - 40..]
+    );
+}
+
+#[test]
+fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    let cache = Path::new(Live::CACHE)
+        .canonicalize()
+        .expect("the cache folder of the tests");
+    let page = format!(
+        "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
+        cache.join("elsewhere.rs").display().to_string()
+    );
+    let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    assert!(
+        described
+            .get("report")
+            .text()
+            .contains(&cache.display().to_string()),
+        "{described:?}"
+    );
+    let diagnostics = described.get("diagnostics");
+    let mut strings = Vec::new();
+    Warned::strings(diagnostics, &mut strings);
+    assert!(
+        strings
+            .iter()
+            .any(|text| text.contains("<cache>/elsewhere.rs")),
+        "{diagnostics:?}"
+    );
+    for text in &strings {
+        assert!(!text.contains(&cache.display().to_string()), "{text}");
+        assert!(!text.contains(Live::CACHE), "{text}");
+    }
+}
+
+struct Hard;
+
+impl Hard {
+    const LINK: &'static str = "use std::fs;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{:?}\", fs::hard_link(\"a/up\", \"a/h\"))\n}\n";
+    const MOVER: &'static str = "use std::fs;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    let mut moved = 0u64;\n    while fs::metadata(\"stop\").is_err() {\n        if fs::rename(\"a/h\", \"a/r\").is_ok() {\n            moved += 1;\n        }\n    }\n    format!(\"moved {moved}\")\n}\n";
+
+    fn staged(folder: &Path) -> Vec<String> {
+        fs::read_dir(folder)
+            .expect("a folder of the site")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".rusterpret-link-"))
+            .collect()
+    }
+}
+
+#[test]
+fn a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name() {
+    let live = Live::interface(
+        "hard-link-race",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("link.rs", Hard::LINK),
+            ("mover.rs", Hard::MOVER),
+        ],
+    );
+    for folder in ["a", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("c/x.txt"), "innen").expect("a file of the site");
+    Live::put(&live.directory.join("c/x.txt"), b"SECRET-OF-THE-RACE\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    fs::write(live.site("stop"), "").expect("the stop file");
+    assert_eq!(live.get("/mover").body, "moved 0");
+    fs::remove_file(live.site("stop")).expect("the stop file");
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let mut outcomes: Vec<(u16, String)> = Vec::new();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = live.get("/mover");
+            }
+        });
+        for _ in 0..1_000 {
+            let reply = live.get("/link");
+            outcomes.push((
+                reply.status,
+                reply.body.lines().next().unwrap_or("").to_owned(),
+            ));
+        }
+        fs::write(live.site("stop"), "").expect("the stop file");
+        stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    for (status, body) in &outcomes {
+        assert_eq!(*status, 501, "{body}");
+        assert!(body.contains("with `..` in its target"), "{body}");
+    }
+    for name in ["a/h", "a/r"] {
+        assert!(
+            fs::symlink_metadata(live.site(name)).is_err(),
+            "{name} exists: {:?}",
+            fs::read_link(live.site(name))
+        );
+    }
+    for folder in ["", "a"] {
+        assert_eq!(
+            Hard::staged(&live.site(folder)),
+            Vec::<String>::new(),
+            "{folder}"
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        "SECRET-OF-THE-RACE\n"
+    );
+}
+
+#[test]
+fn a_hard_link_onto_a_name_that_exists_is_refused_as_natively() {
+    let live = Live::interface("hard-link-exists", &[("index.rs", Live::DOUBLED)]);
+    fs::create_dir_all(live.site("a/sub")).expect("a folder of the site");
+    fs::write(live.site("a/exists.txt"), "schon da").expect("a file of the site");
+    fs::write(live.site("a/file.txt"), "datei").expect("a file of the site");
+    std::os::unix::fs::symlink("sub", live.site("a/plain")).expect("a link of the developer");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    let cases = [
+        ("a/plain", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/file.txt", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/plain", "a/plain", "Err(Os { code: 17,"),
+        ("a/plain", "a/sub", "Err(Os { code: 17,"),
+        ("a/up", "a/exists.txt", "Err(Os { code: 17,"),
+        ("a/missing", "a/new", "Err(Os { code: 2,"),
+        ("a/plain", "a/fresh", "Ok(())"),
+    ];
+    for (index, (from, to, expected)) in cases.iter().enumerate() {
+        let text = format!(
+            "use std::fs;\n\npub fn run() -> String {{\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{{:?}}\", fs::hard_link({from:?}, {to:?}))\n}}\n"
+        );
+        let name = format!("x{index}");
+        let written = live.api(
+            "write",
+            &format!(
+                "{{\"file\":\"{name}.rs\",\"content\":{}}}",
+                Wire::quoted(&text)
+            ),
+        );
+        assert_eq!(written.status, 200, "{}", written.body);
+        let reply = live.get(&format!("/{name}"));
+        assert_eq!(reply.status, 200, "{from} {to}: {}", reply.body);
+        assert!(
+            reply.body.starts_with(expected),
+            "{from} {to}: {}",
+            reply.body
+        );
+    }
+    assert_eq!(
+        fs::read_link(live.site("a/fresh")).expect("the hard link of the link"),
+        Path::new("sub")
+    );
+    assert_eq!(
+        fs::read_to_string(live.site("a/exists.txt")).expect("the file that was there"),
+        "schon da"
+    );
+    assert_eq!(Hard::staged(&live.site("a")), Vec::<String>::new());
+}
+
+impl Long {
+    const KINDS: [(&'static str, &'static str); 4] = [
+        ("quote", "\\\""),
+        ("backslash", "\\\\"),
+        ("control", "\\x01"),
+        ("letter", "é"),
+    ];
+    const CALLS: usize = 300;
+
+    fn written(fragment: &str) -> String {
+        let mut page = format!(
+            "#![deny(deprecated)]\n\n#[deprecated(note = \"{}\")]\nfn old() -> i32 {{\n    1\n}}\n\npub fn run() -> i32 {{\n    let mut total = 0;\n",
+            fragment.repeat(30_000)
+        );
+        for _ in 0..Self::CALLS {
+            page.push_str("    total += old();\n");
+        }
+        page.push_str("    total\n}\n");
+        page
+    }
+
+    fn answered(answer: &str, way: &str) {
+        assert!(answer.len() < 1024 * 1024, "{way}: {} bytes", answer.len());
+    }
+
+    fn counted(result: &Parsed, way: &str) {
+        let diagnostics = result.get("diagnostics");
+        assert_eq!(diagnostics.get("truncated"), &Parsed::Flag(true), "{way}");
+        let omitted: usize = Warned::said(diagnostics.find("omitted"))
+            .parse()
+            .expect("omitted");
+        assert_eq!(
+            diagnostics.get("items").items().len() + omitted,
+            Self::CALLS,
+            "{way}"
+        );
+    }
+}
+
+#[test]
+fn diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character() {
+    let pages: Vec<(String, String)> = Long::KINDS
+        .iter()
+        .map(|(name, fragment)| (format!("{name}.rs"), Long::written(fragment)))
+        .collect();
+    let mut files: Vec<(&str, &str)> = vec![("index.rs", Live::DOUBLED)];
+    files.extend(
+        pages
+            .iter()
+            .map(|(name, text)| (name.as_str(), text.as_str())),
+    );
+
+    let live = Live::interface("json-size-api", &files);
+    for (name, _) in Long::KINDS {
+        for (operation, arguments) in [
+            ("describe", format!("{{\"page\":\"/{name}\"}}")),
+            ("run", format!("{{\"page\":\"/{name}\"}}")),
+        ] {
+            let way = format!("api {operation} {name}");
+            let reply = live.api(operation, &arguments);
+            assert_eq!(reply.status, 200, "{way}");
+            Long::answered(&reply.body, &way);
+            let result = Parsed::parse(&reply.body);
+            Long::counted(&result, &way);
+            let text = match operation {
+                "describe" => result.get("report").text(),
+                _ => result.get("body").text(),
+            };
+            assert!(
+                text.contains("more bytes of diagnostics, which were left out"),
+                "{way}"
+            );
+        }
+    }
+    drop(live);
+
+    let live = Live::interface("json-size-http", &files);
+    let mut id = 0;
+    for (name, _) in Long::KINDS {
+        for operation in ["describe", "run"] {
+            id += 1;
+            let way = format!("mcp over http {operation} {name}");
+            let reply = live.mcp(
+                &[
+                    Wire::VERSION,
+                    ("Mcp-Method", "tools/call"),
+                    ("Mcp-Name", operation),
+                ],
+                &Wire::call(id, operation, &format!("{{\"page\":\"/{name}\"}}"), true),
+            );
+            assert_eq!(reply.status, 200, "{way}");
+            Long::answered(&reply.body, &way);
+            Long::counted(&Parsed::parse(&Wire::returned(&reply.body)), &way);
+        }
+    }
+    drop(live);
+
+    let mut pipe = Pipe::open("json-size-stdio", &files);
+    for (name, _) in Long::KINDS {
+        for operation in ["describe", "run"] {
+            let way = format!("mcp over stdio {operation} {name}");
+            let line = pipe.ask(&format!(
+                r#"{{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{{"name":"{operation}","arguments":{{"page":"/{name}"}}}}}}"#
+            ));
+            Long::answered(&line, &way);
+            let result = Parsed::parse(&line)
+                .get("result")
+                .get("structuredContent")
+                .clone();
+            Long::counted(&result, &way);
+        }
+    }
+}
+
+#[test]
+fn a_hard_link_that_follows_a_link_links_the_file_like_native_rust() {
+    let page = "use std::fs;\nuse std::os::unix::fs::MetadataExt;\n\n#[cfg(target_vendor = \"apple\")]\nconst HERE: i32 = -2;\n#[cfg(target_vendor = \"apple\")]\nconst FOLLOW: i32 = 0x40;\n#[cfg(not(target_vendor = \"apple\"))]\nconst HERE: i32 = -100;\n#[cfg(not(target_vendor = \"apple\"))]\nconst FOLLOW: i32 = 0x400;\n\nunsafe extern \"C\" {\n    fn linkat(from_folder: i32, from: *const u8, to_folder: i32, to: *const u8, flags: i32) -> i32;\n}\n\npub fn run() -> String {\n    let _ = fs::remove_file(\"f/hard\");\n    let _ = fs::remove_file(\"f/link\");\n    fs::create_dir_all(\"f\").unwrap();\n    fs::write(\"f/data.txt\", \"daten\").unwrap();\n    std::os::unix::fs::symlink(\"data.txt\", \"f/link\").unwrap();\n    let made = unsafe { linkat(HERE, c\"f/link\".as_ptr().cast(), HERE, c\"f/hard\".as_ptr().cast(), FOLLOW) };\n    let kind = fs::symlink_metadata(\"f/hard\").map(|data| data.file_type().is_symlink());\n    let count = fs::metadata(\"f/data.txt\").map(|data| data.nlink());\n    format!(\"{made} {kind:?} {count:?} {:?}\", fs::read_to_string(\"f/hard\"))\n}\n";
+    let live = Live::folder(
+        "hard-link-follow",
+        &[("index.rs", Live::DOUBLED), ("follow.rs", page)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    print!(\"{}\", run());\n}\n";
+    let binary = Process::built("follow.rs", page, main, &work);
+    let folder = work.join("folder");
+    fs::create_dir_all(&folder).expect("the folder of the native program");
+    for round in 0..2 {
+        let native = Command::new(&binary)
+            .current_dir(&folder)
+            .output()
+            .expect("the native program must run");
+        let native = String::from_utf8_lossy(&native.stdout).into_owned();
+        assert_eq!(native, "0 Ok(false) Ok(2) Ok(\"daten\")", "round {round}");
+        let reply = live.get("/follow");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "round {round}"
+        );
+    }
+    assert_eq!(Hard::staged(&live.site("f")), Vec::<String>::new());
+}
+
+impl Hard {
+    const TOGGLE: &'static str = "use std::fs;\nuse std::os::unix::fs::PermissionsExt;\n\npub fn run() -> String {\n    let _ = fs::metadata(\"index.rs\");\n    let mut turns = 0u64;\n    while fs::metadata(\"stop\").is_err() {\n        let _ = fs::set_permissions(\"a\", fs::Permissions::from_mode(0o555));\n        let _ = fs::set_permissions(\"a\", fs::Permissions::from_mode(0o755));\n        turns += 1;\n    }\n    format!(\"turns {turns}\")\n}\n";
+    const FILE: &'static str = "use std::fs;\n\npub fn run(n: &str) -> String {\n    let _ = fs::metadata(\"index.rs\");\n    format!(\"{:?}\", fs::hard_link(\"a/file.txt\", format!(\"a/h{n}\")))\n}\n";
+}
+
+#[test]
+fn a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log() {
+    let live = Live::interface(
+        "hard-link-rest",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("link.rs", Hard::LINK),
+            ("toggle.rs", Hard::TOGGLE),
+            ("file.rs", Hard::FILE),
+        ],
+    );
+    for folder in ["a", "c"] {
+        fs::create_dir_all(live.site(folder)).expect("a folder of the site");
+    }
+    fs::write(live.site("a/file.txt"), "datei").expect("a file of the site");
+    Live::put(&live.directory.join("c/x.txt"), b"SECRET-OF-THE-REST\n");
+    std::os::unix::fs::symlink("../c", live.site("a/up")).expect("a link of the developer");
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let mut climbing = Vec::new();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = live.get("/toggle");
+            }
+        });
+        for index in 0..300 {
+            let reply = live.get("/link");
+            climbing.push((
+                reply.status,
+                reply.body.lines().next().unwrap_or("").to_owned(),
+            ));
+            let _ = live.get(&format!("/file?n={index}"));
+        }
+        fs::write(live.site("stop"), "").expect("the stop file");
+        stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(live.site("a"), fs::Permissions::from_mode(0o755)).expect("the mode");
+    for (status, body) in &climbing {
+        assert_eq!(*status, 501, "{body}");
+        assert!(body.contains("with `..` in its target"), "{body}");
+    }
+    assert!(fs::symlink_metadata(live.site("a/h")).is_err());
+    let logged = format!("{}\n{}", live.told(), live.errors.shown());
+    for name in Hard::staged(&live.site("a")) {
+        let target = fs::read_link(live.site(&format!("a/{name}")));
+        assert!(
+            target.is_err(),
+            "{name} is a link to {target:?}, made of a link with `..`"
+        );
+        assert!(
+            logged.contains(&format!("a/{name} was left behind by a hard link")),
+            "{name} is not in the log"
+        );
+    }
+    assert_eq!(Hard::staged(&live.site("")), Vec::<String>::new());
+    assert_eq!(
+        fs::read_to_string(live.directory.join("c/x.txt")).expect("the file outside"),
+        "SECRET-OF-THE-REST\n"
     );
 }

@@ -105,10 +105,10 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.16
 ```
 
-Rusterpret 0.1.15, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.16, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -128,8 +128,8 @@ Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi. 0
 asistanlar için bölüm, 0.1.13'ün playground'uyla birleştirilmeden önce, `45d925e` aday sürümü olarak
 orada çalıştırmalarını ve 98 testinden 87 tanesini geçti; ajan aynı yedi testi, bir sayfanın sunulan
 klasörün sınırını aşmaya çalıştığı iki testi ve o makinenin izin vermediği, sunucuyu sistemin
-seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ve 0.1.15'in
-kodu yalnızca Linux'ta çalıştı, çünkü denetim makinesi yayımlanmalarından önce kullanılamıyordu.
+seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ile 0.1.15 ve
+0.1.16'nın kodu yalnızca Linux'ta çalıştı, çünkü denetim makinesi yayımlanmalarından önce kullanılamıyordu.
 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
@@ -146,7 +146,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.15 serving hello.rs
+rusterpret 0.1.16 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -387,7 +387,7 @@ Bir program aynı formu arayüz üzerinden, `run` ile ve alanları `form` içind
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 ```
 
 MCP sunucusunun `run` aracı da aynı `form` değerini alır. Arayüz `Location` başlığındaki adrese
@@ -530,11 +530,16 @@ programın sistemin yanıtı sanabileceği bir hatayla yanıtlanmaz. Bu, yukarı
 geçerlidir: bir sayfanın oluşturduğu bir bağlantı da oluşturulduğu anda klasörün içine götürmek
 zorundadır; bir kopya, bir sabit bağlantı (hard link) ve izinlerin değiştirilmesi yalnızca klasörün
 içindeki yolları alır; dışarı götüren bir bağlantıyı `fs::read_link` ya da `fs::symlink_metadata`
-ile okumak da 501 ile sona erer. Bir bağlantı sonradan dışarı götürür hale gelebilir: bir sayfa,
-hedefi `..` içeren bir bağlantıyı taşıdığında ya da bir sayfa veya arayüz böyle bir bağlantıyı
-içeren klasörü taşıdığında, aynı hedef başka bir yerden okunur. Böyle bir bağlantı üzerinden her
-erişim, dışarı götüren diğer her yol gibi bir sayfa, arayüz ve derleyici tarafından reddedilir.
-Klasörde çalışan, Rusterpret dışındaki bir program bağlantıyı sistemin yaptığı gibi izler.
+ile okumak da 501 ile sona erer. Bir sayfanın oluşturduğu bir bağlantının hedefi, içeri götürse
+bile `..` da içeremez: böyle bir bağlantı, bir sayfa ya da arayüz onu veya üstündeki bir klasörü
+taşıdığı anda başka bir yere götürürdü, bu yüzden istek 501 ile sona erer; bir sayfanın böyle bir
+bağlantıdan oluşturduğu sabit bir bağlantı da öyle. `..` içermeyen göreli bir
+hedef bağlantının klasöründen aşağı iner, mutlak bir hedef tek bir yeri adlandırır ve hiçbiri bir
+taşımadan sonra dışarı götürmez. Kendin oluşturduğun bir bağlantı `..` içerebilir ve bir sayfanın
+bağlantısı onun içinden geçebilir. Bir taşıma böyle bir bağlantıyı dışarı götürür hale getirdiğinde,
+onun üzerinden her erişim, dışarı götüren diğer her yol gibi bir sayfa, arayüz ve derleyici
+tarafından reddedilir. Klasörde çalışan, Rusterpret dışındaki bir program bağlantıyı sistemin
+yaptığı gibi izler.
 `fs::read_dir` bir klasörün adlarını, aralarında dışarı götüren bir bağlantı da olmak üzere,
 sistemin verdiği gibi listeler. Sınır, bir yoldaki klasörler değişirken de geçerlidir: her yol,
 sunulan klasörün açık bir tanımlayıcısından başlayarak klasör klasör yürünür ve son adını tutan açık
@@ -576,7 +581,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.15 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.16 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -627,8 +632,10 @@ prosedürel makroların bağlayıcısı var olmayan bir programdır ve bir yapı
 kullanılmaz.
 
 **Bu neye güvenir.** Programlar için arayüz kapalıyken Rusterpret bağımlılıkları kendi `cargo build`
-komutunla aynı güvenle hazırlar: senin ortamınla ve hâlâ `[env]`, `[patch]`, `[source]`, `paths`,
-`include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. Arayüz açıkken, onu yöneten bir
+komutunla aynı güvenle hazırlar: senin ortamınla ve hâlâ bağımlılıkların hazırlanması için `[env]`,
+`[patch]`, `[source]`, `paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla.
+Sayfanın kendisini Rusterpret derler; bir yapılandırmanın `[env]` ve `rustflags` ayarları ile
+`Cargo.toml` içindeki `[lints]` ona ulaşmaz, bilinen sınırlara bak. Arayüz açıkken, onu yöneten bir
 programın ya da bir sayfanın yazabildiklerine, yani sunulan klasörün noktasız dosyalarına karşı
 korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo` klasörü yazamaz, cargo `PATH`, `HOME` ve
 `TMPDIR` dışında hiçbir ortam almaz ve `[unstable]` içinde true ya da false olmayan bir ayar
@@ -656,7 +663,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.15 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.16 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -698,15 +705,16 @@ Codex ve Claude Code onu MCP üzerinden yönetebilir: nasıl yapılacağını bu
 bölüm gösterir, depo da MCP Registry için bir kayıt ve Claude Code için bir eklenti içerir. 0.1.15,
 crates.io'dan bir kütüphaneyi çağıran sayfaları çalıştırır: bir `Cargo.toml` ve bir `Cargo.lock`
 içeren bir klasör bir projedir, cargo bağımlılıklarını kodlarından hiçbir şey çalıştırmadan hazırlar
-ve yorumlayıcı onları çalıştırır. Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz
+ve yorumlayıcı onları çalıştırır. 0.1.16, bir asistana derleyicinin uyarılarını ve tanılama
+mesajlarını veri olarak ve bir sayfanın parametre kuralını ilk sayfasından önce verir. Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz
 çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.15 neleri çalıştırabilir
+## 0.1.16 neleri çalıştırabilir
 
-Rusterpret 0.1.15 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.16 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.15'te desteklenenler |
+| Alan | 0.1.16'te desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -714,11 +722,11 @@ dosyasıdır.
 | Kontrol akışı | `if`, `loop`, `while`, herhangi bir iterator üzerinde `for`, etiketli `break` ve `continue`, erken `return`, sayfanın içinde yazılmış bir executor ile `async fn` ve `.await` |
 | Panic'ler | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` ve `take_hook`, geri sarma sırasındaki yıkıcılar, `std::thread::panicking()`, `#[track_caller]` ve `Location::caller()` |
 | Standart kütüphane | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, trait nesneleri ve slice'lar için de, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, iterator'lar ve adaptörleri, `Result` ve `Option` içine `collect`, sıralama, uzun metinlerde de arama, sayı ayrıştırma, `f64` ve `f32` tiplerinin matematik fonksiyonları, her seçeneğiyle `format!`, `print!` ve `println!` (sunucunun log'una), hiç geri gitmeyen, kendine ait bir saatle `Instant`, `SystemTime`, static'ler, yıkıcılı ve yıkıcısız `thread_local!`, `std::thread::current()`, `std::alloc::System`, sayfanın kendi `#[global_allocator]` ayırıcısı, atomic'ler, tek bir thread üzerinde `Mutex` ve `OnceLock`, `std::process::exit` (500 ve çıkış koduyla yanıtlanır), `std::process::id()`, `is_terminal()`, bir sistem hatasının metniyle `io::Error` |
-| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar, `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
+| Dosyalar | sunulan klasörün altında: okuma, yazma, sona ekleme, konum değiştirme (seek), kopyalama, dosya ve klasör oluşturma ve silme, klasörleri listeleme, yeniden adlandırma, meta veriler, kanonik yollar, çalışma klasörü ve onun değiştirilmesi, izinler, bir dosyanın zamanları, sembolik ve sabit bağlantılar (sayfanın oluşturduğu bir bağlantının, bir bağlantının sabit bağlantısı olarak da, hedefinde `..` bulunmaz), `sync_all`, beklemesi sınırlı `File::lock`, sistemin hatalarıyla birlikte, bkz. [Veri saklamak](#veri-saklamak). macOS'te bunlar bir Mac üzerinde saklama örneğiyle ve 0.1.8 ila 0.1.10'un testleriyle, 0.1.11'in de 90 testinden 86'sıyla, yayımlanmasından önce ve sonra denetlendi |
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
 | Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane). `strsim` 0.11.1 ile çalıştırıldı |
-| Giriş noktası | tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
+| Giriş noktası | 64 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
 | Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
 Sonuçlar, metin ve panic mesajları, testlerde native olarak derlenmiş aynı dosyalarla karşılaştırılır.
@@ -737,7 +745,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Henüz desteklenmeyenler: sunulan klasörün dışındaki dosyalar, bir dosyanın sahibi, ortam, süreçler
+Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
+dosyalar, bir dosyanın sahibi, ortam, süreçler
 ve soketler, thread'ler, `async` closure'lar, build script'i ya da prosedürel makrosu olan
 crate'ler, yerel kütüphaneler, git'ten ya da crates.io dışındaki bir registry'den gelen crate'ler,
 yabancı fonksiyonlar, satır içi assembly, kütüphanenin metin için kullandıklarının ötesindeki vektör
@@ -815,7 +824,7 @@ Beş yanıt başlığı bunu görünür kılar:
 | Eksik, tekrarlanmış ya da tipine uymayan bir form alanı | 400 | alanla ilgili sorunun ne olduğu |
 | İstek başlık bölümü başlamış ama 5 saniye sonra tamamlanmamış | 408 | kısa bir bildirim |
 | İstek başlık bölümü 8 KiB'tan büyük | 431 | kısa bir bildirim |
-| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, değiştirilmeden |
+| Dosya derlenmiyor | 500 | derleyicinin tanılama mesajı, JSON'un saydığı biçimde 128 KiB'a kadar değiştirilmeden |
 | Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
@@ -861,8 +870,8 @@ saymaz, çünkü sayfa beklerken hiçbir iş yapmaz; onun zamanla ölçülen ken
 ## MCP ve API
 
 Rusterpret ile elle yaptığın her şeyi bir program da yapabilir: sayfaları listelemek, kaynak
-dosyalarını okuyup yazmak, bir sayfayı değerlerle çalıştırmak, derleyicinin tanılama mesajını okumak
-ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de aynı on bir işlemi sunar:
+dosyalarını okuyup yazmak, bir sayfayı değerlerle çalıştırmak, derleyicinin uyarılarını ve tanılama
+mesajlarını veri olarak okumak ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de aynı on bir işlemi sunar:
 
 - Model Context Protocol konuşan asistanlar için bir MCP sunucusu,
 - betikler ve editörler için JSON kullanan bir HTTP API'si.
@@ -873,7 +882,7 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 | --- | --- | --- |
 | `about` | sürüm, toolchain, neyin sunulduğu, bir tarayıcının siteye hangi adresten ulaştığı, bir isteğin sınırları, kaç sayfanın hazırlanmış olarak tutulduğu | hayır |
 | `pages` | klasörün her dosyası ve varsa onun için yanıt veren adres | hayır |
-| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ya da derleyicinin tanılama mesajı | hayır |
+| `describe` | bir sayfayı bir isteğin yapacağı gibi hazırlar: `run` fonksiyonunun parametreleri ve bunların Rust tipleri, ne döndürdüğü, form kabul eden bir sayfa için `post` fonksiyonunun parametreleri, hangi dosyalardan oluşturulduğu ve derleyicinin uyarıları ya da tanılama mesajı | hayır |
 | `run` | bir sayfayı adlarıyla verilen değerlerle çalıştırır, tam olarak bu parametreleri taşıyan bir `GET` isteğinin yaptığı gibi; ya da `form` ile bu alanları `POST` kullanarak bir form olarak gönderir ve buna sayfanın `pub fn post` fonksiyonu yanıt verir | çalıştırdığı sayfa üzerinden |
 | `get` | herhangi bir adresi bir tarayıcının alacağı gibi yanıtlar, sayfa da olsa dosya da olsa | çalıştırdığı sayfa üzerinden |
 | `evaluate` | `pub fn run` içeren bir kaynak metnini dosya yazmadan analiz eder ve çalıştırır; `form` ile ise metnin `pub fn post` fonksiyonunu çalıştırır | çalıştırdığı sayfa üzerinden |
@@ -887,6 +896,33 @@ ve sunucunun log'a yazdıklarını okumak. İki giriş yolu vardır ve ikisi de 
 `body`, ayrıca `printed` içinde sayfanın standart çıktıya ve standart hataya yazdıkları. Derlenmeyen
 bir sayfa başarısız bir işlem değildir. Tarayıcıdaki gibi, 500 durum kodunu ve `body` içinde tanılama
 mesajını taşıyan bir yanıttır.
+
+Bir sayfadan gelen bir yanıt ayrıca `diagnostics` taşır: derleyicinin çalışan kaynak hakkında
+bildirdikleri, kabul ettiği bir sayfanın uyarıları ve kabul etmediği bir sayfanın hataları ve
+uyarıları. Her girdide `level`, `code` (lint, örneğin `unused_variables`, ya da hatanın kodu, örneğin
+`E0308`), `message`, `file`, `line`, `column`, `end_line`, `end_column` ve derleyicinin `notes`
+alanı metin olarak bulunur. `version`, girdilerin ait olduğu hazırlanmış durumu, yani
+`X-Rusterpret-Version` ve `describe` tarafından taşınan sayacı adlandırır; böylece yerine başkası
+konmuş kaynak hakkındaki bir uyarı hiçbir zaman güncel sanılmaz. Sayfayı hazırlanmış bulan bir istek,
+ikinci bir analiz olmadan aynı girdileri alır. `describe` aynısını taşır, `evaluate` ise girdileri
+sürüm olmadan taşır. JSON'da kaçış dizileri dahil yazıldıkları biçimde toplamda en fazla 128 KiB ile
+en fazla 1,000 girdi gelir; JSON'da 4,096 bayttan uzun bir mesaj ya da not kesilir ve atlanan bayt
+sayısıyla biter; girdiler atlandığında `truncated`
+bunu, `omitted` ise kaç tane atlandığını söyler. Girdiler derleyicinin onları bildirdiği sırayla
+gelir; farklı fonksiyonlar arasında bu sıra, `rustc` ile de olduğu gibi, bir hazırlamadan diğerine
+değişebilir, bu yüzden ona güvenme. Sunulan klasörün içindeki bir dosya oradaki yoluyla, dışarıdaki
+bir dosya bir yer tutucuyla adlandırılır, standart kütüphane için `<toolchain>`; hiçbir alan bir
+kaynak satırı içermez. Başka bir crate'in bir makrosunun içindeki bir hata için girdiler,
+`rustc --error-format=json` gibi makronun içindeki yeri adlandırır; metin ise makronun çağrıldığı
+yeri adlandırır. `body` içindeki ve tarayıcıdaki metin, JSON'un saydığı biçimde 128 KiB'a kadar
+derleyicinin değiştirilmemiş metnidir: daha uzun bir metin kesilir ve son satırı kaç baytın
+atlandığını söyler. Böylece ikisini birden taşıyan bir yanıt, sonucu iki kez yazan MCP üzerinden de
+1 MiB'ın altında kalır. Bir gövdenin 1,048,576 baytlık sınırı, 0.1.2'den beri olduğu gibi baytları
+oldukları gibi sayar.
+
+MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
+ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
+yanıtının sözleriyle söyler; böylece bir asistan kuralı ilk sayfasından önce öğrenir.
 
 Bir sayfa sıradan Rust'tır ve sunulan klasörde dosya yazabilir, taşıyabilir ve silebilir; bu yüzden
 sayfa çalıştıran `run`, `get` ve `evaluate` da dosyaları değiştirebilir. MCP bunları `write`, `move`
@@ -998,7 +1034,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.15 serving /home/you/site
+rusterpret 0.1.16 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1012,10 +1048,10 @@ işlem yalnızca `POST` kabul eder:
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -1077,8 +1113,9 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   sunulan dosyaya; aksi halde bir parçası nokta ile başlayan hiçbir yol buna dahil değildir. Başka
   bir yol, klasörün dışındaki bir yol gibi, isteği 501 ile sonlandırır; böyle bir ada ulaşan bir
   listeleme ve böyle bir ada götüren bir bağlantı da öyle. Bir sayfa bağlantıları native olarak
-  olduğu gibi oluşturur ve taşır, çünkü sunucunun, arayüzün ve derleyicinin denetlediği her yol
-  denetlendiği yerde kullanılır.
+  olduğu gibi taşır, çünkü sunucunun, arayüzün ve derleyicinin denetlediği her yol denetlendiği yerde
+  kullanılır; onları native olarak olduğu gibi oluşturur da, yalnızca `..` içeren bir hedef isteği
+  501 ile sonlandırır.
 - Bir `Cargo.toml` içeren bir projede cargo, projenin adını verdiği manifestleri okur ve bir yol
   bağımlılığı ya da `package.workspace` sunulan klasörün dışındaki bir klasörü adlandırabilir.
   Hiçbir yanıt ve hiçbir günlük satırı böyle bir dosyanın bir satırını ya da paketinin adını
@@ -1099,7 +1136,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.15 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.16 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1135,7 +1172,7 @@ altında aynı on bir işlem ve `/.rusterpret/mcp` altında MCP; token olarak ot
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1149,7 +1186,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.15 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.16 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1240,7 +1277,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.15: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.16: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1260,20 +1297,20 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.15'in son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.16'in son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port
 verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | ölçümde temiz bir target dizininden 9.50 s, son kodla 1,881,248 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | ölçümde temiz bir target dizininden 2.5 yükte 10.42 s, son kodla 1,945,056 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.8 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.3 ila 14.6 s içinde, bu tablonun çalıştırılmasında ise 14.6 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1294,11 +1331,13 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 987 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 383 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
 | bu `curl` satırlarının ilki, bir kez token olmadan, bir kez de token ve `Origin: http://example.com` ile | 401 durum kodu ve 403 durum kodu |
 | `--api` ile, klasördeki bir dosyaya sembolik bir bağlantı oluşturan ve onu taşıyan bir sayfa | ikisi için de `Ok(())` ve taşınan bağlantı üzerinden okunan dosya |
+| `--api` ile, hedefi `x/../about.html` olan bir bağlantı oluşturan bir sayfa | bir bağlantının hedefindeki `..` hakkındaki cümleyle 501 ve hiçbir bağlantı oluşmadı |
+| `--api` ile, kullanılmayan bir değişkeni olan bir sayfanın HTTP API üzerinden `describe` ve `run` çağrıları ve `GET` isteği | ikisi de `diagnostics` içinde sürüm 1'li hazırlamadan 2. satır, 9. sütundaki `unused_variables` uyarısını taşır, `run` ayrıca `42` gövdesini; `GET` yalnızca `42` yanıtını verir |
 | `rusterpret mcp <copy of examples/site>`, MCP'nin resmî TypeScript istemcisiyle sorgulandı | on bir araç, üç prompt, MCP kaynağı olarak klasörün dosyaları ve `/double` için `x=21` ile `run` aracından `42` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, ardından istemci bağlıyken `curl 'http://127.0.0.1:8787/double?x=21'` | `42`; `about` aracı da o adresi bildirir |
 | `rusterpret mcp <copy of examples/site> --port 0`, standart girdi üzerinden sorgulandı | `about` aracı sistemin seçtiği bir portu bildirir; `/double?x=21`, `Host` `127.0.0.1:<port>` ve `localhost:<port>` ile `42`, `Host: rebound.example` ile 403 yanıtını verir; `tools/list`, `run`, `get` ve `evaluate` için `readOnlyHint` false verir |
@@ -1319,11 +1358,11 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | `rusterpret playground --idle 2`, bir oturum ve önizlemesi, hemen ve 3.5 saniye sonra | 200, ardından 404 |
 | `rusterpret playground --one-address`, bir oturum ve önizlemesi | önizleme göreli adres `.rusterpret/preview/<key>/` olur ve yanıtı `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` taşır |
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
-| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Playground 0.1.14'te değişmedi |
+| playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Sayfanın dosyaları 0.1.13'ten sonra değişmedi |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 153 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
+| `cargo test` | 170 test geçti, 2'si yok sayıldı: benchmark ve dayanıklılık çalıştırması |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | x86_64 vektör kodunu karşılaştıran ve bilerek dışarıda bırakılan bir test dışında her test geçti |
-| `uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1361,13 +1400,47 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.15 sürümünün bilinen sınırları
+## 0.1.16 sürümünün bilinen sınırları
 
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.
 - Bir panic'in backtrace'i yok. Varsayılan panic hook'unun metni, backtrace'lerle ilgili notu olmadan
   sunucunun log'una gider.
+- Bir sayfanın oluşturduğu bir bağlantının hedefi, hedef klasörün içinde olsa bile `..` içeremez;
+  bir sayfanın bir bağlantıdan oluşturduğu sabit bir bağlantınınki de içeremez: native Rust'ın
+  bağlantıyı oluşturduğu yerde istek 501 ile sona erer. `..` içermeyen göreli bir
+  hedef ve mutlak bir hedef her taşımadan sonra içeride kalır. Kendin oluşturduğun bir bağlantı `..`
+  içerebilir ve onun üzerinden her erişim denetlenir.
+- Bir tanılama mesajında Rusterpret tipleri tam yollarıyla adlandırır; `rustc` `String` yazarken
+  Rusterpret `std::string::String` yazar ve `rustc`'nin bir dosyaya yazdığı uzun bir tipi tam olarak
+  yazar. Bir hazırlamanın tanılama mesajlarının metni, JSON'un saydığı biçimde 128 KiB'tan sonra, ne
+  kadarının atlandığını söyleyen bir satırla biter.
+- `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
+  isteği 501 ile sonlandırır.
+- Bir projenin sayfasını cargo değil Rusterpret derler ve cargo'nun bir crate'e verdiklerinin bir
+  kısmı ona ulaşmaz. Üç durum `cargo run`'dan farklı bir değerle 200 yanıtını verir:
+  `option_env!("CARGO_PKG_NAME")` ve cargo'nun ayarladığı diğer değişkenler `None` verir; bir cargo
+  yapılandırmasının `rustflags` ve `[env]` ayarları uygulanmaz, bu yüzden
+  `rustflags = ["--cfg", "fast"]` sonrasında `cfg!(fast)` false olur ve `[env]` içindeki bir
+  değişken yoktur; bir profilin `panic = "abort"` ayarı görülmez, bu yüzden `cfg!(panic = "abort")`
+  false olur. cargo'nun ayarladığı bir değişkenin `env!` ile okunması 500 yanıtını verir.
+  `Cargo.toml` içindeki `[lints]` bölümünün yasakladığı bir lint sayfayı durdurmaz; cargo'nun lint
+  ile durduğu yerde sayfa 200 yanıtını verir. `unused_crate_dependencies` lint'ini, örneğin
+  `#![deny(unused_crate_dependencies)]` ile, yasaklayan ve `Cargo.toml` dosyasındaki bir bağımlılığı
+  kullanmayan bir crate, `cargo run` çalışırken bu lint ile 500 yanıtını verir. Yerel bir kütüphane
+  getiren sürüm profili ve son durumu düzeltir; cargo'nun değişkenleri, `[lints]` ve `rustflags`
+  daha sonra, cargo'nun kendisinin yaptığı derleyici çağrıları üzerinden gelir.
+- Bir bağımlılığın bildirdiği `#[global_allocator]` kullanılmaz ve sayfa `cargo run`'dan farklı
+  bir değerle 200 yanıtını verir: 12,345 baytlık ayırmaları sayan bir ayırıcıyla, `cargo run`
+  `12345 1` yazdırırken sayfa `12345 0` yanıtını verir. Sayfanın kendisindeki bir
+  `#[global_allocator]` kullanılır. Yerel bir kütüphane getiren sürüm bunu düzeltir.
+- Bir modül iki kez, `a.rs` ve `a/mod.rs` olarak bulunduğunda sayfa E0761 ile 500 yanıtını verir
+  ve iki dosyadan biri kaldırıldıktan sonra da vermeye devam eder; `Cargo.toml` olmadan da. Sunucu
+  başladıktan sonra bir projede ortaya çıkan bir `build.rs`, sunucu yeniden başlayana ya da
+  `Cargo.toml`, `Cargo.lock` veya bir cargo yapılandırması değişene kadar fark edilmez; doğal olarak
+  cargo onu çalıştırırdı, Rusterpret hiçbir derleme betiği çalıştırmaz. Yerel bir kütüphane getiren
+  sürüm ikisini de düzeltir.
 - Bir sayfa yalnızca sunulan klasörün altındaki dosyalara ulaşır; programlar için arayüz açıkken de
   yalnızca arayüzün ulaştığı dosyalara. Her yol, bir sayfanın çağrılarında, arayüzün işlemlerinde,
   bir dosyanın teslim edilmesinde ve arayüz açıkken derleyicide açık klasörler üzerinden kullanılır;

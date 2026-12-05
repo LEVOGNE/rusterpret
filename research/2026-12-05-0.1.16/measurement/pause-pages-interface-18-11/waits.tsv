@@ -1,0 +1,11 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-05 18:02:38	first start older run 1	0.90	300	300	1.07	no
+2026-12-05 18:03:53	first start newer run 1	0.90	60	60	1.45	no
+2026-12-05 18:05:07	first start older run 2	0.90	60	60	1.35	no
+2026-12-05 18:06:22	first start newer run 2	0.90	60	60	1.36	no
+2026-12-05 18:07:37	first start older run 3	0.90	60	60	1.36	no
+2026-12-05 18:08:51	first start newer run 3	0.90	60	60	1.37	no
+2026-12-05 18:10:07	clean release build	0.90	60	60	1.21	no
+2026-12-05 18:12:33	interface-1	0.90	60	60	1.16	no
+2026-12-05 18:14:17	interface-2	0.90	60	60	1.27	no
+2026-12-05 18:16:02	interface-3	0.90	60	60	1.36	no

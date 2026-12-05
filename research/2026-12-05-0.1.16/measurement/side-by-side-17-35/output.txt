@@ -1,0 +1,19 @@
+$ python3 -I side.py <tree of a97e2db> <rusterpret 0.1.15 as installed from crates.io> <target/release/rusterpret of a97e2db> 24810 2
+ 17:35:37 up 12:04,  0 users,  load average: 1,57, 2,05, 2,30
+2679652 80.6       05:41 /srv/az5-runner/projekte/airust/local-lab/wt-0.6.17/.testctl/target/worktree-fuzz/x86_64-unknow
+round 1 0.1.15 browser: GET           /small median   7.135 ms, load 1.57
+round 1 0.1.15 mcp over stdio: run    /small median   6.837 ms, load 1.57
+round 1 0.1.15 browser: GET           /large median  37.413 ms, load 1.57
+round 1 0.1.15 mcp over stdio: run    /large median  40.314 ms, load 1.57
+round 1 0.1.16 browser: GET           /small median   7.074 ms, load 1.72
+round 1 0.1.16 mcp over stdio: run    /small median   6.840 ms, load 1.72
+round 1 0.1.16 browser: GET           /large median  36.978 ms, load 1.72
+round 1 0.1.16 mcp over stdio: run    /large median  36.646 ms, load 1.72
+round 2 0.1.15 browser: GET           /small median   6.843 ms, load 1.92
+round 2 0.1.15 mcp over stdio: run    /small median   6.839 ms, load 1.92
+round 2 0.1.15 browser: GET           /large median  40.771 ms, load 1.92
+round 2 0.1.15 mcp over stdio: run    /large median  37.644 ms, load 1.92
+round 2 0.1.16 browser: GET           /small median   7.022 ms, load 2.09
+round 2 0.1.16 mcp over stdio: run    /small median   6.885 ms, load 2.09
+round 2 0.1.16 browser: GET           /large median  37.012 ms, load 2.09
+round 2 0.1.16 mcp over stdio: run    /large median  37.929 ms, load 2.09

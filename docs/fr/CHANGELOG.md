@@ -11,6 +11,367 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.16 (2026-12-05)
+
+La 0.1.16 donne à un agent trois choses dont il a besoin pour piloter Rusterpret par l'interface, la
+première priorité que le propriétaire a fixée le 2026-12-04. Les avertissements et les diagnostics du
+compilateur arrivent sous forme de données, chacun avec son fichier, sa ligne, sa colonne, son niveau,
+son code et son texte, et avec la version préparée de la page à laquelle il appartient. Les types
+qu'un paramètre d'une page peut avoir sont dits avant la première page, dans les instructions du
+serveur MCP, dans le prompt `new-page` et dans les descriptions de `describe` et `run`. Et un lien
+qu'une page crée ne contient pas `..` dans sa cible, si bien qu'aucun déplacement ne le fait sortir
+du dossier servi, ce qui ferme le cas S3 de la revue de la 0.1.15. Une revue indépendante du premier
+candidat a trouvé quatre autres choses, corrigées ici : un lien physique qu'une page créait d'un lien
+pouvait contenir `..`, la règle des paramètres promettait des entiers de 128 bits que le point
+d'entrée refusait, le compilateur écrivait un fichier pour un type long dans son dossier de travail,
+dans la 0.1.15 aussi, et les données avaient une limite en nombre mais aucune en taille. La 0.1.16 a
+été développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), à partir de la
+0.1.15.
+
+### Avertissements et diagnostics sous forme de données
+
+Jusqu'à la 0.1.15, les avertissements d'une page que le compilateur acceptait allaient sur la sortie
+d'erreur standard du serveur et n'atteignaient aucune réponse, et le diagnostic d'une page qui ne
+compilait pas était un texte. Désormais `run`, `get` et `evaluate` portent un membre `diagnostics` à
+côté de `body`, et `describe` le porte aussi, par l'API HTTP, par MCP sur HTTP et par MCP sur
+l'entrée standard de la même façon :
+
+```json
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
+```
+
+- **Ce que contient une entrée :** le niveau (`error` ou `warning`), le code (le lint, comme
+  `unused_variables`, ou le code de l'erreur, comme `E0308`), le message, l'endroit du premier
+  intervalle principal avec ligne et colonne comptées à partir de 1 comme les compte
+  `rustc --error-format=json`, et les notes et l'aide du compilateur sous forme de texte. Aucun champ
+  ne contient une ligne de source.
+- **Quelle version :** `version` est le compteur que portent `X-Rusterpret-Version` et la `version`
+  de `describe`. Une requête qui trouve la page préparée, ou qui attend une préparation qu'une autre
+  requête a commencée, reçoit les mêmes entrées sans seconde analyse. `evaluate` n'a pas d'état
+  préparé, ses entrées viennent donc sans version.
+- **Combien :** au plus 1,000, avec au plus 128 KiB en tout tels qu'ils sont écrits en JSON, comptés
+  avec l'encodeur qui écrit la réponse, et chaque message et chaque note au plus 4,096 octets de
+  JSON, coupés à un caractère avec le nombre d'octets laissés de côté à la fin. Puis `truncated`, et
+  `omitted` compte les entrées laissées de côté. Une page avec 10,000 avertissements répond avec les
+  premiers en moins de 1 MB ; une page avec 1,000 avertissements de 100,000 caractères chacun, que la
+  revue a écrite et qui donnait 100 MB en une seule réponse du premier candidat, répond avec 127,879
+  octets. Avec `"`, `\`, un caractère de contrôle ou `é` à la place des lettres, que JSON écrit plus
+  longs, une réponse de l'API HTTP a pris au plus 259,050 octets et une de MCP sur HTTP, qui écrit le
+  résultat deux fois, au plus 772,073 octets. Les limites s'appliquent là où les entrées naissent,
+  dans le processus d'analyse. La première correction comptait les octets du texte, et la nouvelle
+  revue a obtenu avec des caractères de contrôle des réponses de 1.8 MB par l'API HTTP et de 3.8 MB
+  par MCP.
+- **Endroits hors du dossier servi :** un fichier qui s'y trouve est nommé par son chemin là-dedans.
+  Un fichier extérieur est nommé par un marqueur, `<toolchain>` pour les sources de la bibliothèque
+  standard, `<cache>`, `<copy>` et `<cargo-home>` comme dans les messages de cargo depuis la 0.1.15,
+  et `<outside>` pour tout autre.
+- **Le texte reste.** Le compilateur écrit son texte comme avant, et le texte de `body`, du
+  navigateur et de la sortie d'erreur standard du serveur est le texte de la 0.1.15, octet pour
+  octet, sauf pour un texte de plus de 256 KiB et un type long, plus bas. Le processus d'analyse remet chaque diagnostic à l'émetteur d'avant et note les données à
+  côté, si bien que le compilateur tourne une seule fois.
+- **L'ordre** est celui dans lequel le compilateur a signalé les entrées. Entre des fonctions
+  différentes, il peut changer d'une préparation à l'autre, comme en natif : sur six exécutions de
+  `rustc` sur les deux mêmes fichiers, une a donné les avertissements de deux fonctions dans un autre
+  ordre.
+- **Une macro d'une autre crate :** pour une erreur en elle, les entrées nomment l'endroit dans la
+  macro, comme le fait `rustc --error-format=json`, et le texte nomme l'endroit de l'appel.
+
+### Le texte d'un diagnostic
+
+- **Au plus 128 KiB tels que JSON les compte.** Le processus d'analyse garde le texte des
+  diagnostics d'une préparation jusqu'à 128 KiB tels que JSON l'écrit, échappements compris, et le
+  termine par une ligne qui dit combien d'octets ont été laissés de côté.
+  Cela vaut pour `body`, pour `report` et pour la sortie d'erreur standard du serveur. Jusqu'à la
+  0.1.15, le texte n'avait pas de limite : la page de la revue en écrivait 100 MB. Avec le premier
+  candidat, qui donnait aussi les entrées sans limite de taille, la revue a mesuré jusqu'à 805 MB de
+  mémoire pour le serveur et ses processus d'analyse ; avec les deux limites, la même page a pris au
+  plus 141 MB dans une construction de débogage.
+- **Pas de fichier pour un type long.** Quand un type est trop long pour une ligne, le compilateur
+  l'écrivait en entier dans un fichier `rusterpret_source.long-type-<hash>.txt` dans le dossier de
+  travail du processus d'analyse, qui est le dossier servi quand le serveur y est lancé, aussi avec
+  l'interface, et nommait le fichier dans une note. C'était ainsi dans la 0.1.15. L'analyse tourne
+  désormais avec `-Zwrite-long-types-to-disk=no`, n'écrit aucun fichier, et le diagnostic donne le
+  type en entier. Le rapport que le compilateur écrit sur une erreur interne à lui,
+  `rustc-ice-<time>-<process>.txt` : le hook qui l'écrit lors d'une panique du compilateur n'est
+  installé que par `rustc_driver::main`, que Rusterpret n'appelle pas, mais le rapport des bugs
+  différés prend son chemin dans `compiler_entrypoint`, que Rusterpret appelle, dans le dossier de
+  travail si `RUSTC_ICE=0` n'est pas fixé. Le processus d'analyse démarre avec. Lu dans le code
+  source, et aucune erreur interne n'a été provoquée.
+
+Les lints s'exécutent dans la requête `analysis` du compilateur, avant que Rusterpret ne reçoive le
+programme, comme on le lit dans le code source du compilateur fixé, commit `5f4effd57`. Le nom d'un
+lint est privé dans la crate du compilateur qui contient les diagnostics ; Rusterpret le prend dans la
+forme JSON que le compilateur produit lui-même pour le diagnostic.
+
+### Les types des paramètres avant la première page
+
+`run` et `post` acceptent des entiers jusqu'à 64 bits, `bool`, `&str` et `Option<&str>`. Jusqu'à la
+0.1.15, un agent
+l'apprenait par le 501 de sa première page avec un autre type : lors de la recette du 2026-12-04,
+Claude Code a écrit `Option<String>` et l'a corrigé après la réponse. Désormais les instructions du
+serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run` portent la règle, faite
+du même texte que la réponse 501, si bien que les deux ne peuvent pas différer. Le skill du plugin
+ne la répète pas, parce qu'il n'atteint que Claude Code avec le plugin. Le premier candidat disait
+« integer types », et la revue a trouvé que `u128` et `i128` répondent par un 501 ; la règle dit
+désormais « up to 64 bits », et un test parcourt chaque bord : les types entiers jusqu'à 64 bits,
+`bool`, `&str`, `&'static str` et `Option<&str>` s'exécutent, tandis que `u128`, `i128`, `String`,
+`Option<String>`, `Option<u8>`, `char`, `f64` et `&mut str` répondent par un 501. `&mut str` était
+accepté avant, et rien ne montrait qu'un changement de l'argument agit comme en natif.
+
+### Un lien qu'une page crée ne contient pas `..`
+
+Un lien qu'une page crée doit mener dans le dossier servi au moment où il est créé. Une cible avec
+`..` menait au-dehors dès que la page déplaçait le lien, ou qu'une page ou l'interface déplaçait le
+dossier qui le contenait, et seul le mur à chaque accès refusait ce qui se trouvait dehors. Désormais
+une page ne peut pas créer un lien dont la cible contient `..`, dans aucune écriture que le système
+lit de la même façon : `x/../y`, `./..`, `..` à la fin, plusieurs barres obliques. La requête se
+termine par un 501, là où Rust natif crée le lien. Une cible relative sans `..` descend depuis le
+dossier du lien, et une cible absolue nomme un seul endroit, si bien qu'un lien d'une page ne mène
+hors du dossier servi après aucun déplacement. Un lien physique qu'une page crée d'un lien reçoit la
+même vérification, parce qu'il copie le lien avec sa cible : la revue a créé un lien physique du lien
+du développeur `a/up → ../c` à la racine du dossier, où il menait au-dehors tout de suite. Rusterpret
+refuse un nom qui existe déjà par `EEXIST`, comme Rust natif, avant de lier quoi que ce soit. Quand
+la source est un lien, il lit et vérifie sa cible avant de créer quoi que ce soit, si bien qu'un lien
+avec `..` ne laisse aucune entrée. Il lie ensuite la source sous un nom à lui qui commence par un point, dans le même dossier, qu'avec
+l'interface active ni une page ni l'interface n'atteignent, vérifie cette entrée, dont la cible ne
+peut pas changer, et seulement alors la lie sous le nom que la page a demandé. La première correction
+vérifiait l'entrée sous son nom définitif après l'avoir créée, et la nouvelle revue l'a fait
+renommer à ce moment par une page : une tentative sur 1,000 a passé la vérification. Un deuxième tour
+de cette revue a changé les permissions du dossier en boucle, si bien que le nom avec un point
+pouvait être créé mais pas supprimé, et en a trouvé de 92 à 108 laissés sur place, dont des liens
+avec `..` ; désormais aucun tel lien n'est créé, et un nom avec un point qui ne peut pas être
+supprimé est nommé dans le journal du serveur avec l'erreur du système. Un lien du
+développeur qu'une page déplace peut mener au-dehors ensuite, et le mur refuse chaque accès par lui.
+
+- **Fermé aussi :** une cible avec `..` à travers un dossier qui n'existe pas encore. Une page créait
+  `x/../..` avant que `x` n'existe, ce qui passait la vérification parce que la cible ne menait nulle
+  part, créait `x`, et le lien menait au-dehors sans aucun déplacement. Un test de la 0.1.15 faisait
+  exactement cela, et l'attendait.
+- **Ce qui reste :** un lien que le développeur ou un autre programme pose peut contenir `..`, et un
+  lien d'une page peut passer par lui. Un test pose `a/b/d → ../../c`, laisse une page créer
+  `a/b/p → d/x.txt` et déplacer `a/b` à la racine du dossier ; `p` mène alors au-dehors par `d`, et
+  chaque accès par lui est refusé, par la page, par l'interface et par une requête, comme avant.
+- **Non retenu :** refuser qu'une page déplace un lien, comme le fait `move` de l'interface. Avec la
+  règle, cela ne protège rien de plus, et cela casserait ce qui fonctionne en natif : un lien remplacé
+  d'un coup avec `fs::rename`. Refuser aussi le déplacement d'un dossier qui contient un lien avec
+  `..` demanderait de parcourir tout le dossier avant chaque déplacement, et une deuxième requête
+  pourrait quand même y créer un lien entre le parcours et le déplacement.
+
+### La première crate par l'interface
+
+La recette de la première crate externe par l'interface, `write` de la page modifiée et `run` avec
+`1` puis `3` par l'API HTTP, par MCP sur HTTP et par MCP sur l'entrée standard, tourne comme test
+depuis la 0.1.15. Son `describe` vérifie désormais aussi les diagnostics de la version préparée.
+
+### Tests
+
+170 tests. Nouveaux :
+
+- les avertissements et les diagnostics sous forme de données par l'API HTTP, par MCP sur HTTP et par
+  MCP sur l'entrée standard, comparés chaque fois avec `rustc --error-format=json` des mêmes
+  fichiers : un avertissement, trois avertissements dans deux fichiers après une modification, deux
+  exécutions et un `get` qui réutilisent la préparation avec les mêmes entrées et la même version, une
+  erreur de type, deux erreurs avec des notes sur la bibliothèque standard, et `evaluate` sans
+  version ;
+- une deuxième requête qui attend la préparation que la première a commencée, avec les mêmes entrées
+  et la même version ;
+- le texte d'un diagnostic et d'un avertissement face au texte que la 0.1.15 donnait pour les mêmes
+  fichiers ;
+- une page avec 10,000 avertissements ;
+- un module pris avec `#[path]` dans une source de la bibliothèque standard, dont les endroits sont
+  nommés par `<toolchain>`, et, dans le test de la source d'une dépendance, un module pris dans
+  `strsim`, dont les 25 avertissements nomment `<outside>` ;
+- la règle des paramètres dans les instructions, dans le prompt `new-page` et dans les descriptions
+  de `describe` et `run`, par les trois voies, face au texte de la réponse 501 ;
+- des liens avec `..` dans huit écritures, deux noms qui finissent par deux points, et un lien d'une
+  page à travers un lien du développeur qu'un déplacement tourne vers le dehors ;
+- des liens physiques qu'une page crée de liens du développeur : avec `..` à la racine du dossier et
+  dans un sous-dossier, avec une cible absolue au-dehors, et avec une cible à l'intérieur sans `..`,
+  qui fonctionne ;
+- chaque type de paramètre que la règle nomme ou qui se trouve juste au-delà, chacun exécuté ou
+  refusé ;
+- un type long dans un diagnostic, avec et sans l'interface, après quoi le dossier servi ne contient
+  aucun nouveau fichier ;
+- la page de la revue avec 1,000 avertissements de 100,000 caractères par les trois voies, et une
+  erreur de 400,000 caractères, chaque réponse sous 1 MiB ;
+- un message qui nomme un fichier du dossier de cache, que les données donnent comme `<cache>/…` ;
+- `"`, `\`, un caractère de contrôle et `é` dans une note de 30,000 caractères, 300 fois, par les
+  trois voies, chaque réponse sous 1 MiB avec ses entrées comptées ;
+- 1,000 liens physiques d'un lien avec `..` pendant qu'une page renomme leur nom en boucle, dont aucun
+  n'est créé, et sept liens physiques sur des noms qui existent ou non, répondus comme en natif ;
+- un lien physique qui suit un lien (`AT_SYMLINK_FOLLOW`), qui lie le fichier, comparé avec Rust
+  natif ;
+- 300 liens physiques d'un lien avec `..` et 300 d'un fichier pendant qu'une page change les
+  permissions de leur dossier en boucle, après quoi aucun nom avec un point n'est un lien et chaque
+  nom restant est dans le journal.
+
+Modifié : le test de S3 de la 0.1.15 pose ses liens comme le développeur et vérifie qu'une page reçoit
+un 501 pour eux ; le test d'un lien qu'une page crée pendant qu'une lecture est retenue attend le
+501 ; `files.rs` reçoit du test le lien vers le haut de son cas 27, comme lien du développeur, et
+utilise des cibles absolues dans son cas 28. Le test d'un `Cargo.toml` créé, modifié et supprimé
+comptait les lignes du journal juste après une réponse, alors que la ligne qu'il comptait est écrite
+après que l'état a été libéré ; il attend désormais la ligne. Il a échoué une fois dans `quick`
+pendant la construction de la 0.1.16, sans modification du code qu'il teste.
+
+Chaque nouveau test échoue face à une construction à laquelle manque sa protection : des entrées
+seulement pour la requête qui a préparé, pas de version, pas de limite, pas de marqueurs, le chemin
+d'un fichier extérieur à la place de `<outside>`, pas de marqueurs dans un message, un émetteur de
+texte qui omet la ligne sur `--explain`, une ancienne copie de la règle dans les instructions, pas de
+règle dans le prompt, la vérification de `..` sur la première partie de la cible seulement, pas de
+vérification d'un lien physique, `&mut str` accepté, des entiers de 128 bits acceptés, les types
+longs écrits dans un fichier, chacune des trois limites en octets relevée, les limites comptées en
+octets du texte au lieu de JSON, la vérification d'un lien physique après qu'il a reçu son nom, la
+vérification de la source d'un lien physique avant toute création, et la ligne du journal sur un
+reste.
+
+### Mesuré
+
+Les chiffres ont été mesurés sur la machine de test Linux avec `measure.py` le 2026-12-05 de 16:42 à
+17:34, sur le commit `a97e2db`, dont le programme est celui qui est publié, avec une charge de 1.17
+à 4.47, après un redémarrage de la machine à 05:31 ce jour-là. Le benchmark, les premiers démarrages
+et les phases `pause` et `pages` ont tourné en alternance contre `rusterpret` 0.1.15 tel qu'installé
+depuis crates.io. Pendant le benchmark, une exécution de Miri d'un autre agent a pris environ un
+processeur. Les chiffres sont dans [`BENCHMARKS.md`](BENCHMARKS.md) avec leur méthode, et la sortie
+brute est dans `research/2026-12-05-0.1.16/measurement/`.
+
+- **Les pages répondent comme dans la 0.1.15.** Chaque ligne du benchmark a recoupé la plage de la
+  0.1.15 ; la réponse avec un diagnostic se situait en haut de celle-ci, de 10.45 à 10.64 ms contre
+  10.34 à 10.47 ms.
+- **Les quatre voies de l'interface :** dans la passe, de 17:15 à 17:20, la première requête après
+  une modification de la petite page a pris de 20.3 à 25.8 ms ; chaque exécution suivante, et les
+  deux programmes côte à côte, ont pris environ 7 ms. La phase a mesuré l'enregistrement et la
+  requête ensemble. Dans la phase `install` de la même passe, l'enregistrement d'un petit fichier a
+  pris 19.7 ms en médiane dans sa première exécution et 0.15 ms dans les deux suivantes ; la phase
+  `interface` elle-même ne les séparait pas. Elle le fait maintenant, et une exécution avec la
+  séparation a donné de 6.7 à 7.6 ms pour la petite page, dont 0.1 à 0.5 ms pour l'enregistrement.
+  Pourquoi un enregistrement a pris environ 20 ms dans cette fenêtre n'est pas déterminé.
+- **Un projet avec `strsim` :** dans une exécution de la phase seule à 19:20, les démarrages
+  suivants ont pris de 259 à 265 ms et une modification de `Cargo.toml` de 260 à 263 ms, comme dans
+  la 0.1.15, et une modification de la page de 6.88 à 7.23 ms, contre 7.03 à 7.08 ms. Dans la passe,
+  dans la fenêtre de l'enregistrement lent, une modification de la page a pris de 22.0 à 24.8 ms.
+- **Une installation neuve sous Linux** a pris de 46.0 à 48.4 secondes d'installation unique, contre
+  42.9 à 44.3 secondes pour la 0.1.15, dont le téléchargement de la toolchain de 20.6 à 22.6 s ; le
+  premier démarrage a pris de 14.3 à 14.6 s.
+- **Le programme est plus grand de 63,760 octets,** 1,945,056 octets contre 1,881,296 octets pour la
+  0.1.15 telle qu'installée, 3.4 pour cent.
+
+### Vérification de la 0.1.16
+
+- 170 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que lance
+  `measure.py` : le benchmark et l'exécution d'endurance.
+- `uv run --no-project testctl.py full` est passé sur une copie isolée du commit `2c629d6`, avec
+  `RUSTERPRET_REFERENCE` défini et le dossier de cache de la copie vidé auparavant, si bien que
+  chaque test a rencontré un premier démarrage. Exécuté : format et lint du programme, du paquet de
+  fuzzing et du paquet de l'invité, les 170 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (169 passés, un laissé de côté avec sa raison), le test de la page
+  dans Node (40 vérifications), la vérification avec le client TypeScript officiel pour MCP (33
+  vérifications par transport), l'exécution aléatoire profonde avec la nouvelle graine 1796492104 et
+  20,000 tours, trois minutes de fuzzing pour chacune des quatre cibles (rien trouvé dans ce budget)
+  et `cargo package`. Repris d'une exécution antérieure : rien. Sauté : Miri et Loom, parce que le
+  script n'a trouvé aucun `unsafe`, aucun atomique et aucun `UnsafeCell` dans `src/`. Incomplet :
+  rien. Aucune planification n'est configurée, et l'exécution le dit. Depuis `2c629d6`, seuls des
+  documents et les données brutes de `research/` ont changé.
+- Une revue indépendante a lu le premier candidat `d3216c1` avec ses propres cas et a trouvé les
+  quatre choses que cette section nomme comme constats de la revue ; un deuxième tour a lu `92bf313`
+  et a trouvé que les limites comptaient des octets du texte et qu'un lien physique pouvait être
+  renommé avant sa vérification ; un troisième tour a lu `79098f4` et a trouvé les noms avec un point
+  laissés sur place pendant que les permissions d'un dossier changeaient. Chacun est corrigé avec un
+  test ; le fil coordinateur a lu la dernière correction, `9c4356e`. Les cas de la revue ont servi de
+  modèles aux tests.
+- Chaque protection que nomme « Tests » a été retirée une fois à la main, et son test a échoué à
+  chaque fois.
+- Les limites de ce que cargo donne à une crate, que nomme le README, ont été exécutées contre
+  `cargo run` des mêmes projets avec le programme de la 0.1.16 et avec la 0.1.15 telle qu'installée,
+  avec les mêmes réponses dans les deux (`research/2026-12-05-0.1.16/probes/`).
+- La mesure a tourné avec `measure.py` le 2026-12-05 de 16:42 à 17:34, comme décrit ci-dessus, et
+  la phase `interface` a tourné quatre fois de plus jusqu'à 18:31 pour trouver ce qui la rendait
+  lente, et la phase `crates` encore une fois seule à 19:20 ; toutes les exécutions sont dans
+  `research/2026-12-05-0.1.16/measurement/`.
+- Chaque commande du tableau « Ce qui a réellement été exécuté » du README a tourné avec le
+  programme du commit `a97e2db`, dont le code est le code final, et a donné le résultat que nomme le
+  tableau ; `cargo package` et l'installation de la crate empaquetée ont tourné sur les documents du
+  candidat final. Les durées du tableau nomment la charge là où elle était élevée. Non répété sur la
+  machine Linux : ouvrir une page dans un navigateur, pour lequel elle n'a pas de navigateur, et les
+  deux commandes de la section pour les assistants, pour lesquelles aucun des deux clients n'y est
+  connecté.
+- Sur le Mac, rien de la 0.1.16 n'a tourné, parce que la machine de vérification n'était pas
+  disponible. Reste à vérifier là-bas : les 170 tests, dont le lien physique qui suit un lien, dont
+  la page utilise les constantes de macOS, et les liens physiques de liens, dont macOS suit la source
+  quand elle se termine par une barre oblique ; les diagnostics sous forme de données par les trois
+  voies ; l'installateur en une ligne et le premier démarrage. Les vérifications de la 0.1.13 à la
+  0.1.15 sur le Mac telles qu'un utilisateur les installe, et la recette de la première crate externe
+  là-bas, sont toujours en attente, cette dernière d'abord selon l'ordre du 2026-12-05.
+- Pas exécuté : un client sous Linux, le plugin installé depuis GitHub, une soumission à un annuaire,
+  et rien sur le Mac.
+
+### Pas encore pris en charge dans la 0.1.16
+
+Tout ce qui est listé pour la 0.1.15 vaut toujours. En plus :
+
+- **Un lien avec `..` dans sa cible, créé par une page,** aussi comme lien physique d'un lien. Il
+  répond par un 501.
+- **Des paramètres de types entiers de 128 bits et de type `&mut str`.** Ils répondent par un 501.
+- **Ce que cargo donne à une crate et que la page ne reçoit pas,** comme dans la 0.1.15 : les
+  variables de cargo, les `rustflags` et l'`[env]` d'une configuration, un profil et les `[lints]` ;
+  trois d'entre eux répondent 200 avec une autre valeur que `cargo run`. En outre, un diagnostic qui
+  reste après un module trouvé deux fois, un `build.rs` qui apparaît après le démarrage, et une
+  crate qui interdit `unused_crate_dependencies`. Le README les énumère.
+- **Un `#[global_allocator]` que déclare une dépendance,** comme dans la 0.1.15 : la page répond
+  200 avec une autre valeur que `cargo run`.
+- **Le navigateur ne montre rien d'un avertissement.** Ce qu'il devrait montrer n'est pas décidé.
+- **Les constats d'un 501** (une construction que l'interpréteur ne peut pas exécuter, avec ligne et
+  colonne) sont un texte, pas des données.
+- **Des noms de types abrégés dans les diagnostics.** Rusterpret nomme `std::string::String` là où
+  `rustc` écrit `String`, parce que son compilateur est lancé sans le réglage qui les abrège, et le
+  changer changerait le texte.
+
+### Erreurs de la 0.1.16 et leurs enseignements
+
+- **Une vérification au moment où un lien est créé valait pour ce moment.** Une cible qui ne menait
+  nulle part passait la vérification, et `x/../..` menait au-dehors dès que la page créait `x` ; un
+  test de la 0.1.15 l'attendait même comme comportement natif. Règle : une propriété d'un lien qui
+  doit valoir plus tard est une propriété de son texte, ici pas de `..`, pas de l'endroit où il mène
+  quand il est créé.
+- **Un point ouvert qui était fait.** « Open work » nommait comme ouverte la deuxième recette de la
+  première crate par l'interface, alors que la 0.1.15 avait livré son test ; le travail a commencé par
+  la lecture des tests, et l'a trouvé. Règle : avant de construire un point ouvert, on le cherche dans
+  les tests.
+- **Un test lisait tout de suite le journal d'un autre fil.** Le test d'un `Cargo.toml` comptait une
+  ligne que le fil de cargo écrit après avoir libéré le nouvel état, si bien qu'une requête pouvait
+  recevoir sa réponse avant que la ligne ne soit dans le journal. Règle : un test qui lit ce qu'écrit
+  un autre fil l'attend, avec une limite.
+- **La comparaison avec Rust natif a montré un réglage de notre propre pilote.** Les diagnostics de
+  Rusterpret nomment les types avec leur chemin complet, parce que ses callbacks ne fixent pas
+  `trimmed_def_paths` comme le fait le pilote de `rustc` ; on ne l'a remarqué qu'en comparant les
+  données avec `rustc --error-format=json`. Règle : un format que produit le compilateur est comparé
+  au même format de `rustc`, champ par champ.
+- **Un ordre pris pour stable.** La première comparaison a échoué parce que `rustc` lui-même a donné
+  les avertissements de deux fonctions dans un autre ordre lors d'une autre exécution. Règle : ce que
+  le compilateur ne promet pas, un test ne le compare pas.
+- **Une règle à une porte sur deux.** La vérification de `..` se trouvait dans `symlink`, et
+  `hard_link` crée aussi un lien quand sa source en est un ; la revue est passée par là tout de suite.
+  Règle : une règle sur ce qui peut exister est vérifiée sur ce qui a été créé, à chaque appel qui
+  peut le créer, par une seule fonction.
+- **Un texte promettait plus que la vérification n'acceptait.** La règle disait « integer types », le
+  point d'entrée acceptait au plus 64 bits, et `&mut str` était accepté sans un mot. Règle : le texte
+  d'une règle et la vérification viennent d'un seul endroit, et un test parcourt les bords des deux.
+- **Le compilateur écrivait dans le dossier servi, dans une version publiée.** Un type long allait
+  dans un fichier du dossier de travail du processus d'analyse ; la 0.1.15 et les versions d'avant le
+  faisaient, la revue l'a trouvé. Règle : chaque fichier qu'un outil lancé par le serveur peut écrire
+  est cherché dans le code source de l'outil, et un test liste le dossier après l'exécution.
+- **Une limite du nombre n'est pas une limite de la taille.** Le premier candidat donnait au plus
+  1,000 entrées, chacune aussi longue que le compilateur la faisait, et la revue a mis 100 MB dans
+  une réponse. Règle : ce qui est limité pour un programme est limité en octets, là où cela naît.
+- **Une limite comptée en d'autres octets que la réponse.** La première correction comptait les octets
+  du texte, alors que la réponse les écrit échappés, et MCP deux fois ; les guillemets et les
+  caractères de contrôle rendaient une réponse trois fois plus longue que la limite. Règle : une
+  limite d'une réponse est comptée avec l'encodeur qui écrit la réponse, pour chaque voie qu'elle
+  prend.
+- **Une vérification après la création, sous le nom définitif.** La première correction créait le
+  lien physique sous le nom que la page demandait et le vérifiait là, et une deuxième page le
+  renommait à ce moment. Règle : ce qu'une page peut atteindre est vérifié avant de recevoir un nom
+  que la page peut atteindre.
+
 ## 0.1.15 (2026-12-04)
 
 La 0.1.15 exécute des pages qui appellent une bibliothèque de crates.io. Un dossier servi avec un

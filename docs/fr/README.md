@@ -109,10 +109,10 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.15
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.16
 ```
 
-Rusterpret 0.1.15 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.16 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -135,7 +135,7 @@ exécutions en tant que version candidate `45d925e`, avant sa fusion avec le pla
 ainsi que 87 de ses 98 tests : l'agent a laissé de côté les mêmes sept tests, deux dans lesquels une
 page tente de contourner la limite du dossier servi, et deux qui démarrent le serveur sur un port
 choisi par le système, ce que cette machine n'autorisait pas. Le code fusionné de la 0.1.14 et le
-code de la 0.1.15 n'ont tourné que sous Linux, parce que la machine de vérification n'était pas
+code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux, parce que la machine de vérification n'était pas
 disponible avant leur publication. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est
 pas encore pris en charge.
 
@@ -153,7 +153,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.15 serving hello.rs
+rusterpret 0.1.16 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -398,7 +398,7 @@ avec `--api` et le jeton `my-secret`, le serveur répond :
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' -d '{"page":"/vorgang","form":{"id":"A-101"}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0}
+{"status":303,"content_type":"text/html; charset=utf-8","headers":{"Location":"/vorgang?erledigt=A-101","X-Rusterpret-Steps":"960","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"","encoding":"utf-8","bytes":0,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 ```
 
 L'outil `run` du serveur MCP accepte le même `form`. L'interface ne suit pas le `Location` : le
@@ -540,12 +540,15 @@ erreur qu'un programme pourrait prendre pour la réponse du système. Cela vaut 
 ci-dessus : un lien qu'une page crée doit lui aussi mener dans le dossier au moment où il est créé,
 une copie, un lien physique et une modification des permissions ne prennent que des chemins qui s'y
 trouvent, et la lecture d'un lien qui mène au-dehors, avec `fs::read_link` ou
-`fs::symlink_metadata`, se termine par un 501. Un lien peut en venir à mener au-dehors plus tard :
-quand une page déplace un lien dont la cible contient `..`, ou qu'une page ou l'interface déplace le
-dossier qui contient un tel lien, la même cible est lue depuis un autre endroit. Chaque accès par un
-tel lien est refusé comme tout autre chemin qui mène au-dehors, par une page, par l'interface et par
-le compilateur. Un programme extérieur à Rusterpret qui travaille dans le dossier suit le lien comme
-le fait le système. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y
+`fs::symlink_metadata`, se termine par un 501. La cible d'un lien qu'une page crée ne peut pas non
+plus contenir `..`, même quand elle mène à l'intérieur : un tel lien mènerait ailleurs dès qu'une
+page ou l'interface le déplacerait, lui ou un dossier au-dessus de lui, si bien que la requête se
+termine par un 501, de même pour un lien physique qu'une page crée d'un tel lien. Une cible relative sans `..` descend depuis le dossier du lien, une cible absolue
+nomme un seul endroit, et aucune ne mène au-dehors après un déplacement. Un lien que vous posez
+vous-même peut contenir `..`, et un lien d'une page peut passer par lui. Quand un déplacement fait
+mener un tel lien au-dehors, chaque accès par lui est refusé comme tout autre chemin qui mène
+au-dehors, par une page, par l'interface et par le compilateur. Un programme extérieur à Rusterpret
+qui travaille dans le dossier suit le lien comme le fait le système. `fs::read_dir` liste les noms d'un dossier tels que le système les donne, y
 compris un lien qui mène au-dehors. La frontière tient aussi pendant que les dossiers d'un chemin
 changent : chaque chemin est parcouru depuis un descripteur ouvert du dossier servi, un dossier à la
 fois, et utilisé relativement au dossier ouvert qui contient son dernier nom, de sorte qu'un dossier
@@ -586,7 +589,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.15 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.16 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -639,22 +642,24 @@ de rustc d'une configuration n'est utilisé.
 **À qui cela fait confiance.** Sans l'interface pour les programmes, Rusterpret prépare les
 dépendances avec la même confiance que votre propre `cargo build` : avec votre environnement et
 votre configuration de cargo, qui peut encore fixer `[env]`, `[patch]`, `[source]`, `paths`,
-`include` et `build-dir`. Tant que l'interface est active, il protège contre ce que peut écrire un
-programme qui la pilote ou une page, c'est-à-dire les fichiers sans point du dossier servi : ils
-peuvent écrire `Cargo.toml`, mais aucun dossier `.cargo`, cargo ne reçoit pas d'autre environnement
-que `PATH`, `HOME` et `TMPDIR`, et un réglage de `[unstable]` qui n'est ni vrai ni faux est refusé.
-Le message de cargo n'atteint alors ni la réponse ni le journal de l'interface, parce que cargo cite
-les fichiers qu'il lit, y compris un `Cargo.toml` hors du dossier servi que nomme une dépendance de
-chemin ; la réponse nomme le type d'échec et le fichier du dossier de cache où vous trouvez le
-message. Avec `--api` ou `rusterpret mcp`, le serveur ne démarre pas quand le dossier servi se
-trouve dans son dossier de cache, ou son dossier de cache dans le dossier servi sous un premier nom
-sans point ; sous un premier nom avec point, comme `.cache` quand vous servez votre dossier
-personnel, le cache reste hors de portée de l'interface et d'une page. Il ne démarre pas non plus
-quand le chemin de son dossier de cache passe par un dossier ou un lien de la partie visible du
-dossier servi, parce qu'un programme pourrait alors décider où le prochain démarrage place le cache.
-Fixez alors `RUSTERPRET_CACHE`. Une session du playground ne prépare pas de dépendances et répond à
-un `Cargo.toml` qu'il n'y est pas pris en charge. Un serveur qui sert un seul fichier ne lit aucun
-`Cargo.toml`.
+`include` et `build-dir` pour la préparation des dépendances. La page elle-même est compilée par
+Rusterpret, et `[env]`, les `rustflags` d'une configuration et les `[lints]` de `Cargo.toml` ne
+l'atteignent pas, voir les limites connues. Tant que l'interface est active, il protège contre ce
+que peut écrire un programme qui la pilote ou une page, c'est-à-dire les fichiers sans point du
+dossier servi : ils peuvent écrire `Cargo.toml`, mais aucun dossier `.cargo`, cargo ne reçoit pas
+d'autre environnement que `PATH`, `HOME` et `TMPDIR`, et un réglage de `[unstable]` qui n'est ni
+vrai ni faux est refusé. Le message de cargo n'atteint alors ni la réponse ni le journal de
+l'interface, parce que cargo cite les fichiers qu'il lit, y compris un `Cargo.toml` hors du dossier
+servi que nomme une dépendance de chemin ; la réponse nomme le type d'échec et le fichier du dossier
+de cache où vous trouvez le message. Avec `--api` ou `rusterpret mcp`, le serveur ne démarre pas
+quand le dossier servi se trouve dans son dossier de cache, ou son dossier de cache dans le dossier
+servi sous un premier nom sans point ; sous un premier nom avec point, comme `.cache` quand vous
+servez votre dossier personnel, le cache reste hors de portée de l'interface et d'une page. Il ne
+démarre pas non plus quand le chemin de son dossier de cache passe par un dossier ou un lien de la
+partie visible du dossier servi, parce qu'un programme pourrait alors décider où le prochain
+démarrage place le cache. Fixez alors `RUSTERPRET_CACHE`. Une session du playground ne prépare pas
+de dépendances et répond à un `Cargo.toml` qu'il n'y est pas pris en charge. Un serveur qui sert un
+seul fichier ne lit aucun `Cargo.toml`.
 
 ## L'idée
 
@@ -669,7 +674,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.15. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.16. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -714,15 +719,17 @@ permet à Codex et à Claude Code de le piloter par MCP : une section en tête d
 comment, et le dépôt contient une entrée pour le MCP Registry et un plugin pour Claude Code. La
 0.1.15 exécute des pages qui appellent une bibliothèque de crates.io : un dossier avec un
 `Cargo.toml` et un `Cargo.lock` est un projet, cargo prépare ses dépendances sans rien exécuter de
-leur code, et l'interpréteur les exécute. Elle reste un outil de développement pour une seule
+leur code, et l'interpréteur les exécute. La 0.1.16 donne à un assistant les avertissements et les
+diagnostics du compilateur sous forme de données et la règle des paramètres d'une page avant sa
+première page. Elle reste un outil de développement pour une seule
 machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.15 sait exécuter
+## Ce que la 0.1.16 sait exécuter
 
-Rusterpret 0.1.15 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.16 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.15 |
+| Domaine | Pris en charge dans la 0.1.16 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -730,11 +737,11 @@ déclare.
 | Flux de contrôle | `if`, `loop`, `while`, `for` sur n'importe quel itérateur, `break` et `continue` avec étiquettes, `return` anticipé, `async fn` et `.await` avec un exécuteur écrit dans la page |
 | Paniques | `panic!`, `catch_unwind`, `resume_unwind`, `panic_any`, `set_hook` et `take_hook`, destructeurs pendant le déroulement de la pile, `std::thread::panicking()`, `#[track_caller]` et `Location::caller()` |
 | Bibliothèque standard | `String`, `Vec`, `VecDeque`, `Option`, `Result`, `Box`, `Rc`, `Arc`, y compris d'objets trait et de slices, `Cell`, `RefCell`, `BTreeMap`, `HashMap`, `HashSet`, itérateurs et leurs adaptateurs, `collect` vers `Result` et `Option`, tri, recherche, y compris dans de longs textes, analyse de nombres, les fonctions mathématiques de `f64` et de `f32`, `format!` avec toutes ses options, `print!` et `println!` (vers le journal du serveur), `Instant` avec une horloge qui lui est propre et qui ne recule jamais, `SystemTime`, variables statiques, `thread_local!` avec et sans destructeurs, `std::thread::current()`, `std::alloc::System`, un `#[global_allocator]` de la page, atomiques, `Mutex` et `OnceLock` sur un seul thread, `std::process::exit` (qui reçoit pour réponse un 500 et le code de sortie), `std::process::id()`, `is_terminal()`, `io::Error` avec le texte d'une erreur du système |
-| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques, `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
+| Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
 | Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio). Exécuté avec `strsim` 0.11.1 |
-| Point d'entrée | `pub fn run`, avec des paramètres de types entiers, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
+| Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
 Les résultats, le texte et les messages de panique sont comparés dans les tests avec les mêmes
@@ -754,7 +761,8 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Pas encore pris en charge : les fichiers hors du dossier servi, le propriétaire d'un fichier,
+Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du dossier
+servi, le propriétaire d'un fichier,
 l'environnement, les processus et les sockets, les threads, les fermetures `async`, les crates avec
 un script de build ou une macro procédurale, les bibliothèques locales, les crates de git ou d'un
 registre autre que crates.io, les fonctions externes, l'assembleur en ligne, les opérations
@@ -836,7 +844,7 @@ Cinq en-têtes de réponse rendent cela visible :
 | Un champ de formulaire manquant, répété ou qui n'est pas de son type | 400 | ce qui ne va pas avec le champ |
 | En-tête de requête commencé mais incomplet après 5 secondes | 408 | court message |
 | En-tête de requête de plus de 8 KiB | 431 | court message |
-| Le fichier ne compile pas | 500 | le diagnostic du compilateur, inchangé |
+| Le fichier ne compile pas | 500 | le diagnostic du compilateur, inchangé jusqu'à 128 KiB tels que JSON les compte |
 | Une panique que rien n'intercepte (dépassement de capacité, indice, `unwrap`, `panic!`), ou une limite atteinte | 500 | fonction, position et le message que le Rust natif afficherait |
 | Le programme a atteint quelque chose que Rusterpret ne sait pas encore exécuter | 501 | ce qui a été atteint |
 | Fichier illisible | 500 | la raison |
@@ -884,8 +892,8 @@ préparation de la page et se mesure en temps.
 ## MCP et API
 
 Tout ce que vous faites à la main avec Rusterpret, un programme peut le faire aussi : lister les
-pages, lire et écrire les sources, exécuter une page avec des valeurs, lire le diagnostic du
-compilateur et lire ce que le serveur a écrit dans son journal. Il y a deux voies d'accès, et toutes
+pages, lire et écrire les sources, exécuter une page avec des valeurs, lire les avertissements et les
+diagnostics du compilateur sous forme de données et lire ce que le serveur a écrit dans son journal. Il y a deux voies d'accès, et toutes
 deux offrent les mêmes onze opérations :
 
 - un serveur MCP pour les assistants qui parlent le Model Context Protocol,
@@ -897,7 +905,7 @@ deux offrent les mêmes onze opérations :
 | --- | --- | --- |
 | `about` | version, toolchain, ce qui est servi, où un navigateur atteint le site, les limites d'une requête, combien de pages sont gardées préparées | non |
 | `pages` | chaque fichier du dossier avec l'adresse qui répond pour lui, s'il y en a une | non |
-| `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les paramètres de `post` pour une page qui accepte un formulaire, les fichiers à partir desquels elle a été construite, ou le diagnostic du compilateur | non |
+| `describe` | prépare une page comme le ferait une requête : les paramètres de `run` avec leurs types Rust, ce qu'elle renvoie, les paramètres de `post` pour une page qui accepte un formulaire, les fichiers à partir desquels elle a été construite, et les avertissements du compilateur ou son diagnostic | non |
 | `run` | exécute une page avec des valeurs nommées, exactement comme le fait une requête `GET` avec ces paramètres, ou, avec `form`, envoie ces champs comme formulaire avec `POST`, auquel répond la `pub fn post` de la page | par la page qu'elle exécute |
 | `get` | donne la réponse de n'importe quelle adresse telle qu'un navigateur la reçoit, page ou fichier | par la page qu'elle exécute |
 | `evaluate` | analyse et exécute un texte source avec `pub fn run` sans écrire de fichier, ou, avec `form`, sa `pub fn post` | par la page qu'elle exécute |
@@ -911,6 +919,34 @@ deux offrent les mêmes onze opérations :
 et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
 standard. Une page qui ne compile pas n'est pas une opération échouée. C'est une réponse avec le
 statut 500 et le diagnostic dans `body`, comme dans le navigateur.
+
+Une réponse qui vient d'une page porte aussi `diagnostics` : ce que le compilateur a signalé sur la
+source qui a été exécutée, les avertissements d'une page qu'il a acceptée, et les erreurs et
+avertissements d'une page qu'il n'a pas acceptée. Chaque entrée a `level`, `code` (le lint, comme
+`unused_variables`, ou le code de l'erreur, comme `E0308`), `message`, `file`, `line`, `column`,
+`end_line`, `end_column` et les `notes` du compilateur sous forme de texte. `version` nomme l'état
+préparé auquel elles appartiennent, le compteur que portent `X-Rusterpret-Version` et `describe`,
+afin qu'un avertissement sur une source qui a été remplacée ne soit jamais pris pour actuel. Une
+requête qui trouve la page préparée reçoit les mêmes entrées sans seconde analyse. `describe` porte
+la même chose, et `evaluate` porte les entrées sans version. Il vient au plus 1,000 entrées, avec au
+plus 128 KiB en tout tels qu'ils sont écrits en JSON, échappements compris, et un message ou une
+note de plus de 4,096 octets de JSON est coupé et se termine par le nombre d'octets laissés de côté ; `truncated` dit quand des entrées ont été laissées
+de côté, et `omitted` combien. Les entrées viennent dans l'ordre où le compilateur les a signalées ;
+entre des fonctions différentes, cet ordre peut changer d'une préparation à l'autre, comme avec
+`rustc` lui-même, donc ne vous y fiez pas. Un fichier dans le dossier servi est nommé par son chemin
+là-dedans, un fichier extérieur par un marqueur, `<toolchain>` pour la bibliothèque standard, et
+aucun champ ne contient une ligne de source. Pour une erreur dans une macro d'une autre crate, les
+entrées nomment l'endroit dans la macro, comme le fait `rustc --error-format=json`, et le texte nomme
+l'endroit où la macro est appelée. Le texte de `body` et du navigateur est le texte du compilateur,
+inchangé, jusqu'à 128 KiB tels que JSON les compte : un texte plus long est coupé, et sa dernière
+ligne dit combien d'octets ont été laissés de côté. Ainsi une réponse avec les deux reste sous
+1 MiB, aussi par MCP, qui écrit le résultat deux fois. La limite de 1,048,576 octets d'un corps
+compte les octets tels qu'ils sont, comme depuis la 0.1.2.
+
+Les instructions du serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run`
+disent quels types peuvent avoir les paramètres de `pub fn run` et `pub fn post`, dans les termes de
+la réponse 501 qui refuse un autre type, si bien qu'un assistant connaît la règle avant sa première
+page.
 
 Une page est du Rust ordinaire et peut écrire, déplacer et supprimer des fichiers dans le dossier
 servi, si bien que `run`, `get` et `evaluate`, qui exécutent des pages, peuvent aussi modifier des
@@ -1024,7 +1060,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.15 serving /home/you/site
+rusterpret 0.1.16 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1038,10 +1074,10 @@ modifie elle-même des fichiers n'accepte que `POST` :
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
-{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0}
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"file":"triple.rs","content":"pub fn run(x: i32) -> i32 {\n    x * 3\n}\n"}' \
        http://127.0.0.1:8787/.rusterpret/api/write
@@ -1106,8 +1142,9 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
   Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il
   en va de même pour un listage qui atteint un tel nom, et pour un lien vers un tel nom. Une page
-  crée et déplace des liens comme en natif, parce que chaque chemin que le serveur, l'interface et
-  le compilateur vérifient est utilisé là où il a été vérifié.
+  déplace des liens comme en natif, parce que chaque chemin que le serveur, l'interface et le
+  compilateur vérifient est utilisé là où il a été vérifié, et elle en crée comme en natif, sauf
+  qu'une cible avec `..` met fin à la requête avec un 501.
 - Dans un projet avec un `Cargo.toml`, cargo lit les manifestes que nomme le projet, et une
   dépendance de chemin ou `package.workspace` peut nommer un dossier hors du dossier servi. Aucune
   réponse et aucune ligne du journal ne montre une ligne d'un tel fichier ni le nom de son paquet.
@@ -1131,7 +1168,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.15 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.16 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1169,7 +1206,7 @@ opérations sous `/.rusterpret/api/`, et MCP à `/.rusterpret/mcp`, avec la sess
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1182,7 +1219,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.15, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.16, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1273,7 +1310,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.15 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.16 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1296,20 +1333,20 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.15, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.16, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 9.50 s depuis un répertoire cible vide dans la mesure, binaire de 1,881,248 octets avec le code final |
+| `cargo build --release` | 10.42 s depuis un répertoire cible vide dans la mesure, sous une charge de 2.5, binaire de 1,945,056 octets avec le code final |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.3 à 14.8 s dans la mesure, et en 14.9 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.3 à 14.6 s dans la mesure, et en 14.6 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1330,11 +1367,13 @@ interrogé ce port :
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | un dossier avec `about.rs` et un fichier `about`, puis `curl -i http://127.0.0.1:8787/about` | le programme répond, avec `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 987 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
+| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 383 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
 | le même projet avec `--api`, avec `RUSTERPRET_CACHE` sur son dossier `cache/rusterpret`, puis sur `.cache/rusterpret` | le premier se termine avec le code de sortie 2 et nomme le dossier de cache dans le dossier servi ; le second sert `1`, et `read` d'un fichier sous `.cache` répond 403 |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
 | la première de ces lignes `curl` sans le jeton, puis avec le jeton et `Origin: http://example.com` | statut 401, et statut 403 |
 | avec `--api`, une page qui crée un lien symbolique vers un fichier du dossier et le déplace | `Ok(())` pour les deux, et le fichier lu par le lien déplacé |
+| avec `--api`, une page qui crée un lien avec la cible `x/../about.html` | 501 avec la phrase sur `..` dans la cible d'un lien, et aucun lien n'a été créé |
+| avec `--api`, `describe` et `run` par l'API HTTP et `GET` d'une page avec une variable inutilisée | les deux portent dans `diagnostics` l'avertissement `unused_variables` à la ligne 2, colonne 9, de la préparation de version 1, et `run` le corps `42` ; `GET` répond `42` seul |
 | `rusterpret mcp <copy of examples/site>`, interrogé par le client TypeScript officiel pour MCP | onze outils, trois prompts, les fichiers du dossier comme ressources, et `42` de l'outil `run` pour `/double` avec `x=21` |
 | `rusterpret mcp <copy of examples/site> --port 8787`, puis `curl 'http://127.0.0.1:8787/double?x=21'` pendant que le client est connecté | `42`, et l'outil `about` nomme cette adresse |
 | `rusterpret mcp <copy of examples/site> --port 0`, interrogé par l'entrée standard | l'outil `about` nomme un port que le système a choisi ; `/double?x=21` répond `42` avec `Host` `127.0.0.1:<port>` et `localhost:<port>`, et 403 avec `Host: rebound.example` ; `tools/list` donne à `run`, `get` et `evaluate` `readOnlyHint` false |
@@ -1355,11 +1394,11 @@ interrogé ce port :
 | `rusterpret playground --idle 2`, une session, et son aperçu tout de suite et après 3.5 secondes | 200, puis 404 |
 | `rusterpret playground --one-address`, une session et son aperçu | l'aperçu est l'adresse relative `.rusterpret/preview/<key>/`, et sa réponse porte `Content-Security-Policy: sandbox allow-forms allow-scripts; default-src 'self'; frame-ancestors 'self'` |
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
-| la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Le playground n'a pas changé dans la 0.1.14 |
+| la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 153 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
+| `cargo test` | 170 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf un qui compare du code vectoriel de x86_64 et qui est laissé de côté à dessein |
-| `uv run --no-project measure.py <results> <program of 0.1.14> <port> benchmarks starts pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1397,13 +1436,47 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.15
+## Limites connues de la 0.1.16
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
   `application/x-www-form-urlencoded` de 64 KiB au plus, sans fichiers.
 - Une panique n'a pas de trace d'appels. Le texte du hook de panique par défaut va dans le journal du
   serveur, sans sa note sur les traces d'appels.
+- Un lien qu'une page crée ne peut pas contenir `..` dans sa cible, même quand la cible est dans le
+  dossier, pas plus qu'un lien physique qu'une page crée d'un lien : la requête se termine par un 501,
+  là où Rust natif crée le lien. Une cible relative sans
+  `..` et une cible absolue restent à l'intérieur après tout déplacement. Un lien que vous posez
+  vous-même peut contenir `..`, et chaque accès par lui est vérifié.
+- Dans un diagnostic, Rusterpret nomme les types avec leur chemin complet, `std::string::String` là
+  où `rustc` écrit `String`, et un type long en entier, là où `rustc` l'écrit dans un fichier. Le
+  texte des diagnostics d'une préparation s'arrête après 128 KiB, tels que JSON les compte, par une
+  ligne qui dit combien a été laissé de côté.
+- Un paramètre de `run` ou `post` d'un type entier de 128 bits, ou de type `&mut str`, met fin à la
+  requête avec un 501.
+- La page d'un projet est compilée par Rusterpret, pas par cargo, et une partie de ce que cargo
+  donne à une crate ne l'atteint pas. Trois cas répondent 200 avec une autre valeur que `cargo run`
+  : `option_env!("CARGO_PKG_NAME")` et les autres variables que fixe cargo donnent `None` ; les
+  `rustflags` et l'`[env]` d'une configuration de cargo ne s'appliquent pas, si bien que
+  `cfg!(fast)` après `rustflags = ["--cfg", "fast"]` est faux et qu'une variable de `[env]` est
+  absente ; et le `panic = "abort"` d'un profil n'est pas vu, si bien que `cfg!(panic = "abort")`
+  est faux. `env!` d'une variable que fixe cargo répond 500. Un lint qu'interdisent les `[lints]` de
+  `Cargo.toml` n'arrête pas la page, qui répond 200 là où cargo s'arrête sur le lint. Une crate qui
+  interdit `unused_crate_dependencies`, par exemple avec `#![deny(unused_crate_dependencies)]`, et
+  qui n'utilise pas une dépendance de son `Cargo.toml` répond 500 avec ce lint, là où `cargo run`
+  s'exécute. La version qui apporte une bibliothèque locale corrige le profil et le dernier cas ;
+  les variables de cargo, les `[lints]` et les `rustflags` viendront plus tard, par les appels au
+  compilateur que cargo fait lui-même.
+- Un `#[global_allocator]` que déclare une dépendance n'est pas utilisé, et la page répond 200
+  avec une autre valeur que `cargo run` : avec un allocateur qui compte les allocations de 12,345
+  octets, elle répond `12345 0` là où `cargo run` affiche `12345 1`. Un `#[global_allocator]` dans
+  la page elle-même est utilisé. La version qui apporte une bibliothèque locale le corrige.
+- Quand un module est trouvé deux fois, comme `a.rs` et comme `a/mod.rs`, la page répond 500 avec
+  E0761, encore après la suppression de l'un des deux fichiers ; aussi sans `Cargo.toml`. Un
+  `build.rs` qui apparaît dans un projet après le démarrage du serveur n'est remarqué que lorsque le
+  serveur redémarre ou que `Cargo.toml`, `Cargo.lock` ou une configuration de cargo change ; en
+  natif cargo l'exécuterait, Rusterpret n'exécute aucun script de build. La version qui apporte une
+  bibliothèque locale corrige les deux.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
   programmes est active, seulement ceux que l'interface atteint. Chaque chemin est utilisé par des
   dossiers ouverts, par les appels d'une page, par les opérations de l'interface, par la livraison

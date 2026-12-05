@@ -10,6 +10,333 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.16 (2026-12-05)
+
+0.1.16 gives an agent three things it needs to drive Rusterpret through the interface, the first
+priority the owner set on 2026-12-04. The warnings and the diagnostics of the compiler come as data,
+each with its file, line, column, level, code and text, and with the prepared version of the page
+they belong to. The types a parameter of a page may have are said before the first page, in the
+instructions of the MCP server, in the prompt `new-page` and in the descriptions of `describe` and
+`run`. And a link a page makes holds no `..` in its target, so that no move turns it out of the
+served folder, which closes the case S3 of the review of 0.1.15. An independent review of the first
+candidate found four more things, corrected here: a hard link a page made of a link could hold `..`,
+the rule of the parameters promised 128-bit integers that the entry point refused, the compiler
+wrote a file for a long type into its working folder, in 0.1.15 as well, and the data had a limit in
+number but none in size. 0.1.16 was developed and tested on Linux (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04), on top of 0.1.15.
+
+### Warnings and diagnostics as data
+
+Until 0.1.15 the warnings of a page the compiler accepted went to the standard error of the server
+and reached no answer, and the diagnostic of a page that did not compile was one text. Now `run`,
+`get` and `evaluate` carry a member `diagnostics` next to `body`, and `describe` carries it too,
+through the HTTP API, MCP over HTTP and MCP over standard input alike:
+
+```json
+{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"index.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}
+```
+
+- **What an entry holds:** the level (`error` or `warning`), the code (the lint, such as
+  `unused_variables`, or the code of the error, such as `E0308`), the message, the place of the
+  first primary span with line and column counted from 1 as `rustc --error-format=json` counts
+  them, and the notes and the help of the compiler as text. No field holds a line of source.
+- **Which version:** `version` is the counter that `X-Rusterpret-Version` and the `version` of
+  `describe` carry. A request that finds the page prepared, or waits for a preparation another
+  request started, gets the same entries without a second analysis. `evaluate` has no prepared
+  state, so its entries come without a version.
+- **How many:** at most 1,000, with at most 128 KiB together as they are written in JSON, counted
+  with the encoder that writes the answer, and every message and every note at most 4,096 bytes of
+  JSON, cut at a character with the number of bytes left out at its end. Then `truncated`, and
+  `omitted` counts the entries that were left out. A page with 10,000 warnings answers with the
+  first ones in less than 1 MB; a page with 1,000 warnings of 100,000 characters each, which the
+  review wrote and which gave 100 MB in one answer of the first candidate, answers with 127,879
+  bytes. With `"`, `\`, a control character or `é` in place of the letters, which JSON writes longer,
+  an answer of the HTTP API took at most 259,050 bytes and one of MCP over HTTP, which writes the
+  result twice, at most 772,073 bytes. The limits apply where the entries are made, in the analysis
+  process. The first correction counted the bytes of the text, and the follow-up review got answers
+  of 1.8 MB through the HTTP API and of 3.8 MB through MCP with control characters.
+- **Places outside the served folder:** a file inside it is named by its path there. A file outside
+  is named with a placeholder, `<toolchain>` for the sources of the standard library, `<cache>`,
+  `<copy>` and `<cargo-home>` as in the messages of cargo since 0.1.15, and `<outside>` for any other.
+- **The text stays.** The compiler writes its text as before, and the text in `body`, in the browser
+  and on the standard error of the server is the text of 0.1.15, byte for byte, apart from a text
+  beyond 256 KiB and a long type, below. The analysis process hands every diagnostic to the emitter of before and records the data next to it, so the
+  compiler runs once.
+- **The order** is the order in which the compiler reported the entries. Between different
+  functions it can change from one preparation to the next, as it does natively: in six runs of
+  `rustc` over the same two files, one gave the warnings of two functions in another order.
+- **A macro of another crate:** for an error inside it, the entries name the place inside the macro,
+  as `rustc --error-format=json` does, and the text names the place of the call.
+
+### The text of a diagnostic
+
+- **At most 128 KiB as JSON counts it.** The analysis process keeps the text of the diagnostics of a
+  preparation up to 128 KiB as JSON writes it, escapes included, and ends it with a line that says
+  how many bytes were left out. That holds for
+  `body`, for `report` and for the standard error of the server. Until 0.1.15 the text had no limit:
+  the page of the review wrote 100 MB of it. With the first candidate, which gave the entries
+  without a limit in size as well, the review measured up to 805 MB of memory for the server and its
+  analysis processes; with both limits the same page took at most 141 MB in a debug build.
+- **No file for a long type.** Where a type is too long for a line, the compiler wrote it in full into
+  a file `rusterpret_source.long-type-<hash>.txt` in the working folder of the analysis process,
+  which is the served folder when the server is started there, also with the interface, and named the
+  file in a note. This was so in 0.1.15. The analysis now runs with `-Zwrite-long-types-to-disk=no`,
+  writes no file, and the diagnostic gives the type in full. The report the compiler writes about an
+  internal error of its own, `rustc-ice-<time>-<process>.txt`: the hook that writes it for a panic
+  of the compiler is installed only by `rustc_driver::main`, which Rusterpret does not call, but the
+  report of delayed bugs takes its path in `compiler_entrypoint`, which Rusterpret calls, from the
+  working folder unless `RUSTC_ICE=0` is set. The analysis process starts with it. Read in the
+  source, and no internal error was provoked.
+
+The lints run inside the query `analysis` of the compiler, before Rusterpret receives the program,
+read from the source of the pinned compiler, commit `5f4effd57`. The name of a lint is private to
+the crate of the compiler that holds the diagnostics; Rusterpret takes it from the compiler's own
+JSON form of the diagnostic.
+
+### The types of the parameters before the first page
+
+`run` and `post` take integers up to 64 bits, `bool`, `&str` and `Option<&str>`. Until 0.1.15 an
+agent learned that from the 501 of its first page with another type: in the acceptance of
+2026-12-04 Claude Code wrote `Option<String>` and corrected it after the answer. Now the instructions of the MCP server,
+the prompt `new-page` and the descriptions of `describe` and `run` carry the rule, made from the
+same text as the answer 501, so the two cannot differ. The skill of the plugin does not repeat it,
+because it reaches Claude Code with the plugin only. The first candidate said "integer types", and
+the review found that `u128` and `i128` answer 501; the rule says "up to 64 bits" now, and a test
+walks every edge: the integer types up to 64 bits, `bool`, `&str`, `&'static str` and
+`Option<&str>` run, while `u128`, `i128`, `String`, `Option<String>`, `Option<u8>`, `char`, `f64`
+and `&mut str` answer 501. `&mut str` was taken before, and nothing showed that a change of the
+argument works as it does natively.
+
+### A link a page makes holds no `..`
+
+A link a page makes must lead into the served folder when it is made. A target with `..` led out
+once the page moved the link, or a page or the interface moved the folder that held it, and only
+the wall at every access refused what lay outside. Now a page cannot make a link whose target holds
+`..`, in any spelling the system reads the same: `x/../y`, `./..`, `..` at the end, several
+slashes. The request ends with 501, where native Rust makes the link. A relative target without
+`..` leads down from the folder of the link, and an absolute target names one place, so a link of a
+page leads out of the served folder after no move. A hard link a page makes of a link gets the same
+check, because it copies the link with its target: the review made a hard link of a link of the
+developer, `a/up → ../c`, at the top of the folder, where it led out at once. Rusterpret refuses a
+name that exists with `EEXIST`, as native Rust does, before it links anything. When the source is a
+link, it reads and checks its target before anything is made, so a link with `..` makes no entry at
+all. Then it links the source under a name of its own that starts with a dot, in the same folder, which neither a page nor the
+interface reaches while the interface is on, checks that entry, whose target cannot change, and
+only then links it under the name the page asked for. The first correction checked the entry under
+its final name after it was made, and the follow-up review had a page rename it in that moment: one
+of 1,000 attempts got past the check. A second round of that review changed the mode of the folder
+in a loop, so that the name with the dot could be made but not removed, and found 92 to 108 of them
+left behind, links with `..` among them; now no such link is made, and a name with a dot that
+cannot be removed is named in the log of the server with the error of the system. A link of the
+developer that a page moves can lead out afterwards, and the wall refuses every access through it.
+
+- **Also closed:** a target with `..` through a folder that does not exist yet. A page made
+  `x/../..` before `x` existed, which passed the check because the target led nowhere, made `x`,
+  and the link led out without any move. A test of 0.1.15 did exactly that, and expected it.
+- **What stays:** a link the developer or another program lays may hold `..`, and a link of a page
+  may pass through it. A test lays `a/b/d → ../../c`, lets a page make `a/b/p → d/x.txt` and move
+  `a/b` to the top of the folder; `p` then leads out through `d`, and every access through it is
+  refused by the page, by the interface and by a request, as before.
+- **Not taken:** refusing the move of a link by a page, as `move` of the interface does. With the
+  rule it protects nothing more, and it would break what works natively: a link replaced at once
+  with `fs::rename`. Refusing also the move of a folder that holds a link with `..` would need a
+  search of the whole folder before every move, and a second request could still make a link in it
+  between the search and the move.
+
+### The first crate through the interface
+
+The acceptance of the first external crate through the interface, `write` of the changed page and
+`run` with `1` and then `3` over the HTTP API, MCP over HTTP and MCP over standard input, has run as
+a test since 0.1.15. Its `describe` now also checks the diagnostics of the prepared version.
+
+### Tests
+
+170 tests. New:
+
+- the warnings and the diagnostics as data through the HTTP API, MCP over HTTP and MCP over standard
+  input, each compared with `rustc --error-format=json` of the same files: a warning, three
+  warnings in two files after an edit, two runs and a `get` that reuse the preparation with the same
+  entries and version, a type error, two errors with notes about the standard library, and
+  `evaluate` without a version;
+- a second request that waits for the preparation the first one started, with the same entries and
+  version;
+- the text of a diagnostic and of a warning against the text that 0.1.15 gave for the same files;
+- a page with 10,000 warnings;
+- a module taken from a source of the standard library with `#[path]`, whose places are named with
+  `<toolchain>`, and in the test of the source of a dependency a module taken from `strsim`, whose
+  25 warnings name `<outside>`;
+- the rule of the parameters in the instructions, the prompt `new-page` and the descriptions of
+  `describe` and `run`, through all three ways, against the text of the answer 501;
+- links with `..` in eight spellings, two names that end in two dots, and a link of a page through a
+  link of the developer that a move turns outward;
+- hard links a page makes of links of the developer: with `..` at the top of the folder and in a
+  subfolder, with an absolute target outside, and with a target inside without `..`, which works;
+- every type of a parameter the rule names or that lies just beyond it, each run or refused;
+- a long type in a diagnostic, with and without the interface, after which the served folder holds
+  no new file;
+- the page of the review with 1,000 warnings of 100,000 characters through all three ways, and one
+  error of 400,000 characters, each answer below 1 MiB;
+- a message that names a file in the cache folder, which the data give as `<cache>/…`;
+- `"`, `\`, a control character and `é` in a note of 30,000 characters, 300 times, through all three
+  ways, each answer below 1 MiB with its entries counted;
+- 1,000 hard links of a link with `..` while a page renames their name in a loop, none of which is
+  made, and seven hard links onto names that exist or not, answered as natively;
+- a hard link that follows a link (`AT_SYMLINK_FOLLOW`), which links the file, compared with native
+  Rust;
+- 300 hard links of a link with `..` and 300 of a file while a page changes the mode of their folder
+  in a loop, after which no name with a dot is a link and every one that is left is in the log.
+
+Changed: the test of S3 from 0.1.15 lays its links as the developer and checks that a page gets 501
+for them; the test of a link a page makes while a read is held expects the 501; `files.rs` gets the
+upward link of its case 27 from the test, as a link of the developer, and uses absolute targets in
+its case 28. The test of a `Cargo.toml` created, changed and removed counted the lines of the log at
+once after an answer, while the line that it counted is written after the state is given free; it
+waits for the line now. It failed once in `quick` while 0.1.16 was built, without a change of the
+code it tests.
+
+Every new test fails against a build with its protection left out: entries only for the request
+that prepared, no version, no limit, no placeholders, the path of a file outside in place of
+`<outside>`, no placeholders in a message, a text emitter that leaves out the line about
+`--explain`, an old copy of the rule in the instructions, no rule in the prompt, the check of `..`
+on the first part of the target only, no check of a hard link, `&mut str` taken, 128-bit integers
+taken, the long types written to a file, each of the three limits in bytes raised, the limits
+counted in bytes of the text instead of JSON, the check of a hard link after it got its name, the
+check of the source of a hard link before anything is made, and the line of the log about a rest.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-05 from 16:42 to
+17:34, on the commit `a97e2db`, whose program is the published one, at a load of 1.17 to 4.47, after
+a restart of the machine at 05:31 that day. The benchmark, the first starts and the phases `pause`
+and `pages` ran in turn against `rusterpret` 0.1.15 as installed from crates.io. During the
+benchmark a run of Miri of another agent took about one processor. The numbers are in
+[`BENCHMARKS.md`](BENCHMARKS.md) with their method, and the raw output is in
+`research/2026-12-05-0.1.16/measurement/`.
+
+- **Pages answer as in 0.1.15.** Every line of the benchmark overlapped the range of 0.1.15; the
+  answer with a diagnostic lay at its upper end, 10.45 to 10.64 ms against 10.34 to 10.47 ms.
+- **The four ways of the interface:** in the pass, from 17:15 to 17:20, the first request after a
+  change of the small page took 20.3 to 25.8 ms; every run after it, and both programs side by side,
+  took about 7 ms. The phase timed the save and the request together. In the phase `install` of the
+  same pass the save of a small file took 19.7 ms in the median in its first run and 0.15 ms in the
+  two after it; the phase `interface` itself did not separate them. It does now, and a run with the
+  separation gave 6.7 to 7.6 ms for the small page, of it 0.1 to 0.5 ms for the save. Why a save
+  took about 20 ms in that window is not determined.
+- **A project with `strsim`:** in a run of the phase alone at 19:20, the later starts took 259 to
+  265 ms and a change of `Cargo.toml` 260 to 263 ms, as in 0.1.15, and a change of the page 6.88 to
+  7.23 ms, against 7.03 to 7.08 ms. In the pass, in the window of the slow save, a change of the
+  page took 22.0 to 24.8 ms.
+- **A fresh installation on Linux** took 46.0 to 48.4 seconds of one-time setup, against 42.9 to
+  44.3 seconds for 0.1.15, of it the download of the toolchain 20.6 to 22.6 s; the first start took
+  14.3 to 14.6 s.
+- **The program is 63,760 bytes larger,** 1,945,056 bytes against 1,881,296 bytes of 0.1.15 as
+  installed, 3.4 percent.
+
+### Verification of 0.1.16
+
+- 170 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `2c629d6`, with
+  `RUSTERPRET_REFERENCE` set, and with the cache folder of the copy emptied before, so that every
+  test met a first start. Executed: format and lint of the program, of the fuzz package and of the
+  package of the guest, the 170 tests, the same tests with the standard library of macOS interpreted
+  on Linux (169 passed, one left out with its reason), the test of the page in Node (40 checks), the
+  check with the official TypeScript client for MCP (33 checks over each transport), the deep random
+  run with the new seed 1796492104 and 20,000 rounds, three minutes of fuzzing for each of the four
+  targets (nothing found in that budget) and `cargo package`. Taken over from an earlier run:
+  nothing. Skipped: Miri and Loom, because the script found no `unsafe`, no atomics and no
+  `UnsafeCell` in `src/`. Incomplete: nothing. No schedule is set up, and the run says so. Since
+  `2c629d6` only documents and the raw data of `research/` changed.
+- An independent review read the first candidate `d3216c1` with cases of its own and found the four
+  things this section names as findings of the review; a second round read `92bf313` and found that
+  the limits counted bytes of the text and that a hard link could be renamed before its check; a
+  third round read `79098f4` and found the names with a dot left behind while the mode of a folder
+  changed. Each is corrected with a test; the coordinating thread read the last correction,
+  `9c4356e`. The cases of the review served as the models of the tests.
+- Every protection named in "Tests" was taken out once by hand, and its test failed each time.
+- The limits of what cargo gives a crate, which the README names, were run against `cargo run` of
+  the same projects with the program of 0.1.16 and with 0.1.15 as installed, with the same answers
+  in both (`research/2026-12-05-0.1.16/probes/`).
+- The measurement ran with `measure.py` on 2026-12-05 from 16:42 to 17:34, as described above, and
+  the phase `interface` ran four more times until 18:31 to find what made it slow, and the phase
+  `crates` once more alone at 19:20; all runs are in `research/2026-12-05-0.1.16/measurement/`.
+- Every command of the table "What was actually run" in the README was run with the program of the
+  commit `a97e2db`, whose code is the final one, and gave the result the table names;
+  `cargo package` and the installation of the packaged crate ran on the documents of the final
+  candidate. The times in the table name the load where it was high. Not repeated on the Linux
+  machine: opening a page in a browser, for which it has no browser, and the two commands of the
+  section for assistants, for which neither client has a login there.
+- On the Mac nothing of 0.1.16 ran, because the machine of the check was not available. To be
+  checked there: the 170 tests, among them the hard link that follows a link, whose page uses the
+  constants of macOS, and the hard links of links, whose source macOS follows when it ends in a
+  slash; the diagnostics as data through the three ways; the one-line installer and the first start.
+  The checks of 0.1.13 to 0.1.15 on the Mac the way a user installs them, and the acceptance of the
+  first external crate there, are still queued, the latter first by the order of 2026-12-05.
+- Not run: a client on Linux, the plugin installed from GitHub, a submission to a directory, and
+  anything on the Mac.
+
+### Not supported yet in 0.1.16
+
+Everything listed for 0.1.15 still applies. In addition:
+
+- **A link with `..` in its target, made by a page,** also as a hard link of a link. It answers 501.
+- **Parameters of 128-bit integer types and of type `&mut str`.** They answer 501.
+- **What cargo gives a crate and the page does not get,** as in 0.1.15: the variables of cargo, the
+  `rustflags` and `[env]` of a configuration, a profile and `[lints]`; three of them answer 200 with
+  another value than `cargo run`. Further a diagnostic that stays after a module found twice, a
+  `build.rs` that appears after the start, and a crate that denies `unused_crate_dependencies`. The
+  README lists them.
+- **A `#[global_allocator]` that a dependency declares,** as in 0.1.15: the page answers 200 with
+  another value than `cargo run`.
+- **The browser shows nothing of a warning.** What it should show is not decided.
+- **The findings of a 501** (a construct the interpreter cannot run, with line and column) are a
+  text, not data.
+- **Shortened type names in diagnostics.** Rusterpret names `std::string::String` where `rustc`
+  writes `String`, because its compiler is started without the setting that shortens them, and
+  changing it would change the text.
+
+### Mistakes and what they taught in 0.1.16
+
+- **A check at the moment a link is made held for that moment.** A target that leads nowhere passed
+  the check, and `x/../..` led out as soon as the page made `x`; a test of 0.1.15 even expected it
+  as native behaviour. Rule: a property of a link that must hold later is a property of its text,
+  here no `..`, not of where it leads when it is made.
+- **An open item that was done.** "Open work" named the second acceptance of the first crate
+  through the interface as open, while 0.1.15 had shipped its test; the work began by reading the
+  tests, and found it. Rule: before an open item is built, the tests are searched for it.
+- **A test read the log of another thread at once.** The test of a `Cargo.toml` counted a line that
+  the thread of cargo writes after it has given the new state free, so a request could get its
+  answer before the line stood in the log. Rule: a test that reads what another thread writes waits
+  for it with a limit.
+- **The comparison with native Rust showed a setting of our own driver.** The diagnostics of
+  Rusterpret name types with their whole path, because its callbacks do not set
+  `trimmed_def_paths` as the driver of `rustc` does; it was noticed only when the data were compared
+  with `rustc --error-format=json`. Rule: a format the compiler produces is compared with the same
+  format of `rustc`, field by field.
+- **An order taken for stable.** The first comparison failed because `rustc` itself gave the
+  warnings of two functions in another order in another run. Rule: what the compiler does not
+  promise, a test does not compare.
+- **A rule at one door of two.** The check of `..` sat in `symlink`, and `hard_link` makes a link as
+  well when its source is one; the review got past it at once. Rule: a rule about what may exist is
+  checked on what was made, at every call that can make it, through one function.
+- **A text promised more than the check took.** The rule said "integer types", the entry point took
+  at most 64 bits, and `&mut str` was taken without a word. Rule: the text of a rule and the check
+  come from one place, and a test walks the edges of both.
+- **The compiler wrote into the served folder, in a published version.** A long type went to a file
+  in the working folder of the analysis process; 0.1.15 and the versions before it did so, the review
+  found it. Rule: every file a tool started by the server may write is looked up in the source of
+  the tool, and a test lists the folder after the run.
+- **A limit of the number is no limit of the size.** The first candidate gave at most 1,000 entries,
+  each as long as the compiler made it, and the review got 100 MB into one answer. Rule: what is
+  limited for a program is limited in bytes, where it is made.
+- **A limit counted in other bytes than the answer.** The first correction counted the bytes of the
+  text, while the answer writes them escaped, and MCP twice; quotation marks and control characters
+  made an answer three times as long as the limit. Rule: a limit of an answer is counted with the
+  encoder that writes the answer, for every way it takes.
+- **A check after the making, under the final name.** The first correction made the hard link under
+  the name the page asked for and checked it there, and a second page renamed it in that moment.
+  Rule: what a page may reach is checked before it gets a name the page can reach.
+
 ## 0.1.15 (2026-12-04)
 
 0.1.15 runs pages that call a library from crates.io. A served folder with a `Cargo.toml` and a
