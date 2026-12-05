@@ -10463,7 +10463,7 @@ impl Setting {
 
 struct Shim {
     folder: PathBuf,
-    copies: PathBuf,
+    copy: PathBuf,
     library: OsString,
     bare: bool,
 }
@@ -10472,7 +10472,7 @@ impl Shim {
     const SETTING: &'static str = "RUSTERPRET_CALLS";
     const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
-    const COPIES: &'static str = "RUSTERPRET_CALLS_COPIES";
+    const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -10494,7 +10494,7 @@ impl Shim {
         let library = std::env::var_os(Self::LIBRARY)?;
         Some(Shim {
             folder,
-            copies: PathBuf::from(std::env::var_os(Self::COPIES)?),
+            copy: PathBuf::from(std::env::var_os(Self::COPY)?),
             library,
             bare: std::env::var_os(Self::BARE).is_some(),
         })
@@ -10612,7 +10612,7 @@ impl Shim {
             }
         }
         let member = std::env::var_os(Taken::PLACED)
-            .is_some_and(|placed| Path::new(&placed).starts_with(&self.copies));
+            .is_some_and(|placed| Path::new(&placed).starts_with(&self.copy));
         if words.is_empty() {
             return self.refuse("a call without a compiler");
         }
@@ -12250,6 +12250,12 @@ impl Crates {
         Ok(Checked { artifacts, records })
     }
 
+    fn copy(&self, place: &Path, serial: u64) -> PathBuf {
+        place
+            .join(Self::COPIES)
+            .join(format!("{}-{serial}", std::process::id()))
+    }
+
     fn calls(&self, place: &Path, serial: u64) -> PathBuf {
         place
             .join(Self::CALLS)
@@ -12416,7 +12422,7 @@ impl Crates {
             .env(Self::WRAPPED, &exe)
             .env(Self::UNWRAPPED, "")
             .env(Shim::SETTING, &calls)
-            .env(Shim::COPIES, fs::canonicalize(place)?.join(Self::COPIES))
+            .env(Shim::COPY, self.copy(&fs::canonicalize(place)?, serial))
             .env(Shim::LIBRARY, &self.library);
         if self.bare {
             command.env(Shim::BARE, "1");
@@ -12784,11 +12790,7 @@ impl Crates {
                 files.push((own.relative.join(target), Vec::new()));
             }
         }
-        let scratch = Scratch(
-            place
-                .join(Self::COPIES)
-                .join(format!("{mark:016x}-{}-{serial}", std::process::id())),
-        );
+        let scratch = Scratch(self.copy(&place, serial));
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
