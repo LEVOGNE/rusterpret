@@ -10356,6 +10356,7 @@ impl Setting {
         "prefer-dynamic",
     ];
     const QUIET_UNSTABLE: [&'static str; 1] = ["allow-features="];
+    const ASKING: &'static str = "unstable-options";
 
     fn read(arguments: &[String]) -> Result<(Vec<Setting>, Vec<usize>), String> {
         let (mut settings, mut inputs) = (Vec::new(), Vec::new());
@@ -10424,10 +10425,11 @@ impl Setting {
         value.split('=').next().unwrap_or_default()
     }
 
-    fn standing(&self) -> Standing {
+    fn standing(&self, asking: bool) -> Standing {
         let name = self.name.as_str();
         let known = |list: &[&str], word: &str| list.contains(&word);
         match name {
+            "-Z" if asking && self.value.as_deref() == Some(Self::ASKING) => Standing::Quiet,
             "--codegen" if known(&Self::TAKEN_CODEGEN, self.key()) => Standing::Taken,
             "--codegen" if known(&Self::QUIET_CODEGEN, self.key()) => Standing::Quiet,
             "-Z" if known(
@@ -10636,15 +10638,6 @@ impl Shim {
                 ));
             }
         };
-        if let Some(setting) = settings
-            .iter()
-            .find(|setting| setting.standing() == Standing::Refused)
-        {
-            return self.refuse(&format!(
-                "the setting {} of the compiler, which the analysis does not take over",
-                setting.shown()
-            ));
-        }
         let values = |wanted: &str| {
             settings
                 .iter()
@@ -10652,7 +10645,17 @@ impl Shim {
                 .filter_map(|setting| setting.value.clone())
                 .collect::<Vec<String>>()
         };
-        if values("--print").is_empty() {
+        let asking = !values("--print").is_empty();
+        if let Some(setting) = settings
+            .iter()
+            .find(|setting| setting.standing(asking) == Standing::Refused)
+        {
+            return self.refuse(&format!(
+                "the setting {} of the compiler, which the analysis does not take over",
+                setting.shown()
+            ));
+        }
+        if !asking {
             let emitted: Vec<String> = values("--emit")
                 .iter()
                 .flat_map(|emit| emit.split(','))
@@ -11981,9 +11984,9 @@ impl Crates {
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
-    const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
-    const DROPPED: [&'static str; 4] = [
-        "RUSTFLAGS",
+    const WRAPPED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
+    const CALLS: &'static str = "calls";
+    const DROPPED: [&'static str; 3] = [
         "CARGO_BUILD_RUSTC_WRAPPER",
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
         "CARGO_BUILD_TARGET",
@@ -12207,6 +12210,24 @@ impl Crates {
         }
     }
 
+    fn calls(&self, place: &Path, serial: u64) -> PathBuf {
+        place
+            .join(Self::CALLS)
+            .join(format!("{}-{serial}", std::process::id()))
+    }
+
+    fn refused(&self, place: &Path, serial: u64) -> Option<(Trouble, String)> {
+        let text = fs::read_to_string(self.calls(place, serial).join(Shim::REFUSED)).ok()?;
+        let mut findings: Vec<String> = Vec::new();
+        for line in text.lines() {
+            let finding = format!("cargo would start the compiler with {line}");
+            if !findings.contains(&finding) {
+                findings.push(finding);
+            }
+        }
+        (!findings.is_empty()).then(|| (Trouble::Unsupported, Self::refusal(&findings)))
+    }
+
     fn place(&self, root: &Path) -> PathBuf {
         self.library
             .parent()
@@ -12345,21 +12366,28 @@ impl Crates {
         for dropped in Self::DROPPED {
             command.env_remove(dropped);
         }
-        for emptied in Self::EMPTIED {
-            command.env(emptied, "");
-        }
         if !self.home.as_os_str().is_empty() {
             command.env("CARGO_HOME", &self.home);
         }
-        let mut rustflags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
-        rustflags.push(&self.library);
+        let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
+        fs::create_dir_all(&calls)?;
+        fs::write(calls.join(Shim::EMPTY), "")?;
+        for wrapper in Self::WRAPPED {
+            command.env(wrapper, &exe);
+        }
+        command
+            .env(Shim::SETTING, &calls)
+            .env(Shim::LIBRARY, &self.library);
+        if self.bare {
+            command.env(Shim::BARE, "1");
+        }
         let untargeted = place.join(Self::UNTARGETED);
         fs::create_dir_all(&untargeted)?;
         let linker = format!(
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        let child = command
+        command
             .current_dir(root)
             .args(flags)
             .args(
@@ -12370,14 +12398,14 @@ impl Crates {
             .args(arguments)
             .env(linker, Self::UNLINKED)
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("CARGO_ENCODED_RUSTFLAGS", rustflags)
             .env("RUST_TARGET_PATH", &untargeted)
             .env("CARGO_TARGET_DIR", place)
             .process_group(0)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
+            .stderr(Stdio::piped());
+        Shim::based(&calls, &command, self.bare)?;
+        let child = command.spawn()?;
         let process = child.id();
         if !self.owns(serial, |running| running.process = Some(process)) {
             Self::stop(Some(process));
@@ -12495,6 +12523,9 @@ impl Crates {
                 let report = format!("rusterpret: cargo cannot be started: {error}");
                 (Trouble::Compiler, report)
             })?;
+        if let Some(refusal) = self.refused(place, serial) {
+            return Err(refusal);
+        }
         if !output.status.success() {
             return Err((
                 Trouble::Diagnostic,
@@ -12689,6 +12720,7 @@ impl Crates {
             );
         };
         let place = self.place(root);
+        let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = self.configured(root, &place, serial)
         {
@@ -12848,6 +12880,9 @@ impl Crates {
                     }
                     _ => {}
                 }
+            }
+            if let Some((trouble, report)) = self.refused(&place, serial) {
+                return failed(trouble, report);
             }
             if !output.status.success() {
                 let report = self.failure("check", &shown, &place, &messages, &output);
@@ -18838,6 +18873,9 @@ impl Cli {
             .filter_map(|argument| argument.into_string().ok())
             .collect();
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        if let Some(shim) = Shim::active() {
+            return shim.run(std::env::args_os().skip(1).collect());
+        }
         if let [flag, library] = arguments.as_slice()
             && *flag == Worker::FLAG
         {
