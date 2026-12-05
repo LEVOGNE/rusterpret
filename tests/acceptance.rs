@@ -15185,3 +15185,192 @@ fn a_hard_link_that_follows_a_link_links_the_file_like_native_rust() {
     }
     assert_eq!(Hard::staged(&live.site("f")), Vec::<String>::new());
 }
+
+struct Local;
+
+impl Local {
+    const ORIGIN: &'static str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/research/2026-12-05-local-library/project"
+    );
+    const FILES: [&'static str; 7] = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "index.rs",
+        "rust-toolchain.toml",
+        "src/main.rs",
+        "mylib/Cargo.toml",
+        "mylib/src/lib.rs",
+    ];
+    const LIBRARY: &'static str = "mylib/src/lib.rs";
+    const BODY: &'static str = "self.start + 1";
+    const PAGE: &'static str = r#"{"page":"/"}"#;
+
+    fn origin(file: &str) -> String {
+        fs::read_to_string(Path::new(Self::ORIGIN).join(file)).expect("a file of the local project")
+    }
+
+    fn project(name: &str) -> Project {
+        let files = Self::FILES.map(|file| (file, Self::origin(file)));
+        let laid: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(file, content)| (*file, content.as_str()))
+            .collect();
+        Project::lay(name, &laid)
+    }
+
+    fn library(step: u32) -> String {
+        Self::origin(Self::LIBRARY).replace(Self::BODY, &format!("self.start + {step}"))
+    }
+
+    fn change(project: &Project, step: u32) {
+        fs::write(project.site.join(Self::LIBRARY), Self::library(step))
+            .expect("the change of the library");
+    }
+
+    fn written(step: u32) -> String {
+        format!(
+            "{{\"file\":\"{}\",\"content\":{}}}",
+            Self::LIBRARY,
+            Wire::quoted(&Self::library(step))
+        )
+    }
+
+    fn natives(name: &str) -> [(u16, String); 2] {
+        let project = Self::project(name);
+        let before = project.native();
+        Self::change(&project, 2);
+        let after = project.native();
+        [(200, before), (200, after)]
+    }
+
+    fn described(described: &Parsed, way: &str) {
+        let dependencies = described.get("dependencies");
+        assert_eq!(dependencies.get("state").text(), "ready", "{way}");
+        let libraries = dependencies.get("libraries").items();
+        assert_eq!(libraries.len(), 1, "{way}");
+        assert_eq!(libraries[0].get("name").text(), "mylib", "{way}");
+        assert_eq!(libraries[0].get("path").text(), "mylib", "{way}");
+    }
+}
+
+#[test]
+fn a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request() {
+    let project = Local::project("local-library");
+    let page = fs::read(project.site.join("index.rs")).expect("the page");
+    let one = project.native();
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, one.as_str()),
+        "{}",
+        live.told()
+    );
+    for step in [2, 3, 2] {
+        Local::change(&project, step);
+        let native = project.native();
+        let after = live.get("/");
+        assert_eq!(
+            (after.status, after.body.as_str()),
+            (200, native.as_str()),
+            "the body changed to `self.start + {step}`, under the same name and signature\n{}",
+            live.told()
+        );
+    }
+    assert_eq!(
+        fs::read(project.site.join("index.rs")).expect("the page"),
+        page,
+        "the page stays untouched"
+    );
+    let told = live.told();
+    assert_eq!(
+        told.matches("prepared the dependencies of").count(),
+        1,
+        "a change of the library runs no cargo\n{told}"
+    );
+}
+
+#[test]
+fn a_changed_file_of_a_local_library_with_an_older_time_gives_the_new_result() {
+    let project = Local::project("local-older");
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+    Local::change(&project, 2);
+    fs::File::options()
+        .write(true)
+        .open(project.site.join(Local::LIBRARY))
+        .and_then(|file| file.set_modified(UNIX_EPOCH + Duration::from_secs(946_684_800)))
+        .expect("a time older than the first preparation");
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.body.as_str()),
+        (200, "2"),
+        "the content changed and its time went back\n{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_the_api_and_both_ways_of_mcp()
+ {
+    let expected = Local::natives("local-native");
+    let edited = Local::written(2);
+
+    let project = Local::project("local-api");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let operated = |operation: &str, arguments: &str| {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    let before = Section::answer(&operated("run", Local::PAGE));
+    Local::described(&operated("describe", Local::PAGE), "api");
+    operated("write", &edited);
+    let after = Section::answer(&operated("run", Local::PAGE));
+    assert_eq!([before, after], expected, "api\n{}", live.told());
+    drop(live);
+
+    let project = Local::project("local-mcp-http");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let called = |tool: &'static str, arguments: &str| {
+        let reply = live.mcp(
+            &[
+                Wire::VERSION,
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", tool),
+            ],
+            &Wire::call(1, tool, arguments, true),
+        );
+        assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+        Parsed::parse(&Wire::returned(&reply.body))
+    };
+    let before = Section::answer(&called("run", Local::PAGE));
+    Local::described(&called("describe", Local::PAGE), "mcp over http");
+    called("write", &edited);
+    let after = Section::answer(&called("run", Local::PAGE));
+    assert_eq!([before, after], expected, "mcp over http\n{}", live.told());
+    drop(live);
+
+    let project = Local::project("local-mcp-stdio");
+    let mut command = Live::server();
+    command
+        .arg("mcp")
+        .arg(&project.site)
+        .env("CARGO_HOME", &project.home);
+    let mut pipe = Pipe::piped(command, project.site.clone());
+    let before = Section::answer(&Effects::answered(&mut pipe, "run", Local::PAGE));
+    Local::described(
+        &Effects::answered(&mut pipe, "describe", Local::PAGE),
+        "mcp over stdio",
+    );
+    Effects::answered(&mut pipe, "write", &edited);
+    let after = Section::answer(&Effects::answered(&mut pipe, "run", Local::PAGE));
+    assert_eq!([before, after], expected, "mcp over stdio");
+}
