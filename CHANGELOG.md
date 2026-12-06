@@ -156,6 +156,10 @@ file that was missing gives the new result at the next request, and runs no carg
   same framework, and no modifier. `kind = "static"`, `raw-dylib`, `link-arg` and every modifier,
   such as `+whole-archive` or `+verbatim`, are refused with the name and the kind, also for `c`:
   natively `cargo run` stops with "could not find native static library `c`".
+- **On macOS that rule is stricter than the native program.** The toolchain of macOS does not name
+  `util`, `pthread` and `dl`, which a Mac links through its system library, so a crate that names
+  one of them is answered with 501 there; `rt` does not exist on a Mac at all. Seen with the
+  standard library of macOS interpreted on Linux, not on a Mac.
 - **The warnings of a library that is taken over.** A library compiled before and taken over brings
   its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
   of the server, as `cargo run` shows them every time. Until now they came only with the compile.
@@ -491,8 +495,8 @@ names, of native libraries and of the marks of the standard library (`results/*-
   delta review ran in eleven states, three minutes of fuzzing for each of the four targets (nothing
   found in that budget) and `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri
   and Loom, because the script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`.
-  Incomplete: nothing. No schedule is set up, and the run says so. Since `30823ad` only this section
-  changed.
+  Incomplete: nothing. No schedule is set up, and the run says so. Since `30823ad` only documents
+  and the reports in `research/` changed.
 - A first run of `full`, on `9e20259`, failed in the area of the standard library of macOS: three of
   the new tests held only for Linux. Two now run a counterpart for macOS there, a static in
   `__DATA,__mod_init_func` or `__DATA,__mod_term_func`, which is refused, and the library `rt`,
@@ -513,6 +517,11 @@ names, of native libraries and of the marks of the standard library (`results/*-
   (`research/2026-12-05-0.1.17/readme/`). Apart from the fields `libraries` and `page` that
   `describe` now carries, the answers of the pages, the forms, the interface and the playground
   equal those of 0.1.16.
+- The coordinating thread started the release build of the final code by hand over MCP on
+  2026-12-06, with the command line of the entry in both spellings and ports of its own in place of
+  `0`: `mcp <folder> --port <port>`, and `mcp . --port=<port>` in the folder of the site. Each time
+  the server named 0.1.17, `about` named the folder, `write` created a page and `GET /?x=21`
+  answered 200 with `42`; `mcp . --api=true` ended with the usage and exit code 2.
 - Not run: anything on a Mac, among it the acceptance of the first external crate there, which the
   order of 2026-12-05 puts first; a client on Linux; the plugin installed from GitHub.
 - Not published. The owner releases 0.1.17 in so many words before it is tagged, pushed to `main`

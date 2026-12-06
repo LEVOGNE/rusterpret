@@ -167,6 +167,10 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   `raw-dylib`, `link-arg` ve `+whole-archive` ya da `+verbatim` gibi her değiştirici, `c` için de,
   ad ve türle reddedilir: native olarak `cargo run` "could not find native static library `c`" ile
   durur.
+- **macOS'te bu kural native programdan daha katıdır.** macOS toolchain'i, bir Mac'in sistem
+  kütüphanesi üzerinden bağladığı `util`, `pthread` ve `dl` kütüphanelerini adlandırmaz; bu yüzden
+  bunlardan birini adlandıran bir crate orada 501 ile yanıtlanır; `rt` ise bir Mac'te hiç yoktur.
+  Bu, Linux'ta yorumlanan macOS standart kütüphanesiyle görüldü, bir Mac'te değil.
 - **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
   kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
   alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
@@ -507,11 +511,11 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
   (222 geçti, 2 gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi (40 denetim), MCP için
   resmî TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni 1796532332 seed'i ve
   20,000 turla derin rastgele çalıştırma, bunda delta incelemesinin on üç sayfası on bir durumda
-  çalıştı, dört hedefin her biri için üç dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo
-  package`. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik
-  `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir `UnsafeCell` bulmadı. Eksik: hiçbir şey.
-  Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor. `30823ad` commit'inden beri yalnızca bu
-  bölüm değişti.
+  çalıştı, dört hedefin her biri için üç dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve
+  `cargo package`. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü
+  betik `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir `UnsafeCell` bulmadı. Eksik: hiçbir
+  şey. Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor. `30823ad` commit'inden beri yalnızca
+  belgeler ve `research/` içindeki raporlar değişti.
 - `full` profilinin `9e20259` üzerindeki ilk çalıştırması macOS standart kütüphanesi alanında
   başarısız oldu: yeni testlerin üçü yalnızca Linux için geçerliydi. İkisi artık orada macOS için
   bir karşılığını çalıştırır: reddedilen, `__DATA,__mod_init_func` ya da `__DATA,__mod_term_func`
@@ -534,6 +538,11 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
   (`research/2026-12-05-0.1.17/readme/`). `describe`'ın artık taşıdığı `libraries` ve `page`
   alanları dışında, sayfaların, formların, arayüzün ve playground'un yanıtları 0.1.16'nınkilerle
   aynıdır.
+- Koordine eden iş parçacığı, son kodun release derlemesini 2026-12-06'da MCP üzerinden elle
+  başlattı; kaydın komut satırını iki yazımıyla ve `0` yerine kendi portlarıyla kullandı:
+  `mcp <folder> --port <port>` ve sitenin klasöründe `mcp . --port=<port>`. Her seferinde sunucu
+  0.1.17 adını verdi, `about` klasörü adlandırdı, `write` bir sayfa oluşturdu ve `GET /?x=21` 200
+  ile `42` yanıtladı; `mcp . --api=true` kullanım yardımı ve 2 çıkış koduyla bitti.
 - Çalıştırılmayanlar: Mac'teki her şey, bunların arasında 2026-12-05 sıralamasının en öne koyduğu,
   ilk dış crate'in orada kabulü; Linux'ta bir istemci; GitHub'dan kurulan eklenti.
 - Yayımlanmadı. 0.1.17 etiketlenmeden, `main`'e gönderilmeden ve yayımlanmadan önce sahibi onu

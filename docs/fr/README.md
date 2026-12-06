@@ -867,14 +867,16 @@ externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles
 utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
 page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
 fonction que le chargeur du système exécute avant ou après `main` parce qu'un static la place dans
-`.preinit_array`, `.init_array` ou
-`.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`), l'assembleur avec `global_asm!`,
-une fonction nue et un `asm!` où que ce soit dans le code, parce que son texte n'est pas lu, et une
-fonction ou un static exportés sous un nom de symbole fixe avec `#[no_mangle]` ou `#[export_name]`,
-qui en natif peuvent prendre la place d'une fonction de la bibliothèque C, et une bibliothèque
-native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, ou d'un autre genre
-ou avec un modificateur que ceux de la toolchain, dont le chargeur exécuterait les initialiseurs, et
-un élément marqué à la main avec `#[rustc_std_internal_symbol]` hors de `#[global_allocator]`.
+`.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`),
+l'assembleur avec `global_asm!`, une fonction nue et un `asm!` où que ce soit dans le code, parce
+que son texte n'est pas lu, et une fonction ou un static exportés sous un nom de symbole fixe avec
+`#[no_mangle]` ou `#[export_name]`, qui en natif peuvent prendre la place d'une fonction de la
+bibliothèque C, et une bibliothèque native nommée avec `#[link(name = …)]` qu'aucune crate de la
+toolchain ne nomme, ou d'un autre genre ou avec un modificateur que ceux de la toolchain, dont le
+chargeur exécuterait les initialiseurs, et un élément marqué à la main avec
+`#[rustc_std_internal_symbol]` hors de `#[global_allocator]`. Sous macOS, la règle pour les
+bibliothèques natives refuse aussi `util`, `pthread` et `dl`, qu'un Mac lierait ; cela n'a été vu
+qu'interprété sous Linux.
 
 ## Fonctionnement
 

@@ -877,12 +877,16 @@ Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16
 Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
 Bibliothek oder einer Crate von crates.io gleichermaßen: eine Funktion, die der Lader des Systems
 vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_array` oder
-`.fini_array` legt (auf macOS
-`__mod_init_func` und `__mod_term_func`), Assembler mit `global_asm!`, eine nackte Funktion und ein
-`asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine Funktion oder ein Static, die
-unter einem festen Symbolnamen mit `#[no_mangle]` oder `#[export_name]` exportiert werden und nativ
-an die Stelle einer Funktion der C-Bibliothek treten können, und eine native Bibliothek, die mit
-`#[link(name = …)]` genannt wird und die keine Crate der Toolchain nennt, oder eine einer anderen Art oder mit einem Modifikator als bei der Toolchain, deren Initialisierer der Lader ausführen würde, und ein Item, das von Hand mit `#[rustc_std_internal_symbol]` gekennzeichnet ist, außerhalb von `#[global_allocator]`.
+`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), Assembler mit `global_asm!`,
+eine nackte Funktion und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine
+Funktion oder ein Static, die unter einem festen Symbolnamen mit `#[no_mangle]` oder
+`#[export_name]` exportiert werden und nativ an die Stelle einer Funktion der C-Bibliothek treten
+können, und eine native Bibliothek, die mit `#[link(name = …)]` genannt wird und die keine Crate der
+Toolchain nennt, oder eine einer anderen Art oder mit einem Modifikator als bei der Toolchain, deren
+Initialisierer der Lader ausführen würde, und ein Item, das von Hand mit
+`#[rustc_std_internal_symbol]` gekennzeichnet ist, außerhalb von `#[global_allocator]`. Unter macOS
+lehnt die Regel für native Bibliotheken auch `util`, `pthread` und `dl` ab, die ein Mac linken
+würde; das wurde nur unter Linux interpretiert gesehen.
 
 ## So funktioniert es
 
