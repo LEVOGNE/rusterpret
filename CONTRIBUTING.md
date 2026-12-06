@@ -103,8 +103,9 @@ $ cargo test
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
+| `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the report of the first run of `testctl.py full` on the candidate, which failed in the area `foreign-target`, with what was corrected |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
-| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the step `served`, which measures the server from a change to the answer, `results/` with what each step wrote, and `probe.txt` the report of the probe |
+| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the steps that measure the server: `served` and `large` from a change to the answer, `vendored` and `started` with a large crate from crates.io, and `memory`; `results/` with what each step wrote, among it the mutations of every guard, and `probe.txt` the report of the probe |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -249,7 +250,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `guest-lint` | `cargo clippy --release -- -D warnings` in `guest/`, which needs its two crates from crates.io once | quick, nightly, full | deterministic |
 | `mcp-client` | `node check.mjs <program> <cache folder>` with `tests/reference/check.mjs`, in the folder `RUSTERPRET_REFERENCE` names. Skipped with that reason when the variable is not set or the folder does not hold `@modelcontextprotocol/sdk` | quick, nightly, full | deterministic |
 | `playground-page` | `node tests/playground/page.mjs <program> <cache folder>`. Skipped with that reason when Node is not installed | quick, nightly, full | deterministic |
-| `foreign-target` | `cargo test --test acceptance` with `RUSTERPRET_TARGET=aarch64-apple-darwin`: the server prepares the standard library of macOS on Apple Silicon and analyses every page for that target, so the code paths of macOS run in the interpreter on Linux. One test is left out with its reason, because it compares vector code of x86_64 | nightly, full | deterministic |
+| `foreign-target` | `cargo test --test acceptance` with `RUSTERPRET_TARGET=aarch64-apple-darwin`: the server prepares the standard library of macOS on Apple Silicon and analyses every page for that target, so the code paths of macOS run in the interpreter on Linux. Two tests are left out with their reasons: one compares vector code of x86_64, and one compares the arguments of a local library with `cargo check -v` for the target, for which the toolchain of the host has no standard library. A test that names a section of the loader or a native library runs its counterpart for macOS there | nightly, full | deterministic |
 | `random-deep` | `cargo test --test acceptance -- like_native_rust random_requests` with `RUSTERPRET_SEED=<new>` and `RUSTERPRET_ROUNDS=20000` | nightly, full | varying, cumulative |
 | `fuzz-request` | the fuzz target `request` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/request` | nightly, full | varying, cumulative |
 | `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
@@ -301,7 +302,8 @@ $ uv run --no-project measure.py <results> <folder of the older version>/bin/rus
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
-The results folder is outside the checkout. Before every run a phase waits for a load average below
+The results folder is outside the checkout, and since 0.1.17 `measure.py` stops when it is not.
+Before every run a phase waits for a load average below
 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
 reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
 and the longest wait, and one after it, with how long it waited and whether the threshold was
@@ -708,14 +710,30 @@ and a fixed case as well.
   and the line `mcp-name: io.github.LEVOGNE/rusterpret` in all six READMEs. The registry finds that
   line in the README crates.io renders, and only when no letter, digit, `.`, `_`, `/` or `-`
   follows the name (`internal/validators/registries/mcpname.go` of the registry at commit
-  `0a04a16`), so it stands as code on a line of its own. The port is two positional arguments with
-  `0` as default, because the schema describes a named argument as `--flag={value}` and
-  `rusterpret` does not take `--port=8787`. The file was checked against the schema it names
-  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. `mcp-publisher validate`
-  of the registry, v1.8.21, which sends the file to the registry, answered that it is valid; it
-  does not look at the line `mcp-name:`, which the README of the published 0.1.12 does not have
-  (`research/2026-12-04-clients/registry-validate.txt`). The test starts the server
-  with exactly the arguments of the entry.
+  `0a04a16`), so it stands as code on a line of its own. Since 0.1.17 the entry gives the program
+  three arguments, as the owner set them on 2026-12-05: the fixed word `mcp`, the folder as a
+  positional argument with the default `.`, the folder the client starts the server in, and the
+  port as the named argument `--port` with the value `0`. The schema describes a named argument as
+  "A command-line `--flag={value}`"; VS Code passes name and value as two arguments
+  (`processArguments` in `src/vs/platform/mcp/common/mcpManagementService.ts` at commit `b974cae`),
+  and the documentation of the registry writes "runs with `--port 8080`"
+  (`docs/modelcontextprotocol-io/package-types.mdx` at commit `0a04a16`); the coordinating thread
+  read both on 2026-12-06. A client may send either form, so `Cli::parted` splits every argument
+  that begins with `--` and holds a `=` at the first `=` into name and value, before `serve`,
+  `mcp` and `playground` read the arguments. The call of the analysis process is recognised
+  before that and is unchanged. An option without a value stays an error in that form:
+  `--api=true` ends with the usage. A value that itself begins with `--` and holds a `=` cannot
+  be given any more; no option takes such a value. Until 0.1.16 the port was two positional
+  arguments, because `rusterpret` did not take `--port=8787`. The file was checked against the
+  schema it names (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error.
+  `mcp-publisher validate` of the registry, v1.8.21, which sends the file to the registry, answered
+  that it is valid; it does not look at the line `mcp-name:`, which the README of the published
+  0.1.12 does not have (`research/2026-12-04-clients/registry-validate.txt`; both checks again on
+  2026-12-06 with the arguments of 0.1.17, `research/2026-12-05-0.1.17/registry/validate.txt`). The
+  test checks the form of the three arguments and that the package names no `runtimeHint`, and it
+  starts the real program twice with the command line built from the entry: with the absolute
+  folder in place of the hint and `--port` and `0` as two arguments, and with the default `.` in
+  the folder of the site and `--port=0` as one argument.
 - The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
   the root makes the repository a marketplace, so that `claude plugin marketplace add
   LEVOGNE/rusterpret` installs it. Anthropic's directory reads a plugin from a folder of a GitHub
@@ -1435,7 +1453,31 @@ and a fixed case as well.
     the compiler for both (coordinator, 2026-12-05). Natively the loader loads the library and runs
     its initializers; a library the standard library links anyway changes nothing. The toolchain of
     this version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux, the six of the
-    crate `libc` among them.
+    crate `libc` among them. Allowed is the name with the kind the toolchain uses, no kind or
+    `dylib`, on Apple `framework` when the toolchain names the same framework, and without a
+    modifier (`NativeLib::has_modifiers`); a static library, `raw-dylib`, `link-arg` and any
+    modifier are refused with name and kind, because natively they change what is linked (the
+    delta review found `kind = "static"` for `c`, which natively does not link at all).
+  - **The check of a crate is kept under its crate hash.** The checks above walk every definition
+    of every crate outside the toolchain and ask the MIR of each function; at every preparation
+    that cost 30 ms for a page with `pxfm` (`results/check-without-cache.txt`). The analysis
+    process keeps the findings of each crate under `crate_hash`, the hash the compiler gives the
+    metadata of a crate, so a crate from crates.io is checked once per analysis process and a local
+    library at every compile, because each compile changes its hash; entries of crates no longer in
+    the program are dropped. The page itself is checked at every preparation. A test holds a
+    finding that appears in a library and goes again, and the mutation of a fixed key fails it.
+  - **A function of the allocator written by hand.** A page that defines `__rust_alloc` itself under
+    `#![feature(rustc_attrs)]` and `#[rustc_std_internal_symbol]` counts as having an allocator for
+    the compiler (`inject_allocator_crate` looks for that name with that attribute), and does not
+    link natively, because the shim of the allocator defines the same symbol, and `__rust_dealloc`
+    alone is a duplicate symbol for the linker. Every function or static with the flag
+    `RUSTC_STD_INTERNAL_SYMBOL` in a crate outside the toolchain is therefore answered with 501,
+    unless it comes from the expansion of `#[global_allocator]`: that macro makes its four
+    functions with exactly this attribute (`rustc_builtin_macros/src/global_allocator.rs` line
+    114) and gives them the span of the static with the context of its own expansion
+    (`ecx.with_def_site_ctxt(item.span)`, line 49), so the analysis asks the outer expansion of
+    the span for an attribute macro named `global_allocator`. The check sits in the same pass over
+    the definitions as the symbol names.
   - **The reader of files answers as the compiler's.** Whether a file exists is answered as
     `RealFileLoader::file_exists` answers it, `path.exists()`, which a folder answers with yes, and
     a path that exists but cannot be read is recorded with a mark of its own, so that the folder
@@ -1501,7 +1543,9 @@ and a fixed case as well.
    the documents quote agrees with its report. What became slower was looked at once more for a
    correction that fits into the same version.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
-   the README agree with `rust-toolchain.toml`. The test checks this. The number itself is the next
+   the README agree with `rust-toolchain.toml`. The test checks this. The `version` in
+   `server.json` moves along, at the top and in the package; the test
+   `registry_entry_and_plugin_stay_in_step` enforces it. The number itself is the next
    patch number after the newest version on crates.io, without a gap. A new minor number is used
    only when the owner has approved it in so many words.
 4. `examples/calculator.rs` is the example shown in the README.
@@ -1512,8 +1556,12 @@ and a fixed case as well.
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
 7. Commit, tag `v<version>`, push.
 8. `cargo publish --target-dir target/verify`.
-9. GitHub release for the tag.
-10. Run the installation as a user would, outside the checkout, and start the result: the one-line
+9. `mcp-publisher publish`, so that the MCP Registry knows the new version, and then the check that
+   https://registry.modelcontextprotocol.io/v0/servers?search=io.github.LEVOGNE/rusterpret shows
+   it. The line `mcp-name: io.github.LEVOGNE/rusterpret` in the README stays visible and unchanged
+   (owner, 2026-12-05).
+10. GitHub release for the tag.
+11. Run the installation as a user would, outside the checkout, and start the result: the one-line
     installer from the README into an empty directory (`sh -s -- --root <directory>`), and the same
     line for a directory that holds the previous version, which is an update. If `install.sh`
     changed, also run it as on a machine without Rust:
@@ -2199,6 +2247,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **0.1.17 waits for the owner's word before it is published.** With the order of 2026-12-05 to
+  enter Rusterpret in the MCP Registry the owner wrote that `cargo publish` comes only after his
+  explicit approval, because it cannot be undone. Until the coordinating thread passes that
+  approval on, 0.1.17 gets no tag, no push to `main`, no release on GitHub and no `cargo publish`,
+  and no document names a date of publication; `mcp-publisher login` and `publish` follow the
+  approval and are the coordinating thread's. Whether this holds beyond 0.1.17 is asked of the
+  owner; until he answers, no later version is published either, and the work on it goes on.
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
   The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with
@@ -2253,6 +2308,31 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `target.<triple>.linker`, its default script puts `.ctors` and `.dtors` into the arrays the loader
   runs, natively they run, and Rusterpret differs silently. 0.1.18 sees the linker in the wrapper
   and can refuse `.ctors` and `.dtors` then; that belongs to its plan (coordinator, 2026-12-05).
+- **The check of a crate after a page that does not use it.** After each preparation the analysis
+  process keeps the checks of the crates of that program only (`checked.crates.retain` in
+  `Lowering::loaded`). When one analysis process prepares two pages in turn, `a.rs` with `pxfm` and
+  `b.rs` without it, `pxfm` is checked again after every preparation of `b.rs`: correct, but it
+  costs the time of the check again. Proposal: keep the entries of crates from crates.io, whose
+  hash does not change, up to a fixed number, and drop only the entries of local libraries per
+  program. Not changed in 0.1.17 (coordinator, 2026-12-05).
+- **The first check of a large crate in each analysis process.** The check of a crate from
+  crates.io asks the MIR of each of its functions once per analysis process: the first request
+  after a start of a page with `pxfm` 0.1.30 took 315.8 and 317.3 ms in the median of 15 starts,
+  against 276.9 and 277.4 ms before the checks, and with `linux-raw-sys` 0.12.1 265.7 and 265.9 ms
+  against 260.6 and 260.0 ms (`research/2026-12-05-local-library/results/start-*.txt`). Keeping
+  the findings in the cache folder under the crate hash would leave that cost to the first start
+  after a change of the dependencies. Not in 0.1.17.
+- **One more process of cargo at every preparation of the dependencies.** Since 0.1.17 a server
+  without the interface asks cargo for the table `env` of its configuration (`cargo config get
+  env`), so that a name of `[env]` is refused. With the project of `strsim` a later start took 274
+  to 285 ms against 267 to 273 ms with 0.1.16, and a change of `Cargo.toml` 273 to 276 ms against
+  264 ms; a build without that call reaches the times of 0.1.16
+  (`research/2026-12-05-0.1.17/measurement/crates-three-04-21/`). A cache of the answer would need
+  every file and variable cargo reads its configuration from, and a missed one would give a page
+  another value than `cargo run` without a word, so 0.1.17 keeps the call, and the way to cargo,
+  which the security review read, is not changed again in this version. For 0.1.18: take the
+  environment from what the wrapper records; if that does not save the process, start the question
+  beside `cargo check --unit-graph` and not before it (coordinator, 2026-12-06).
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
   the folder of each package is watched, the two files cargo finds without a line in a manifest
   (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).

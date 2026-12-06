@@ -1,0 +1,26 @@
+server.json of 0.1.17 checked against the schema and with the publisher of the MCP Registry, 2026-12-06
+
+  The entry gives the program three arguments: the fixed word `mcp`, the folder as a positional
+  argument with the default `.`, and the port as the named argument `--port` with the value `0`.
+
+  The schema: https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json, fetched
+  on 2026-12-06, SHA-256 begins with 3fba09590c99f617, as on 2026-12-04.
+
+    $ uv run --no-project --with jsonschema==4.25.1 python -I validate-entry.py server.schema.json server.json
+    jsonschema 4.25.1: 0 errors
+
+  validate-entry.py loads both files, takes the validator the schema names
+  (jsonschema.validators.validator_for) and lists iter_errors of the entry.
+
+  The publisher: mcp-publisher v1.8.21 for linux_amd64, the program of
+  research/2026-12-04-clients/registry-validate.txt. It ran on the Linux machine with an empty home
+  folder and no login, and it sends the file to the registry for this.
+
+    $ mcp-publisher --version
+    mcp-publisher 1.8.21 (commit: 7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99, built: 2026-11-27T21:30:42Z)
+    $ mcp-publisher validate server.json
+    Validating against https://registry.modelcontextprotocol.io...
+    ✅ server.json is valid
+
+  Not run: mcp-publisher login and mcp-publisher publish. The home folder of the run was empty
+  afterwards.

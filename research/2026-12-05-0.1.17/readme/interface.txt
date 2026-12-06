@@ -1,0 +1,32 @@
+rusterpret 0.1.17 serving <folder>/site
+http://127.0.0.1:21112/
+api http://127.0.0.1:21112/.rusterpret/api and mcp http://127.0.0.1:21112/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+--- describe
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+--- run
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+--- write
+{"file":"triple.rs","bytes":40,"created":true}
+--- triple
+42
+--- without the token: 401
+--- foreign origin: 403
+--- a page that makes a link and moves it, with --api: Ok(()) Ok(()) Ok(556)
+--- about.html has 556 bytes
+--- a page that makes a link with .. in its target, with --api: 501 rusterpret: runtime error in `run`: the program reached a link to "x/../about.html" with `..` in its target (a link a page makes leads down from its folder or n
+--- the link oben exists afterwards: no
+--- describe of a page with an unused variable
+{"page":"/warn","kind":"program","file":"warn.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"warn.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}}
+--- run of it
+{"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[{"level":"warning","code":"unused_variables","message":"unused variable: `unused`","file":"warn.rs","line":2,"column":9,"end_line":2,"end_column":15,"notes":[{"level":"note","message":"`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"},{"level":"help","message":"if this is intentional, prefix it with an underscore"}]}],"truncated":false,"omitted":0}}
+--- GET of it: 42
+--- mcp
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: null
+--- mcp with a port
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: http://127.0.0.1:21112/
+curl while the client is connected: 42
+work folder: <temp>/readme-interface-aY5P5W

@@ -154,6 +154,11 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `codegen_fn_attrs` und der Inline-Assembler in der MIR jeder Funktion; die Crates der Toolchain
   sind ausgenommen. Ein `asm!`, das die Seite erreicht, wird wie bisher mit seiner Zeile genannt.
   All das war vermutlich seit 0.1.0 so; es wurde nicht gegen eine frühere Version nachgestellt.
+  Dasselbe gilt für eine Funktion oder ein Static, die von Hand mit `#[rustc_std_internal_symbol]`
+  gekennzeichnet sind, etwa `__rust_dealloc` allein, was nativ den Linker mit einem doppelten Symbol
+  anhält und was der Interpreter für eine Funktion des Allokators hielt; die Funktionen, die
+  `#[global_allocator]` mit diesem Kennzeichen erzeugt, werden an ihrer Expansion erkannt und
+  bleiben erlaubt.
 - **Eine native Bibliothek, die die Toolchain nicht nennt, wird abgelehnt.** Eine Bibliothek, die
   die Seite, eine lokale Bibliothek oder eine Crate von crates.io mit `#[link(name = …)]` nennt,
   wird nativ geladen, und der Lader führt ihre Initialisierer vor `main` aus, was Rusterpret nie
@@ -163,6 +168,11 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `m`, `dl` und `c` (`rustc --print native-static-libs`), was die sechs abdeckt, die die Crate
   `libc` dort nennt. Die Crate `libc` selbst hat ein Build-Skript und wird deshalb seit 0.1.15
   abgelehnt.
+  Erlaubt ist nur die Art, die die Toolchain benutzt: keine Art oder `dylib`, auf Apple auch
+  `framework`, wenn die Toolchain dasselbe Framework nennt, und kein Modifikator. `kind = "static"`,
+  `raw-dylib`, `link-arg` und jeder Modifikator wie `+whole-archive` oder `+verbatim` werden mit
+  Name und Art abgelehnt, auch für `c`: Nativ hält `cargo run` mit „could not find native static
+  library `c`“ an.
 - **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
   Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
   `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
@@ -195,6 +205,43 @@ eingeschaltet ist, werden die Namen von `[env]` nicht erfragt, und eine solche V
 mit `rustc` allein: Eine 501 würde einem Programm sagen, welche Namen die Konfiguration des
 Entwicklers setzt. Die Server der Tests starten ohne eine geerbte Variable von cargo. Das gilt für
 Seiten seit 0.1.15.
+
+### Die Argumente des Eintrags für die MCP Registry
+
+Der Besitzer hat am 2026-12-05 angeordnet, Rusterpret in die offizielle MCP Registry einzutragen,
+mit den Argumenten, die er festgelegt hat. `server.json` gibt dem Programm jetzt drei Argumente: das
+feste Wort `mcp`, den Ordner als Positionsargument mit der Vorgabe `.`, also dem Ordner, in dem
+der Client den Server startet, und den Port als benanntes Argument `--port` mit dem Wert `0`. Bis
+0.1.16 war der Port zwei Positionsargumente.
+
+- **Eine Option und ihr Wert dürfen ein Argument sein.** Das Schema der Registry beschreibt ein
+  benanntes Argument als `--flag={value}`, ein Client wie VS Code übergibt Name und Wert als zwei
+  Argumente, und die Dokumentation der Registry schreibt `--port 8080`. Rusterpret nimmt deshalb
+  beides: Jedes Argument, das mit `--` beginnt und ein `=` enthält, wird am ersten `=` in Name und
+  Wert geteilt, für `serve`, `mcp` und `playground` gleichermaßen. Bisher endete `--port=0` mit der
+  Aufrufhilfe und dem Exit-Code 2. Eine Option ohne Wert nimmt keinen an: `--api=true` endet weiter
+  mit der Aufrufhilfe.
+- **Der Test startet das Programm so, wie der Eintrag es sagt.**
+  `registry_entry_and_plugin_stay_in_step` prüft die Form der drei Argumente und dass der Eintrag
+  keinen `runtimeHint` nennt, und startet das echte Programm zweimal mit der Befehlszeile, die aus
+  dem Eintrag gebaut ist: mit einem absoluten Ordner und `--port` und `0` als zwei Argumenten, und
+  mit der Vorgabe `.` im Ordner der Seite und `--port=0` als einem Argument. Jedes Mal fragt er
+  `about` nach Ordner und Adresse, schreibt eine Seite und ruft sie ab.
+  `an_option_and_its_value_may_be_one_argument` zeigt die Teilung für `--analysis-limit=30`, für
+  einen Wert, der ein `=` enthält (`--host=first=second`), für einen Ordner mit einem `=` im Namen,
+  der ein Argument bleibt, und für `playground --sessions=1`.
+- **Jeder Teil des Wächters wurde einmal herausgenommen:** die Version oben im Eintrag und die im
+  Paket geändert, die Zeile `mcp-name:` in einem README geändert, `--port` im Eintrag umbenannt,
+  die Vorgabe des Ordners entfernt, ein `runtimeHint` ergänzt und die Teilung aus dem Parser
+  genommen, am letzten `=` vorgenommen oder für jedes Argument vorgenommen. Jedes Mal scheiterte
+  ein Test (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Geprüft, nicht eingereicht.** `server.json` hat keinen Fehler gegen das Schema, das es nennt,
+  2025-12-11, mit `jsonschema` 4.25.1, und `mcp-publisher validate` 1.8.21 der Registry antwortete,
+  dass es gültig ist (`research/2026-12-05-0.1.17/registry/validate.txt`). Nichts wurde eingereicht,
+  und niemand hat sich angemeldet: Ein Eintrag beschreibt eine veröffentlichte Version.
+- **Eine Regel für jedes Release.** Die `version` in `server.json` zieht mit jedem Release mit, und
+  nach `cargo publish` kommen `mcp-publisher publish` und die Prüfung, dass die Registry die neue
+  Version zeigt. Das Release-Verfahren in `CONTRIBUTING.md` hat diesen Schritt jetzt.
 
 ### In 0.1.17 noch nicht unterstützt
 
@@ -235,8 +282,9 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-49 neue Tests:
+54 neue Tests:
 
+- eine Option und ihr Wert als ein Argument mit `=`, wie oben;
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
   unberührt, und cargo läuft einmal;
@@ -339,6 +387,16 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 - `#[link(name = "z")]` in der Seite und in einer lokalen Bibliothek, mit 501 beantwortet, und eine
   Test-Crate der Verzeichnisquelle, die die sechs Bibliotheken von `libc` auf Linux nennt und wie
   `cargo run` antwortet;
+- `c` der Art `static`, mit und ohne `+whole-archive`, und `c` mit `+verbatim` in einer Seite und
+  `m` der Art `static` in einer lokalen Bibliothek, jeweils abgelehnt, und `c` als `dylib` und ohne
+  Art, die wie `cargo run` antworten;
+- `__rust_dealloc` allein unter `#[rustc_std_internal_symbol]` in einer Seite, nativ ein doppeltes
+  Symbol und hier abgelehnt;
+- ein fester Symbolname, der in einer lokalen Bibliothek erscheint, über eine Änderung der Seite
+  bleibt und wieder verschwindet, und einer in einer Crate von crates.io über drei Änderungen der
+  Seite, den die behaltene Prüfung dieser Crate jedes Mal wiederfindet;
+- eine Seite, die `__rust_alloc` der Standardbibliothek selbst unter `#[rustc_std_internal_symbol]`
+  schreibt, was nativ nicht linkt und mit 501 beantwortet wird;
 - solange die Schnittstelle eingeschaltet ist, eine Bibliothek, die eine Datei einer Crate von
   crates.io über ihren Pfad einbindet, wonach die Konfiguration diese Crate aus einer Kopie der
   Verzeichnisquelle nimmt: Der erste Ordner ist keiner mehr, dessen Quellen gezeigt werden dürfen,
@@ -369,17 +427,138 @@ fehlt. Die Korrekturen der Delta-Prüfung wurden ebenso weggelassen, jede in ein
 
 ### Gemessen
 
-Auf dem Linux-Rechner (AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) bei einer Last
-von 2.4, Release-Build, das Projekt von `research/2026-12-05-local-library/project/`, 40 Anfragen
-jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschrieben
-(`research/2026-12-05-local-library/results/served.txt`):
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-05 von 21:27 bis 22:11
+gemessen, auf dem Commit `14eee82`, bei einer Last von 0.12 bis 1.96, nach dem Neustart der Maschine
+um 05:31 an diesem Tag; jede Wartezeit auf eine ruhige Maschine erreichte ihre Schwelle. Der
+Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.16 wie von crates.io installiert, und die Phasen `interface` und `crates` liefen
+danach abwechselnd dagegen. Nach der Messung änderte der Commit `1ab95cf`, wie die Befehlszeile
+gelesen wird, einmal beim Start des Programms; dafür wurde keine Phase wiederholt. Die Zahlen stehen
+mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md), die Rohausgabe liegt in
+`research/2026-12-05-0.1.17/measurement/`.
 
-| Von der Änderung bis zur Antwort | Median | p95 |
-| --- | ---: | ---: |
-| unveränderte Anfrage | 0.4 ms | 0.7 ms |
-| eine Änderung einer Funktion der Bibliothek | 12.5 ms | 18.4 ms |
-| eine Änderung der Seite | 5.2 ms | 5.9 ms |
-| eine Änderung von `Cargo.toml`, mit cargo | 189.7 ms | 200.8 ms |
+- **Seiten antworten wie in 0.1.16.** Jede Zeile des Benchmarks bis auf zwei überlappte den Bereich
+  von 0.1.16: Die Antwort mit einer Diagnose lag knapp darunter, 10.29 bis 10.35 ms gegen 10.36 bis
+  10.56 ms, und der native Vergleich des Testprozesses knapp darüber. Fünf der elf Testprogramme
+  antworteten als vorbereitete Seiten unterhalb des Bereichs von 0.1.16, und die sechs anderen
+  überlappten ihn.
+- **Die erste Anfrage nach einer Änderung einer kleinen Seite braucht 0.1 bis 0.2 ms mehr,** 6.805
+  bis 7.335 ms gegen 6.650 bis 7.231 ms über die vier Wege der Schnittstelle, mit beiden Programmen
+  abwechselnd: Jede Vorbereitung prüft die Seite jetzt auf das, was der Interpreter nicht so
+  ausführen würde wie das native Programm. Eine Seite mit 196 Zeilen überlappte auf jedem Weg den
+  Bereich von 0.1.16.
+- **Ein Start auf einem Projekt mit `strsim` und eine Änderung seiner `Cargo.toml` brauchen etwa 10
+  ms mehr,** 3 bis 4 Prozent: 273.82 bis 285.10 ms gegen 267.21 bis 272.82 ms für einen späteren
+  Start, und 273.18 bis 276.23 ms gegen 263.63 bis 264.40 ms für eine Änderung von `Cargo.toml`, mit
+  drei Programmen abwechselnd am 2026-12-06 um 04:21. Ein Server ohne die Schnittstelle fragt cargo
+  jetzt nach der Tabelle `env` seiner Konfiguration, ein weiterer Prozess von cargo bei jeder
+  Vorbereitung der Abhängigkeiten. Ein Build desselben Codes ohne diesen Aufruf brauchte 263.32 bis
+  271.56 ms und 262.06 bis 265.42 ms (`measurement/crates-three-04-21/`). Der Aufruf bleibt in
+  0.1.17, weil eine Seite, die nach einem Namen aus `[env]` fragt, ohne ihn einen anderen Wert
+  bekäme als bei `cargo run`; eine Änderung der Seite bezahlt ihn nicht.
+- **Eine frische Installation unter Linux** brauchte 45.8 bis 48.2 Sekunden einmalige Einrichtung,
+  gegen 46.0 bis 48.4 Sekunden für 0.1.16, davon der Download der Toolchain 19.4 bis 21.0 s; der
+  erste Start brauchte 14.4 bis 14.6 s. Es ist der dritte Durchgang dieser Phase, am 2026-12-06 von
+  04:12 bis 04:16: Der erste traf auf einen langsamen Download und hatte seinen Ordner der
+  Ergebnisse im Checkout, wo die Toolchain 24.7 MB größer ausfiel, und der zweite lief neben dem
+  Build eines anderen Projekts bei einer Last von bis zu 7.46. `measure.py` hält jetzt an, wenn sein
+  Ordner der Ergebnisse im Checkout liegt.
+- **Das Programm ist 201,040 Bytes größer,** 2,146,264 Bytes gegen 1,945,224 Bytes von 0.1.16 wie
+  installiert, 10.3 Prozent; der Build, der gemessen wurde, vor der letzten Änderung des Codes,
+  hatte 2,141,872 Bytes.
+
+Die lokale Bibliothek, die 0.1.16 nicht ausliefert, wurde getrennt gemessen. Auf der Linux-Maschine
+(AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) am 2026-12-05 von 21:14 bis 21:16 bei
+einer Last von 0.7 bis 1.2, Release-Bauten, 40 Anfragen jeder Art, eine nach der anderen, jede
+Änderung unmittelbar vor ihrer Anfrage geschrieben, mit
+`research/2026-12-05-local-library/probe.py`. Der Code von 0.1.17, wie er gemessen wurde, steht
+neben `e8ab26d`, derselben Version vor den Ablehnungen von Assembler, festen Symbolnamen, nativen
+Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und
+`results/*-e8ab26d.txt`):
+
+| Von der Änderung bis zur Antwort | 0.1.17 Median | p95 | `e8ab26d` Median | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, unveränderte Anfrage | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, Änderung einer Funktion der Bibliothek | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, Änderung der Seite | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, Änderung der `Cargo.toml`, mit cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| eine Bibliothek mit 400 Funktionen, die Seite ruft 200: Änderung einer Funktion | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| dieselbe, Änderung der Seite | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| eine Seite mit `pxfm` 0.1.30 (3,715 KiB Rust), Änderung der Seite | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| eine Seite mit `linux-raw-sys` 0.12.1 (16,495 KiB), Änderung der Seite | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **Was sich seit der Messung vor F1 geändert hat.** Gemessen auf `9c837b1` dauerte eine Änderung
+  der Bibliothek 12.5 ms und eine Änderung der Seite 5.2 ms. Jetzt dauern sie etwa 16 und 10 ms,
+  weil seit der Korrektur von F1 nichts von einer lokalen Bibliothek behalten wird: Jede
+  Vorbereitung übersetzt erneut, was die Seite von der Bibliothek benutzt, auch wenn sich nur die
+  Seite geändert hat. Bei einer Bibliothek mit 400 Funktionen, von denen die Seite 200 aufruft, sind
+  das etwa 100 ms für eine Änderung der Bibliothek und 18.5 ms für eine Änderung der Seite.
+  `e8ab26d` gibt schon diese Zahlen, die danach hinzugekommenen Prüfungen kosten also nichts
+  Messbares.
+- **Die Prüfung jeder Crate wird je Crate behalten.** Die erste Fassung der Prüfungen fragte bei
+  jeder Vorbereitung die MIR jeder Funktion jeder Crate außerhalb der Toolchain ab: Eine Änderung
+  der Seite mit `pxfm` dauerte 39.6 ms statt 9.0 ms, mit `linux-raw-sys` 18.0 ms statt 8.9 ms
+  (`results/check-without-cache.txt`). Seitdem behält der Analyseprozess das Ergebnis jeder Crate
+  unter ihrem Crate-Hash und prüft eine Crate erst wieder, wenn sich der Hash ändert, was bei einer
+  lokalen Bibliothek bei jedem Übersetzen geschieht; die Seite wird jedes Mal geprüft. `pxfm` und
+  `linux-raw-sys` sind die größten Crates im lokalen Cache von cargo ohne Build-Skript und ohne
+  Abhängigkeiten.
+- **Die erste Anfrage nach einem Start bezahlt diese Prüfung einmal.** Mit `pxfm` brauchte sie 315.8
+  und 317.3 ms gegen 276.9 und 277.4 ms vor den Prüfungen, der Median von 15 Starts in zwei Runden,
+  und mit `linux-raw-sys` 265.7 und 265.9 ms gegen 260.6 und 260.0 ms (`results/start-*.txt`).
+- **Speicher** über 1,000 Änderungen einer Funktion der Bibliothek mit 400 Funktionen, auf demselben
+  Bau (`results/memory.txt`): Der Server wuchs von 33,780 auf 34,756 KiB, der Analyseprozess von
+  105,348 KiB auf 133,768 KiB nach 100 Änderungen und auf 135,212 KiB nach 1,000. Er wächst in den
+  ersten 100 Änderungen um etwa 28 MB und danach kaum noch; die Ursache dieses Anstiegs wurde nicht
+  untersucht. Die behaltenen Bibliotheksfunktionen blieben bei 980, und keine Antwort war falsch.
+  Dasselbe Szenario über 100 Änderungen, nacheinander mit dem Release-Bau von `e8ab26d`, dem Stand
+  vor den Prüfungen der Delta-Prüfung, und mit 0.1.17 (`results/memory-e8ab26d.txt`,
+  `results/memory-0.1.17.txt`, Last 0.4 bis 1.1): Der Analyseprozess wuchs mit `e8ab26d` von
+  104,264 auf 135,296 KiB und mit 0.1.17 von 98,492 auf 134,236 KiB. Der Anstieg bestand schon vor
+  den Prüfungen und ihrem Zwischenspeicher, und 0.1.17 ändert ihn nicht.
+
+### Überprüfung von 0.1.17
+
+- 224 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
+  `measure.py` laufen: der Benchmark und der Dauerlauf. 54 der 224 sind neu.
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie des Commits `30823ad`,
+  mit gesetztem `RUSTERPRET_REFERENCE` und mit vorher geleertem Cache-Ordner der Kopie, sodass jeder
+  Test einen ersten Start traf. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des
+  Pakets des Gasts, die 224 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter Linux
+  interpretiert (222 bestanden, 2 ausgelassen, jeweils mit Begründung), der Test der Seite in Node
+  (40 Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
+  Transport), der tiefe Zufallslauf mit dem neuen Seed 1796532332 und 20,000 Runden, in dem die
+  dreizehn Seiten der Delta-Prüfung in elf Zuständen liefen, drei Minuten Fuzzing für jedes der vier
+  Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen:
+  nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und
+  keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan eingerichtet, und der Lauf
+  sagt das. Seit `30823ad` änderte sich nur dieser Abschnitt.
+- Ein erster Lauf von `full`, auf `9e20259`, scheiterte im Bereich der Standardbibliothek von macOS:
+  Drei der neuen Tests galten nur für Linux. Zwei fahren dort jetzt ein Gegenstück für macOS, ein
+  Static in `__DATA,__mod_init_func` oder `__DATA,__mod_term_func`, das abgelehnt wird, und die
+  Bibliothek `rt`, die die Toolchain von macOS nicht nennt; der dritte vergleicht mit
+  `cargo check -v` für das Ziel und wird dort mit Begründung ausgelassen. Ist die Regel für die
+  Sektionen von macOS aus dem Programm genommen, scheitert der erste von ihnen. Jeder andere Bereich
+  dieses Laufs bestand.
+- Eine unabhängige Prüfung las die Kandidaten der lokalen Bibliothek in mehreren Runden, mit eigenen
+  Fällen und ohne den Code zu ändern, und der koordinierende Thread las danach jede Korrektur; was
+  sie fanden, nennen die Abschnitte oben, jedes mit seinem Test. Die dreizehn Seiten der
+  Delta-Prüfung bleiben als Tests in `tests/lab/` erhalten.
+- Jeder Schutz, den „Tests“ und der Abschnitt zum Eintrag für die MCP Registry nennen, wurde einmal
+  von Hand herausgenommen, und jedes Mal scheiterte ein Test (`mutations-*.txt` in
+  `research/2026-12-05-local-library/results/` und `research/2026-12-05-0.1.17/registry/`).
+- Die Messung lief wie oben beschrieben; alle ihre Läufe liegen in
+  `research/2026-12-05-0.1.17/measurement/` und `research/2026-12-05-local-library/results/`.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief am 2026-12-06 mit
+  dem Programm des Commits `e222cae`, dessen Code der endgültige ist, und ergab das Ergebnis, das
+  die Tabelle nennt (`research/2026-12-05-0.1.17/readme/`). Abgesehen von den Feldern `libraries`
+  und `page`, die `describe` jetzt trägt, sind die Antworten der Seiten, der Formulare, der
+  Schnittstelle und des Playgrounds gleich denen von 0.1.16.
+- Nicht gelaufen: alles auf einem Mac, darunter die Abnahme des ersten externen Crates dort, die der
+  Auftrag vom 2026-12-05 an die erste Stelle setzt; ein Client unter Linux; das von GitHub
+  installierte Plugin.
+- Nicht veröffentlicht. Der Besitzer gibt 0.1.17 ausdrücklich frei, bevor es getaggt, auf `main`
+  gepusht und veröffentlicht wird, und der Eintrag in der MCP Registry folgt der Veröffentlichung.
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
@@ -426,6 +605,23 @@ jeder Art, nacheinander, jede Änderung unmittelbar vor ihrer Anfrage geschriebe
   sonst Code dorthin legen kann, blieb unbeantwortet: Die Delta-Prüfung fand `global_asm!`, nackte
   Funktionen und feste Symbolnamen binnen einer Stunde. Regel: Wird eine Art stiller Abweichung
   gefunden, werden alle Wege dorthin aus der Quelle aufgezählt, bevor der erste gesperrt wird.
+- **Eine Probe nach einem fehlgeschlagenen `cd` läuft im gemeinsamen Ordner.** Dreimal lief eine
+  Probe im Ordner, den die Threads teilen, statt in ihrem eigenen: eine Seite des Prüf-Threads, die
+  Datei, die `rustc -Zls` schreibt, wenn es abstürzt, und ein `cargo run`, das dort das Projekt
+  baute. Jedes Mal war ein `cd` davor fehlgeschlagen, und die Shell startet jeden Befehl im
+  gemeinsamen Ordner. Regel: Eine Probe nennt jeden Pfad absolut und gibt cargo `--manifest-path`,
+  nie ein `cd` davor.
+- **Der Ordner der Ergebnisse lag im Checkout.** `CONTRIBUTING.md` sagt, dass die Ergebnisse von
+  `measure.py` außerhalb davon liegen; der Durchgang von 0.1.17 schrieb sie direkt nach `research/`.
+  Die frische Installation dort fiel mit zwei Komponenten mehr aus, 24.7 MB, und die Phasen
+  `install` und `crates` liefen noch einmal. Regel: `measure.py` hält an, wenn sein Ordner der
+  Ergebnisse im Checkout liegt, und die Rohausgabe wird danach nach `research/` kopiert.
+- **Ein neuer Test lief vor `full` nie für macOS.** `quick` fährt die Tests nur für Linux, deshalb
+  trafen drei Tests, die eine Sektion von ELF, die Bibliotheken von Linux oder eine native Kontrolle
+  nennen, erst im Lauf von `full` auf dem Kandidaten auf die Standardbibliothek von macOS, und die
+  Regel für die Sektionen von macOS hatte gar keinen Test. Regel: Ein Test, der etwas von der
+  Plattform nennt, eine Sektion, eine native Bibliothek oder eine native Kontrolle, läuft einmal mit
+  `RUSTERPRET_TARGET=aarch64-apple-darwin`, wenn er geschrieben wird.
 - **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
   Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
   behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der

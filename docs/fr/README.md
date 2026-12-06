@@ -109,10 +109,10 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.16
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.17
 ```
 
-Rusterpret 0.1.16 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.17 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -135,9 +135,9 @@ exécutions en tant que version candidate `45d925e`, avant sa fusion avec le pla
 ainsi que 87 de ses 98 tests : l'agent a laissé de côté les mêmes sept tests, deux dans lesquels une
 page tente de contourner la limite du dossier servi, et deux qui démarrent le serveur sur un port
 choisi par le système, ce que cette machine n'autorisait pas. Le code fusionné de la 0.1.14 et le
-code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux, parce que la machine de vérification n'était pas
-disponible avant leur publication. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est
-pas encore pris en charge.
+code de la 0.1.15, de la 0.1.16 et de la 0.1.17 n'ont tourné que sous Linux, parce que la machine de
+vérification n'était pas disponible avant leur publication. La 0.0.1 a été testée sous macOS sur
+Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 
@@ -153,7 +153,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.16 serving hello.rs
+rusterpret 0.1.17 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -589,7 +589,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.16 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.17 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -706,6 +706,9 @@ Remplacez `self.start + 1` par `self.start + 2` dans `mylib/src/lib.rs`, laissez
 quelle, enregistrez et rechargez : `2`. `cargo run` du même projet affiche lui aussi `1` et `2`. Il
 en va de même par l'API HTTP, MCP sur HTTP et MCP sur l'entrée standard, quand un programme écrit le
 fichier de la bibliothèque avec `write` et appelle `run`.
+`describe` nomme chaque bibliothèque locale sous `libraries` de `dependencies`, avec son nom, son
+chemin, les arguments avec lesquels elle est compilée et les bibliothèques qu'elle utilise, et les
+réglages de la page sous `page`.
 
 **Une modification d'une bibliothèque prépare la bibliothèque et la page, sans cargo.** Cargo
 planifie les bibliothèques locales au démarrage du serveur et quand `Cargo.toml`, `Cargo.lock` ou un
@@ -765,7 +768,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.16. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.17. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -812,15 +815,19 @@ comment, et le dépôt contient une entrée pour le MCP Registry et un plugin po
 `Cargo.toml` et un `Cargo.lock` est un projet, cargo prépare ses dépendances sans rien exécuter de
 leur code, et l'interpréteur les exécute. La 0.1.16 donne à un assistant les avertissements et les
 diagnostics du compilateur sous forme de données et la règle des paramètres d'une page avant sa
-première page. Elle reste un outil de développement pour une seule
-machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
+première page. La 0.1.17 exécute des pages dont le projet nomme des bibliothèques à lui avec un
+chemin : le changement d'une fonction d'une telle bibliothèque donne le nouveau résultat à la
+requête suivante. Elle refuse aussi ce qu'un programme natif exécute hors des fonctions qu'il
+appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole fixe ou une
+bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
+seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.16 sait exécuter
+## Ce que la 0.1.17 sait exécuter
 
-Rusterpret 0.1.16 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.17 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.16 |
+| Domaine | Pris en charge dans la 0.1.17 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -831,7 +838,7 @@ déclare.
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
-| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024 |
+| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024. Refusé avec 501 : une bibliothèque locale atteinte par un lien, un workspace avec des membres, `panic = "abort"` dans le profil ; `#![feature]` dans une bibliothèque locale ou une crate donne `E0725` ; la crate `libc`, et avec elle toute crate qui l'utilise, est refusée pour son script de build |
 | Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
@@ -865,8 +872,9 @@ fonction que le chargeur du système exécute avant ou après `main` parce qu'un
 une fonction nue et un `asm!` où que ce soit dans le code, parce que son texte n'est pas lu, et une
 fonction ou un static exportés sous un nom de symbole fixe avec `#[no_mangle]` ou `#[export_name]`,
 qui en natif peuvent prendre la place d'une fonction de la bibliothèque C, et une bibliothèque
-native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, dont le chargeur
-exécuterait les initialiseurs.
+native nommée avec `#[link(name = …)]` qu'aucune crate de la toolchain ne nomme, ou d'un autre genre
+ou avec un modificateur que ceux de la toolchain, dont le chargeur exécuterait les initialiseurs, et
+un élément marqué à la main avec `#[rustc_std_internal_symbol]` hors de `#[global_allocator]`.
 
 ## Fonctionnement
 
@@ -1159,7 +1167,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.16 serving /home/you/site
+rusterpret 0.1.17 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1173,7 +1181,7 @@ modifie elle-même des fichiers n'accepte que `POST` :
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
 {"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
@@ -1270,7 +1278,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.16 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.17 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1308,7 +1316,7 @@ opérations sous `/.rusterpret/api/`, et MCP à `/.rusterpret/mcp`, avec la sess
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1321,7 +1329,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.16, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.17, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1356,6 +1364,10 @@ rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [-
 ```
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
+
+Une option et sa valeur peuvent aussi former un seul argument avec `=` entre les deux : `--port=8787`
+signifie `--port 8787`. Une option sans valeur n'en prend pas non plus ainsi : `--api=true` se
+termine par l'aide d'utilisation et le code de sortie 2.
 
 `serve` répond aux navigateurs. Le serveur n'écoute que sur `127.0.0.1`. Le port par défaut est
 `8787`. Avec `--port 0`, le système choisit un port libre et Rusterpret l'affiche.
@@ -1412,7 +1424,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.16 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.17 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1435,20 +1447,20 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.16, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.17, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 10.42 s depuis un répertoire cible vide dans la mesure, sous une charge de 2.5, binaire de 1,945,056 octets avec le code final |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide dans la mesure, sous une charge de 0.9, binaire de 2,146,264 octets avec le code final |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.3 à 14.6 s dans la mesure, et en 14.6 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.4 à 14.6 s dans la mesure, et en 14.1 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1469,8 +1481,9 @@ interrogé ce port :
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | un dossier avec `about.rs` et un fichier `about`, puis `curl -i http://127.0.0.1:8787/about` | le programme répond, avec `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 383 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
+| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 451 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
 | le même projet avec `--api`, avec `RUSTERPRET_CACHE` sur son dossier `cache/rusterpret`, puis sur `.cache/rusterpret` | le premier se termine avec le code de sortie 2 et nomme le dossier de cache dans le dossier servi ; le second sert `1`, et `read` d'un fichier sous `.cache` répond 403 |
+| `rusterpret serve` dans une copie de `research/2026-12-05-local-library/project`, puis `curl http://127.0.0.1:8787/`, puis `self.start + 1` remplacé par `self.start + 2` dans `mylib/src/lib.rs` | `1`, et `2` à la requête suivante, la page restant intacte et sans redémarrage ; `cargo run` dans le même projet affiche `1` et `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
 | la première de ces lignes `curl` sans le jeton, puis avec le jeton et `Origin: http://example.com` | statut 401, et statut 403 |
 | avec `--api`, une page qui crée un lien symbolique vers un fichier du dossier et le déplace | `Ok(())` pour les deux, et le fichier lu par le lien déplacé |
@@ -1483,6 +1496,7 @@ interrogé ce port :
 | `rusterpret serve <copy of examples/site> --api`, puis `GET /about.html` avec `Host: rebound.example` | 403, et 200 avec l'adresse du serveur ; sans `--api`, 200 sous n'importe quel nom ; `--host` sans `--api` se termine par l'aide d'utilisation et le code de sortie 2 |
 | `claude plugin validate ./claude-plugin` et `claude plugin validate .` avec Claude Code 2.1.332 | `✔ Validation passed` pour les deux, et « These checks found nothing to report » pour le plugin |
 | `mcp-publisher validate server.json` du MCP Registry, version 1.8.21 | `server.json is valid` |
+| la ligne de commande de l'entrée pour le MCP Registry, interrogée par l'entrée standard : `rusterpret mcp <copy of examples/site> --port 0`, et `rusterpret mcp . --port=0` dans ce dossier | les deux fois, `about` nomme le dossier et une adresse avec un port choisi par le système, et `/double?x=21` répond `42` ; `rusterpret serve <copy of examples/site> --api=true` se termine par l'aide d'utilisation et le code de sortie 2 |
 | les deux commandes de la section « Utiliser avec Codex ou Claude Code » | pas sur la machine de test Linux, où aucun des deux clients n'est connecté à un compte. Elles ont tourné sur un MacBook, comme le dit cette section |
 | ouverture de l'adresse dans un navigateur, modification du fichier, rechargement | non répété depuis la 0.0.1, parce que le navigateur de la machine de test n'a pas le droit d'ouvrir des adresses locales. Dernière exécution avec la 0.0.1 sur un Mac |
 | `rusterpret playground`, puis les quatre lignes `curl` de la section « Un playground dans le navigateur » | les réponses qui y sont montrées : une session avec son aperçu, la description de sa page, `303` avec l'adresse de l'aperçu, et A-102 comme fait |
@@ -1498,9 +1512,9 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 170 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
-| `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf un qui compare du code vectoriel de x86_64 et qui est laissé de côté à dessein |
-| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `cargo test` | 224 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
+| `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
+| `uv run --no-project measure.py <results> <program of 0.1.16> <port> benchmarks starts pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1538,7 +1552,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.16
+## Limites connues de la 0.1.17
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme

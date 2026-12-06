@@ -148,7 +148,11 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   tanımın `GlobalAsm` türü, `codegen_fn_attrs` içindeki çıplak fonksiyon işareti ve sembol adı, ve
   her fonksiyonun MIR'ındaki satır içi assembly; araç zincirinin crate'leri hariç tutulur. Sayfanın
   ulaştığı bir `asm!`, eskisi gibi satırıyla adlandırılır. Bütün bunlar muhtemelen 0.1.0'dan beri
-  böyleydi; daha eski bir sürüme karşı yeniden üretilmedi.
+  böyleydi; daha eski bir sürüme karşı yeniden üretilmedi. Aynısı, elle
+  `#[rustc_std_internal_symbol]` ile işaretlenmiş bir fonksiyon ya da static için de geçerlidir;
+  örneğin tek başına `__rust_dealloc`, native olarak bağlayıcıyı çift sembolle durdurur ve
+  yorumlayıcı onu ayırıcının bir fonksiyonu sanıyordu; `#[global_allocator]`'ın bu işaretle
+  oluşturduğu fonksiyonlar genişletmelerinden tanınır ve izinli kalır.
 - **Araç zincirinin adlandırmadığı native bir kütüphane reddedilir.** Sayfanın, yerel bir
   kütüphanenin ya da crates.io'dan bir crate'in `#[link(name = …)]` ile adlandırdığı bir kütüphane
   native olarak yüklenir ve yükleyici onun başlatıcılarını `main`'den önce çalıştırır; Rusterpret
@@ -158,6 +162,11 @@ cargo çalıştırmaz; bkz. [Kendi kütüphanelerin](README.md#kendi-kütüphane
   `dl` ve `c` adlarını verir (`rustc --print native-static-libs`), bu da `libc` crate'inin orada
   adlandırdığı altısını kapsar. `libc` crate'inin kendisinin bir build script'i vardır ve bu yüzden
   0.1.15'ten beri reddedilir.
+  Yalnızca araç zincirinin kullandığı tür izinlidir: tür yok ya da `dylib`, Apple'da araç zinciri
+  aynı framework'ü adlandırıyorsa `framework` da, ve hiçbir değiştirici yok. `kind = "static"`,
+  `raw-dylib`, `link-arg` ve `+whole-archive` ya da `+verbatim` gibi her değiştirici, `c` için de,
+  ad ve türle reddedilir: native olarak `cargo run` "could not find native static library `c`" ile
+  durur.
 - **Yeniden kullanılan bir kütüphanenin uyarıları.** Daha önce derlenip yeniden kullanılan bir
   kütüphane uyarılarını her hazırlıkta getirir: yanıtın ve `describe` çıktısının `diagnostics`
   alanında ve sunucunun günlüğünde, `cargo run`'ın her seferinde gösterdiği gibi. Şimdiye kadar
@@ -189,6 +198,42 @@ yalnızca `rustc` ile olduğu gibi `None` alır. Programlar için arayüz açık
 ve böyle bir değişken yalnızca `rustc` ile olduğu gibi yoktur: bir 501, bir programa geliştiricinin
 yapılandırmasının hangi adları ayarladığını söylerdi. Testlerin sunucuları cargo'dan miras kalan
 hiçbir değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir.
+
+### MCP Registry kaydının argümanları
+
+Sahibi 2026-12-05 tarihinde Rusterpret'in resmi MCP Registry'ye, kendi belirlediği argümanlarla
+kaydedilmesini istedi. `server.json` artık programa üç argüman veriyor: sabit sözcük `mcp`,
+varsayılanı `.` olan konumsal argüman olarak klasör, yani istemcinin sunucuyu başlattığı klasör, ve
+değeri `0` olan adlandırılmış argüman `--port` olarak port. 0.1.16'ya kadar port iki konumsal
+argümandı.
+
+- **Bir seçenek ile değeri tek bir argüman olabilir.** Registry'nin şeması adlandırılmış bir
+  argümanı `--flag={value}` olarak tanımlar, VS Code gibi bir istemci adı ve değeri iki argüman
+  olarak geçirir ve Registry'nin belgeleri `--port 8080` yazar. Bu yüzden Rusterpret ikisini de
+  kabul eder: `--` ile başlayan ve bir `=` içeren her argüman ilk `=` işaretinde ad ve değer olarak
+  bölünür; `serve`, `mcp` ve `playground` için aynı şekilde. Şimdiye kadar `--port=0` kullanım
+  yardımı ve 2 çıkış koduyla bitiyordu. Değer almayan bir seçenek değer almaz: `--api=true` yine
+  kullanım yardımıyla biter.
+- **Test programı kaydın söylediği gibi başlatır.** `registry_entry_and_plugin_stay_in_step` üç
+  argümanın biçimini ve kaydın hiçbir `runtimeHint` adlandırmadığını denetler ve gerçek programı
+  kayıttan kurulan komut satırıyla iki kez başlatır: mutlak bir klasör ile iki argüman olarak
+  `--port` ve `0` ile, ve sitenin klasöründe varsayılan `.` ile tek argüman olarak `--port=0` ile.
+  Her seferinde `about` aracına klasörü ve adresi sorar, bir sayfa yazar ve onu alır.
+  `an_option_and_its_value_may_be_one_argument` bölmeyi `--analysis-limit=30` için, bir `=` içeren
+  bir değer için (`--host=first=second`), adında bir `=` bulunan ve tek argüman kalan bir klasör
+  için ve `playground --sessions=1` için gösterir.
+- **Bekçinin her parçası bir kez çıkarıldı:** kaydın üstündeki sürüm ve paketteki sürüm
+  değiştirildi, bir README'de `mcp-name:` satırı değiştirildi, kayıtta `--port` yeniden
+  adlandırıldı, klasörün varsayılanı kaldırıldı, bir `runtimeHint` eklendi ve bölme ayrıştırıcıdan
+  çıkarıldı, son `=` işaretinde yapıldı ya da her argüman için yapıldı. Her seferinde bir test
+  başarısız oldu (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Denetlendi, gönderilmedi.** `server.json`, adını verdiği şemaya, 2025-12-11, karşı
+  `jsonschema` 4.25.1 ile hatasızdır ve Registry'nin `mcp-publisher validate` 1.8.21 aracı
+  geçerli olduğunu yanıtladı (`research/2026-12-05-0.1.17/registry/validate.txt`). Hiçbir şey
+  gönderilmedi ve kimse oturum açmadı: bir kayıt yayımlanmış bir sürümü tanımlar.
+- **Her sürüm için bir kural.** `server.json` içindeki `version` her sürümle birlikte ilerler ve
+  `cargo publish` komutundan sonra `mcp-publisher publish` ile Registry'nin yeni sürümü
+  gösterdiğinin denetimi gelir. `CONTRIBUTING.md` içindeki yayın yordamında artık bu adım var.
 
 ### 0.1.17'de henüz desteklenmeyenler
 
@@ -229,8 +274,9 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-49 yeni test:
+54 yeni test:
 
+- `=` ile tek argüman olarak bir seçenek ve değeri, yukarıdaki gibi;
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
 - aynısı HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile, kütüphanenin `write` ile
@@ -328,6 +374,16 @@ adlandırdığı bir pakettir.
   `_init`, bunlar native olarak bağlanmaz; hepsi 501 ile yanıtlanır;
 - sayfada ve yerel bir kütüphanede `#[link(name = "z")]`, 501 ile yanıtlanır, ve Linux'ta `libc`'nin
   altı kütüphanesini adlandıran ve `cargo run` gibi yanıt veren, dizin kaynağının bir test crate'i;
+- bir sayfada `+whole-archive` ile ve onsuz `static` türünde `c` ve `+verbatim` ile `c`, ve yerel
+  bir kütüphanede `static` türünde `m`, her biri reddedilir, ve `cargo run` gibi yanıt veren `dylib`
+  olarak ve türsüz `c`;
+- bir sayfada `#[rustc_std_internal_symbol]` altında tek başına `__rust_dealloc`; native olarak çift
+  semboldür ve burada reddedilir;
+- yerel bir kütüphanede ortaya çıkan, sayfanın bir değişikliği boyunca kalan ve yeniden kaybolan
+  sabit bir sembol adı, ve crates.io'dan bir crate'te, sayfanın üç değişikliği boyunca, o crate'in
+  saklanan denetiminin her seferinde yeniden bulduğu bir sabit sembol adı;
+- standart kütüphanenin `__rust_alloc` fonksiyonunu `#[rustc_std_internal_symbol]` altında kendisi
+  yazan bir sayfa; native olarak bağlanmaz ve 501 ile yanıtlanır;
 - arayüz açıkken, crates.io'dan bir crate'in bir dosyasını yoluyla dahil eden bir kütüphane;
   ardından yapılandırma bu crate'i dizin kaynağının bir kopyasından alır: ilk klasör artık
   kaynakları gösterilebilecek bir klasör değildir, kütüphanenin argümanları ise aynı kalır; bu
@@ -356,17 +412,132 @@ dışarıda bırakıldı: `research/2026-12-05-local-library/results/mutations-d
 
 ### Ölçülenler
 
-Linux makinesinde (AMD Ryzen 9 3950X, 16 çekirdek, 32 iş parçacığı, 60 GiB bellek), 2.4 yük
-ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` projesi, her türden
-40 istek, art arda, her değişiklik isteğinden hemen önce yazılmış
-(`research/2026-12-05-local-library/results/served.txt`):
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-05'te 21:27'den 22:11'e, `14eee82` commit'i
+üzerinde, 0.12 ila 1.96 yükte, makinenin o gün 05:31'deki yeniden başlatılmasından sonra ölçüldü;
+sakin bir makine için her bekleme eşiğine ulaştı. Benchmark, ilk başlatmalar ve `pause` ile `pages`
+fazları, crates.io'dan kurulduğu haliyle `rusterpret` 0.1.16'ya karşı sırayla çalıştı, `interface`
+ve `crates` fazları da sonradan ona karşı sırayla çalıştı. Ölçümden sonra `1ab95cf` commit'i komut
+satırının nasıl okunduğunu değiştirdi, programın başlangıcında bir kez; bunun için hiçbir faz
+tekrarlanmadı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham çıktı
+`research/2026-12-05-0.1.17/measurement/` içindedir.
 
-| Değişiklikten yanıta | Medyan | p95 |
-| --- | ---: | ---: |
-| değişmemiş istek | 0.4 ms | 0.7 ms |
-| kütüphanenin bir fonksiyonunun değişikliği | 12.5 ms | 18.4 ms |
-| sayfanın değişikliği | 5.2 ms | 5.9 ms |
-| cargo ile `Cargo.toml` değişikliği | 189.7 ms | 200.8 ms |
+- **Sayfalar 0.1.16'daki gibi yanıt verir.** Benchmark'ın ikisi dışında her satırı 0.1.16'nın
+  aralığıyla örtüştü: tanılama mesajlı yanıt hemen altında kaldı, 10.36 ila 10.56 ms'ye karşı 10.29
+  ila 10.35 ms, test sürecinin native karşılaştırması ise hemen üstünde. On bir test programının
+  beşi hazırlanmış sayfa olarak 0.1.16'nın aralığının altında yanıt verdi, diğer altısı onunla
+  örtüştü.
+- **Küçük bir sayfanın değişikliğinden sonraki ilk istek 0.1 ila 0.2 ms daha uzun sürer,** arayüzün
+  dört yolu üzerinden 6.650 ila 7.231 ms'ye karşı 6.805 ila 7.335 ms, iki program sırayla
+  çalıştırılarak: her hazırlık artık sayfayı, yorumlayıcının native programın yaptığı gibi
+  çalıştırmayacağı şeyler için denetler. 196 satırlık bir sayfa her yoldan 0.1.16'nın aralığıyla
+  örtüştü.
+- **`strsim` içeren bir proje üzerinde bir başlatma ve onun `Cargo.toml` dosyasının bir değişikliği
+  yaklaşık 10 ms daha uzun sürer,** yüzde 3 ila 4: sonraki bir başlatma için 267.21 ila 272.82 ms'ye
+  karşı 273.82 ila 285.10 ms, `Cargo.toml` değişikliği için 263.63 ila 264.40 ms'ye karşı 273.18 ila
+  276.23 ms, 2026-12-06'da 04:21'de üç programla sırayla. Arayüzü olmayan bir sunucu artık cargo'ya
+  yapılandırmasının `env` tablosunu sorar; bu, bağımlılıkların her hazırlığında cargo'nun bir süreci
+  daha demektir. Aynı kodun bu çağrı olmayan bir derlemesi 263.32 ila 271.56 ms ve 262.06 ila 265.42
+  ms sürdü (`measurement/crates-three-04-21/`). Çağrı 0.1.17'de kalır, çünkü o olmadan `[env]`
+  içindeki bir adı soran sayfa `cargo run` ile olandan başka bir değer alırdı; sayfanın bir
+  değişikliği onu ödemez.
+- **Linux'ta sıfırdan bir kurulum** tek seferlik kurulum olarak 45.8 ila 48.2 saniye sürdü, 0.1.16
+  için 46.0 ila 48.4 saniyeye karşı; bunun 19.4 ila 21.0 s'si toolchain'in indirilmesidir; ilk
+  başlatma 14.4 ila 14.6 s sürdü. Bu, o fazın üçüncü geçişidir, 2026-12-06'da 04:12'den 04:16'ya:
+  birincisi yavaş bir indirmeyle karşılaştı ve sonuç klasörü checkout'un içindeydi, orada toolchain
+  24.7 MB daha büyük çıktı; ikincisi başka bir projenin derlemesinin yanında, 7.46'ya varan yükte
+  çalıştı. `measure.py` artık sonuç klasörü checkout'un içindeyse durur.
+- **Program 201,040 bayt daha büyük,** kurulduğu haliyle 0.1.16'nın 1,945,224 baytına karşı
+  2,146,264 bayt, yüzde 10.3; ölçülen derleme, kodun son değişikliğinden önce, 2,141,872 bayttı.
+
+0.1.16'nın sunmadığı yerel kütüphane ayrıca ölçüldü. Linux makinesinde (AMD Ryzen 9 3950X, 16
+çekirdek, 32 thread, 60 GiB bellek) 2026-12-05 tarihinde 21:14 ile 21:16 arasında, 0.7 ile 1.2 arası
+yükte, release derlemeleri, her türden 40 istek, art arda, her değişiklik isteğinden hemen önce
+yazıldı, `research/2026-12-05-local-library/probe.py` ile. 0.1.17'nin ölçülen kodu, aynı sürümün
+assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin işaretleri reddedilmeden
+önceki hâli olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.txt`):
+
+| Değişiklikten yanıta | 0.1.17 medyan | p95 | `e8ab26d` medyan | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, değişmemiş istek | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, kütüphanenin bir fonksiyonunun değişmesi | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, sayfanın değişmesi | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, `Cargo.toml` değişikliği, cargo ile | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| 400 fonksiyonlu bir kütüphane, sayfa 200'ünü çağırır: bir fonksiyonun değişmesi | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| aynısı, sayfanın değişmesi | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| `pxfm` 0.1.30 (3,715 KiB Rust) içeren bir sayfa, sayfanın değişmesi | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| `linux-raw-sys` 0.12.1 (16,495 KiB) içeren bir sayfa, sayfanın değişmesi | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **F1 öncesindeki ölçümden bu yana ne değişti.** `9c837b1` üzerinde ölçüldüğünde kütüphanenin bir
+  değişikliği 12.5 ms, sayfanın bir değişikliği 5.2 ms sürüyordu. Şimdi yaklaşık 16 ve 10 ms
+  sürüyorlar, çünkü F1'in düzeltmesinden beri yerel bir kütüphaneden hiçbir şey saklanmaz: her
+  hazırlık, yalnızca sayfa değiştiğinde de, sayfanın kütüphaneden kullandığını yeniden çevirir.
+  Sayfanın 200'ünü çağırdığı 400 fonksiyonlu bir kütüphanede bu, kütüphanenin bir değişikliği için
+  yaklaşık 100 ms, sayfanın bir değişikliği için 18.5 ms eder. `e8ab26d` bu sayıları zaten verir;
+  yani sonradan eklenen denetimler ölçülebilir bir maliyet getirmez.
+- **Her crate'in denetimi crate başına saklanır.** Denetimlerin ilk sürümü, her hazırlıkta araç
+  zinciri dışındaki her crate'in her fonksiyonunun MIR'ını soruyordu: `pxfm` içeren bir sayfanın
+  değişikliği 9.0 ms yerine 39.6 ms, `linux-raw-sys` ile 8.9 ms yerine 18.0 ms sürdü
+  (`results/check-without-cache.txt`). O zamandan beri analiz süreci her crate'in sonucunu crate
+  hash'i altında saklar ve bir crate'i yalnızca hash değiştiğinde yeniden denetler; yerel bir
+  kütüphanenin hash'i her derlemede değişir; sayfa her seferinde denetlenir. `pxfm` ve
+  `linux-raw-sys`, yerel cargo önbelleğindeki build script'i ve bağımlılığı olmayan en büyük
+  crate'lerdir.
+- **Bir başlatmadan sonraki ilk istek bu denetimi bir kez öder.** `pxfm` ile, denetimlerden önceki
+  276.9 ve 277.4 ms'ye karşı 315.8 ve 317.3 ms sürdü, iki turda 15 başlatmanın medyanı;
+  `linux-raw-sys` ile 260.6 ve 260.0 ms'ye karşı 265.7 ve 265.9 ms (`results/start-*.txt`).
+- **Bellek**, 400 fonksiyonlu kütüphanenin bir fonksiyonunun 1,000 değişikliği boyunca, aynı
+  derlemede (`results/memory.txt`): sunucu 33,780 KiB'tan 34,756 KiB'a, analiz süreci 105,348
+  KiB'tan 100 değişiklikten sonra 133,768 KiB'a ve 1,000 değişiklikten sonra 135,212 KiB'a büyüdü.
+  İlk 100 değişiklikte yaklaşık 28 MB büyür, sonrasında neredeyse hiç; bu artışın nedeni
+  incelenmedi. Analiz sürecinin sakladığı kütüphane fonksiyonları 980'de kaldı ve hiçbir yanıt
+  yanlış değildi. Aynı senaryo 100 değişiklik boyunca, art arda, delta incelemesinin
+  denetimlerinden önceki durum olan `e8ab26d`'nin release derlemesiyle ve 0.1.17 ile çalıştırıldı
+  (`results/memory-e8ab26d.txt`, `results/memory-0.1.17.txt`, yük 0.4 ile 1.1 arası): analiz süreci
+  `e8ab26d` ile 104,264 KiB'tan 135,296 KiB'a, 0.1.17 ile 98,492 KiB'tan 134,236 KiB'a büyüdü. Artış
+  denetimlerden ve onların önbelleğinden önce de vardı ve 0.1.17 onu değiştirmez.
+
+### 0.1.17'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 224 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py`
+  tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması. 224 testin 54'ü yenidir.
+- `uv run --no-project testctl.py full`, `RUSTERPRET_REFERENCE` ayarlı olarak ve kopyanın önbellek
+  klasörü önceden boşaltılarak, `30823ad` commit'inin yalıtılmış bir kopyasında geçti; böylece her
+  test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzz paketinin ve konuk paketinin
+  biçim ve lint denetimi, 224 test, aynı testler macOS standart kütüphanesi Linux'ta yorumlanarak
+  (222 geçti, 2 gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi (40 denetim), MCP için
+  resmî TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni 1796532332 seed'i ve
+  20,000 turla derin rastgele çalıştırma, bunda delta incelemesinin on üç sayfası on bir durumda
+  çalıştı, dört hedefin her biri için üç dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo
+  package`. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik
+  `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir `UnsafeCell` bulmadı. Eksik: hiçbir şey.
+  Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor. `30823ad` commit'inden beri yalnızca bu
+  bölüm değişti.
+- `full` profilinin `9e20259` üzerindeki ilk çalıştırması macOS standart kütüphanesi alanında
+  başarısız oldu: yeni testlerin üçü yalnızca Linux için geçerliydi. İkisi artık orada macOS için
+  bir karşılığını çalıştırır: reddedilen, `__DATA,__mod_init_func` ya da `__DATA,__mod_term_func`
+  içindeki bir static ve macOS toolchain'inin adlandırmadığı `rt` kütüphanesi; üçüncüsü hedef için
+  `cargo check -v` ile karşılaştırır ve orada gerekçesiyle dışarıda bırakılır. macOS bölümlerinin
+  kuralı programdan çıkarıldığında bunların ilki başarısız olur. O çalıştırmanın diğer bütün
+  alanları geçti.
+- Bağımsız bir inceleme yerel kütüphanenin adaylarını birkaç turda, kendi durumlarıyla ve kodu
+  değiştirmeden okudu, koordine eden iş parçacığı da ondan sonra her düzeltmeyi okudu; buldukları
+  yukarıdaki bölümlerde, her biri testiyle birlikte adlandırılır. Delta incelemesinin on üç sayfası
+  `tests/lab/` içinde test olarak tutulur.
+- "Testler" bölümünün ve MCP Registry kaydı bölümünün adlandırdığı her koruma bir kez elle çıkarıldı
+  ve her seferinde bir test başarısız oldu (`research/2026-12-05-local-library/results/` içindeki
+  `mutations-*.txt` ve `research/2026-12-05-0.1.17/registry/`).
+- Ölçüm yukarıda anlatıldığı gibi çalıştı; tüm çalıştırmaları
+  `research/2026-12-05-0.1.17/measurement/` ve `research/2026-12-05-local-library/results/`
+  içindedir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, 2026-12-06'da, kodu son kod olan
+  `e222cae` commit'inin programıyla çalıştırıldı ve tablonun adlandırdığı sonucu verdi
+  (`research/2026-12-05-0.1.17/readme/`). `describe`'ın artık taşıdığı `libraries` ve `page`
+  alanları dışında, sayfaların, formların, arayüzün ve playground'un yanıtları 0.1.16'nınkilerle
+  aynıdır.
+- Çalıştırılmayanlar: Mac'teki her şey, bunların arasında 2026-12-05 sıralamasının en öne koyduğu,
+  ilk dış crate'in orada kabulü; Linux'ta bir istemci; GitHub'dan kurulan eklenti.
+- Yayımlanmadı. 0.1.17 etiketlenmeden, `main`'e gönderilmeden ve yayımlanmadan önce sahibi onu
+  açıkça onaylar; MCP Registry kaydı da yayının ardından gelir.
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 
@@ -410,6 +581,22 @@ ortalamasında, release derlemesi, `research/2026-12-05-local-library/project/` 
   sorusu yanıtsız kaldı: delta incelemesi bir saat içinde `global_asm!`, çıplak fonksiyonlar ve
   sabit sembol adları buldu. Kural: bir tür sessiz farklılık bulunduğunda, ilki kapatılmadan önce
   ona giden bütün yollar kaynaktan sayılır.
+- **Başarısız bir `cd` sonrasındaki deneme ortak klasörde çalışır.** Üç kez bir deneme kendi klasörü
+  yerine thread'lerin paylaştığı klasörde çalıştı: inceleme thread'inin bir sayfası, `rustc -Zls`
+  çöktüğünde yazdığı dosya ve orada projeyi derleyen bir `cargo run`. Her seferinde önündeki bir
+  `cd` başarısız olmuştu ve kabuk her komutu ortak klasörde başlatır. Kural: bir deneme her yolu
+  mutlak olarak verir ve cargo'ya `--manifest-path` geçer, önüne asla `cd` koymaz.
+- **Sonuç klasörü checkout'un içindeydi.** `CONTRIBUTING.md`, `measure.py` sonuçlarının onun dışına
+  gittiğini söyler; 0.1.17 geçişi onları doğrudan `research/` içine yazdı. Oradaki sıfırdan kurulum
+  iki bileşen fazlasıyla çıktı, 24.7 MB, ve `install` ile `crates` fazları yeniden çalıştırıldı.
+  Kural: `measure.py` sonuç klasörü checkout'un içindeyse durur ve ham çıktı sonradan `research/`
+  içine kopyalanır.
+- **Yeni bir test `full` profilinden önce macOS için hiç çalışmadı.** `quick` testleri yalnızca
+  Linux için çalıştırır; bu yüzden bir ELF bölümünü, Linux kütüphanelerini ya da native bir kontrolü
+  adlandıran üç test, macOS standart kütüphanesiyle ilk kez adayın üzerindeki `full` çalıştırmasında
+  karşılaştı ve macOS bölümlerinin kuralının hiç testi yoktu. Kural: platforma ait bir şeyi, bir
+  bölümü, native bir kütüphaneyi ya da native bir kontrolü adlandıran bir test, yazıldığında bir kez
+  `RUSTERPRET_TARGET=aarch64-apple-darwin` ile çalıştırılır.
 - **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
   sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
   bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın

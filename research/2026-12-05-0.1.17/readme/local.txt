@@ -1,0 +1,17 @@
+=== rusterpret serve in research/2026-12-05-local-library/project
+rusterpret: preparing the dependencies of <project> with cargo ...
+prepared the dependencies of <project> in 300 ms (ready, no dependencies)
+rusterpret 0.1.17 serving <project>
+GET /: 1
+edit mylib/src/lib.rs: self.start + 1 -> self.start + 2
+GET / after the change of the library: 2
+page unchanged: yes
+prepared the dependencies of <project> in 300 ms (ready, no dependencies)
+prepared index.rs version 1 in 32 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 2 in 27 ms (ready, 973 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+=== cargo run in the same project
+with self.start + 1: 1
+with self.start + 2: 2
+=== done

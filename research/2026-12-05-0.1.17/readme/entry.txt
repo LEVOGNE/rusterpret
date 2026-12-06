@@ -1,0 +1,3 @@
+rusterpret mcp <folder> --port 0: serving <temp>/readme-entry-nwiieuo9/site, address with a port picked by the system, /double?x=21 answers 42, exit 0
+rusterpret mcp . --port=0 in <folder>: serving <folder>, address with a port picked by the system, /double?x=21 answers 42, exit 0
+rusterpret serve <folder> --api=true: exit 2, usage: rusterpret [serve] [<folder> | <f

@@ -1,0 +1,13 @@
+A page with a large crate from crates.io: the first request after each of several starts of the server
+
+load average (1, 5, 15 min) at the start: 1.84, 2.79, 2.44
+
+program: <temp>/before/target/release/rusterpret
+project: a page that calls `format!("{} {}", linux_raw_sys::general::O_CREAT, linux_raw_sys::errno::ENOENT)`, with linux-raw-sys 0.12.1 (462 files, 16495 KiB of Rust) from a directory source
+cargo run: 64 2
+starts: 15 after one that is not counted, each followed by one request, which is the first analysis of the page
+
+first request after a start: median 260.0 ms, p95 265.1 ms, least 254.1, most 267.2 over 15
+answers that differed from cargo run: 0
+
+load average (1, 5, 15 min) at the end: 1.77, 2.76, 2.43

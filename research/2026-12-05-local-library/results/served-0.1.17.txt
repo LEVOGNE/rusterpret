@@ -1,0 +1,20 @@
+Way 2 in the server: the time from a change to the answer, for a change of the library, of the page and of Cargo.toml
+
+load average (1, 5, 15 min) at the start: 1.22, 1.36, 1.90
+
+hardware: AMD Ryzen 9 3950X 16-Core Processor, 32 logical cores, 63681236 kB memory
+program: <temp>/run/rusterpret-cached (label 0.1.17); the repository is at commit f43874b
+project: project/, a page of 3 lines and a library of 13 lines with 2 functions, both used
+rounds per kind: 40, one request at a time, each change written just before its request
+
+first request after the start, the first analysis of library and page (cargo ran before the server listened): 200 1 in 186.9 ms
+unchanged request: median 0.5 ms, p95 0.7 ms, least 0.4, most 0.8 over 40
+change of one function of the local library: median 16.3 ms, p95 18.3 ms, least 15.4, most 20.7 over 40
+change of the page: median 10.0 ms, p95 10.3 ms, least 9.3, most 10.8 over 40
+change of Cargo.toml (a comment), with cargo: median 202.0 ms, p95 210.6 ms, least 199.0, most 213.3 over 40
+
+the last preparation of the page in the log: 973 library functions kept, 0 translated, 0 sent
+preparations of the dependencies with cargo in the log: 41
+answers that differed from the expected value: 0 []
+
+load average (1, 5, 15 min) at the end: 1.21, 1.35, 1.89

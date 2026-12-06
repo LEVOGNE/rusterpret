@@ -1,0 +1,26 @@
+03:42:43 load 0.41 0.1.17: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/local/target/release/rusterpret is version 0.1.17, started in 0.01 s
+03:42:43 load 0.41 0.1.17-without-env: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/arm/target/release/rusterpret is version 0.1.17, started in 0.01 s
+03:42:43 load 0.41 crates-1: waiting up to 300 s for a load average below 0.90, now 0.41
+03:42:43 load 0.41 crates-1: waited 0 s, load 0.41, threshold 0.90 reached
+03:42:43 load 0.41 start crates-1
+03:42:53 load 0.50 end crates-1, other processes used 0.04 processors on average
+03:42:53 load 0.50 crates-1: waiting up to 300 s for a load average below 0.90, now 0.50
+03:42:53 load 0.50 crates-1: waited 0 s, load 0.50, threshold 0.90 reached
+03:42:53 load 0.50 start crates-1
+03:43:03 load 0.65 end crates-1, other processes used 0.03 processors on average
+03:43:03 load 0.65 crates-2: waiting up to 300 s for a load average below 0.90, now 0.65
+03:43:03 load 0.65 crates-2: waited 0 s, load 0.65, threshold 0.90 reached
+03:43:03 load 0.65 start crates-2
+03:43:12 load 0.78 end crates-2, other processes used 0.03 processors on average
+03:43:12 load 0.78 crates-2: waiting up to 300 s for a load average below 0.90, now 0.78
+03:43:12 load 0.78 crates-2: waited 0 s, load 0.78, threshold 0.90 reached
+03:43:12 load 0.78 start crates-2
+03:43:21 load 0.81 end crates-2, other processes used 0.02 processors on average
+03:43:21 load 0.81 crates-3: waiting up to 300 s for a load average below 0.90, now 0.81
+03:43:21 load 0.81 crates-3: waited 0 s, load 0.81, threshold 0.90 reached
+03:43:21 load 0.81 start crates-3
+03:43:31 load 0.84 end crates-3, other processes used 0.02 processors on average
+03:43:31 load 0.84 crates-3: waiting up to 300 s for a load average below 0.90, now 0.84
+03:43:31 load 0.84 crates-3: waited 0 s, load 0.84, threshold 0.90 reached
+03:43:31 load 0.84 start crates-3
+03:43:41 load 1.02 end crates-3, other processes used 0.04 processors on average

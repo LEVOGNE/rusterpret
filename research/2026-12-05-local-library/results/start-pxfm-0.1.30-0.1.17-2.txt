@@ -1,0 +1,13 @@
+A page with a large crate from crates.io: the first request after each of several starts of the server
+
+load average (1, 5, 15 min) at the start: 1.77, 2.76, 2.43
+
+program: <temp>/run/rusterpret-cached
+project: a page that calls `format!("{:.6}", pxfm::f_cbrt(27.0) + pxfm::f_sin(0.5))`, with pxfm 0.1.30 (259 files, 3715 KiB of Rust) from a directory source
+cargo run: 3.479426
+starts: 15 after one that is not counted, each followed by one request, which is the first analysis of the page
+
+first request after a start: median 317.3 ms, p95 327.9 ms, least 305.7, most 331.5 over 15
+answers that differed from cargo run: 0
+
+load average (1, 5, 15 min) at the end: 1.65, 2.70, 2.41

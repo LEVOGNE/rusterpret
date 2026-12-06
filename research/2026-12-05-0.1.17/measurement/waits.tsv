@@ -1,0 +1,26 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-05 21:27:10	benchmark-older-1 attempt 1	0.90	300	0	0.82	yes
+2026-12-05 21:29:28	benchmark-1 attempt 1	0.90	300	20	0.86	yes
+2026-12-05 21:31:56	benchmark-older-2 attempt 1	0.90	300	30	0.84	yes
+2026-12-05 21:34:15	benchmark-2 attempt 1	0.90	300	20	0.89	yes
+2026-12-05 21:36:31	benchmark-older-3 attempt 1	0.90	300	20	0.87	yes
+2026-12-05 21:38:59	benchmark-3 attempt 1	0.90	300	30	0.85	yes
+2026-12-05 21:41:17	first start older run 1	0.90	300	20	0.85	yes
+2026-12-05 21:42:27	first start newer run 1	0.90	300	55	0.88	yes
+2026-12-05 21:43:11	first start older run 2	0.90	300	30	0.89	yes
+2026-12-05 21:43:36	first start newer run 2	0.90	300	10	0.83	yes
+2026-12-05 21:44:15	first start older run 3	0.90	300	25	0.89	yes
+2026-12-05 21:45:25	first start newer run 3	0.90	300	55	0.84	yes
+2026-12-05 21:46:00	clean release build	0.90	300	20	0.85	yes
+2026-12-05 21:47:27	interface-1	0.90	300	0	0.69	yes
+2026-12-05 21:48:22	interface-2	0.90	300	10	0.87	yes
+2026-12-05 21:49:21	interface-3	0.90	300	15	0.86	yes
+2026-12-05 21:50:16	playground-1	0.90	300	10	0.89	yes
+2026-12-05 21:50:41	playground-2	0.90	300	10	0.90	yes
+2026-12-05 21:51:01	playground-3	0.90	300	5	0.85	yes
+2026-12-05 21:51:16	crates-1	0.90	300	0	0.88	yes
+2026-12-05 21:51:31	crates-2	0.90	300	5	0.89	yes
+2026-12-05 21:51:50	crates-3	0.90	300	10	0.83	yes
+2026-12-05 21:52:00	install-1	0.90	300	0	0.86	yes
+2026-12-05 22:04:40	install-2	0.90	300	0	0.78	yes
+2026-12-05 22:07:49	install-3	0.90	300	5	0.87	yes

@@ -1,0 +1,602 @@
+21:27:10 load 0.82 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0116/bin/rusterpret is version 0.1.16, started in 0.01 s
+21:27:10 load 0.82 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/local/target/release/rusterpret is version 0.1.17, started in 0.01 s
+21:27:10 load 0.82 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 0.82
+21:27:10 load 0.82 benchmark-older-1 attempt 1: waited 0 s, load 0.82, threshold 0.90 reached
+21:27:11 load 0.84 dropped 150 library files from the page cache
+21:27:11 load 0.84 start benchmark-older-1 attempt 1
+21:29:08 load 1.20 end benchmark-older-1 exit 0, other processes used 0.04 processors on average
+21:29:08 load 1.20 kept benchmark-older-1 with 0.04 processors used by other processes
+21:29:08 load 1.20 benchmark-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.20
+21:29:28 load 0.86 benchmark-1 attempt 1: waited 20 s, load 0.86, threshold 0.90 reached
+21:29:29 load 0.86 dropped 150 library files from the page cache
+21:29:29 load 0.86 start benchmark-1 attempt 1
+21:31:26 load 1.26 end benchmark-1 exit 0, other processes used 0.04 processors on average
+21:31:26 load 1.26 kept benchmark-1 with 0.04 processors used by other processes
+21:31:26 load 1.26 benchmark-older-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.26
+21:31:56 load 0.84 benchmark-older-2 attempt 1: waited 30 s, load 0.84, threshold 0.90 reached
+21:31:57 load 0.84 dropped 150 library files from the page cache
+21:31:57 load 0.84 start benchmark-older-2 attempt 1
+21:33:55 load 1.25 end benchmark-older-2 exit 0, other processes used 0.03 processors on average
+21:33:55 load 1.25 kept benchmark-older-2 with 0.03 processors used by other processes
+21:33:55 load 1.25 benchmark-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.25
+21:34:15 load 0.89 benchmark-2 attempt 1: waited 20 s, load 0.89, threshold 0.90 reached
+21:34:15 load 0.89 dropped 150 library files from the page cache
+21:34:15 load 0.89 start benchmark-2 attempt 1
+21:36:11 load 1.22 end benchmark-2 exit 0, other processes used 0.03 processors on average
+21:36:11 load 1.22 kept benchmark-2 with 0.03 processors used by other processes
+21:36:11 load 1.22 benchmark-older-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.22
+21:36:31 load 0.87 benchmark-older-3 attempt 1: waited 20 s, load 0.87, threshold 0.90 reached
+21:36:32 load 0.87 dropped 150 library files from the page cache
+21:36:32 load 0.87 start benchmark-older-3 attempt 1
+21:38:29 load 1.40 end benchmark-older-3 exit 0, other processes used 0.03 processors on average
+21:38:29 load 1.40 kept benchmark-older-3 with 0.03 processors used by other processes
+21:38:29 load 1.40 benchmark-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.40
+21:38:59 load 0.85 benchmark-3 attempt 1: waited 30 s, load 0.85, threshold 0.90 reached
+21:39:00 load 0.85 dropped 150 library files from the page cache
+21:39:00 load 0.85 start benchmark-3 attempt 1
+21:40:57 load 1.19 end benchmark-3 exit 0, other processes used 0.03 processors on average
+21:40:57 load 1.19 kept benchmark-3 with 0.03 processors used by other processes
+21:40:57 load 1.19 first start older run 1: waiting up to 300 s for a load average below 0.90, now 1.19
+21:41:17 load 0.85 first start older run 1: waited 20 s, load 0.85, threshold 0.90 reached
+21:41:32 load 1.96 first start older run 1: 14.78 s, 104683038 bytes in the cache folder
+21:41:32 load 1.96 first start newer run 1: waiting up to 300 s for a load average below 0.90, now 1.96
+21:42:27 load 0.88 first start newer run 1: waited 55 s, load 0.88, threshold 0.90 reached
+21:42:41 load 1.46 first start newer run 1: 14.75 s, 104683038 bytes in the cache folder
+21:42:41 load 1.46 first start older run 2: waiting up to 300 s for a load average below 0.90, now 1.46
+21:43:11 load 0.89 first start older run 2: waited 30 s, load 0.89, threshold 0.90 reached
+21:43:26 load 0.98 first start older run 2: 14.48 s, 104683038 bytes in the cache folder
+21:43:26 load 0.98 first start newer run 2: waiting up to 300 s for a load average below 0.90, now 0.98
+21:43:36 load 0.83 first start newer run 2: waited 10 s, load 0.83, threshold 0.90 reached
+21:43:50 load 1.25 first start newer run 2: 14.39 s, 104683038 bytes in the cache folder
+21:43:50 load 1.25 first start older run 3: waiting up to 300 s for a load average below 0.90, now 1.25
+21:44:15 load 0.89 first start older run 3: waited 25 s, load 0.89, threshold 0.90 reached
+21:44:30 load 1.78 first start older run 3: 14.78 s, 104683038 bytes in the cache folder
+21:44:30 load 1.78 first start newer run 3: waiting up to 300 s for a load average below 0.90, now 1.78
+21:45:25 load 0.84 first start newer run 3: waited 55 s, load 0.84, threshold 0.90 reached
+21:45:40 load 1.19 first start newer run 3: 14.68 s, 104683038 bytes in the cache folder
+21:45:40 load 1.19 clean release build: waiting up to 300 s for a load average below 0.90, now 1.19
+21:46:00 load 0.85 clean release build: waited 20 s, load 0.85, threshold 0.90 reached
+21:46:11 load 0.95 clean release build 11.59 s exit 0, binary 2141872 bytes
+21:47:08 load 0.56 pause done
+21:47:18 load 0.63 pages-older.txt done
+21:47:27 load 0.69 pages.txt done
+21:47:27 load 0.69 interface-1: waiting up to 300 s for a load average below 0.90, now 0.69
+21:47:27 load 0.69 interface-1: waited 0 s, load 0.69, threshold 0.90 reached
+21:47:27 load 0.69 start interface-1
+21:48:12 load 1.02 end interface-1, other processes used 0.02 processors on average; pressure on the disk during the run of 44 s: some process waited for it 25 ms (some), all processes at once 25 ms (full)
+21:48:12 load 1.02 interface-2: waiting up to 300 s for a load average below 0.90, now 1.02
+21:48:22 load 0.87 interface-2: waited 10 s, load 0.87, threshold 0.90 reached
+21:48:22 load 0.87 start interface-2
+21:49:06 load 1.11 end interface-2, other processes used 0.02 processors on average; pressure on the disk during the run of 45 s: some process waited for it 17 ms (some), all processes at once 17 ms (full)
+21:49:06 load 1.11 interface-3: waiting up to 300 s for a load average below 0.90, now 1.11
+21:49:21 load 0.86 interface-3: waited 15 s, load 0.86, threshold 0.90 reached
+21:49:21 load 0.86 start interface-3
+21:50:06 load 1.05 end interface-3, other processes used 0.02 processors on average; pressure on the disk during the run of 44 s: some process waited for it 20 ms (some), all processes at once 17 ms (full)
+21:50:06 load 1.05 playground-1: waiting up to 300 s for a load average below 0.90, now 1.05
+21:50:16 load 0.89 playground-1: waited 10 s, load 0.89, threshold 0.90 reached
+21:50:16 load 0.89 start playground-1
+21:50:31 load 1.06 end playground-1, other processes used 0.02 processors on average
+21:50:31 load 1.06 playground-2: waiting up to 300 s for a load average below 0.90, now 1.06
+21:50:41 load 0.90 playground-2: waited 10 s, load 0.90, threshold 0.90 reached
+21:50:41 load 0.90 start playground-2
+21:50:56 load 0.92 end playground-2, other processes used 0.02 processors on average
+21:50:56 load 0.92 playground-3: waiting up to 300 s for a load average below 0.90, now 0.92
+21:51:01 load 0.85 playground-3: waited 5 s, load 0.85, threshold 0.90 reached
+21:51:01 load 0.85 start playground-3
+21:51:16 load 0.88 end playground-3, other processes used 0.03 processors on average
+21:51:16 load 0.88 crates-1: waiting up to 300 s for a load average below 0.90, now 0.88
+21:51:16 load 0.88 crates-1: waited 0 s, load 0.88, threshold 0.90 reached
+21:51:16 load 0.88 start crates-1
+21:51:26 load 0.97 end crates-1, other processes used 0.02 processors on average
+21:51:26 load 0.97 crates-2: waiting up to 300 s for a load average below 0.90, now 0.97
+21:51:31 load 0.89 crates-2: waited 5 s, load 0.89, threshold 0.90 reached
+21:51:31 load 0.89 start crates-2
+21:51:40 load 0.98 end crates-2, other processes used 0.03 processors on average
+21:51:40 load 0.98 crates-3: waiting up to 300 s for a load average below 0.90, now 0.98
+21:51:50 load 0.83 crates-3: waited 10 s, load 0.83, threshold 0.90 reached
+21:51:50 load 0.83 start crates-3
+21:52:00 load 0.86 end crates-3, other processes used 0.03 processors on average
+21:52:00 load 0.86 install-1: waiting up to 300 s for a load average below 0.90, now 0.86
+21:52:00 load 0.86 install-1: waited 0 s, load 0.86, threshold 0.90 reached
+21:52:00 load 0.86 start install-1, rustup fresh, the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes, built with cargo install --path
+21:54:36 load 0.22 install-1: rustup from https://sh.rustup.rs took 155.7 s
+22:03:54 load 0.12 install-1: rustup toolchain install took 558.1 s
+22:04:06 load 0.34 install-1: cargo install took 11.7 s
+22:04:40 load 0.78 end install-1
+22:04:40 load 0.78 install-2: waiting up to 300 s for a load average below 0.90, now 0.78
+22:04:40 load 0.78 install-2: waited 0 s, load 0.78, threshold 0.90 reached
+22:04:40 load 0.78 start install-2, rustup fresh, the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes, built with cargo install --path
+22:05:17 load 0.40 install-2: rustup from https://sh.rustup.rs took 36.5 s
+22:06:38 load 0.54 install-2: rustup toolchain install took 81.0 s
+22:06:50 load 0.69 install-2: cargo install took 12.0 s
+22:07:44 load 0.94 end install-2
+22:07:44 load 0.94 install-3: waiting up to 300 s for a load average below 0.90, now 0.94
+22:07:49 load 0.87 install-3: waited 5 s, load 0.87, threshold 0.90 reached
+22:07:49 load 0.87 start install-3, rustup fresh, the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes, built with cargo install --path
+22:08:23 load 0.56 install-3: rustup from https://sh.rustup.rs took 34.3 s
+22:10:46 load 0.27 install-3: rustup toolchain install took 142.2 s
+22:10:57 load 0.43 install-3: cargo install took 11.7 s
+22:11:42 load 1.39 end install-3
+22:11:42 load 1.39 install done
+
+waits for a quiet machine (25 waits, threshold 0.90)
+| waits | threshold reached | not reached | waited in all s | longest wait s |
+| ---: | ---: | ---: | ---: | ---: |
+| 25 | 25 | 0 | 405 | 55 |
+
+the older program against this one, libraries dropped (3 and 3 runs)
+| measurement | samples | first median | first p95 | second median | second p95 | second max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.596 to 6.736 | 7.836 to 10.871 | 6.647 to 7.210 | 8.263 to 10.576 | 9.238 to 11.045 |
+| first request of a fresh process (includes first preparation) | 20 | 34.930 to 37.199 | 48.677 to 53.470 | 35.930 to 36.800 | 49.664 to 57.332 | 840.808 to 856.597 |
+| request on a reused version, 7-line program, x=7 | 5000 | 0.168 to 0.184 | 0.230 to 0.243 | 0.144 to 0.185 | 0.171 to 0.260 | 0.386 to 0.424 |
+| request after an edit, 7-line program | 300 | 6.382 to 6.529 | 7.248 to 9.520 | 6.503 to 6.554 | 7.808 to 9.151 | 12.619 to 27.541 |
+| request after an edit, 59-line program | 300 | 7.995 to 8.093 | 9.306 to 11.208 | 8.069 to 8.233 | 8.752 to 11.625 | 23.949 to 68.896 |
+| request after an edit, type error (diagnostic) | 300 | 10.359 to 10.563 | 11.218 to 16.102 | 10.289 to 10.349 | 11.035 to 13.611 | 17.272 to 35.661 |
+| request fib(27) interpreted | 30 | 33.472 to 33.694 | 35.061 to 39.476 | 33.521 to 34.711 | 34.757 to 35.933 | 35.758 to 41.732 |
+| fib(27) native Rust, same file, in process, after 300 ms of warming | 300 | 0.570 to 0.593 | 0.580 to 0.600 | 0.594 to 0.602 | 0.600 to 0.610 | 0.610 to 0.620 |
+| request stopped by the step limit (100,000,000 steps) | 10 | 514.370 to 520.456 | 522.161 to 529.299 | 514.971 to 517.280 | 525.097 to 530.594 | 525.097 to 530.594 |
+| request after an edit, 196-line program | 300 | 36.172 to 36.893 | 44.627 to 45.658 | 36.411 to 36.576 | 41.340 to 43.993 | 47.423 to 50.837 |
+| request after an edit of a module, page and module of 101 lines | 300 | 25.137 to 25.620 | 27.136 to 33.628 | 25.338 to 25.633 | 26.739 to 27.289 | 37.784 to 56.906 |
+| form that stores a case: lock, new file, sync_all, rename (examples/ablage) | 300 | 67.062 to 67.137 | 77.629 to 78.374 | 67.027 to 67.123 | 69.020 to 78.322 | 79.093 to 112.814 |
+| form for a case that is stored already: lock and read | 300 | 0.400 to 0.429 | 0.540 to 0.747 | 0.418 to 0.432 | 0.728 to 0.769 | 1.033 to 1.343 |
+| list read from the store (examples/ablage) | 300 | 0.374 to 0.408 | 0.411 to 0.461 | 0.381 to 0.417 | 0.412 to 0.470 | 0.473 to 0.733 |
+
+| program | lines | first steps | second steps | first median | second median | second p95 | native median us |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| doubled.rs | 7 | 447 | 447 | 0.177 to 0.191 | 0.165 to 0.168 | 0.204 to 0.226 | 0.03 to 0.04 |
+| numbers.rs | 72 | 35693 | 35693 | 0.472 to 0.477 | 0.451 to 0.456 | 0.500 to 0.555 | 1.79 to 1.92 |
+| shapes.rs | 169 | 26525 | 26525 | 0.381 to 0.385 | 0.370 to 0.408 | 0.468 to 0.623 | 1.61 to 1.72 |
+| collections.rs | 127 | 130905 | 130905 | 1.080 to 1.089 | 1.044 to 1.061 | 1.193 to 1.253 | 5.13 to 5.44 |
+| abstractions.rs | 196 | 25672 | 25672 | 0.389 to 0.431 | 0.367 to 0.414 | 0.407 to 0.452 | 1.31 to 1.36 |
+| system.rs | 101 | 39785 to 39915 | 39743 to 39915 | 0.497 to 0.538 | 0.485 to 0.532 | 0.554 to 0.574 | 1.26 to 1.28 |
+| waiting.rs | 49 | 4980 | 4980 | 0.218 to 0.232 | 0.215 to 0.261 | 0.289 to 0.336 | 0.32 to 0.35 |
+| details.rs | 212 | 83337 | 83337 | 0.843 to 0.871 | 0.823 to 0.852 | 0.920 to 1.006 | 4.37 to 4.61 |
+| math.rs | 189 | 392548 | 392548 | 3.457 to 3.498 | 3.359 to 3.399 | 3.772 to 4.472 | 24.76 to 26.60 |
+| integers.rs | 214 | 1148961 | 1148961 | 9.125 to 9.247 | 8.687 to 9.048 | 10.021 to 10.326 | 77.77 to 82.37 |
+| vorgaenge.rs with records.rs | 101 | 9957 | 9957 | 0.326 to 0.366 | 0.314 to 0.332 | 0.370 to 0.556 | 0.49 to 0.50 |
+
+pause.txt
+| program | pause before the first request, s | starts | lowest ms | median ms | highest ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| older | 0.0 | 15 | 33.7 | 35.3 | 955.6 |
+| older | 0.2 | 15 | 25.5 | 26.7 | 39.5 |
+| older | 0.5 | 15 | 25.6 | 26.8 | 29.2 |
+| older | 1.0 | 15 | 25.8 | 27.6 | 40.3 |
+| newer | 0.0 | 15 | 34.1 | 35.3 | 42.7 |
+| newer | 0.2 | 15 | 24.1 | 26.6 | 39.1 |
+| newer | 0.5 | 15 | 25.6 | 27.0 | 40.3 |
+| newer | 1.0 | 15 | 26.0 | 26.8 | 41.5 |
+
+pages-older.txt
+| pass | pages prepared | analysis processes | anonymous MiB of each analysis process | anonymous MiB of the server |
+| ---: | ---: | ---: | --- | ---: |
+| 1 | 1 | 1 | 26.8 | 7.1 |
+| 1 | 2 | 1 | 34.8 | 10.3 |
+| 1 | 3 | 1 | 54.4 | 13.6 |
+| 1 | 4 | 1 | 60.4 | 16.9 |
+| 1 | 5 | 1 | 65.9 | 19.8 |
+| 1 | 6 | 1 | 68.5 | 21.9 |
+| 1 | 7 | 1 | 75.9 | 25.5 |
+| 1 | 8 | 1 | 78.0 | 28.5 |
+| 1 | 9 | 1 | 91.7 | 33.3 |
+| 1 | 10 | 1 | 92.7 | 35.7 |
+| 1 | 11 | 1 | 94.7 | 38.0 |
+| 1 | 12 | 1 | 100.6 | 41.2 |
+| 1 | 13 | 1 | 102.4 | 43.8 |
+| 1 | 14 | 1 | 104.2 | 46.6 |
+| 1 | 15 | 1 | 105.8 | 48.8 |
+| 1 | 16 | 1 | 113.5 | 52.4 |
+| 1 | 17 | 1 | 115.9 | 55.4 |
+| 1 | 18 | 1 | 126.5 | 60.5 |
+| 1 | 19 | 1 | 126.7 | 62.8 |
+| 1 | 20 | 1 | 126.9 | 65.2 |
+| 1 | 21 | 1 | 127.0 | 68.4 |
+| 1 | 22 | 1 | 127.1 | 71.0 |
+| 1 | 23 | 1 | 127.3 | 73.8 |
+| 1 | 24 | 1 | 127.4 | 75.9 |
+| 2 | 1 | 1 | 127.4 | 78.4 |
+| 2 | 2 | 1 | 127.6 | 78.6 |
+| 2 | 3 | 1 | 127.8 | 79.2 |
+| 2 | 4 | 1 | 127.9 | 79.2 |
+| 2 | 5 | 1 | 128.0 | 79.3 |
+| 2 | 6 | 1 | 128.1 | 79.3 |
+| 2 | 7 | 1 | 128.3 | 79.6 |
+| 2 | 8 | 1 | 128.4 | 79.7 |
+| 2 | 9 | 1 | 129.0 | 81.0 |
+| 2 | 10 | 1 | 129.1 | 81.5 |
+| 2 | 11 | 1 | 129.1 | 81.5 |
+| 2 | 12 | 1 | 129.1 | 81.5 |
+| 2 | 13 | 1 | 129.1 | 81.6 |
+| 2 | 14 | 1 | 129.1 | 81.6 |
+| 2 | 15 | 1 | 129.1 | 81.6 |
+| 2 | 16 | 1 | 129.1 | 81.6 |
+| 2 | 17 | 1 | 129.1 | 81.7 |
+| 2 | 18 | 1 | 129.5 | 81.7 |
+| 2 | 19 | 1 | 129.5 | 81.9 |
+| 2 | 20 | 1 | 129.5 | 81.9 |
+| 2 | 21 | 1 | 129.5 | 82.0 |
+| 2 | 22 | 1 | 129.5 | 82.0 |
+| 2 | 23 | 1 | 129.5 | 82.0 |
+| 2 | 24 | 1 | 129.5 | 82.1 |
+| 3 | 1 | 1 | 129.5 | 82.1 |
+| 3 | 2 | 1 | 129.5 | 82.1 |
+| 3 | 3 | 1 | 129.5 | 82.1 |
+| 3 | 4 | 1 | 129.5 | 82.1 |
+| 3 | 5 | 1 | 129.5 | 82.1 |
+| 3 | 6 | 1 | 129.5 | 82.1 |
+| 3 | 7 | 1 | 129.5 | 82.1 |
+| 3 | 8 | 1 | 129.5 | 82.2 |
+| 3 | 9 | 1 | 133.0 | 82.2 |
+| 3 | 10 | 1 | 133.0 | 82.3 |
+| 3 | 11 | 1 | 133.2 | 82.3 |
+| 3 | 12 | 1 | 133.2 | 82.3 |
+| 3 | 13 | 1 | 133.2 | 82.3 |
+| 3 | 14 | 1 | 133.2 | 82.3 |
+| 3 | 15 | 1 | 133.2 | 82.3 |
+| 3 | 16 | 1 | 133.3 | 82.3 |
+| 3 | 17 | 1 | 133.3 | 82.3 |
+| 3 | 18 | 1 | 133.7 | 82.3 |
+| 3 | 19 | 1 | 133.7 | 82.3 |
+| 3 | 20 | 1 | 133.7 | 82.3 |
+| 3 | 21 | 1 | 133.7 | 82.3 |
+| 3 | 22 | 1 | 133.7 | 82.3 |
+| 3 | 23 | 1 | 133.7 | 82.3 |
+| 3 | 24 | 1 | 133.7 | 82.3 |
+
+pages.txt
+| pass | pages prepared | analysis processes | anonymous MiB of each analysis process | anonymous MiB of the server |
+| ---: | ---: | ---: | --- | ---: |
+| 1 | 1 | 1 | 27.1 | 7.1 |
+| 1 | 2 | 1 | 41.8 | 10.3 |
+| 1 | 3 | 1 | 54.8 | 13.6 |
+| 1 | 4 | 1 | 64.4 | 16.9 |
+| 1 | 5 | 1 | 67.0 | 19.8 |
+| 1 | 6 | 1 | 68.4 | 21.9 |
+| 1 | 7 | 1 | 77.4 | 25.5 |
+| 1 | 8 | 1 | 79.3 | 28.5 |
+| 1 | 9 | 1 | 91.5 | 33.3 |
+| 1 | 10 | 1 | 92.5 | 35.7 |
+| 1 | 11 | 1 | 94.5 | 38.0 |
+| 1 | 12 | 1 | 99.9 | 41.2 |
+| 1 | 13 | 1 | 101.6 | 43.8 |
+| 1 | 14 | 1 | 103.4 | 46.6 |
+| 1 | 15 | 1 | 104.9 | 48.8 |
+| 1 | 16 | 1 | 113.0 | 52.4 |
+| 1 | 17 | 1 | 115.6 | 55.4 |
+| 1 | 18 | 1 | 121.1 | 60.5 |
+| 1 | 19 | 1 | 121.2 | 62.9 |
+| 1 | 20 | 1 | 121.3 | 65.2 |
+| 1 | 21 | 1 | 121.5 | 68.4 |
+| 1 | 22 | 1 | 121.5 | 71.0 |
+| 1 | 23 | 1 | 121.6 | 73.8 |
+| 1 | 24 | 1 | 121.7 | 76.0 |
+| 2 | 1 | 1 | 121.8 | 78.4 |
+| 2 | 2 | 1 | 122.0 | 78.6 |
+| 2 | 3 | 1 | 122.1 | 79.2 |
+| 2 | 4 | 1 | 122.3 | 79.3 |
+| 2 | 5 | 1 | 122.4 | 79.3 |
+| 2 | 6 | 1 | 122.5 | 79.3 |
+| 2 | 7 | 1 | 122.6 | 79.6 |
+| 2 | 8 | 1 | 122.7 | 79.7 |
+| 2 | 9 | 1 | 124.4 | 81.0 |
+| 2 | 10 | 1 | 124.4 | 81.5 |
+| 2 | 11 | 1 | 124.6 | 81.5 |
+| 2 | 12 | 1 | 124.6 | 81.5 |
+| 2 | 13 | 1 | 124.6 | 81.6 |
+| 2 | 14 | 1 | 124.6 | 81.6 |
+| 2 | 15 | 1 | 124.6 | 81.6 |
+| 2 | 16 | 1 | 124.6 | 81.6 |
+| 2 | 17 | 1 | 124.6 | 81.7 |
+| 2 | 18 | 1 | 125.0 | 81.7 |
+| 2 | 19 | 1 | 125.0 | 81.9 |
+| 2 | 20 | 1 | 125.0 | 82.0 |
+| 2 | 21 | 1 | 125.0 | 82.0 |
+| 2 | 22 | 1 | 125.0 | 82.1 |
+| 2 | 23 | 1 | 125.0 | 82.1 |
+| 2 | 24 | 1 | 125.0 | 82.1 |
+| 3 | 1 | 1 | 125.0 | 82.1 |
+| 3 | 2 | 1 | 125.0 | 82.1 |
+| 3 | 3 | 1 | 125.0 | 82.1 |
+| 3 | 4 | 1 | 125.1 | 82.1 |
+| 3 | 5 | 1 | 125.1 | 82.1 |
+| 3 | 6 | 1 | 125.1 | 82.1 |
+| 3 | 7 | 1 | 125.1 | 82.1 |
+| 3 | 8 | 1 | 125.1 | 82.2 |
+| 3 | 9 | 1 | 125.1 | 82.2 |
+| 3 | 10 | 1 | 125.1 | 82.3 |
+| 3 | 11 | 1 | 125.1 | 82.3 |
+| 3 | 12 | 1 | 125.1 | 82.3 |
+| 3 | 13 | 1 | 125.1 | 82.3 |
+| 3 | 14 | 1 | 125.1 | 82.3 |
+| 3 | 15 | 1 | 125.1 | 82.3 |
+| 3 | 16 | 1 | 125.1 | 82.3 |
+| 3 | 17 | 1 | 125.1 | 82.3 |
+| 3 | 18 | 1 | 133.9 | 82.3 |
+| 3 | 19 | 1 | 133.9 | 82.3 |
+| 3 | 20 | 1 | 134.0 | 82.3 |
+| 3 | 21 | 1 | 134.0 | 82.3 |
+| 3 | 22 | 1 | 134.0 | 82.3 |
+| 3 | 23 | 1 | 134.0 | 82.3 |
+| 3 | 24 | 1 | 134.0 | 82.3 |
+
+install.txt
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-44-generic, x86_64
+measured: the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes, built with cargo install --path
+rustup: rustup 1.29.3 (edbc831ce 2026-11-02), set up in every run by the official installer from https://sh.rustup.rs
+toolchain: rustc 1.102.0-nightly (5f4effd57 2026-11-13); binary: rustc; commit-hash: 5f4effd579500175af844241eb179e756190f1e7; commit-date: 2026-11-13; host: x86_64-unknown-linux-gnu; release: 1.102.0-nightly; LLVM version: 23.1.5
+cargo: cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+pages: /calculator (8 lines in 1 files), /vorgaenge?status=offen (101 lines in 2 files)
+per run and page: 15 starts with a cached library, each followed by one request; 2000 unchanged requests; 200 changes, each a new value
+the first start of a run has an empty cache folder and prepares the standard library; the time of that is from the line that announces it to the line that announces the server
+every request opens a new connection and is timed until the last byte of the answer; save until answer starts before the file is written, GET after the save after it is written
+median: statistics.median; p95: the sorted sample at index round(0.95 x (n - 1)), as the benchmark computes it
+every answer is checked and kept in install-<run>-raw.tsv
+
+one-time setup and the first start
+| run | version | rustup setup s | toolchain install s | toolchain bytes | cargo install s | binary bytes | first start s | of it the standard library s | cache bytes | first request after the first start ms |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.1.17 | 155.7 | 558.1 | 1551792329 | 11.7 | 2148728 | 14.15 | 14.15 | 105883111 | 117.16 |
+| 2 | 0.1.17 | 36.5 | 81.0 | 1551792329 | 12.0 | 2148624 | 14.50 | 14.50 | 105882885 | 110.40 |
+| 3 | 0.1.17 | 34.3 | 142.2 | 1551792329 | 11.7 | 2148536 | 15.46 | 15.45 | 105882730 | 113.67 |
+
+requests
+| run | page | lines | restarts | first request after a restart median ms | p95 ms | unchanged requests | median ms | p95 ms | changes | save until answer median ms | p95 ms | the save median ms | p95 ms | GET after the save median ms | p95 ms |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | /calculator | 8 | 15 | 31.67 | 39.89 | 2000 | 0.314 | 0.436 | 200 | 6.808 | 7.190 | 0.080 | 0.136 | 6.705 | 7.085 |
+| 1 | /vorgaenge?status=offen | 101 | 15 | 51.03 | 59.46 | 2000 | 0.531 | 0.565 | 200 | 23.178 | 24.452 | 0.082 | 0.187 | 23.046 | 24.269 |
+| 2 | /calculator | 8 | 15 | 31.79 | 37.48 | 2000 | 0.309 | 0.428 | 200 | 6.463 | 7.937 | 0.077 | 0.140 | 6.371 | 7.584 |
+| 2 | /vorgaenge?status=offen | 101 | 15 | 49.80 | 60.72 | 2000 | 0.415 | 0.502 | 200 | 23.675 | 31.986 | 0.118 | 0.176 | 23.537 | 31.898 |
+| 3 | /calculator | 8 | 15 | 30.91 | 33.64 | 2000 | 0.312 | 0.432 | 200 | 6.533 | 7.846 | 0.080 | 0.143 | 6.432 | 7.526 |
+| 3 | /vorgaenge?status=offen | 101 | 15 | 48.66 | 51.49 | 2000 | 0.538 | 0.577 | 200 | 23.494 | 25.160 | 0.148 | 0.245 | 23.354 | 24.810 |
+
+starts and memory
+| run | restarts | start of the server median s | p95 s | server resident MiB | analysis processes resident MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 30 | 0.006 | 0.009 | 92.7 | 163.5 |
+| 2 | 30 | 0.006 | 0.009 | 92.7 | 159.5 |
+| 3 | 30 | 0.005 | 0.009 | 92.7 | 160.8 |
+
+interface-1.txt
+an unchanged page
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 2000 | 0.341 | 0.424 | 0.755 |
+| api: run | /small | 8 | 2000 | 0.473 | 0.550 | 0.801 |
+| mcp over http: run | /small | 8 | 2000 | 0.431 | 0.465 | 0.712 |
+| mcp over stdio: run | /small | 8 | 2000 | 0.138 | 0.262 | 0.314 |
+| browser: GET | /large | 196 | 2000 | 0.660 | 0.727 | 1.201 |
+| api: run | /large | 196 | 2000 | 0.649 | 0.749 | 1.223 |
+| mcp over http: run | /large | 196 | 2000 | 0.682 | 0.782 | 1.480 |
+| mcp over stdio: run | /large | 196 | 2000 | 0.330 | 0.561 | 0.738 |
+
+the first request after a change
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save and GET | /small | 8 | 200 | 7.268 | 8.015 | 31.951 |
+| api: write and run | /small | 8 | 200 | 7.425 | 7.895 | 10.063 |
+| mcp over http: write and run | /small | 8 | 200 | 7.473 | 8.414 | 11.564 |
+| mcp over stdio: write and run | /small | 8 | 200 | 6.859 | 8.748 | 23.377 |
+| browser: save and GET | /large | 196 | 200 | 36.804 | 43.369 | 58.810 |
+| api: write and run | /large | 196 | 200 | 37.534 | 48.905 | 51.753 |
+| mcp over http: write and run | /large | 196 | 200 | 37.484 | 46.348 | 53.958 |
+| mcp over stdio: write and run | /large | 196 | 200 | 36.666 | 43.100 | 49.186 |
+
+of it the save alone: the file written by the client, or the call `write` through the interface
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save | /small | 8 | 200 | 0.099 | 0.150 | 25.195 |
+| api: write | /small | 8 | 200 | 0.392 | 0.491 | 0.851 |
+| mcp over http: write | /small | 8 | 200 | 0.413 | 0.555 | 0.756 |
+| mcp over stdio: write | /small | 8 | 200 | 0.119 | 0.177 | 16.458 |
+| browser: save | /large | 196 | 200 | 0.219 | 0.249 | 0.332 |
+| api: write | /large | 196 | 200 | 0.791 | 0.994 | 1.083 |
+| mcp over http: write | /large | 196 | 200 | 0.834 | 1.007 | 1.136 |
+| mcp over stdio: write | /large | 196 | 200 | 0.232 | 0.340 | 0.429 |
+
+of it the request after the save
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 200 | 7.156 | 7.857 | 10.725 |
+| api: run | /small | 8 | 200 | 7.019 | 7.497 | 9.646 |
+| mcp over http: run | /small | 8 | 200 | 7.076 | 7.796 | 11.055 |
+| mcp over stdio: run | /small | 8 | 200 | 6.726 | 8.294 | 10.579 |
+| browser: GET | /large | 196 | 200 | 36.596 | 43.132 | 58.580 |
+| api: run | /large | 196 | 200 | 36.787 | 48.027 | 50.973 |
+| mcp over http: run | /large | 196 | 200 | 36.608 | 45.755 | 53.100 |
+| mcp over stdio: run | /large | 196 | 200 | 36.425 | 42.889 | 48.907 |
+
+pressure on the disk during the run of 44 s: some process waited for it 25 ms (some), all processes at once 25 ms (full)
+the server log with the lines `prepared ... in N ms` is interface-1-server.log, the log of `rusterpret mcp` interface-1-server.mcp.log
+
+interface-2.txt
+an unchanged page
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 2000 | 0.341 | 0.441 | 0.950 |
+| api: run | /small | 8 | 2000 | 0.399 | 0.432 | 0.597 |
+| mcp over http: run | /small | 8 | 2000 | 0.475 | 0.561 | 0.873 |
+| mcp over stdio: run | /small | 8 | 2000 | 0.136 | 0.253 | 0.317 |
+| browser: GET | /large | 196 | 2000 | 0.592 | 0.689 | 1.396 |
+| api: run | /large | 196 | 2000 | 0.649 | 0.761 | 1.141 |
+| mcp over http: run | /large | 196 | 2000 | 0.678 | 0.782 | 1.390 |
+| mcp over stdio: run | /large | 196 | 2000 | 0.332 | 0.571 | 0.642 |
+
+the first request after a change
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save and GET | /small | 8 | 200 | 7.095 | 8.425 | 11.174 |
+| api: write and run | /small | 8 | 200 | 7.414 | 8.286 | 28.387 |
+| mcp over http: write and run | /small | 8 | 200 | 7.798 | 8.373 | 11.369 |
+| mcp over stdio: write and run | /small | 8 | 200 | 6.968 | 9.542 | 11.942 |
+| browser: save and GET | /large | 196 | 200 | 37.362 | 44.281 | 52.310 |
+| api: write and run | /large | 196 | 200 | 37.661 | 50.755 | 52.744 |
+| mcp over http: write and run | /large | 196 | 200 | 37.763 | 47.728 | 52.460 |
+| mcp over stdio: write and run | /large | 196 | 200 | 36.979 | 43.644 | 56.938 |
+
+of it the save alone: the file written by the client, or the call `write` through the interface
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save | /small | 8 | 200 | 0.084 | 0.137 | 2.447 |
+| api: write | /small | 8 | 200 | 0.414 | 0.526 | 21.805 |
+| mcp over http: write | /small | 8 | 200 | 0.558 | 0.713 | 0.799 |
+| mcp over stdio: write | /small | 8 | 200 | 0.118 | 0.165 | 4.758 |
+| browser: save | /large | 196 | 200 | 0.216 | 0.251 | 0.425 |
+| api: write | /large | 196 | 200 | 0.789 | 0.955 | 1.063 |
+| mcp over http: write | /large | 196 | 200 | 0.822 | 1.001 | 1.106 |
+| mcp over stdio: write | /large | 196 | 200 | 0.236 | 0.334 | 0.363 |
+
+of it the request after the save
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 200 | 6.996 | 8.055 | 11.056 |
+| api: run | /small | 8 | 200 | 6.993 | 7.866 | 10.670 |
+| mcp over http: run | /small | 8 | 200 | 7.242 | 7.829 | 10.833 |
+| mcp over stdio: run | /small | 8 | 200 | 6.853 | 7.978 | 11.370 |
+| browser: GET | /large | 196 | 200 | 37.126 | 44.108 | 52.110 |
+| api: run | /large | 196 | 200 | 36.866 | 50.180 | 52.055 |
+| mcp over http: run | /large | 196 | 200 | 36.930 | 46.790 | 51.587 |
+| mcp over stdio: run | /large | 196 | 200 | 36.719 | 43.313 | 56.687 |
+
+pressure on the disk during the run of 45 s: some process waited for it 17 ms (some), all processes at once 17 ms (full)
+the server log with the lines `prepared ... in N ms` is interface-2-server.log, the log of `rusterpret mcp` interface-2-server.mcp.log
+
+interface-3.txt
+an unchanged page
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 2000 | 0.343 | 0.448 | 0.998 |
+| api: run | /small | 8 | 2000 | 0.409 | 0.439 | 0.677 |
+| mcp over http: run | /small | 8 | 2000 | 0.434 | 0.497 | 0.647 |
+| mcp over stdio: run | /small | 8 | 2000 | 0.118 | 0.126 | 0.165 |
+| browser: GET | /large | 196 | 2000 | 0.672 | 0.727 | 1.267 |
+| api: run | /large | 196 | 2000 | 0.650 | 0.762 | 1.185 |
+| mcp over http: run | /large | 196 | 2000 | 0.678 | 0.763 | 1.327 |
+| mcp over stdio: run | /large | 196 | 2000 | 0.337 | 0.360 | 0.682 |
+
+the first request after a change
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save and GET | /small | 8 | 200 | 7.130 | 8.637 | 25.284 |
+| api: write and run | /small | 8 | 200 | 7.373 | 7.907 | 9.738 |
+| mcp over http: write and run | /small | 8 | 200 | 7.437 | 7.932 | 11.042 |
+| mcp over stdio: write and run | /small | 8 | 200 | 6.979 | 8.413 | 28.882 |
+| browser: save and GET | /large | 196 | 200 | 36.823 | 43.485 | 56.913 |
+| api: write and run | /large | 196 | 200 | 37.460 | 45.541 | 54.673 |
+| mcp over http: write and run | /large | 196 | 200 | 37.327 | 46.323 | 52.796 |
+| mcp over stdio: write and run | /large | 196 | 200 | 37.119 | 44.317 | 52.545 |
+
+of it the save alone: the file written by the client, or the call `write` through the interface
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save | /small | 8 | 200 | 0.089 | 0.144 | 18.031 |
+| api: write | /small | 8 | 200 | 0.405 | 0.525 | 0.922 |
+| mcp over http: write | /small | 8 | 200 | 0.431 | 0.538 | 0.737 |
+| mcp over stdio: write | /small | 8 | 200 | 0.117 | 0.169 | 21.742 |
+| browser: save | /large | 196 | 200 | 0.211 | 0.254 | 0.292 |
+| api: write | /large | 196 | 200 | 0.799 | 0.936 | 1.079 |
+| mcp over http: write | /large | 196 | 200 | 0.827 | 1.007 | 1.082 |
+| mcp over stdio: write | /large | 196 | 200 | 0.237 | 0.337 | 0.345 |
+
+of it the request after the save
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 200 | 7.030 | 8.447 | 10.876 |
+| api: run | /small | 8 | 200 | 6.984 | 7.473 | 9.266 |
+| mcp over http: run | /small | 8 | 200 | 7.001 | 7.461 | 10.504 |
+| mcp over stdio: run | /small | 8 | 200 | 6.849 | 8.058 | 10.377 |
+| browser: GET | /large | 196 | 200 | 36.648 | 43.255 | 56.651 |
+| api: run | /large | 196 | 200 | 36.699 | 44.830 | 53.766 |
+| mcp over http: run | /large | 196 | 200 | 36.553 | 45.507 | 51.823 |
+| mcp over stdio: run | /large | 196 | 200 | 36.824 | 43.977 | 52.217 |
+
+pressure on the disk during the run of 44 s: some process waited for it 20 ms (some), all processes at once 17 ms (full)
+the server log with the lines `prepared ... in N ms` is interface-3-server.log, the log of `rusterpret mcp` interface-3-server.mcp.log
+
+playground-1.txt
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-44-generic, x86_64
+measured: target/release/rusterpret of the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes
+a playground for 15 sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk
+15 sessions are started one after another and stay; one of them is then asked 2000 times and saved 200 times, each save a new label of the button; then every session is reset
+every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request
+median: the sorted sample at index n // 2; p95: the sorted sample at index round(0.95 x (n - 1))
+
+times
+| measurement | page | lines | samples | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the start of a session | / | 124 | 15 | 8.044 | 8.787 | 8.963 |
+| the first preview of a session | / | 124 | 15 | 73.105 | 87.610 | 87.846 |
+| an unchanged preview | / | 124 | 2000 | 0.529 | 0.728 | 1.362 |
+| a save until the preview shows it | / | 124 | 200 | 24.174 | 27.770 | 35.045 |
+| a reset: the session ends and a new one starts | / | 124 | 15 | 11.059 | 12.257 | 12.989 |
+| the first preview after a reset | / | 124 | 15 | 73.544 | 78.364 | 85.904 |
+| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.404 | 0.489 | 0.918 |
+| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 23.504 | 26.132 | 37.038 |
+
+resident memory
+| measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the server of a session after its first preview | / | 124 | 15 | 32.398 | 32.441 | 32.445 |
+| the analysis process of a session after its first preview | / | 124 | 15 | 96.617 | 96.723 | 96.738 |
+| both processes of a session after its first preview | / | 124 | 15 | 129.008 | 129.160 | 129.168 |
+| both processes of a session after 200 saves | / | 124 | 1 | 158.477 | 158.477 | 158.477 |
+| the playground itself with 15 sessions | / | 124 | 1 | 29.301 | 29.301 | 29.301 |
+
+playground-2.txt
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-44-generic, x86_64
+measured: target/release/rusterpret of the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes
+a playground for 15 sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk
+15 sessions are started one after another and stay; one of them is then asked 2000 times and saved 200 times, each save a new label of the button; then every session is reset
+every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request
+median: the sorted sample at index n // 2; p95: the sorted sample at index round(0.95 x (n - 1))
+
+times
+| measurement | page | lines | samples | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the start of a session | / | 124 | 15 | 8.795 | 9.511 | 10.968 |
+| the first preview of a session | / | 124 | 15 | 74.275 | 81.211 | 89.599 |
+| an unchanged preview | / | 124 | 2000 | 0.434 | 0.534 | 1.339 |
+| a save until the preview shows it | / | 124 | 200 | 23.858 | 29.178 | 106.459 |
+| a reset: the session ends and a new one starts | / | 124 | 15 | 11.185 | 12.230 | 12.328 |
+| the first preview after a reset | / | 124 | 15 | 71.954 | 77.569 | 88.240 |
+| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.405 | 0.505 | 0.967 |
+| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 23.391 | 24.863 | 34.329 |
+
+resident memory
+| measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the server of a session after its first preview | / | 124 | 15 | 32.406 | 32.434 | 32.445 |
+| the analysis process of a session after its first preview | / | 124 | 15 | 96.555 | 96.711 | 96.730 |
+| both processes of a session after its first preview | / | 124 | 15 | 128.969 | 129.145 | 129.164 |
+| both processes of a session after 200 saves | / | 124 | 1 | 144.113 | 144.113 | 144.113 |
+| the playground itself with 15 sessions | / | 124 | 1 | 29.160 | 29.160 | 29.160 |
+
+playground-3.txt
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-44-generic, x86_64
+measured: target/release/rusterpret of the checkout at commit 14eee820f2576e0a6730fb42bda4b3586b205da2, with uncommitted changes
+a playground for 15 sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk
+15 sessions are started one after another and stay; one of them is then asked 2000 times and saved 200 times, each save a new label of the button; then every session is reset
+every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request
+median: the sorted sample at index n // 2; p95: the sorted sample at index round(0.95 x (n - 1))
+
+times
+| measurement | page | lines | samples | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the start of a session | / | 124 | 15 | 8.050 | 9.234 | 10.880 |
+| the first preview of a session | / | 124 | 15 | 72.181 | 75.027 | 82.145 |
+| an unchanged preview | / | 124 | 2000 | 0.539 | 0.741 | 1.088 |
+| a save until the preview shows it | / | 124 | 200 | 23.632 | 26.953 | 35.264 |
+| a reset: the session ends and a new one starts | / | 124 | 15 | 11.641 | 12.158 | 12.376 |
+| the first preview after a reset | / | 124 | 15 | 73.083 | 85.327 | 88.903 |
+| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.431 | 0.509 | 0.897 |
+| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 23.437 | 25.572 | 33.061 |
+
+resident memory
+| measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| the server of a session after its first preview | / | 124 | 15 | 32.395 | 32.441 | 32.445 |
+| the analysis process of a session after its first preview | / | 124 | 15 | 96.625 | 96.719 | 96.762 |
+| both processes of a session after its first preview | / | 124 | 15 | 129.016 | 129.137 | 129.141 |
+| both processes of a session after 200 saves | / | 124 | 1 | 143.629 | 143.629 | 143.629 |
+| the playground itself with 15 sessions | / | 124 | 1 | 29.066 | 29.066 | 29.066 |
+exit 0

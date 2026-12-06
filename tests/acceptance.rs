@@ -6240,11 +6240,14 @@ impl Pipe {
         Self::piped(command, site)
     }
 
-    fn argued(name: &str, arguments: impl FnOnce(&Path) -> Vec<String>) -> Pipe {
+    fn argued(name: &str, inside: bool, arguments: impl FnOnce(&Path) -> Vec<String>) -> Pipe {
         let site = Live::directory(name).join("site");
         fs::create_dir_all(&site).expect("the folder of the site");
         let mut command = Live::server();
         command.args(arguments(&site));
+        if inside {
+            command.current_dir(&site);
+        }
         Self::piped(command, site)
     }
 
@@ -9241,30 +9244,49 @@ impl Listing {
         })
     }
 
-    fn entered(site: &Path) -> Vec<String> {
+    fn entered(folder: Option<&Path>) -> Vec<String> {
         let entry = Parsed::file("server.json");
         let [package] = entry.get("packages").items() else {
             panic!("server.json lists one package");
         };
-        package
-            .get("packageArguments")
-            .items()
-            .iter()
-            .map(|argument| {
-                assert_eq!(
-                    argument.get("type").text(),
-                    "positional",
-                    "the program takes no `--name=value`, so every argument is positional"
-                );
-                match (argument.find("value"), argument.find("valueHint")) {
-                    (Some(fixed), _) => fixed.text().to_owned(),
-                    (None, Some(hint)) if hint.text() == "site_folder" => {
-                        site.display().to_string()
-                    }
-                    (None, _) => argument.get("default").text().to_owned(),
-                }
-            })
-            .collect()
+        assert!(
+            package.find("runtimeHint").is_none(),
+            "the entry names no program that would start the server"
+        );
+        let [verb, site, port] = package.get("packageArguments").items() else {
+            panic!("server.json gives the program three arguments");
+        };
+        assert_eq!(
+            (verb.get("type").text(), verb.get("value").text()),
+            ("positional", "mcp")
+        );
+        assert_eq!(
+            (site.get("type").text(), site.get("valueHint").text()),
+            ("positional", "site_folder")
+        );
+        assert_eq!(site.get("isRequired"), &Parsed::Flag(true));
+        assert!(site.find("value").is_none());
+        assert_eq!(
+            (
+                port.get("type").text(),
+                port.get("name").text(),
+                port.get("value").text()
+            ),
+            ("named", "--port", "0")
+        );
+        let (name, value) = (port.get("name").text(), port.get("value").text());
+        let fixed = verb.get("value").text().to_owned();
+        let default = site.get("default").text();
+        assert_eq!(default, ".");
+        match folder {
+            Some(folder) => vec![
+                fixed,
+                folder.display().to_string(),
+                name.to_owned(),
+                value.to_owned(),
+            ],
+            None => vec![fixed, default.to_owned(), format!("{name}={value}")],
+        }
     }
 
     fn bundled(site: &Path) -> Vec<String> {
@@ -9283,8 +9305,8 @@ impl Listing {
             .collect()
     }
 
-    fn serves(name: &str, arguments: fn(&Path) -> Vec<String>) {
-        let mut pipe = Pipe::argued(name, arguments);
+    fn serves(name: &str, inside: bool, arguments: impl FnOnce(&Path) -> Vec<String>) {
+        let mut pipe = Pipe::argued(name, inside, arguments);
         let started = pipe.ask(
             r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#,
         );
@@ -9401,8 +9423,62 @@ fn registry_entry_and_plugin_stay_in_step() {
         market.get("name").text()
     )));
 
-    Listing::serves("listing-registry", Listing::entered);
-    Listing::serves("listing-plugin", Listing::bundled);
+    Listing::serves("listing-registry", false, |site| {
+        Listing::entered(Some(site))
+    });
+    Listing::serves("listing-registry-default", true, |_| Listing::entered(None));
+    Listing::serves("listing-plugin", false, Listing::bundled);
+}
+
+#[test]
+fn an_option_and_its_value_may_be_one_argument() {
+    let mut pipe = Pipe::started(
+        "joined-option",
+        &[("kept=whole/index.rs", Live::DOUBLED)],
+        "kept=whole",
+        &["--analysis-limit=30", "--port=0", "--host=first=second"],
+    );
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    assert!(
+        about.get("serving").text().ends_with("/kept=whole"),
+        "{about:?}"
+    );
+    let address = about
+        .get("address")
+        .text()
+        .strip_prefix("http://127.0.0.1:")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .filter(|port| *port != "0")
+        .map(|port| format!("127.0.0.1:{port}"))
+        .unwrap_or_else(|| panic!("no address in {about:?}"));
+    let named = Effects::fetched(&address, Some("first=second"), "/?x=21");
+    assert_eq!(
+        (named.status, named.body.as_str()),
+        (200, doubled::run(21).to_string().as_str())
+    );
+    assert_eq!(
+        Effects::fetched(&address, Some("first"), "/?x=21").status,
+        403
+    );
+    let booth = Booth::start("joined-playground", &["--sessions=1"]);
+    booth.open();
+    assert_eq!(booth.post(Booth::OPEN, "", "").status, 503);
+    for arguments in [
+        ["serve", "x.rs", "--api=true"],
+        ["serve", "x.rs", "--analysis-limit=0"],
+        ["serve", "x.rs", "--port="],
+        ["mcp", "x.rs", "--port=0=0"],
+    ] {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .output()
+            .expect("rusterpret must start");
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("usage: rusterpret [serve]"),
+            "{arguments:?}"
+        );
+    }
 }
 
 struct Effects;
@@ -9721,7 +9797,7 @@ fn the_commands_of_the_section_start_the_server_on_a_free_port() {
     };
     assert_eq!(shown, expected, "the commands the README prints");
 
-    let mut pipe = Pipe::argued("section-commands", |site| {
+    let mut pipe = Pipe::argued("section-commands", false, |site| {
         codex
             .1
             .iter()
@@ -9762,7 +9838,7 @@ fn the_steps_of_the_section_for_assistants_run_through_every_way() {
     let broken = Section::broken();
     let get = r#"{"address":"/"}"#;
 
-    let mut pipe = Pipe::argued("section-stdio", |site| {
+    let mut pipe = Pipe::argued("section-stdio", false, |site| {
         let site = site.display().to_string();
         ["mcp", &site, "--port", "0"].map(String::from).to_vec()
     });
@@ -18203,11 +18279,101 @@ impl Started {
         );
         assert!(reply.body.contains(named), "{named}: {}", reply.body);
     }
+
+    fn apple() {
+        let placed = |name: &str, file: &str, text: &str, from: &str, to: &str| {
+            let project = Local::project(name);
+            assert!(text.contains(from), "{name}: {from}");
+            Live::put(&project.site.join(file), text.replace(from, to).as_bytes());
+            project
+        };
+        let answered = |project: &Project| {
+            let live = project.serve(&[], &[]);
+            let reply = live.get("/");
+            (
+                reply.status,
+                reply.header("x-rusterpret-error").to_owned(),
+                reply.body,
+            )
+        };
+        let page = placed(
+            "loader-page",
+            "index.rs",
+            Self::PAGE,
+            "\".init_array\"",
+            "\"__DATA,__mod_init_func\"",
+        );
+        let library = placed(
+            "loader-library",
+            Local::LIBRARY,
+            Self::LIBRARY,
+            "\".preinit_array\"",
+            "\"__DATA,__mod_init_func\"",
+        );
+        Live::put(
+            &library.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    mylib::value()\n}\n",
+        );
+        let ending = placed(
+            "loader-ending",
+            "index.rs",
+            Self::ENDING,
+            "\".fini_array\"",
+            "\"__DATA,__mod_term_func\"",
+        );
+        for (project, named) in [
+            (
+                &page,
+                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `START` of the page",
+            ),
+            (
+                &library,
+                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `mylib::START` of the crate `mylib`",
+            ),
+            (
+                &ending,
+                "a function the loader runs after main (`__DATA,__mod_term_func`)",
+            ),
+        ] {
+            let (status, kind, body) = answered(project);
+            assert_eq!(
+                (status, kind.as_str()),
+                (501, "unsupported"),
+                "{named}: {body}"
+            );
+            assert!(body.contains(named), "{named}: {body}");
+        }
+        let kept = placed(
+            "loader-placed",
+            "index.rs",
+            Self::PLACED,
+            "\".data.mine\"",
+            "\"__DATA,__mine\"",
+        );
+        let (status, _, body) = answered(&kept);
+        assert_eq!(
+            (status, body.as_str()),
+            (200, "5"),
+            "a section the loader does not run stays allowed: `__DATA,__mine`"
+        );
+        let other = Local::project("loader-other");
+        Live::put(&other.site.join("index.rs"), Self::PAGE.as_bytes());
+        let (status, kind, body) = answered(&other);
+        assert_eq!((status, kind.as_str()), (500, "diagnostic"), "{body}");
+        assert!(
+            body.contains("not a valid Mach-O section specifier"),
+            "a section of another format is an error of the compiler for this target: {body}"
+        );
+    }
 }
 
 #[test]
 fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io()
  {
+    if Foreign::apple() {
+        Started::apple();
+        return;
+    }
     let page = Local::project("loader-page");
     Live::put(&page.site.join("index.rs"), Started::PAGE.as_bytes());
     Started::refused(
@@ -18546,16 +18712,27 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
         "pub fn run() -> i32 {\n    rusterpret_test_linked::value()\n}\n",
         None,
     );
-    let native = allowed.native();
-    assert_eq!(native, "7", "natively");
     let live = allowed.serve(&[], &[]);
     let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.body.as_str()),
-        (200, native.as_str()),
-        "the six libraries of the crate libc on Linux are named by the toolchain as well\n{}",
-        live.told()
-    );
+    if Foreign::apple() {
+        let named = "a native library the loader would load (`rt`), named by the crate `rusterpret_test_linked`";
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "the toolchain of macOS names no library `rt`: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{}", reply.body);
+    } else {
+        let native = allowed.native();
+        assert_eq!(native, "7", "natively");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "the six libraries of the crate libc on Linux are named by the toolchain as well\n{}",
+            live.told()
+        );
+    }
     drop(live);
 
     let page = Local::project("native-page");
@@ -18591,6 +18768,253 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
             reply.body
         );
         assert!(reply.body.contains(named), "{}", reply.body);
+    }
+}
+
+#[test]
+fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it()
+{
+    let page = |link: &str| {
+        format!(
+            "#[link({link})]\nunsafe extern \"C\" {{}}\n\npub fn run() -> i32 {{\n    mylib::value()\n}}\n"
+        )
+    };
+    for (name, link, refused) in [
+        (
+            "native-kind-static",
+            "name = \"c\", kind = \"static\"",
+            Some("a native library the loader would load (`c`, kind `static`), named by the page"),
+        ),
+        (
+            "native-kind-whole",
+            "name = \"c\", kind = \"static\", modifiers = \"+whole-archive\"",
+            Some(
+                "a native library the loader would load (`c`, kind `static` with `+whole-archive`), named by the page",
+            ),
+        ),
+        (
+            "native-kind-verbatim",
+            "name = \"c\", modifiers = \"+verbatim\"",
+            Some(
+                "a native library the loader would load (`c` with `+verbatim`), named by the page",
+            ),
+        ),
+        ("native-kind-dylib", "name = \"c\", kind = \"dylib\"", None),
+        ("native-kind-plain", "name = \"c\"", None),
+    ] {
+        let project = Local::project(name);
+        Live::put(&project.site.join("index.rs"), page(link).as_bytes());
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        match refused {
+            Some(named) => {
+                let target = project.directory.join("native").display().to_string();
+                let output = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                ]);
+                let told = String::from_utf8_lossy(&output.stderr);
+                let expected = match link.contains("static") {
+                    true => "could not find native static library `c`",
+                    false => "error",
+                };
+                assert!(
+                    !output.status.success() && told.contains(expected),
+                    "{name}: natively\n{told}"
+                );
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{name}: {}",
+                    reply.body
+                );
+                assert!(reply.body.contains(named), "{name}: {}", reply.body);
+            }
+            None => {
+                let native = project.native();
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, native.as_str()),
+                    "{name}\n{}",
+                    live.told()
+                );
+            }
+        }
+    }
+    let library = Local::project("native-kind-library");
+    Live::put(
+        &library.site.join(Local::LIBRARY),
+        format!(
+            "#[link(name = \"m\", kind = \"static\")]\nunsafe extern \"C\" {{}}\n\n{}",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    let live = library.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("a native library the loader would load (`m`, kind `static`), named by the crate `mylib`"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively()
+ {
+    let project = Local::project("internal-allocator");
+    Live::put(
+        &project.site.join("index.rs"),
+        b"#![feature(rustc_attrs)]\n\nuse std::alloc::GlobalAlloc;\n\nstatic mut SEEN: usize = 0;\n\n#[rustc_std_internal_symbol]\npub unsafe fn __rust_alloc(size: usize, align: usize) -> *mut u8 {\n    unsafe {\n        if size == 12345 {\n            SEEN += 1;\n        }\n        std::alloc::System.alloc(std::alloc::Layout::from_size_align_unchecked(size, align))\n    }\n}\n\npub fn run() -> i32 {\n    let made = vec![1u8; 12345];\n    (made.len() as i32) * 0 + unsafe { SEEN as i32 } + mylib::value()\n}\n",
+    );
+    let target = project.directory.join("native").display().to_string();
+    let output = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    let told = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success() && told.contains("__rust_alloc"),
+        "natively the program does not link, because the shim of the allocator defines the same symbol\n{told}"
+    );
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("an item marked as a symbol of the standard library (`#[rustc_std_internal_symbol]`), the function `__rust_alloc` of the page"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_is_refused() {
+    let project = Local::project("internal-dealloc");
+    Live::put(
+        &project.site.join("index.rs"),
+        b"#![feature(rustc_attrs)]\n\nuse std::alloc::GlobalAlloc;\n\n#[rustc_std_internal_symbol]\npub unsafe fn __rust_dealloc(pointer: *mut u8, size: usize, align: usize) {\n    unsafe {\n        std::alloc::System.dealloc(pointer, std::alloc::Layout::from_size_align_unchecked(size, align))\n    }\n}\n\npub fn run() -> i32 {\n    let made = vec![1u8; 10];\n    made.len() as i32 + mylib::value()\n}\n",
+    );
+    let target = project.directory.join("native").display().to_string();
+    let output = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+    ]);
+    let told = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success()
+            && told.contains("duplicate symbol")
+            && told.contains("__rust_dealloc"),
+        "natively the program does not link\n{told}"
+    );
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("an item marked as a symbol of the standard library (`#[rustc_std_internal_symbol]`), the function `__rust_dealloc` of the page"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_changed_library_is_new()
+ {
+    let project = Local::project("checked-kept");
+    let live = project.serve(&[], &[]);
+    let exported = format!(
+        "#[unsafe(no_mangle)]\npub extern \"C\" fn mylib_exported() {{}}\n\n{}",
+        Local::origin(Local::LIBRARY)
+    );
+    for (round, library, refused) in [
+        (0, Local::origin(Local::LIBRARY), false),
+        (1, exported.clone(), true),
+        (2, exported, true),
+        (3, Local::origin(Local::LIBRARY), false),
+    ] {
+        Live::put(&project.site.join(Local::LIBRARY), library.as_bytes());
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run() -> i32 {{\n    mylib::value()\n}}\n{}",
+                "\n".repeat(round)
+            )
+            .as_bytes(),
+        );
+        let reply = live.get("/");
+        match refused {
+            true => assert!(
+                reply.status == 501
+                    && reply
+                        .body
+                        .contains("an item exported under a fixed symbol name (`mylib_exported`)"),
+                "round {round}: {} {}",
+                reply.status,
+                reply.body
+            ),
+            false => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "1"),
+                "round {round}\n{}",
+                live.told()
+            ),
+        }
+    }
+    drop(live);
+
+    let from_crates = Counted::project(
+        "checked-crate",
+        Assembled::TOP,
+        "pub fn run() -> String {\n    rusterpret_test_getpid::id().to_string()\n}\n",
+        None,
+    );
+    let live = from_crates.serve(&[], &[]);
+    for round in 0..3 {
+        Live::put(
+            &from_crates.site.join("index.rs"),
+            format!(
+                "pub fn run() -> String {{\n    rusterpret_test_getpid::id().to_string()\n}}\n{}",
+                "\n".repeat(round)
+            )
+            .as_bytes(),
+        );
+        let reply = live.get("/");
+        assert!(
+            reply.status == 501
+                && reply
+                    .body
+                    .contains("an item exported under a fixed symbol name (`getpid`)"),
+            "round {round}: {} {}",
+            reply.status,
+            reply.body
+        );
     }
 }
 
