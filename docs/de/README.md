@@ -1373,6 +1373,10 @@ rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [-
 
 Ohne Ordner oder Datei wird der aktuelle Ordner ausgeliefert.
 
+Eine Option und ihr Wert dürfen auch ein Argument mit `=` dazwischen sein: `--port=8787` bedeutet
+`--port 8787`. Eine Option ohne Wert nimmt auch so keinen an, `--api=true` endet also mit der
+Aufrufhilfe und dem Exit-Code 2.
+
 `serve` antwortet Browsern. Der Server lauscht nur auf `127.0.0.1`. Der Standardport ist `8787`. Mit
 `--port 0` wählt das System einen freien Port, und Rusterpret gibt ihn aus.
 

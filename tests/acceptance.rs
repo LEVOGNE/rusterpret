@@ -6240,11 +6240,14 @@ impl Pipe {
         Self::piped(command, site)
     }
 
-    fn argued(name: &str, arguments: impl FnOnce(&Path) -> Vec<String>) -> Pipe {
+    fn argued(name: &str, inside: bool, arguments: impl FnOnce(&Path) -> Vec<String>) -> Pipe {
         let site = Live::directory(name).join("site");
         fs::create_dir_all(&site).expect("the folder of the site");
         let mut command = Live::server();
         command.args(arguments(&site));
+        if inside {
+            command.current_dir(&site);
+        }
         Self::piped(command, site)
     }
 
@@ -9241,30 +9244,49 @@ impl Listing {
         })
     }
 
-    fn entered(site: &Path) -> Vec<String> {
+    fn entered(folder: Option<&Path>) -> Vec<String> {
         let entry = Parsed::file("server.json");
         let [package] = entry.get("packages").items() else {
             panic!("server.json lists one package");
         };
-        package
-            .get("packageArguments")
-            .items()
-            .iter()
-            .map(|argument| {
-                assert_eq!(
-                    argument.get("type").text(),
-                    "positional",
-                    "the program takes no `--name=value`, so every argument is positional"
-                );
-                match (argument.find("value"), argument.find("valueHint")) {
-                    (Some(fixed), _) => fixed.text().to_owned(),
-                    (None, Some(hint)) if hint.text() == "site_folder" => {
-                        site.display().to_string()
-                    }
-                    (None, _) => argument.get("default").text().to_owned(),
-                }
-            })
-            .collect()
+        assert!(
+            package.find("runtimeHint").is_none(),
+            "the entry names no program that would start the server"
+        );
+        let [verb, site, port] = package.get("packageArguments").items() else {
+            panic!("server.json gives the program three arguments");
+        };
+        assert_eq!(
+            (verb.get("type").text(), verb.get("value").text()),
+            ("positional", "mcp")
+        );
+        assert_eq!(
+            (site.get("type").text(), site.get("valueHint").text()),
+            ("positional", "site_folder")
+        );
+        assert_eq!(site.get("isRequired"), &Parsed::Flag(true));
+        assert!(site.find("value").is_none());
+        assert_eq!(
+            (
+                port.get("type").text(),
+                port.get("name").text(),
+                port.get("value").text()
+            ),
+            ("named", "--port", "0")
+        );
+        let (name, value) = (port.get("name").text(), port.get("value").text());
+        let fixed = verb.get("value").text().to_owned();
+        let default = site.get("default").text();
+        assert_eq!(default, ".");
+        match folder {
+            Some(folder) => vec![
+                fixed,
+                folder.display().to_string(),
+                name.to_owned(),
+                value.to_owned(),
+            ],
+            None => vec![fixed, default.to_owned(), format!("{name}={value}")],
+        }
     }
 
     fn bundled(site: &Path) -> Vec<String> {
@@ -9283,8 +9305,8 @@ impl Listing {
             .collect()
     }
 
-    fn serves(name: &str, arguments: fn(&Path) -> Vec<String>) {
-        let mut pipe = Pipe::argued(name, arguments);
+    fn serves(name: &str, inside: bool, arguments: impl FnOnce(&Path) -> Vec<String>) {
+        let mut pipe = Pipe::argued(name, inside, arguments);
         let started = pipe.ask(
             r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#,
         );
@@ -9401,8 +9423,62 @@ fn registry_entry_and_plugin_stay_in_step() {
         market.get("name").text()
     )));
 
-    Listing::serves("listing-registry", Listing::entered);
-    Listing::serves("listing-plugin", Listing::bundled);
+    Listing::serves("listing-registry", false, |site| {
+        Listing::entered(Some(site))
+    });
+    Listing::serves("listing-registry-default", true, |_| Listing::entered(None));
+    Listing::serves("listing-plugin", false, Listing::bundled);
+}
+
+#[test]
+fn an_option_and_its_value_may_be_one_argument() {
+    let mut pipe = Pipe::started(
+        "joined-option",
+        &[("kept=whole/index.rs", Live::DOUBLED)],
+        "kept=whole",
+        &["--analysis-limit=30", "--port=0", "--host=first=second"],
+    );
+    let about = Effects::answered(&mut pipe, "about", "{}");
+    assert!(
+        about.get("serving").text().ends_with("/kept=whole"),
+        "{about:?}"
+    );
+    let address = about
+        .get("address")
+        .text()
+        .strip_prefix("http://127.0.0.1:")
+        .and_then(|rest| rest.strip_suffix('/'))
+        .filter(|port| *port != "0")
+        .map(|port| format!("127.0.0.1:{port}"))
+        .unwrap_or_else(|| panic!("no address in {about:?}"));
+    let named = Effects::fetched(&address, Some("first=second"), "/?x=21");
+    assert_eq!(
+        (named.status, named.body.as_str()),
+        (200, doubled::run(21).to_string().as_str())
+    );
+    assert_eq!(
+        Effects::fetched(&address, Some("first"), "/?x=21").status,
+        403
+    );
+    let booth = Booth::start("joined-playground", &["--sessions=1"]);
+    booth.open();
+    assert_eq!(booth.post(Booth::OPEN, "", "").status, 503);
+    for arguments in [
+        ["serve", "x.rs", "--api=true"],
+        ["serve", "x.rs", "--analysis-limit=0"],
+        ["serve", "x.rs", "--port="],
+        ["mcp", "x.rs", "--port=0=0"],
+    ] {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .output()
+            .expect("rusterpret must start");
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("usage: rusterpret [serve]"),
+            "{arguments:?}"
+        );
+    }
 }
 
 struct Effects;
@@ -9721,7 +9797,7 @@ fn the_commands_of_the_section_start_the_server_on_a_free_port() {
     };
     assert_eq!(shown, expected, "the commands the README prints");
 
-    let mut pipe = Pipe::argued("section-commands", |site| {
+    let mut pipe = Pipe::argued("section-commands", false, |site| {
         codex
             .1
             .iter()
@@ -9762,7 +9838,7 @@ fn the_steps_of_the_section_for_assistants_run_through_every_way() {
     let broken = Section::broken();
     let get = r#"{"address":"/"}"#;
 
-    let mut pipe = Pipe::argued("section-stdio", |site| {
+    let mut pipe = Pipe::argued("section-stdio", false, |site| {
         let site = site.display().to_string();
         ["mcp", &site, "--port", "0"].map(String::from).to_vec()
     });

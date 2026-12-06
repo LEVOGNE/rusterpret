@@ -26,21 +26,17 @@
         {
           "type": "positional",
           "valueHint": "site_folder",
-          "description": "Absolute path of the folder with the Rust pages this server may read, write and run.",
+          "description": "Folder with the Rust pages this server may read, write and run. The default `.` is the folder the client starts the server in.",
           "format": "filepath",
+          "default": ".",
           "isRequired": true
         },
         {
-          "type": "positional",
-          "value": "--port"
-        },
-        {
-          "type": "positional",
-          "valueHint": "preview_port",
+          "type": "named",
+          "name": "--port",
           "description": "Port on 127.0.0.1 where a browser sees the site. With 0 the system picks a free port, and the tool `about` returns the address.",
           "format": "number",
-          "default": "0",
-          "isRequired": true
+          "value": "0"
         }
       ]
     }

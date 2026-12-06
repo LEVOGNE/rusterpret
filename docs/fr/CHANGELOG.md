@@ -206,6 +206,44 @@ pas demandés et une telle variable est absente, comme avec `rustc` seul : un 50
 programme quels noms la configuration du développeur définit. Les serveurs des tests démarrent sans
 aucune variable héritée de cargo. Cela vaut pour les pages depuis la 0.1.15.
 
+### Les arguments de l'entrée pour le MCP Registry
+
+Le propriétaire a ordonné le 2026-12-05 que Rusterpret soit inscrit au MCP Registry officiel, avec
+les arguments qu'il a fixés. `server.json` donne maintenant trois arguments au programme : le mot
+fixe `mcp`, le dossier comme argument positionnel avec la valeur par défaut `.`, c'est-à-dire le
+dossier dans lequel le client démarre le serveur, et le port comme argument nommé `--port` avec la
+valeur `0`. Jusqu'à la 0.1.16, le port était deux arguments positionnels.
+
+- **Une option et sa valeur peuvent former un seul argument.** Le schéma du registre décrit un
+  argument nommé comme `--flag={value}`, un client comme VS Code passe le nom et la valeur en deux
+  arguments, et la documentation du registre écrit `--port 8080`. Rusterpret accepte donc les
+  deux : chaque argument qui commence par `--` et contient un `=` est coupé au premier `=` en nom
+  et valeur, de la même façon pour `serve`, `mcp` et `playground`. Jusqu'ici, `--port=0` se
+  terminait par l'aide d'utilisation et le code de sortie 2. Une option sans valeur n'en prend
+  pas : `--api=true` se termine toujours par l'aide d'utilisation.
+- **Le test démarre le programme comme le dit l'entrée.** `registry_entry_and_plugin_stay_in_step`
+  vérifie la forme des trois arguments et que l'entrée ne nomme aucun `runtimeHint`, et démarre le
+  vrai programme deux fois avec la ligne de commande construite à partir de l'entrée : avec un
+  dossier absolu et `--port` et `0` en deux arguments, et avec la valeur par défaut `.` dans le
+  dossier du site et `--port=0` en un seul argument. Chaque fois, il demande à `about` le dossier
+  et l'adresse, écrit une page et l'obtient. `an_option_and_its_value_may_be_one_argument` montre
+  la coupure pour `--analysis-limit=30`, pour une valeur qui contient un `=`
+  (`--host=first=second`), pour un dossier avec un `=` dans son nom, qui reste un seul argument, et
+  pour `playground --sessions=1`.
+- **Chaque partie du garde a été retirée une fois :** la version en haut de l'entrée et celle du
+  paquet modifiées, la ligne `mcp-name:` modifiée dans un README, `--port` renommé dans l'entrée,
+  la valeur par défaut du dossier supprimée, un `runtimeHint` ajouté, et la coupure retirée de
+  l'analyseur, faite au dernier `=` ou faite pour chaque argument. Un test a échoué chaque fois
+  (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Vérifié, pas soumis.** `server.json` n'a aucune erreur face au schéma qu'il nomme, 2025-12-11,
+  avec `jsonschema` 4.25.1, et `mcp-publisher validate` 1.8.21 du registre a répondu qu'il est
+  valide (`research/2026-12-05-0.1.17/registry/validate.txt`). Rien n'a été soumis et personne ne
+  s'est connecté : une entrée décrit une version publiée.
+- **Une règle pour chaque publication.** La `version` de `server.json` avance avec chaque
+  publication, et après `cargo publish` viennent `mcp-publisher publish` et la vérification que le
+  registre montre la nouvelle version. La procédure de publication de `CONTRIBUTING.md` contient
+  maintenant cette étape.
+
 ### Pas encore pris en charge dans la 0.1.17
 
 Tout ce qui est listé pour la 0.1.16 vaut toujours, sauf ce que cette version corrige. Trois choses
@@ -246,8 +284,9 @@ une bibliothèque locale n'est qu'un paquet qu'un manifeste du projet nomme avec
 
 ### Tests
 
-53 nouveaux tests :
+54 nouveaux tests :
 
+- une option et sa valeur en un seul argument avec `=`, comme ci-dessus ;
 - la réception du propriétaire : seul le corps de `Counter::next` change, trois fois, sous le même
   nom et la même signature, et chaque réponse est égale à `cargo run` ; la page reste intacte et
   cargo s'exécute une fois ;

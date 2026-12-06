@@ -708,14 +708,30 @@ and a fixed case as well.
   and the line `mcp-name: io.github.LEVOGNE/rusterpret` in all six READMEs. The registry finds that
   line in the README crates.io renders, and only when no letter, digit, `.`, `_`, `/` or `-`
   follows the name (`internal/validators/registries/mcpname.go` of the registry at commit
-  `0a04a16`), so it stands as code on a line of its own. The port is two positional arguments with
-  `0` as default, because the schema describes a named argument as `--flag={value}` and
-  `rusterpret` does not take `--port=8787`. The file was checked against the schema it names
-  (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error. `mcp-publisher validate`
-  of the registry, v1.8.21, which sends the file to the registry, answered that it is valid; it
-  does not look at the line `mcp-name:`, which the README of the published 0.1.12 does not have
-  (`research/2026-12-04-clients/registry-validate.txt`). The test starts the server
-  with exactly the arguments of the entry.
+  `0a04a16`), so it stands as code on a line of its own. Since 0.1.17 the entry gives the program
+  three arguments, as the owner set them on 2026-12-05: the fixed word `mcp`, the folder as a
+  positional argument with the default `.`, the folder the client starts the server in, and the
+  port as the named argument `--port` with the value `0`. The schema describes a named argument as
+  "A command-line `--flag={value}`"; VS Code passes name and value as two arguments
+  (`processArguments` in `src/vs/platform/mcp/common/mcpManagementService.ts` at commit `b974cae`),
+  and the documentation of the registry writes "runs with `--port 8080`"
+  (`docs/modelcontextprotocol-io/package-types.mdx` at commit `0a04a16`); the coordinating thread
+  read both on 2026-12-06. A client may send either form, so `Cli::parted` splits every argument
+  that begins with `--` and holds a `=` at the first `=` into name and value, before `serve`,
+  `mcp` and `playground` read the arguments. The call of the analysis process is recognised
+  before that and is unchanged. An option without a value stays an error in that form:
+  `--api=true` ends with the usage. A value that itself begins with `--` and holds a `=` cannot
+  be given any more; no option takes such a value. Until 0.1.16 the port was two positional
+  arguments, because `rusterpret` did not take `--port=8787`. The file was checked against the
+  schema it names (2025-12-11, SHA-256 `3fba0959…`) with `jsonschema` 4.25.1: no error.
+  `mcp-publisher validate` of the registry, v1.8.21, which sends the file to the registry, answered
+  that it is valid; it does not look at the line `mcp-name:`, which the README of the published
+  0.1.12 does not have (`research/2026-12-04-clients/registry-validate.txt`; both checks again on
+  2026-12-06 with the arguments of 0.1.17, `research/2026-12-05-0.1.17/registry/validate.txt`). The
+  test checks the form of the three arguments and that the package names no `runtimeHint`, and it
+  starts the real program twice with the command line built from the entry: with the absolute
+  folder in place of the hint and `--port` and `0` as two arguments, and with the default `.` in
+  the folder of the site and `--port=0` as one argument.
 - The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
   the root makes the repository a marketplace, so that `claude plugin marketplace add
   LEVOGNE/rusterpret` installs it. Anthropic's directory reads a plugin from a folder of a GitHub
@@ -1525,7 +1541,9 @@ and a fixed case as well.
    the documents quote agrees with its report. What became slower was looked at once more for a
    correction that fits into the same version.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
-   the README agree with `rust-toolchain.toml`. The test checks this. The number itself is the next
+   the README agree with `rust-toolchain.toml`. The test checks this. The `version` in
+   `server.json` moves along, at the top and in the package; the test
+   `registry_entry_and_plugin_stay_in_step` enforces it. The number itself is the next
    patch number after the newest version on crates.io, without a gap. A new minor number is used
    only when the owner has approved it in so many words.
 4. `examples/calculator.rs` is the example shown in the README.
@@ -1536,8 +1554,12 @@ and a fixed case as well.
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
 7. Commit, tag `v<version>`, push.
 8. `cargo publish --target-dir target/verify`.
-9. GitHub release for the tag.
-10. Run the installation as a user would, outside the checkout, and start the result: the one-line
+9. `mcp-publisher publish`, so that the MCP Registry knows the new version, and then the check that
+   https://registry.modelcontextprotocol.io/v0/servers?search=io.github.LEVOGNE/rusterpret shows
+   it. The line `mcp-name: io.github.LEVOGNE/rusterpret` in the README stays visible and unchanged
+   (owner, 2026-12-05).
+10. GitHub release for the tag.
+11. Run the installation as a user would, outside the checkout, and start the result: the one-line
     installer from the README into an empty directory (`sh -s -- --root <directory>`), and the same
     line for a directory that holds the previous version, which is an update. If `install.sh`
     changed, also run it as on a machine without Rust:
@@ -2223,6 +2245,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
+- **0.1.17 waits for the owner's word before it is published.** With the order of 2026-12-05 to
+  enter Rusterpret in the MCP Registry the owner wrote that `cargo publish` comes only after his
+  explicit approval, because it cannot be undone. Until the coordinating thread passes that
+  approval on, 0.1.17 gets no tag, no push to `main`, no release on GitHub and no `cargo publish`,
+  and no document names a date of publication; `mcp-publisher login` and `publish` follow the
+  approval and are the coordinating thread's. Whether this holds beyond 0.1.17 is asked of the
+  owner; until he answers, the decision of 2026-11-28 stands for later versions.
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
   The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with

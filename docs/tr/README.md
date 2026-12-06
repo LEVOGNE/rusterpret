@@ -1331,6 +1331,10 @@ rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [-
 
 Klasör veya dosya verilmezse geçerli klasör sunulur.
 
+Bir seçenek ile değeri, aralarında `=` olan tek bir argüman olarak da yazılabilir: `--port=8787`,
+`--port 8787` demektir. Değer almayan bir seçenek bu yolla da değer almaz; `--api=true` kullanım
+yardımı ve 2 çıkış koduyla biter.
+
 `serve` tarayıcılara yanıt verir. Sunucu yalnızca `127.0.0.1` üzerinde dinler. Varsayılan port `8787`.
 `--port 0` ile sistem boş bir port seçer ve Rusterpret bunu yazdırır.
 

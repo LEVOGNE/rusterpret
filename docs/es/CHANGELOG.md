@@ -198,6 +198,44 @@ preguntan y una variable así falta, como con `rustc` solo: un 501 diría a un p
 fija la configuración del desarrollador. Los servidores de las pruebas arrancan sin ninguna variable
 heredada de cargo. Esto vale para las páginas desde la 0.1.15.
 
+### Los argumentos de la entrada para el MCP Registry
+
+El propietario ordenó el 2026-12-05 que Rusterpret se inscriba en el MCP Registry oficial, con los
+argumentos que él fijó. `server.json` da ahora al programa tres argumentos: la palabra fija `mcp`,
+la carpeta como argumento posicional con el valor por defecto `.`, que es la carpeta en la que el
+cliente inicia el servidor, y el puerto como argumento con nombre `--port` con el valor `0`. Hasta
+la 0.1.16 el puerto eran dos argumentos posicionales.
+
+- **Una opción y su valor pueden ser un solo argumento.** El esquema del registro describe un
+  argumento con nombre como `--flag={value}`, un cliente como VS Code pasa nombre y valor como dos
+  argumentos, y la documentación del registro escribe `--port 8080`. Por eso Rusterpret acepta
+  ambas formas: cada argumento que empieza por `--` y contiene un `=` se parte en el primer `=` en
+  nombre y valor, igual para `serve`, `mcp` y `playground`. Hasta ahora `--port=0` terminaba con la
+  ayuda de uso y el código de salida 2. Una opción sin valor no admite ninguno: `--api=true` sigue
+  terminando con la ayuda de uso.
+- **La prueba inicia el programa como dice la entrada.** `registry_entry_and_plugin_stay_in_step`
+  comprueba la forma de los tres argumentos y que la entrada no nombra ningún `runtimeHint`, e
+  inicia el programa real dos veces con la línea de órdenes construida a partir de la entrada: con
+  una carpeta absoluta y `--port` y `0` como dos argumentos, y con el valor por defecto `.` en la
+  carpeta del sitio y `--port=0` como un solo argumento. Cada vez pregunta a `about` por la carpeta
+  y la dirección, escribe una página y la obtiene. `an_option_and_its_value_may_be_one_argument`
+  muestra la partición para `--analysis-limit=30`, para un valor que contiene un `=`
+  (`--host=first=second`), para una carpeta con un `=` en su nombre, que sigue siendo un solo
+  argumento, y para `playground --sessions=1`.
+- **Cada parte del guardián se quitó una vez:** la versión de arriba de la entrada y la del paquete
+  cambiadas, la línea `mcp-name:` cambiada en un README, `--port` renombrado en la entrada, el
+  valor por defecto de la carpeta eliminado, un `runtimeHint` añadido, y la partición quitada del
+  analizador, hecha en el último `=` o hecha para cada argumento. Cada vez falló una prueba
+  (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Comprobado, no enviado.** `server.json` no tiene ningún error frente al esquema que nombra,
+  2025-12-11, con `jsonschema` 4.25.1, y `mcp-publisher validate` 1.8.21 del registro respondió que
+  es válido (`research/2026-12-05-0.1.17/registry/validate.txt`). No se envió nada y nadie inició
+  sesión: una entrada describe una versión publicada.
+- **Una regla para cada publicación.** La `version` de `server.json` avanza con cada publicación, y
+  después de `cargo publish` vienen `mcp-publisher publish` y la comprobación de que el registro
+  muestra la nueva versión. El procedimiento de publicación de `CONTRIBUTING.md` tiene ahora ese
+  paso.
+
 ### Todavía no admitido en la 0.1.17
 
 Todo lo listado para la 0.1.16 sigue valiendo, salvo lo que corrige esta versión. Tres cosas que
@@ -238,8 +276,9 @@ paquete que un manifiesto del proyecto nombra con `path`.
 
 ### Pruebas
 
-53 pruebas nuevas:
+54 pruebas nuevas:
 
+- una opción y su valor como un solo argumento con `=`, como arriba;
 - la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
   nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
   se ejecuta una vez;

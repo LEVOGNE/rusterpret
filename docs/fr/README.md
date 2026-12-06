@@ -1362,6 +1362,10 @@ rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [-
 
 Sans dossier ni fichier, c'est le dossier courant qui est servi.
 
+Une option et sa valeur peuvent aussi former un seul argument avec `=` entre les deux : `--port=8787`
+signifie `--port 8787`. Une option sans valeur n'en prend pas non plus ainsi : `--api=true` se
+termine par l'aide d'utilisation et le code de sortie 2.
+
 `serve` répond aux navigateurs. Le serveur n'écoute que sur `127.0.0.1`. Le port par défaut est
 `8787`. Avec `--port 0`, le système choisit un port libre et Rusterpret l'affiche.
 

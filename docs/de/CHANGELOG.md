@@ -206,6 +206,43 @@ mit `rustc` allein: Eine 501 würde einem Programm sagen, welche Namen die Konfi
 Entwicklers setzt. Die Server der Tests starten ohne eine geerbte Variable von cargo. Das gilt für
 Seiten seit 0.1.15.
 
+### Die Argumente des Eintrags für die MCP Registry
+
+Der Besitzer hat am 2026-12-05 angeordnet, Rusterpret in die offizielle MCP Registry einzutragen,
+mit den Argumenten, die er festgelegt hat. `server.json` gibt dem Programm jetzt drei Argumente: das
+feste Wort `mcp`, den Ordner als Positionsargument mit der Vorgabe `.`, also dem Ordner, in dem
+der Client den Server startet, und den Port als benanntes Argument `--port` mit dem Wert `0`. Bis
+0.1.16 war der Port zwei Positionsargumente.
+
+- **Eine Option und ihr Wert dürfen ein Argument sein.** Das Schema der Registry beschreibt ein
+  benanntes Argument als `--flag={value}`, ein Client wie VS Code übergibt Name und Wert als zwei
+  Argumente, und die Dokumentation der Registry schreibt `--port 8080`. Rusterpret nimmt deshalb
+  beides: Jedes Argument, das mit `--` beginnt und ein `=` enthält, wird am ersten `=` in Name und
+  Wert geteilt, für `serve`, `mcp` und `playground` gleichermaßen. Bisher endete `--port=0` mit der
+  Aufrufhilfe und dem Exit-Code 2. Eine Option ohne Wert nimmt keinen an: `--api=true` endet weiter
+  mit der Aufrufhilfe.
+- **Der Test startet das Programm so, wie der Eintrag es sagt.**
+  `registry_entry_and_plugin_stay_in_step` prüft die Form der drei Argumente und dass der Eintrag
+  keinen `runtimeHint` nennt, und startet das echte Programm zweimal mit der Befehlszeile, die aus
+  dem Eintrag gebaut ist: mit einem absoluten Ordner und `--port` und `0` als zwei Argumenten, und
+  mit der Vorgabe `.` im Ordner der Seite und `--port=0` als einem Argument. Jedes Mal fragt er
+  `about` nach Ordner und Adresse, schreibt eine Seite und ruft sie ab.
+  `an_option_and_its_value_may_be_one_argument` zeigt die Teilung für `--analysis-limit=30`, für
+  einen Wert, der ein `=` enthält (`--host=first=second`), für einen Ordner mit einem `=` im Namen,
+  der ein Argument bleibt, und für `playground --sessions=1`.
+- **Jeder Teil des Wächters wurde einmal herausgenommen:** die Version oben im Eintrag und die im
+  Paket geändert, die Zeile `mcp-name:` in einem README geändert, `--port` im Eintrag umbenannt,
+  die Vorgabe des Ordners entfernt, ein `runtimeHint` ergänzt und die Teilung aus dem Parser
+  genommen, am letzten `=` vorgenommen oder für jedes Argument vorgenommen. Jedes Mal scheiterte
+  ein Test (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Geprüft, nicht eingereicht.** `server.json` hat keinen Fehler gegen das Schema, das es nennt,
+  2025-12-11, mit `jsonschema` 4.25.1, und `mcp-publisher validate` 1.8.21 der Registry antwortete,
+  dass es gültig ist (`research/2026-12-05-0.1.17/registry/validate.txt`). Nichts wurde eingereicht,
+  und niemand hat sich angemeldet: Ein Eintrag beschreibt eine veröffentlichte Version.
+- **Eine Regel für jedes Release.** Die `version` in `server.json` zieht mit jedem Release mit, und
+  nach `cargo publish` kommen `mcp-publisher publish` und die Prüfung, dass die Registry die neue
+  Version zeigt. Das Release-Verfahren in `CONTRIBUTING.md` hat diesen Schritt jetzt.
+
 ### In 0.1.17 noch nicht unterstützt
 
 Alles, was für 0.1.16 aufgeführt ist, gilt weiter, außer dem, was diese Version berichtigt. Drei
@@ -245,8 +282,9 @@ liegt: Eine lokale Bibliothek ist nur ein Paket, das ein Manifest des Projekts m
 
 ### Tests
 
-53 neue Tests:
+54 neue Tests:
 
+- eine Option und ihr Wert als ein Argument mit `=`, wie oben;
 - die Abnahme des Besitzers: Nur der Rumpf von `Counter::next` ändert sich, dreimal, unter
   demselben Namen und derselben Signatur, und jede Antwort gleicht `cargo run`; die Seite bleibt
   unberührt, und cargo läuft einmal;

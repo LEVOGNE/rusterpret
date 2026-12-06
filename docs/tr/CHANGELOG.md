@@ -199,6 +199,42 @@ ve böyle bir değişken yalnızca `rustc` ile olduğu gibi yoktur: bir 501, bir
 yapılandırmasının hangi adları ayarladığını söylerdi. Testlerin sunucuları cargo'dan miras kalan
 hiçbir değişken olmadan başlar. Bu, sayfalar için 0.1.15'ten beri geçerlidir.
 
+### MCP Registry kaydının argümanları
+
+Sahibi 2026-12-05 tarihinde Rusterpret'in resmi MCP Registry'ye, kendi belirlediği argümanlarla
+kaydedilmesini istedi. `server.json` artık programa üç argüman veriyor: sabit sözcük `mcp`,
+varsayılanı `.` olan konumsal argüman olarak klasör, yani istemcinin sunucuyu başlattığı klasör, ve
+değeri `0` olan adlandırılmış argüman `--port` olarak port. 0.1.16'ya kadar port iki konumsal
+argümandı.
+
+- **Bir seçenek ile değeri tek bir argüman olabilir.** Registry'nin şeması adlandırılmış bir
+  argümanı `--flag={value}` olarak tanımlar, VS Code gibi bir istemci adı ve değeri iki argüman
+  olarak geçirir ve Registry'nin belgeleri `--port 8080` yazar. Bu yüzden Rusterpret ikisini de
+  kabul eder: `--` ile başlayan ve bir `=` içeren her argüman ilk `=` işaretinde ad ve değer olarak
+  bölünür; `serve`, `mcp` ve `playground` için aynı şekilde. Şimdiye kadar `--port=0` kullanım
+  yardımı ve 2 çıkış koduyla bitiyordu. Değer almayan bir seçenek değer almaz: `--api=true` yine
+  kullanım yardımıyla biter.
+- **Test programı kaydın söylediği gibi başlatır.** `registry_entry_and_plugin_stay_in_step` üç
+  argümanın biçimini ve kaydın hiçbir `runtimeHint` adlandırmadığını denetler ve gerçek programı
+  kayıttan kurulan komut satırıyla iki kez başlatır: mutlak bir klasör ile iki argüman olarak
+  `--port` ve `0` ile, ve sitenin klasöründe varsayılan `.` ile tek argüman olarak `--port=0` ile.
+  Her seferinde `about` aracına klasörü ve adresi sorar, bir sayfa yazar ve onu alır.
+  `an_option_and_its_value_may_be_one_argument` bölmeyi `--analysis-limit=30` için, bir `=` içeren
+  bir değer için (`--host=first=second`), adında bir `=` bulunan ve tek argüman kalan bir klasör
+  için ve `playground --sessions=1` için gösterir.
+- **Bekçinin her parçası bir kez çıkarıldı:** kaydın üstündeki sürüm ve paketteki sürüm
+  değiştirildi, bir README'de `mcp-name:` satırı değiştirildi, kayıtta `--port` yeniden
+  adlandırıldı, klasörün varsayılanı kaldırıldı, bir `runtimeHint` eklendi ve bölme ayrıştırıcıdan
+  çıkarıldı, son `=` işaretinde yapıldı ya da her argüman için yapıldı. Her seferinde bir test
+  başarısız oldu (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Denetlendi, gönderilmedi.** `server.json`, adını verdiği şemaya, 2025-12-11, karşı
+  `jsonschema` 4.25.1 ile hatasızdır ve Registry'nin `mcp-publisher validate` 1.8.21 aracı
+  geçerli olduğunu yanıtladı (`research/2026-12-05-0.1.17/registry/validate.txt`). Hiçbir şey
+  gönderilmedi ve kimse oturum açmadı: bir kayıt yayımlanmış bir sürümü tanımlar.
+- **Her sürüm için bir kural.** `server.json` içindeki `version` her sürümle birlikte ilerler ve
+  `cargo publish` komutundan sonra `mcp-publisher publish` ile Registry'nin yeni sürümü
+  gösterdiğinin denetimi gelir. `CONTRIBUTING.md` içindeki yayın yordamında artık bu adım var.
+
 ### 0.1.17'de henüz desteklenmeyenler
 
 0.1.16 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Cargo'nun bir
@@ -238,8 +274,9 @@ adlandırdığı bir pakettir.
 
 ### Testler
 
-53 yeni test:
+54 yeni test:
 
+- `=` ile tek argüman olarak bir seçenek ve değeri, yukarıdaki gibi;
 - sahibin kabulü: `Counter::next` fonksiyonunun yalnızca gövdesi, aynı ad ve imza altında üç kez
   değişir ve her yanıt `cargo run` ile aynıdır; sayfaya dokunulmaz ve cargo bir kez çalışır;
 - aynısı HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile, kütüphanenin `write` ile

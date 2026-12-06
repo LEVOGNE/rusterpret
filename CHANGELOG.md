@@ -185,6 +185,41 @@ of `[env]` are not asked for and such a variable is absent, as with `rustc` alon
 a program which names the configuration of the developer sets. The servers of the tests start
 without an inherited variable of cargo. This holds for pages since 0.1.15.
 
+### The arguments of the entry for the MCP Registry
+
+The owner ordered on 2026-12-05 that Rusterpret is entered in the official MCP Registry, with the
+arguments he set. `server.json` now gives the program three arguments: the fixed word `mcp`, the
+folder as a positional argument with the default `.`, which is the folder the client starts the
+server in, and the port as the named argument `--port` with the value `0`. Until 0.1.16 the port
+was two positional arguments.
+
+- **An option and its value may be one argument.** The schema of the registry describes a named
+  argument as `--flag={value}`, a client such as VS Code passes name and value as two arguments,
+  and the documentation of the registry writes `--port 8080`. So Rusterpret takes both: every
+  argument that begins with `--` and holds a `=` is split at the first `=` into name and value,
+  for `serve`, `mcp` and `playground` alike. Until now `--port=0` ended with the usage and exit
+  code 2. An option without a value takes none: `--api=true` still ends with the usage.
+- **The test starts the program as the entry says.** `registry_entry_and_plugin_stay_in_step`
+  checks the form of the three arguments and that the entry names no `runtimeHint`, and starts the
+  real program twice with the command line built from the entry: with an absolute folder and
+  `--port` and `0` as two arguments, and with the default `.` in the folder of the site and
+  `--port=0` as one argument. Each time it asks `about` for the folder and the address, writes a
+  page and gets it. `an_option_and_its_value_may_be_one_argument` shows the split for
+  `--analysis-limit=30`, for a value that holds a `=` (`--host=first=second`), for a folder with a
+  `=` in its name, which stays one argument, and for `playground --sessions=1`.
+- **Every part of the guard was taken out once:** the version at the top of the entry and the one
+  in the package changed, the line `mcp-name:` changed in one README, `--port` renamed in the
+  entry, the default of the folder removed, a `runtimeHint` added, and the split taken out of the
+  parser, done at the last `=` or done for every argument. A test failed each time
+  (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Checked, not submitted.** `server.json` has no error against the schema it names, 2025-12-11,
+  with `jsonschema` 4.25.1, and `mcp-publisher validate` 1.8.21 of the registry answered that it is
+  valid (`research/2026-12-05-0.1.17/registry/validate.txt`). Nothing was submitted and nobody
+  logged in: an entry describes a published version.
+- **A rule for every release.** The `version` in `server.json` moves along with every release, and
+  after `cargo publish` comes `mcp-publisher publish` and the check that the registry shows the new
+  version. The release procedure in `CONTRIBUTING.md` has that step now.
+
 ### Not supported yet in 0.1.17
 
 Everything listed for 0.1.16 still applies, except what this version corrects. Three things cargo
@@ -223,8 +258,9 @@ package that a manifest of the project names with `path`.
 
 ### Tests
 
-53 new tests:
+54 new tests:
 
+- an option and its value as one argument with `=`, as above;
 - the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
   same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
   runs once;

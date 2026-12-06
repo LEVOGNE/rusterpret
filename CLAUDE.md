@@ -21,3 +21,8 @@ The general laws apply. What is specific to this project:
   and published as soon as the release procedure in `CONTRIBUTING.md` is complete, and never before.
 - Do not leave files in the project folder that are not in the repository, apart from what
   `.gitignore` lists.
+- With every release the `version` in `server.json` moves along, at the top and in the package; the
+  test `registry_entry_and_plugin_stay_in_step` enforces it. After `cargo publish` always comes
+  `mcp-publisher publish`, so that the MCP Registry knows the new version, and then the check that
+  https://registry.modelcontextprotocol.io/v0/servers?search=io.github.LEVOGNE/rusterpret shows it.
+  The line `mcp-name: io.github.LEVOGNE/rusterpret` in the README stays visible and unchanged.

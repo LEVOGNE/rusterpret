@@ -18852,17 +18852,30 @@ impl Cli {
             .filter(|_| named)
     }
 
+    fn parted(arguments: Vec<String>) -> Vec<String> {
+        arguments
+            .into_iter()
+            .flat_map(|argument| match argument.split_once('=') {
+                Some((name, value)) if argument.starts_with("--") => {
+                    vec![name.to_owned(), value.to_owned()]
+                }
+                _ => vec![argument],
+            })
+            .collect()
+    }
+
     fn run() -> ExitCode {
         let arguments: Vec<String> = std::env::args_os()
             .skip(1)
             .filter_map(|argument| argument.into_string().ok())
             .collect();
-        let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let [flag, library] = arguments.as_slice()
-            && *flag == Worker::FLAG
+            && flag == Worker::FLAG
         {
             return Frontend::work(library);
         }
+        let arguments = Self::parted(arguments);
+        let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
         if let ["playground", rest @ ..] = arguments.as_slice() {
             return Playground::run(rest);
         }
