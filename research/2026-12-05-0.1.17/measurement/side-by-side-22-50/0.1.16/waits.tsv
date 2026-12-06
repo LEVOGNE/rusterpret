@@ -1,0 +1,7 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-05 22:46:03	interface-1	0.90	300	0	0.00	yes
+2026-12-05 22:48:02	interface-2	0.90	300	30	0.86	yes
+2026-12-05 22:49:47	interface-3	0.90	300	5	0.86	yes
+2026-12-05 23:10:35	crates-1	0.90	300	0	0.00	yes
+2026-12-05 23:10:54	crates-2	0.90	300	0	0.41	yes
+2026-12-05 23:11:13	crates-3	0.90	300	0	0.58	yes

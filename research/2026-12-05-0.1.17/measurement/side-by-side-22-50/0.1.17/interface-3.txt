@@ -1,0 +1,50 @@
+an unchanged page
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 2000 | 0.400 | 0.446 | 0.945 |
+| api: run | /small | 8 | 2000 | 0.460 | 0.527 | 0.744 |
+| mcp over http: run | /small | 8 | 2000 | 0.483 | 0.560 | 0.778 |
+| mcp over stdio: run | /small | 8 | 2000 | 0.150 | 0.297 | 0.753 |
+| browser: GET | /large | 196 | 2000 | 0.612 | 0.688 | 1.218 |
+| api: run | /large | 196 | 2000 | 0.671 | 0.839 | 1.441 |
+| mcp over http: run | /large | 196 | 2000 | 0.705 | 0.881 | 1.294 |
+| mcp over stdio: run | /large | 196 | 2000 | 0.334 | 0.571 | 0.754 |
+
+the first request after a change
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save and GET | /small | 8 | 200 | 7.317 | 8.267 | 15.449 |
+| api: write and run | /small | 8 | 200 | 7.802 | 8.586 | 11.220 |
+| mcp over http: write and run | /small | 8 | 200 | 7.849 | 8.775 | 11.468 |
+| mcp over stdio: write and run | /small | 8 | 200 | 6.999 | 8.002 | 31.436 |
+| browser: save and GET | /large | 196 | 200 | 37.265 | 45.329 | 56.900 |
+| api: write and run | /large | 196 | 200 | 37.633 | 50.120 | 52.032 |
+| mcp over http: write and run | /large | 196 | 200 | 37.675 | 48.651 | 54.444 |
+| mcp over stdio: write and run | /large | 196 | 200 | 36.936 | 42.831 | 57.633 |
+
+of it the save alone: the file written by the client, or the call `write` through the interface
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: save | /small | 8 | 200 | 0.137 | 0.202 | 0.215 |
+| api: write | /small | 8 | 200 | 0.529 | 0.671 | 0.774 |
+| mcp over http: write | /small | 8 | 200 | 0.565 | 0.696 | 0.784 |
+| mcp over stdio: write | /small | 8 | 200 | 0.121 | 0.169 | 24.682 |
+| browser: save | /large | 196 | 200 | 0.214 | 0.249 | 0.280 |
+| api: write | /large | 196 | 200 | 0.790 | 0.997 | 1.082 |
+| mcp over http: write | /large | 196 | 200 | 0.815 | 0.996 | 1.047 |
+| mcp over stdio: write | /large | 196 | 200 | 0.226 | 0.329 | 0.426 |
+
+of it the request after the save
+| way | page | lines | calls | median ms | p95 ms | highest ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| browser: GET | /small | 8 | 200 | 7.184 | 8.088 | 15.305 |
+| api: run | /small | 8 | 200 | 7.261 | 8.001 | 10.593 |
+| mcp over http: run | /small | 8 | 200 | 7.269 | 8.220 | 10.854 |
+| mcp over stdio: run | /small | 8 | 200 | 6.873 | 7.760 | 9.493 |
+| browser: GET | /large | 196 | 200 | 37.036 | 45.181 | 56.749 |
+| api: run | /large | 196 | 200 | 36.810 | 49.309 | 51.247 |
+| mcp over http: run | /large | 196 | 200 | 36.849 | 47.691 | 53.453 |
+| mcp over stdio: run | /large | 196 | 200 | 36.682 | 42.592 | 57.388 |
+
+pressure on the disk during the run of 45 s: some process waited for it 22 ms (some), all processes at once 21 ms (full)
+the server log with the lines `prepared ... in N ms` is interface-3-server.log, the log of `rusterpret mcp` interface-3-server.mcp.log

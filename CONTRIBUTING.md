@@ -2284,6 +2284,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   costs the time of the check again. Proposal: keep the entries of crates from crates.io, whose
   hash does not change, up to a fixed number, and drop only the entries of local libraries per
   program. Not changed in 0.1.17 (coordinator, 2026-12-05).
+- **The first check of a large crate in each analysis process.** The check of a crate from
+  crates.io asks the MIR of each of its functions once per analysis process: the first request of a
+  page with `pxfm` 0.1.30 took 396.2 ms, against 274.8 ms before the checks
+  (`research/2026-12-05-local-library/results/crate-pxfm-0.1.30-*.txt`, one request each). Keeping
+  the findings in the cache folder under the crate hash would leave that cost to the first start
+  after a change of the dependencies. Not in 0.1.17.
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
   the folder of each package is watched, the two files cargo finds without a line in a manifest
   (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).

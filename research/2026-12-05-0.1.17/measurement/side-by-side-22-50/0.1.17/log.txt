@@ -1,0 +1,26 @@
+22:46:03 load 0.00 0.1.17: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/local/target/release/rusterpret
+22:46:47 load 0.80 interface-1: waiting up to 300 s for a load average below 0.90, now 0.80
+22:46:47 load 0.80 interface-1: waited 0 s, load 0.80, threshold 0.90 reached
+22:46:47 load 0.80 start interface-1
+22:47:32 load 1.31 end interface-1, other processes used 0.02 processors on average; pressure on the disk during the run of 45 s: some process waited for it 73 ms (some), all processes at once 70 ms (full)
+22:48:47 load 1.02 interface-2: waiting up to 300 s for a load average below 0.90, now 1.02
+22:48:57 load 0.86 interface-2: waited 10 s, load 0.86, threshold 0.90 reached
+22:48:57 load 0.86 start interface-2
+22:49:42 load 0.94 end interface-2, other processes used 0.02 processors on average; pressure on the disk during the run of 45 s: some process waited for it 50 ms (some), all processes at once 49 ms (full)
+22:50:32 load 1.23 interface-3: waiting up to 300 s for a load average below 0.90, now 1.23
+22:50:52 load 0.88 interface-3: waited 20 s, load 0.88, threshold 0.90 reached
+22:50:52 load 0.88 start interface-3
+22:51:38 load 1.30 end interface-3, other processes used 0.02 processors on average; pressure on the disk during the run of 45 s: some process waited for it 22 ms (some), all processes at once 21 ms (full)
+23:10:35 load 0.00 0.1.17: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/local/target/release/rusterpret
+23:10:44 load 0.31 crates-1: waiting up to 300 s for a load average below 0.90, now 0.31
+23:10:44 load 0.31 crates-1: waited 0 s, load 0.31, threshold 0.90 reached
+23:10:44 load 0.31 start crates-1
+23:10:54 load 0.41 end crates-1, other processes used 0.01 processors on average
+23:11:03 load 0.51 crates-2: waiting up to 300 s for a load average below 0.90, now 0.51
+23:11:03 load 0.51 crates-2: waited 0 s, load 0.51, threshold 0.90 reached
+23:11:03 load 0.51 start crates-2
+23:11:13 load 0.58 end crates-2, other processes used 0.01 processors on average
+23:11:22 load 0.72 crates-3: waiting up to 300 s for a load average below 0.90, now 0.72
+23:11:22 load 0.72 crates-3: waited 0 s, load 0.72, threshold 0.90 reached
+23:11:22 load 0.72 start crates-3
+23:11:32 load 0.76 end crates-3, other processes used 0.02 processors on average
