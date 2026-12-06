@@ -10199,10 +10199,11 @@ impl Frontend {
             notices = Notices::default();
         }
         let outcome = match (compiled, frontend.lowered) {
-            (Ok(_), _) if frontend.asked.is_some() => Outcome::Rejected(
-                Trouble::Compiler,
-                Environment::report(path, frontend.asked.as_deref().unwrap_or_default()),
-            ),
+            (Ok(_), _) if frontend.asked.is_some() => {
+                let (trouble, report) =
+                    Environment::outcome(path, frontend.asked.as_deref().unwrap_or_default());
+                Outcome::Rejected(trouble, report)
+            }
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
                     eprint!("{report}");
@@ -10536,7 +10537,9 @@ impl Workbench {
         let written = self.written(&local.crate_name, &mark);
         let first = match apart {
             true => None,
-            false => Some(craft.run()).filter(|attempt| attempt.strayed.is_empty()),
+            false => Some(craft.run()).filter(|attempt| {
+                attempt.strayed.is_empty() || Environment::plumbing(&attempt.strayed)
+            }),
         };
         let (attempt, apart) = match first {
             Some(attempt) => (attempt, false),
@@ -10556,12 +10559,8 @@ impl Workbench {
         }
         if !attempt.strayed.is_empty() {
             let place = format!("the local library {}", local.path);
-            return Err(Unbuilt::new(
-                Trouble::Compiler,
-                Environment::report(&place, &attempt.strayed),
-                seen,
-                false,
-            ));
+            let (trouble, report) = Environment::outcome(&place, &attempt.strayed);
+            return Err(Unbuilt::new(trouble, report, seen, false));
         }
         let notices = attempt.notices;
         noted
@@ -10817,10 +10816,35 @@ impl Environment {
                 let seen = seen.as_ref().map(|seen| seen.as_str());
                 match Self::given(own, name.as_str()) {
                     Some(given) => seen != Some(given),
-                    None => Self::given(other, name.as_str()).is_some(),
+                    None => {
+                        Self::given(other, name.as_str()).is_some()
+                            || (seen.is_some() && Self::plumbing(name.as_str()))
+                    }
                 }
             })
             .map(|(name, _)| name.to_string())
+    }
+
+    fn plumbing(name: &str) -> bool {
+        Self::PLUMBING.contains(&name)
+    }
+
+    fn outcome(place: &str, name: &str) -> (Trouble, String) {
+        match Self::plumbing(name) {
+            true => (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which cargo and the toolchain set for the build itself"
+                        ),
+                    }],
+                ),
+            ),
+            false => (Trouble::Compiler, Self::report(place, name)),
+        }
     }
 
     fn report(place: &str, name: &str) -> String {

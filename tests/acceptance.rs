@@ -11571,6 +11571,10 @@ impl Project {
     }
 
     fn serve(&self, options: &[&str], settings: &[(&str, &str)]) -> Live {
+        self.served(options, settings, &[])
+    }
+
+    fn served(&self, options: &[&str], settings: &[(&str, &str)], unset: &[&str]) -> Live {
         let mut command = Live::server();
         command
             .current_dir(&self.site)
@@ -11580,6 +11584,9 @@ impl Project {
             .env("HOME", &self.directory)
             .env(Self::MARKED, &self.mark)
             .envs(settings.iter().copied());
+        for name in unset {
+            command.env_remove(name);
+        }
         Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
     }
 
@@ -15809,12 +15816,14 @@ impl Shared {
             "--sysroot",
             "--cap-lints",
         ];
-        const LEFT_OUT: [&str; 5] = [
+        const LEFT_OUT: [&str; 7] = [
             "metadata=",
             "extra-filename=",
             "incremental=",
             "linker=",
             "strip=",
+            "debuginfo=",
+            "split-debuginfo=",
         ];
         const REPORTING: [&str; 3] = [
             "--error-format",
@@ -16924,8 +16933,7 @@ fn a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively() {
 }
 
 #[test]
-fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and_in_a_local_library()
- {
+fn the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively() {
     for (name, options) in [
         ("local-asked", &[][..]),
         ("local-asked-interface", &["--api"][..]),
@@ -16950,22 +16958,13 @@ fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and
             ),
         ] {
             fs::write(project.site.join(file), content).expect("the question for the environment");
+            let native = project.native();
             let reply = live.get("/");
             assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{name} {asked}: {}",
-                reply.body
-            );
-            assert!(
-                reply
-                    .body
-                    .contains(&format!("for {asked}, which cargo sets"))
-                    && reply
-                        .body
-                        .contains("The environment cargo gives a package is not supported yet"),
-                "{name} {asked}: {}",
-                reply.body
+                (reply.status, reply.body.as_str()),
+                (200, native.as_str()),
+                "{name} {asked}\n{}",
+                live.told()
             );
             fs::write(project.site.join(file), Local::origin(file)).expect("the file restored");
         }
@@ -16993,9 +16992,8 @@ fn a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone() {
 }
 
 #[test]
-fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configuration_do_not_apply()
-{
-    let project = Local::project("local-limit-lints");
+fn the_lints_of_cargo_toml_and_the_rustflags_of_a_configuration_apply_as_natively() {
+    let project = Local::project("local-lints");
     project.manifest(&format!(
         "{}\n[lints.rust]\ndead_code = \"deny\"\n",
         Local::origin("Cargo.toml")
@@ -17023,14 +17021,31 @@ fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configur
     let live = project.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "[lints] denies dead code here as well\n{}",
+        live.told()
+    );
+    assert!(
+        reply.body.contains("function `unused` is never used"),
+        "{}",
+        reply.body
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        "pub fn run() -> i32 {\n    mylib::value()\n}\n",
+    )
+    .expect("the page without the unused function");
+    let reply = live.get("/");
+    assert_eq!(
         (reply.status, reply.body.as_str()),
-        (200, "1"),
-        "0.1.17 does not apply [lints]\n{}",
+        (200, project.native().as_str()),
+        "{}",
         live.told()
     );
     drop(live);
 
-    let project = Local::project("local-limit-rustflags");
+    let project = Local::project("local-rustflags");
     Live::put(
         &project.site.join(".cargo/config.toml"),
         b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n",
@@ -17040,13 +17055,27 @@ fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configur
         "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n",
     )
     .expect("a page that asks for cfg fast");
-    assert_eq!(project.native(), "100", "natively the rustflags apply");
+    let native = project.native();
+    assert_eq!(native, "100", "natively the rustflags apply");
     let live = project.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(
         (reply.status, reply.body.as_str()),
-        (200, "0"),
-        "0.1.17 does not apply the rustflags of a configuration\n{}",
+        (200, native.as_str()),
+        "the rustflags of a configuration apply here as well\n{}",
+        live.told()
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[build]\nrustflags = [\"--cfg\", \"slow\"]\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "0", "natively the new rustflags apply");
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "a change of the rustflags is seen at the next request\n{}",
         live.told()
     );
 }
@@ -17128,7 +17157,20 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
         "{}\n[profile.dev]\npanic = \"abort\"\n",
         Local::origin("Cargo.toml")
     ));
-    for (name, project) in [("page", &page), ("library", &local)] {
+    let flagged = Local::project("flags-abort");
+    Live::put(
+        &flagged.home.join("config.toml"),
+        format!(
+            "{}\n[build]\nrustflags = [\"-C\", \"panic=abort\"]\n",
+            fs::read_to_string(flagged.home.join("config.toml")).expect("the configuration")
+        )
+        .as_bytes(),
+    );
+    for (name, project) in [
+        ("page", &page),
+        ("library", &local),
+        ("rustflags", &flagged),
+    ] {
         let live = project.serve(&[], &[]);
         let reply = live.get("/");
         assert_eq!(
@@ -17138,9 +17180,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
             reply.body
         );
         assert!(
-            reply
-                .body
-                .contains("the profile sets panic = \"abort\", which is not supported yet"),
+            reply.body.contains(
+                "the settings of the compiler ask for panic = \"abort\", which is not supported yet"
+            ),
             "{name}: {}",
             reply.body
         );
@@ -17148,7 +17190,7 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 }
 
 #[test]
-fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it()
+fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_and_is_absent_with_it()
  {
     let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
     let library = Local::origin(Local::LIBRARY).replace(
@@ -17156,7 +17198,7 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
         "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
     );
     assert_ne!(library, Local::origin(Local::LIBRARY));
-    for (name, options, refused) in [
+    for (name, options, given) in [
         ("local-config-env", &[][..], true),
         ("local-config-env-interface", &["--api"][..], false),
     ] {
@@ -17186,20 +17228,13 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
                     .expect("the page restored");
             }
             let reply = live.get("/");
-            match refused {
-                true => {
-                    assert_eq!(
-                        (reply.status, reply.header("x-rusterpret-error")),
-                        (501, "unsupported"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                    assert!(
-                        reply.body.contains("for GREETING, which cargo sets"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                }
+            match given {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{name} {file}: without the interface [env] applies as natively\n{}",
+                    live.told()
+                ),
                 false => assert_eq!(
                     (reply.status, reply.body.as_str()),
                     (200, absent),
@@ -17461,7 +17496,7 @@ fn a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_correcte
 }
 
 #[test]
-fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_taken_over() {
+fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it() {
     let project = Local::project("local-env-later");
     let library = Local::origin(Local::LIBRARY).replace(
         "Counter { start: 0 }.next()",
@@ -17481,19 +17516,24 @@ fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_ta
         &project.site.join(".cargo/config.toml"),
         b"[env]\nGREETING = \"hallo\"\n",
     );
-    assert_eq!(project.native(), "6", "natively the name is set now");
+    let native = project.native();
+    assert_eq!(native, "6", "natively the name is set now");
     let after = live.get("/");
     assert_eq!(
-        (after.status, after.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "the library was compiled before the configuration set the name\n{}\n{}",
-        after.body,
+        (after.status, after.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled before the configuration set the name\n{}",
         live.told()
     );
-    assert!(
-        after.body.contains("for GREETING, which cargo sets"),
-        "{}",
-        after.body
+    fs::remove_file(project.site.join(".cargo/config.toml")).expect("the configuration removed");
+    let native = project.native();
+    assert_eq!(native, "1", "natively the name is gone again");
+    let gone = live.get("/");
+    assert_eq!(
+        (gone.status, gone.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled while the configuration set the name\n{}",
+        live.told()
     );
 }
 
@@ -17634,6 +17674,17 @@ fn a_global_allocator_in_a_local_library_or_a_crate_from_crates_io_runs_as_nativ
 struct Listed;
 
 impl Listed {
+    const BUILD: [&'static str; 8] = [
+        "PATH",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "CARGO_MAKEFLAGS",
+        "MAKEFLAGS",
+        "MFLAGS",
+        "CARGO_TARGET_DIR",
+    ];
+
     fn names(told: &str) -> Vec<String> {
         let mut names = Vec::new();
         for line in told.lines() {
@@ -17670,7 +17721,7 @@ impl Listed {
 }
 
 #[test]
-fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_it() {
+fn every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name() {
     let project = Local::project("environment-listed");
     let target = project.directory.join("listed").display().to_string();
     let output = project.cargo(&[
@@ -17692,26 +17743,53 @@ fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_
     }
     let jobserver = "CARGO_MAKEFLAGS";
     names.push(String::from(jobserver));
+    let (built, handed): (Vec<String>, Vec<String>) = names
+        .into_iter()
+        .partition(|name| Listed::BUILD.contains(&name.as_str()));
+    assert!(
+        built.iter().any(|name| name == "LD_LIBRARY_PATH") && handed.len() > 10,
+        "{built:?} {handed:?}"
+    );
+    let asked: Vec<String> = handed
+        .iter()
+        .map(|name| format!("(\"{name}\", option_env!(\"{name}\"))"))
+        .collect();
+    let page = format!(
+        "pub fn run() -> String {{\n    format!(\"{{:?}}\", [{}])\n}}\n",
+        asked.join(", ")
+    );
+    fs::write(project.site.join("index.rs"), page).expect("the page that asks for all of them");
+    let native = project.native();
     let live = project.serve(&[], &[]);
-    for name in &names {
-        let page = format!(
-            "pub fn run() -> String {{\n    format!(\"{{:?}}\", option_env!(\"{name}\"))\n}}\n"
-        );
-        fs::write(project.site.join("index.rs"), page).expect("the page that asks");
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{name}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
-            reply.body
-        );
-        assert!(
-            reply
-                .body
-                .contains(&format!("for {name}, which cargo sets")),
-            "{name}: {}",
-            reply.body
-        );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "every variable cargo gives the unit and the build does not set for itself\n{}",
+        live.told()
+    );
+    let bare = project.served(&[], &[], &["LD_LIBRARY_PATH"]);
+    for (shell, live) in [("as inherited", &live), ("without LD_LIBRARY_PATH", &bare)] {
+        for name in &built {
+            let page = format!(
+                "pub fn run() -> String {{\n    format!(\"{{:?}} {shell}\", option_env!(\"{name}\"))\n}}\n"
+            );
+            fs::write(project.site.join("index.rs"), page).expect("the page that asks");
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name}, the server started {shell}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains(&format!(
+                    "for {name}, which cargo and the toolchain set for the build itself"
+                )),
+                "{name}: {}",
+                reply.body
+            );
+        }
     }
 }
 
