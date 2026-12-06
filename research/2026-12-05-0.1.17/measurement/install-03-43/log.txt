@@ -1,0 +1,22 @@
+03:43:41 load 1.02 install-1: waiting up to 300 s for a load average below 0.90, now 1.02
+03:43:51 load 0.86 install-1: waited 10 s, load 0.86, threshold 0.90 reached
+03:43:51 load 0.86 start install-1, rustup fresh, the checkout at commit b5e8dfe994aaf26ffded552ae4da293d1a28b671, with uncommitted changes, built with cargo install --path
+03:43:51 load 0.86 install-1: rustup from https://sh.rustup.rs took 0.6 s
+03:44:12 load 1.46 install-1: rustup toolchain install took 21.1 s
+03:44:24 load 1.54 install-1: cargo install took 11.5 s
+03:44:49 load 2.11 end install-1
+03:44:49 load 2.11 install-2: waiting up to 300 s for a load average below 0.90, now 2.11
+03:46:59 load 0.90 install-2: waited 130 s, load 0.90, threshold 0.90 reached
+03:46:59 load 0.90 start install-2, rustup fresh, the checkout at commit b5e8dfe994aaf26ffded552ae4da293d1a28b671, with uncommitted changes, built with cargo install --path
+03:47:00 load 0.90 install-2: rustup from https://sh.rustup.rs took 0.6 s
+03:47:20 load 1.00 install-2: rustup toolchain install took 20.3 s
+03:47:33 load 2.84 install-2: cargo install took 12.8 s
+03:48:09 load 4.72 end install-2
+03:48:09 load 4.72 install-3: waiting up to 300 s for a load average below 0.90, now 4.72
+03:53:09 load 1.93 install-3: waited 300 s, load 1.93, threshold 0.90 not reached, measuring anyway
+03:53:10 load 1.93 start install-3, rustup fresh, the checkout at commit b5e8dfe994aaf26ffded552ae4da293d1a28b671, with uncommitted changes, built with cargo install --path
+03:53:10 load 2.02 install-3: rustup from https://sh.rustup.rs took 0.7 s
+03:53:32 load 2.47 install-3: rustup toolchain install took 22.1 s
+03:53:44 load 2.78 install-3: cargo install took 12.2 s
+03:54:21 load 7.46 end install-3
+03:54:21 load 7.46 install done

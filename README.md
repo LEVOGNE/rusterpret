@@ -679,6 +679,9 @@ Change `self.start + 1` to `self.start + 2` in `mylib/src/lib.rs`, leave the pag
 reload: `2`. `cargo run` of the same project prints `1` and `2` as well. The same holds through the
 HTTP API, MCP over HTTP and MCP over standard input, when a program writes the file of the library
 with `write` and calls `run`.
+`describe` names every local library under `libraries` of `dependencies`, with its name, its path,
+the arguments it is compiled with and the libraries it uses, and the settings of the page under
+`page`.
 
 **A change of a library prepares the library and the page, without cargo.** Cargo plans the local
 libraries when the server starts and when `Cargo.toml`, `Cargo.lock` or a configuration file of cargo
@@ -1122,7 +1125,7 @@ a JSON object, `run`, `get` and `evaluate` included. An operation that changes f
 
 ```console
 $ curl -H 'Authorization: Bearer my-secret' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/double'
-{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+{"page":"/double","kind":"program","file":"double.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"state":"ready","parameters":[{"name":"x","type":"i32","example":"7"}],"returns":"integer","content_type":"text/plain; charset=utf-8","library_functions":{"kept":973,"translated":1},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -H 'Authorization: Bearer my-secret' -H 'Content-Type: application/json' \
        -d '{"page":"/double","arguments":{"x":21}}' http://127.0.0.1:8787/.rusterpret/api/run
 {"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"443","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"reused"},"body":"42","encoding":"utf-8","bytes":2,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
@@ -1250,7 +1253,7 @@ A program reaches a session as it reaches a server with `--api`: the same eleven
 $ curl -X POST http://127.0.0.1:8787/.rusterpret/playground/session
 {"session":"6aff…","preview":"http://127.0.0.1:41873/.rusterpret/preview/838c…/","file":"index.rs","idle_seconds":600,"isolation":"none"}
 $ curl -H 'Authorization: Bearer 6aff…' 'http://127.0.0.1:8787/.rusterpret/api/describe?page=/'
-{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
+{"page":"/","kind":"program","file":"index.rs","version":1,"prepared":"fresh","sources":[],"dependencies":{"state":"none","packages":[],"libraries":[],"page":[]},"form":{"parameters":[{"name":"id","type":"&str","example":"text"}],"returns":"response"},"state":"ready","parameters":[],"returns":"response","content_type":"text/html; charset=utf-8","library_functions":{"kept":973,"translated":250},"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}
 $ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -d id=A-102 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 303 http://127.0.0.1:41873/.rusterpret/preview/838c…/
 $ curl -s http://127.0.0.1:41873/.rusterpret/preview/838c…/ | grep A-102
@@ -1383,13 +1386,13 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 10.42 s from a clean target directory in the measurement, at a load of 2.5, binary of 1,945,056 bytes on the final code |
+| `cargo build --release` | 11.59 s from a clean target directory in the measurement, at a load of 0.9, binary of 2,146,264 bytes on the final code |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
-| the first start of the installed command with an empty cache folder | prepares the standard library into 100 MB, then serves: in 14.3 to 14.6 s in the measurement, and in 14.6 s in the run of this table |
+| the first start of the installed command with an empty cache folder | prepares the standard library into 100 MB, then serves: in 14.4 to 14.6 s in the measurement, and in 14.1 s in the run of this table |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
 | `curl http://127.0.0.1:8787/` with `examples/calculator.rs` | `16`, and `18` after changing `let x = 8;` to `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, without `x` and with `?x=2000000000`, with `run(x: i32)` | `14`, `0`, the sentence about the missing parameter with status 400, and the overflow message with status 500 |
@@ -1410,8 +1413,9 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | a page that changes its working folder, reads a file there and sets its time of modification | `true`, the content of the file and the time it set |
 | a page that reads `../outside.txt` | status 501 and `which lies outside the served folder` |
 | a folder with `about.rs` and a file `about`, then `curl -i http://127.0.0.1:8787/about` | the program answers, with `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` in `research/2026-12-04-first-crate/project`, with `strsim` in the cargo home, then `curl http://127.0.0.1:8787/` | prepares the dependencies with cargo in 383 ms before it prints its address, then `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart; `cargo run` in the same project prints `1` and `3` |
+| `rusterpret serve` in `research/2026-12-04-first-crate/project`, with `strsim` in the cargo home, then `curl http://127.0.0.1:8787/` | prepares the dependencies with cargo in 451 ms before it prints its address, then `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart; `cargo run` in the same project prints `1` and `3` |
 | the same project with `--api`, with `RUSTERPRET_CACHE` set to its folder `cache/rusterpret`, then to `.cache/rusterpret` | the first ends with exit code 2 and names the cache folder inside the served folder; the second serves `1`, and `read` of a file below `.cache` answers 403 |
+| `rusterpret serve` in a copy of `research/2026-12-05-local-library/project`, then `curl http://127.0.0.1:8787/`, then `self.start + 1` changed to `self.start + 2` in `mylib/src/lib.rs` | `1`, and `2` at the next request, with the page untouched and without a restart; `cargo run` in the same project prints `1` and `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, then the four `curl` lines of the section "The HTTP API" | the answers shown there: the description of `/double`, `42` for `x=21`, the new file `triple.rs`, and `42` from `/triple?x=14` |
 | the first of these `curl` lines without the token, and with the token and `Origin: http://example.com` | status 401, and status 403 |
 | with `--api`, a page that makes a symbolic link to a file of the folder and moves it | `Ok(())` for both, and the file read through the moved link |
@@ -1424,6 +1428,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `rusterpret serve <copy of examples/site> --api`, then `GET /about.html` with `Host: rebound.example` | 403, and 200 with the address of the server; without `--api` 200 under any name; `--host` without `--api` ends with the usage and exit code 2 |
 | `claude plugin validate ./claude-plugin` and `claude plugin validate .` with Claude Code 2.1.332 | `✔ Validation passed` for both, and "These checks found nothing to report" for the plugin |
 | `mcp-publisher validate server.json` of the MCP Registry, version 1.8.21 | `server.json is valid` |
+| the command line of the entry for the MCP Registry, asked over standard input: `rusterpret mcp <copy of examples/site> --port 0`, and `rusterpret mcp . --port=0` in that folder | both times `about` names the folder and an address with a port the system picked, and `/double?x=21` answers `42`; `rusterpret serve <copy of examples/site> --api=true` ends with the usage and exit code 2 |
 | the two commands of the section "Use with Codex or Claude Code" | not on the Linux test machine, where neither client has a login. They ran on a MacBook, as that section says |
 | opening the address in a browser, editing the file, reloading | not repeated since 0.0.1, because the browser of the test machine may not open local addresses. Last run with 0.0.1 on a Mac |
 | `rusterpret playground`, then the four `curl` lines of the section "A playground in the browser" | the answers shown there: a session with its preview, the description of its page, `303` with the address of the preview, and A-102 as done |
@@ -1439,9 +1444,9 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
 | the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of 0.1.13, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed. The files of the page did not change after 0.1.13 |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
-| `cargo test` | 170 tests passed, 2 ignored: the benchmark and the endurance run |
+| `cargo test` | 224 tests passed, 2 ignored: the benchmark and the endurance run |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except one that compares vector code of x86_64 and is left out on purpose |
-| `uv run --no-project measure.py <results> <program of 0.1.15> <port> benchmarks starts pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.16> <port> benchmarks starts pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.

@@ -394,12 +394,49 @@ delta review were left out in the same way, each in a build of its own:
 
 ### Measured
 
-On the Linux machine (AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory) on 2026-12-05 from
-21:14 to 21:16 at a load average of 0.7 to 1.2, release builds, 40 requests of each kind, one after
-the other, each change written just before its request, with
-`research/2026-12-05-local-library/probe.py`. The final code of 0.1.17 is set beside `e8ab26d`, the
-same version before the refusals of assembly, of fixed symbol names, of native libraries and of the
-marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt`):
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-05 from 21:27 to
+22:11, on the commit `14eee82`, at a load of 0.12 to 1.96, after the restart of the machine at 05:31
+that day; every wait for a quiet machine reached its threshold. The benchmark, the first starts and
+the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.16 as installed from crates.io,
+and the phases `interface` and `crates` ran in turn against it afterwards. After the measurement the
+commit `1ab95cf` changed how the command line is read, once at the start of the program; no phase
+was repeated for that. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method, and
+the raw output is in `research/2026-12-05-0.1.17/measurement/`.
+
+- **Pages answer as in 0.1.16.** Every line of the benchmark but two overlapped the range of
+  0.1.16: the answer with a diagnostic lay just below it, 10.29 to 10.35 ms against 10.36 to
+  10.56 ms, and the native comparison of the test process just above it. Five of the eleven test
+  programs answered below the range of 0.1.16 as prepared pages, and the six others overlapped it.
+- **The first request after a change of a small page takes 0.1 to 0.2 ms more,** 6.805 to 7.335 ms
+  against 6.650 to 7.231 ms over the four ways of the interface, with both programs in turn: every
+  preparation now checks the page for what the interpreter would not run as the native program does.
+  A page of 196 lines overlapped the range of 0.1.16 on every way.
+- **A start on a project with `strsim` and a change of its `Cargo.toml` take about 10 ms more,**
+  3 to 4 percent: 273.82 to 285.10 ms against 267.21 to 272.82 ms for a later start, and 273.18 to
+  276.23 ms against 263.63 to 264.40 ms for a change of `Cargo.toml`, with three programs in turn on
+  2026-12-06 at 04:21. A server without the interface now asks cargo for the table `env` of its
+  configuration, one more process of cargo at every preparation of the dependencies. A build of the
+  same code without that call took 263.32 to 271.56 ms and 262.06 to 265.42 ms
+  (`measurement/crates-three-04-21/`). The call stays in 0.1.17, because without it a page that
+  asks for a name of `[env]` would get another value than `cargo run`; a change of the page does not
+  pay it.
+- **A fresh installation on Linux** took 45.8 to 48.2 seconds of one-time setup, against 46.0 to
+  48.4 seconds for 0.1.16, of it the download of the toolchain 19.4 to 21.0 s; the first start took
+  14.4 to 14.6 s. It is the third pass of that phase, on 2026-12-06 from 04:12 to 04:16: the first
+  met a slow download and had its folder of results inside the checkout, where the toolchain came
+  out 24.7 MB larger, and the second ran beside the build of another project at a load of up to
+  7.46. `measure.py` now stops when its folder of results lies inside the checkout.
+- **The program is 201,040 bytes larger,** 2,146,264 bytes against 1,945,224 bytes of 0.1.16 as
+  installed, 10.3 percent; the build that was measured, before the last change of the code, had
+  2,141,872 bytes.
+
+The local library, which 0.1.16 does not serve, was measured apart. On the Linux machine (AMD Ryzen
+9 3950X, 16 cores, 32 threads, 60 GiB of memory) on 2026-12-05 from 21:14 to 21:16 at a load average
+of 0.7 to 1.2, release builds, 40 requests of each kind, one after the other, each change written
+just before its request, with `research/2026-12-05-local-library/probe.py`. The code of 0.1.17 as
+measured is set beside `e8ab26d`, the same version before the refusals of assembly, of fixed symbol
+names, of native libraries and of the marks of the standard library (`results/*-0.1.17.txt` and
+`results/*-e8ab26d.txt`):
 
 | From the change to the answer | 0.1.17 median | p95 | `e8ab26d` median | p95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -426,6 +463,9 @@ marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt
   crate under its crate hash and checks a crate again only when the hash changes, which a local
   library does at every compile; the page is checked every time. `pxfm` and `linux-raw-sys` are
   the largest crates in the local cargo cache without a build script and without dependencies.
+- **The first request after a start pays that check once.** With `pxfm` it took 315.8 and 317.3 ms
+  against 276.9 and 277.4 ms before the checks, the median of 15 starts in two rounds, and with
+  `linux-raw-sys` 265.7 and 265.9 ms against 260.6 and 260.0 ms (`results/start-*.txt`).
 - **Memory** over 1,000 changes of one function of the library of 400 functions, on the same build
   (`results/memory.txt`): the server grew from 33,780 to 34,756 KiB, the analysis process from
   105,348 KiB to 133,768 KiB after 100 changes and to 135,212 KiB after 1,000. It grows by about
@@ -436,6 +476,29 @@ marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt
   `results/memory-0.1.17.txt`, load 0.4 to 1.1): the analysis process grew from 104,264 to
   135,296 KiB with `e8ab26d` and from 98,492 to 134,236 KiB with 0.1.17. The rise was there before
   the checks and their cache, and 0.1.17 does not change it.
+
+### Verification of 0.1.17
+
+- 224 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run. 54 of the 224 are new.
+- An independent review read the candidates of the local library in several rounds, with cases of
+  its own and without changing the code, and the coordinating thread read every correction after
+  it; what they found is named in the sections above, each with its test. The thirteen pages of the
+  delta review are kept as tests in `tests/lab/`.
+- Every protection named in "Tests" and in the section of the entry for the MCP Registry was taken
+  out once by hand, and a test failed each time (`mutations-*.txt` in
+  `research/2026-12-05-local-library/results/`, and `research/2026-12-05-0.1.17/registry/`).
+- The measurement ran as described above; all its runs are in
+  `research/2026-12-05-0.1.17/measurement/` and `research/2026-12-05-local-library/results/`.
+- Every command of the table "What was actually run" in the README was run on 2026-12-06 with the
+  program of the commit `e222cae`, whose code is the final one, and gave the result the table names
+  (`research/2026-12-05-0.1.17/readme/`). Apart from the fields `libraries` and `page` that
+  `describe` now carries, the answers of the pages, the forms, the interface and the playground
+  equal those of 0.1.16.
+- Not run: anything on a Mac, among it the acceptance of the first external crate there, which the
+  order of 2026-12-05 puts first; a client on Linux; the plugin installed from GitHub.
+- Not published. The owner releases 0.1.17 in so many words before it is tagged, pushed to `main`
+  and published, and the entry in the MCP Registry follows the publication.
 
 ### Mistakes and what they taught in 0.1.17
 
@@ -484,6 +547,11 @@ marks of the standard library (`results/*-0.1.17.txt` and `results/*-e8ab26d.txt
   writes when it crashes, and a `cargo run` that built the project there. Each time a `cd` in front
   of it had failed, and the shell starts every command in the shared folder. Rule: a probe names
   every path absolutely and gives cargo `--manifest-path`, never a `cd` in front of it.
+- **The folder of results lay inside the checkout.** `CONTRIBUTING.md` says that the results of
+  `measure.py` go outside it; the pass of 0.1.17 wrote them into `research/` directly. The fresh
+  installation there came out with two components more, 24.7 MB, and the phases `install` and
+  `crates` were run again. Rule: `measure.py` stops when its folder of results lies inside the
+  checkout, and the raw output is copied into `research/` afterwards.
 - **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
   when the rule for type arguments in what an analysis process keeps was taken back; only with a
   fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets

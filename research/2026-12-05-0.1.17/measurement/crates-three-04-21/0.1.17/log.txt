@@ -1,0 +1,13 @@
+04:21:02 load 0.26 0.1.17: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run/rusterpret-cached is version 0.1.17, started in 0.01 s
+04:21:11 load 0.37 crates-1: waiting up to 300 s for a load average below 0.90, now 0.37
+04:21:11 load 0.37 crates-1: waited 0 s, load 0.37, threshold 0.90 reached
+04:21:11 load 0.37 start crates-1
+04:21:21 load 0.47 end crates-1, other processes used 0.02 processors on average
+04:21:40 load 0.81 crates-2: waiting up to 300 s for a load average below 0.90, now 0.81
+04:21:40 load 0.81 crates-2: waited 0 s, load 0.81, threshold 0.90 reached
+04:21:40 load 0.81 start crates-2
+04:21:49 load 0.84 end crates-2, other processes used 0.02 processors on average
+04:22:08 load 0.89 crates-3: waiting up to 300 s for a load average below 0.90, now 0.89
+04:22:08 load 0.89 crates-3: waited 0 s, load 0.89, threshold 0.90 reached
+04:22:08 load 0.89 start crates-3
+04:22:17 load 0.90 end crates-3, other processes used 0.01 processors on average

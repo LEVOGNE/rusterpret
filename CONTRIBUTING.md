@@ -103,8 +103,9 @@ $ cargo test
 | `research/2026-12-04-playground/` | what a visitor in a browser found on the first model of the playground: the evidence of the debugger from a Mac, unchanged, a summary in `probe.txt`, the output of the page test with the script as it was, and `border.txt`: what the plan of the border of a session rests on, the tool and the guest kernel with their versions and checksums, and what is unchecked |
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
+| `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
-| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the step `served`, which measures the server from a change to the answer, `results/` with what each step wrote, and `probe.txt` the report of the probe |
+| `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the steps that measure the server: `served` and `large` from a change to the answer, `vendored` and `started` with a large crate from crates.io, and `memory`; `results/` with what each step wrote, among it the mutations of every guard, and `probe.txt` the report of the probe |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
 | `install.sh` | the one-line installer |
 | `testctl.py` | test control: decides what has to run and records what ran |
@@ -301,7 +302,8 @@ $ uv run --no-project measure.py <results> <folder of the older version>/bin/rus
 $ uv run --no-project measure.py <results> <folder of the older version>/bin/rusterpret <port> report
 ```
 
-The results folder is outside the checkout. Before every run a phase waits for a load average below
+The results folder is outside the checkout, and since 0.1.17 `measure.py` stops when it is not.
+Before every run a phase waits for a load average below
 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
 reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
 and the longest wait, and one after it, with how long it waited and whether the threshold was
@@ -2322,10 +2324,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   after a change of the dependencies. Not in 0.1.17.
 - **One more process of cargo at every preparation of the dependencies.** Since 0.1.17 a server
   without the interface asks cargo for the table `env` of its configuration (`cargo config get
-  env`), so that a name of `[env]` is refused. With the project of `strsim` a later start took 275
-  to 279 ms against 265 to 271 ms with 0.1.16, and a change of `Cargo.toml` 272 to 277 ms against
-  263 to 267 ms; a build without that call reaches the times of 0.1.16
-  (`research/2026-12-05-0.1.17/measurement/crates-without-env/`). A cache of the answer would need
+  env`), so that a name of `[env]` is refused. With the project of `strsim` a later start took 274
+  to 285 ms against 267 to 273 ms with 0.1.16, and a change of `Cargo.toml` 273 to 276 ms against
+  264 ms; a build without that call reaches the times of 0.1.16
+  (`research/2026-12-05-0.1.17/measurement/crates-three-04-21/`). A cache of the answer would need
   every file and variable cargo reads its configuration from, and a missed one would give a page
   another value than `cargo run` without a word, so 0.1.17 keeps the call, and the way to cargo,
   which the security review read, is not changed again in this version. For 0.1.18: take the

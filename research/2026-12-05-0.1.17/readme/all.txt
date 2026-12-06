@@ -1,0 +1,94 @@
+=== hello
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/hello.rs
+GET / -> 200 text/plain; charset=utf-8
+42
+edit <temp>/readme-PLHPvr/hello.rs: 6 * 7 -> 6 * 8
+GET / -> 200 text/plain; charset=utf-8
+48
+=== calculator
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/examples/calculator.rs
+GET / -> 200 text/plain; charset=utf-8
+16
+edit <temp>/readme-PLHPvr/examples/calculator.rs: let x = 8; -> let x = 9;
+GET / -> 200 text/plain; charset=utf-8
+18
+=== parameter
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/param.rs
+GET /?x=7 -> 200 text/plain; charset=utf-8
+14
+GET /?x=-1 -> 200 text/plain; charset=utf-8
+0
+GET / -> 400 text/plain; charset=utf-8
+Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
+GET /?x=2000000000 -> 500 text/plain; charset=utf-8
+rusterpret: runtime error in `double`: panicked at <temp>/readme-PLHPvr/param.rs:2:5:
+attempt to multiply with overflow
+GET /run?x=7 -> 200 text/plain; charset=utf-8
+14
+=== three
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/three.rs
+GET /?name=ho&times=3&loud=true -> 200 text/html; charset=utf-8
+HOHOHO
+=== site
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/examples/site
+GET / -> 200 text/html; charset=utf-8
+<!doctype html>
+  <title>Rusterpret</title>
+  <h1>Hello from Rust</h1>
+  <p>21 doubled is 42.</p>
+  <p><a href="/about">About</a> · <a href="/double?x=21">The number alone</a></p>
+GET /about -> 200 text/html; charset=utf-8
+<!doctype html>
+  <title>About</title>
+  <h1>About</h1>
+  <p>A plain HTML file next to the Rust pages, delivered as it is.</p>
+  <p><a href="/">Home</a> · <a href="/double?x=21">Double of 21</a></p>
+GET /double?x=21 -> 200 text/plain; charset=utf-8
+42
+GET /index.rs -> 404 text/plain; charset=utf-8
+Not found: /index.rs. Rust sources are never delivered. Pages are addressed without .rs, for example /index
+edit <temp>/readme-PLHPvr/examples/site/index.rs: let x = 21; -> let x = 50;
+GET / -> 200 text/html; charset=utf-8
+<!doctype html>
+  <title>Rusterpret</title>
+  <h1>Hello from Rust</h1>
+  <p>50 doubled is 100.</p>
+  <p><a href="/about">About</a> · <a href="/double?x=50">The number alone</a></p>
+=== vorgaenge
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/examples/vorgaenge
+GET /vorgaenge?status=offen -> 200 text/html; charset=utf-8
+<h1>Vorgänge: offen</h1>
+<ul>
+  <li><strong>A-101</strong> Angebot prüfen (offen)</li>
+  <li><strong>A-103</strong> Termin bestätigen (offen)</li>
+<p>2 of 3</p>
+edit <temp>/readme-PLHPvr/examples/vorgaenge/records.rs: title: "Termin bestätigen",
+            status: Status::Open, -> title: "Termin bestätigen",
+            status: Status::Done,
+GET /vorgaenge?status=offen -> 200 text/html; charset=utf-8
+<h1>Vorgänge: offen</h1>
+<ul>
+  <li><strong>A-101</strong> Angebot prüfen (offen)</li>
+<p>1 of 3</p>
+=== limits
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/limits
+GET /file -> 501 text/plain; charset=utf-8
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
+GET /environment -> 501 text/plain; charset=utf-8
+rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which
+GET /thread -> 501 text/plain; charset=utf-8
+rusterpret: runtime error in `run`: the program reached the start of a thread, which is not supported yet
+GET /outside -> 501 text/plain; charset=utf-8
+rusterpret: runtime error in `run`: the program reached the file "../outside.txt", which lies outside the served folder: a page reaches only files below its folder
+=== files
+log: rusterpret 0.1.17 serving <temp>/readme-PLHPvr/files
+GET / -> 200 text/html; charset=utf-8
+5 ["a.txt", "b.txt"] true
+GET /wechsel -> 200 text/html; charset=utf-8
+true eins 1000000000
+=== bare
+HTTP/1.1 200 OK
+X-Rusterpret-Hidden: about
+7
+note: about.rs takes precedence over about
+work folder: <temp>/readme-PLHPvr

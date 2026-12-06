@@ -412,12 +412,49 @@ dışarıda bırakıldı: `research/2026-12-05-local-library/results/mutations-d
 
 ### Ölçülenler
 
-Linux makinesinde (AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek) 2026-12-05 tarihinde
-21:14 ile 21:16 arasında, 0.7 ile 1.2 arası yükte, release derlemeleri, her türden 40 istek, art
-arda, her değişiklik isteğinden hemen önce yazıldı,
-`research/2026-12-05-local-library/probe.py` ile. 0.1.17'nin son kodu, aynı sürümün assembly, sabit
-sembol adları, native kütüphaneler ve standart kütüphanenin işaretleri reddedilmeden önceki hâli
-olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.txt`):
+Sayılar Linux test makinesinde `measure.py` ile 2026-12-05'te 21:27'den 22:11'e, `14eee82` commit'i
+üzerinde, 0.12 ila 1.96 yükte, makinenin o gün 05:31'deki yeniden başlatılmasından sonra ölçüldü;
+sakin bir makine için her bekleme eşiğine ulaştı. Benchmark, ilk başlatmalar ve `pause` ile `pages`
+fazları, crates.io'dan kurulduğu haliyle `rusterpret` 0.1.16'ya karşı sırayla çalıştı, `interface`
+ve `crates` fazları da sonradan ona karşı sırayla çalıştı. Ölçümden sonra `1ab95cf` commit'i komut
+satırının nasıl okunduğunu değiştirdi, programın başlangıcında bir kez; bunun için hiçbir faz
+tekrarlanmadı. Sayılar yöntemleriyle birlikte [`BENCHMARKS.md`](BENCHMARKS.md) içinde, ham çıktı
+`research/2026-12-05-0.1.17/measurement/` içindedir.
+
+- **Sayfalar 0.1.16'daki gibi yanıt verir.** Benchmark'ın ikisi dışında her satırı 0.1.16'nın
+  aralığıyla örtüştü: tanılama mesajlı yanıt hemen altında kaldı, 10.36 ila 10.56 ms'ye karşı 10.29
+  ila 10.35 ms, test sürecinin native karşılaştırması ise hemen üstünde. On bir test programının
+  beşi hazırlanmış sayfa olarak 0.1.16'nın aralığının altında yanıt verdi, diğer altısı onunla
+  örtüştü.
+- **Küçük bir sayfanın değişikliğinden sonraki ilk istek 0.1 ila 0.2 ms daha uzun sürer,** arayüzün
+  dört yolu üzerinden 6.650 ila 7.231 ms'ye karşı 6.805 ila 7.335 ms, iki program sırayla
+  çalıştırılarak: her hazırlık artık sayfayı, yorumlayıcının native programın yaptığı gibi
+  çalıştırmayacağı şeyler için denetler. 196 satırlık bir sayfa her yoldan 0.1.16'nın aralığıyla
+  örtüştü.
+- **`strsim` içeren bir proje üzerinde bir başlatma ve onun `Cargo.toml` dosyasının bir değişikliği
+  yaklaşık 10 ms daha uzun sürer,** yüzde 3 ila 4: sonraki bir başlatma için 267.21 ila 272.82 ms'ye
+  karşı 273.82 ila 285.10 ms, `Cargo.toml` değişikliği için 263.63 ila 264.40 ms'ye karşı 273.18 ila
+  276.23 ms, 2026-12-06'da 04:21'de üç programla sırayla. Arayüzü olmayan bir sunucu artık cargo'ya
+  yapılandırmasının `env` tablosunu sorar; bu, bağımlılıkların her hazırlığında cargo'nun bir süreci
+  daha demektir. Aynı kodun bu çağrı olmayan bir derlemesi 263.32 ila 271.56 ms ve 262.06 ila 265.42
+  ms sürdü (`measurement/crates-three-04-21/`). Çağrı 0.1.17'de kalır, çünkü o olmadan `[env]`
+  içindeki bir adı soran sayfa `cargo run` ile olandan başka bir değer alırdı; sayfanın bir
+  değişikliği onu ödemez.
+- **Linux'ta sıfırdan bir kurulum** tek seferlik kurulum olarak 45.8 ila 48.2 saniye sürdü, 0.1.16
+  için 46.0 ila 48.4 saniyeye karşı; bunun 19.4 ila 21.0 s'si toolchain'in indirilmesidir; ilk
+  başlatma 14.4 ila 14.6 s sürdü. Bu, o fazın üçüncü geçişidir, 2026-12-06'da 04:12'den 04:16'ya:
+  birincisi yavaş bir indirmeyle karşılaştı ve sonuç klasörü checkout'un içindeydi, orada toolchain
+  24.7 MB daha büyük çıktı; ikincisi başka bir projenin derlemesinin yanında, 7.46'ya varan yükte
+  çalıştı. `measure.py` artık sonuç klasörü checkout'un içindeyse durur.
+- **Program 201,040 bayt daha büyük,** kurulduğu haliyle 0.1.16'nın 1,945,224 baytına karşı
+  2,146,264 bayt, yüzde 10.3; ölçülen derleme, kodun son değişikliğinden önce, 2,141,872 bayttı.
+
+0.1.16'nın sunmadığı yerel kütüphane ayrıca ölçüldü. Linux makinesinde (AMD Ryzen 9 3950X, 16
+çekirdek, 32 thread, 60 GiB bellek) 2026-12-05 tarihinde 21:14 ile 21:16 arasında, 0.7 ile 1.2 arası
+yükte, release derlemeleri, her türden 40 istek, art arda, her değişiklik isteğinden hemen önce
+yazıldı, `research/2026-12-05-local-library/probe.py` ile. 0.1.17'nin ölçülen kodu, aynı sürümün
+assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin işaretleri reddedilmeden
+önceki hâli olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.txt`):
 
 | Değişiklikten yanıta | 0.1.17 medyan | p95 | `e8ab26d` medyan | p95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -445,6 +482,9 @@ olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.
   kütüphanenin hash'i her derlemede değişir; sayfa her seferinde denetlenir. `pxfm` ve
   `linux-raw-sys`, yerel cargo önbelleğindeki build script'i ve bağımlılığı olmayan en büyük
   crate'lerdir.
+- **Bir başlatmadan sonraki ilk istek bu denetimi bir kez öder.** `pxfm` ile, denetimlerden önceki
+  276.9 ve 277.4 ms'ye karşı 315.8 ve 317.3 ms sürdü, iki turda 15 başlatmanın medyanı;
+  `linux-raw-sys` ile 260.6 ve 260.0 ms'ye karşı 265.7 ve 265.9 ms (`results/start-*.txt`).
 - **Bellek**, 400 fonksiyonlu kütüphanenin bir fonksiyonunun 1,000 değişikliği boyunca, aynı
   derlemede (`results/memory.txt`): sunucu 33,780 KiB'tan 34,756 KiB'a, analiz süreci 105,348
   KiB'tan 100 değişiklikten sonra 133,768 KiB'a ve 1,000 değişiklikten sonra 135,212 KiB'a büyüdü.
@@ -455,6 +495,30 @@ olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.
   (`results/memory-e8ab26d.txt`, `results/memory-0.1.17.txt`, yük 0.4 ile 1.1 arası): analiz süreci
   `e8ab26d` ile 104,264 KiB'tan 135,296 KiB'a, 0.1.17 ile 98,492 KiB'tan 134,236 KiB'a büyüdü. Artış
   denetimlerden ve onların önbelleğinden önce de vardı ve 0.1.17 onu değiştirmez.
+
+### 0.1.17'nin doğrulanması
+
+- `tests/acceptance.rs` içinde 224 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py`
+  tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması. 224 testin 54'ü yenidir.
+- Bağımsız bir inceleme yerel kütüphanenin adaylarını birkaç turda, kendi durumlarıyla ve kodu
+  değiştirmeden okudu, koordine eden iş parçacığı da ondan sonra her düzeltmeyi okudu; buldukları
+  yukarıdaki bölümlerde, her biri testiyle birlikte adlandırılır. Delta incelemesinin on üç sayfası
+  `tests/lab/` içinde test olarak tutulur.
+- "Testler" bölümünün ve MCP Registry kaydı bölümünün adlandırdığı her koruma bir kez elle çıkarıldı
+  ve her seferinde bir test başarısız oldu (`research/2026-12-05-local-library/results/` içindeki
+  `mutations-*.txt` ve `research/2026-12-05-0.1.17/registry/`).
+- Ölçüm yukarıda anlatıldığı gibi çalıştı; tüm çalıştırmaları
+  `research/2026-12-05-0.1.17/measurement/` ve `research/2026-12-05-local-library/results/`
+  içindedir.
+- README'deki "Gerçekte neler çalıştırıldı" tablosunun her komutu, 2026-12-06'da, kodu son kod olan
+  `e222cae` commit'inin programıyla çalıştırıldı ve tablonun adlandırdığı sonucu verdi
+  (`research/2026-12-05-0.1.17/readme/`). `describe`'ın artık taşıdığı `libraries` ve `page`
+  alanları dışında, sayfaların, formların, arayüzün ve playground'un yanıtları 0.1.16'nınkilerle
+  aynıdır.
+- Çalıştırılmayanlar: Mac'teki her şey, bunların arasında 2026-12-05 sıralamasının en öne koyduğu,
+  ilk dış crate'in orada kabulü; Linux'ta bir istemci; GitHub'dan kurulan eklenti.
+- Yayımlanmadı. 0.1.17 etiketlenmeden, `main`'e gönderilmeden ve yayımlanmadan önce sahibi onu
+  açıkça onaylar; MCP Registry kaydı da yayının ardından gelir.
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 
@@ -503,6 +567,11 @@ olan `e8ab26d` ile yan yana konur (`results/*-0.1.17.txt` ve `results/*-e8ab26d.
   çöktüğünde yazdığı dosya ve orada projeyi derleyen bir `cargo run`. Her seferinde önündeki bir
   `cd` başarısız olmuştu ve kabuk her komutu ortak klasörde başlatır. Kural: bir deneme her yolu
   mutlak olarak verir ve cargo'ya `--manifest-path` geçer, önüne asla `cd` koymaz.
+- **Sonuç klasörü checkout'un içindeydi.** `CONTRIBUTING.md`, `measure.py` sonuçlarının onun dışına
+  gittiğini söyler; 0.1.17 geçişi onları doğrudan `research/` içine yazdı. Oradaki sıfırdan kurulum
+  iki bileşen fazlasıyla çıktı, 24.7 MB, ve `install` ile `crates` fazları yeniden çalıştırıldı.
+  Kural: `measure.py` sonuç klasörü checkout'un içindeyse durur ve ham çıktı sonradan `research/`
+  içine kopyalanır.
 - **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
   sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
   bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın

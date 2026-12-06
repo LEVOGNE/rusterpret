@@ -1,0 +1,4 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-06 03:43:51	install-1	0.90	300	10	0.86	yes
+2026-12-06 03:46:59	install-2	0.90	300	130	0.90	yes
+2026-12-06 03:53:09	install-3	0.90	300	300	1.93	no

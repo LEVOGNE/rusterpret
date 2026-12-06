@@ -427,12 +427,54 @@ fehlt. Die Korrekturen der Delta-Prüfung wurden ebenso weggelassen, jede in ein
 
 ### Gemessen
 
-Auf der Linux-Maschine (AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) am 2026-12-05 von
-21:14 bis 21:16 bei einer Last von 0.7 bis 1.2, Release-Bauten, 40 Anfragen jeder Art, eine nach der
-anderen, jede Änderung unmittelbar vor ihrer Anfrage geschrieben, mit
-`research/2026-12-05-local-library/probe.py`. Der endgültige Code von 0.1.17 steht neben `e8ab26d`,
-derselben Version vor den Ablehnungen von Assembler, festen Symbolnamen, nativen Bibliotheken und
-den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8ab26d.txt`):
+Die Zahlen wurden auf der Linux-Testmaschine mit `measure.py` am 2026-12-05 von 21:27 bis 22:11
+gemessen, auf dem Commit `14eee82`, bei einer Last von 0.12 bis 1.96, nach dem Neustart der Maschine
+um 05:31 an diesem Tag; jede Wartezeit auf eine ruhige Maschine erreichte ihre Schwelle. Der
+Benchmark, die ersten Starts und die Phasen `pause` und `pages` liefen abwechselnd gegen
+`rusterpret` 0.1.16 wie von crates.io installiert, und die Phasen `interface` und `crates` liefen
+danach abwechselnd dagegen. Nach der Messung änderte der Commit `1ab95cf`, wie die Befehlszeile
+gelesen wird, einmal beim Start des Programms; dafür wurde keine Phase wiederholt. Die Zahlen stehen
+mit ihrer Methode in [`BENCHMARKS.md`](BENCHMARKS.md), die Rohausgabe liegt in
+`research/2026-12-05-0.1.17/measurement/`.
+
+- **Seiten antworten wie in 0.1.16.** Jede Zeile des Benchmarks bis auf zwei überlappte den Bereich
+  von 0.1.16: Die Antwort mit einer Diagnose lag knapp darunter, 10.29 bis 10.35 ms gegen 10.36 bis
+  10.56 ms, und der native Vergleich des Testprozesses knapp darüber. Fünf der elf Testprogramme
+  antworteten als vorbereitete Seiten unterhalb des Bereichs von 0.1.16, und die sechs anderen
+  überlappten ihn.
+- **Die erste Anfrage nach einer Änderung einer kleinen Seite braucht 0.1 bis 0.2 ms mehr,** 6.805
+  bis 7.335 ms gegen 6.650 bis 7.231 ms über die vier Wege der Schnittstelle, mit beiden Programmen
+  abwechselnd: Jede Vorbereitung prüft die Seite jetzt auf das, was der Interpreter nicht so
+  ausführen würde wie das native Programm. Eine Seite mit 196 Zeilen überlappte auf jedem Weg den
+  Bereich von 0.1.16.
+- **Ein Start auf einem Projekt mit `strsim` und eine Änderung seiner `Cargo.toml` brauchen etwa 10
+  ms mehr,** 3 bis 4 Prozent: 273.82 bis 285.10 ms gegen 267.21 bis 272.82 ms für einen späteren
+  Start, und 273.18 bis 276.23 ms gegen 263.63 bis 264.40 ms für eine Änderung von `Cargo.toml`, mit
+  drei Programmen abwechselnd am 2026-12-06 um 04:21. Ein Server ohne die Schnittstelle fragt cargo
+  jetzt nach der Tabelle `env` seiner Konfiguration, ein weiterer Prozess von cargo bei jeder
+  Vorbereitung der Abhängigkeiten. Ein Build desselben Codes ohne diesen Aufruf brauchte 263.32 bis
+  271.56 ms und 262.06 bis 265.42 ms (`measurement/crates-three-04-21/`). Der Aufruf bleibt in
+  0.1.17, weil eine Seite, die nach einem Namen aus `[env]` fragt, ohne ihn einen anderen Wert
+  bekäme als bei `cargo run`; eine Änderung der Seite bezahlt ihn nicht.
+- **Eine frische Installation unter Linux** brauchte 45.8 bis 48.2 Sekunden einmalige Einrichtung,
+  gegen 46.0 bis 48.4 Sekunden für 0.1.16, davon der Download der Toolchain 19.4 bis 21.0 s; der
+  erste Start brauchte 14.4 bis 14.6 s. Es ist der dritte Durchgang dieser Phase, am 2026-12-06 von
+  04:12 bis 04:16: Der erste traf auf einen langsamen Download und hatte seinen Ordner der
+  Ergebnisse im Checkout, wo die Toolchain 24.7 MB größer ausfiel, und der zweite lief neben dem
+  Build eines anderen Projekts bei einer Last von bis zu 7.46. `measure.py` hält jetzt an, wenn sein
+  Ordner der Ergebnisse im Checkout liegt.
+- **Das Programm ist 201,040 Bytes größer,** 2,146,264 Bytes gegen 1,945,224 Bytes von 0.1.16 wie
+  installiert, 10.3 Prozent; der Build, der gemessen wurde, vor der letzten Änderung des Codes,
+  hatte 2,141,872 Bytes.
+
+Die lokale Bibliothek, die 0.1.16 nicht ausliefert, wurde getrennt gemessen. Auf der Linux-Maschine
+(AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Speicher) am 2026-12-05 von 21:14 bis 21:16 bei
+einer Last von 0.7 bis 1.2, Release-Bauten, 40 Anfragen jeder Art, eine nach der anderen, jede
+Änderung unmittelbar vor ihrer Anfrage geschrieben, mit
+`research/2026-12-05-local-library/probe.py`. Der Code von 0.1.17, wie er gemessen wurde, steht
+neben `e8ab26d`, derselben Version vor den Ablehnungen von Assembler, festen Symbolnamen, nativen
+Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und
+`results/*-e8ab26d.txt`):
 
 | Von der Änderung bis zur Antwort | 0.1.17 Median | p95 | `e8ab26d` Median | p95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -461,6 +503,9 @@ den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8
   lokalen Bibliothek bei jedem Übersetzen geschieht; die Seite wird jedes Mal geprüft. `pxfm` und
   `linux-raw-sys` sind die größten Crates im lokalen Cache von cargo ohne Build-Skript und ohne
   Abhängigkeiten.
+- **Die erste Anfrage nach einem Start bezahlt diese Prüfung einmal.** Mit `pxfm` brauchte sie 315.8
+  und 317.3 ms gegen 276.9 und 277.4 ms vor den Prüfungen, der Median von 15 Starts in zwei Runden,
+  und mit `linux-raw-sys` 265.7 und 265.9 ms gegen 260.6 und 260.0 ms (`results/start-*.txt`).
 - **Speicher** über 1,000 Änderungen einer Funktion der Bibliothek mit 400 Funktionen, auf demselben
   Bau (`results/memory.txt`): Der Server wuchs von 33,780 auf 34,756 KiB, der Analyseprozess von
   105,348 KiB auf 133,768 KiB nach 100 Änderungen und auf 135,212 KiB nach 1,000. Er wächst in den
@@ -471,6 +516,30 @@ den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8
   `results/memory-0.1.17.txt`, Last 0.4 bis 1.1): Der Analyseprozess wuchs mit `e8ab26d` von
   104,264 auf 135,296 KiB und mit 0.1.17 von 98,492 auf 134,236 KiB. Der Anstieg bestand schon vor
   den Prüfungen und ihrem Zwischenspeicher, und 0.1.17 ändert ihn nicht.
+
+### Überprüfung von 0.1.17
+
+- 224 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
+  `measure.py` laufen: der Benchmark und der Dauerlauf. 54 der 224 sind neu.
+- Eine unabhängige Prüfung las die Kandidaten der lokalen Bibliothek in mehreren Runden, mit eigenen
+  Fällen und ohne den Code zu ändern, und der koordinierende Thread las danach jede Korrektur; was
+  sie fanden, nennen die Abschnitte oben, jedes mit seinem Test. Die dreizehn Seiten der
+  Delta-Prüfung bleiben als Tests in `tests/lab/` erhalten.
+- Jeder Schutz, den „Tests“ und der Abschnitt zum Eintrag für die MCP Registry nennen, wurde einmal
+  von Hand herausgenommen, und jedes Mal scheiterte ein Test (`mutations-*.txt` in
+  `research/2026-12-05-local-library/results/` und `research/2026-12-05-0.1.17/registry/`).
+- Die Messung lief wie oben beschrieben; alle ihre Läufe liegen in
+  `research/2026-12-05-0.1.17/measurement/` und `research/2026-12-05-local-library/results/`.
+- Jeder Befehl der Tabelle „Was tatsächlich ausgeführt wurde“ in der README lief am 2026-12-06 mit
+  dem Programm des Commits `e222cae`, dessen Code der endgültige ist, und ergab das Ergebnis, das
+  die Tabelle nennt (`research/2026-12-05-0.1.17/readme/`). Abgesehen von den Feldern `libraries`
+  und `page`, die `describe` jetzt trägt, sind die Antworten der Seiten, der Formulare, der
+  Schnittstelle und des Playgrounds gleich denen von 0.1.16.
+- Nicht gelaufen: alles auf einem Mac, darunter die Abnahme des ersten externen Crates dort, die der
+  Auftrag vom 2026-12-05 an die erste Stelle setzt; ein Client unter Linux; das von GitHub
+  installierte Plugin.
+- Nicht veröffentlicht. Der Besitzer gibt 0.1.17 ausdrücklich frei, bevor es getaggt, auf `main`
+  gepusht und veröffentlicht wird, und der Eintrag in der MCP Registry folgt der Veröffentlichung.
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
@@ -523,6 +592,11 @@ den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` und `results/*-e8
   baute. Jedes Mal war ein `cd` davor fehlgeschlagen, und die Shell startet jeden Befehl im
   gemeinsamen Ordner. Regel: Eine Probe nennt jeden Pfad absolut und gibt cargo `--manifest-path`,
   nie ein `cd` davor.
+- **Der Ordner der Ergebnisse lag im Checkout.** `CONTRIBUTING.md` sagt, dass die Ergebnisse von
+  `measure.py` außerhalb davon liegen; der Durchgang von 0.1.17 schrieb sie direkt nach `research/`.
+  Die frische Installation dort fiel mit zwei Komponenten mehr aus, 24.7 MB, und die Phasen
+  `install` und `crates` liefen noch einmal. Regel: `measure.py` hält an, wenn sein Ordner der
+  Ergebnisse im Checkout liegt, und die Rohausgabe wird danach nach `research/` kopiert.
 - **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
   Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
   behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der

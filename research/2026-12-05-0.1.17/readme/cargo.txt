@@ -1,0 +1,29 @@
+=== rustup toolchain install
+info: the active toolchain `nightly-2026-11-14-x86_64-unknown-linux-gnu` has been installed
+info: it's active because: overridden by '<checkout>/rust-toolchain.toml'
+info: checking for self-update (current version: 1.29.3)
+=== cargo run --release -- serve
+16
+rusterpret 0.1.17 serving ./examples/calculator.rs
+http://127.0.0.1:21112/
+=== target/release/rusterpret serve
+16
+=== cargo install --path . --root
+   Installed package `rusterpret v0.1.17 (<checkout>)` (executable `rusterpret`)
+warning: be sure to add `<out>/cargo/from-path/bin` to your PATH to be able to run the installed binaries
+16
+=== cargo package, then install the packaged crate outside the checkout
+   Compiling rusterpret v0.1.17 (<checkout>/target/verify/package/rusterpret-0.1.17)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.90s
+   Installed package `rusterpret v0.1.17 (<checkout>/target/verify/package/rusterpret-0.1.17)` (executable `rusterpret`)
+warning: be sure to add `<out>/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
+=== the first start of the installed command with an empty cache folder
+until the address is printed: 14.146648519 s
+16
+101M
+cargo library lock project ready seed-1727689a24d79639 
+=== the same install with the stable toolchain
+error[E0463]: can't find crate for `rustc_abi`
+error[E0463]: can't find crate for `rustc_ast`
+2146264 <checkout>/target/release/rusterpret
+2146264 <out>/cargo/from-crate/bin/rusterpret
