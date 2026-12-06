@@ -1,0 +1,48 @@
+testctl.py full on the candidate 9e20259, 2026-12-06 from 04:59 to 05:32, with RUSTERPRET_REFERENCE set
+
+start 04:59:14 load 1.16 1.32 1.47 commit 9e20259 tree 0 changed
+profile full, state fe62aaf7f088, isolated copy of commit 9e2025991fd85b7bb610f61235356f260f812482
+executed   format          passed, 0.5 s, .teststatus/logs/format-20261206T035918Z.log
+executed   lint            passed, 2.8 s, .teststatus/logs/lint-20261206T035919Z.log
+executed   fuzz-format     passed, 0.9 s, .teststatus/logs/fuzz-format-20261206T035921Z.log
+executed   fuzz-lint       passed, 5.7 s, .teststatus/logs/fuzz-lint-20261206T035922Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261206T035928Z.log
+executed   guest-lint      passed, 1.6 s, .teststatus/logs/guest-lint-20261206T035928Z.log
+executed   acceptance      passed, 104.9 s, .teststatus/logs/acceptance-20261206T035930Z.log
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261206T040115Z.log, Node v24.20.0
+executed   mcp-client      passed, 1.5 s, .teststatus/logs/mcp-client-20261206T040123Z.log, TypeScript SDK 1.32.2
+executed   random-deep     passed, 1049.8 s, .teststatus/logs/random-deep-20261206T040254Z.log, seed 1796529774, 20000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 187.5 s, .teststatus/logs/fuzz-request-20261206T042023Z.log, 16358132 inputs in 181 s, 16358132 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 182.6 s, .teststatus/logs/fuzz-json-20261206T042331Z.log, 13572712 inputs in 181 s, 13572712 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 188.8 s, .teststatus/logs/fuzz-message-20261206T042634Z.log, 1956592 inputs in 181 s, 1956592 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 182.6 s, .teststatus/logs/fuzz-inputs-20261206T042942Z.log, 27233011 inputs in 181 s, 27233011 inputs in total, nothing found in budget
+executed   package         passed, 10.3 s, .teststatus/logs/package-20261206T043245Z.log
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete foreign-target  failed (exit 101), 89.6 s, .teststatus/logs/foreign-target-20261206T040124Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64
+exit 1 end 05:32:55 load 2.27 2.16 2.73
+
+The three tests that failed in foreign-target (RUSTERPRET_TARGET=aarch64-apple-darwin):
+test a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... FAILED
+test a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names_answers_as_natively ... FAILED
+test the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit ... FAILED
+
+  a_function_the_loader_runs_...: `.init_array` is no valid section specifier of Mach-O, the
+    compiler answers an error (500), as it would on a Mac; the test now places the static in
+    `__DATA,__mod_init_func` and `__DATA,__mod_term_func` for that target.
+  a_native_library_that_the_toolchain_does_not_name_...: the six libraries of the crate libc on
+    Linux are not all named by the toolchain of macOS; `rt`, `util`, `pthread` and `dl` are refused
+    there. The test now expects the refusal of `rt` for that target.
+  the_arguments_of_a_local_library_...: its control is `cargo check -v --target <target>`, and the
+    toolchain of the host has no standard library of aarch64-apple-darwin, so cargo compiles
+    nothing. Left out in foreign-target with that reason (testctl.py, Foreign.APART).
+
+After the corrections, in the working tree before the next commit:
+  RUSTERPRET_TARGET=aarch64-apple-darwin cargo test --test acceptance -- --skip <the two tests left out>
+  test result: ok. 222 passed; 0 failed; 2 ignored; 0 measured; 2 filtered out
+
+Mutation: the branch for macOS in Loader::runs made to match nothing (`split(';')` for `split(',')`):
+  a_function_the_loader_runs_... with RUSTERPRET_TARGET=aarch64-apple-darwin: FAILED, the page with
+  the static in `__DATA,__mod_init_func` answers 200 where 501 is expected.

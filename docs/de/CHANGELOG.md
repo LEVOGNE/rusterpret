@@ -521,6 +521,13 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
 
 - 224 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
   `measure.py` laufen: der Benchmark und der Dauerlauf. 54 der 224 sind neu.
+- Ein erster Lauf von `full`, auf `9e20259`, scheiterte im Bereich der Standardbibliothek von macOS:
+  Drei der neuen Tests galten nur für Linux. Zwei fahren dort jetzt ein Gegenstück für macOS, ein
+  Static in `__DATA,__mod_init_func` oder `__DATA,__mod_term_func`, das abgelehnt wird, und die
+  Bibliothek `rt`, die die Toolchain von macOS nicht nennt; der dritte vergleicht mit
+  `cargo check -v` für das Ziel und wird dort mit Begründung ausgelassen. Ist die Regel für die
+  Sektionen von macOS aus dem Programm genommen, scheitert der erste von ihnen. Jeder andere Bereich
+  dieses Laufs bestand.
 - Eine unabhängige Prüfung las die Kandidaten der lokalen Bibliothek in mehreren Runden, mit eigenen
   Fällen und ohne den Code zu ändern, und der koordinierende Thread las danach jede Korrektur; was
   sie fanden, nennen die Abschnitte oben, jedes mit seinem Test. Die dreizehn Seiten der
@@ -597,6 +604,12 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
   Die frische Installation dort fiel mit zwei Komponenten mehr aus, 24.7 MB, und die Phasen
   `install` und `crates` liefen noch einmal. Regel: `measure.py` hält an, wenn sein Ordner der
   Ergebnisse im Checkout liegt, und die Rohausgabe wird danach nach `research/` kopiert.
+- **Ein neuer Test lief vor `full` nie für macOS.** `quick` fährt die Tests nur für Linux, deshalb
+  trafen drei Tests, die eine Sektion von ELF, die Bibliotheken von Linux oder eine native Kontrolle
+  nennen, erst im Lauf von `full` auf dem Kandidaten auf die Standardbibliothek von macOS, und die
+  Regel für die Sektionen von macOS hatte gar keinen Test. Regel: Ein Test, der etwas von der
+  Plattform nennt, eine Sektion, eine native Bibliothek oder eine native Kontrolle, läuft einmal mit
+  `RUSTERPRET_TARGET=aarch64-apple-darwin`, wenn er geschrieben wird.
 - **Eine Schutzstelle verdeckte den Verlust einer anderen.** Mit dem neuen Namen bei jedem
   Übersetzen blieben alle Tests grün, als die Regel für Typargumente in dem, was ein Analyseprozess
   behält, zurückgenommen wurde; erst mit einem festen Namen scheiterten 17 von 143 Vergleichen der

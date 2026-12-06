@@ -95,6 +95,7 @@ class Foreign(Area):
     TARGET = "aarch64-apple-darwin"
     APART = (
         ("searches_in_text_and_vectors_of_the_processor_answer_like_native_rust", "compares vector code of x86_64 with native x86_64"),
+        ("the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit", "compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target"),
     )
 
     def __init__(self, name, profiles):

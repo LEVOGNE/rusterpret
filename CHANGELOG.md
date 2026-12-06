@@ -481,6 +481,12 @@ names, of native libraries and of the marks of the standard library (`results/*-
 
 - 224 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
   `measure.py`: the benchmark and the endurance run. 54 of the 224 are new.
+- A first run of `full`, on `9e20259`, failed in the area of the standard library of macOS: three of
+  the new tests held only for Linux. Two now run a counterpart for macOS there, a static in
+  `__DATA,__mod_init_func` or `__DATA,__mod_term_func`, which is refused, and the library `rt`,
+  which the toolchain of macOS does not name; the third compares with `cargo check -v` for the
+  target and is left out there with its reason. With the rule for the sections of macOS taken out of
+  the program, the first of them fails. Every other area of that run passed.
 - An independent review read the candidates of the local library in several rounds, with cases of
   its own and without changing the code, and the coordinating thread read every correction after
   it; what they found is named in the sections above, each with its test. The thirteen pages of the
@@ -552,6 +558,12 @@ names, of native libraries and of the marks of the standard library (`results/*-
   installation there came out with two components more, 24.7 MB, and the phases `install` and
   `crates` were run again. Rule: `measure.py` stops when its folder of results lies inside the
   checkout, and the raw output is copied into `research/` afterwards.
+- **A new test never ran for macOS before `full`.** `quick` runs the tests for Linux alone, so three
+  tests that name a section of ELF, the libraries of Linux or a native control met the standard
+  library of macOS first in the run of `full` on the candidate, and the rule for the sections of
+  macOS had no test at all. Rule: a test that names something of the platform, a section, a native
+  library or a native control, is run once with `RUSTERPRET_TARGET=aarch64-apple-darwin` when it is
+  written.
 - **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
   when the rule for type arguments in what an analysis process keeps was taken back; only with a
   fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets

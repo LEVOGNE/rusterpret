@@ -525,6 +525,13 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
 
 - 224 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que lance
   `measure.py` : le benchmark et l'exécution d'endurance. 54 des 224 sont nouveaux.
+- Une première exécution de `full`, sur `9e20259`, a échoué dans le domaine de la bibliothèque
+  standard de macOS : trois des nouveaux tests ne valaient que pour Linux. Deux y exécutent
+  désormais un pendant pour macOS, un static dans `__DATA,__mod_init_func` ou
+  `__DATA,__mod_term_func`, qui est refusé, et la bibliothèque `rt`, que la toolchain de macOS ne
+  nomme pas ; le troisième compare avec `cargo check -v` pour la cible et y est laissé de côté avec
+  sa raison. Avec la règle pour les sections de macOS retirée du programme, le premier d'entre eux
+  échoue. Tous les autres domaines de cette exécution sont passés.
 - Une revue indépendante a lu les candidats de la bibliothèque locale en plusieurs tours, avec ses
   propres cas et sans changer le code, et le fil coordinateur a lu ensuite chaque correction ; ce
   qu'ils ont trouvé est nommé dans les sections ci-dessus, chaque chose avec son test. Les treize
@@ -601,6 +608,12 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
   L'installation neuve y est sortie avec deux composants de plus, 24.7 MB, et les phases `install`
   et `crates` ont tourné de nouveau. Règle : `measure.py` s'arrête quand son dossier des résultats
   se trouve dans le checkout, et la sortie brute est copiée ensuite dans `research/`.
+- **Un nouveau test n'avait jamais tourné pour macOS avant `full`.** `quick` exécute les tests pour
+  Linux seulement, si bien que trois tests qui nomment une section d'ELF, les bibliothèques de Linux
+  ou un contrôle natif n'ont rencontré la bibliothèque standard de macOS que dans l'exécution de
+  `full` sur le candidat, et la règle pour les sections de macOS n'avait aucun test. Règle : un test
+  qui nomme quelque chose de la plateforme, une section, une bibliothèque native ou un contrôle
+  natif, tourne une fois avec `RUSTERPRET_TARGET=aarch64-apple-darwin` au moment où il est écrit.
 - **Une protection a caché la perte d'une autre.** Avec le nouveau nom à chaque compilation, tous
   les tests sont restés verts quand la règle pour les arguments de type dans ce que garde un
   processus d'analyse a été retirée ; ce n'est qu'avec un nom fixe que 17 des 143 comparaisons de la

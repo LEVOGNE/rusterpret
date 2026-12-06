@@ -18279,11 +18279,101 @@ impl Started {
         );
         assert!(reply.body.contains(named), "{named}: {}", reply.body);
     }
+
+    fn apple() {
+        let placed = |name: &str, file: &str, text: &str, from: &str, to: &str| {
+            let project = Local::project(name);
+            assert!(text.contains(from), "{name}: {from}");
+            Live::put(&project.site.join(file), text.replace(from, to).as_bytes());
+            project
+        };
+        let answered = |project: &Project| {
+            let live = project.serve(&[], &[]);
+            let reply = live.get("/");
+            (
+                reply.status,
+                reply.header("x-rusterpret-error").to_owned(),
+                reply.body,
+            )
+        };
+        let page = placed(
+            "loader-page",
+            "index.rs",
+            Self::PAGE,
+            "\".init_array\"",
+            "\"__DATA,__mod_init_func\"",
+        );
+        let library = placed(
+            "loader-library",
+            Local::LIBRARY,
+            Self::LIBRARY,
+            "\".preinit_array\"",
+            "\"__DATA,__mod_init_func\"",
+        );
+        Live::put(
+            &library.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    mylib::value()\n}\n",
+        );
+        let ending = placed(
+            "loader-ending",
+            "index.rs",
+            Self::ENDING,
+            "\".fini_array\"",
+            "\"__DATA,__mod_term_func\"",
+        );
+        for (project, named) in [
+            (
+                &page,
+                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `START` of the page",
+            ),
+            (
+                &library,
+                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `mylib::START` of the crate `mylib`",
+            ),
+            (
+                &ending,
+                "a function the loader runs after main (`__DATA,__mod_term_func`)",
+            ),
+        ] {
+            let (status, kind, body) = answered(project);
+            assert_eq!(
+                (status, kind.as_str()),
+                (501, "unsupported"),
+                "{named}: {body}"
+            );
+            assert!(body.contains(named), "{named}: {body}");
+        }
+        let kept = placed(
+            "loader-placed",
+            "index.rs",
+            Self::PLACED,
+            "\".data.mine\"",
+            "\"__DATA,__mine\"",
+        );
+        let (status, _, body) = answered(&kept);
+        assert_eq!(
+            (status, body.as_str()),
+            (200, "5"),
+            "a section the loader does not run stays allowed: `__DATA,__mine`"
+        );
+        let other = Local::project("loader-other");
+        Live::put(&other.site.join("index.rs"), Self::PAGE.as_bytes());
+        let (status, kind, body) = answered(&other);
+        assert_eq!((status, kind.as_str()), (500, "diagnostic"), "{body}");
+        assert!(
+            body.contains("not a valid Mach-O section specifier"),
+            "a section of another format is an error of the compiler for this target: {body}"
+        );
+    }
 }
 
 #[test]
 fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io()
  {
+    if Foreign::apple() {
+        Started::apple();
+        return;
+    }
     let page = Local::project("loader-page");
     Live::put(&page.site.join("index.rs"), Started::PAGE.as_bytes());
     Started::refused(
@@ -18622,16 +18712,27 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
         "pub fn run() -> i32 {\n    rusterpret_test_linked::value()\n}\n",
         None,
     );
-    let native = allowed.native();
-    assert_eq!(native, "7", "natively");
     let live = allowed.serve(&[], &[]);
     let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.body.as_str()),
-        (200, native.as_str()),
-        "the six libraries of the crate libc on Linux are named by the toolchain as well\n{}",
-        live.told()
-    );
+    if Foreign::apple() {
+        let named = "a native library the loader would load (`rt`), named by the crate `rusterpret_test_linked`";
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "the toolchain of macOS names no library `rt`: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{}", reply.body);
+    } else {
+        let native = allowed.native();
+        assert_eq!(native, "7", "natively");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "the six libraries of the crate libc on Linux are named by the toolchain as well\n{}",
+            live.told()
+        );
+    }
     drop(live);
 
     let page = Local::project("native-page");

@@ -500,6 +500,13 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
 
 - `tests/acceptance.rs` içinde 224 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py`
   tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması. 224 testin 54'ü yenidir.
+- `full` profilinin `9e20259` üzerindeki ilk çalıştırması macOS standart kütüphanesi alanında
+  başarısız oldu: yeni testlerin üçü yalnızca Linux için geçerliydi. İkisi artık orada macOS için
+  bir karşılığını çalıştırır: reddedilen, `__DATA,__mod_init_func` ya da `__DATA,__mod_term_func`
+  içindeki bir static ve macOS toolchain'inin adlandırmadığı `rt` kütüphanesi; üçüncüsü hedef için
+  `cargo check -v` ile karşılaştırır ve orada gerekçesiyle dışarıda bırakılır. macOS bölümlerinin
+  kuralı programdan çıkarıldığında bunların ilki başarısız olur. O çalıştırmanın diğer bütün
+  alanları geçti.
 - Bağımsız bir inceleme yerel kütüphanenin adaylarını birkaç turda, kendi durumlarıyla ve kodu
   değiştirmeden okudu, koordine eden iş parçacığı da ondan sonra her düzeltmeyi okudu; buldukları
   yukarıdaki bölümlerde, her biri testiyle birlikte adlandırılır. Delta incelemesinin on üç sayfası
@@ -572,6 +579,12 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
   iki bileşen fazlasıyla çıktı, 24.7 MB, ve `install` ile `crates` fazları yeniden çalıştırıldı.
   Kural: `measure.py` sonuç klasörü checkout'un içindeyse durur ve ham çıktı sonradan `research/`
   içine kopyalanır.
+- **Yeni bir test `full` profilinden önce macOS için hiç çalışmadı.** `quick` testleri yalnızca
+  Linux için çalıştırır; bu yüzden bir ELF bölümünü, Linux kütüphanelerini ya da native bir kontrolü
+  adlandıran üç test, macOS standart kütüphanesiyle ilk kez adayın üzerindeki `full` çalıştırmasında
+  karşılaştı ve macOS bölümlerinin kuralının hiç testi yoktu. Kural: platforma ait bir şeyi, bir
+  bölümü, native bir kütüphaneyi ya da native bir kontrolü adlandıran bir test, yazıldığında bir kez
+  `RUSTERPRET_TARGET=aarch64-apple-darwin` ile çalıştırılır.
 - **Bir koruma başka birinin kaybını gizledi.** Her derlemede yeni adla, bir analiz sürecinin
   sakladıklarında tip argümanları kuralı geri alındığında bütün testler yeşil kaldı; yalnızca sabit
   bir adla delta incelemesinin 143 karşılaştırmasından 17'si başarısız oldu. Kural: bir savunmanın
