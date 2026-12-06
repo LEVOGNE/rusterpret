@@ -681,10 +681,40 @@ class Probe:
         sheet.add(f"cargo run after a change of f0: {project.native()}, computed by probe.py: {project.expected(5, 0)}")
         self.timed(sheet, project, project.described())
 
-    def vendored(self):
+    def chosen(self):
         folder = os.environ.get("PROBE_CRATE", "pxfm-0.1.30")
         call = os.environ.get("PROBE_CALL", 'format!("{:.6}", pxfm::f_cbrt(27.0) + pxfm::f_sin(0.5))')
-        project = Vendored(self.places, folder, call)
+        return folder, Vendored(self.places, folder, call)
+
+    def started(self):
+        folder, project = self.chosen()
+        starts = int(os.environ.get("PROBE_STARTS", "15"))
+        sheet = Sheet(self.places, f"start-{folder}", "A page with a large crate from crates.io: the first request after each of several starts of the server")
+        expected = project.native()
+        sheet.add(f"program: {self.places.rusterpret}")
+        sheet.add(f"project: {project.described()}")
+        sheet.add(f"cargo run: {expected}")
+        sheet.add(f"starts: {starts} after one that is not counted, each followed by one request, which is the first analysis of the page")
+        sheet.add("")
+        environment = dict(os.environ)
+        os.environ["CARGO_HOME"] = str(project.home)
+        times, wrong = [], 0
+        try:
+            for turn in range(starts + 1):
+                with Server(self.places, project.root) as server:
+                    status, body, taken = server.get()
+                    wrong += (status, body.strip()) != (200, expected)
+                    if turn:
+                        times.append(taken)
+        finally:
+            os.environ.clear()
+            os.environ.update(environment)
+        sheet.add(f"first request after a start: {Spread.of(times)}")
+        sheet.add(f"answers that differed from cargo run: {wrong}")
+        sheet.write()
+
+    def vendored(self):
+        folder, project = self.chosen()
         sheet = Sheet(self.places, f"crate-{folder}", "A page with a large crate from crates.io: the time of an unchanged request and of the first request after a change of the page")
         rounds = 40
         expected = project.native()

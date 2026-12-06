@@ -2251,7 +2251,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   approval on, 0.1.17 gets no tag, no push to `main`, no release on GitHub and no `cargo publish`,
   and no document names a date of publication; `mcp-publisher login` and `publish` follow the
   approval and are the coordinating thread's. Whether this holds beyond 0.1.17 is asked of the
-  owner; until he answers, the decision of 2026-11-28 stands for later versions.
+  owner; until he answers, no later version is published either, and the work on it goes on.
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
   The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with
@@ -2314,11 +2314,23 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   hash does not change, up to a fixed number, and drop only the entries of local libraries per
   program. Not changed in 0.1.17 (coordinator, 2026-12-05).
 - **The first check of a large crate in each analysis process.** The check of a crate from
-  crates.io asks the MIR of each of its functions once per analysis process: the first request of a
-  page with `pxfm` 0.1.30 took 396.2 ms, against 274.8 ms before the checks
-  (`research/2026-12-05-local-library/results/crate-pxfm-0.1.30-*.txt`, one request each). Keeping
+  crates.io asks the MIR of each of its functions once per analysis process: the first request
+  after a start of a page with `pxfm` 0.1.30 took 315.8 and 317.3 ms in the median of 15 starts,
+  against 276.9 and 277.4 ms before the checks, and with `linux-raw-sys` 0.12.1 265.7 and 265.9 ms
+  against 260.6 and 260.0 ms (`research/2026-12-05-local-library/results/start-*.txt`). Keeping
   the findings in the cache folder under the crate hash would leave that cost to the first start
   after a change of the dependencies. Not in 0.1.17.
+- **One more process of cargo at every preparation of the dependencies.** Since 0.1.17 a server
+  without the interface asks cargo for the table `env` of its configuration (`cargo config get
+  env`), so that a name of `[env]` is refused. With the project of `strsim` a later start took 275
+  to 279 ms against 265 to 271 ms with 0.1.16, and a change of `Cargo.toml` 272 to 277 ms against
+  263 to 267 ms; a build without that call reaches the times of 0.1.16
+  (`research/2026-12-05-0.1.17/measurement/crates-without-env/`). A cache of the answer would need
+  every file and variable cargo reads its configuration from, and a missed one would give a page
+  another value than `cargo run` without a word, so 0.1.17 keeps the call, and the way to cargo,
+  which the security review read, is not changed again in this version. For 0.1.18: take the
+  environment from what the wrapper records; if that does not save the process, start the question
+  beside `cargo check --unit-graph` and not before it (coordinator, 2026-12-06).
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
   the folder of each package is watched, the two files cargo finds without a line in a manifest
   (`normalize_build` and `inferred_lib` in `src/workspace/parser/targets.rs` of the pinned cargo).
