@@ -1,0 +1,30 @@
+testctl.py full on 30823ad, 2026-12-06 from 05:41 to 06:15, with RUSTERPRET_REFERENCE set and the cache folder of the isolated copy emptied before
+
+start 05:41:54 load 1.86 5.04 4.34 commit 30823ad tree 0 changed
+profile full, state 155e6ca56333, isolated copy of commit 30823ad6b0a8a3dc85288b63f0052059d24da1b2
+executed   format          passed, 0.5 s, .teststatus/logs/format-20261206T044159Z.log
+executed   lint            passed, 1.8 s, .teststatus/logs/lint-20261206T044159Z.log
+executed   fuzz-format     passed, 0.9 s, .teststatus/logs/fuzz-format-20261206T044201Z.log
+executed   fuzz-lint       passed, 3.2 s, .teststatus/logs/fuzz-lint-20261206T044202Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261206T044205Z.log
+executed   guest-lint      passed, 1.2 s, .teststatus/logs/guest-lint-20261206T044205Z.log
+executed   acceptance      passed, 105.2 s, .teststatus/logs/acceptance-20261206T044207Z.log
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261206T044352Z.log, Node v24.20.0
+executed   mcp-client      passed, 1.4 s, .teststatus/logs/mcp-client-20261206T044400Z.log, TypeScript SDK 1.32.2
+executed   foreign-target  passed, 90.3 s, .teststatus/logs/foreign-target-20261206T044401Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `c
+executed   random-deep     passed, 1052.4 s, .teststatus/logs/random-deep-20261206T044532Z.log, seed 1796532332, 40000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 183.0 s, .teststatus/logs/fuzz-request-20261206T050304Z.log, 14742507 inputs in 181 s, 31100639 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 182.8 s, .teststatus/logs/fuzz-json-20261206T050607Z.log, 24653840 inputs in 181 s, 38226552 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 188.6 s, .teststatus/logs/fuzz-message-20261206T050910Z.log, 1585136 inputs in 181 s, 3541728 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 182.9 s, .teststatus/logs/fuzz-inputs-20261206T051218Z.log, 25006252 inputs in 181 s, 52239263 inputs in total, nothing found in budget
+executed   package         passed, 8.4 s, .teststatus/logs/package-20261206T051521Z.log
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+exit 0 end 06:15:30 load 1.01 1.21 2.49
+
+foreign-target: test result: ok. 222 passed; 0 failed; 2 ignored; 0 measured; 2 filtered out; finished in 90.18s
+acceptance: test result: ok. 224 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 93.66s
+mcp-client: 33 checks over HTTP and 33 over standard input, none failed
+playground-page: 40 checks of the page, 0 failed

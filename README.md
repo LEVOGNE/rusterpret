@@ -831,7 +831,9 @@ static exported under a fixed symbol name with `#[no_mangle]` or `#[export_name]
 can take the place of a function of the C library, and a native library named with
 `#[link(name = …)]` that no crate of the toolchain names, or one of another kind or with a modifier
 than the toolchain uses, whose initializers the loader would run, and an item marked
-`#[rustc_std_internal_symbol]` by hand outside `#[global_allocator]`.
+`#[rustc_std_internal_symbol]` by hand outside `#[global_allocator]`. On macOS the rule for native
+libraries also refuses `util`, `pthread` and `dl`, which a Mac would link; that was seen interpreted
+on Linux only.
 
 ## How it works
 

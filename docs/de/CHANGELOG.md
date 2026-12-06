@@ -173,6 +173,10 @@ neue Ergebnis und führt kein cargo aus; siehe [Eigene Bibliotheken](README.md#e
   `raw-dylib`, `link-arg` und jeder Modifikator wie `+whole-archive` oder `+verbatim` werden mit
   Name und Art abgelehnt, auch für `c`: Nativ hält `cargo run` mit „could not find native static
   library `c`“ an.
+- **Unter macOS ist diese Regel strenger als das native Programm.** Die Toolchain von macOS nennt
+  `util`, `pthread` und `dl` nicht, die ein Mac über seine Systembibliothek linkt, deshalb wird eine
+  Crate, die eine davon nennt, dort mit 501 beantwortet; `rt` gibt es auf einem Mac gar nicht.
+  Gesehen mit der Standardbibliothek von macOS, unter Linux interpretiert, nicht auf einem Mac.
 - **Die Warnungen einer übernommenen Bibliothek.** Eine früher übersetzte und übernommene
   Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit, in `diagnostics` der Antwort und von
   `describe` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt. Bisher kamen sie nur
@@ -532,7 +536,7 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
   Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen:
   nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und
   keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan eingerichtet, und der Lauf
-  sagt das. Seit `30823ad` änderte sich nur dieser Abschnitt.
+  sagt das. Seit `30823ad` änderten sich nur Dokumente und die Berichte in `research/`.
 - Ein erster Lauf von `full`, auf `9e20259`, scheiterte im Bereich der Standardbibliothek von macOS:
   Drei der neuen Tests galten nur für Linux. Zwei fahren dort jetzt ein Gegenstück für macOS, ein
   Static in `__DATA,__mod_init_func` oder `__DATA,__mod_term_func`, das abgelehnt wird, und die
@@ -554,6 +558,11 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
   die Tabelle nennt (`research/2026-12-05-0.1.17/readme/`). Abgesehen von den Feldern `libraries`
   und `page`, die `describe` jetzt trägt, sind die Antworten der Seiten, der Formulare, der
   Schnittstelle und des Playgrounds gleich denen von 0.1.16.
+- Der koordinierende Thread startete den Release-Build des endgültigen Codes am 2026-12-06 von Hand
+  über MCP, mit der Befehlszeile des Eintrags in beiden Schreibweisen und eigenen Ports anstelle von
+  `0`: `mcp <folder> --port <port>` und `mcp . --port=<port>` im Ordner der Seite. Jedes Mal nannte
+  der Server 0.1.17, `about` nannte den Ordner, `write` legte eine Seite an, und `GET /?x=21`
+  antwortete 200 mit `42`; `mcp . --api=true` endete mit der Aufrufhilfe und dem Exit-Code 2.
 - Nicht gelaufen: alles auf einem Mac, darunter die Abnahme des ersten externen Crates dort, die der
   Auftrag vom 2026-12-05 an die erste Stelle setzt; ein Client unter Linux; das von GitHub
   installierte Plugin.

@@ -849,16 +849,17 @@ script'i ya da prosedürel makrosu olan crate'ler, üyeleri olan workspace'ler, 
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
 intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
-aynı şekilde reddedilenler: bir static onu
-`.preinit_array`, `.init_array` ya da `.fini_array` içine koyduğu için (macOS'ta `__mod_init_func` ve
-`__mod_term_func`) sistemin yükleyicisinin `main`'den önce ya da sonra çalıştırdığı bir fonksiyon,
-`global_asm!` ile assembly, çıplak bir fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü
-metni okunmaz, ve `#[no_mangle]` ya da `#[export_name]` ile sabit bir sembol adı altında dışa
-aktarılan ve native olarak C kütüphanesinin bir fonksiyonunun yerini alabilen bir fonksiyon ya da
-static, ve `#[link(name = …)]` ile adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve
-ya da araç zincirininkinden farklı bir türde veya bir değiştiriciyle olan ve yükleyicinin
-başlatıcılarını çalıştıracağı native bir kütüphane, ve `#[global_allocator]` dışında elle
-`#[rustc_std_internal_symbol]` ile işaretlenmiş bir öğe.
+aynı şekilde reddedilenler: bir static onu `.preinit_array`, `.init_array` ya da `.fini_array` içine
+koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`) sistemin yükleyicisinin `main`'den
+önce ya da sonra çalıştırdığı bir fonksiyon, `global_asm!` ile assembly, çıplak bir fonksiyon ve
+kodun herhangi bir yerindeki bir `asm!`, çünkü metni okunmaz, ve `#[no_mangle]` ya da
+`#[export_name]` ile sabit bir sembol adı altında dışa aktarılan ve native olarak C kütüphanesinin
+bir fonksiyonunun yerini alabilen bir fonksiyon ya da static, ve `#[link(name = …)]` ile
+adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve ya da araç zincirininkinden farklı
+bir türde veya bir değiştiriciyle olan ve yükleyicinin başlatıcılarını çalıştıracağı native bir
+kütüphane, ve `#[global_allocator]` dışında elle `#[rustc_std_internal_symbol]` ile işaretlenmiş bir
+öğe. macOS'te native kütüphaneler kuralı, bir Mac'in bağlayacağı `util`, `pthread` ve `dl`
+kütüphanelerini de reddeder; bu yalnızca Linux'ta yorumlanarak görüldü.
 
 ## Nasıl çalışır
 

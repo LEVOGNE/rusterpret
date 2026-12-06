@@ -174,6 +174,10 @@ la requête suivante et n'exécute pas cargo ; voir
   `kind = "static"`, `raw-dylib`, `link-arg` et tout modificateur, comme `+whole-archive` ou
   `+verbatim`, sont refusés avec le nom et le genre, aussi pour `c` : en natif `cargo run` s'arrête
   sur « could not find native static library `c` ».
+- **Sous macOS, cette règle est plus stricte que le programme natif.** La toolchain de macOS ne
+  nomme pas `util`, `pthread` et `dl`, qu'un Mac lie par sa bibliothèque système, si bien qu'une
+  crate qui nomme l'une d'elles y reçoit un 501 ; `rt` n'existe pas du tout sur un Mac. Vu avec la
+  bibliothèque standard de macOS interprétée sous Linux, pas sur un Mac.
 - **Les avertissements d'une bibliothèque reprise.** Une bibliothèque compilée auparavant et reprise
   apporte ses avertissements à chaque préparation, dans `diagnostics` de la réponse et de `describe`
   et dans le journal du serveur, comme `cargo run` les montre à chaque fois. Jusqu'ici ils ne
@@ -536,8 +540,8 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
   minutes de fuzzing pour chacune des quatre cibles (rien trouvé dans ce budget) et `cargo package`.
   Repris d'une exécution antérieure : rien. Sauté : Miri et Loom, parce que le script n'a trouvé
   aucun `unsafe`, aucun atomique et aucun `UnsafeCell` dans `src/`. Incomplet : rien. Aucune
-  planification n'est configurée, et l'exécution le dit. Depuis `30823ad`, seule cette section a
-  changé.
+  planification n'est configurée, et l'exécution le dit. Depuis `30823ad`, seuls des documents et
+  les rapports de `research/` ont changé.
 - Une première exécution de `full`, sur `9e20259`, a échoué dans le domaine de la bibliothèque
   standard de macOS : trois des nouveaux tests ne valaient que pour Linux. Deux y exécutent
   désormais un pendant pour macOS, un static dans `__DATA,__mod_init_func` ou
@@ -559,6 +563,12 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
   nomme le tableau (`research/2026-12-05-0.1.17/readme/`). Hormis les champs `libraries` et `page`
   que `describe` porte désormais, les réponses des pages, des formulaires, de l'interface et du
   playground sont égales à celles de la 0.1.16.
+- Le fil coordinateur a démarré à la main par MCP la construction release du code final le
+  2026-12-06, avec la ligne de commande de l'entrée dans les deux écritures et ses propres ports à
+  la place de `0` : `mcp <folder> --port <port>`, et `mcp . --port=<port>` dans le dossier du site.
+  Chaque fois, le serveur a nommé la 0.1.17, `about` a nommé le dossier, `write` a créé une page et
+  `GET /?x=21` a répondu 200 avec `42` ; `mcp . --api=true` s'est terminé par l'aide d'utilisation
+  et le code de sortie 2.
 - Pas exécuté : quoi que ce soit sur un Mac, dont la recette de la première crate externe là-bas,
   que l'ordre du 2026-12-05 place en premier ; un client sous Linux ; le plugin installé depuis
   GitHub.

@@ -167,6 +167,10 @@ ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-biblioteca
   `raw-dylib`, `link-arg` y cualquier modificador, como `+whole-archive` o `+verbatim`, se rechazan
   con el nombre y la clase, también para `c`: de forma nativa `cargo run` se detiene con «could not
   find native static library `c`».
+- **En macOS esa regla es más estricta que el programa nativo.** La toolchain de macOS no nombra
+  `util`, `pthread` ni `dl`, que un Mac enlaza a través de su biblioteca del sistema, así que un
+  crate que nombra una de ellas recibe allí un 501; `rt` no existe en un Mac. Visto con la
+  biblioteca estándar de macOS interpretada en Linux, no en un Mac.
 - **Las advertencias de una biblioteca que se reutiliza.** Una biblioteca compilada antes y
   reutilizada trae sus advertencias en cada preparación, en `diagnostics` de la respuesta y de
   `describe` y en el registro del servidor, como `cargo run` las muestra cada vez. Hasta ahora solo
@@ -522,7 +526,7 @@ los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la 
   encontrado en ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido:
   Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico ni ningún `UnsafeCell`
   en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice.
-  Desde `30823ad` solo cambió esta sección.
+  Desde `30823ad` solo cambiaron documentos y los informes de `research/`.
 - Una primera ejecución de `full`, sobre `9e20259`, falló en el área de la biblioteca estándar de
   macOS: tres de las pruebas nuevas valían solo para Linux. Dos ejecutan allí ahora una contraparte
   para macOS, un static en `__DATA,__mod_init_func` o `__DATA,__mod_term_func`, que se rechaza, y la
@@ -543,6 +547,11 @@ los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la 
   (`research/2026-12-05-0.1.17/readme/`). Aparte de los campos `libraries` y `page` que `describe`
   lleva ahora, las respuestas de las páginas, de los formularios, de la interfaz y del playground
   son iguales a las de la 0.1.16.
+- El hilo coordinador inició a mano por MCP la compilación de release del código final el
+  2026-12-06, con la línea de órdenes de la entrada en las dos grafías y puertos propios en lugar de
+  `0`: `mcp <folder> --port <port>`, y `mcp . --port=<port>` en la carpeta del sitio. Cada vez el
+  servidor nombró la 0.1.17, `about` nombró la carpeta, `write` creó una página y `GET /?x=21`
+  respondió 200 con `42`; `mcp . --api=true` terminó con la ayuda de uso y el código de salida 2.
 - No ejecutado: nada en un Mac, entre ello la aceptación del primer crate externo allí, que el orden
   del 2026-12-05 pone primero; un cliente en Linux; el plugin instalado desde GitHub.
 - No publicado. El propietario autoriza la 0.1.17 expresamente antes de que se etiquete, se envíe a

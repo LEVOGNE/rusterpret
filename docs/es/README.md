@@ -850,21 +850,22 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 ```
 
 Todavía no se admite: parámetros de tipos enteros de 128 bits, archivos fuera de la carpeta servida,
-el propietario de un archivo, el
-entorno, procesos y sockets, hilos, closures `async`, crates con un script de compilación o una
-macro procedimental, workspaces con miembros, crates de git o de un registry distinto de crates.io,
-funciones externas, ensamblador en línea, operaciones vectoriales más allá de las que la biblioteca
-usa para el texto, `f16`, `f128` y los intrínsecos de fast-math. Rechazado ya al preparar la
-página, en la página, una biblioteca local o un crate de crates.io por igual: una función que el
-cargador del sistema ejecuta antes o después de `main` porque un static la pone en `.preinit_array`,
-`.init_array` o `.fini_array` (en macOS `__mod_init_func` y `__mod_term_func`), el ensamblador con
-`global_asm!`, una función desnuda y un `asm!` en cualquier parte del código, porque su texto no se
-lee, y una función o un static exportados con un nombre de símbolo fijo mediante `#[no_mangle]` o
-`#[export_name]`, que de forma nativa pueden ocupar el lugar de una función de la biblioteca de C,
-y una biblioteca nativa nombrada con `#[link(name = …)]` que ningún crate de la toolchain nombra, o
-una de otra clase o con un modificador distinto de los de la toolchain, cuyos inicializadores
-ejecutaría el cargador, y un elemento marcado a mano con `#[rustc_std_internal_symbol]` fuera de
-`#[global_allocator]`.
+el propietario de un archivo, el entorno, procesos y sockets, hilos, closures `async`, crates con un
+script de compilación o una macro procedimental, workspaces con miembros, crates de git o de un
+registry distinto de crates.io, funciones externas, ensamblador en línea, operaciones vectoriales
+más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intrínsecos de fast-math.
+Rechazado ya al preparar la página, en la página, una biblioteca local o un crate de crates.io por
+igual: una función que el cargador del sistema ejecuta antes o después de `main` porque un static la
+pone en `.preinit_array`, `.init_array` o `.fini_array` (en macOS `__mod_init_func` y
+`__mod_term_func`), el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
+parte del código, porque su texto no se lee, y una función o un static exportados con un nombre de
+símbolo fijo mediante `#[no_mangle]` o `#[export_name]`, que de forma nativa pueden ocupar el lugar
+de una función de la biblioteca de C, y una biblioteca nativa nombrada con `#[link(name = …)]` que
+ningún crate de la toolchain nombra, o una de otra clase o con un modificador distinto de los de la
+toolchain, cuyos inicializadores ejecutaría el cargador, y un elemento marcado a mano con
+`#[rustc_std_internal_symbol]` fuera de `#[global_allocator]`. En macOS la regla para las
+bibliotecas nativas rechaza también `util`, `pthread` y `dl`, que un Mac enlazaría; eso solo se vio
+interpretado en Linux.
 
 ## Cómo funciona
 
