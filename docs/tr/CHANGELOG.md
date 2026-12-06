@@ -500,6 +500,18 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
 
 - `tests/acceptance.rs` içinde 224 test, hepsi Linux'ta, ve orada yok sayılıp `measure.py`
   tarafından çalıştırılan 2 test: benchmark ve dayanıklılık çalıştırması. 224 testin 54'ü yenidir.
+- `uv run --no-project testctl.py full`, `RUSTERPRET_REFERENCE` ayarlı olarak ve kopyanın önbellek
+  klasörü önceden boşaltılarak, `30823ad` commit'inin yalıtılmış bir kopyasında geçti; böylece her
+  test bir ilk başlatmayla karşılaştı. Çalıştırılanlar: programın, fuzz paketinin ve konuk paketinin
+  biçim ve lint denetimi, 224 test, aynı testler macOS standart kütüphanesi Linux'ta yorumlanarak
+  (222 geçti, 2 gerekçesiyle dışarıda bırakıldı), sayfanın Node'daki testi (40 denetim), MCP için
+  resmî TypeScript istemcisiyle denetim (her taşıma üzerinden 33 denetim), yeni 1796532332 seed'i ve
+  20,000 turla derin rastgele çalıştırma, bunda delta incelemesinin on üç sayfası on bir durumda
+  çalıştı, dört hedefin her biri için üç dakika fuzzing (bu bütçede hiçbir şey bulunmadı) ve `cargo
+  package`. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlanan: Miri ve Loom, çünkü betik
+  `src/` içinde hiçbir `unsafe`, hiçbir atomik ve hiçbir `UnsafeCell` bulmadı. Eksik: hiçbir şey.
+  Kurulu bir zamanlama yok ve çalıştırma bunu söylüyor. `30823ad` commit'inden beri yalnızca bu
+  bölüm değişti.
 - `full` profilinin `9e20259` üzerindeki ilk çalıştırması macOS standart kütüphanesi alanında
   başarısız oldu: yeni testlerin üçü yalnızca Linux için geçerliydi. İkisi artık orada macOS için
   bir karşılığını çalıştırır: reddedilen, `__DATA,__mod_init_func` ya da `__DATA,__mod_term_func`

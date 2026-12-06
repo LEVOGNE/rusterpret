@@ -510,6 +510,19 @@ los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la 
 
 - 224 pruebas en `tests/acceptance.rs`, todas en Linux, y 2 que allí se ignoran y que ejecuta
   `measure.py`: el benchmark y la ejecución de resistencia. 54 de las 224 son nuevas.
+- `uv run --no-project testctl.py full` pasó en una copia aislada del commit `30823ad`, con
+  `RUSTERPRET_REFERENCE` fijado y con la carpeta de caché de la copia vaciada antes, de modo que
+  cada prueba encontró un primer arranque. Ejecutado: formato y lint del programa, del paquete de
+  fuzzing y del paquete del invitado, las 224 pruebas, las mismas pruebas con la biblioteca estándar
+  de macOS interpretada en Linux (222 pasaron, 2 se dejaron fuera, cada una con su motivo), la
+  prueba de la página en Node (40 comprobaciones), la comprobación con el cliente oficial de
+  TypeScript para MCP (33 comprobaciones por cada transporte), la ejecución aleatoria profunda con
+  la nueva semilla 1796532332 y 20,000 rondas, en la que las trece páginas de la revisión delta se
+  ejecutaron en once estados, tres minutos de fuzzing para cada uno de los cuatro objetivos (nada
+  encontrado en ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido:
+  Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico ni ningún `UnsafeCell`
+  en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice.
+  Desde `30823ad` solo cambió esta sección.
 - Una primera ejecución de `full`, sobre `9e20259`, falló en el área de la biblioteca estándar de
   macOS: tres de las pruebas nuevas valían solo para Linux. Dos ejecutan allí ahora una contraparte
   para macOS, un static en `__DATA,__mod_init_func` o `__DATA,__mod_term_func`, que se rechaza, y la

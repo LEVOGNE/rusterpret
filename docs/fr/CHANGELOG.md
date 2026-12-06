@@ -525,6 +525,19 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
 
 - 224 tests dans `tests/acceptance.rs`, tous sous Linux, et 2 qui y sont ignorés et que lance
   `measure.py` : le benchmark et l'exécution d'endurance. 54 des 224 sont nouveaux.
+- `uv run --no-project testctl.py full` est passé sur une copie isolée du commit `30823ad`, avec
+  `RUSTERPRET_REFERENCE` défini et le dossier de cache de la copie vidé auparavant, si bien que
+  chaque test a rencontré un premier démarrage. Exécuté : format et lint du programme, du paquet de
+  fuzzing et du paquet de l'invité, les 224 tests, les mêmes tests avec la bibliothèque standard de
+  macOS interprétée sous Linux (222 passés, 2 laissés de côté, chacun avec sa raison), le test de la
+  page dans Node (40 vérifications), la vérification avec le client TypeScript officiel pour MCP (33
+  vérifications par transport), l'exécution aléatoire profonde avec la nouvelle graine 1796532332 et
+  20,000 tours, dans laquelle les treize pages de la revue delta ont tourné dans onze états, trois
+  minutes de fuzzing pour chacune des quatre cibles (rien trouvé dans ce budget) et `cargo package`.
+  Repris d'une exécution antérieure : rien. Sauté : Miri et Loom, parce que le script n'a trouvé
+  aucun `unsafe`, aucun atomique et aucun `UnsafeCell` dans `src/`. Incomplet : rien. Aucune
+  planification n'est configurée, et l'exécution le dit. Depuis `30823ad`, seule cette section a
+  changé.
 - Une première exécution de `full`, sur `9e20259`, a échoué dans le domaine de la bibliothèque
   standard de macOS : trois des nouveaux tests ne valaient que pour Linux. Deux y exécutent
   désormais un pendant pour macOS, un static dans `__DATA,__mod_init_func` ou
