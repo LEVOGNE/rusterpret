@@ -6,6 +6,10 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · **Español** · [Français](../fr/README.md) · [Türkçe](../tr/README.md) · [العربية](../ar/README.md)
 
+<p align="center">
+  <img src="../demo.gif" alt="Playground de Rusterpret: el compilador informa de un error de tipos en la vista previa, se corrige la línea 2 y la página muestra Total: 42" width="900">
+</p>
+
 ## Usar con Codex o Claude Code
 
 Un asistente puede escribir una página en Rust con Rusterpret, leer lo que el compilador dice de

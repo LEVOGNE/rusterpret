@@ -6,6 +6,10 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · **Türkçe** · [العربية](../ar/README.md)
 
+<p align="center">
+  <img src="../demo.gif" alt="Rusterpret playground: derleyici önizlemede bir tür hatası bildirir, 2. satır düzeltilir ve sayfa Total: 42 gösterir" width="900">
+</p>
+
 ## Codex veya Claude Code ile kullanmak
 
 Bir asistan Rusterpret ile bir Rust sayfası yazabilir, derleyicinin onun hakkında söylediğini

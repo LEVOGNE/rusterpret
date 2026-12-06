@@ -109,6 +109,7 @@ $ cargo test
 | `measure.py` | measurements for `BENCHMARKS.md`: runs the benchmark in turn against an older program, sets the state of the page cache, counts what other processes use, reads the memory over many preparations, times the same call through the browser's way, the HTTP API and MCP, times the sessions of a playground and reads their memory, and times the preparation of the dependencies of a project and its requests |
 | `docs/<language>/` | README, changelog and benchmarks in German, Spanish, French, Turkish and Arabic |
 | `docs/logo.png` | the logo, 512 × 512 pixels, shown at the top of every README, in the repository but not in the published crate |
+| `docs/demo.gif` | a recording of the playground of 0.1.16, 1200 × 400 pixels, 15 s: `index.rs` is written with `let total: i32 = "42";`, saved, the preview shows `error[E0308]`, line 2 becomes `6 * 7`, saved, the preview shows "Total: 42". Shown below the languages of every README, in the repository but not in the published crate |
 
 ## Rules of the code
 
