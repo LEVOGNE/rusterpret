@@ -1065,6 +1065,8 @@ dieser Crate. Für Rusterpret ist es diese Zeile:
 
 `mcp-name: io.github.LEVOGNE/rusterpret`
 
+Rusterpret steht auch im [MCP-Verzeichnis von Glama](https://glama.ai/mcp/servers/LEVOGNE/rusterpret). Dort lassen sich seine Werkzeuge ansehen und seine Qualitätsbewertung prüfen, und vor der Installation lässt es sich mit dem [MCP Inspector](https://glama.ai/mcp/inspector) ausprobieren.
+
 ### Die HTTP-API
 
 Die API ist aus, bis du sie einschaltest:

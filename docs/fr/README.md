@@ -1058,6 +1058,8 @@ Voici la ligne de Rusterpret :
 
 `mcp-name: io.github.LEVOGNE/rusterpret`
 
+Rusterpret figure aussi dans le [répertoire MCP de Glama](https://glama.ai/mcp/servers/LEVOGNE/rusterpret). On peut y parcourir ses outils, consulter sa note de qualité et l’essayer avec le [MCP Inspector](https://glama.ai/mcp/inspector) avant de l’installer.
+
 ### L'API HTTP
 
 L'API est désactivée tant que vous ne l'activez pas :

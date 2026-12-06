@@ -639,6 +639,8 @@ $ rusterpret mcp ./site --port 8787
 
 ‎`mcp-name: io.github.LEVOGNE/rusterpret`‎
 
+يظهر Rusterpret أيضًا في [دليل MCP لدى Glama](https://glama.ai/mcp/servers/LEVOGNE/rusterpret). يمكنك هناك تصفح أدواته والاطلاع على تقييم جودته وتجربته عبر [MCP Inspector](https://glama.ai/mcp/inspector) قبل تثبيته.
+
 ### HTTP API
 
 تبقى الـ API معطَّلة إلى أن تفعّلها:

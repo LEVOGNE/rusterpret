@@ -1032,6 +1032,8 @@ Rusterpret için satır şudur:
 
 `mcp-name: io.github.LEVOGNE/rusterpret`
 
+Rusterpret ayrıca [Glama MCP dizininde](https://glama.ai/mcp/servers/LEVOGNE/rusterpret) yer alır. Orada araçlarına göz atabilir, kalite puanını görebilir ve kurmadan önce [MCP Inspector](https://glama.ai/mcp/inspector) ile deneyebilirsiniz.
+
 ### HTTP API'si
 
 API, sen açana kadar kapalıdır:
