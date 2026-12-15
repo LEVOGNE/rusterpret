@@ -1,0 +1,32 @@
+
+running 1 test
+test a_local_dependency_used_only_for_tests_does_not_change_the_page ... FAILED
+
+failures:
+
+---- a_local_dependency_used_only_for_tests_does_not_change_the_page stdout ----
+
+thread 'a_local_dependency_used_only_for_tests_does_not_change_the_page' (1504639) panicked at tests/acceptance.rs:17128:5:
+assertion `left == right` failed
+  left: (501, "rusterpret: the project asks for what this version does not prepare:\n\n  mylib 0.1.0 is a local library that neither the package of the page nor another local library uses as a normal dependency, which is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n")
+ right: (200, "42")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:41161:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1504638-local-only-for-tests/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1504638-local-only-for-tests/site in 91 ms (unsupported)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1504638-local-only-for-tests/site
+http://127.0.0.1:41161/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_local_dependency_used_only_for_tests_does_not_change_the_page
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.00s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.44s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+error: test failed, to rerun pass `--test acceptance`

@@ -1,0 +1,89 @@
+
+running 1 test
+test a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest ... FAILED
+
+failures:
+
+---- a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest stdout ----
+
+thread 'a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest' (1500366) panicked at tests/acceptance.rs:11600:9:
+assertion `left == right` failed: rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: key with no value, expected `=`
+ --> mylib/Cargo.toml:1:9
+  |
+1 | invalid external manifest
+  |         ^
+error: key with no value, expected `=`
+ --> mylib/Cargo.toml:1:9
+  |
+1 | invalid external manifest
+  |         ^
+error: key with no value, expected `=`
+ --> mylib/Cargo.toml:1:9
+  |
+1 | invalid external manifest
+  |         ^
+error: failed to get `mylib` as a dependency of package `local-page v0.1.0 ($TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site)`
+
+Caused by:
+  failed to load source for dependency `mylib`
+
+Caused by:
+  unable to update $TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site/mylib
+
+  left: (500, "diagnostic")
+ right: (501, "unsupported")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:34815:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site in 59 ms (diagnostic)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1500365-local-link-outside-invalid/site
+http://127.0.0.1:34815/
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 0.93s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+warning: associated constant `BEYOND` is never used
+     --> src/main.rs:11812:11
+      |
+11799 | impl Graph {
+      | ---------- associated constant in this implementation
+...
+11812 |     const BEYOND: &'static str =
+      |           ^^^^^^
+      |
+      = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `UNREAD`, `strayed`, `quoted`, `taken`, and `traced` are never used
+     --> src/main.rs:12263:11
+      |
+12236 | impl Crates {
+      | ----------- associated items in this implementation
+...
+12263 |     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
+      |           ^^^^^^
+...
+13009 |     fn strayed(ground: &Path, inner: &Path) -> Option<String> {
+      |        ^^^^^^^
+...
+13029 |     fn quoted(message: &str) -> Vec<PathBuf> {
+      |        ^^^^^^
+...
+13048 |     fn taken(
+      |        ^^^^^
+...
+13074 |     fn traced(
+      |        ^^^^^^
+
+warning: `rusterpret` (bin "rusterpret") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.83s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+error: test failed, to rerun pass `--test acceptance`

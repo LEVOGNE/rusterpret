@@ -1,0 +1,39 @@
+
+running 1 test
+test the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not ... FAILED
+
+failures:
+
+---- the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not stdout ----
+
+thread 'the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not' (1505945) panicked at tests/acceptance.rs:19434:21:
+assertion `left == right` failed: dl
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site in 242 ms (ready, no dependencies)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site
+http://127.0.0.1:42081/
+prepared index.rs version 1 in 415 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (501, "rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.\n\nNot supported yet:\n  a native library the loader would load (`dl`), named by the page\n\nVersion 0.1.18 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.\n")
+ right: (200, "1")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:42081:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site in 242 ms (ready, no dependencies)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1505944-native-system-dl/site
+http://127.0.0.1:42081/
+prepared index.rs version 1 in 415 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 16.79s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.92s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+error: test failed, to rerun pass `--test acceptance`

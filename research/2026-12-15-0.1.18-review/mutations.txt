@@ -1,0 +1,34 @@
+system: exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 3.03s
+env-flags: exit 101
+  test flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_their_name ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.19s
+env-targeted: exit 101
+  test flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_their_name ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 3.02s
+config-build-flags: exit 101
+  test flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_name_and_taken_back_without_a_restart ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.64s
+config-target-flags: exit 101
+  test flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_name_and_taken_back_without_a_restart ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 2.30s
+config-patch: exit 101
+  test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... FAILED
+  test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 4.87s
+manifest-patch: exit 101
+  test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... FAILED
+  test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused ... FAILED
+  test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 242 filtered out; finished in 3.67s
+traced: exit 101
+  test a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 0.93s
+linted: exit 101
+  test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused ... FAILED
+  test lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_library_until_they_are_applied ... FAILED
+  test probe_d_spellings_of_lints_that_stop_native_rust ... FAILED
+  test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 241 filtered out; finished in 26.02s
+reached-any-kind: exit 101
+  test a_local_dependency_used_only_for_tests_does_not_change_the_page ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.00s
+allowed-features: exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.12s

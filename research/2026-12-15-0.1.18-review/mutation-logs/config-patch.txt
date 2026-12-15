@@ -1,0 +1,36 @@
+
+running 2 tests
+test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... FAILED
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused ... ok
+
+failures:
+
+---- a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused stdout ----
+
+thread 'a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused' (1496896) panicked at tests/acceptance.rs:12853:9:
+rusterpret: the project asks for what this version does not prepare:
+
+  strsim 0.11.1 is taken from a folder by [patch] or [replace], and only dependencies from crates.io and local libraries named with `path` are prepared
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:33213:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1496894-crate-patch-configured/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1496894-crate-patch-configured/site in 81 ms (unsupported)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1496894-crate-patch-configured/site
+http://127.0.0.1:33213/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 4.87s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.90s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+error: test failed, to rerun pass `--test acceptance`
