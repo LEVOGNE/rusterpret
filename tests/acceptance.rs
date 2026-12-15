@@ -5666,6 +5666,28 @@ fn waiting_for_an_analysis_process_counts_against_the_limit() {
 }
 
 #[test]
+fn the_version_is_told_by_both_flags_and_another_flag_gives_the_usage() {
+    for flag in ["--version", "-V"] {
+        let output = Live::server().arg(flag).output().expect("rusterpret runs");
+        assert!(output.status.success(), "{flag}: {output:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("rusterpret {}\n", env!("CARGO_PKG_VERSION")),
+            "{flag}"
+        );
+    }
+    let output = Live::server()
+        .arg("--versions")
+        .output()
+        .expect("rusterpret runs");
+    assert!(!output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("\n       rusterpret --version | -V"),
+        "{output:?}"
+    );
+}
+
+#[test]
 fn server_ends_when_its_starter_is_gone() {
     let mut tied = Live::start("tied", Live::DOUBLED);
     assert_eq!(tied.run(7).body, "14");
@@ -17104,6 +17126,101 @@ fn a_new_version_of_a_local_library_names_the_lockfile_until_cargo_has_written_i
         (200, native.as_str()),
         "after cargo wrote the lockfile, without a restart\n{}",
         live.told()
+    );
+}
+
+struct Orphan;
+
+impl Orphan {
+    fn pipe(place: &Path) {
+        let _ = fs::remove_file(place);
+        if let Some(folder) = place.parent() {
+            fs::create_dir_all(folder).expect("the folder of the pipe");
+        }
+        let made = Command::new("mkfifo")
+            .arg(place)
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success(), "a named pipe at {}", place.display());
+    }
+
+    fn cargos(marked: &Path) -> Vec<String> {
+        let listed = Command::new("ps")
+            .args(["-eo", "pid=,args="])
+            .output()
+            .expect("ps must run");
+        let marked = marked.display().to_string();
+        String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .filter(|line| line.contains("cargo") && line.contains(&marked))
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn gone(marked: &Path) -> Vec<String> {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let left = Self::cargos(marked);
+            if left.is_empty() || Instant::now() > deadline {
+                return left;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+#[test]
+fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names() {
+    for (case, home) in [("site", false), ("home", true)] {
+        let project = Local::project(&format!("paths-{case}"));
+        let outside = project.directory.join("outside-strsim");
+        Orphan::pipe(&outside.join("Cargo.toml"));
+        let setting = format!("paths = [{:?}]\n", outside.display().to_string());
+        match home {
+            true => {
+                let config = project.home.join("config.toml");
+                let kept = fs::read_to_string(&config).expect("the configuration of the test");
+                fs::write(&config, format!("{setting}{kept}")).expect("paths in the cargo home");
+            }
+            false => Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes()),
+        }
+        let started = Instant::now();
+        let live = project.serve(&["--analysis-limit", "30"], &[]);
+        Flagged::refused(&live, case, "the configuration of cargo sets `paths`");
+        assert!(
+            started.elapsed() < Duration::from_secs(20),
+            "{case}: a reader of the pipe outside waited for a writer"
+        );
+        drop(live);
+        assert_eq!(
+            Orphan::gone(&project.site),
+            Vec::<String>::new(),
+            "{case}: a process of cargo outlived the server"
+        );
+    }
+}
+
+#[test]
+fn a_cargo_that_hangs_ends_with_the_server_that_started_it() {
+    let project = Local::project("cargo-hangs");
+    Orphan::pipe(&project.directory.join("Cargo.toml"));
+    let live = project.serve(&["--analysis-limit", "2"], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "cargo waits at a pipe where it looks for a workspace above: {}",
+        reply.body
+    );
+    assert!(
+        !Orphan::cargos(&project.site).is_empty(),
+        "the control: cargo still waits while the server runs"
+    );
+    drop(live);
+    assert_eq!(
+        Orphan::gone(&project.site),
+        Vec::<String>::new(),
+        "a process of cargo outlived the server"
     );
 }
 

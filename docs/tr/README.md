@@ -112,6 +112,9 @@ $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rust
 $ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.18
 ```
 
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.18`; 0.1.17'ye
+kadar bunun yerine kullanım yardımını yazdırıyordu.
+
 Rusterpret 0.1.18, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`

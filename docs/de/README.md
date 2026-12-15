@@ -116,6 +116,9 @@ $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rust
 $ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.18
 ```
 
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.18`; bis
+0.1.17 gab es stattdessen die Aufrufhilfe aus.
+
 Rusterpret 0.1.18 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses

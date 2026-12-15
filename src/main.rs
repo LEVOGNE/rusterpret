@@ -12257,7 +12257,8 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
-    const TAKEN: [&'static str; 2] = ["patch", "replace"];
+    const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
+    const GUARD: &'static str = "cat >/dev/null; exec kill -KILL -- -\"$0\"";
     const LINTS: [&'static [&'static str]; 2] = [&["lints"], &["workspace", "lints"]];
     const MEMBER: &'static str = "believes it's in a workspace";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
@@ -12654,11 +12655,25 @@ impl Crates {
             .stderr(Stdio::piped())
             .spawn()?;
         let process = child.id();
+        let guard = Command::new("/bin/sh")
+            .args(["-c", Self::GUARD, &process.to_string()])
+            .process_group(0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        if guard.is_err() {
+            Self::stop(Some(process));
+        }
         if !self.owns(serial, |running| running.process = Some(process)) {
             Self::stop(Some(process));
         }
         let output = child.wait_with_output();
         self.owns(serial, |running| running.process = None);
+        if let Ok(mut guard) = guard {
+            let _ = guard.kill();
+            let _ = guard.wait();
+        }
         output
     }
 
@@ -12757,7 +12772,7 @@ impl Crates {
         for table in Self::TAKEN {
             if settings.get(table).is_some() {
                 findings.push(format!(
-                    "{} sets `{table}`, and a package that [patch] or [replace] takes from another place is not supported yet",
+                    "{} sets `{table}`, and a package that [patch], [replace] or paths takes from another place is not supported yet",
                     Self::CONFIGURATION
                 ));
             }
@@ -19379,7 +19394,8 @@ struct Options {
 struct Cli;
 
 impl Cli {
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]";
+    const VERSION: [&'static str; 2] = ["--version", "-V"];
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
@@ -19444,6 +19460,12 @@ impl Cli {
         }
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        if let [flag] = arguments.as_slice()
+            && Self::VERSION.contains(flag)
+        {
+            println!("rusterpret {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
         if let ["playground", rest @ ..] = arguments.as_slice() {
             return Playground::run(rest);
         }

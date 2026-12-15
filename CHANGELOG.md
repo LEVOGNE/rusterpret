@@ -103,6 +103,25 @@ with the same text.
   with the standard library of macOS interpreted on Linux; the debugger saw the three refusals of
   0.1.17 on a Mac.
 
+### Security
+
+- **`paths` in a configuration of cargo is refused before cargo runs.** The independent review of
+  the candidate `b1662c5` found that `paths = [...]` in the configuration of the cargo home or of
+  the project let the first `cargo metadata` open a manifest outside the served folder before the
+  refusal came: with a manifest there that is not valid the answer was 500 with the message of
+  cargo, and with a named pipe in its place 503 after 74 s, and a process of cargo stayed alive
+  after the server had ended. 0.1.17 and earlier versions are affected, shown with the case: the
+  pipe against the installed 0.1.17 gave 503 after 75 s and left cargo behind. 0.1.18 refuses
+  `paths` with 501 and its name from the answer of `cargo config get`, as `[patch]` and
+  `[replace]`, before any other call of cargo.
+- **No process of cargo outlives the server.** Each call of cargo runs in a process group of its
+  own, and until now only a newer state of the project ended an older call. Now every call of
+  cargo has a guard, a shell in a group of its own that waits on a pipe from the server and ends
+  the group of cargo when that pipe closes, so also when the server is killed. When the call ends
+  normally, the server ends the guard first. A test holds cargo at a named pipe where it looks for
+  a workspace above the project, ends the server and finds no process of cargo left; without the
+  guard the same test finds one.
+
 ### Not supported yet in 0.1.18
 
 Everything listed for 0.1.17 still applies, except what this version corrects. A workspace with
@@ -140,14 +159,37 @@ New tests, each compared with `cargo run` of the same project:
   also as keywords, in a text of several lines and below `[package.metadata]`, which answers as
   `cargo run`; and the three tables in 14 spellings, as heads, dotted keys and inline tables,
   each refused, three of them as a workspace with members;
-- `pthread`, `dl` and `util` named by a page, for Linux and for the standard library of macOS.
+- `pthread`, `dl` and `util` named by a page, for Linux and for the standard library of macOS;
+- `paths` in the configuration of the project and of the cargo home, each naming a named pipe
+  outside as the manifest: 501 within seconds and no process of cargo after the end of the
+  server, and a cargo that hangs at a pipe above the project, which ends with the server;
+- `rusterpret --version` and `-V`, which print `rusterpret` and the version and end with 0. Up
+  to 0.1.17 both printed the usage.
 
 Tests of 0.1.17 that now state the native side as well, written by the debugger: a module found
 twice (`E0761`) with the run of cargo, a build script of the page's package that cargo runs, the
 values cargo gives for `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` and `CARGO_PKG_VERSION`, and
 `cfg!(panic = "abort")` under the profile. Two expectations hold per platform since the run on a
 Mac: a library named with `+verbatim` links natively on macOS and fails on Linux, and cargo passes
-`-C split-debuginfo` on macOS, which does not act on an analysis.
+`-C split-debuginfo` on macOS, which does not act on an analysis. The second run on a Mac, of the
+published 0.1.17, added two: the linker of macOS only warns of a second `__rust_dealloc`, and the
+program prints 11, where it does not link on Linux; and cargo names
+`DYLD_FALLBACK_LIBRARY_PATH` there instead of `LD_LIBRARY_PATH`. In both Rusterpret answers as
+before, the first with 501. The four ran on Linux, also with the standard library of macOS
+interpreted, and not on a Mac: whether `+verbatim` and `-C split-debuginfo=unpacked` pass there
+is checked by the debugger after the publication.
+
+### Verification of 0.1.18
+
+The independent review of the candidate `b1662c5` by another thread of the developer, which did
+not write the code (`research/2026-12-15-0.1.18-review/`): its probes of the ways out of the
+served folder, of the profile, the flags, `[env]`, programs named in a configuration, git and
+another registry offline and `[lints]` in 18 spellings held, and 9 of its 11 mutations of the code
+failed a test. Of the two that passed, the one of the names on Apple fails the test when it runs
+with the standard library of macOS, as the area `foreign-target` of `testctl.py full` runs it, and
+the other turns `-Zallow-features=` of cargo into `-Zallow-features=x`, which still allows no
+feature a manifest asks for, so nothing changes that a test could see. Its
+verdict was not to publish before the case of `paths`, which 0.1.18 corrects as above.
 
 ## 0.1.17 (2026-12-15)
 
