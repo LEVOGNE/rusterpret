@@ -1,0 +1,36 @@
+The entry for the MCP Registry and the split of `--name=value`: mutations, run on 2026-12-06
+
+Each mutation was written into the named file, the two tests ran from the release build of the
+acceptance tests (cargo test --release --test acceptance), and the file was restored.
+"guard" is registry_entry_and_plugin_stay_in_step, "option" is
+an_option_and_its_value_may_be_one_argument.
+
+  version-at-the-top          server.json: "version" at the top set to 0.1.16
+                              guard: FAILED (assertion `left == right` failed)
+  version-in-the-package      server.json: "version" of the package set to 0.1.16
+                              guard: FAILED (assertion `left == right` failed)
+  line-out-of-a-readme        docs/tr/README.md: the line changed to
+                              `mcp-name: io.github.LEVOGNE/rusterpret-x`
+                              guard: FAILED (docs/tr/README.md: no line `mcp-name:
+                              io.github.LEVOGNE/rusterpret` that ends after the name)
+  port-renamed-in-the-entry   server.json: "name" of the third argument set to --preview
+                              guard: FAILED at the check of the form
+  port-renamed-form-check-follows
+                              the same, and the check of the form in the test changed to expect
+                              --preview, so that only the start of the real program can fail
+                              guard: FAILED (no answer to initialize: the program ended with
+                              its usage)
+  default-folder-removed      server.json: "default" of the folder removed
+                              guard: FAILED (no member `default`)
+  runtime-hint-added          server.json: "runtimeHint": "cargo" added to the package
+                              guard: FAILED (the entry names no program that would start the
+                              server)
+  split-out-of-the-parser     src/main.rs: the call of Cli::parted removed from Cli::run
+                              guard: FAILED, option: FAILED
+  split-at-the-last-sign      src/main.rs: split_once('=') changed to rsplit_once('=')
+                              guard: ok, option: FAILED (--host=first=second)
+  split-of-every-argument     src/main.rs: the condition `argument.starts_with("--")` removed
+                              guard: ok, option: FAILED (the folder kept=whole)
+
+In a first run the test "option" did not hold a value with a `=` and a folder with a `=`, and the
+last two mutations passed; both cases were added, and all ten fail now.

@@ -1,0 +1,172 @@
+A local library as a path dependency: a probe before any code, 2026-12-05
+
+The order is the owner's of 2026-12-05 (CONTRIBUTING.md, "Order of 2026-12-05"): change one
+function of a library of one's own, leave the page untouched, reload, and see the new result. This
+file holds what the code of 0.1.15 does with such a project today, the two ways to prepare the
+library, what each costs, and the two errors the probe found on the way. Nothing of src/main.rs was
+changed.
+
+Base: main 37714c6, whose src/main.rs is the one of 0.1.15. rusterpret and `rusterpret --worker`
+built from it in release, the prepared standard library 0.1.15-2-nightly-2026-11-14, rustc
+1.102.0-nightly (5f4effd57 2026-11-13). The Linux machine: AMD Ryzen 9 3950X, 32 logical
+processors. Two other threads tested at the same time; the load average is in every result file,
+and the times below were taken at a load average of 2.9 to 3.0 after waiting for it to fall.
+
+  $ export TMPDIR=<a folder outside the repository>
+  $ export PROBE_RUSTERPRET=<rusterpret of 0.1.15> PROBE_ENGINE=<probe of research/2026-12-05-browser>
+  $ export PROBE_CACHE=<a RUSTERPRET_CACHE with the prepared library>
+  $ uv run --no-project probe.py today cargo stale rustc loop references
+
+The project (project/)
+
+  A page package `local-page` whose library is index.rs, and a second package `mylib` in the
+  folder mylib/ that the page names with `mylib = { path = "mylib" }`. The page returns
+  `mylib::value()`, which is `Counter { start: 0 }.next()`, and `Counter::next` returns
+  `self.start + 1`. src/main.rs prints `run()` for the native run. Cargo.lock was written with
+  `cargo generate-lockfile --offline`; the project needs nothing from crates.io.
+
+    cargo run                                   1
+    cargo run after `+ 1` became `+ 2` in mylib 2
+
+Today (results/today.txt)
+
+  rusterpret serve of the project answers GET / with 501:
+    mylib 0.1.0 is a path dependency, and a local library is not supported yet
+
+Way 1: cargo check prepares the library (results/cargo.txt)
+
+  The same call as 0.1.15 makes for a library from crates.io: the toolchain's cargo with
+  -Zallow-features=, the thirteen settings of [unstable] off, CARGO_ENCODED_RUSTFLAGS
+  -Zalways-encode-mir and --sysroot of the prepared library, a linker that does not exist,
+  CARGO_TARGET_DIR in the cache, `check --frozen --message-format=json --target ... -p mylib`.
+
+  - cargo metadata names both packages with a source of `path+file://`.
+  - The plan of `cargo check --unit-graph -p mylib` has one unit: path+file://.../mylib#0.1.0,
+    mode check, kind lib, platform x86_64-unknown-linux-gnu. Nothing for the machine itself, no
+    build script, no procedural macro, so the refusals of 0.1.15 pass it except the one for a
+    path.
+  - The .rmeta with MIR lands in build/mylib/<hash>/out/libmylib-<hash>.rmeta of the target
+    folder, the same layout as a crate from crates.io. Its dep-info names mylib/src/lib.rs,
+    relative to the root of the project.
+  - cargo check -p mylib with nothing changed: median 66.7 ms, p95 69.9 ms (10 runs). After a
+    change of one function body: median 88.7 ms, p95 89.8 ms (10 runs).
+  - The name of the .rmeta, and with it `-C metadata`, stays the same after a change of the body,
+    and also when the same project lies in another folder: cargo hashes a path package by its
+    path relative to the root of the workspace.
+
+Finding A: a changed body under the same name runs in its old form (results/stale.txt)
+
+  One `rusterpret --worker` of 0.1.15 prepares index.rs with `--extern mylib=<rmeta>`, the page
+  answers 1. Only the body of Counter::next changes, cargo check runs, and the same process
+  prepares the unchanged page again:
+
+    same folder, same .rmeta name             2nd preparation runs 1, native 2: STALE
+    a new folder each time, as a private copy 2nd preparation runs 1, native 2: STALE
+    a new analysis process                    runs 2
+
+  The cause, read in src/main.rs: an analysis process keeps the translated library functions of
+  every page between preparations (Stock in `Frontend::work`, its shelf keyed by the path of the
+  page), and Lowering::kept looks a function up by its symbol name. The symbol name holds the
+  crate's StableCrateId, which comes from the crate name and `-C metadata`, and the path of the
+  item, never its body. Since `-C metadata` of a path package does not change with its content,
+  the old translation is found and run. The server holds what the process sent (Holdings) in the
+  same order, so both sides keep it. A library from crates.io cannot show it: another version
+  changes `-C metadata`. A test that runs a page, changes only the body of a library function
+  with the same name and signature, and expects the new value, fails on the code of today as soon
+  as the refusal of a path is taken away. It is the first test of the work.
+
+Finding B: cargo decides freshness by the time of a file, not by its content (results/cargo.txt)
+
+  The same target folder, the project with body `+ 1` copied to another folder after the target
+  held body `+ 3`:
+
+    copy with the times of the files kept (copy2)  cargo: fresh, 64 ms   the page runs 3, native 1
+    copy with new times                             cargo: rebuilt, 108 ms the page runs 1
+
+  cargo compares the time of each source the dep-info names with the time of the output. A source
+  whose content changed and whose time is older than the output (restored with `cp -p`, unpacked
+  from an archive, a copy that keeps times) is taken as fresh, and the library keeps its old
+  body. Rusterpret has to decide by content itself and must never take `fresh` from cargo for a
+  local library: either it lays the files cargo reads with new times whenever their content
+  changed, or it does not ask cargo for the library at all (way 2).
+
+Way 2: the library compiled as a second crate without cargo (results/rustc.txt, results/loop.txt)
+
+  The probe cannot change the analysis process, so it measured rustc as a process of its own,
+  with the flags cargo gives the unit: --crate-type lib, --emit=dep-info,metadata,
+  -C debuginfo=2, -C debug-assertions=on, -Zalways-encode-mir, the prepared library as sysroot.
+
+    rustc of mylib after a change              median 24.1 ms, p95 25.4 ms (10 runs)
+    rustc of an empty crate (process, std)     median 17.6 ms, p95 21.3 ms (10 runs)
+
+  Inside the analysis process the start of a process and the loading of the compiler would not be
+  paid; how much less it costs there is not measured.
+
+The whole cycle, by hand, without HTTP (results/loop.txt, 10 rounds, load 3.0)
+
+  A change of the library, the preparation of the library, a preparation of the unchanged page in
+  an analysis process that had prepared it before, the run of the program:
+
+                         library       analysis of the page   together          values
+    way 1, cargo check   median 91.8   median 6.6 ms          median 98.7 ms    10 of 10 the OLD value
+    way 2, rustc         median 20.0   median 11.4 ms         median 32.1 ms    10 of 10 equal to native
+
+  Way 1 gave the old value every time: finding A. Way 2 gave a new `-C metadata` to each
+  compilation (the probe named it per round), so the symbol names changed and nothing old was
+  found; that is why its analysis took 11.4 ms instead of 6.6: the functions of the library were
+  translated again. A correct way 1 pays the same translation.
+
+References on the same machine with 0.1.15, over HTTP (results/references.txt)
+
+    a one-file page without a project, a change of the page        median   5.2 ms, p95   7.5 ms (20)
+    the strsim project, a change of the page                       median   6.1 ms, p95   6.5 ms (10)
+    the strsim project, a change of Cargo.toml (cargo runs)        median 255.9 ms, p95 260.9 ms (10)
+
+What follows for each way
+
+  Way 1, cargo check whenever the library changes:
+  - One mechanism with the libraries from crates.io: cargo plans and builds, its plan passes the
+    refusals of 0.1.15 as it is, the edition, the features and the dependencies of the library are
+    cargo's.
+  - About 90 ms of cargo per change of the library, and cargo metadata and the plan again only when
+    a manifest changes. With the HTTP of the server, about 100 ms from the save to the answer,
+    between a change of a page (6 ms) and one of Cargo.toml (256 ms).
+  - Crates::inputs has to cover every file of every local package (its manifest and its sources,
+    also a file that appears), because the analysis of a page reads only the .rmeta and its list of
+    read files never names the library.
+  - Finding B: the files cargo reads are laid by Rusterpret with new times on every change of their
+    content, into the private copy, read through the wall of the served folder while the interface
+    is on. That keeps the rule of 0.1.15 that cargo reads only what Rusterpret read.
+  - Finding A has to be closed in the analysis process and the server.
+
+  Way 2, the analysis process compiles the library itself:
+  - No cargo in the cycle of editing. About 32 ms from the save to the program in the probe, a
+    third of way 1, and less inside the process.
+  - The sources of the library are read through the same file loader as the page's (Snapshot), so
+    they come into the list of read files, Sources::unchanged sees their change on the next
+    request as it does for a module of a page, a module file that appears included, and the wall of
+    the interface applies to them unchanged. Finding B does not arise: nothing decides by time.
+  - A content mark as `-C metadata` of the library gives new symbol names after every change, which
+    closes finding A for the library by construction; old translations stay unused in the stock
+    until it is cut at its limit.
+  - Rusterpret builds the call of the compiler for the library itself, from cargo's plan (the
+    unit graph names edition, features and dependencies of each unit): a second place that has to
+    match what cargo would do. A library that depends on a crate from crates.io needs the --extern
+    of that crate from way 1.
+  - Several pages share one library: the compiled library is kept under its content mark, so it is
+    compiled once per change, not once per page.
+
+  Both ways: the path of a local package, canonical, inside the served folder, not below a name
+  with a dot and not through a link that leads out; while the interface is on, the files of the
+  library are read only through the wall. All refusals of 0.1.15 stay: a build script, a
+  procedural macro, `cargo-features`, a source other than crates.io, a path outside the served
+  folder, a workspace above. The finding "a local library is not supported yet" goes only for a
+  path inside the served folder.
+
+Not run and not checked
+
+  - Way 2 inside the analysis process: measured as a process of its own.
+  - A local library with a dependency from crates.io, a library that depends on another local
+    library, a workspace with members.
+  - The interface (`write`, `run`) and the server with a local library: 0.1.15 refuses it.
+  - A Mac.

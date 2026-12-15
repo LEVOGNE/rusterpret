@@ -1,0 +1,27 @@
+23:10:35 load 0.00 0.1.16: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0116/bin/rusterpret
+23:10:35 load 0.00 0.1.17: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/local/target/release/rusterpret
+23:10:35 load 0.00 crates-1: waiting up to 300 s for a load average below 0.90, now 0.00
+23:10:35 load 0.00 crates-1: waited 0 s, load 0.00, threshold 0.90 reached
+23:10:35 load 0.00 start crates-1
+23:10:44 load 0.31 end crates-1, other processes used 0.02 processors on average
+23:10:44 load 0.31 crates-1: waiting up to 300 s for a load average below 0.90, now 0.31
+23:10:44 load 0.31 crates-1: waited 0 s, load 0.31, threshold 0.90 reached
+23:10:44 load 0.31 start crates-1
+23:10:54 load 0.41 end crates-1, other processes used 0.01 processors on average
+23:10:54 load 0.41 crates-2: waiting up to 300 s for a load average below 0.90, now 0.41
+23:10:54 load 0.41 crates-2: waited 0 s, load 0.41, threshold 0.90 reached
+23:10:54 load 0.41 start crates-2
+23:11:03 load 0.51 end crates-2, other processes used 0.02 processors on average
+23:11:03 load 0.51 crates-2: waiting up to 300 s for a load average below 0.90, now 0.51
+23:11:03 load 0.51 crates-2: waited 0 s, load 0.51, threshold 0.90 reached
+23:11:03 load 0.51 start crates-2
+23:11:13 load 0.58 end crates-2, other processes used 0.01 processors on average
+23:11:13 load 0.58 crates-3: waiting up to 300 s for a load average below 0.90, now 0.58
+23:11:13 load 0.58 crates-3: waited 0 s, load 0.58, threshold 0.90 reached
+23:11:13 load 0.58 start crates-3
+23:11:22 load 0.72 end crates-3, other processes used 0.02 processors on average
+23:11:22 load 0.72 crates-3: waiting up to 300 s for a load average below 0.90, now 0.72
+23:11:22 load 0.72 crates-3: waited 0 s, load 0.72, threshold 0.90 reached
+23:11:22 load 0.72 start crates-3
+23:11:32 load 0.76 end crates-3, other processes used 0.02 processors on average
+exit 0

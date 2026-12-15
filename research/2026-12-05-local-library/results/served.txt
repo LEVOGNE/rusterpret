@@ -1,0 +1,18 @@
+Way 2 in the server: the time from a change to the answer, for a change of the library, of the page and of Cargo.toml
+
+load average (1, 5, 15 min) at the start: 2.37, 4.97, 5.35
+
+hardware: AMD Ryzen 9 3950X 16-Core Processor, 32 logical cores, 63681236 kB memory
+program: rusterpret 0.1.15 from Cargo.toml, release build of commit 9c837b1
+rounds per kind: 40, one request at a time, each change written just before its request
+
+first request after the start, the first analysis of library and page (cargo ran before the server listened): 200 1 in 176.0 ms
+unchanged request: median 0.4 ms, p95 0.7 ms, least 0.4, most 0.8 over 40
+change of one function of the local library: median 12.5 ms, p95 18.4 ms, least 11.1, most 21.3 over 40
+change of the page: median 5.2 ms, p95 5.9 ms, least 4.8, most 6.0 over 40
+change of Cargo.toml (a comment), with cargo: median 189.7 ms, p95 200.8 ms, least 185.0, most 203.8 over 40
+
+preparations of the dependencies with cargo in the log: 41
+answers that differed from the expected value: 0 []
+
+load average (1, 5, 15 min) at the end: 2.31, 4.87, 5.32

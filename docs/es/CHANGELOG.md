@@ -11,6 +11,621 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.17 (2026-12-15)
+
+La 0.1.17 ejecuta páginas cuyo proyecto nombra bibliotecas propias con `path`, el encargo del
+propietario del 2026-12-05: cambiar solo una función de tu propia biblioteca, dejar la página sin
+tocar, recargar y ver el resultado nuevo. La 0.1.17 se desarrolla y se prueba en Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.16.
+
+### Tus propias bibliotecas
+
+Un proyecto puede nombrar bibliotecas debajo de su carpeta con un `path` relativo, y una biblioteca
+así puede usar otra del mismo modo. Un cambio de una función de una biblioteca, de uno de sus
+módulos o de un archivo de módulo que faltaba da el resultado nuevo en la siguiente petición y no
+ejecuta cargo; véase [Tus propias bibliotecas](README.md#tus-propias-bibliotecas).
+
+- **Cargo planifica, el proceso de análisis compila.** Cuando arranca el servidor, y cuando cambian
+  `Cargo.toml`, `Cargo.lock` o un archivo de configuración de cargo, el plan de
+  `cargo check --unit-graph` sobre la copia privada da a cada biblioteca local su edición, sus
+  features, su perfil y sus dependencias, y `cargo check` prepara solo los crates de crates.io.
+  Después el proceso de análisis compila él mismo cada biblioteca local, en el orden de sus usos, a
+  través del mismo lector de archivos que la página, y se la pasa a la página con `--extern`.
+- **Una biblioteca recibe un nombre nuevo en cada compilación.** El proceso de análisis pasa como
+  `-C metadata` un valor aleatorio propio y un contador, así que un nombre de símbolo de una
+  biblioteca local nunca representa dos contenidos distintos, y no puede ejecutarse ninguna
+  traducción que el proceso de análisis guardó de una compilación anterior. Si una biblioteca se
+  compila de nuevo se decide como para una página, por los archivos que leyó el compilador y los que
+  buscó en vano: una biblioteca se compila de nuevo cuando cambiaron sus argumentos, uno de esos
+  archivos, la compilación de una biblioteca que usa o los nombres que fija `[env]`, es decir, todo
+  lo que entra en su resultado. La compilación de una biblioteca que usa se compara por su número,
+  no por el nombre de su archivo.
+- **Lo que guarda un proceso de análisis.** Las funciones y los statics de una biblioteca local, y
+  las funciones de otros crates instanciadas con sus tipos, se traducen con la página y no se guardan
+  entre preparaciones, como las de la página. Las funciones de biblioteca que guarda un proceso de
+  análisis no crecen con los cambios de una biblioteca.
+- **Por qué no `cargo check` de la biblioteca.** La sonda previa a todo código
+  (`research/2026-12-05-local-library/probe.txt`) encontró dos fallos en ese camino. Cargo nombra
+  un paquete de ruta por su lugar, no por su contenido, así que tras un cambio solo del cuerpo de una
+  función los nombres de símbolo siguen iguales, y en la sonda se ejecutó la traducción guardada del
+  cuerpo antiguo en 2 de 2 casos (hallazgo A). Y cargo decide por la hora de un archivo si lo
+  comprueba de nuevo, así que un archivo cuya hora retrocedió no se comprobó (hallazgo B). Los dos
+  tienen ahora una prueba.
+- **Los argumentos son los de cargo.** Una prueba compara los argumentos de cada biblioteca con los
+  que `cargo check -v` pasa a `rustc` para la misma unidad: con una feature activada y desactivada,
+  las ediciones 2021 y 2024, y una biblioteca que usa otra biblioteca local. Cualquier diferencia
+  hace fallar la prueba salvo `-C metadata`, `-C extra-filename`, `-C incremental`, las rutas de la
+  salida y de `-L`, la ruta de la fuente y el formato de los mensajes, `-C linker=` y `-C strip=`,
+  que no actúan sobre un análisis, y `--sysroot`, `-Zalways-encode-mir` y `-Zallow-features=`, que
+  son de Rusterpret: como para un crate de crates.io añade `-Zalways-encode-mir` y el `--sysroot` de
+  su biblioteca estándar preparada, y `-Zallow-features=` viene de la forma en que arranca cargo.
+- **La página toma los ajustes de su paquete.** Los ajustes de la página vienen de la unidad de su
+  paquete en el mismo plan, por la misma función que una biblioteca: `--cfg` de sus features,
+  `--check-cfg`, `-C overflow-checks`, `-C debug-assertions` y las bibliotecas de crates.io. La
+  prueba de arriba también los compara con `cargo check -v`, con un perfil que desactiva las
+  comprobaciones de desbordamiento, las aserciones de depuración y la información de depuración.
+  Hasta ahora una página se ejecutaba con comprobaciones de desbordamiento y aserciones de depuración
+  dijera lo que dijera el perfil, así que `[profile.dev] overflow-checks = false` daba un pánico
+  donde `cargo run` da el valor envuelto; esto vale para las páginas desde la 0.1.15.
+- **Se rechaza `panic = "abort"`.** Un perfil con `panic = "abort"` se responde con 501, para una
+  página y para una biblioteca local. De forma nativa un pánico termina entonces el proceso sin
+  desenrollar, y ninguna prueba muestra que el intérprete haga lo mismo. Hasta ahora una biblioteca
+  recibía `-C panic=abort` y la página no, así que `cfg!(panic = "abort")` difería entre ellas.
+- **Una dependencia sin usar, como la trata cargo.** Cargo pasa a cada unidad
+  `--force-warn=unused_crate_dependencies` junto con `--json=unused-externs-silent`. Con ese ajuste
+  JSON el compilador no informa en absoluto de ese lint, leído en `report_unused_deps_in_crate` del
+  compilador fijado, así que una biblioteca o una página con `#![deny(unused_crate_dependencies)]` y
+  una dependencia que no usa compila de forma nativa. Rusterpret escribe sus mensajes como texto y no
+  puede tomar ese ajuste; en su lugar limita el lint a `allow` en el compilador, para páginas y
+  bibliotecas locales por igual, lo que bajo `deny` y `forbid` da la respuesta de `cargo run`. Los
+  dos ajustes de cargo quedan fuera de la comparación anterior. La corrección vale también para
+  páginas con dependencias de crates.io: desde la 0.1.15 una página así respondía 500.
+- **`describe`** nombra las bibliotecas locales bajo `dependencies.libraries`, cada una con su
+  nombre de crate, su carpeta, sus argumentos y las bibliotecas locales que usa, también en el
+  esquema que anuncia la herramienta. Mientras la interfaz está activada, las rutas de los argumentos
+  se enmascaran como en los mensajes de cargo.
+- **Cuenta toda respuesta sobre un archivo.** Cuando el compilador pregunta si un archivo existe y
+  recibe que sí sin leerlo, como en `mod a;` con `a.rs` y `a/mod.rs`, ese archivo también es ahora
+  una de las fuentes de la página o de la biblioteca. Hasta ahora una página conservaba el error
+  `E0761` después de quitar `a/mod.rs`, hasta que cambiaba otro archivo; esto vale para las páginas
+  desde antes de la 0.1.15. Una respuesta, sea resultado o diagnóstico, depende de los archivos de
+  cada biblioteca compilada para ella, así que el diagnóstico de una biblioteca desaparece cuando
+  cambia un archivo de una biblioteca compilada antes que ella. Una carpeta cuenta como la cuenta el
+  compilador: su lector de archivos pregunta `path.exists()`, a lo que una carpeta responde que sí,
+  así que una carpeta `part.rs` junto a `part/mod.rs` da `E0761` como de forma nativa, donde hasta
+  ahora la respuesta era 200, también para las páginas desde la 0.1.16, y se ve cuando esa carpeta
+  se quita. Cargo mismo no ve una carpeta así, porque los archivos de sus huellas son archivos:
+  `cargo run` sobre un destino compilado antes conserva el programa viejo, y una compilación nueva
+  da `E0761`.
+- **Un script de compilación que aparece después.** La existencia de `build.rs` y de `src/lib.rs`
+  en la carpeta del paquete de la página y de cada biblioteca local se vigila como los manifiestos,
+  porque cargo los encuentra sin una línea en un manifiesto. Un `build.rs` escrito mientras el
+  servidor funciona prepara de nuevo las dependencias y se rechaza con 501; nada de él se ejecuta.
+- **Un proceso de análisis detenido no deja nada.** Las bibliotecas compiladas de un proceso de
+  análisis están en una carpeta propia en la caché, y el servidor la elimina cuando detiene el
+  proceso. Cada compilación deja allí una biblioteca y un archivo de dependencias; hasta ahora se
+  quedaba el archivo de dependencias de cada compilación anterior, porque el compilador lo llama
+  `mylib-<name>.d` y la eliminación buscaba `libmylib-<name>.d`.
+- **Un asignador global en cualquier parte del programa.** Si el programa tiene un
+  `#[global_allocator]` se pregunta a cada crate del programa, como lo pregunta el compilador
+  (`has_global_allocator` de cada crate, leído en `inject_allocator_crate` del compilador fijado), y
+  ya no solo a la página. Un asignador que cuenta, en una biblioteca local o en un crate de
+  crates.io, se ejecuta ahora como uno en la página. Hasta ahora se omitía en silencio: la página
+  respondía `12345 0` donde `cargo run` da `12345 1`, y para un crate de crates.io esto valía desde
+  la 0.1.15. Dos asignadores globales en el programa, o un `#[alloc_error_handler]` junto al de la
+  biblioteca estándar, dan el error del compilador con sus palabras, que el compilador solo emite
+  donde enlaza un programa y por tanto no cuando compila una biblioteca. Un asignador de otro crate
+  cuyas funciones llegan sin MIR se responde con un 501 que nombra el crate.
+- **Se rechaza una función que el cargador ejecuta antes o después de `main`.** Un static que pone
+  una función en una sección que ejecuta el cargador del sistema, como
+  `#[used] #[link_section = ".init_array"]` tal como lo escribe el crate `ctor`, hace que la función
+  se ejecute de forma nativa antes de `main`, o después con `.fini_array`. Rusterpret nunca la
+  ejecutó: una prueba respondió `0` donde `cargo run` imprime `5`, en silencio, desde la 0.1.0.
+  Ahora un static así en la página, en una biblioteca local o en un crate de crates.io se responde
+  con un 501 al preparar la página, que nombra la sección, el static y el crate. Se pregunta al
+  compilador por el atributo (`link_section` de `codegen_fn_attrs`), no por el texto. Las secciones
+  son las que ejecuta un programa nativo de la toolchain fijada, probadas una a una contra
+  `cargo run`: `.preinit_array`, `.init_array` y `.init_array.<n>` antes de `main`, `.fini_array` y
+  `.fini_array.<n>` después, las tablas que lee el cargador (`DT_PREINIT_ARRAY`, `DT_INIT_ARRAY`,
+  `DT_FINI_ARRAY` en `elf.h`). `.ctors` y `.dtors` no se ejecutan con el enlazador de la toolchain
+  (`rust-lld`), así que siguen permitidas y responden como de forma nativa, igual que cualquier otra
+  sección, como `.data.mine`. En macOS se rechazan `__mod_init_func` y `__mod_term_func`; esa lista
+  todavía no está comprobada en un Mac. Los crates de la toolchain quedan fuera, porque la propia
+  biblioteca estándar pone en Linux una función en `.init_array` para leer los argumentos del
+  proceso.
+- **Se rechazan el ensamblador, las funciones desnudas y los nombres de símbolo fijos.** Un
+  `global_asm!`, una función desnuda (`#[unsafe(naked)]` con `naked_asm!`) y un `asm!` en cualquier
+  parte del código de la página, de una biblioteca local o de un crate de crates.io se responden con
+  501 al preparar la página, y también una función o un static exportados con un nombre de símbolo
+  fijo mediante `#[no_mangle]` o `#[export_name]`. El texto del ensamblador no se lee: con
+  `.pushsection .init_array` pone una función antes de `main` como lo hace un static, y el
+  compilador lo ensambla también donde el código nunca se llama; la revisión delta encontró una
+  página que respondía `1` donde `cargo run` imprime `51`. Un nombre de símbolo fijo ocupa de forma
+  nativa el lugar de una función de la biblioteca de C:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }` hace que `std::process::id()` dé `4242`
+  bajo `cargo run`, donde Rusterpret respondía con el número de su proceso, y `_init`, `_fini` o
+  `main` ni siquiera enlazan. No decide ninguna lista de símbolos, porque sería distinta para cada
+  plataforma y cada biblioteca de C. Se pregunta al compilador: el tipo `GlobalAsm` de una
+  definición, la marca de las funciones desnudas y el nombre de símbolo en `codegen_fn_attrs`, y el
+  ensamblador en línea en el MIR de cada función; los crates de la toolchain quedan fuera. Un `asm!`
+  al que llega la página se nombra con su línea, como antes. Todo esto fue así probablemente desde
+  la 0.1.0; no se reprodujo con una versión anterior. Lo mismo vale para una función o un static
+  marcados a mano con `#[rustc_std_internal_symbol]`, como `__rust_dealloc` solo, que de forma
+  nativa detiene al enlazador con un símbolo duplicado y que el intérprete tomaba por una función
+  del asignador; las funciones que `#[global_allocator]` crea con esa marca se reconocen por su
+  expansión y siguen permitidas.
+- **Se rechaza una biblioteca nativa que la toolchain no nombra.** Una biblioteca que la página, una
+  biblioteca local o un crate de crates.io nombran con `#[link(name = …)]` se carga de forma nativa,
+  y el cargador ejecuta sus inicializadores antes de `main`, cosa que Rusterpret nunca hizo. Se
+  responde con 501 al preparar la página, nombrando la biblioteca y el crate, salvo que un crate de
+  la toolchain nombre la misma biblioteca en la misma ejecución (`native_libraries` del compilador);
+  la toolchain de esta versión nombra en Linux `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` y `c`
+  (`rustc --print native-static-libs`), lo que cubre las seis que nombra allí el crate `libc`. El
+  propio crate `libc` tiene un script de compilación y por eso se rechaza desde la 0.1.15. Solo se
+  permite la clase que usa la toolchain: ninguna clase o `dylib`, en Apple también `framework`
+  cuando la toolchain nombra el mismo framework, y ningún modificador. `kind = "static"`,
+  `raw-dylib`, `link-arg` y cualquier modificador, como `+whole-archive` o `+verbatim`, se rechazan
+  con el nombre y la clase, también para `c`: de forma nativa `cargo run` se detiene con «could not
+  find native static library `c`».
+- **En macOS esa regla es más estricta que el programa nativo.** La toolchain de macOS no nombra
+  `util`, `pthread` ni `dl`, que un Mac enlaza a través de su biblioteca del sistema, así que un
+  crate que nombra una de ellas recibe allí un 501; `rt` no existe en un Mac. Visto con la
+  biblioteca estándar de macOS interpretada en Linux, no en un Mac.
+- **Las advertencias de una biblioteca que se reutiliza.** Una biblioteca compilada antes y
+  reutilizada trae sus advertencias en cada preparación, en `diagnostics` de la respuesta y de
+  `describe` y en el registro del servidor, como `cargo run` las muestra cada vez. Hasta ahora solo
+  llegaban con la compilación. Los límites de la 0.1.16 para los diagnósticos, 1,000 entradas y
+  128 KiB de JSON, valen para la página y sus bibliotecas juntas, donde los 128 KiB valían para cada
+  compilación por separado.
+
+Lo que responde 501, todavía no admitido: un workspace con miembros, una biblioteca nombrada con una
+ruta absoluta, una biblioteca a la que se llega por un enlace dentro de la carpeta servida y una
+biblioteca que ni el proyecto ni otra biblioteca local usan como dependencia normal.
+
+### El entorno que cargo da a un paquete
+
+Cuando cargo compila un paquete, fija variables como `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
+`CARGO_MANIFEST_DIR` y `CARGO_CRATE_NAME` (`fill_env` en la fuente del cargo fijado), y las
+variables de `[env]` de su configuración. Hasta ahora una página de un proyecto o una biblioteca
+local que preguntaba por una de ellas con `option_env!` recibía `None`, y con `env!` un diagnóstico,
+donde `cargo run` da el valor; bajo `cargo test` el servidor las heredaba de cargo, así que las
+pruebas no lo veían. Ahora el análisis mira tras la expansión de las macros por qué variables
+preguntó la página o la biblioteca, y una variable de esa lista, o un nombre que
+`cargo config get env` da para la configuración vigente, se responde con un 501 que la nombra. La
+lista contiene cada variable que `cargo check -vv` muestra para una unidad de biblioteca, entre
+ellas la ruta de búsqueda de las bibliotecas dinámicas (`LD_LIBRARY_PATH` en Linux, el nombre de
+`dylib_path_envvar` en cargo), y `CARGO_MAKEFLAGS`, que fija el jobserver de cargo; una prueba lee
+las variables de `cargo check -vv` y falla en cada una que no se responde con 501. Hasta ahora estas
+dos respondían con el valor del servidor. Una página sin `Cargo.toml` recibe `None`, como con
+`rustc` solo. Mientras la interfaz para programas está activada, los nombres de `[env]` no se
+preguntan y una variable así falta, como con `rustc` solo: un 501 diría a un programa qué nombres
+fija la configuración del desarrollador. Los servidores de las pruebas arrancan sin ninguna variable
+heredada de cargo. Esto vale para las páginas desde la 0.1.15.
+
+### Los argumentos de la entrada para el MCP Registry
+
+El propietario ordenó el 2026-12-05 que Rusterpret se inscriba en el MCP Registry oficial, con los
+argumentos que él fijó. `server.json` da ahora al programa tres argumentos: la palabra fija `mcp`,
+la carpeta como argumento posicional con el valor por defecto `.`, que es la carpeta en la que el
+cliente inicia el servidor, y el puerto como argumento con nombre `--port` con el valor `0`. Hasta
+la 0.1.16 el puerto eran dos argumentos posicionales.
+
+- **Una opción y su valor pueden ser un solo argumento.** El esquema del registro describe un
+  argumento con nombre como `--flag={value}`, un cliente como VS Code pasa nombre y valor como dos
+  argumentos, y la documentación del registro escribe `--port 8080`. Por eso Rusterpret acepta
+  ambas formas: cada argumento que empieza por `--` y contiene un `=` se parte en el primer `=` en
+  nombre y valor, igual para `serve`, `mcp` y `playground`. Hasta ahora `--port=0` terminaba con la
+  ayuda de uso y el código de salida 2. Una opción sin valor no admite ninguno: `--api=true` sigue
+  terminando con la ayuda de uso.
+- **La prueba inicia el programa como dice la entrada.** `registry_entry_and_plugin_stay_in_step`
+  comprueba la forma de los tres argumentos y que la entrada no nombra ningún `runtimeHint`, e
+  inicia el programa real dos veces con la línea de órdenes construida a partir de la entrada: con
+  una carpeta absoluta y `--port` y `0` como dos argumentos, y con el valor por defecto `.` en la
+  carpeta del sitio y `--port=0` como un solo argumento. Cada vez pregunta a `about` por la carpeta
+  y la dirección, escribe una página y la obtiene. `an_option_and_its_value_may_be_one_argument`
+  muestra la partición para `--analysis-limit=30`, para un valor que contiene un `=`
+  (`--host=first=second`), para una carpeta con un `=` en su nombre, que sigue siendo un solo
+  argumento, y para `playground --sessions=1`.
+- **Cada parte del guardián se quitó una vez:** la versión de arriba de la entrada y la del paquete
+  cambiadas, la línea `mcp-name:` cambiada en un README, `--port` renombrado en la entrada, el
+  valor por defecto de la carpeta eliminado, un `runtimeHint` añadido, y la partición quitada del
+  analizador, hecha en el último `=` o hecha para cada argumento. Cada vez falló una prueba
+  (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Comprobado, no enviado.** `server.json` no tiene ningún error frente al esquema que nombra,
+  2025-12-11, con `jsonschema` 4.25.1, y `mcp-publisher validate` 1.8.21 del registro respondió que
+  es válido (`research/2026-12-05-0.1.17/registry/validate.txt`). Para la 0.1.17 no se envió nada
+  antes de su publicación: una entrada describe una versión publicada. El propietario inscribió él
+  mismo la 0.1.16, con los argumentos de esa versión, el 2026-12-06.
+- **Una regla para cada publicación.** La `version` de `server.json` avanza con cada publicación, y
+  después de `cargo publish` vienen `mcp-publisher publish` y la comprobación de que el registro
+  muestra la nueva versión. El procedimiento de publicación de `CONTRIBUTING.md` tiene ahora ese
+  paso.
+
+### Todavía no admitido en la 0.1.17
+
+Todo lo listado para la 0.1.16 sigue valiendo, salvo lo que corrige esta versión. Tres cosas que
+cargo da a un paquete de forma nativa todavía no llegan a una página ni a una biblioteca local, y
+la versión siguiente toma las tres de las propias llamadas de cargo al compilador:
+
+- **`[lints]` en `Cargo.toml`.** Los niveles no se aplican: `dead_code = "deny"` da un error de
+  forma nativa y aquí una respuesta.
+- **Los rustflags de una configuración y del entorno** se omiten en silencio. Un `--cfg fast` en los
+  rustflags de `[build]` vale de forma nativa para cada unidad y aquí para ninguna, así que
+  `cfg!(fast)` es falso, como en la 0.1.15.
+- **El entorno que cargo fija para un paquete,** ahora respondido con 501 como arriba.
+
+Una biblioteca local no puede activar una característica inestable del compilador con
+`#![feature]`: el compilador responde `E0725`, como para un crate de crates.io, porque ambos se
+compilan con `-Zallow-features=`. Una página sí puede activarla, como de forma nativa con la nightly
+fijada.
+
+El crate `libc` tiene un script de compilación y se rechaza, y con él todo crate que depende de él,
+que son muchos. La 0.1.18 no lo cambia, porque allí los scripts de compilación siguen cerrados;
+ejecutarlos como código nativo declarado corresponde a la serie 0.4.x.
+
+### Seguridad
+
+Los rechazos de la 0.1.15 valen también para las bibliotecas locales: un script de compilación, una
+macro procedimental, una característica inestable de cargo que pide `cargo-features`, también en el
+`Cargo.toml` de una biblioteca local, una característica inestable del compilador activada con
+`#![feature]`, y toda fuente salvo crates.io y una ruta relativa debajo de la carpeta servida. La
+0.1.15 decía que cargo rechaza cualquier `cargo-features`; solo rechaza las inestables, y una que ha
+estabilizado, como `edition2024`, la acepta, como de forma nativa. La ruta de una biblioteca se
+resuelve a través de sus enlaces y debe estar en la carpeta servida, y una biblioteca a la que lleva
+un enlace dentro de la carpeta servida se rechaza antes de que se ejecute cargo. Mientras la
+interfaz para programas está activada, se rechaza una biblioteca debajo de un nombre con punto, el
+compilador lee los archivos de una biblioteca solo donde llega la interfaz, y un rechazo no nombra
+ningún paquete de una biblioteca local. Un paquete que `[patch]` o `[replace]` toma de una carpeta
+se rechaza como antes, también cuando está en la carpeta servida: una biblioteca local es solo un
+paquete que un manifiesto del proyecto nombra con `path`.
+
+### Pruebas
+
+54 pruebas nuevas:
+
+- una opción y su valor como un solo argumento con `=`, como arriba;
+- la aceptación del propietario: solo cambia el cuerpo de `Counter::next`, tres veces, con el mismo
+  nombre y la misma firma, y cada respuesta es igual a `cargo run`; la página queda sin tocar y cargo
+  se ejecuta una vez;
+- lo mismo por la HTTP API, MCP sobre HTTP y MCP sobre la entrada estándar, con `write` de la
+  biblioteca y `run`;
+- un archivo de una biblioteca cuyo contenido cambió y cuya hora retrocedió al año 2000;
+- dos bibliotecas a través del servidor y de `cargo run`: edición 2021 con las features `loud` y
+  `quiet` y `strsim` de crates.io, edición 2024, la feature activada y desactivada, un
+  desbordamiento, un pánico y el valor temporal de un `if let` que las dos ediciones descartan en
+  momentos distintos (`213` y `123`), diez entradas cada una;
+- los argumentos de cada biblioteca y los ajustes de la página frente a `cargo check -v`, como arriba;
+- una biblioteca que usa otra biblioteca local con una feature y con `strsim`, cambiada tres veces
+  sola, frente a `cargo run`, y una página que nombra la biblioteca interior sin declararla, lo que
+  falla con `E0433` como de forma nativa;
+- un módulo de una biblioteca que falta en la primera petición y se escribe después;
+- una biblioteca exterior cuyo diagnóstico nombra una función que le falta a la interior, y luego
+  solo la interior corregida, frente a `cargo run`;
+- una biblioteca compilada antes de que una configuración fijara un nombre de `[env]` por el que
+  pregunta, que se compila de nuevo y responde 501;
+- un workspace con miembros y uno sin paquete, con y sin la interfaz;
+- una biblioteca local que es una macro procedimental, cuyo control muestra que `cargo check` la
+  ejecuta, y una cuyo manifiesto pide `cargo-features`;
+- mientras la interfaz está activada, una biblioteca debajo de un nombre con punto y una detrás de un
+  enlace que sale de la carpeta servida;
+- una biblioteca que incluye un archivo con punto: sin la interfaz responde como `cargo run`, con la
+  interfaz al compilador no se le muestra el archivo y la respuesta no contiene nada de él;
+- una biblioteca nombrada con una ruta absoluta;
+- una biblioteca que activa `#![feature(rustc_attrs)]`, lo que `-Zallow-features=` rechaza;
+- una página bajo `#![deny(unused_crate_dependencies)]` y una biblioteca bajo `#![forbid(...)]` del
+  mismo lint, cada una con una dependencia que no usa, frente a `cargo run`, sin diagnóstico en la
+  respuesta y sin advertencia en el log;
+- la carpeta de las bibliotecas de un proceso de análisis que el servidor detuvo en el límite de un
+  análisis mientras una compuerta retenida lo frenaba;
+- una biblioteca que mete un módulo, lo saca y lo vuelve a meter con otro cuerpo, el caso de la
+  revisión independiente, y después lo mismo con `#[path]`, con `include_str!`, con un archivo de
+  módulo que falta al principio, y en una biblioteca interior bajo una exterior, cada paso frente a
+  `cargo run`;
+- cambios aleatorios de los tres módulos de una biblioteca (un cuerpo, un módulo metido o sacado, un
+  archivo quitado o escrito, un estado anterior otra vez), con una semilla fija en `quick` y una
+  nueva en `full`, cada paso frente a `cargo run`;
+- seis cambios de una biblioteca, tras los cuales el proceso de análisis guarda tantas funciones de
+  biblioteca como tras la segunda preparación;
+- `mod a;` con `a.rs` y `a/mod.rs`, y luego `a/mod.rs` quitado, en una biblioteca y junto a una
+  página;
+- un `build.rs` escrito después en una biblioteca y en el paquete de la página, cuyo archivo de
+  marca no aparece, y el control de que `cargo check` lo ejecuta;
+- una biblioteca a la que se llega por un enlace dentro de la carpeta servida, con y sin la
+  interfaz;
+- `cargo-features = ["edition2024"]`, que cargo acepta;
+- `env!` y `option_env!` para variables de cargo en una página y en una biblioteca, con y sin la
+  interfaz, y una página sin `Cargo.toml` que no ve ninguna;
+- los límites conocidos de esta versión: `[lints]` con `dead_code = "deny"` y `--cfg fast` de los
+  rustflags de `[build]`, cada uno vigente de forma nativa y no aquí;
+- una página bajo `overflow-checks = false` y otra bajo `debug-assertions = false` en el perfil, y
+  dos bajo un perfil con `opt-level`, donde cargo deja un ajuste al valor por defecto del nivel y la
+  página lo recibe escrito, frente a `cargo run`; las dos bibliotecas de la prueba de arriba se
+  ejecutan una vez más bajo `opt-level = 2` sin comprobaciones de desbordamiento;
+- `panic = "abort"` en el perfil de un proyecto con solo una página y de uno con una biblioteca
+  local;
+- un nombre de `[env]` de la configuración de la carpeta de cargo por el que preguntan una página y
+  una biblioteca: 501 sin la interfaz, ausente con ella;
+- una página cuyo paquete llama a su biblioteca un `cdylib`, que se ejecuta con las features de esa
+  unidad, y el mismo paquete como macro procedimental, que se rechaza;
+- mientras la interfaz está activada, `env!` y `option_env!` para un nombre que fija `[env]` y para
+  un nombre que nada fija, en una página y en una biblioteca: el estado, el cuerpo y los diagnósticos
+  son iguales byte por byte, salvo el nombre;
+- dos páginas en dos procesos de análisis, retenidas juntas en la compuerta, y dos cambios de su
+  biblioteca, tras cada uno de los cuales ambas responden de nuevo;
+- una función genérica, un método genérico, un const, dos statics y un tipo con `Drop` de una
+  biblioteca, cada uno cambiado solo y luego de vuelta, frente a `cargo run`;
+- un destino de biblioteca del paquete de la página que una ruta con `..` pone fuera de su carpeta,
+  lo que responde 501 y no escribe nada fuera;
+- un asignador global que cuenta, en una biblioteca local y en un crate de prueba de la fuente de
+  directorio, contra `cargo run`, y dos asignadores globales en el programa, de la página y una
+  biblioteca y de una biblioteca y un crate de crates.io, y un `#[alloc_error_handler]` en una
+  página, cada uno de los cuales da el error del compilador, como de forma nativa;
+- cada variable que `cargo check -vv` muestra para una unidad de biblioteca, y `CARGO_MAKEFLAGS`,
+  por las que pregunta una página y que se responden con 501;
+- cinco compilaciones de una biblioteca, una de ellas con un error, tras las cuales su carpeta
+  contiene una biblioteca y un archivo de dependencias;
+- una carpeta `part.rs` junto a `part/mod.rs` en una biblioteca y junto a una página, contra un
+  compilador recién iniciado, y la carpeta quitada de nuevo;
+- una biblioteca con una advertencia y tres cambios solo de la página, cada uno contra `cargo run`,
+  con la misma entrada en `run` y `describe` y la advertencia en el registro cada vez, y lo mismo
+  con una biblioteca interior con una advertencia bajo una exterior sin ella;
+- 400 advertencias de una biblioteca y 400 de la página, que comparten el espacio de 128 KiB;
+- una función en `.init_array` de la página, en `.preinit_array` de una biblioteca local, en
+  `.init_array.00200` de un crate de prueba de la fuente de directorio y en `.fini_array` de la
+  página, cada una de las cuales se ejecuta de forma nativa y aquí se rechaza, y un static en
+  `.data.mine` y otro en `.ctors`, que responden como `cargo run`;
+- un `global_asm!` que pone una función en `.init_array`, una función desnuda que hace lo mismo con
+  `naked_asm!` y un `asm!` en una función que nadie llama, cada uno en la página y en una biblioteca
+  local, los dos primeros también en crates de prueba de la fuente de directorio, un `global_asm!`
+  con una sección vacía en la página, y `getpid` bajo `#[no_mangle]` en la página, en una biblioteca
+  local y en un crate de prueba, cada uno contra `cargo run`, y `_init` bajo `#[no_mangle]` y bajo
+  `#[export_name]` en una página, que de forma nativa no enlazan; todos se responden con 501;
+- `#[link(name = "z")]` en la página y en una biblioteca local, respondido con 501, y un crate de
+  prueba de la fuente de directorio que nombra las seis bibliotecas de `libc` en Linux y responde
+  como `cargo run`;
+- `c` de la clase `static`, con y sin `+whole-archive`, y `c` con `+verbatim` en una página, y `m`
+  de la clase `static` en una biblioteca local, cada una rechazada, y `c` como `dylib` y sin clase,
+  que responden como `cargo run`;
+- `__rust_dealloc` solo bajo `#[rustc_std_internal_symbol]` en una página, que de forma nativa es un
+  símbolo duplicado y aquí se rechaza;
+- un nombre de símbolo fijo que aparece en una biblioteca local, se mantiene tras un cambio de la
+  página y desaparece de nuevo, y uno en un crate de crates.io a lo largo de tres cambios de la
+  página, que la comprobación guardada de ese crate encuentra de nuevo cada vez;
+- una página que escribe ella misma `__rust_alloc` de la biblioteca estándar bajo
+  `#[rustc_std_internal_symbol]`, que de forma nativa no enlaza y se responde con 501;
+- mientras la interfaz está activada, una biblioteca que incluye un archivo de un crate de crates.io
+  por su ruta, tras lo cual la configuración toma ese crate de una copia de la fuente de directorio:
+  la primera carpeta ya no es una cuyas fuentes se pueden mostrar, mientras los argumentos de la
+  biblioteca siguen iguales, así que la biblioteca se compila de nuevo solo por esa comparación y no
+  se le muestra el archivo;
+- una biblioteca exterior sobre una interior cuyo nombre sigue igual en cada compilación, mediante
+  un interruptor de las pruebas, con tres cambios de la interior, contra `cargo run`;
+- las trece páginas de la revisión delta (arrays y slices, punteros a funciones y punteros crudos,
+  `dyn`, closures, constantes, statics, un valor local de hilo, `#[track_caller]`, `Drop`, `Clone`,
+  un crate de crates.io, un enum) sobre los estados de una biblioteca cuyos tipos cambian su tamaño
+  y su disposición, cada página contra `cargo run`, una vez con un nombre nuevo en cada compilación
+  y otra con un nombre fijo: seis estados en `quick`, los once en `full`.
+
+Cambiado: las dos pruebas de una dependencia de ruta dentro de la carpeta servida chocan ahora con
+el rechazo del script de compilación de su biblioteca, que nombran; la prueba de `[patch]` desde una
+carpeta espera el mensaje nuevo. Sin su protección, la prueba de la dependencia sin usar falla (la
+respuesta es 500), la prueba del proceso de análisis detenido falla (la carpeta se queda), y las
+pruebas de los hallazgos A y B fallan en la 0.1.16, que rechaza la biblioteca. La comparación con
+`cargo check -v` encontró los dos ajustes de cargo para dependencias sin usar. Las correcciones
+tras la revisión independiente se omitieron cada una en una compilación propia, y la prueba de cada
+una falló: diez protecciones en `research/2026-12-05-local-library/results/mutations-delta.txt`, y
+las dos del nombre nuevo en `mutations-f1.txt` al lado. Allí la forma antigua de nombrar no cambia
+por sí sola ninguna respuesta, porque no se guarda nada de una biblioteca; sin las dos protecciones
+fallan las cinco pruebas, cuatro de ellas pruebas de respuestas, y el recuento de funciones
+guardadas falla cuando solo falta la segunda. Las correcciones de la revisión delta se omitieron
+del mismo modo, cada una en una compilación propia:
+`research/2026-12-05-local-library/results/mutations-delta2.txt`.
+
+### Medido
+
+Los números se midieron en la máquina de pruebas Linux con `measure.py` el 2026-12-05 de 21:27 a
+22:11, sobre el commit `14eee82`, con una carga de 0.12 a 1.96, tras el reinicio de la máquina a las
+05:31 de ese día; cada espera a una máquina tranquila alcanzó su umbral. El benchmark, los primeros
+arranques y las fases `pause` y `pages` se ejecutaron por turnos contra `rusterpret` 0.1.16 tal como
+se instala desde crates.io, y las fases `interface` y `crates` se ejecutaron después por turnos
+contra él. Tras la medición, el commit `1ab95cf` cambió cómo se lee la línea de órdenes, una vez al
+arrancar el programa; no se repitió ninguna fase por eso. Los números están en
+[`BENCHMARKS.md`](BENCHMARKS.md) con su método, y la salida en bruto está en
+`research/2026-12-05-0.1.17/measurement/`.
+
+- **Las páginas responden como en la 0.1.16.** Cada línea del benchmark menos dos se solapó con el
+  rango de la 0.1.16: la respuesta con un diagnóstico quedó justo por debajo, de 10.29 a 10.35 ms
+  frente a 10.36 a 10.56 ms, y la comparación nativa del proceso de prueba justo por encima. Cinco
+  de los once programas de prueba respondieron por debajo del rango de la 0.1.16 como páginas
+  preparadas, y los otros seis se solaparon con él.
+- **La primera petición tras un cambio de una página pequeña tarda de 0.1 a 0.2 ms más,** de 6.805 a
+  7.335 ms frente a 6.650 a 7.231 ms en las cuatro vías de la interfaz, con los dos programas por
+  turnos: cada preparación comprueba ahora la página en busca de lo que el intérprete no ejecutaría
+  como lo hace el programa nativo. Una página de 196 líneas se solapó con el rango de la 0.1.16 por
+  cada vía.
+- **Un arranque sobre un proyecto con `strsim` y un cambio de su `Cargo.toml` tardan unos 10 ms
+  más,** del 3 al 4 por ciento: de 273.82 a 285.10 ms frente a 267.21 a 272.82 ms para un arranque
+  posterior, y de 273.18 a 276.23 ms frente a 263.63 a 264.40 ms para un cambio de `Cargo.toml`, con
+  tres programas por turnos el 2026-12-06 a las 04:21. Un servidor sin la interfaz pide ahora a
+  cargo la tabla `env` de su configuración, un proceso más de cargo en cada preparación de las
+  dependencias. Una compilación del mismo código sin esa llamada tardó de 263.32 a 271.56 ms y de
+  262.06 a 265.42 ms (`measurement/crates-three-04-21/`). La llamada se queda en la 0.1.17, porque
+  sin ella una página que pide un nombre de `[env]` recibiría otro valor que con `cargo run`; un
+  cambio de la página no la paga.
+- **Una instalación nueva en Linux** tardó de 45.8 a 48.2 segundos de instalación única, frente a
+  46.0 a 48.4 segundos para la 0.1.16, de ellos la descarga de la toolchain de 19.4 a 21.0 s; el
+  primer arranque tardó de 14.4 a 14.6 s. Es la tercera pasada de esa fase, el 2026-12-06 de 04:12 a
+  04:16: la primera encontró una descarga lenta y tenía su carpeta de resultados dentro del
+  checkout, donde la toolchain salió 24.7 MB mayor, y la segunda se ejecutó junto a la compilación
+  de otro proyecto con una carga de hasta 7.46. `measure.py` se detiene ahora cuando su carpeta de
+  resultados está dentro del checkout.
+- **El programa es 201,040 bytes mayor,** 2,146,264 bytes frente a 1,945,224 bytes de la 0.1.16 tal
+  como se instala, un 10.3 por ciento; la compilación que se midió, antes del último cambio del
+  código, tenía 2,141,872 bytes.
+
+La biblioteca local, que la 0.1.16 no sirve, se midió aparte. En la máquina Linux (AMD Ryzen 9
+3950X, 16 núcleos, 32 hilos, 60 GiB de memoria) el 2026-12-05 de 21:14 a 21:16 con una carga de 0.7
+a 1.2, compilaciones release, 40 peticiones de cada tipo, una tras otra, cada cambio escrito justo
+antes de su petición, con `research/2026-12-05-local-library/probe.py`. El código de la 0.1.17 tal
+como se midió se pone junto a `e8ab26d`, la misma versión antes de los rechazos del ensamblador, de
+los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la biblioteca estándar
+(`results/*-0.1.17.txt` y `results/*-e8ab26d.txt`):
+
+| Del cambio a la respuesta | 0.1.17 mediana | p95 | `e8ab26d` mediana | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, petición sin cambios | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, cambio de una función de la biblioteca | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, cambio de la página | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, cambio de `Cargo.toml`, con cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| una biblioteca de 400 funciones, la página llama a 200: cambio de una función | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| la misma, cambio de la página | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| una página con `pxfm` 0.1.30 (3,715 KiB de Rust), cambio de la página | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| una página con `linux-raw-sys` 0.12.1 (16,495 KiB), cambio de la página | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **Qué cambió desde la medición anterior a F1.** Medido en `9c837b1`, un cambio de la biblioteca
+  tardaba 12.5 ms y un cambio de la página 5.2 ms. Ahora tardan unos 16 y 10 ms, porque desde la
+  corrección de F1 no se guarda nada de una biblioteca local: cada preparación traduce de nuevo lo
+  que la página usa de la biblioteca, también cuando solo cambió la página. Con una biblioteca de
+  400 funciones de las que la página llama a 200 son unos 100 ms para un cambio de la biblioteca y
+  18.5 ms para un cambio de la página. `e8ab26d` ya da estas cifras, así que las comprobaciones
+  añadidas después no cuestan nada medible.
+- **La comprobación de cada crate se guarda por crate.** La primera versión de las comprobaciones
+  pedía en cada preparación el MIR de cada función de cada crate fuera de la toolchain: un cambio de
+  la página con `pxfm` tardaba 39.6 ms en lugar de 9.0 ms, y con `linux-raw-sys` 18.0 ms en lugar de
+  8.9 ms (`results/check-without-cache.txt`). Desde entonces el proceso de análisis guarda el
+  resultado de cada crate bajo su hash de crate y vuelve a comprobar un crate solo cuando el hash
+  cambia, lo que una biblioteca local hace en cada compilación; la página se comprueba cada vez.
+  `pxfm` y `linux-raw-sys` son los crates más grandes de la caché local de cargo sin script de
+  compilación y sin dependencias.
+- **La primera petición tras un arranque paga esa comprobación una vez.** Con `pxfm` tardó 315.8 y
+  317.3 ms frente a 276.9 y 277.4 ms antes de las comprobaciones, la mediana de 15 arranques en dos
+  rondas, y con `linux-raw-sys` 265.7 y 265.9 ms frente a 260.6 y 260.0 ms (`results/start-*.txt`).
+- **Memoria** a lo largo de 1,000 cambios de una función de la biblioteca de 400 funciones, en la
+  misma compilación (`results/memory.txt`): el servidor creció de 33,780 a 34,756 KiB, el proceso de
+  análisis de 105,348 KiB a 133,768 KiB tras 100 cambios y a 135,212 KiB tras 1,000. Crece unos
+  28 MB en los primeros 100 cambios y apenas después; la causa de esa subida no se investigó. Las
+  funciones de biblioteca que guarda el proceso de análisis se quedaron en 980, y ninguna respuesta
+  fue errónea. El mismo escenario a lo largo de 100 cambios, ejecutado uno tras otro con la
+  compilación de release de `e8ab26d`, el estado anterior a las comprobaciones de la revisión delta,
+  y con 0.1.17 (`results/memory-e8ab26d.txt`, `results/memory-0.1.17.txt`, carga de 0.4 a 1.1): el
+  proceso de análisis creció de 104,264 a 135,296 KiB con `e8ab26d` y de 98,492 a 134,236 KiB con
+  0.1.17. La subida ya existía antes de las comprobaciones y de su caché, y 0.1.17 no la cambia.
+
+### Verificación de la 0.1.17
+
+- 224 pruebas en `tests/acceptance.rs`, todas en Linux, y 2 que allí se ignoran y que ejecuta
+  `measure.py`: el benchmark y la ejecución de resistencia. 54 de las 224 son nuevas.
+- `uv run --no-project testctl.py full` pasó en una copia aislada del commit `b5f6c3d`, con
+  `RUSTERPRET_REFERENCE` fijado y con la carpeta de caché de la copia vaciada antes, de modo que
+  cada prueba encontró un primer arranque. Ejecutado: formato y lint del programa, del paquete de
+  fuzzing y del paquete del invitado, las 224 pruebas, las mismas pruebas con la biblioteca estándar
+  de macOS interpretada en Linux (222 pasaron, 2 se dejaron fuera, cada una con su motivo), la
+  prueba de la página en Node (40 comprobaciones), la comprobación con el cliente oficial de
+  TypeScript para MCP (33 comprobaciones por cada transporte), la ejecución aleatoria profunda con
+  la nueva semilla 1797364875 y 20,000 rondas, en la que las trece páginas de la revisión delta se
+  ejecutaron en once estados, tres minutos de fuzzing para cada uno de los cuatro objetivos (nada
+  encontrado en ese presupuesto) y `cargo package`. Tomado de una ejecución anterior: nada. Omitido:
+  Miri y Loom, porque el script no encontró ningún `unsafe`, ningún atómico ni ningún `UnsafeCell`
+  en `src/`. Incompleto: nada. No hay ninguna planificación configurada, y la ejecución lo dice. Se
+  ejecutó el 2026-12-15, después de mezclar `main` con la grabación del playground del propietario;
+  una ejecución sobre `30823ad` había pasado el 2026-12-06. Desde `b5f6c3d` solo cambiaron los
+  changelogs y el informe de `research/`.
+- Una primera ejecución de `full`, sobre `9e20259`, falló en el área de la biblioteca estándar de
+  macOS: tres de las pruebas nuevas valían solo para Linux. Dos ejecutan allí ahora una contraparte
+  para macOS, un static en `__DATA,__mod_init_func` o `__DATA,__mod_term_func`, que se rechaza, y la
+  biblioteca `rt`, que la toolchain de macOS no nombra; la tercera compara con `cargo check -v` para
+  el destino y allí se deja fuera con su motivo. Con la regla para las secciones de macOS quitada
+  del programa, la primera de ellas falla. Todas las demás áreas de esa ejecución pasaron.
+- Una revisión independiente leyó los candidatos de la biblioteca local en varias rondas, con casos
+  propios y sin cambiar el código, y el hilo coordinador leyó después cada corrección; lo que
+  encontraron se nombra en las secciones de arriba, cada cosa con su prueba. Las trece páginas de la
+  revisión delta se conservan como pruebas en `tests/lab/`.
+- Cada protección que nombran «Pruebas» y la sección de la entrada para el MCP Registry se quitó una
+  vez a mano, y cada vez falló una prueba (`mutations-*.txt` en
+  `research/2026-12-05-local-library/results/`, y `research/2026-12-05-0.1.17/registry/`).
+- La medición se ejecutó como se describe arriba; todas sus ejecuciones están en
+  `research/2026-12-05-0.1.17/measurement/` y `research/2026-12-05-local-library/results/`.
+- Cada comando de la tabla «Qué se ejecutó realmente» del README se ejecutó el 2026-12-06 con el
+  programa del commit `e222cae`, cuyo código es el final, y dio el resultado que nombra la tabla
+  (`research/2026-12-05-0.1.17/readme/`). Aparte de los campos `libraries` y `page` que `describe`
+  lleva ahora, las respuestas de las páginas, de los formularios, de la interfaz y del playground
+  son iguales a las de la 0.1.16.
+- El hilo coordinador inició a mano por MCP la compilación de release del código final el
+  2026-12-06, con la línea de órdenes de la entrada en las dos grafías y puertos propios en lugar de
+  `0`: `mcp <folder> --port <port>`, y `mcp . --port=<port>` en la carpeta del sitio. Cada vez el
+  servidor nombró la 0.1.17, `about` nombró la carpeta, `write` creó una página y `GET /?x=21`
+  respondió 200 con `42`; `mcp . --api=true` terminó con la ayuda de uso y el código de salida 2.
+- No ejecutado: nada en un Mac, entre ello la aceptación del primer crate externo allí, que el orden
+  del 2026-12-05 pone primero; un cliente en Linux; el plugin instalado desde GitHub.
+- El propietario escribió el 2026-12-15 que ninguna versión espera ya su autorización. La 0.1.17 la
+  esperaba desde el 2026-12-05 y se publicó ese día; la entrada en el MCP Registry sigue a la
+  publicación.
+
+### Errores cometidos en la 0.1.17 y lo que enseñaron
+
+- **Una marca hecha de lo que se leyó la vez anterior es una predicción.** El primer candidato
+  nombraba una biblioteca por sus argumentos, su primer archivo y los archivos que había leído cuando
+  se compiló la vez anterior. La revisión independiente metió un módulo, lo sacó y lo volvió a meter
+  con otro cuerpo: la tercera compilación no había leído el módulo, así que la cuarta recibió el
+  nombre de la segunda, y la página respondió `10` donde `cargo run` da `20`. Regla: un nombre que
+  debe representar un contenido nunca se deriva de una suposición sobre lo que se leerá; es nuevo en
+  cada compilación, y lo leído decide solo si se compila.
+- **Un nombre tomado por una identidad.** Las traducciones que guarda un proceso de análisis se
+  encuentran por el nombre de símbolo, y el nombre de símbolo de un paquete de ruta no cambia con su
+  contenido. Una biblioteca de crates.io no podía mostrarlo, porque otra versión cambia su nombre.
+  Regla: lo que una caché encuentra por nombre necesita un nombre que cambie con lo que contiene.
+- **Un ajuste contado como formato que no era solo formato.** La primera comparación con
+  `cargo check -v` dejó fuera `--force-warn=unused_crate_dependencies` como parte del formato de
+  los mensajes. La revisión independiente pidió una prueba con `#![deny(unused_crate_dependencies)]`,
+  y falló: el ajuste decide si un crate compila, y lo hacía para páginas desde la 0.1.15. Regla: lo
+  que cargo pasa al compilador puede cambiar el comportamiento también donde parece un formato de la
+  salida, así que un ajuste solo queda fuera de una comparación cuando una prueba muestra que
+  dejarlo fuera no cambia nada observable.
+- **«De una carpeta» no es «nombrado con `path`».** La primera versión tomaba por biblioteca local
+  todo paquete sin fuente en `cargo metadata`, también uno que `[patch]` toma de una carpeta, y la
+  prueba de `[patch]` respondía con el código parcheado. Regla: decide lo que el proyecto declara,
+  no lo que les falta a los metadatos.
+- **Una pregunta sobre el programa, hecha a la página.** Si el programa tiene un asignador propio se
+  preguntaba solo a las funciones de la página, así que el asignador de una biblioteca se omitía en
+  silencio. Regla: una propiedad del programa entero se pregunta a cada crate del programa, del modo
+  en que la pregunta el compilador.
+- **Lo que da un paso lo da también cuando su resultado se reutiliza.** Una biblioteca reutilizada
+  devolvía su archivo y sus fuentes, pero no sus advertencias, así que lo que un programa sabía de
+  su código dependía de si una biblioteca se había compilado de nuevo. Regla: un resultado
+  reutilizado trae todo lo que trajo la primera compilación, también sus mensajes.
+- **Nunca se preguntó qué se ejecuta antes de `main`.** Desde la 0.1.0 una página se ejecuta desde
+  su punto de entrada, y nadie preguntó qué ejecuta un programa nativo antes de `main` o después. Un
+  static en `.init_array` daba una respuesta falsa en silencio, en una página igual que en una
+  biblioteca. Regla: todo lo que un programa nativo hace fuera de las funciones que se llaman forma
+  parte de las preguntas ante un tipo nuevo de código, el cargador igual que el asignador.
+- **Se cerró un camino, no se respondió la pregunta.** Para la función en `.init_array` se rechazó
+  el único camino conocido para ejecutar código antes de `main`, un static, y quedó sin respuesta la
+  pregunta de qué más puede poner código allí: la revisión delta encontró `global_asm!`, funciones
+  desnudas y nombres de símbolo fijos en menos de una hora. Regla: cuando se encuentra un tipo de
+  diferencia silenciosa, se enumeran desde la fuente todos los caminos hacia ella antes de cerrar el
+  primero.
+- **Una prueba tras un `cd` fallido se ejecuta en la carpeta compartida.** Tres veces una prueba se
+  ejecutó en la carpeta que comparten los hilos en lugar de en la suya: una página del hilo de
+  revisión, el archivo que escribe `rustc -Zls` cuando falla y un `cargo run` que compiló allí el
+  proyecto. Cada vez había fallado un `cd` delante, y el shell inicia cada orden en la carpeta
+  compartida. Regla: una prueba nombra cada ruta de forma absoluta y da a cargo `--manifest-path`,
+  nunca un `cd` delante.
+- **La carpeta de resultados estaba dentro del checkout.** `CONTRIBUTING.md` dice que los resultados
+  de `measure.py` van fuera de él; la pasada de la 0.1.17 los escribió directamente en `research/`.
+  La instalación nueva allí salió con dos componentes más, 24.7 MB, y las fases `install` y `crates`
+  se ejecutaron otra vez. Regla: `measure.py` se detiene cuando su carpeta de resultados está dentro
+  del checkout, y la salida en bruto se copia después a `research/`.
+- **Una prueba nueva nunca se ejecutó para macOS antes de `full`.** `quick` ejecuta las pruebas solo
+  para Linux, así que tres pruebas que nombran una sección de ELF, las bibliotecas de Linux o un
+  control nativo se encontraron con la biblioteca estándar de macOS por primera vez en la ejecución
+  de `full` sobre el candidato, y la regla para las secciones de macOS no tenía ninguna prueba.
+  Regla: una prueba que nombra algo de la plataforma, una sección, una biblioteca nativa o un
+  control nativo, se ejecuta una vez con `RUSTERPRET_TARGET=aarch64-apple-darwin` cuando se escribe.
+- **Una protección ocultó la pérdida de otra.** Con el nombre nuevo en cada compilación, todas las
+  pruebas siguieron en verde cuando se retiró la regla para los argumentos de tipo en lo que guarda
+  un proceso de análisis; solo con un nombre fijo fallaron 17 de 143 comparaciones de la revisión
+  delta. Regla: cada capa de una defensa recibe una prueba que la ejecuta sola.
+
 ## 0.1.16 (2026-12-05)
 
 La 0.1.16 da a un agente tres cosas que necesita para manejar Rusterpret a través de la interfaz, la

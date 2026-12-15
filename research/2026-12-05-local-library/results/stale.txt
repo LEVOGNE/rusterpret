@@ -1,0 +1,18 @@
+A changed body under the same name: does one analysis process run the old translation?
+
+load average (1, 5, 15 min) at the start: 12.36, 10.16, 5.53
+
+one `rusterpret --worker` of 0.1.15 prepares index.rs twice with --extern mylib=<rmeta>; between the two, only the body of Counter::next changes and cargo check runs again
+
+same folder of the project, so the same rmeta name and -C metadata:
+  1st preparation (18 ms): run() = 1, rmeta libmylib-b4f17405360c146e.rmeta
+  2nd preparation after the change (7 ms): run() = 1, native 2, rmeta libmylib-b4f17405360c146e.rmeta
+  STALE: the old body ran
+  a new analysis process (28 ms): run() = 2
+the project copied to a new folder each time, as the private copy of 0.1.15 is:
+  1st preparation (18 ms): run() = 1, rmeta libmylib-b4f17405360c146e.rmeta
+  2nd preparation after the change (10 ms): run() = 1, native 2, rmeta libmylib-b4f17405360c146e.rmeta
+  STALE: the old body ran
+  a new analysis process (28 ms): run() = 2
+
+load average (1, 5, 15 min) at the end: 11.77, 10.07, 5.53

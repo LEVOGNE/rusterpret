@@ -10,6 +10,589 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.17 (2026-12-15)
+
+0.1.17 runs pages whose project names libraries of its own with `path`, the order of the owner of
+2026-12-05: change only a function of your own library, leave the page untouched, reload, and see
+the new result. 0.1.17 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04),
+on top of 0.1.16.
+
+### Your own libraries
+
+A project may name libraries below its folder with a relative `path`, and such a library may use
+another one the same way. A change of a function of a library, of one of its modules or of a module
+file that was missing gives the new result at the next request, and runs no cargo; see
+[Your own libraries](README.md#your-own-libraries).
+
+- **Cargo plans, the analysis process compiles.** When the server starts, and when `Cargo.toml`,
+  `Cargo.lock` or a configuration file of cargo changes, the plan of `cargo check --unit-graph` on
+  the private copy gives each local library its edition, its features, its profile and its
+  dependencies, and `cargo check` prepares only the crates from crates.io. The analysis process then
+  compiles each local library itself, in the order of their uses, through the same reader of files
+  as the page, and hands it to the page with `--extern`.
+- **A library gets a new name at every compile.** The analysis process passes as `-C metadata` a
+  random value of its own and a counter, so a symbol name of a local library never stands for two
+  different contents, and no translation the analysis process kept from an earlier compile can run.
+  Whether a library is compiled again is decided as for a page, by the files the compiler read and
+  the ones it looked for in vain: a library is compiled again when its arguments, one of those
+  files, the compile of a library it uses or the names that `[env]` sets changed, which is
+  everything that goes into its result. The compile of a library it uses is compared by its number,
+  not by the name of its file.
+- **What an analysis process keeps.** The functions and statics of a local library, and the
+  functions of other crates that are instantiated with its types, are translated with the page and
+  not kept between preparations, as those of the page are. The library functions an analysis
+  process keeps do not grow with the changes of a library.
+- **Why not `cargo check` of the library.** The probe before any code
+  (`research/2026-12-05-local-library/probe.txt`) found two faults in that way. Cargo names a path
+  package by its place, not by its content, so after a change of only the body of a function the
+  symbol names stay the same, and in the probe the kept translation of the old body ran in 2 of 2
+  cases (finding A). And cargo decides by the time of a file whether to check it again, so a file
+  whose time went back was not checked (finding B). Both have a test now.
+- **The arguments are cargo's.** A test compares the arguments of each library with those that
+  `cargo check -v` passes to `rustc` for the same unit: with a feature on and off, edition 2021 and
+  2024, and a library that another local library uses. Every difference fails the test except
+  `-C metadata`, `-C extra-filename`, `-C incremental`, the paths of the output and of `-L`, the
+  path of the source and the format of the messages, `-C linker=` and `-C strip=`, which do not act
+  on an analysis, and `--sysroot`, `-Zalways-encode-mir` and `-Zallow-features=`, which are
+  Rusterpret's own: as for a crate from crates.io it adds `-Zalways-encode-mir` and the `--sysroot`
+  of its prepared standard library, and `-Zallow-features=` comes from the way it starts cargo.
+- **The page takes the settings of its package.** The settings of the page come from the unit of
+  its package in the same plan, through the same function as a library: `--cfg` of its features,
+  `--check-cfg`, `-C overflow-checks`, `-C debug-assertions` and the libraries from crates.io. The
+  test above compares them with `cargo check -v` too, with a profile that turns overflow checks,
+  debug assertions and debug information off. Until now a page ran with overflow checks and debug
+  assertions whatever the profile said, so `[profile.dev] overflow-checks = false` gave a panic
+  where `cargo run` gives the wrapped value; this holds for pages since 0.1.15.
+- **`panic = "abort"` is refused.** A profile with `panic = "abort"` is answered with 501, for a
+  page and for a local library. Natively a panic then ends the process without unwinding, and no
+  test shows that the interpreter does the same. Until now a library got `-C panic=abort` and the
+  page did not, so `cfg!(panic = "abort")` differed between them.
+- **An unused dependency, as cargo treats it.** Cargo passes every unit
+  `--force-warn=unused_crate_dependencies` together with `--json=unused-externs-silent`. With that
+  JSON setting the compiler reports no such lint at all, read in `report_unused_deps_in_crate` of
+  the pinned compiler, so a library or a page with `#![deny(unused_crate_dependencies)]` and a
+  dependency it does not use compiles natively. Rusterpret writes its messages as text and cannot
+  take that setting; it caps the lint at `allow` in the compiler instead, for pages and local
+  libraries alike, which under `deny` and `forbid` gives the answer of `cargo run`. The two
+  settings of cargo stay out of the comparison above. The correction holds for pages with
+  dependencies from crates.io as well: since 0.1.15 such a page answered 500.
+- **`describe`** names the local libraries under `dependencies.libraries`, each with its crate name,
+  its folder, its arguments and the local libraries it uses, also in the schema the tool announces.
+  While the interface is on, the paths in the arguments are masked as in the messages of cargo.
+- **Every answer about a file counts.** When the compiler asks whether a file exists and gets yes
+  without reading it, as for `mod a;` with both `a.rs` and `a/mod.rs`, that file is now one of the
+  sources of the page or library too. Until now a page kept the error `E0761` after `a/mod.rs` was
+  removed, until another file changed; this holds for pages since before 0.1.15. An answer, a
+  result and a diagnostic alike, depends on the files of every library compiled for it, so the
+  diagnostic of one library goes when a file of a library compiled before it changes. A folder
+  counts as the compiler counts it: its reader of files asks `path.exists()`, which a folder answers
+  with yes, so a folder `part.rs` beside `part/mod.rs` gives `E0761` as natively, where until now
+  the answer was 200, for pages since 0.1.16 as well, and the removal of that folder is seen. Cargo
+  itself does not see such a folder, because the files of its fingerprints are files: `cargo run`
+  on a target built before keeps the old program, and a fresh build gives `E0761`.
+- **A build script that appears later.** The existence of `build.rs` and of `src/lib.rs` in the
+  folder of the page's package and of each local library is watched like the manifests, because
+  cargo finds them without a line in a manifest. A `build.rs` written while the server runs
+  prepares the dependencies again and is refused with 501; nothing of it runs.
+- **A stopped analysis process leaves nothing.** The compiled libraries of an analysis process lie
+  in a folder of its own in the cache, and the server removes it when it stops the process. Each
+  compile leaves one library and one file of dependencies there; until now the file of dependencies
+  of every earlier compile stayed, because the compiler names it `mylib-<name>.d` and the removal
+  looked for `libmylib-<name>.d`.
+- **A global allocator anywhere in the program.** Whether the program has a `#[global_allocator]` is
+  asked of every crate of the program, as the compiler asks it (`has_global_allocator` of each
+  crate, read in `inject_allocator_crate` of the pinned compiler), and no longer of the page alone.
+  A counting allocator in a local library or in a crate from crates.io now runs as one in the page
+  does. Until now it was silently left out: the page answered `12345 0` where `cargo run` gives
+  `12345 1`, and for a crate from crates.io this held since 0.1.15. Two global allocators in the
+  program, or an `#[alloc_error_handler]` beside the one of the standard library, give the error of
+  the compiler with its words, which the compiler raises only where it links a program and so not
+  when it compiles a library. An allocator of another crate whose functions come without MIR is
+  answered with 501 that names the crate.
+- **A function the loader runs before or after `main` is refused.** A static that puts a function
+  into a section the loader of the system runs, such as `#[used] #[link_section = ".init_array"]`
+  as the crate `ctor` writes it, makes the function run natively before `main`, or after it for
+  `.fini_array`. Rusterpret never ran it: a probe answered `0` where `cargo run` prints `5`,
+  silently, since 0.1.0. Now such a static in the page, in a local library or in a crate from
+  crates.io is answered with 501 when the page is prepared, naming the section, the static and the
+  crate. The compiler is asked for the attribute (`link_section` of `codegen_fn_attrs`), not the
+  text. The sections are those a native program of the pinned toolchain runs, tried one by one
+  against `cargo run`: `.preinit_array`, `.init_array` and `.init_array.<n>` before `main`,
+  `.fini_array` and `.fini_array.<n>` after it, the arrays the loader reads (`DT_PREINIT_ARRAY`,
+  `DT_INIT_ARRAY`, `DT_FINI_ARRAY` in `elf.h`). `.ctors` and `.dtors` do not run with the linker of
+  the toolchain (`rust-lld`), so they stay allowed and answer as natively, as does any other
+  section, such as `.data.mine`. On macOS `__mod_init_func` and `__mod_term_func` are refused; that
+  list is not checked on a Mac yet. The crates of the toolchain are left out, because the standard
+  library itself puts a function into `.init_array` on Linux to read the arguments of the process.
+- **Assembly, naked functions and fixed symbol names are refused.** A `global_asm!`, a naked
+  function (`#[unsafe(naked)]` with `naked_asm!`) and an `asm!` anywhere in the code of the page,
+  of a local library or of a crate from crates.io are answered with 501 when the page is prepared,
+  and so is a function or a static exported under a fixed symbol name with `#[no_mangle]` or
+  `#[export_name]`. The text of the assembly is not read: with `.pushsection .init_array` it puts a
+  function in front of `main` as a static does, and the compiler assembles it also where the code
+  is never called; the delta review found that a page answered `1` where `cargo run` prints `51`.
+  A fixed symbol name takes the place of a function of the C library natively:
+  `#[no_mangle] pub extern "C" fn getpid() -> i32 { 4242 }` makes `std::process::id()` give `4242`
+  under `cargo run`, where Rusterpret answered with the number of its process, and `_init`,
+  `_fini` or `main` do not link at all. No list of symbols decides, because such a list would
+  differ for each platform and C library. The compiler is asked: the kind `GlobalAsm` of a
+  definition, the flag of naked functions and the symbol name in `codegen_fn_attrs`, and the inline
+  assembly in the MIR of each function; the crates of the toolchain are left out. An `asm!` that the
+  page reaches is named with its line, as before. All of this has probably been so since 0.1.0; it
+  was not tried against an earlier version. The same holds for a function or a static marked
+  `#[rustc_std_internal_symbol]` by hand, such as `__rust_dealloc` alone, which natively stops the
+  linker with a duplicate symbol and which the interpreter took for a function of the allocator; the
+  functions that `#[global_allocator]` makes with that mark are recognized by their expansion and
+  stay allowed.
+- **A native library the toolchain does not name is refused.** A library that the page, a local
+  library or a crate from crates.io names with `#[link(name = …)]` is loaded natively, and the
+  loader runs its initializers before `main`, which Rusterpret never did. It is answered with 501
+  when the page is prepared, naming the library and the crate, unless a crate of the toolchain names
+  the same library in the same run (`native_libraries` of the compiler); the toolchain of this
+  version names `gcc_s`, `util`, `rt`, `pthread`, `m`, `dl` and `c` on Linux
+  (`rustc --print native-static-libs`), which covers the six the crate `libc` names there. The crate
+  `libc` itself has a build script and is refused for that since 0.1.15. Allowed is only the kind
+  the toolchain uses: no kind or `dylib`, on Apple also `framework` when the toolchain names the
+  same framework, and no modifier. `kind = "static"`, `raw-dylib`, `link-arg` and every modifier,
+  such as `+whole-archive` or `+verbatim`, are refused with the name and the kind, also for `c`:
+  natively `cargo run` stops with "could not find native static library `c`".
+- **On macOS that rule is stricter than the native program.** The toolchain of macOS does not name
+  `util`, `pthread` and `dl`, which a Mac links through its system library, so a crate that names
+  one of them is answered with 501 there; `rt` does not exist on a Mac at all. Seen with the
+  standard library of macOS interpreted on Linux, not on a Mac.
+- **The warnings of a library that is taken over.** A library compiled before and taken over brings
+  its warnings at every preparation, in `diagnostics` of the answer and of `describe` and in the log
+  of the server, as `cargo run` shows them every time. Until now they came only with the compile.
+  The limits of 0.1.16 for the diagnostics, 1,000 entries and 128 KiB of JSON, hold for the page and
+  its libraries together, where the 128 KiB held for each compile alone.
+
+What answers 501, not supported yet: a workspace with members, a library named by an absolute path,
+a library reached through a link inside the served folder, and a library that neither the project
+nor another local library uses as a normal dependency.
+
+### The environment cargo gives a package
+
+When cargo compiles a package, it sets variables such as `CARGO_PKG_NAME`, `CARGO_PKG_VERSION`,
+`CARGO_MANIFEST_DIR` and `CARGO_CRATE_NAME` (`fill_env` in the source of the pinned cargo), and the
+variables of `[env]` of its configuration. Until now a page of a project or a local library that
+asked for one with `option_env!` got `None`, and with `env!` a diagnostic, where `cargo run` gives
+the value; under `cargo test` the server inherited them from cargo, so the tests did not see it. Now
+the analysis looks after the expansion of the macros which variables the page or the library asked
+for, and a variable of that list, or a name that `cargo config get env` gives for the configuration
+in effect, is answered with 501 that names it. The list holds every variable that `cargo check -vv`
+shows for a library unit, among them the search path of dynamic libraries (`LD_LIBRARY_PATH` on
+Linux, the name of `dylib_path_envvar` in cargo), and `CARGO_MAKEFLAGS`, which the jobserver of
+cargo sets; a test reads the variables from `cargo check -vv` and fails at each one that is not
+answered with 501. Until now these two answered with the value of the server. A page without a
+`Cargo.toml` gets `None`, as with `rustc` alone. While the interface for programs is on, the names
+of `[env]` are not asked for and such a variable is absent, as with `rustc` alone: a 501 would tell
+a program which names the configuration of the developer sets. The servers of the tests start
+without an inherited variable of cargo. This holds for pages since 0.1.15.
+
+### The arguments of the entry for the MCP Registry
+
+The owner ordered on 2026-12-05 that Rusterpret is entered in the official MCP Registry, with the
+arguments he set. `server.json` now gives the program three arguments: the fixed word `mcp`, the
+folder as a positional argument with the default `.`, which is the folder the client starts the
+server in, and the port as the named argument `--port` with the value `0`. Until 0.1.16 the port
+was two positional arguments.
+
+- **An option and its value may be one argument.** The schema of the registry describes a named
+  argument as `--flag={value}`, a client such as VS Code passes name and value as two arguments,
+  and the documentation of the registry writes `--port 8080`. So Rusterpret takes both: every
+  argument that begins with `--` and holds a `=` is split at the first `=` into name and value,
+  for `serve`, `mcp` and `playground` alike. Until now `--port=0` ended with the usage and exit
+  code 2. An option without a value takes none: `--api=true` still ends with the usage.
+- **The test starts the program as the entry says.** `registry_entry_and_plugin_stay_in_step`
+  checks the form of the three arguments and that the entry names no `runtimeHint`, and starts the
+  real program twice with the command line built from the entry: with an absolute folder and
+  `--port` and `0` as two arguments, and with the default `.` in the folder of the site and
+  `--port=0` as one argument. Each time it asks `about` for the folder and the address, writes a
+  page and gets it. `an_option_and_its_value_may_be_one_argument` shows the split for
+  `--analysis-limit=30`, for a value that holds a `=` (`--host=first=second`), for a folder with a
+  `=` in its name, which stays one argument, and for `playground --sessions=1`.
+- **Every part of the guard was taken out once:** the version at the top of the entry and the one
+  in the package changed, the line `mcp-name:` changed in one README, `--port` renamed in the
+  entry, the default of the folder removed, a `runtimeHint` added, and the split taken out of the
+  parser, done at the last `=` or done for every argument. A test failed each time
+  (`research/2026-12-05-0.1.17/registry/mutations.txt`).
+- **Checked, not submitted.** `server.json` has no error against the schema it names, 2025-12-11,
+  with `jsonschema` 4.25.1, and `mcp-publisher validate` 1.8.21 of the registry answered that it is
+  valid (`research/2026-12-05-0.1.17/registry/validate.txt`). Nothing was submitted for 0.1.17
+  before its publication: an entry describes a published version. The owner entered 0.1.16, with the
+  arguments of that version, himself on 2026-12-06.
+- **A rule for every release.** The `version` in `server.json` moves along with every release, and
+  after `cargo publish` comes `mcp-publisher publish` and the check that the registry shows the new
+  version. The release procedure in `CONTRIBUTING.md` has that step now.
+
+### Not supported yet in 0.1.17
+
+Everything listed for 0.1.16 still applies, except what this version corrects. Three things cargo
+gives a package natively do not reach a page or a local library yet, and the next version takes
+all three from cargo's own calls of the compiler:
+
+- **`[lints]` in `Cargo.toml`.** The levels are not applied: `dead_code = "deny"` gives an error
+  natively and an answer here.
+- **The rustflags of a configuration and of the environment** are silently left out. A `--cfg fast`
+  in the rustflags of `[build]` applies natively to every unit and here to none, so `cfg!(fast)` is
+  false, as in 0.1.15.
+- **The environment cargo sets for a package,** now answered with 501 as above.
+
+A local library cannot turn on an unstable feature of the compiler with `#![feature]`: the compiler
+answers `E0725`, as for a crate from crates.io, because both are compiled with `-Zallow-features=`.
+A page can turn one on, as natively with the pinned nightly.
+
+The crate `libc` has a build script and is refused, and with it every crate that depends on it,
+which are many. 0.1.18 does not change that, because build scripts stay closed there; running them
+as declared native code belongs to the series 0.4.x.
+
+### Security
+
+The refusals of 0.1.15 apply to local libraries as well: a build script, a procedural macro, an
+unstable feature of cargo that `cargo-features` asks for, also in the `Cargo.toml` of a local
+library, an unstable feature of the compiler turned on with `#![feature]`, and every source but
+crates.io and a relative path below the served folder. 0.1.15 said that cargo refuses every
+`cargo-features`; it refuses only the unstable ones, and one it has stabilized, such as
+`edition2024`, it accepts, as natively. The path of a library is resolved through its links and
+must lie in the served folder, and a library that a link inside the served folder leads to is
+refused before cargo runs. While the interface for programs is on, a library below a name with a dot
+is refused, the compiler reads the files of a library only where the interface reaches, and a
+refusal names no package of a local library. A package that `[patch]` or `[replace]` takes from a
+folder is refused as before, also when it lies in the served folder: a local library is only a
+package that a manifest of the project names with `path`.
+
+### Tests
+
+54 new tests:
+
+- an option and its value as one argument with `=`, as above;
+- the acceptance of the owner: only the body of `Counter::next` changes, three times, under the
+  same name and signature, and each answer equals `cargo run`; the page stays untouched and cargo
+  runs once;
+- the same through the HTTP API, MCP over HTTP and MCP over standard input, with `write` of the
+  library and `run`;
+- a file of a library whose content changed and whose time went back to the year 2000;
+- two libraries through the server and `cargo run`: edition 2021 with the features `loud` and
+  `quiet` and `strsim` from crates.io, edition 2024, the feature on and off, an overflow, a panic and
+  the temporary of an `if let` that the two editions drop at different times (`213` and `123`), ten
+  inputs each;
+- the arguments of each library and the settings of the page against `cargo check -v`, as above;
+- a library that another local library uses with a feature and with `strsim`, changed three times
+  alone, against `cargo run`, and a page that names the inner library without declaring it, which
+  fails with `E0433` as natively;
+- a module of a library that is missing at the first request and written later;
+- an outer library whose diagnostic names a function the inner one lacks, and then the inner one
+  alone corrected, against `cargo run`;
+- a library compiled before a configuration set a name of `[env]` it asks for, which is compiled
+  again and answers 501;
+- a workspace with members and one without a package, with and without the interface;
+- a local library that is a procedural macro, whose control shows that `cargo check` runs it, and
+  one whose manifest asks for `cargo-features`;
+- while the interface is on, a library below a name with a dot and one behind a link out of the
+  served folder;
+- a library that includes a file with a dot: without the interface it answers as `cargo run`, with
+  the interface the compiler is not shown the file and the answer holds nothing of it;
+- a library named by an absolute path;
+- a library that turns on `#![feature(rustc_attrs)]`, which `-Zallow-features=` refuses;
+- a page under `#![deny(unused_crate_dependencies)]` and a library under `#![forbid(...)]` of the
+  same lint, each with a dependency it does not use, against `cargo run`, with no diagnostic in the
+  answer and no warning in the log;
+- the folder of the libraries of an analysis process that the server stopped at the limit of an
+  analysis while a held gate kept it;
+- a library that takes a module in, out and in again with another body, the case of the
+  independent review, then the same with `#[path]`, with `include_str!`, with a module file that is
+  missing first, and in an inner library under an outer one, each step against `cargo run`;
+- random changes of the three modules of a library (a body, a module taken in or out, a file
+  removed or written, an earlier state again), with a fixed seed in `quick` and a new one in `full`,
+  each step against `cargo run`;
+- six changes of a library, after which the library functions the analysis process keeps are as
+  many as after the second preparation;
+- `mod a;` with `a.rs` and `a/mod.rs`, then `a/mod.rs` removed, in a library and beside a page;
+- a `build.rs` written later in a library and in the page's package, whose marker file stays
+  absent, and the control that `cargo check` runs it;
+- a library reached through a link inside the served folder, with and without the interface;
+- `cargo-features = ["edition2024"]`, which cargo accepts;
+- `env!` and `option_env!` for variables of cargo in a page and in a library, with and without the
+  interface, and a page without a `Cargo.toml` that sees none of them;
+- the known limits of this version: `[lints]` with `dead_code = "deny"` and `--cfg fast` from the
+  rustflags of `[build]`, each in effect natively and not here;
+- a page under `overflow-checks = false` and one under `debug-assertions = false` in the profile,
+  and two under a profile with `opt-level`, where cargo leaves a setting to the default of the level
+  and the page gets it spelled out, against `cargo run`; the two libraries of the test above run
+  once more under `opt-level = 2` without overflow checks;
+- `panic = "abort"` in the profile of a project with a page alone and of one with a local library;
+- a name from `[env]` of the configuration of the cargo home asked for by a page and by a library:
+  501 without the interface, absent with it;
+- a page whose package names its library a `cdylib`, which runs with the features of that unit,
+  and the same package as a procedural macro, which is refused;
+- while the interface is on, `env!` and `option_env!` for a name that `[env]` sets and for a name
+  nothing sets, in a page and in a library: the status, the body and the diagnostics are the same
+  byte for byte, apart from the name;
+- two pages in two analysis processes, held at the gate together, and two changes of their library,
+  after each of which both answer anew;
+- a generic function, a generic method, a const, two statics and a type with `Drop` of a library,
+  each changed alone and then back, against `cargo run`;
+- a library target of the page's package that a path with `..` puts outside its folder, which
+  answers 501 and writes nothing outside;
+- a counting global allocator in a local library and in a test crate of the directory source,
+  against `cargo run`, and two global allocators in the program, of the page and a library and of a
+  library and a crate from crates.io, and an `#[alloc_error_handler]` in a page, each of which gives
+  the error of the compiler, as natively;
+- every variable that `cargo check -vv` shows for a library unit, and `CARGO_MAKEFLAGS`, each asked
+  for by a page and answered with 501;
+- five compiles of a library, one of them with an error, after which its folder holds one library
+  and one file of dependencies;
+- a folder `part.rs` beside `part/mod.rs` in a library and beside a page, against a freshly started
+  compiler, and the folder removed again;
+- a library with a warning and three changes of the page alone, each against `cargo run`, with the
+  same entry in `run` and `describe` and the warning in the log each time, and the same with an
+  inner library with a warning under an outer one without;
+- 400 warnings of a library and 400 of the page, which share the room of 128 KiB;
+- a function in `.init_array` of the page, in `.preinit_array` of a local library, in
+  `.init_array.00200` of a test crate of the directory source and in `.fini_array` of the page, each
+  of which runs natively and is refused here, and a static in `.data.mine` and one in `.ctors`,
+  which answer as `cargo run`;
+- a `global_asm!` that puts a function into `.init_array`, a naked function that does the same
+  with `naked_asm!` and an `asm!` in a function nothing calls, each in the page and in a local
+  library, the first two also in test crates of the directory source, a `global_asm!` with an
+  empty section in the page, and `getpid` under `#[no_mangle]` in the page, in a local library and
+  in a test crate, each against `cargo run`, and `_init` under `#[no_mangle]` and under
+  `#[export_name]` in a page, which do not link natively; all are answered with 501;
+- `#[link(name = "z")]` in the page and in a local library, answered with 501, and a test crate of
+  the directory source that names the six libraries of `libc` on Linux, which answers as
+  `cargo run`;
+- `c` of the kind `static`, with and without `+whole-archive`, and `c` with `+verbatim` in a page,
+  and `m` of the kind `static` in a local library, each refused, and `c` as `dylib` and without a
+  kind, which answer as `cargo run`;
+- `__rust_dealloc` alone under `#[rustc_std_internal_symbol]` in a page, which natively is a
+  duplicate symbol and is refused here;
+- a fixed symbol name that appears in a local library, stays over a change of the page and goes
+  again, and one in a crate from crates.io over three changes of the page, which the kept check of
+  that crate finds again each time;
+- a page that writes `__rust_alloc` of the standard library itself under
+  `#[rustc_std_internal_symbol]`, which does not link natively and is answered with 501;
+- while the interface is on, a library that includes a file of a crate from crates.io by its path,
+  after which the configuration takes that crate from a copy of the directory source: the first
+  folder is no longer one whose sources may be shown, while the arguments of the library stay the
+  same, so the library is compiled again only because of that comparison and is not shown the file;
+- an outer library under an inner one whose name stays the same at every compile, through a switch
+  of the tests, with three changes of the inner one, against `cargo run`;
+- the thirteen pages of the delta review (arrays and slices, function pointers and raw pointers,
+  `dyn`, closures, consts, statics, a thread local, `#[track_caller]`, `Drop`, `Clone`, a crate from
+  crates.io, an enum) over the states of a library whose types change their size and layout, each
+  page against `cargo run`, once with a new name at every compile and once with a fixed name: six
+  states in `quick`, all eleven in `full`.
+
+Changed: the two tests of a path dependency inside the served folder now meet the refusal of the
+build script of their library, which they name; the test of `[patch]` from a folder expects the new
+message. Without its protection, the test of the unused dependency fails (the answer is 500), the
+test of the stopped analysis process fails (the folder stays), and the tests of findings A and B
+fail on 0.1.16, which refuses the library. The comparison with `cargo check -v` found the two
+settings of cargo for unused dependencies. The corrections after the independent review were each
+left out in a build of their own, and the test of each failed: ten guards in
+`research/2026-12-05-local-library/results/mutations-delta.txt`, and the two of the new name in
+`mutations-f1.txt` beside it. There the old way of naming alone changes no answer, because nothing
+of a library is kept; with both guards left out all five tests fail, four of them tests of answers,
+and the count of kept functions fails when only the second is left out. The corrections of the
+delta review were left out in the same way, each in a build of its own:
+`research/2026-12-05-local-library/results/mutations-delta2.txt`.
+
+### Measured
+
+The numbers were measured on the Linux test machine with `measure.py` on 2026-12-05 from 21:27 to
+22:11, on the commit `14eee82`, at a load of 0.12 to 1.96, after the restart of the machine at 05:31
+that day; every wait for a quiet machine reached its threshold. The benchmark, the first starts and
+the phases `pause` and `pages` ran in turn against `rusterpret` 0.1.16 as installed from crates.io,
+and the phases `interface` and `crates` ran in turn against it afterwards. After the measurement the
+commit `1ab95cf` changed how the command line is read, once at the start of the program; no phase
+was repeated for that. The numbers are in [`BENCHMARKS.md`](BENCHMARKS.md) with their method, and
+the raw output is in `research/2026-12-05-0.1.17/measurement/`.
+
+- **Pages answer as in 0.1.16.** Every line of the benchmark but two overlapped the range of
+  0.1.16: the answer with a diagnostic lay just below it, 10.29 to 10.35 ms against 10.36 to
+  10.56 ms, and the native comparison of the test process just above it. Five of the eleven test
+  programs answered below the range of 0.1.16 as prepared pages, and the six others overlapped it.
+- **The first request after a change of a small page takes 0.1 to 0.2 ms more,** 6.805 to 7.335 ms
+  against 6.650 to 7.231 ms over the four ways of the interface, with both programs in turn: every
+  preparation now checks the page for what the interpreter would not run as the native program does.
+  A page of 196 lines overlapped the range of 0.1.16 on every way.
+- **A start on a project with `strsim` and a change of its `Cargo.toml` take about 10 ms more,**
+  3 to 4 percent: 273.82 to 285.10 ms against 267.21 to 272.82 ms for a later start, and 273.18 to
+  276.23 ms against 263.63 to 264.40 ms for a change of `Cargo.toml`, with three programs in turn on
+  2026-12-06 at 04:21. A server without the interface now asks cargo for the table `env` of its
+  configuration, one more process of cargo at every preparation of the dependencies. A build of the
+  same code without that call took 263.32 to 271.56 ms and 262.06 to 265.42 ms
+  (`measurement/crates-three-04-21/`). The call stays in 0.1.17, because without it a page that
+  asks for a name of `[env]` would get another value than `cargo run`; a change of the page does not
+  pay it.
+- **A fresh installation on Linux** took 45.8 to 48.2 seconds of one-time setup, against 46.0 to
+  48.4 seconds for 0.1.16, of it the download of the toolchain 19.4 to 21.0 s; the first start took
+  14.4 to 14.6 s. It is the third pass of that phase, on 2026-12-06 from 04:12 to 04:16: the first
+  met a slow download and had its folder of results inside the checkout, where the toolchain came
+  out 24.7 MB larger, and the second ran beside the build of another project at a load of up to
+  7.46. `measure.py` now stops when its folder of results lies inside the checkout.
+- **The program is 201,040 bytes larger,** 2,146,264 bytes against 1,945,224 bytes of 0.1.16 as
+  installed, 10.3 percent; the build that was measured, before the last change of the code, had
+  2,141,872 bytes.
+
+The local library, which 0.1.16 does not serve, was measured apart. On the Linux machine (AMD Ryzen
+9 3950X, 16 cores, 32 threads, 60 GiB of memory) on 2026-12-05 from 21:14 to 21:16 at a load average
+of 0.7 to 1.2, release builds, 40 requests of each kind, one after the other, each change written
+just before its request, with `research/2026-12-05-local-library/probe.py`. The code of 0.1.17 as
+measured is set beside `e8ab26d`, the same version before the refusals of assembly, of fixed symbol
+names, of native libraries and of the marks of the standard library (`results/*-0.1.17.txt` and
+`results/*-e8ab26d.txt`):
+
+| From the change to the answer | 0.1.17 median | p95 | `e8ab26d` median | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| `project/`, unchanged request | 0.5 ms | 0.7 ms | 0.4 ms | 0.6 ms |
+| `project/`, a change of one function of the library | 16.3 ms | 18.3 ms | 16.4 ms | 20.2 ms |
+| `project/`, a change of the page | 10.0 ms | 10.3 ms | 9.8 ms | 10.3 ms |
+| `project/`, a change of `Cargo.toml`, with cargo | 202.0 ms | 210.6 ms | 202.2 ms | 208.0 ms |
+| a library of 400 functions, the page calls 200: a change of one function | 100.6 ms | 112.5 ms | 100.1 ms | 111.1 ms |
+| the same, a change of the page | 18.5 ms | 19.2 ms | 18.5 ms | 19.6 ms |
+| a page with `pxfm` 0.1.30 (3,715 KiB of Rust), a change of the page | 9.0 ms | 12.7 ms | 8.9 ms | 9.9 ms |
+| a page with `linux-raw-sys` 0.12.1 (16,495 KiB), a change of the page | 8.4 ms | 9.3 ms | 9.1 ms | 9.9 ms |
+
+- **What changed since the measurement before F1.** Measured on `9c837b1`, a change of the library
+  took 12.5 ms and a change of the page 5.2 ms. Now they take about 16 and 10 ms, because since the
+  correction of F1 nothing of a local library is kept: every preparation translates again what the
+  page uses of the library, also when only the page changed. With a library of 400 functions of
+  which the page calls 200 that is about 100 ms for a change of the library and 18.5 ms for a change
+  of the page. `e8ab26d` already gives these numbers, so the checks added after it cost nothing
+  measurable.
+- **The check of every crate is kept per crate.** The first version of the checks asked the MIR of
+  every function of every crate outside the toolchain at every preparation: a change of the page
+  with `pxfm` took 39.6 ms instead of 9.0 ms, and with `linux-raw-sys` 18.0 ms instead of 8.9 ms
+  (`results/check-without-cache.txt`). Since then the analysis process keeps the result of each
+  crate under its crate hash and checks a crate again only when the hash changes, which a local
+  library does at every compile; the page is checked every time. `pxfm` and `linux-raw-sys` are
+  the largest crates in the local cargo cache without a build script and without dependencies.
+- **The first request after a start pays that check once.** With `pxfm` it took 315.8 and 317.3 ms
+  against 276.9 and 277.4 ms before the checks, the median of 15 starts in two rounds, and with
+  `linux-raw-sys` 265.7 and 265.9 ms against 260.6 and 260.0 ms (`results/start-*.txt`).
+- **Memory** over 1,000 changes of one function of the library of 400 functions, on the same build
+  (`results/memory.txt`): the server grew from 33,780 to 34,756 KiB, the analysis process from
+  105,348 KiB to 133,768 KiB after 100 changes and to 135,212 KiB after 1,000. It grows by about
+  28 MB in the first 100 changes and hardly after them; the cause of that rise was not looked into.
+  The library functions the analysis process keeps stayed at 980, and no answer was wrong. The same
+  scenario over 100 changes, run one after the other with the release build of `e8ab26d`, the state
+  before the checks of the delta review, and with 0.1.17 (`results/memory-e8ab26d.txt`,
+  `results/memory-0.1.17.txt`, load 0.4 to 1.1): the analysis process grew from 104,264 to
+  135,296 KiB with `e8ab26d` and from 98,492 to 134,236 KiB with 0.1.17. The rise was there before
+  the checks and their cache, and 0.1.17 does not change it.
+
+### Verification of 0.1.17
+
+- 224 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
+  `measure.py`: the benchmark and the endurance run. 54 of the 224 are new.
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `b5f6c3d`, with
+  `RUSTERPRET_REFERENCE` set, and with the cache folder of the copy emptied before, so that every
+  test met a first start. Executed: format and lint of the program, of the fuzz package and of the
+  package of the guest, the 224 tests, the same tests with the standard library of macOS interpreted
+  on Linux (222 passed, 2 left out, each with its reason), the test of the page in Node (40 checks),
+  the check with the official TypeScript client for MCP (33 checks over each transport), the deep
+  random run with the new seed 1797364875 and 20,000 rounds, in which the thirteen pages of the
+  delta review ran in eleven states, three minutes of fuzzing for each of the four targets (nothing
+  found in that budget) and `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri
+  and Loom, because the script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`.
+  Incomplete: nothing. No schedule is set up, and the run says so. It ran on 2026-12-15, after
+  `main` with the owner's recording of the playground was merged; a run on `30823ad` had passed on
+  2026-12-06. Since `b5f6c3d` only the changelogs and the report in `research/` changed.
+- A first run of `full`, on `9e20259`, failed in the area of the standard library of macOS: three of
+  the new tests held only for Linux. Two now run a counterpart for macOS there, a static in
+  `__DATA,__mod_init_func` or `__DATA,__mod_term_func`, which is refused, and the library `rt`,
+  which the toolchain of macOS does not name; the third compares with `cargo check -v` for the
+  target and is left out there with its reason. With the rule for the sections of macOS taken out of
+  the program, the first of them fails. Every other area of that run passed.
+- An independent review read the candidates of the local library in several rounds, with cases of
+  its own and without changing the code, and the coordinating thread read every correction after
+  it; what they found is named in the sections above, each with its test. The thirteen pages of the
+  delta review are kept as tests in `tests/lab/`.
+- Every protection named in "Tests" and in the section of the entry for the MCP Registry was taken
+  out once by hand, and a test failed each time (`mutations-*.txt` in
+  `research/2026-12-05-local-library/results/`, and `research/2026-12-05-0.1.17/registry/`).
+- The measurement ran as described above; all its runs are in
+  `research/2026-12-05-0.1.17/measurement/` and `research/2026-12-05-local-library/results/`.
+- Every command of the table "What was actually run" in the README was run on 2026-12-06 with the
+  program of the commit `e222cae`, whose code is the final one, and gave the result the table names
+  (`research/2026-12-05-0.1.17/readme/`). Apart from the fields `libraries` and `page` that
+  `describe` now carries, the answers of the pages, the forms, the interface and the playground
+  equal those of 0.1.16.
+- The coordinating thread started the release build of the final code by hand over MCP on
+  2026-12-06, with the command line of the entry in both spellings and ports of its own in place of
+  `0`: `mcp <folder> --port <port>`, and `mcp . --port=<port>` in the folder of the site. Each time
+  the server named 0.1.17, `about` named the folder, `write` created a page and `GET /?x=21`
+  answered 200 with `42`; `mcp . --api=true` ended with the usage and exit code 2.
+- Not run: anything on a Mac, among it the acceptance of the first external crate there, which the
+  order of 2026-12-05 puts first; a client on Linux; the plugin installed from GitHub.
+- The owner wrote on 2026-12-15 that no version waits for his approval any more. 0.1.17 had waited
+  for it since 2026-12-05 and was published that day; the entry in the MCP Registry follows the
+  publication.
+
+### Mistakes and what they taught in 0.1.17
+
+- **A mark made of what was read the time before is a prediction.** The first candidate named a
+  library by its arguments, its first file and the files it had read when it was compiled the time
+  before. The independent review took a module in, out and in again with another body: the third
+  compile had not read the module, so the fourth got the name of the second, and the page answered
+  `10` where `cargo run` gives `20`. Rule: a name that must stand for one content is never derived
+  from a guess of what will be read; it is new for every compile, and what was read decides only
+  whether to compile.
+- **A name taken for an identity.** The translations an analysis process keeps are found by symbol
+  name, and the symbol name of a path package does not change with its content. A library from
+  crates.io could not show it, because another version changes its name. Rule: what a cache finds
+  by name must have a name that changes with what it holds.
+- **A setting counted to the format that was not only format.** The first comparison with
+  `cargo check -v` left `--force-warn=unused_crate_dependencies` out as part of the format of the
+  messages. The independent review asked for a test with `#![deny(unused_crate_dependencies)]`, and
+  it failed: the setting decides whether a crate compiles, and it did so for pages since 0.1.15.
+  Rule: what cargo passes to the compiler can change behaviour also where it looks like a format
+  of the output, so a setting is left out of a comparison only when a test shows that leaving it
+  out changes nothing that can be observed.
+- **"From a folder" is not "named with `path`".** The first version took every package without a
+  source in `cargo metadata` for a local library, also one that `[patch]` takes from a folder, and
+  the test of `[patch]` answered with the patched code. Rule: what the project declares decides,
+  not what the metadata lack.
+- **A question about the program asked of the page.** Whether the program has an allocator of its
+  own was asked of the functions of the page alone, so the allocator of a library was silently left
+  out. Rule: a property of the whole program is asked of every crate of the program, the way the
+  compiler asks it.
+- **What a step gives, it gives also when its result is taken over.** A library that was taken over
+  gave back its file and its sources but not its warnings, so what a program learnt about its code
+  depended on whether a library had been compiled anew. Rule: a result that is taken over brings
+  everything the first compile brought, its messages as well.
+- **What runs before `main` was never asked.** Since 0.1.0 a page runs from its entry point, and
+  nobody asked what a native program runs before `main` or after it. A static in `.init_array`
+  gave a silent wrong answer in a page as well as in a library. Rule: everything a native program
+  does outside the functions that are called belongs to the questions of a new kind of code, the
+  loader as well as the allocator.
+- **One way was closed, not the question answered.** For the function in `.init_array` the one
+  known way to run code before `main`, a static, was refused, and the question what else can put
+  code there was not answered: the delta review found `global_asm!`, naked functions and fixed
+  symbol names within the hour. Rule: when a kind of silent difference is found, every way to it is
+  listed from the source before the first one is closed.
+- **A probe after a failed `cd` runs in the shared folder.** Three times a probe ran in the folder
+  that the threads share instead of its own: a page of the review thread, the file that `rustc -Zls`
+  writes when it crashes, and a `cargo run` that built the project there. Each time a `cd` in front
+  of it had failed, and the shell starts every command in the shared folder. Rule: a probe names
+  every path absolutely and gives cargo `--manifest-path`, never a `cd` in front of it.
+- **The folder of results lay inside the checkout.** `CONTRIBUTING.md` says that the results of
+  `measure.py` go outside it; the pass of 0.1.17 wrote them into `research/` directly. The fresh
+  installation there came out with two components more, 24.7 MB, and the phases `install` and
+  `crates` were run again. Rule: `measure.py` stops when its folder of results lies inside the
+  checkout, and the raw output is copied into `research/` afterwards.
+- **A new test never ran for macOS before `full`.** `quick` runs the tests for Linux alone, so three
+  tests that name a section of ELF, the libraries of Linux or a native control met the standard
+  library of macOS first in the run of `full` on the candidate, and the rule for the sections of
+  macOS had no test at all. Rule: a test that names something of the platform, a section, a native
+  library or a native control, is run once with `RUSTERPRET_TARGET=aarch64-apple-darwin` when it is
+  written.
+- **One guard hid the loss of another.** With the new name at every compile, all tests stayed green
+  when the rule for type arguments in what an analysis process keeps was taken back; only with a
+  fixed name did 17 of 143 comparisons of the delta review fail. Rule: each layer of a defence gets
+  a test that runs it alone.
+
 ## 0.1.16 (2026-12-05)
 
 0.1.16 gives an agent three things it needs to drive Rusterpret through the interface, the first

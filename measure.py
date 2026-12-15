@@ -715,6 +715,8 @@ class Measurement:
         if lost:
             raise RuntimeError(f"these phases are hidden by an attribute of the same name: {', '.join(lost)}")
         try:
+            if set(arguments.phases) - {"report"} and measurement.results.is_relative_to(cls.ROOT):
+                raise RuntimeError("the folder of results lies inside the checkout; there a fresh toolchain gets the components of rust-toolchain.toml as well, and the project of the phase crates lies below the manifest of Rusterpret")
             if set(arguments.phases) - {"report"}:
                 Port.free(arguments.port)
             if set(arguments.phases) - {"install", "report"}:
