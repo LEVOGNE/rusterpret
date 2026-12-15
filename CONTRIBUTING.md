@@ -1511,7 +1511,7 @@ and a fixed case as well.
     compiled library is taken over only when everything that goes into its result is the same:
     its arguments with the files of the libraries it uses, the files it read, the names that lead
     to the 501 for the environment, and the folders from which sources of dependencies may be
-    shown. In 0.1.18 the whole recorded environment joins the list. Every input of `Job` is asked
+    shown. With the wrapper of 0.1.20 the whole recorded environment joins the list. Every input of `Job` is asked
     whether it stands in the comparison or is fixed for the server.
   - **The unused dependency.** cargo passes `--force-warn=unused_crate_dependencies` with
     `--json=unused-externs-silent`, under which the compiler reports nothing for the lint. The
@@ -1530,7 +1530,7 @@ and a fixed case as well.
     `cargo config get env`, not from reading the file. While the interface is on they are not
     asked for, and a name of `[env]` is absent as with `rustc` alone: the 501 would be an oracle
     that tells a program which names the configuration of the developer sets, a file it cannot
-    read. 0.1.18 takes all three
+    read. 0.1.20 takes all three
     from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
     the draft lies on the branch `cargo-calls`.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
@@ -1587,7 +1587,9 @@ A published version can never be replaced. Steps 1 to 6 exist because of that.
 
 The owner's roadmap. Its first version of 2026-11-28 was written against commit `3fe8fda`, shortly
 before 0.0.2 was published. On 2026-11-30 the owner replaced its series with the plan under
-[Series of 2026-11-30](#series-of-2026-11-30). What 1.0.0 is, the classes of crates and the speed
+[Series of 2026-11-30](#series-of-2026-11-30). On 2026-12-15 the owner set the versions that come
+next, 0.1.17 to 0.1.25, see
+[Plan of 2026-12-15](#plan-of-2026-12-15-compatibility-with-the-rust-ecosystem-0117-to-0125). What 1.0.0 is, the classes of crates and the speed
 targets stay. The series, the example projects and the speed targets are goals of the development,
 not results. A proof counts only after a recorded run.
 
@@ -1956,6 +1958,41 @@ What the developer takes from it for the plan is the developer's reading, not th
   published. The roadmap places a local library in the series 0.3.x; as with the first external
   crate it comes as a patch, and a minor number is the owner's.
 
+### Plan of 2026-12-15: compatibility with the Rust ecosystem, 0.1.17 to 0.1.25
+
+On 2026-12-15 the owner gave the list of the versions after 0.1.16, with their weight. Its
+subject is one: a project that runs with cargo runs here with the same result, or is told why
+not. The coordinator passed the list on; the wording of the table is the developer's.
+
+| Version | What it brings | Weight |
+| --- | --- | --- |
+| 0.1.17 | the known silent differences from native Rust go: the environment variables of cargo, flags for the compiler, the panic profile, a global allocator from a dependency, the cache after a change of a module. Where a setting is not applied yet, the answer is 501 with its name, never 200 with another value | critical |
+| 0.1.18 | local crates and path dependencies | very high |
+| 0.1.19 | dependency updates by themselves, and the cache | very high |
+| 0.1.20 | the configuration of cargo, its environment and flags for the compiler | high |
+| 0.1.21 | several crates that depend on each other | |
+| 0.1.22 | workspaces | |
+| 0.1.23 | structured runtime errors for AI agents | high |
+| 0.1.24 | speed and memory | medium |
+| 0.1.25 | stabilisation, regressions and the comparison of the platforms | high |
+
+What follows from it, decided by the coordinator on 2026-12-15:
+
+- **The local library stays in 0.1.17,** where it was finished and checked before the list
+  arrived. 0.1.18 hardens it: what the list calls local crates and path dependencies.
+- **The wrapper moves to 0.1.20.** The draft on the branch `cargo-calls` (`2fd6b60`), Rusterpret
+  as `RUSTC_WRAPPER` for every unit, was planned as 0.1.18. It is the way to take `[lints]`,
+  rustflags and `CARGO_*` from cargo, which is the subject of 0.1.20. Until then a setting that
+  is not applied is refused with its name.
+- **0.1.19 begins with the lockfile.** When the version of a local library changes, `cargo run`
+  writes the new `Cargo.lock` and Rusterpret answers 500 until someone ran cargo. The first case
+  of 0.1.19: Rusterpret brings the lockfile up to date as `cargo run` does, without the network
+  for local paths, and the same server process answers afterwards.
+- **Before its version, a case answers loudly.** Crates that depend on each other beyond what
+  0.1.17 runs (0.1.21) and workspaces (0.1.22) are refused with 501 and the reason until then.
+- **No version waits for the owner's approval** (owner, 2026-12-15). Each is published when the
+  release procedure is complete. A new minor number stays the owner's.
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or
@@ -2259,13 +2296,27 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
-  [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
-  The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with
-  the published 0.1.15 and `cargo test` of its tests on `v0.1.15`, by the owner by hand or by the
-  debugger when it works again.
-- **0.1.18: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
-  2026-12-05. Rusterpret is `RUSTC_WRAPPER` for every unit: it appends its own two settings
+- **The versions 0.1.18 to 0.1.25** follow the
+  [plan of 2026-12-15](#plan-of-2026-12-15-compatibility-with-the-rust-ecosystem-0117-to-0125),
+  one after the other.
+- **The order of 2026-12-05 is done.** The local library is in 0.1.17. The first external crate
+  passed on a Mac on 2026-12-15, as the debugger reports it: the published 0.1.15 from crates.io
+  on an Apple M5 Max with macOS 27.0.1 (`aarch64-apple-darwin`, `nightly-2026-11-14`) answers `1`
+  and after the edit of the page `3` for the project with `strsim` 0.11.1, in the same server
+  process, as `cargo run` does, and `cargo test --locked` in a checkout of `v0.1.15` passes with
+  151 tests, none failed and 4 ignored (two for Linux, the benchmark and the endurance
+  measurement). Seven failures of a first run came from `..` in the target path of the setup of
+  the check and went with it. The raw output is with the debugger on the Mac and not in the
+  repository.
+- **0.1.18: local crates and path dependencies.** Open from 0.1.17: a library named by an
+  absolute path, a library reached through a link inside the served folder, a library that only
+  a build script or a test uses, `#![feature]` in a local library, and the findings of the
+  debugger on `1e15ff8`. Developed on the branch `local-crates`.
+- **0.1.19: dependency updates and the cache.** First case: the lockfile after a new version of a
+  local library (see the plan).
+- **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
+  2026-12-05 for 0.1.18 and moved on 2026-12-15. Rusterpret is `RUSTC_WRAPPER` for every unit:
+  it appends its own two settings
   instead of `CARGO_ENCODED_RUSTFLAGS`, so cargo resolves the rustflags as natively; it refuses
   with 501 and the name every setting outside the two lists of what the analysis takes over and
   what has no effect on it, and every call that would link, a build script and a procedural macro;
@@ -2274,9 +2325,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   processes started in the environment of the page's package and a library compiled in a process
   of its own when it asks for a variable its environment sets otherwise. The draft lies on the
   branch `cargo-calls`; it gets an independent review of its own.
-- **Local libraries, not supported yet:** a workspace with members, a library named by an absolute
-  path, a library reached through a link inside the served folder, and a library that only a
-  build script or a test uses.
+- **0.1.21 and 0.1.22: crates that depend on each other, and workspaces.** A workspace with
+  members answers 501 until then.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,
   corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the
@@ -2304,14 +2354,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   does. Natively both work with the pinned nightly. Whether page and libraries become the same is
   not decided in 0.1.17 (coordinator, 2026-12-05).
 - **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
-  since 0.1.15, and with it the many crates that depend on it. 0.1.18 keeps build scripts closed;
+  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.25 keep build scripts closed;
   running a build script as declared native execution is open for the series 0.4.x (coordinator,
   2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which
   does not run `.ctors` and `.dtors`, so a static there answers as natively. When the developer
   chooses another linker in the configuration, GNU ld through `-C link-arg=-fuse-ld=bfd` or
   `target.<triple>.linker`, its default script puts `.ctors` and `.dtors` into the arrays the loader
-  runs, natively they run, and Rusterpret differs silently. 0.1.18 sees the linker in the wrapper
+  runs, natively they run, and Rusterpret differs silently. 0.1.20 sees the linker in the wrapper
   and can refuse `.ctors` and `.dtors` then; that belongs to its plan (coordinator, 2026-12-05).
 - **Native libraries of the system library on macOS.** A native library is allowed only when a
   crate of the toolchain names it. With the standard library of macOS interpreted on Linux that
@@ -2342,7 +2392,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   (`research/2026-12-05-0.1.17/measurement/crates-three-04-21/`). A cache of the answer would need
   every file and variable cargo reads its configuration from, and a missed one would give a page
   another value than `cargo run` without a word, so 0.1.17 keeps the call, and the way to cargo,
-  which the security review read, is not changed again in this version. For 0.1.18: take the
+  which the security review read, is not changed again in this version. For 0.1.20: take the
   environment from what the wrapper records; if that does not save the process, start the question
   beside `cargo check --unit-graph` and not before it (coordinator, 2026-12-06).
 - **A library file cargo finds by an old rule.** The existence of `build.rs` and `src/lib.rs` in
