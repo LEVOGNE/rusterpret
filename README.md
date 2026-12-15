@@ -131,9 +131,12 @@ Before 0.1.14 was published, its section for assistants passed its runs and 87 o
 as the candidate `45d925e`, before it was joined with the playground of 0.1.13: the agent left out
 the same seven tests, two in which a page tries to get round the border of the served folder, and
 two that start the server on a port the system picks, which that machine did not allow. The joined
-code of 0.1.14 and the code of 0.1.15, 0.1.16 and 0.1.17 have run on Linux only, because the machine
-of the check was not available before their publication. 0.0.1 was tested on macOS on Apple Silicon.
-Windows is not supported yet.
+code of 0.1.14 and the code of 0.1.15 and 0.1.16 ran on Linux only before their publication,
+because the machine of the check was not available. After its publication, 0.1.17 installed from
+crates.io with `--locked` on the same MacBook, its first change gave 1 and then 3 as `cargo run`
+does, and 217 of its 226 tests passed there: four failed because they expected the native side of
+Linux, which 0.1.18 states per platform, and 5 were ignored. The code of 0.1.18 has run on Linux
+only. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

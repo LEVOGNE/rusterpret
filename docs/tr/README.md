@@ -132,10 +132,13 @@ Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi. 0
 asistanlar için bölüm, 0.1.13'ün playground'uyla birleştirilmeden önce, `45d925e` aday sürümü olarak
 orada çalıştırmalarını ve 98 testinden 87 tanesini geçti; ajan aynı yedi testi, bir sayfanın sunulan
 klasörün sınırını aşmaya çalıştığı iki testi ve o makinenin izin vermediği, sunucuyu sistemin
-seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ile 0.1.15,
-0.1.16 ve 0.1.17'nin kodu yalnızca Linux'ta çalıştı, çünkü denetim makinesi yayımlanmalarından önce
-kullanılamıyordu. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
-desteklenmiyor.
+seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ile 0.1.15
+ve 0.1.16'nın kodu yayımlanmalarından önce yalnızca Linux'ta çalıştı, çünkü denetim makinesi
+kullanılamıyordu. Yayımlandıktan sonra 0.1.17 aynı MacBook'ta crates.io'dan `--locked` ile kuruldu,
+ilk değişikliği `cargo run` gibi önce 1, sonra 3 verdi ve 226 testinden 217'si orada geçti: dördü
+Linux'un yerel tarafını beklediği için başarısız oldu, 0.1.18 bunu platforma göre ele alıyor, 5'i
+yok sayıldı. 0.1.18'in kodu yalnızca Linux'ta çalıştı. 0.0.1, Apple Silicon üzerinde macOS'te test
+edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 

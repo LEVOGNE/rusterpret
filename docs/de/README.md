@@ -140,9 +140,13 @@ Kandidat `45d925e`, vor seiner Zusammenführung mit dem Playground von 0.1.13, s
 seiner 98 Tests bestanden: Der Agent ließ dieselben sieben Tests aus, zwei, in denen eine Seite die
 Grenze des ausgelieferten Ordners zu umgehen versucht, und zwei, die den Server auf einem vom System
 gewählten Port starten, was dieser Rechner nicht erlaubte. Der zusammengeführte Code von 0.1.14 und
-der Code von 0.1.15, 0.1.16 und 0.1.17 liefen nur unter Linux, weil der Prüfrechner vor ihrer
-Veröffentlichung nicht verfügbar war. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows
-wird noch nicht unterstützt.
+der Code von 0.1.15 und 0.1.16 liefen vor ihrer Veröffentlichung nur unter Linux, weil der
+Prüfrechner nicht verfügbar war. Nach seiner Veröffentlichung ließ sich 0.1.17 auf demselben
+MacBook von crates.io mit `--locked` installieren, seine erste Änderung gab 1 und dann 3 wie
+`cargo run`, und 217 seiner 226 Tests bestanden dort: vier scheiterten, weil sie die native Seite
+von Linux erwarteten, die 0.1.18 je Plattform fasst, und 5 wurden übersprungen. Der Code von 0.1.18
+lief nur unter Linux. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht
+unterstützt.
 
 ## Deine erste Seite
 

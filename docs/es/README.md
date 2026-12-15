@@ -137,9 +137,12 @@ asistentes superó allí sus ejecuciones como el candidato `45d925e`, antes de u
 la 0.1.13, y 87 de sus 98 pruebas: el agente dejó fuera las mismas siete pruebas, dos en las que una
 página intenta sortear el límite de la carpeta servida y dos que arrancan el servidor en un puerto
 que elige el sistema, lo que esa máquina no permitía. El código unido de la 0.1.14 y el código de la
-0.1.15, la 0.1.16 y la 0.1.17 solo se han ejecutado en Linux, porque la máquina de la comprobación
-no estaba disponible antes de su publicación. La 0.0.1 se probó en macOS con Apple Silicon. Windows
-todavía no se admite.
+0.1.15 y la 0.1.16 solo se ejecutaron en Linux antes de su publicación, porque la máquina de la
+comprobación no estaba disponible. Tras su publicación, la 0.1.17 se instaló desde crates.io con
+`--locked` en el mismo MacBook, su primer cambio dio 1 y luego 3 como `cargo run`, y 217 de sus 226
+pruebas pasaron allí: cuatro fallaron porque esperaban el lado nativo de Linux, que la 0.1.18
+plantea por plataforma, y 5 se ignoraron. El código de la 0.1.18 solo se ha ejecutado en Linux. La
+0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

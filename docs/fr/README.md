@@ -139,9 +139,13 @@ exécutions en tant que version candidate `45d925e`, avant sa fusion avec le pla
 ainsi que 87 de ses 98 tests : l'agent a laissé de côté les mêmes sept tests, deux dans lesquels une
 page tente de contourner la limite du dossier servi, et deux qui démarrent le serveur sur un port
 choisi par le système, ce que cette machine n'autorisait pas. Le code fusionné de la 0.1.14 et le
-code de la 0.1.15, de la 0.1.16 et de la 0.1.17 n'ont tourné que sous Linux, parce que la machine de
-vérification n'était pas disponible avant leur publication. La 0.0.1 a été testée sous macOS sur
-Apple Silicon. Windows n'est pas encore pris en charge.
+code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux avant leur publication, parce que la
+machine de vérification n'était pas disponible. Après sa publication, la 0.1.17 s'est installée
+depuis crates.io avec `--locked` sur le même MacBook, sa première modification a donné 1 puis 3
+comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils
+attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Le
+code de la 0.1.18 n'a tourné que sous Linux. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

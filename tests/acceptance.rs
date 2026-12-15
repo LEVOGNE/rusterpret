@@ -18328,7 +18328,11 @@ fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_
     let told = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{told}");
     let mut names = Listed::names(&told);
-    for expected in ["CARGO_PKG_NAME", "CARGO_PRIMARY_PACKAGE", "LD_LIBRARY_PATH"] {
+    let searched = match cfg!(target_vendor = "apple") {
+        true => "DYLD_FALLBACK_LIBRARY_PATH",
+        false => "LD_LIBRARY_PATH",
+    };
+    for expected in ["CARGO_PKG_NAME", "CARGO_PRIMARY_PACKAGE", searched] {
         assert!(
             names.iter().any(|name| name == expected),
             "cargo check -vv names {expected} for a library unit: {names:?}\n{told}"
@@ -19615,12 +19619,19 @@ fn a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_i
         &target,
     ]);
     let told = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        !output.status.success()
-            && told.contains("duplicate symbol")
-            && told.contains("__rust_dealloc"),
-        "natively the program does not link\n{told}"
-    );
+    match cfg!(target_vendor = "apple") {
+        true => assert_eq!(
+            Project::succeeded(output.clone()),
+            "11",
+            "natively the linker of macOS only warns of the duplicate symbol\n{told}"
+        ),
+        false => assert!(
+            !output.status.success()
+                && told.contains("duplicate symbol")
+                && told.contains("__rust_dealloc"),
+            "natively the program does not link\n{told}"
+        ),
+    }
     let live = project.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(

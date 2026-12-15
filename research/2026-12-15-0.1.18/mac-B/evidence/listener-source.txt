@@ -1,0 +1,8 @@
+tests/acceptance.rs:293:        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
+tests/acceptance.rs:9490:    const NETWORK: &'static str = "use std::net::{TcpStream, ToSocketAddrs, UdpSocket};\n\npub fn run(way: i32) -> String {\n    let reached = match way {\n        0 => TcpStream::connect(\"127.0.0.1:9\").is_ok(),\n        1 => UdpSocket::bind(\"127.0.0.1:0\").is_ok(),\n        _ => \"localhost:80\".to_socket_addrs().is_ok(),\n    };\n    reached.to_string()\n}\n";
+tests/acceptance.rs:10100:        let listener = UnixListener::bind(&socket).expect("the socket of the machine");
+tests/acceptance.rs:12427:        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
+src/main.rs:10777:            command.env_clear();
+src/main.rs:12357:            command.env_clear();
+src/main.rs:16893:    const PORT: u16 = 8787;
+src/main.rs:16900:        TcpListener::bind((Ipv4Addr::LOCALHOST, port))

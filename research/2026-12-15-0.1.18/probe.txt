@@ -13,7 +13,7 @@ linux/   The probes of the agent "Rusterpret Debugger" on the candidate of 0.1.1
          folder outside. With the code of 0.1.18: status 501, and one readlink of that folder by
          the server, no file below it opened by any process.
 
-mac/     Extracts of the archive rusterpret-0.1.17-mac-A-1e15ff8.tar.gz of the debugger (26,192
+mac-A/   Extracts of the archive rusterpret-0.1.17-mac-A-1e15ff8.tar.gz of the debugger (26,192
          bytes, SHA-256 9c0f951b1f241889ec3c6997d3cf698e509f58bc80cd599b0e697c4b97c6ed3d), which
          is not in the repository: Apple M5 Max, macOS 27.0.1 (26A434), SDK 27.3,
          aarch64-apple-darwin, nightly-2026-11-14, the code of 1e15ff8. evidence/README.md is the
@@ -25,3 +25,20 @@ mac/     Extracts of the archive rusterpret-0.1.17-mac-A-1e15ff8.tar.gz of the d
          with a name of its own); a library named with +verbatim links natively on macOS; cargo
          passes -C split-debuginfo=unpacked there. None of the changes of 0.1.18 has run on a
          Mac: on Linux they ran with the standard library of macOS interpreted.
+
+mac-B/   Extracts of the archive rusterpret-0.1.17-mac-B-58c0f9d.tar.gz of the debugger (51,031
+         bytes, SHA-256 c5212db0fc7c5c8ad76c62f2ec31e875028b70d9f6712ac4340aa806caeda1ac), not in
+         the repository: the published 0.1.17 and its tag v0.1.17 (58c0f9d) on the same Mac,
+         SDK 27.3 (26C57). evidence/README.md is the debugger's report. Left out are the 10 files
+         that name a home folder of the Mac, among them the logs of the test runs and of the
+         installation. What the run showed: 0.1.17 installed from crates.io with --locked, the
+         project with strsim 0.11.1 answered 1 and after the edit of the page 3 in the same
+         server process, as cargo run --locked did; cargo test --locked of the tag with
+         RUSTERPRET_TARGET=aarch64-apple-darwin, the tests run in groups of at most five: 226
+         tests, 217 passed, 4 failed and 5 ignored (evidence/verification.txt). The four that
+         failed hold expectations of Linux for the native side: +verbatim links on macOS, the
+         linker of macOS only warns of a second __rust_dealloc and the program prints 11, cargo
+         names DYLD_FALLBACK_LIBRARY_PATH instead of LD_LIBRARY_PATH, and cargo passes
+         -C split-debuginfo=unpacked. 0.1.18 states each per platform; it ran them on Linux, also
+         with RUSTERPRET_TARGET=aarch64-apple-darwin, and not on a Mac. In each case Rusterpret
+         answered as the test asks: 501 for +verbatim and for __rust_dealloc.
