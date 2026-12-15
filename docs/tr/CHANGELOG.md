@@ -700,6 +700,23 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
 - Sahibi 2026-12-15 tarihinde hiçbir sürümün artık onayını beklemediğini yazdı. 0.1.17, 2026-12-05
   tarihinden beri bunu bekliyordu ve o gün yayımlandı; MCP Registry kaydı yayının ardından gelir.
 
+### 0.1.17'nin yayını
+
+2026-12-15 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposundaki `v0.1.17` etiketli `58c0f9d` commit'i, o etiketin sürüm yayını ve crates.io üzerindeki `rusterpret` 0.1.17 crate'i. Her şey Linux makinesinden push edildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-05-0.1.17/publication/`):
+
+- README'deki tek satırlık yükleyici, GitHub'dan alınarak `rusterpret` 0.1.17'yi crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Tüm çalıştırma 13.4 saniye, derleme 12.5 saniye sürdü. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte adres yazdırılana kadar 15.3 saniye sürdü. Ardından yeni bir `hello.rs` sundu: `42`, `6 * 7` ifadesi `6 * 8` olarak değiştirildikten sonra da `48`. Kurulan komut 2,146,520 bayttır, checkout'taki derlemeden 256 bayt fazla. Bu incelenmedi.
+- Kurulan komutla yerel bir kütüphane: aşağıdaki yeni klondan `research/2026-12-05-local-library/project/` klasörünün bir kopyası. `rusterpret serve` adresini yazdırmadan önce bağımlılıkları 214 ms'de hazırladı ve `1` yanıtını verdi; `mylib/src/lib.rs` içinde `self.start + 1` ifadesi `self.start + 2` olduktan sonra, sayfaya dokunulmadan ve yeniden başlatmadan `2` yanıtını verdi. Aynı projenin `cargo run` komutu `2`, kütüphane eski hâlindeyken `1` yazdırdı.
+- Kurulan komutla MCP Registry kaydının komut satırı: o projede `rusterpret mcp . --port=0`, standart girdisi üzerinden sorulduğunda 0.1.17 sürümünü adlandırdı, `about` da klasörü ve sistemin seçtiği portlu bir adresi adlandırdı. `/` için `run` 200 ile `1` yanıtını verdi; `mylib/src/lib.rs` dosyası `self.start + 2` ile `write` edildikten sonra `run` 200 ile `2` yanıtını verdi, `describe` bağımlılıkları `mylib` kütüphanesiyle `ready` olarak adlandırdı ve `about` adresine yapılan bir `GET` `2` yanıtını verdi. `--api=true` ile `rusterpret serve` kullanım yardımı ve 2 çıkış koduyla bitti.
+- Kurulan komutun sunduğu, `.init_array` içinde bir static bulunan bir sayfa: 501 ve "a function the loader runs before main (`.init_array`), placed there by the static `START` of the page".
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.16 içeren bir dizin için çalıştırıldığında onu 15.1 saniyede 0.1.17 ile değiştirdi, derleme 14.1 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini, makine 18'e varan yükteyken, 23.0 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.16'nın klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Bu şekilde kurulan komut 2,146,520 bayttır, boş bir dizine kurulanla aynı.
+- Rust olmayan bir makinede, boş bir ev dizini ve asgari bir ortamla taklit edilerek: aynı satır rustup 1.29.3'ü, ardından standart kütüphanenin kaynaklarıyla toolchain'i (1.5 GB) kurdu, rustup onu varsayılan yaptı, sonra `rusterpret` 0.1.17'yi kurdu. Toplam 58.4 saniye, derleme için 12.6 saniye. rustup'ın yükleyicisi ev dizininin kullanıcınınki olmadığını yine bildirdi ve devam etti. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatması 14.7 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,150,344 bayttır, boş bir dizine kurulandan 3,824 bayt fazla; bu da incelenmedi.
+- Deponun yeni bir klonu, `v0.1.17` etiketli `58c0f9d` noktasında: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu, `cargo test` de ilk çalıştırmasında 224 geçen ve 2 yok sayılan testle 102.9 saniyede geçti. Bir kez çalıştı.
+- crates.io'nun 0.1.17 için işlediği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir, ardından `<` gelir.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.17'deki hatalar ve öğrettikleri
 
 - **Bir önceki seferde okunandan oluşturulan bir işaret bir tahmindir.** İlk aday bir kütüphaneyi

@@ -721,6 +721,23 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
   l'attendait depuis le 2026-12-05 et a été publiée ce jour-là ; l'entrée dans le MCP Registry suit
   la publication.
 
+### Publication de la 0.1.17
+
+Publié le 2026-12-15 : le commit `58c0f9d` avec l'étiquette `v0.1.17` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release associée à cette étiquette, et le crate `rusterpret` 0.1.17 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite, l'installation a été exécutée comme un utilisateur l'exécute, en dehors du checkout, sous Linux (`research/2026-12-05-0.1.17/publication/`) :
+
+- L'installateur en une ligne du README, récupéré depuis GitHub, a installé `rusterpret` 0.1.17 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution complète a pris 13.4 secondes, la compilation 12.5 secondes. Le premier démarrage de la commande installée a pris 15.3 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, et `48` après le remplacement de `6 * 7` par `6 * 8`. La commande installée fait 2,146,520 octets, 256 de plus que la compilation dans le checkout. Cela n'a pas été examiné.
+- Une bibliothèque locale, avec la commande installée : une copie de `research/2026-12-05-local-library/project/` du clone neuf ci-dessous. `rusterpret serve` a préparé les dépendances en 214 ms avant d'afficher son adresse et a répondu `1` ; après que `self.start + 1` est devenu `self.start + 2` dans `mylib/src/lib.rs`, la page restant intacte et sans redémarrage, il a répondu `2`. `cargo run` du même projet a affiché `2`, et `1` avec la bibliothèque comme avant.
+- La ligne de commande de l'entrée pour le MCP Registry, avec la commande installée : `rusterpret mcp . --port=0` dans ce projet, interrogé par son entrée standard, a nommé la version 0.1.17, et `about` a nommé le dossier et une adresse avec un port choisi par le système. `run` de `/` a répondu 200 avec `1` ; après `write` de `mylib/src/lib.rs` avec `self.start + 2`, `run` a répondu 200 avec `2`, `describe` a nommé les dépendances `ready` avec la bibliothèque `mylib`, et un `GET` à l'adresse de `about` a répondu `2`. `rusterpret serve` avec `--api=true` s'est terminé par l'aide d'utilisation et le code de sortie 2.
+- Une page avec un static dans `.init_array`, servie par la commande installée : 501 avec "a function the loader runs before main (`.init_array`), placed there by the static `START` of the page".
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.16, l'a remplacé par la 0.1.17 en 15.1 secondes, la compilation 14.1 secondes. Le premier démarrage suivant a de nouveau préparé la bibliothèque standard et affiché son adresse après 23.0 secondes, alors que la machine était sous une charge allant jusqu'à 18, et il a servi `hello.rs` avec `42`. Le dossier de la 0.1.16 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB. La commande ainsi installée fait 2,146,520 octets, autant que celle installée dans un répertoire vide.
+- Sur une machine sans Rust, simulée avec un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup 1.29.3, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), dont rustup a fait la toolchain par défaut, puis `rusterpret` 0.1.17. 58.4 secondes au total, 12.6 secondes pour la compilation. L'installateur de rustup a de nouveau signalé que le répertoire personnel n'était pas celui de l'utilisateur, et a continué. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 14.7 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 2,150,344 octets, 3,824 de plus que celle installée dans un répertoire vide ; cela n'a pas été examiné non plus.
+- Un clone neuf du dépôt, à `58c0f9d` avec l'étiquette `v0.1.17` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` a réussi à sa première exécution, avec 224 réussis et 2 ignorés, en 102.9 secondes. Il a tourné une fois.
+- Le README que crates.io a rendu pour la 0.1.17 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois, suivi de `<`.
+
+En dehors du stockage propre à cargo pour les crates téléchargés, rien n'a été modifié sur la machine hors des répertoires de cette vérification.
+
 ### Erreurs de la 0.1.17 et leurs enseignements
 
 - **Une marque faite de ce qui a été lu la fois précédente est une prédiction.** Le premier candidat

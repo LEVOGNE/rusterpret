@@ -1,0 +1,3 @@
+https://static.crates.io/readmes/rusterpret/rusterpret-0.1.17.html, fetched on 2026-12-15 after cargo publish:
+  lines with "mcp-name:": 1
+  <code>mcp-name: io.github.LEVOGNE/rusterpret</code><

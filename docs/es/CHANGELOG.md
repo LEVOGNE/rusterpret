@@ -703,6 +703,23 @@ los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la 
   esperaba desde el 2026-12-05 y se publicó ese día; la entrada en el MCP Registry sigue a la
   publicación.
 
+### Publicación de la 0.1.17
+
+Publicado el 2026-12-15: el commit `58c0f9d` con la etiqueta `v0.1.17` en el repositorio https://github.com/LEVOGNE/rusterpret, el lanzamiento de esa etiqueta y el crate `rusterpret` 0.1.17 en crates.io. Todo se subió y se publicó desde la máquina con Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-05-0.1.17/publication/`):
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.17 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. La ejecución completa tardó 13.4 segundos, la compilación 12.5 segundos. El primer arranque del comando instalado tardó 15.3 segundos hasta imprimir la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 2,146,520 bytes, 256 más que la compilación en el checkout. Eso no se investigó.
+- Una biblioteca local, con el comando instalado: una copia de `research/2026-12-05-local-library/project/` del clon nuevo de abajo. `rusterpret serve` preparó las dependencias en 214 ms antes de imprimir su dirección y respondió `1`; después de que `self.start + 1` pasara a ser `self.start + 2` en `mylib/src/lib.rs`, con la página intacta y sin reiniciar, respondió `2`. `cargo run` del mismo proyecto imprimió `2`, y `1` con la biblioteca como antes.
+- La línea de órdenes de la entrada para el MCP Registry, con el comando instalado: `rusterpret mcp . --port=0` en ese proyecto, consultado por su entrada estándar, nombró la versión 0.1.17, y `about` nombró la carpeta y una dirección con un puerto elegido por el sistema. `run` de `/` respondió 200 con `1`; tras `write` de `mylib/src/lib.rs` con `self.start + 2`, `run` respondió 200 con `2`, `describe` nombró las dependencias `ready` con la biblioteca `mylib`, y un `GET` en la dirección de `about` respondió `2`. `rusterpret serve` con `--api=true` terminó con la ayuda de uso y el código de salida 2.
+- Una página con un static en `.init_array`, servida por el comando instalado: 501 con "a function the loader runs before main (`.init_array`), placed there by the static `START` of the page".
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.16, lo sustituyó por la 0.1.17 en 15.1 segundos, la compilación 14.1 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección tras 23.0 segundos, mientras la máquina estaba con una carga de hasta 18, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.16 se quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB. El comando así instalado tiene 2,146,520 bytes, tantos como el instalado en un directorio vacío.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup 1.29.3, después la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup hizo predeterminada, y después `rusterpret` 0.1.17. 58.4 segundos en total, 12.6 segundos para la compilación. El instalador de rustup volvió a indicar que el directorio personal no era el del usuario, y siguió. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 14.7 segundos, y `hello.rs` respondió `42`, después `48`. El comando instalado allí tiene 2,150,344 bytes, 3,824 más que el instalado en un directorio vacío; eso tampoco se investigó.
+- Un clon nuevo del repositorio, en `58c0f9d` con la etiqueta `v0.1.17`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` se superó en su primera ejecución, con 224 superadas y 2 ignoradas, en 102.9 segundos. Se ejecutó una vez.
+- El README que crates.io renderizó para la 0.1.17 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez, seguido de `<`.
+
+Aparte del almacén propio de cargo para los crates descargados, nada fuera de los directorios de esta comprobación cambió en la máquina.
+
 ### Errores cometidos en la 0.1.17 y lo que enseñaron
 
 - **Una marca hecha de lo que se leyó la vez anterior es una predicción.** El primer candidato

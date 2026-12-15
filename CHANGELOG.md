@@ -669,6 +669,23 @@ names, of native libraries and of the marks of the standard library (`results/*-
   for it since 2026-12-05 and was published that day; the entry in the MCP Registry follows the
   publication.
 
+### Publication of 0.1.17
+
+Published on 2026-12-15: the commit `58c0f9d` with the tag `v0.1.17` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.17 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-05-0.1.17/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.17 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 13.4 seconds, the build 12.5 seconds. The first start of the installed command took 15.3 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 2,146,520 bytes, 256 more than the build in the checkout. That was not looked into.
+- A local library, with the installed command: a copy of `research/2026-12-05-local-library/project/` from the fresh clone below. `rusterpret serve` prepared the dependencies in 214 ms before it printed its address and answered `1`; after `self.start + 1` became `self.start + 2` in `mylib/src/lib.rs`, with the page untouched and without a restart, it answered `2`. `cargo run` of the same project printed `2`, and `1` with the library as before.
+- The command line of the entry for the MCP Registry, with the installed command: `rusterpret mcp . --port=0` in that project, asked over its standard input, named the version 0.1.17, and `about` named the folder and an address with a port the system picked. `run` of `/` answered 200 with `1`; after `write` of `mylib/src/lib.rs` with `self.start + 2`, `run` answered 200 with `2`, `describe` named the dependencies `ready` with the library `mylib`, and a `GET` at the address of `about` answered `2`. `rusterpret serve` with `--api=true` ended with the usage and exit code 2.
+- A page with a static in `.init_array`, served by the installed command: 501 with "a function the loader runs before main (`.init_array`), placed there by the static `START` of the page".
+- An update: the same line, run for a directory that held `rusterpret` 0.1.16, replaced it with 0.1.17 in 15.1 seconds, the build 14.1 seconds. The first start after it prepared the standard library again and printed its address after 23.0 seconds, while the machine was at a load of up to 18, and it served `hello.rs` with `42`. The folder of 0.1.16 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 2,146,520 bytes, as many as the one installed into an empty directory.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup 1.29.3, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.17. 58.4 seconds in total, 12.6 seconds for the build. The installer of rustup reported again that the home directory was not the one of the user, and went on. A new bash in that home directory found `rusterpret`, whose first start took 14.7 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,150,344 bytes, 3,824 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `58c0f9d` with the tag `v0.1.17`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 224 passed and 2 ignored, in 102.9 seconds. It ran once.
+- The README that crates.io rendered for 0.1.17 holds `mcp-name: io.github.LEVOGNE/rusterpret` once, followed by `<`.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.17
 
 - **A mark made of what was read the time before is a prediction.** The first candidate named a
