@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.17 (en preparación)
+## 0.1.17 (2026-12-15)
 
 La 0.1.17 ejecuta páginas cuyo proyecto nombra bibliotecas propias con `path`, el encargo del
 propietario del 2026-12-05: cambiar solo una función de tu propia biblioteca, dejar la página sin
@@ -233,8 +233,9 @@ la 0.1.16 el puerto eran dos argumentos posicionales.
   (`research/2026-12-05-0.1.17/registry/mutations.txt`).
 - **Comprobado, no enviado.** `server.json` no tiene ningún error frente al esquema que nombra,
   2025-12-11, con `jsonschema` 4.25.1, y `mcp-publisher validate` 1.8.21 del registro respondió que
-  es válido (`research/2026-12-05-0.1.17/registry/validate.txt`). No se envió nada y nadie inició
-  sesión: una entrada describe una versión publicada.
+  es válido (`research/2026-12-05-0.1.17/registry/validate.txt`). Para la 0.1.17 no se envió nada
+  antes de su publicación: una entrada describe una versión publicada. El propietario inscribió él
+  mismo la 0.1.16, con los argumentos de esa versión, el 2026-12-06.
 - **Una regla para cada publicación.** La `version` de `server.json` avanza con cada publicación, y
   después de `cargo publish` vienen `mcp-publisher publish` y la comprobación de que el registro
   muestra la nueva versión. El procedimiento de publicación de `CONTRIBUTING.md` tiene ahora ese
@@ -554,8 +555,9 @@ los nombres de símbolo fijos, de las bibliotecas nativas y de las marcas de la 
   respondió 200 con `42`; `mcp . --api=true` terminó con la ayuda de uso y el código de salida 2.
 - No ejecutado: nada en un Mac, entre ello la aceptación del primer crate externo allí, que el orden
   del 2026-12-05 pone primero; un cliente en Linux; el plugin instalado desde GitHub.
-- No publicado. El propietario autoriza la 0.1.17 expresamente antes de que se etiquete, se envíe a
-  `main` y se publique, y la entrada en el MCP Registry sigue a la publicación.
+- El propietario escribió el 2026-12-15 que ninguna versión espera ya su autorización. La 0.1.17 la
+  esperaba desde el 2026-12-05 y se publicó ese día; la entrada en el MCP Registry sigue a la
+  publicación.
 
 ### Errores cometidos en la 0.1.17 y lo que enseñaron
 

@@ -741,6 +741,11 @@ and a fixed case as well.
   `--token` or `MCP_GITHUB_TOKEN` goes in plain text to `<registry>/v0/auth/github-at`, that the
   device code holds for 900 s and that the program asks for the rights `read:org read:user`. The
   token of the vault may write to the repository and does not belong at another service.
+- From 2026-12-05 to 2026-12-15 a version waited for the owner's approval: with the order to enter
+  Rusterpret in the MCP Registry he wrote that `cargo publish` comes only after his explicit word,
+  because it cannot be undone, and 0.1.17 waited for it. On 2026-12-15 he wrote that no version
+  waits for his approval any more. Since then the decision of 2026-11-28 holds again without an
+  exception: a version is published as soon as the release procedure is complete.
 - The plugin for Claude Code lives in `claude-plugin/`, and `.claude-plugin/marketplace.json` in
   the root makes the repository a marketplace, so that `claude plugin marketplace add
   LEVOGNE/rusterpret` installs it. Anthropic's directory reads a plugin from a folder of a GitHub
@@ -2254,13 +2259,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **0.1.17 waits for the owner's word before it is published.** With the order of 2026-12-05 to
-  enter Rusterpret in the MCP Registry the owner wrote that `cargo publish` comes only after his
-  explicit approval, because it cannot be undone. Until the coordinating thread passes that
-  approval on, 0.1.17 gets no tag, no push to `main`, no release on GitHub and no `cargo publish`,
-  and no document names a date of publication; `mcp-publisher login` and `publish` follow the
-  approval and are the coordinating thread's. Whether this holds beyond 0.1.17 is asked of the
-  owner; until he answers, no later version is published either, and the work on it goes on.
 - **The order of 2026-12-05: the first crate on a Mac, then a local library** (see
   [Order of 2026-12-05](#order-of-2026-12-05-the-first-crate-on-a-mac-then-a-local-library)).
   The local library is in 0.1.17. Open: the acceptance of the first external crate on a Mac with

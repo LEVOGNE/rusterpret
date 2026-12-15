@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.17 (en préparation)
+## 0.1.17 (2026-12-15)
 
 La 0.1.17 exécute des pages dont le projet nomme des bibliothèques à lui avec `path`, la commande du
 propriétaire du 2026-12-05 : ne modifier qu'une fonction de sa propre bibliothèque, laisser la page
@@ -241,8 +241,9 @@ valeur `0`. Jusqu'à la 0.1.16, le port était deux arguments positionnels.
   (`research/2026-12-05-0.1.17/registry/mutations.txt`).
 - **Vérifié, pas soumis.** `server.json` n'a aucune erreur face au schéma qu'il nomme, 2025-12-11,
   avec `jsonschema` 4.25.1, et `mcp-publisher validate` 1.8.21 du registre a répondu qu'il est
-  valide (`research/2026-12-05-0.1.17/registry/validate.txt`). Rien n'a été soumis et personne ne
-  s'est connecté : une entrée décrit une version publiée.
+  valide (`research/2026-12-05-0.1.17/registry/validate.txt`). Pour la 0.1.17, rien n'a été soumis
+  avant sa publication : une entrée décrit une version publiée. Le propriétaire a inscrit lui-même
+  la 0.1.16, avec les arguments de cette version, le 2026-12-06.
 - **Une règle pour chaque publication.** La `version` de `server.json` avance avec chaque
   publication, et après `cargo publish` viennent `mcp-publisher publish` et la vérification que le
   registre montre la nouvelle version. La procédure de publication de `CONTRIBUTING.md` contient
@@ -572,8 +573,9 @@ standard (`results/*-0.1.17.txt` et `results/*-e8ab26d.txt`) :
 - Pas exécuté : quoi que ce soit sur un Mac, dont la recette de la première crate externe là-bas,
   que l'ordre du 2026-12-05 place en premier ; un client sous Linux ; le plugin installé depuis
   GitHub.
-- Pas publié. Le propriétaire autorise expressément la 0.1.17 avant qu'elle soit étiquetée, poussée
-  sur `main` et publiée, et l'entrée dans le MCP Registry suit la publication.
+- Le propriétaire a écrit le 2026-12-15 qu'aucune version n'attend plus son autorisation. La 0.1.17
+  l'attendait depuis le 2026-12-05 et a été publiée ce jour-là ; l'entrée dans le MCP Registry suit
+  la publication.
 
 ### Erreurs de la 0.1.17 et leurs enseignements
 

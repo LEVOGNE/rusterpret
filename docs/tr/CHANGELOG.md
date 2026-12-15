@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.17 (hazırlanıyor)
+## 0.1.17 (2026-12-15)
 
 0.1.17, projesi kendi kütüphanelerini `path` ile adlandıran sayfaları çalıştırır; bu, sahibin
 2026-12-05 tarihli talimatıdır: kendi kütüphanende yalnızca bir fonksiyonu değiştir, sayfaya
@@ -231,10 +231,11 @@ argümandı.
   adlandırıldı, klasörün varsayılanı kaldırıldı, bir `runtimeHint` eklendi ve bölme ayrıştırıcıdan
   çıkarıldı, son `=` işaretinde yapıldı ya da her argüman için yapıldı. Her seferinde bir test
   başarısız oldu (`research/2026-12-05-0.1.17/registry/mutations.txt`).
-- **Denetlendi, gönderilmedi.** `server.json`, adını verdiği şemaya, 2025-12-11, karşı
-  `jsonschema` 4.25.1 ile hatasızdır ve Registry'nin `mcp-publisher validate` 1.8.21 aracı
-  geçerli olduğunu yanıtladı (`research/2026-12-05-0.1.17/registry/validate.txt`). Hiçbir şey
-  gönderilmedi ve kimse oturum açmadı: bir kayıt yayımlanmış bir sürümü tanımlar.
+- **Denetlendi, gönderilmedi.** `server.json`, adını verdiği şemaya, 2025-12-11, karşı `jsonschema`
+  4.25.1 ile hatasızdır ve Registry'nin `mcp-publisher validate` 1.8.21 aracı geçerli olduğunu
+  yanıtladı (`research/2026-12-05-0.1.17/registry/validate.txt`). 0.1.17 için yayından önce hiçbir
+  şey gönderilmedi: bir kayıt yayımlanmış bir sürümü tanımlar. Sahibi 0.1.16 sürümünü, o sürümün
+  argümanlarıyla, 2026-12-06 tarihinde kendisi kaydetti.
 - **Her sürüm için bir kural.** `server.json` içindeki `version` her sürümle birlikte ilerler ve
   `cargo publish` komutundan sonra `mcp-publisher publish` ile Registry'nin yeni sürümü
   gösterdiğinin denetimi gelir. `CONTRIBUTING.md` içindeki yayın yordamında artık bu adım var.
@@ -545,8 +546,8 @@ assembly, sabit sembol adları, native kütüphaneler ve standart kütüphanenin
   ile `42` yanıtladı; `mcp . --api=true` kullanım yardımı ve 2 çıkış koduyla bitti.
 - Çalıştırılmayanlar: Mac'teki her şey, bunların arasında 2026-12-05 sıralamasının en öne koyduğu,
   ilk dış crate'in orada kabulü; Linux'ta bir istemci; GitHub'dan kurulan eklenti.
-- Yayımlanmadı. 0.1.17 etiketlenmeden, `main`'e gönderilmeden ve yayımlanmadan önce sahibi onu
-  açıkça onaylar; MCP Registry kaydı da yayının ardından gelir.
+- Sahibi 2026-12-15 tarihinde hiçbir sürümün artık onayını beklemediğini yazdı. 0.1.17, 2026-12-05
+  tarihinden beri bunu bekliyordu ve o gün yayımlandı; MCP Registry kaydı yayının ardından gelir.
 
 ### 0.1.17'deki hatalar ve öğrettikleri
 

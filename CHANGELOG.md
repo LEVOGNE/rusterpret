@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.17 (in preparation)
+## 0.1.17 (2026-12-15)
 
 0.1.17 runs pages whose project names libraries of its own with `path`, the order of the owner of
 2026-12-05: change only a function of your own library, leave the page untouched, reload, and see
@@ -218,8 +218,9 @@ was two positional arguments.
   (`research/2026-12-05-0.1.17/registry/mutations.txt`).
 - **Checked, not submitted.** `server.json` has no error against the schema it names, 2025-12-11,
   with `jsonschema` 4.25.1, and `mcp-publisher validate` 1.8.21 of the registry answered that it is
-  valid (`research/2026-12-05-0.1.17/registry/validate.txt`). Nothing was submitted and nobody
-  logged in: an entry describes a published version.
+  valid (`research/2026-12-05-0.1.17/registry/validate.txt`). Nothing was submitted for 0.1.17
+  before its publication: an entry describes a published version. The owner entered 0.1.16, with the
+  arguments of that version, himself on 2026-12-06.
 - **A rule for every release.** The `version` in `server.json` moves along with every release, and
   after `cargo publish` comes `mcp-publisher publish` and the check that the registry shows the new
   version. The release procedure in `CONTRIBUTING.md` has that step now.
@@ -524,8 +525,9 @@ names, of native libraries and of the marks of the standard library (`results/*-
   answered 200 with `42`; `mcp . --api=true` ended with the usage and exit code 2.
 - Not run: anything on a Mac, among it the acceptance of the first external crate there, which the
   order of 2026-12-05 puts first; a client on Linux; the plugin installed from GitHub.
-- Not published. The owner releases 0.1.17 in so many words before it is tagged, pushed to `main`
-  and published, and the entry in the MCP Registry follows the publication.
+- The owner wrote on 2026-12-15 that no version waits for his approval any more. 0.1.17 had waited
+  for it since 2026-12-05 and was published that day; the entry in the MCP Registry follows the
+  publication.
 
 ### Mistakes and what they taught in 0.1.17
 

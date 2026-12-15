@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.17 (in Vorbereitung)
+## 0.1.17 (2026-12-15)
 
 0.1.17 führt Seiten aus, deren Projekt eigene Bibliotheken mit `path` nennt, der Auftrag des
 Besitzers vom 2026-12-05: nur eine Funktion der eigenen Bibliothek ändern, die Seite unberührt
@@ -241,8 +241,9 @@ der Client den Server startet, und den Port als benanntes Argument `--port` mit 
   ein Test (`research/2026-12-05-0.1.17/registry/mutations.txt`).
 - **Geprüft, nicht eingereicht.** `server.json` hat keinen Fehler gegen das Schema, das es nennt,
   2025-12-11, mit `jsonschema` 4.25.1, und `mcp-publisher validate` 1.8.21 der Registry antwortete,
-  dass es gültig ist (`research/2026-12-05-0.1.17/registry/validate.txt`). Nichts wurde eingereicht,
-  und niemand hat sich angemeldet: Ein Eintrag beschreibt eine veröffentlichte Version.
+  dass es gültig ist (`research/2026-12-05-0.1.17/registry/validate.txt`). Für 0.1.17 wurde vor der
+  Veröffentlichung nichts eingereicht: Ein Eintrag beschreibt eine veröffentlichte Version. Der
+  Besitzer hat 0.1.16 mit den Argumenten jener Version am 2026-12-06 selbst eingetragen.
 - **Eine Regel für jedes Release.** Die `version` in `server.json` zieht mit jedem Release mit, und
   nach `cargo publish` kommen `mcp-publisher publish` und die Prüfung, dass die Registry die neue
   Version zeigt. Das Release-Verfahren in `CONTRIBUTING.md` hat diesen Schritt jetzt.
@@ -566,8 +567,9 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
 - Nicht gelaufen: alles auf einem Mac, darunter die Abnahme des ersten externen Crates dort, die der
   Auftrag vom 2026-12-05 an die erste Stelle setzt; ein Client unter Linux; das von GitHub
   installierte Plugin.
-- Nicht veröffentlicht. Der Besitzer gibt 0.1.17 ausdrücklich frei, bevor es getaggt, auf `main`
-  gepusht und veröffentlicht wird, und der Eintrag in der MCP Registry folgt der Veröffentlichung.
+- Der Besitzer schrieb am 2026-12-15, dass keine Version mehr auf seine Freigabe wartet. 0.1.17
+  hatte seit dem 2026-12-05 darauf gewartet und wurde an diesem Tag veröffentlicht; der Eintrag in
+  der MCP Registry folgt der Veröffentlichung.
 
 ### Fehler in 0.1.17 und was sie gelehrt haben
 
