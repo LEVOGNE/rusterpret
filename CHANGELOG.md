@@ -486,18 +486,19 @@ names, of native libraries and of the marks of the standard library (`results/*-
 
 - 224 tests in `tests/acceptance.rs`, all on Linux, and 2 that are ignored there and run by
   `measure.py`: the benchmark and the endurance run. 54 of the 224 are new.
-- `uv run --no-project testctl.py full` passed on an isolated copy of commit `30823ad`, with
+- `uv run --no-project testctl.py full` passed on an isolated copy of commit `b5f6c3d`, with
   `RUSTERPRET_REFERENCE` set, and with the cache folder of the copy emptied before, so that every
   test met a first start. Executed: format and lint of the program, of the fuzz package and of the
   package of the guest, the 224 tests, the same tests with the standard library of macOS interpreted
   on Linux (222 passed, 2 left out, each with its reason), the test of the page in Node (40 checks),
   the check with the official TypeScript client for MCP (33 checks over each transport), the deep
-  random run with the new seed 1796532332 and 20,000 rounds, in which the thirteen pages of the
+  random run with the new seed 1797364875 and 20,000 rounds, in which the thirteen pages of the
   delta review ran in eleven states, three minutes of fuzzing for each of the four targets (nothing
   found in that budget) and `cargo package`. Taken over from an earlier run: nothing. Skipped: Miri
   and Loom, because the script found no `unsafe`, no atomics and no `UnsafeCell` in `src/`.
-  Incomplete: nothing. No schedule is set up, and the run says so. Since `30823ad` only documents
-  and the reports in `research/` changed.
+  Incomplete: nothing. No schedule is set up, and the run says so. It ran on 2026-12-15, after
+  `main` with the owner's recording of the playground was merged; a run on `30823ad` had passed on
+  2026-12-06. Since `b5f6c3d` only the changelogs and the report in `research/` changed.
 - A first run of `full`, on `9e20259`, failed in the area of the standard library of macOS: three of
   the new tests held only for Linux. Two now run a counterpart for macOS there, a static in
   `__DATA,__mod_init_func` or `__DATA,__mod_term_func`, which is refused, and the library `rt`,

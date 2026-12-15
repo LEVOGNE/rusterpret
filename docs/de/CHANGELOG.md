@@ -526,18 +526,20 @@ Bibliotheken und den Kennzeichen der Standardbibliothek (`results/*-0.1.17.txt` 
 
 - 224 Tests in `tests/acceptance.rs`, alle unter Linux, und 2, die dort ignoriert werden und von
   `measure.py` laufen: der Benchmark und der Dauerlauf. 54 der 224 sind neu.
-- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie des Commits `30823ad`,
+- `uv run --no-project testctl.py full` bestand auf einer isolierten Kopie des Commits `b5f6c3d`,
   mit gesetztem `RUSTERPRET_REFERENCE` und mit vorher geleertem Cache-Ordner der Kopie, sodass jeder
   Test einen ersten Start traf. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des
   Pakets des Gasts, die 224 Tests, dieselben Tests mit der Standardbibliothek von macOS, unter Linux
   interpretiert (222 bestanden, 2 ausgelassen, jeweils mit Begründung), der Test der Seite in Node
   (40 Prüfungen), die Prüfung mit dem offiziellen TypeScript-Client für MCP (33 Prüfungen über jeden
-  Transport), der tiefe Zufallslauf mit dem neuen Seed 1796532332 und 20,000 Runden, in dem die
+  Transport), der tiefe Zufallslauf mit dem neuen Seed 1797364875 und 20,000 Runden, in dem die
   dreizehn Seiten der Delta-Prüfung in elf Zuständen liefen, drei Minuten Fuzzing für jedes der vier
   Ziele (in diesem Budget nichts gefunden) und `cargo package`. Aus einem früheren Lauf übernommen:
   nichts. Übersprungen: Miri und Loom, weil das Skript in `src/` kein `unsafe`, keine Atomics und
   keine `UnsafeCell` fand. Unvollständig: nichts. Es ist kein Zeitplan eingerichtet, und der Lauf
-  sagt das. Seit `30823ad` änderten sich nur Dokumente und die Berichte in `research/`.
+  sagt das. Er lief am 2026-12-15, nachdem `main` mit der Aufnahme des Playgrounds vom Besitzer
+  eingemischt war; ein Lauf auf `30823ad` hatte am 2026-12-06 bestanden. Seit `b5f6c3d` änderten
+  sich nur die Changelogs und der Bericht in `research/`.
 - Ein erster Lauf von `full`, auf `9e20259`, scheiterte im Bereich der Standardbibliothek von macOS:
   Drei der neuen Tests galten nur für Linux. Zwei fahren dort jetzt ein Gegenstück für macOS, ein
   Static in `__DATA,__mod_init_func` oder `__DATA,__mod_term_func`, das abgelehnt wird, und die
