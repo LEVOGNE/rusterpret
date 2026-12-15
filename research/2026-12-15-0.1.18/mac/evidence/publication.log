@@ -1,0 +1,4 @@
+2026-12-15 21:16:00 CET
+rusterpret = "0.1.16"    # A Rust interpreter and development server that reloads Rust code on request.
+note: to learn more about a package, run `cargo info <name>`
+git ls-remote exit 2

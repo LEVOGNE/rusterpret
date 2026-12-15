@@ -10,6 +10,155 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.18 (hazırlanıyor)
+
+0.1.18, 0.1.17'deki bir projenin kütüphanelerini sağlamlaştırır. Kuralı şudur: desteklenen bir
+durum `cargo run`'ın sonucunu verir, desteklenmeyen bir durum ise gerekçesiyle 501 verir, hiçbir
+zaman başka bir değerle 200 vermez. Bulgular, "Rusterpret Debugger" ajanının 0.1.17 adayı üzerinde,
+Linux'ta ve bir Mac'te, 2026-12-15 tarihinde yaptığı denetimlerden gelir. 0.1.18, Linux üzerinde
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), 0.1.17'nin üzerine geliştirilir ve test edilir.
+
+### Derleyici bayrakları adlarıyla reddedilir
+
+0.1.17, bir cargo yapılandırmasının ve ortamın rustflags değerlerini tek söz etmeden dışarıda
+bırakıyordu: `[build]` altında `rustflags = ["--cfg", "fast"]` varken `cfg!(fast)` döndüren bir
+sayfa, `cargo run` `true` yazdırırken 200 ile `false` yanıtını verdi. Bu yanlış bir yanıttır.
+0.1.18 böyle bir projeyi 501 ile yanıtlar ve ayarı adlandırır; bu, sonraki bir sürüm bayrakları
+cargo'nun derleyiciyi kendi çağırışlarından alana kadar sürer.
+
+- **Reddedilenler:** bir cargo yapılandırmasında liste ya da tek metin olarak `build.rustflags` ve
+  `target.<triple>.rustflags` ya da `target.<cfg>.rustflags`; sunucunun ortamında `RUSTFLAGS`,
+  `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` ve `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`; ve
+  Rusterpret'ın hazırladığı hedeften başka bir hedefi adlandıran `build.target` ya da
+  `CARGO_BUILD_TARGET`.
+- **Yeniden başlatma olmadan.** Yapılandırma dosyası kalktığında sonraki istek yeniden yanıt verir.
+- **Bir `target.<cfg>` tablosu, `cfg` ifadesi değerlendirilmeden reddedilir.** Bayrakları bu
+  makinede geçerli olmayacak bir projeyi de reddedebilir: yanlış değil, açıkça.
+- **İki çağrı yerine bir çağrı.** Ayarlar, tüm yapılandırmayı cargo'nun birleştirdiği şekliyle
+  veren tek bir `cargo config get` çağrısından gelir. Aynı yanıt, 0.1.17'nin her biri için cargo'yu
+  bir kez çağırdığı `[env]` adlarını ve `unstable` tablosunu da verir.
+
+### Yol bağımlılıkları, cargo herhangi bir şeyi çözümlemeden önce denetlenir
+
+Sunulan klasörün dışına götüren bir bağlantı üzerinden ulaşılan bir kütüphane için 0.1.17 501 ile
+yanıt veriyordu, ancak debugger ajanının aldığı bir sistem çağrısı izi, cargo'nun dışarıdaki
+`Cargo.toml` dosyasını çoktan açtığını ve onun `src/lib.rs` dosyasına baktığını gösterdi. 0.1.18
+önce cargo'ya yalnızca manifestin özel bir kopyasının yol bağımlılıklarını sorar
+(`cargo metadata --no-deps`, bunların hiçbirini açmaz), her birinin manifestini sunulan klasörün
+altında ve hiçbir bağlantıdan geçmeden kendisi açar, onu kopyaya yerleştirir ve yeni bir yol
+çıkmayana kadar yeniden sorar. Klasörden çıkan bir yol ya da yolu üzerindeki bir bağlantı orada
+reddedilir.
+
+- **Bir izle denetlendi:** bağlantı dışarıyı gösterirken sunucunun hiçbir süreci dışarıdaki
+  klasörün altında bir dosya açmaz; geriye o klasörün tek bir `readlink` çağrısı kalır, Rusterpret
+  bununla içerideki bir bağlantıyı dışarı götüren bir bağlantıdan ayırt eder.
+- **Manifestin yerinde bir tuzak:** dışarıda geçerli olmayan bir manifest ya da onun yerinde, bir
+  okuyucuyu bekletecek adlandırılmış bir kanal (named pipe) hiçbir şeyi değiştirmez: yanıt 501'dir
+  ve cargo'nun dosya hakkındaki mesajı görünmez.
+- **Sunulan klasörün dışındaki bir workspace'i ya da üyeyi adlandıran bir manifest** 501 ile
+  reddedilir; 0.1.17 burada cargo'nun dışarıdaki dosya hakkındaki mesajıyla 500 yanıtını veriyordu.
+- **`[patch]` ve `[replace]`, cargo çözümlemeden önce reddedilir.** Bunların bir yoldan aldığı bir
+  paket, cargo'nun adlandırdığı yol bağımlılıkları arasında yer almaz ve cargo, 0.1.17 onu
+  reddetmeden önce, sunulan klasörün dışında da olsa, onun manifestini açıyordu. Artık `patch` ya da
+  `replace` adını geçiren bir `Cargo.toml` ve bunlardan birini ayarlayan bir cargo yapılandırması,
+  cargo'nun o çalıştırmasından önce 501 ile yanıtlanır. 0.1.17 bir klasörden alınan böyle her paketi
+  zaten reddediyordu; bu yüzden çalışmış hiçbir proje reddedilmez.
+- **Tabloların başlıkları ve anahtarlarla bulunur.** Rusterpret, cargo dosyayı kabul ettikten sonra,
+  tırnak içindeki adlar ve onların kaçış dizileri çözülmüş olarak, manifestin tablo başlıklarını,
+  noktalı anahtarlarını ve satır içi tablolarını izler ve en üst düzeyde bir anahtar `patch` ya da
+  `replace` ile başladığında reddeder. Kendisi `patch`, `replace` ya da `lints` adını taşıyan bir
+  bağımlılık, bir testin `cargo run` karşısında gösterdiği gibi çalışır. Biçimini izleyemediği bir
+  dosya reddedilir.
+- **Kapanmayan:** sunulan klasörün üstündeki bir klasörde bulunan bir `Cargo.toml` dosyası,
+  cargo'nun kendi workspace aramasıyla okunur. Okunamadığında yanıt, arızanın bu türünü adlandırır.
+
+### `[lints]` adıyla reddedilir
+
+Bir `Cargo.toml` içindeki `[lints]` düzeyleri Rusterpret tarafından uygulanmaz ve 0.1.17 bunu
+bilinen bir sınır olarak söylüyordu: `dead_code = "deny"` ve kimsenin çağırmadığı bir fonksiyonla
+`cargo run` hatayla durur, sayfa ise 200 ile yanıt veriyordu. 0.1.18, projenin ya da sayfa için
+derlenen yerel bir kütüphanenin `Cargo.toml` dosyası `lints` adını, `lints.workspace = true` olarak
+da, geçirdiğinde 501 ile yanıt verir ve dosyayı adlandırır. Tablo olmadan sonraki istek, yeniden
+başlatma olmadan, yeniden yanıt verir. Derlenmeyen bir kütüphane, yalnızca testler için olan bir
+kütüphane, ret getirmez. Bir cargo yapılandırmasındaki bir `[lints]` tablosunun sabitlenmiş cargo
+ile etkisi yoktur: denendiğinde uyarıyı verir, hata vermez; bu yüzden reddedilmez. Arayüz üzerinden
+ret, aynı metinle `run` işleminin 501 durumu olarak gelir.
+
+### Kendi kütüphanelerin
+
+- **Yalnızca testler ya da yalnızca bir derleme için olan bir kütüphaneye dokunulmaz.** Yalnızca
+  `[dev-dependencies]` altındaki yerel bir kütüphane 0.1.17'de 500 ile ("no matching package"),
+  build script'i olmayan bir paketin `[build-dependencies]` altındaki bir kütüphane ise 501 ile
+  yanıt veriyordu. İkisi de `cargo run` üzerinde etkili değildir ve iki proje de artık native olarak
+  olduğu gibi yanıt verir. Bir build script'i varsa 501 kalır.
+- **Yerel bir kütüphanede `#![feature]`.** Yerel bir kütüphane, bir sayfanın yapabildiği gibi ve
+  native olarak olduğu gibi, sabitlenmiş nightly'nin kararsız bir özelliğini açabilir; 0.1.17
+  `E0725` ile yanıt veriyordu. Bir test, `#![feature(specialization)]` içeren bir kütüphaneyi
+  `cargo run` karşısında çalıştırır. crates.io'dan bir crate `E0725` hatasını korur.
+- **Sunulan klasörün altında mutlak bir yolla adlandırılan bir kütüphane**, programlar için arayüz
+  kapalıyken çalışır ve onun bir değişikliği sonraki istekte yeni sonucu verir. Arayüz açıkken 501
+  ile reddedilmeye devam eder.
+- **Yerel bir kütüphanenin yeni bir sürümü.** Bir kütüphanenin `Cargo.toml` dosyasındaki sürüm
+  değiştiğinde `cargo run` yeni `Cargo.lock` dosyasını kendisi yazar; hiçbir zaman kilit dosyası
+  yazmayan Rusterpret ise 500 ile yanıt verir. Yanıt artık arızanın türünü arayüz olmadan da
+  adlandırır: `Cargo.lock`, `Cargo.toml` ile uyuşmaz; onu yazan komutla birlikte. Cargo onu
+  yazdıktan sonra sonraki istek yeniden başlatma olmadan yanıt verir. Kilit dosyasını yazmak sonraki
+  bir sürümün işidir.
+- **Bir Mac'te `pthread` ve `dl`.** macOS'in sistem kütüphanesi ikisini de taşır; bu yüzden bir
+  Apple hedefi için bunları `#[link]` ile adlandıran bir crate artık reddedilmez. `util` orada
+  reddedilmeye devam eder. Linux'ta yorumlanan macOS standart kütüphanesiyle denetlendi; debugger
+  ajanı 0.1.17'nin üç retini bir Mac'te gördü.
+
+### 0.1.18'de henüz desteklenmeyenler
+
+0.1.17 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Üyeleri olan
+bir workspace, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane ve arayüz
+açıkken mutlak bir yolla adlandırılan bir kütüphane 501 ile yanıt verir. `[lints]`, derleyici
+bayrakları ve cargo'nun bir paket için ayarladığı ortam uygulanmaz ve adlarıyla 501 yanıtını verir.
+Bir projenin, `cargo run`'ın başka bir değer verdiği ya da durduğu yerde 200 ile yanıt verdiği
+bilinen bir durum artık yoktur.
+
+### Testler
+
+Her biri aynı projenin `cargo run` çalıştırmasıyla karşılaştırılan yeni testler:
+
+- bir yapılandırmadaki bayraklar, dört yazılışta, arayüzle ve arayüz olmadan, her biri adıyla
+  reddedilen ve dosya kaldırıldıktan sonra yeniden yanıtlanan, ve başka bir makine için
+  `build.target`;
+- sunucunun ortamındaki bayraklar, dört değişkende, arayüzle ve arayüz olmadan, ve
+  `CARGO_BUILD_TARGET`;
+- dışarıdaki bir kütüphaneye bir bağlantı, geçersiz bir manifestle ve yerinde adlandırılmış bir
+  kanalla;
+- manifesti geçerli olmayan dışarıdaki bir yol bağımlılığı, arayüzle ve arayüz olmadan: 501 ve
+  yanıtta, günlükte ya da cargo'nun mesajında dosyadan tek söz yok;
+- yalnızca `[dev-dependencies]` altında bir kütüphane ve yalnızca `[build-dependencies]` altında
+  bir kütüphane;
+- `#![feature(specialization)]` içeren bir kütüphane ve `#![feature(rustc_attrs)]` içeren bir
+  kütüphane;
+- mutlak bir yolla adlandırılan, iki kez değiştirilen, arayüz açıkken reddedilen ve yol dışarı
+  götürdüğünde reddedilen bir kütüphane;
+- sürümü değişen bir kütüphane, cargo kilit dosyasını yazana kadar ve yazdıktan sonra;
+- `[lints]`, sayfanın ve bir kütüphanenin `Cargo.toml` dosyasında, lint ile duran `cargo run`
+  karşısında: HTTP üzerinden ve arayüzün `run` işlemiyle reddedilen, tablo olmadan yeniden
+  yanıtlanan ve yalnızca testler için olan bir kütüphanede reddedilmeyen;
+- iki yazılışta `[patch]`, biri adında bir kaçış dizisiyle, ve `[replace]`, her biri dışarıda
+  geçerli olmayan bir manifesti adlandıran, arayüzle ve arayüz olmadan, ve bir cargo
+  yapılandırmasında `[patch]`, yamayı alan `cargo run` karşısında;
+- `patch`, `replace` ve `lints` adlı üç yerel kütüphanesi olan, üç kelimenin anahtar sözcük olarak
+  da, birkaç satırlık bir metinde ve `[package.metadata]` altında geçtiği, `cargo run` gibi yanıt
+  veren bir proje; ve 14 yazılışta, başlık, noktalı anahtar ve satır içi tablo olarak üç tablo, her
+  biri reddedilen, üçü üyeleri olan bir workspace olarak;
+- bir sayfanın adlandırdığı `pthread`, `dl` ve `util`, Linux için ve macOS standart kütüphanesi
+  için.
+
+0.1.17'nin artık native tarafı da belirten, debugger ajanının yazdığı testleri: iki kez bulunan bir
+modül (`E0761`) cargo'nun çalıştırmasıyla, sayfanın paketinde cargo'nun çalıştırdığı bir build
+script'i, cargo'nun `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` ve `CARGO_PKG_VERSION` için verdiği
+değerler ve profil altında `cfg!(panic = "abort")`. Mac'teki çalıştırmadan beri iki beklenti
+platforma göre geçerlidir: `+verbatim` ile adlandırılan bir kütüphane native olarak macOS'te
+bağlanır ve Linux'ta başarısız olur, ve cargo macOS'te `-C split-debuginfo` geçirir, bu da bir
+analiz üzerinde etkili değildir.
+
 ## 0.1.17 (2026-12-15)
 
 0.1.17, projesi kendi kütüphanelerini `path` ile adlandıran sayfaları çalıştırır; bu, sahibin

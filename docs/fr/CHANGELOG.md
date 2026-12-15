@@ -11,6 +11,148 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.18 (en préparation)
+
+La 0.1.18 renforce les bibliothèques d'un projet de la 0.1.17. Sa règle : un cas pris en charge
+donne le résultat de `cargo run`, et un cas qui ne l'est pas donne 501 avec sa raison, jamais 200
+avec une autre valeur. Les constats viennent des vérifications de l'agent « Rusterpret Debugger »
+sur le candidat de la 0.1.17, sous Linux et sur un Mac, le 2026-12-15. La 0.1.18 est développée et
+testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sur la base de la 0.1.17.
+
+### Les flags pour le compilateur sont refusés avec leur nom
+
+La 0.1.17 laissait de côté les rustflags d'une configuration de cargo et de l'environnement, sans un
+mot : avec `rustflags = ["--cfg", "fast"]` sous `[build]`, une page qui renvoie `cfg!(fast)`
+répondait `false` avec 200, là où `cargo run` affiche `true`. C'est une réponse fausse. La 0.1.18
+répond à un tel projet par 501 et nomme le réglage, jusqu'à ce qu'une version ultérieure prenne les
+flags dans les propres appels du compilateur par cargo.
+
+- **Ce qui est refusé :** `build.rustflags` et `target.<triple>.rustflags` ou
+  `target.<cfg>.rustflags` dans une configuration de cargo, sous forme de liste ou d'un seul texte ;
+  `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` et
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` dans l'environnement du serveur ; et `build.target` ou
+  `CARGO_BUILD_TARGET` qui nomme une autre cible que celle pour laquelle Rusterpret prépare.
+- **Sans redémarrage.** Quand le fichier de configuration disparaît, la requête suivante répond de
+  nouveau.
+- **Une table `target.<cfg>` est refusée sans évaluer son `cfg`.** Elle peut refuser un projet dont
+  les flags ne s'appliqueraient pas sur cette machine : bruyant, pas faux.
+- **Un appel au lieu de deux.** Les réglages viennent d'un seul `cargo config get`, qui donne toute
+  la configuration telle que cargo l'a fusionnée. La même réponse donne les noms de `[env]` et la
+  table `unstable`, pour lesquels la 0.1.17 appelait cargo une fois chacun.
+
+### Les dépendances de chemin sont vérifiées avant que cargo ne résolve quoi que ce soit
+
+Pour une bibliothèque atteinte par un lien qui mène hors du dossier servi, la 0.1.17 répondait 501,
+mais une trace des appels système faite par le debugger a montré que cargo avait déjà ouvert le
+`Cargo.toml` à l'extérieur et regardé son `src/lib.rs`. La 0.1.18 demande d'abord à cargo les
+seules dépendances de chemin d'une copie privée du manifeste (`cargo metadata --no-deps`, qui n'en
+ouvre aucune), ouvre elle-même le manifeste de chacune, sous le dossier servi et sans passer par
+aucun lien, le place dans la copie et redemande jusqu'à ce qu'aucun nouveau chemin n'apparaisse. Un
+chemin qui quitte le dossier, ou un lien sur son trajet, est refusé à cet endroit.
+
+- **Vérifié avec une trace :** avec le lien vers l'extérieur, aucun processus du serveur n'ouvre un
+  fichier sous le dossier extérieur ; ce qui reste est un `readlink` de ce dossier, par lequel
+  Rusterpret distingue un lien vers l'intérieur d'un lien qui mène dehors.
+- **Un piège à la place du manifeste :** un manifeste extérieur qui n'est pas valide, ou un tube
+  nommé à sa place, qui retiendrait un lecteur, ne change rien : la réponse est le 501, et le
+  message de cargo sur le fichier n'apparaît pas.
+- **Un manifeste qui nomme un workspace ou un membre hors du dossier servi** est refusé par 501, là
+  où la 0.1.17 répondait 500 avec le message de cargo sur le fichier extérieur.
+- **`[patch]` et `[replace]` sont refusés avant que cargo ne résolve.** Un paquet qu'ils prennent
+  d'un chemin n'est pas parmi les dépendances de chemin que nomme cargo, et cargo ouvrait son
+  manifeste, aussi hors du dossier servi, avant que la 0.1.17 ne le refuse. Désormais un
+  `Cargo.toml` qui nomme `patch` ou `replace`, et une configuration de cargo qui définit l'un des
+  deux, reçoivent un 501 avant cette exécution de cargo. La 0.1.17 refusait déjà tout paquet de ce
+  genre pris dans un dossier, donc aucun projet qui tournait n'est refusé.
+- **Trouvé par le nom.** Rusterpret ne lit pour cela aucune table de TOML. Il décompose le
+  manifeste en ses noms et ses textes, avec les échappements d'un texte résolus, et cherche le mot,
+  après que cargo a accepté le fichier. Un manifeste où le mot figure ailleurs comme nom entier,
+  par exemple une dépendance appelée `patch`, est refusé aussi : bruyant, pas faux.
+- **Pas fermé :** un `Cargo.toml` dans un dossier au-dessus du dossier servi est lu par la propre
+  recherche de workspace de cargo. Quand il ne peut pas être lu, la réponse nomme ce type d'échec.
+
+### `[lints]` est refusé avec son nom
+
+Rusterpret n'applique pas les niveaux de `[lints]` d'un `Cargo.toml`, et la 0.1.17 le disait comme
+limite connue : avec `dead_code = "deny"` et une fonction que personne n'appelle, `cargo run`
+s'arrête sur l'erreur et la page répondait 200. La 0.1.18 répond 501 et nomme le fichier quand le
+`Cargo.toml` du projet, ou d'une bibliothèque locale compilée pour la page, nomme `lints`, aussi
+sous la forme `lints.workspace = true`. Sans la table, la requête suivante répond de nouveau, sans
+redémarrage. Une bibliothèque qui n'est pas compilée, une seulement pour les tests, n'apporte aucun
+refus. Une table `[lints]` dans une configuration de cargo n'a pas d'effet avec le cargo épinglé :
+essayée, elle donne l'avertissement et aucune erreur, donc elle n'est pas refusée. Par l'interface,
+le refus arrive comme le statut 501 de `run` avec le même texte.
+
+### Vos propres bibliothèques
+
+- **Une bibliothèque réservée aux tests ou à un build est laissée de côté.** Une bibliothèque locale
+  sous `[dev-dependencies]` seulement répondait 500 dans la 0.1.17 (« no matching package »), et une
+  sous `[build-dependencies]` d'un paquet sans script de build, 501. Aucune n'agit sur `cargo run`,
+  et les deux projets répondent maintenant comme en natif. Avec un script de build, le 501 reste.
+- **`#![feature]` dans une bibliothèque locale.** Une bibliothèque locale peut activer une
+  fonctionnalité instable de la nightly épinglée, comme le peut une page et comme en natif ; la
+  0.1.17 répondait `E0725`. Un test exécute une bibliothèque avec `#![feature(specialization)]`
+  face à `cargo run`. Une crate de crates.io garde `E0725`.
+- **Une bibliothèque nommée par un chemin absolu** sous le dossier servi s'exécute tant que
+  l'interface pour les programmes est désactivée, et une modification de celle-ci donne le nouveau
+  résultat à la requête suivante. Tant que l'interface est activée, elle reste refusée par 501.
+- **Une nouvelle version d'une bibliothèque locale.** Quand la version dans le `Cargo.toml` d'une
+  bibliothèque change, `cargo run` écrit lui-même le nouveau `Cargo.lock`, et Rusterpret, qui
+  n'écrit jamais de fichier de verrouillage, répond 500. La réponse nomme maintenant la nature de
+  l'échec aussi sans l'interface : `Cargo.lock` ne correspond pas à `Cargo.toml`, avec la commande
+  qui l'écrit. Après que cargo l'a écrit, la requête suivante répond sans redémarrage. Écrire le
+  fichier de verrouillage est le travail d'une version ultérieure.
+- **`pthread` et `dl` sur un Mac.** La bibliothèque système de macOS porte les deux, si bien que,
+  pour une cible Apple, une crate qui les nomme avec `#[link]` n'est plus refusée. `util` reste
+  refusée là. Vérifié avec la bibliothèque standard de macOS interprétée sous Linux ; le debugger a
+  vu les trois refus de la 0.1.17 sur un Mac.
+
+### Pas encore pris en charge dans la 0.1.18
+
+Tout ce qui est listé pour la 0.1.17 vaut toujours, sauf ce que cette version corrige. Un workspace
+avec des membres, une bibliothèque atteinte par un lien à l'intérieur du dossier servi et une
+bibliothèque nommée par un chemin absolu tant que l'interface est activée répondent 501. `[lints]`,
+les flags pour le compilateur et l'environnement que cargo définit pour un paquet ne sont pas
+appliqués et répondent 501 avec leur nom. Aucun cas n'est plus connu où un projet répond 200 là où
+`cargo run` donne une autre valeur ou s'arrête.
+
+### Tests
+
+Nouveaux tests, chacun comparé avec `cargo run` du même projet :
+
+- des flags dans une configuration, sous quatre graphies, avec et sans l'interface, chacun refusé
+  avec son nom et de nouveau répondu après la suppression du fichier, et `build.target` pour une
+  autre machine ;
+- des flags dans l'environnement du serveur, dans quatre variables, avec et sans l'interface, et
+  `CARGO_BUILD_TARGET` ;
+- un lien vers une bibliothèque extérieure, avec un manifeste non valide et avec un tube nommé à sa
+  place ;
+- une dépendance de chemin extérieure dont le manifeste n'est pas valide, avec et sans
+  l'interface : le 501, et aucun mot du fichier dans la réponse, le journal ou le message de cargo ;
+- une bibliothèque seulement sous `[dev-dependencies]`, et une seulement sous
+  `[build-dependencies]` ;
+- une bibliothèque avec `#![feature(specialization)]` et une avec `#![feature(rustc_attrs)]` ;
+- une bibliothèque nommée par un chemin absolu, modifiée deux fois, refusée tant que l'interface est
+  activée, et refusée quand le chemin mène dehors ;
+- une bibliothèque dont la version change, jusqu'à ce que cargo ait écrit le fichier de
+  verrouillage et après ;
+- `[lints]` dans le `Cargo.toml` de la page et d'une bibliothèque, face à `cargo run`, qui s'arrête
+  sur le lint : refusé par HTTP et par `run` de l'interface, de nouveau répondu sans la table, et
+  pas refusé pour une bibliothèque seulement pour les tests ;
+- `[patch]` sous deux graphies, l'une avec un échappement dans son nom, et `[replace]`, chacun
+  nommant un manifeste extérieur non valide, avec et sans l'interface, et `[patch]` dans une
+  configuration de cargo, face à `cargo run`, qui prend le patch ;
+- `pthread`, `dl` et `util` nommées par une page, pour Linux et pour la bibliothèque standard de
+  macOS.
+
+Tests de la 0.1.17 qui indiquent maintenant aussi le côté natif, écrits par le debugger : un module
+trouvé deux fois (`E0761`) avec l'exécution de cargo, un script de build du paquet de la page que
+cargo exécute, les valeurs que cargo donne pour `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` et
+`CARGO_PKG_VERSION`, et `cfg!(panic = "abort")` sous le profil. Deux attentes valent par plateforme
+depuis l'exécution sur un Mac : une bibliothèque nommée avec `+verbatim` se lie en natif sur macOS
+et échoue sous Linux, et cargo passe `-C split-debuginfo` sur macOS, ce qui n'agit pas sur une
+analyse.
+
 ## 0.1.17 (2026-12-15)
 
 La 0.1.17 exécute des pages dont le projet nomme des bibliothèques à lui avec `path`, la commande du

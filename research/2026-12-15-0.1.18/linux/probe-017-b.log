@@ -1,0 +1,22 @@
+F3 option_env package name HTTP 501 unsupported cache None "rusterpret: index.rs asks with env! or option_env! for CARGO_PKG_NAME, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+F3 option_env package name Cargo 0 'Some("probe-page")' ''
+F3 env package version HTTP 501 unsupported cache None "rusterpret: index.rs asks with env! or option_env! for CARGO_PKG_VERSION, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+F3 env package version Cargo 0 '0.1.0' ''
+F8 cfg and env HTTP 501 unsupported cache None "rusterpret: index.rs asks with env! or option_env! for GREETING, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+F8 cfg and env Cargo 0 'true Some("hallo")' ''
+F8 cfg only HTTP 200 None cache None 'false'
+F8 cfg only Cargo 0 'true' ''
+F9 panic abort HTTP 501 unsupported cache None 'rusterpret: the project asks for what this version does not prepare:\n\n  the profile sets panic = "abort", which is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+F9 panic abort Cargo 0 'true' ''
+F4 a.rs only HTTP 200 None cache None '1'
+F4 a.rs only Cargo 0 '1' ''
+F4 both files HTTP 500 diagnostic cache None 'rusterpret: index.rs does not compile.\n\nerror[E0761]: file for module `a` found at both "a.rs" and "a/mod.rs"\n --> index.rs:1:1\n  |\n1 | mod a;\n  | ^^^^^^\n  |\n  = help: delete or rename one of them to remove the ambiguity\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0761`.\n'
+F4 both files Cargo 101 '' 'error[E0761]: file for module `a` found at both "a.rs" and "a/mod.rs"\n --> index.rs:1:1\n  |\n1 | mod a;\n  | ^^^^^^\n  |\n  = help: delete or rename one of them to remove the ambiguity\n\nFor more information about this error, try `rustc --explain E0761`.\nerror: could not compile `probe-page` (lib) due to 1 previous error\n'
+F4 a.rs only again HTTP 200 None cache None '1'
+F4 a.rs only again Cargo 0 '1' ''
+F5 late page build script HTTP 501 unsupported cache None 'rusterpret: the project asks for what this version does not prepare:\n\n  probe-page 0.1.0 has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+F5 late page build script marker before Cargo False
+F5 late page build script Cargo 0 '1' ''
+F5 late page build script marker after Cargo True
+global allocator in dependency HTTP 200 None cache None '12345 1'
+global allocator in dependency Cargo 0 '12345 1\n' ''

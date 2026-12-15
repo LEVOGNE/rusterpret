@@ -1,0 +1,20 @@
+fatal: couldn't find remote ref 30823ad
+From https://github.com/LEVOGNE/rusterpret
+ * branch            1e15ff85d86b47b60ca74b542c23091de279f0ca -> FETCH_HEAD
+From https://github.com/LEVOGNE/rusterpret
+ * branch            1e15ff85d86b47b60ca74b542c23091de279f0ca -> FETCH_HEAD
+ CHANGELOG.md                                | 21 +++++++++++++++++++
+ CONTRIBUTING.md                             | 15 +++++++++++++-
+ README.md                                   |  4 +++-
+ docs/ar/CHANGELOG.md                        |  3 +++
+ docs/ar/README.md                           |  2 +-
+ docs/de/CHANGELOG.md                        | 21 +++++++++++++++++++
+ docs/de/README.md                           | 16 +++++++++------
+ docs/es/CHANGELOG.md                        | 22 ++++++++++++++++++++
+ docs/es/README.md                           | 31 +++++++++++++++--------------
+ docs/fr/CHANGELOG.md                        | 23 +++++++++++++++++++++
+ docs/fr/README.md                           | 18 +++++++++--------
+ docs/tr/CHANGELOG.md                        | 21 +++++++++++++++++++
+ docs/tr/README.md                           | 21 +++++++++----------
+ research/2026-12-05-0.1.17/full/30823ad.txt | 30 ++++++++++++++++++++++++++++
+ 14 files changed, 206 insertions(+), 42 deletions(-)

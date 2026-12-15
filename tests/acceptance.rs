@@ -11527,6 +11527,10 @@ impl Project {
     }
 
     fn cargo(&self, arguments: &[&str]) -> std::process::Output {
+        self.cargo_with(arguments, &[])
+    }
+
+    fn cargo_with(&self, arguments: &[&str], settings: &[(&str, &str)]) -> std::process::Output {
         Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
             .current_dir(&self.site)
             .args(arguments)
@@ -11536,6 +11540,7 @@ impl Project {
             .env(Self::MARKED, &self.mark)
             .env("CARGO_NET_RETRY", "0")
             .env_remove("RUSTFLAGS")
+            .envs(settings.iter().copied())
             .output()
             .expect("cargo runs")
     }
@@ -12746,11 +12751,11 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
             "{name}\n{}",
             reply.body
         );
-        assert!(
-            reply.body.contains("belongs to the workspace of"),
-            "{name}\n{}",
-            reply.body
-        );
+        let said = match member {
+            true => "a manifest names a workspace or a member outside the served folder",
+            false => "belongs to the workspace of",
+        };
+        assert!(reply.body.contains(said), "{name}\n{}", reply.body);
     }
 }
 
@@ -12799,13 +12804,19 @@ fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
         (
             "crate-patch",
             &[][..],
-            "strsim 0.11.1 is taken from a folder by [patch] or [replace]",
-            true,
+            "Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported yet",
+            false,
         ),
         (
             "crate-patch-interface",
             &["--api"][..],
-            "a package that [patch] or [replace] takes from a folder is not supported yet",
+            "Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported yet",
+            false,
+        ),
+        (
+            "crate-patch-configured",
+            &[][..],
+            "the configuration of cargo sets `patch`",
             false,
         ),
     ] {
@@ -12818,11 +12829,19 @@ fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
             &project.site.join("local-strsim/src/lib.rs"),
             b"pub fn hamming(_: &str, _: &str) -> Result<usize, ()> {\n    Ok(99)\n}\n",
         );
-        project.manifest(&format!(
-            "{}\n[patch.crates-io]\nstrsim = {{ path = \"local-strsim\" }}\n",
-            Project::origin("Cargo.toml")
-        ));
+        let patch = "[patch.crates-io]\nstrsim = { path = \"local-strsim\" }\n";
+        match name {
+            "crate-patch-configured" => {
+                Live::put(&project.site.join(".cargo/config.toml"), patch.as_bytes());
+            }
+            _ => project.manifest(&format!("{}\n{patch}", Project::origin("Cargo.toml"))),
+        }
         project.locked();
+        assert_eq!(
+            project.native(),
+            "99",
+            "{name}: natively the patch is taken"
+        );
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/");
         assert_eq!(
@@ -13434,13 +13453,8 @@ fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_mo
         "{}",
         live.told()
     );
-    let elsewhere = project.directory.join("elsewhere");
-    Live::put(&elsewhere.join("Cargo.toml"), b"broken\n");
-    project.manifest(&format!(
-        "{}\nelsewhere = {{ path = {:?} }}\n",
-        Project::origin("Cargo.toml"),
-        elsewhere.display().to_string()
-    ));
+    Live::put(&project.directory.join("Cargo.toml"), b"broken\n");
+    project.manifest(&format!("{}\n# again\n", Project::origin("Cargo.toml")));
     let failed = live.get("/");
     assert_eq!(failed.status, 500, "{}", failed.body);
     let (mut folders, mut messages) = (vec![cache.clone()], 0);
@@ -13799,7 +13813,7 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
 fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log()
  {
     let secret = "SECRET-VALUE-123";
-    let open = |name: &str, options: &[&str]| {
+    let open = |name: &str, options: &[&str], table: &str| {
         let project = Project::copied(name);
         let elsewhere = project.directory.join("elsewhere");
         Live::put(
@@ -13807,7 +13821,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
             format!("secret line = \"{secret}\"\nbroken\n").as_bytes(),
         );
         project.manifest(&format!(
-            "{}\nelsewhere = {{ path = {:?} }}\n",
+            "{}\n{table}elsewhere = {{ path = {:?} }}\n",
             Project::origin("Cargo.toml"),
             elsewhere.display().to_string()
         ));
@@ -13815,7 +13829,73 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
         let reply = live.get("/");
         (project, live, reply)
     };
-    let (plain, plain_live, shown) = open("crate-quoted-plain", &[]);
+    for (name, options) in [
+        ("crate-unread-plain", &[][..]),
+        ("crate-unread-interface", &["--api"][..]),
+    ] {
+        let (project, live, reply) = open(name, options, "");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("a path dependency leads outside the served folder"),
+            "{name}: {}",
+            reply.body
+        );
+        assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
+        assert!(!live.told().contains(secret), "{name}: {}", live.told());
+        assert!(
+            !project.said().contains(secret),
+            "{name}: cargo read the manifest of a path dependency outside"
+        );
+    }
+    for (name, options) in [
+        ("crate-patched-plain", &[][..]),
+        ("crate-patched-interface", &["--api"][..]),
+    ] {
+        for table in [
+            "[patch.crates-io]\n",
+            "[ \"p\\u0061tch\" . crates-io ]\n",
+            "[replace]\n\"strsim:0.11.1\" = { path = \"/nonexistent/strsim\" }\n\n[package.metadata.kept]\n",
+        ] {
+            let (project, live, reply) = open(name, options, table);
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name} {table}: {}",
+                reply.body
+            );
+            assert!(
+                reply
+                    .body
+                    .contains("a package that [patch] or [replace] takes from another place"),
+                "{name} {table}: {}",
+                reply.body
+            );
+            assert!(!reply.body.contains(secret), "{name}: {}", reply.body);
+            assert!(!live.told().contains(secret), "{name}: {}", live.told());
+            assert!(
+                !project.said().contains(secret),
+                "{name} {table}: cargo read the manifest that the table names outside"
+            );
+        }
+    }
+    let above = |name: &str, options: &[&str]| {
+        let project = Project::copied(name);
+        Live::put(
+            &project.directory.join("Cargo.toml"),
+            format!("secret line = \"{secret}\"\nbroken\n").as_bytes(),
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        (project, live, reply)
+    };
+    let (plain, plain_live, shown) = above("crate-quoted-plain", &[]);
     assert!(
         shown.body.contains(secret),
         "the control: without the interface the message of cargo is the answer\n{}",
@@ -13823,7 +13903,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
     );
     drop(plain_live);
     drop(plain);
-    let (project, live, reply) = open("crate-quoted-interface", &["--api"]);
+    let (project, live, reply) = above("crate-quoted-interface", &["--api"]);
     assert_eq!(
         (reply.status, reply.header("x-rusterpret-error")),
         (500, "diagnostic"),
@@ -13834,7 +13914,7 @@ fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_n
     assert!(
         reply
             .body
-            .contains("a manifest that the project names cannot be read"),
+            .contains("a Cargo.toml in a folder above the project cannot be read"),
         "{}",
         reply.body
     );
@@ -15809,12 +15889,13 @@ impl Shared {
             "--sysroot",
             "--cap-lints",
         ];
-        const LEFT_OUT: [&str; 5] = [
+        const LEFT_OUT: [&str; 6] = [
             "metadata=",
             "extra-filename=",
             "incremental=",
             "linker=",
             "strip=",
+            "split-debuginfo=",
         ];
         const REPORTING: [&str; 3] = [
             "--error-format",
@@ -16280,30 +16361,66 @@ fn the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed() 
 }
 
 #[test]
-fn a_local_library_named_by_an_absolute_path_is_refused_as_not_supported_yet() {
-    let project = Local::project("local-absolute");
-    let absolute = project.site.join("mylib").display().to_string();
+fn a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on()
+ {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Local::project(&format!("local-absolute-{way}"));
+        let absolute = project.site.join("mylib").display().to_string();
+        project.manifest(&Local::origin("Cargo.toml").replace(
+            "{ path = \"mylib\" }",
+            &format!("{{ path = {absolute:?} }}"),
+        ));
+        project.locked();
+        let native = project.native();
+        assert_eq!(native, "1", "natively the absolute path works");
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        if way == "interface" {
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{}",
+                reply.body
+            );
+            assert!(
+                reply
+                    .body
+                    .contains("a local library is named by an absolute path"),
+                "{}",
+                reply.body
+            );
+            continue;
+        }
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{}",
+            live.told()
+        );
+        for step in [2, 3] {
+            Local::change(&project, step);
+            let native = project.native();
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.body.as_str()),
+                (200, native.as_str()),
+                "the body changed to `self.start + {step}`\n{}",
+                live.told()
+            );
+        }
+    }
+    let project = Local::project("local-absolute-outside");
+    let outside = project.directory.join("outside");
+    fs::rename(project.site.join("mylib"), &outside).expect("the library outside the site");
     project.manifest(&Local::origin("Cargo.toml").replace(
         "{ path = \"mylib\" }",
-        &format!("{{ path = {absolute:?} }}"),
+        &format!("{{ path = {:?} }}", outside.display().to_string()),
     ));
     project.locked();
-    assert_eq!(project.native(), "1", "natively the absolute path works");
+    assert_eq!(project.native(), "1", "natively a path outside works");
+    Live::put(&outside.join("Cargo.toml"), b"invalid external manifest\n");
     let live = project.serve(&[], &[]);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "{}",
-        reply.body
-    );
-    assert!(
-        reply
-            .body
-            .contains("a local library is named by an absolute path"),
-        "{}",
-        reply.body
-    );
+    project.refused(&live, "a path dependency leads outside the served folder");
 }
 
 #[test]
@@ -16432,7 +16549,7 @@ fn an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_an
 }
 
 #[test]
-fn a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_is_refused_as_a_crate_from_crates_io_is()
+fn a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does()
  {
     let project = Local::project("local-feature");
     fs::write(
@@ -16443,20 +16560,15 @@ fn a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_is_refused_
         ),
     )
     .expect("the library with a feature of the compiler");
+    let native = project.native();
+    assert_eq!(native, "1", "natively the pinned nightly takes the feature");
     let live = project.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (500, "diagnostic"),
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
         "{}",
-        reply.body
-    );
-    assert!(
-        reply
-            .body
-            .contains("the feature `rustc_attrs` is not in the list of allowed features"),
-        "{}",
-        reply.body
+        live.told()
     );
 }
 
@@ -16827,16 +16939,43 @@ fn a_module_file_that_the_compiler_found_twice_and_that_is_then_removed_is_seen_
     let page = "mod a;\n\npub fn run() -> i32 {\n    a::v() + shaped::value()\n}\n";
     let shape = Reshape::open(
         "local-twice-page",
-        &[
-            ("index.rs", page),
-            ("a.rs", &Reshape::valued(5)),
-            ("a/mod.rs", &Reshape::valued(6)),
-        ],
+        &[("index.rs", page), ("a.rs", &Reshape::valued(5))],
     );
-    shape.walked(&[
-        ("1: a.rs and a/mod.rs beside the page", &[], None),
-        ("2: a/mod.rs removed", &[("a/mod.rs", None)], Some("6")),
+    assert_eq!(
+        shape.compared("a.rs before the second file").as_deref(),
+        Some("6")
+    );
+
+    shape.put("a/mod.rs", Some(&Reshape::valued(6)));
+    let target = shape.project.directory.join("native-ambiguous");
+    let native = shape.project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        target.to_str().expect("native target"),
     ]);
+    assert!(
+        !native.status.success()
+            && String::from_utf8_lossy(&native.stderr).contains("error[E0761]"),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
+    let both = shape.live.get("/");
+    assert_eq!(
+        (both.status, both.header("x-rusterpret-error")),
+        (500, "diagnostic")
+    );
+    assert!(both.body.contains("error[E0761]"), "{}", both.body);
+
+    shape.put("a/mod.rs", None);
+    assert_eq!(
+        shape
+            .compared("a.rs after the second file was removed")
+            .as_deref(),
+        Some("6")
+    );
 }
 
 #[test]
@@ -16868,8 +17007,158 @@ fn a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_pa
             live.told()
         );
     }
+    let page_script = project.site.join("build.rs");
+    Live::put(&page_script, script.as_bytes());
+    assert_eq!(project.native(), "1", "Cargo runs the page build script");
+    assert_eq!(
+        fs::read_to_string(&project.mark).as_deref().ok(),
+        Some("the build script ran")
+    );
+    fs::remove_file(page_script).expect("the page build script removed");
+    fs::remove_file(&project.mark).expect("the control marker removed");
+
     Live::put(&project.site.join("mylib/build.rs"), script.as_bytes());
     project.control();
+}
+
+#[test]
+fn a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest() {
+    for trap in ["invalid", "pipe"] {
+        let project = Local::project(&format!("local-link-outside-{trap}"));
+        let outside = project.directory.join("outside");
+        fs::rename(project.site.join("mylib"), &outside).expect("a library outside the site");
+        std::os::unix::fs::symlink(&outside, project.site.join("mylib")).expect("a link outside");
+        project.locked();
+        assert_eq!(project.native(), "1", "Cargo follows the original link");
+        let manifest = outside.join("Cargo.toml");
+        match trap {
+            "pipe" => {
+                fs::remove_file(&manifest).expect("the manifest outside removed");
+                let made = Command::new("mkfifo")
+                    .arg(&manifest)
+                    .status()
+                    .expect("mkfifo must run");
+                assert!(made.success(), "a named pipe in the place of the manifest");
+            }
+            _ => Live::put(&manifest, b"invalid external manifest\n"),
+        }
+        let started = Instant::now();
+        let live = project.serve(&[], &[]);
+        project.refused(&live, "a path dependency leads outside the served folder");
+        assert!(
+            started.elapsed() < Gate::PATIENCE,
+            "{trap}: a reader of the manifest outside would wait for a writer of the pipe"
+        );
+        let told = live.told();
+        assert!(
+            !told.contains("invalid external manifest") && !told.contains("failed to parse"),
+            "{trap}: cargo read the manifest outside\n{told}"
+        );
+    }
+}
+
+#[test]
+fn a_new_version_of_a_local_library_names_the_lockfile_until_cargo_has_written_it_and_then_answers()
+{
+    let project = Local::project("local-version");
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
+    let manifest = project.site.join("mylib/Cargo.toml");
+    fs::write(
+        &manifest,
+        Local::origin("mylib/Cargo.toml").replace("version = \"0.1.0\"", "version = \"0.2.0\""),
+    )
+    .expect("the new version of the library");
+    let stale = live.get("/");
+    assert_eq!(
+        (stale.status, stale.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        stale.body
+    );
+    assert!(
+        stale
+            .body
+            .contains("Kind: Cargo.lock does not fit Cargo.toml. Run cargo generate-lockfile or cargo build in the folder of the project once."),
+        "{}",
+        stale.body
+    );
+    let target = project.directory.join("native-unlocked");
+    let native = Project::succeeded(project.cargo(&[
+        "run",
+        "--offline",
+        "-q",
+        "--target-dir",
+        target.to_str().expect("the folder of the native program"),
+    ]));
+    assert_eq!(native, "1", "natively cargo run writes the lockfile itself");
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.body.as_str()),
+        (200, native.as_str()),
+        "after cargo wrote the lockfile, without a restart\n{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_local_dependency_used_only_for_tests_does_not_change_the_page() {
+    let project = Local::project("local-only-for-tests");
+    project.manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[dev-dependencies]"));
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> i32 { 42 }\n",
+    );
+    Live::put(
+        &project.site.join("tests/uses_library.rs"),
+        b"#[test]\nfn uses_mylib() { assert_eq!(mylib::value(), 1); }\n",
+    );
+    project.locked();
+    let native = project.native();
+    assert_eq!(native, "42");
+
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, native.as_str()));
+}
+
+#[test]
+fn a_local_build_dependency_without_a_build_script_does_not_change_the_page() {
+    let project = Local::project("local-only-for-build");
+    project
+        .manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[build-dependencies]"));
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> i32 { 42 }\n",
+    );
+    project.locked();
+    let native = project.native();
+    assert_eq!(native, "42");
+
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, native.as_str()));
+}
+
+#[test]
+fn a_nightly_feature_in_a_local_library_works_like_native_rust() {
+    let project = Local::project("local-nightly-feature");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        b"#![feature(specialization)]\n#![allow(incomplete_features)]\ntrait Number { fn number() -> i32; }\nimpl<T> Number for T { default fn number() -> i32 { 3 } }\nimpl Number for i32 { fn number() -> i32 { 7 } }\npub fn value() -> i32 { i32::number() }\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "7");
+
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!((reply.status, reply.body.as_str()), (200, native.as_str()));
 }
 
 #[test]
@@ -16932,24 +17221,48 @@ fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and
     ] {
         let project = Local::project(name);
         let live = project.serve(options, &Project::TOKEN);
-        for (file, content, asked) in [
+        for (file, content, asked, native) in [
             (
                 "index.rs",
                 "pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_PKG_NAME\"), mylib::value())\n}\n",
                 "CARGO_PKG_NAME",
+                "local-page 1",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PKG_NAME\"))\n}\n",
+                "CARGO_PKG_NAME",
+                "Some(\"local-page\")",
             ),
             (
                 "index.rs",
                 "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PRIMARY_PACKAGE\"))\n}\n",
                 "CARGO_PRIMARY_PACKAGE",
+                "Some(\"1\")",
             ),
             (
                 Local::LIBRARY,
                 "pub fn value() -> i32 {\n    option_env!(\"CARGO_PKG_VERSION\").map_or(0, |version| version.len() as i32)\n}\n",
                 "CARGO_PKG_VERSION",
+                "5",
             ),
         ] {
             fs::write(project.site.join(file), content).expect("the question for the environment");
+            let target = project
+                .directory
+                .join(format!("native-{asked}-{}", content.len()));
+            assert_eq!(
+                Project::succeeded(project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    target.to_str().expect("native target"),
+                ])),
+                native,
+                "{name} {asked}: as Cargo compiles it"
+            );
             let reply = live.get("/");
             assert_eq!(
                 (reply.status, reply.header("x-rusterpret-error")),
@@ -16993,61 +17306,391 @@ fn a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone() {
 }
 
 #[test]
-fn known_limit_of_0_1_17_the_lints_of_cargo_toml_and_the_rustflags_of_a_configuration_do_not_apply()
-{
-    let project = Local::project("local-limit-lints");
-    project.manifest(&format!(
-        "{}\n[lints.rust]\ndead_code = \"deny\"\n",
-        Local::origin("Cargo.toml")
-    ));
+fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_library_until_they_are_applied()
+ {
+    let denied = "\n[lints.rust]\ndead_code = \"deny\"\n";
+    let unused = "fn unused() -> i32 {\n    2\n}\n\n";
+    for (case, manifest, source, named) in [
+        ("page", "Cargo.toml", "index.rs", "Cargo.toml names `lints`"),
+        (
+            "library",
+            "mylib/Cargo.toml",
+            Local::LIBRARY,
+            "mylib/Cargo.toml names `lints`",
+        ),
+    ] {
+        let project = Local::project(&format!("lints-{case}"));
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let before = live.get("/");
+        assert_eq!((before.status, before.body.as_str()), (200, "1"), "{case}");
+        fs::write(
+            project.site.join(source),
+            format!("{unused}{}", Local::origin(source)),
+        )
+        .expect("a function nobody calls");
+        fs::write(
+            project.site.join(manifest),
+            format!("{}{denied}", Local::origin(manifest)),
+        )
+        .expect("the manifest with lints");
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+        ]);
+        assert!(
+            !native.status.success()
+                && String::from_utf8_lossy(&native.stderr)
+                    .contains("function `unused` is never used"),
+            "{case}: natively [lints] denies dead code\n{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{case}: {}",
+            reply.body
+        );
+        let said = match case {
+            "page" => named,
+            _ => "the Cargo.toml of a local library names `lints`",
+        };
+        assert!(reply.body.contains(said), "{case}: {}", reply.body);
+        let ran = live.api("run", Local::PAGE);
+        assert_eq!(ran.status, 200, "{}", ran.body);
+        let (status, body) = Section::answer(&Parsed::parse(&ran.body));
+        assert_eq!(status, 501, "{case}: {body}");
+        assert!(body.contains(said), "{case}: {body}");
+        fs::write(project.site.join(manifest), Local::origin(manifest))
+            .expect("the manifest without lints");
+        let after = live.get("/");
+        assert_eq!(
+            (after.status, after.body.as_str()),
+            (200, "1"),
+            "{case}: without [lints], without a restart\n{}",
+            live.told()
+        );
+        drop(live);
+        let plain = Local::project(&format!("lints-{case}-plain"));
+        fs::write(
+            plain.site.join(manifest),
+            format!("{}{denied}", Local::origin(manifest)),
+        )
+        .expect("the manifest with lints");
+        let live = plain.serve(&[], &[]);
+        Flagged::refused(&live, case, named);
+    }
+    let unbuilt = Local::project("lints-unbuilt");
+    unbuilt.manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[dev-dependencies]"));
     fs::write(
-        project.site.join("index.rs"),
-        "fn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n",
+        unbuilt.site.join("index.rs"),
+        "pub fn run() -> i32 {\n    42\n}\n",
     )
-    .expect("a page with a function nobody calls");
-    let target = project.directory.join("native").display().to_string();
-    let native = project.cargo(&[
-        "build",
-        "--locked",
-        "--offline",
-        "-q",
-        "--target-dir",
-        &target,
-    ]);
-    assert!(
-        !native.status.success()
-            && String::from_utf8_lossy(&native.stderr).contains("function `unused` is never used"),
-        "natively [lints] denies dead code\n{}",
-        String::from_utf8_lossy(&native.stderr)
-    );
-    let live = project.serve(&[], &[]);
+    .expect("a page");
+    fs::write(
+        unbuilt.site.join("mylib/Cargo.toml"),
+        format!("{}{denied}", Local::origin("mylib/Cargo.toml")),
+    )
+    .expect("the manifest with lints");
+    unbuilt.locked();
+    let native = unbuilt.native();
+    let live = unbuilt.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(
         (reply.status, reply.body.as_str()),
-        (200, "1"),
-        "0.1.17 does not apply [lints]\n{}",
+        (200, native.as_str()),
+        "a library that is not compiled brings no lints\n{}",
         live.told()
     );
-    drop(live);
+}
 
-    let project = Local::project("local-limit-rustflags");
-    Live::put(
-        &project.site.join(".cargo/config.toml"),
-        b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n",
+#[test]
+fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused()
+ {
+    let project = Project::lay(
+        "names-of-tables",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"named-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\nkeywords = [\"patch\", \"replace\", \"lints\"]\ndescription = \"\"\"\n[patch.crates-io]\nlints = 1\n\"\"\"\n\n[lib]\npath = \"index.rs\"\n\n[package.metadata.lints]\npatch = { replace = [{ lints = 1 }, \"]\"] }\n\n[dependencies]\npatch = { path = \"patch\" }\nreplace = { path = \"replace\" }\n\n[dependencies.lints]\npath = \"lints\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> i32 {\n    patch::value() + replace::value() + lints::value()\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "fn main() {\n    println!(\"{}\", named_page::run());\n}\n",
+            ),
+            ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            (
+                "patch/Cargo.toml",
+                "[package]\nname = \"patch\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("patch/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            (
+                "replace/Cargo.toml",
+                "[package]\nname = \"replace\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("replace/src/lib.rs", "pub fn value() -> i32 {\n    20\n}\n"),
+            (
+                "lints/Cargo.toml",
+                "[package]\nname = \"lints\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("lints/src/lib.rs", "pub fn value() -> i32 {\n    300\n}\n"),
+        ],
     );
-    fs::write(
-        project.site.join("index.rs"),
-        "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n",
-    )
-    .expect("a page that asks for cfg fast");
-    assert_eq!(project.native(), "100", "natively the rustflags apply");
+    project.locked();
+    let manifest = fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+    let native = project.native();
+    assert_eq!(
+        native, "321",
+        "natively the three libraries are ordinary names"
+    );
     let live = project.serve(&[], &[]);
     let reply = live.get("/");
     assert_eq!(
         (reply.status, reply.body.as_str()),
-        (200, "0"),
-        "0.1.17 does not apply the rustflags of a configuration\n{}",
+        (200, native.as_str()),
+        "{}",
         live.told()
+    );
+    let lints = "names `lints`";
+    let inherited = "a workspace with members is not supported yet";
+    let patch = "names `patch`";
+    let replace = "names `replace`";
+    for (table, named) in [
+        ("[lints.rust]\ndead_code = \"deny\"\n", lints),
+        ("[ \"l\\u0069nts\" . rust ]\ndead_code = \"deny\"\n", lints),
+        ("[lints]\nrust = { dead_code = \"deny\" }\n", lints),
+        (
+            "[lints]\nworkspace = true\n\n[workspace.lints.rust]\ndead_code = \"deny\"\n",
+            inherited,
+        ),
+        ("[workspace]\nlints.rust.dead_code = \"deny\"\n", inherited),
+        (
+            "[workspace]\nlints = { rust = { dead_code = \"deny\" } }\n",
+            inherited,
+        ),
+        (
+            "[patch.crates-io]\nstrsim = { path = \"/nonexistent/strsim\" }\n",
+            patch,
+        ),
+        (
+            "[patch.'crates-io'.strsim]\npath = \"/nonexistent/strsim\"\n",
+            patch,
+        ),
+        (
+            "[replace]\n\"strsim:0.11.1\" = { path = \"/nonexistent/strsim\" }\n",
+            replace,
+        ),
+    ] {
+        project.manifest(&format!("{manifest}\n{table}"));
+        Flagged::refused(&live, table, named);
+        project.manifest(&manifest);
+        let back = live.get("/");
+        assert_eq!(
+            (back.status, back.body.as_str()),
+            (200, native.as_str()),
+            "after {table}\n{}",
+            live.told()
+        );
+    }
+    for (line, named) in [
+        ("lints.rust.dead_code = \"deny\"\n", lints),
+        ("lints = { rust = { dead_code = \"deny\" } }\n", lints),
+        (
+            "patch.crates-io.strsim = { path = \"/nonexistent/strsim\" }\n",
+            patch,
+        ),
+        (
+            "patch = { crates-io = { strsim = { path = \"/nonexistent/strsim\" } } }\n",
+            patch,
+        ),
+        (
+            "\"replace\" = { \"strsim:0.11.1\" = { path = \"/nonexistent/strsim\" } }\n",
+            replace,
+        ),
+    ] {
+        project.manifest(&format!("{line}{manifest}"));
+        Flagged::refused(&live, line, named);
+    }
+}
+
+struct Flagged;
+
+impl Flagged {
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n";
+    const FLAGS: &'static str = "rustflags = [\"--cfg\", \"fast\"]\n";
+
+    fn host(project: &Project) -> String {
+        let told = Command::new("rustc")
+            .arg("-vV")
+            .current_dir(&project.site)
+            .output()
+            .expect("rustc runs");
+        String::from_utf8_lossy(&told.stdout)
+            .lines()
+            .find_map(|line| line.strip_prefix("host: "))
+            .expect("the host of the toolchain")
+            .to_owned()
+    }
+
+    fn native(project: &Project, case: &str, settings: &[(&str, &str)]) -> std::process::Output {
+        let target = project.directory.join(format!("native-{case}"));
+        project.cargo_with(
+            &[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                target.to_str().expect("the folder of the native program"),
+            ],
+            settings,
+        )
+    }
+
+    fn refused(live: &Live, case: &str, named: &str) {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{case}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains(named), "{case}: {}", reply.body);
+    }
+}
+
+#[test]
+fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_name_and_taken_back_without_a_restart()
+ {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Local::project(&format!("flags-configured-{way}"));
+        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
+        let host = Flagged::host(&project);
+        let unflagged = Project::succeeded(Flagged::native(&project, "unflagged", &[]));
+        assert_eq!(unflagged, "0", "natively no flag is set");
+        let live = project.serve(options, &Project::TOKEN);
+        let first = live.get("/");
+        assert_eq!(
+            (first.status, first.body.as_str()),
+            (200, unflagged.as_str()),
+            "{way}: {}",
+            live.told()
+        );
+        let cases = [
+            (
+                "build",
+                format!("[build]\n{}", Flagged::FLAGS),
+                String::from("the configuration of cargo sets build.rustflags"),
+            ),
+            (
+                "build-text",
+                String::from("[build]\nrustflags = \"--cfg fast\"\n"),
+                String::from("the configuration of cargo sets build.rustflags"),
+            ),
+            (
+                "target",
+                format!("[target.{host}]\n{}", Flagged::FLAGS),
+                format!("the configuration of cargo sets target.{host}.rustflags"),
+            ),
+            (
+                "target-cfg",
+                format!("[target.'cfg(all())']\n{}", Flagged::FLAGS),
+                String::from("the configuration of cargo sets target.cfg(all()).rustflags"),
+            ),
+        ];
+        let configuration = project.site.join(".cargo/config.toml");
+        for (case, content, named) in &cases {
+            Live::put(&configuration, content.as_bytes());
+            assert_eq!(
+                Project::succeeded(Flagged::native(&project, case, &[])),
+                "100",
+                "{way} {case}: natively the flags apply"
+            );
+            Flagged::refused(&live, &format!("{way} {case}"), named);
+            fs::remove_file(&configuration).expect("the configuration taken back");
+            let back = live.get("/");
+            assert_eq!(
+                (back.status, back.body.as_str()),
+                (200, unflagged.as_str()),
+                "{way} {case}: without the configuration\n{}",
+                live.told()
+            );
+        }
+        Live::put(
+            &configuration,
+            b"[build]\ntarget = \"wasm32-unknown-unknown\"\n",
+        );
+        let elsewhere = Flagged::native(&project, "elsewhere", &[]);
+        assert!(
+            !elsewhere.status.success(),
+            "{way}: natively cargo run builds for the other target and does not answer {}",
+            String::from_utf8_lossy(&elsewhere.stdout)
+        );
+        Flagged::refused(
+            &live,
+            &format!("{way} build.target"),
+            "the configuration of cargo sets build.target to another target",
+        );
+    }
+}
+
+#[test]
+fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_their_name() {
+    let open = |name: &str| {
+        let project = Local::project(name);
+        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
+        project
+    };
+    let host = Flagged::host(&open("flags-environment-host"));
+    let targeted = format!(
+        "CARGO_TARGET_{}_RUSTFLAGS",
+        host.to_uppercase().replace(['-', '.'], "_")
+    );
+    for (name, value) in [
+        ("RUSTFLAGS", "--cfg fast"),
+        ("CARGO_ENCODED_RUSTFLAGS", "--cfg\u{1f}fast"),
+        ("CARGO_BUILD_RUSTFLAGS", "--cfg fast"),
+        (targeted.as_str(), "--cfg fast"),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = open(&format!("flags-environment-{way}-{}", name.len()));
+            assert_eq!(
+                Project::succeeded(Flagged::native(&project, name, &[(name, value)])),
+                "100",
+                "{name}: natively the flags apply"
+            );
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, value));
+            let live = project.serve(options, &settings);
+            Flagged::refused(
+                &live,
+                &format!("{name} {way}"),
+                &format!("the environment of the server sets {name}"),
+            );
+        }
+    }
+    let other = [("CARGO_BUILD_TARGET", "wasm32-unknown-unknown")];
+    let project = open("flags-environment-target");
+    assert!(
+        !Flagged::native(&project, "elsewhere", &other)
+            .status
+            .success(),
+        "natively cargo run builds for the other target"
+    );
+    let live = project.serve(&[], &other);
+    Flagged::refused(
+        &live,
+        "CARGO_BUILD_TARGET",
+        "the environment of the server sets CARGO_BUILD_TARGET to another target",
     );
 }
 
@@ -17121,8 +17764,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
     let page = Profiled::project(
         "profile-abort",
         "panic = \"abort\"",
-        "pub fn run(x: i32) -> i32 {\n    x\n}\n",
+        "pub fn run(_: i32) -> String {\n    cfg!(panic = \"abort\").to_string()\n}\n",
     );
+    assert_eq!(page.native(), "true", "Cargo applies the panic profile");
     let local = Local::project("local-abort");
     local.manifest(&format!(
         "{}\n[profile.dev]\npanic = \"abort\"\n",
@@ -18772,6 +19416,47 @@ fn a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names
 }
 
 #[test]
+fn the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not() {
+    for (library, carried) in [("pthread", true), ("dl", true), ("util", false)] {
+        let project = Local::project(&format!("native-system-{library}"));
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "#[link(name = \"{library}\")]\nunsafe extern \"C\" {{}}\n\npub fn run() -> i32 {{\n    mylib::value()\n}}\n"
+            )
+            .as_bytes(),
+        );
+        let native = project.native();
+        assert_eq!(native, "1", "{library}: natively the program links");
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        match carried || !Foreign::apple() {
+            true => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, native.as_str()),
+                "{library}\n{}",
+                live.told()
+            ),
+            false => {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{library}: {}",
+                    reply.body
+                );
+                assert!(
+                    reply.body.contains(&format!(
+                        "a native library the loader would load (`{library}`), named by the page"
+                    )),
+                    "{library}: {}",
+                    reply.body
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it()
 {
     let page = |link: &str| {
@@ -18822,10 +19507,17 @@ fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_
                     true => "could not find native static library `c`",
                     false => "error",
                 };
-                assert!(
-                    !output.status.success() && told.contains(expected),
-                    "{name}: natively\n{told}"
-                );
+                let links = cfg!(target_vendor = "apple") && link.contains("+verbatim");
+                match links {
+                    true => assert!(
+                        output.status.success(),
+                        "{name}: natively the linker of macOS takes the name as it is\n{told}"
+                    ),
+                    false => assert!(
+                        !output.status.success() && told.contains(expected),
+                        "{name}: natively\n{told}"
+                    ),
+                }
                 assert_eq!(
                     (reply.status, reply.header("x-rusterpret-error")),
                     (501, "unsupported"),

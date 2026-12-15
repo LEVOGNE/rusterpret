@@ -104,6 +104,7 @@ $ cargo test
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
 | `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of the two runs of `testctl.py full`: the first on the candidate `9e20259`, which failed in the area `foreign-target`, with what was corrected, the one on `30823ad`, which passed, and the one on `b5f6c3d` of 2026-12-15, after `main` was merged, which passed |
+| `research/2026-12-15-0.1.18/` | the checks behind 0.1.18: in `linux/` the probes of the debugger on the candidate of 0.1.17 with their output, and the script that serves a library behind a link outside under `strace`; in `mac/` extracts of the debugger's archive of the run of `1e15ff8` on a Mac, without the files that name a home folder; `probe.txt` says what each holds |
 | `research/2026-12-05-browser/` | the probe of the interpreter as WebAssembly in the browser, a package of its own, in the repository but not in the published crate: `build.rs` takes the interpreter out of `src/main.rs` by the names of its types, `src/lib.rs` holds what stands around it and the one exported function, `src/main.rs` is the native tool `probe` with the model server, `page/` the page of the model, `pages/scroll.rs` its Rust page with its module `pages/curve.rs`, `cases/` the pages of the comparisons, `vm.mjs` and `page.mjs` run the module and the script of the page in Node, `mir.rs` asks the prepared library for the MIR of `libm`, `probe.py` builds, starts, stops and compares, `results/` holds what the runs wrote and `probe.txt` the report. Nothing of it ran in a browser |
 | `research/2026-12-05-local-library/` | the local library as a path dependency: `project/`, the project of the acceptance with the page `index.rs` and the library `mylib/`, `probe.py` with the probe before any code (the two ways, the findings A and B) and the steps that measure the server: `served` and `large` from a change to the answer, `vendored` and `started` with a large crate from crates.io, and `memory`; `results/` with what each step wrote, among it the mutations of every guard, and `probe.txt` the report of the probe |
 | `build.rs` | sets the rpath to the compiler libraries of the pinned toolchain |
@@ -380,7 +381,7 @@ within the budget. It does not mean the code is correct.
 | Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
 | cargo-fuzz | not needed | the fuzz target is built with cargo and the coverage flags of the compiler, see [Fuzzing](#fuzzing) |
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
-| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Windows is open |
+| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Windows is open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
@@ -1533,6 +1534,78 @@ and a fixed case as well.
     read. 0.1.20 takes all three
     from cargo's own calls of the compiler, through Rusterpret as `RUSTC_WRAPPER` for every unit;
     the draft lies on the branch `cargo-calls`.
+- **Local crates hardened (0.1.18),** after the checks of the debugger on `1e15ff8` on Linux and
+  on a Mac on 2026-12-15. The rule of the acceptance: a supported case gives the result of
+  `cargo run`, and a case that is not supported gives 501 with its reason, never a 200 with
+  another value.
+  - **Flags for the compiler are refused with their name.** 0.1.17 left the rustflags of a
+    configuration and of the environment out, so `cfg!(fast)` after
+    `rustflags = ["--cfg", "fast"]` answered `false` with 200 where `cargo run` prints `true`.
+    Until the wrapper of 0.1.20 takes them from cargo's own calls, a project is refused with 501
+    when `build.rustflags` or `target.<triple or cfg>.rustflags` is set in a configuration, or
+    `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` or
+    `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` in the environment of the server, and when `build.target`
+    or `CARGO_BUILD_TARGET` names another target than the one Rusterpret prepares for. A table
+    `target.<cfg>` is refused without evaluating its `cfg`, so it may refuse a project whose flags
+    would not apply on this machine: loud, not wrong. The settings are read with one call
+    `cargo config get`, which gives the whole configuration cargo merged, and the same answer
+    gives the names of `[env]` and the table `unstable`, for which 0.1.17 made a call each.
+    `profile.rustflags` needs `cargo-features`, which cargo itself refuses under
+    `-Zallow-features=`. The refusal also holds while the interface is on, although it tells a
+    program that a configuration it cannot read sets flags: a wrong value is the worse answer.
+  - **Path dependencies are checked before cargo resolves anything.** The debugger's `strace` of
+    0.1.17 showed that for a library reached through a link that leads outside, cargo had opened
+    the `Cargo.toml` outside and looked at its `src/lib.rs` before Rusterpret refused: the first
+    `cargo metadata` ran on the served folder itself. Now `Crates::traced` runs before it:
+    `cargo metadata --no-deps` on a private copy of the manifest names the path dependencies
+    without opening them (cargo `ede6cefea`, checked with `strace`), Rusterpret opens the
+    manifest of each one itself, below the served folder and following no link (`Files::bound`,
+    which also does not wait at a named pipe), lays it into the copy and asks again, until no new
+    path appears. A path that leaves the folder, or a link on the way, is refused there, and the
+    run under `strace` shows no file below the folder outside opened by any process; what is left
+    is one `readlink` of that folder, with which Rusterpret tells a link inside from one that
+    leads out. A manifest that names a workspace or a member outside is refused the same way.
+    A package that `[patch]` or `[replace]` takes from a path is not among the dependencies
+    `cargo metadata --no-deps` names, and cargo names these tables nowhere before it opens what
+    they name. So a manifest that names `patch` or `replace` is refused after that first call, and
+    a configuration that sets one of them (`cargo config get`) as well; 0.1.17 refused every such
+    package from a folder already. This is the one place where Rusterpret looks into a manifest
+    itself, against the rule that no decision about safety rests on its own reading of TOML, and
+    it is built to err to the side of refusing. A first form looked for the word among all names
+    and texts of the file and refused a dependency that is itself called `patch`; the coordinator
+    asked for the tables. `Manifest::paths` takes the bytes apart into names, texts with their
+    escapes resolved and the signs of the structure, follows the heads of the tables, dotted keys,
+    inline tables and arrays, and gives every key with its whole path; values are skipped, not
+    read. It runs after cargo has accepted the file as TOML, and a file it cannot follow is
+    refused with that reason. Not closed: a `Cargo.toml` in a folder above
+    the served one is read by cargo's own search for a workspace. That search is needed: natively
+    a workspace above decides the profiles of the project, and the refusal "belongs to the
+    workspace of" comes from it, so an empty `[workspace]` in the private copy would hide what
+    `cargo run` uses (asked by the coordinator, 2026-12-15).
+  - **`[lints]` is refused with its name** (coordinator, 2026-12-15): the same reading, for a key that begins
+    with `lints` or with `workspace.lints`, in the manifest of the page's package and of every local library that is compiled,
+    because cargo reports the table in no output either. A table `[lints]` in a configuration is
+    not read by the pinned cargo: with `dead_code = "deny"` there, `cargo check` gave the warning
+    and no error. That was tried, not read from the source, which could not be fetched at the
+    pinned commit on that day.
+  - **A local library that nothing of the page uses is left alone.** A library only under
+    `[dev-dependencies]`, or only under `[build-dependencies]` of a package without a build
+    script, does not act on `cargo run`. 0.1.17 answered the first with 500, because the private
+    copy did not hold its manifest, and the second with 501. Both now answer as natively: the
+    manifest goes into the copy so that cargo can resolve, and the library is neither planned
+    nor compiled. With a build script the 501 stays.
+  - **A local library is treated like the page for `#![feature]`.** Decided by the coordinator on
+    2026-12-15: the analysis process no longer compiles a local library with
+    `-Zallow-features=`, so a feature of the pinned nightly works in it as it does natively and
+    in a page. Crates from crates.io keep the rule of 0.1.15, because cargo checks them.
+  - **A library named by an absolute path** below the served folder runs while the interface is
+    off. While it is on it stays refused: the copy of the manifests names the real folder then,
+    and cargo would read it apart from the bytes Rusterpret checked.
+  - **`pthread` and `dl` on Apple.** Decided by the coordinator on 2026-12-15 after the run on a
+    Mac: the system library of macOS carries both, so on an Apple target they are taken as if the
+    toolchain named them. `util` stays refused there, a library of its own on a Mac, until a run
+    shows a function of it. A call of a function of such a library is what it was, a 501 when it
+    is reached.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -2308,10 +2381,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   measurement). Seven failures of a first run came from `..` in the target path of the setup of
   the check and went with it. The raw output is with the debugger on the Mac and not in the
   repository.
-- **0.1.18: local crates and path dependencies.** Open from 0.1.17: a library named by an
-  absolute path, a library reached through a link inside the served folder, a library that only
-  a build script or a test uses, `#![feature]` in a local library, and the findings of the
-  debugger on `1e15ff8`. Developed on the branch `local-crates`.
+- **Left open by 0.1.18, local crates:** a library reached through a link inside the served
+  folder and a library named by an absolute path while the interface is on answer 501; a
+  `Cargo.toml` in a folder above the served one is read by cargo's search for a workspace; and
+  nothing of 0.1.18 has run on a Mac, where `pthread` and `dl` are now taken and the native side
+  of two tests was written from the debugger's report.
 - **0.1.19: dependency updates and the cache.** First case: the lockfile after a new version of a
   local library (see the plan).
 - **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
@@ -2349,10 +2423,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `raw-dylib` on Windows; and the hooks of the runtime (`__rust_*`) in a library, which answer as
   natively. A native library named with `#[link(name = …)]` is refused unless the toolchain names
   it as well (decisions above).
-- **An unstable feature in a local library.** A page may turn on `#![feature]`, a local library gets
-  `E0725` because its settings hold `-Zallow-features=` from 0.1.15, as a dependency from crates.io
-  does. Natively both work with the pinned nightly. Whether page and libraries become the same is
-  not decided in 0.1.17 (coordinator, 2026-12-05).
 - **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
   since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.25 keep build scripts closed;
   running a build script as declared native execution is open for the series 0.4.x (coordinator,
@@ -2367,9 +2437,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   crate of the toolchain names it. With the standard library of macOS interpreted on Linux that
   refuses `util`, `pthread` and `dl` with 501 (`rt` as well, which macOS does not have). A Mac
   links those three through libSystem, so the rule is stricter there than the native program:
-  loud, not wrong. That a Mac links them is known of the platform, not from a run of ours, and the
-  refusal was not seen on a Mac. Proposal: on Apple also take the names libSystem carries, as soon
-  as a run on a Mac shows it (coordinator, 2026-12-06).
+  loud, not wrong. The debugger saw the three refusals on a Mac with `1e15ff8` on 2026-12-15, and
+  natively all three link there. Since 0.1.18 `pthread` and `dl` are taken on Apple; `util`, a
+  library of its own there, stays refused until a run shows a function of it.
 - **The check of a crate after a page that does not use it.** After each preparation the analysis
   process keeps the checks of the crates of that program only (`checked.crates.retain` in
   `Lowering::loaded`). When one analysis process prepares two pages in turn, `a.rs` with `pxfm` and

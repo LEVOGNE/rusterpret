@@ -10,6 +10,145 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.18 (in preparation)
+
+0.1.18 hardens the libraries of a project of 0.1.17. Its rule: a case that is supported gives the
+result of `cargo run`, and a case that is not gives 501 with its reason, never 200 with another
+value. The findings come from the checks of the agent "Rusterpret Debugger" on the candidate of
+0.1.17, on Linux and on a Mac, on 2026-12-15. 0.1.18 is developed and tested on Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.17.
+
+### Flags for the compiler are refused with their name
+
+0.1.17 left the rustflags of a configuration of cargo and of the environment out, without a word:
+with `rustflags = ["--cfg", "fast"]` under `[build]`, a page that returns `cfg!(fast)` answered
+`false` with 200, where `cargo run` prints `true`. That is a wrong answer. 0.1.18 answers such a
+project with 501 and names the setting, until a later version takes the flags from cargo's own
+calls of the compiler.
+
+- **What is refused:** `build.rustflags` and `target.<triple>.rustflags` or `target.<cfg>.rustflags`
+  in a configuration of cargo, as a list or as one text; `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`,
+  `CARGO_BUILD_RUSTFLAGS` and `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` in the environment of the server;
+  and `build.target` or `CARGO_BUILD_TARGET` that names another target than the one Rusterpret
+  prepares for.
+- **Without a restart.** When the configuration file goes, the next request answers again.
+- **A table `target.<cfg>` is refused without evaluating its `cfg`.** It may refuse a project whose
+  flags would not apply on this machine: loud, not wrong.
+- **One call instead of two.** The settings come from one `cargo config get`, which gives the whole
+  configuration as cargo merged it. The same answer gives the names of `[env]` and the table
+  `unstable`, for which 0.1.17 called cargo once each.
+
+### Path dependencies are checked before cargo resolves anything
+
+For a library reached through a link that leads outside the served folder, 0.1.17 answered 501, but
+a trace of the calls of the system by the debugger showed that cargo had already opened the
+`Cargo.toml` outside and looked at its `src/lib.rs`. 0.1.18 asks cargo first for the path
+dependencies of a private copy of the manifest alone (`cargo metadata --no-deps`, which opens none
+of them), opens the manifest of each one itself, below the served folder and through no link, lays
+it into the copy and asks again until no new path appears. A path that leaves the folder, or a
+link on its way, is refused there.
+
+- **Checked with a trace:** with the link outside, no process of the server opens a file below the
+  folder outside; what is left is one `readlink` of that folder, by which Rusterpret tells a link
+  inside from one that leads out.
+- **A trap in the place of the manifest:** a manifest outside that is not valid, or a named pipe in
+  its place, which would hold a reader, changes nothing: the answer is the 501, and the message of
+  cargo about the file does not appear.
+- **A manifest that names a workspace or a member outside the served folder** is refused with 501,
+  where 0.1.17 answered 500 with the message of cargo about the file outside.
+- **`[patch]` and `[replace]` are refused before cargo resolves.** A package they take from a path
+  is not among the path dependencies cargo names, and cargo opened its manifest, also outside the
+  served folder, before 0.1.17 refused it. Now a `Cargo.toml` that names `patch` or `replace`, and
+  a configuration of cargo that sets one of them, is answered with 501 before that run of cargo.
+  0.1.17 refused every such package from a folder already, so no project that ran is refused.
+- **Found by the heads of the tables and the keys.** Rusterpret follows the heads of the tables,
+  the dotted keys and the inline tables of the manifest, with quoted names and their escapes
+  resolved, after cargo has accepted the file, and refuses when a key begins with `patch` or
+  `replace` at the top. A dependency that is itself called `patch`, `replace` or `lints` runs, as
+  a test shows against `cargo run`. A file whose form it cannot follow is refused.
+- **Not closed:** a `Cargo.toml` in a folder above the served one is read by cargo's own search
+  for a workspace. When it cannot be read, the answer names that kind of failure.
+
+### `[lints]` is refused with its name
+
+The levels of `[lints]` in a `Cargo.toml` are not applied by Rusterpret, and 0.1.17 said so as a
+known limit: with `dead_code = "deny"` and a function nobody calls, `cargo run` stops with the
+error and the page answered 200. 0.1.18 answers 501 and names the file when the `Cargo.toml` of
+the project, or of a local library that is compiled for the page, names `lints`, also as
+`lints.workspace = true`. Without the table the next request answers again, without a restart. A
+library that is not compiled, one only for tests, brings no refusal. A table `[lints]` in a
+configuration of cargo has no effect with the pinned cargo: tried, it gives the warning and no
+error, so it is not refused. Through the interface the refusal comes as the status 501 of `run`
+with the same text.
+
+### Your own libraries
+
+- **A library only for tests or only for a build is left alone.** A local library under
+  `[dev-dependencies]` alone answered 500 in 0.1.17 ("no matching package"), and one under
+  `[build-dependencies]` of a package without a build script 501. Neither acts on `cargo run`, and
+  both projects now answer as natively. With a build script the 501 stays.
+- **`#![feature]` in a local library.** A local library can turn on an unstable feature of the
+  pinned nightly, as a page can and as natively; 0.1.17 answered `E0725`. A test runs a library
+  with `#![feature(specialization)]` against `cargo run`. A crate from crates.io keeps `E0725`.
+- **A library named by an absolute path** below the served folder runs while the interface for
+  programs is off, and a change of it gives the new result at the next request. While the
+  interface is on it stays refused with 501.
+- **A new version of a local library.** When the version in the `Cargo.toml` of a library changes,
+  `cargo run` writes the new `Cargo.lock` itself, and Rusterpret, which never writes a lockfile,
+  answers 500. The answer now names the kind of the failure also without the interface: `Cargo.lock`
+  does not fit `Cargo.toml`, with the command that writes it. After cargo wrote it, the next
+  request answers without a restart. Writing the lockfile is the work of a later version.
+- **`pthread` and `dl` on a Mac.** The system library of macOS carries both, so for an Apple target
+  a crate that names them with `#[link]` is no longer refused. `util` stays refused there. Checked
+  with the standard library of macOS interpreted on Linux; the debugger saw the three refusals of
+  0.1.17 on a Mac.
+
+### Not supported yet in 0.1.18
+
+Everything listed for 0.1.17 still applies, except what this version corrects. A workspace with
+members, a library reached through a link inside the served folder and a library named by an
+absolute path while the interface is on answer 501. `[lints]`, flags for the compiler and the
+environment cargo sets for a package are not applied and answer 501 with their name. One case is
+known in which a project answers 200 where `cargo run` gives another value: while the interface
+for programs is on, a name that `[env]` of a configuration of cargo sets is absent for
+`option_env!`, as 0.1.17 decided, because the refusal would tell a program what the configuration
+holds.
+
+### Tests
+
+New tests, each compared with `cargo run` of the same project:
+
+- flags in a configuration, in four spellings, with and without the interface, each refused with
+  its name and answered again after the file is removed, and `build.target` for another machine;
+- flags in the environment of the server, in four variables, with and without the interface, and
+  `CARGO_BUILD_TARGET`;
+- a link to a library outside, with an invalid manifest and with a named pipe in its place;
+- a path dependency outside whose manifest is not valid, with and without the interface: the 501,
+  and no word of the file in the answer, the log or the message of cargo;
+- a library only under `[dev-dependencies]`, and one only under `[build-dependencies]`;
+- a library with `#![feature(specialization)]` and one with `#![feature(rustc_attrs)]`;
+- a library named by an absolute path, changed twice, refused while the interface is on, and
+  refused when the path leads outside;
+- a library whose version changes, until and after cargo wrote the lockfile;
+- `[lints]` in the `Cargo.toml` of the page and of a library, against `cargo run`, which stops with
+  the lint: refused over HTTP and through `run` of the interface, answered again without the
+  table, and not refused for a library only for tests;
+- `[patch]` in two spellings, one with an escape in its name, and `[replace]`, each naming a
+  manifest outside that is not valid, with and without the interface, and `[patch]` in a
+  configuration of cargo, against `cargo run`, which takes the patch;
+- a project with three local libraries named `patch`, `replace` and `lints`, with the three words
+  also as keywords, in a text of several lines and below `[package.metadata]`, which answers as
+  `cargo run`; and the three tables in 14 spellings, as heads, dotted keys and inline tables,
+  each refused, three of them as a workspace with members;
+- `pthread`, `dl` and `util` named by a page, for Linux and for the standard library of macOS.
+
+Tests of 0.1.17 that now state the native side as well, written by the debugger: a module found
+twice (`E0761`) with the run of cargo, a build script of the page's package that cargo runs, the
+values cargo gives for `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` and `CARGO_PKG_VERSION`, and
+`cfg!(panic = "abort")` under the profile. Two expectations hold per platform since the run on a
+Mac: a library named with `+verbatim` links natively on macOS and fails on Linux, and cargo passes
+`-C split-debuginfo` on macOS, which does not act on an analysis.
+
 ## 0.1.17 (2026-12-15)
 
 0.1.17 runs pages whose project names libraries of its own with `path`, the order of the owner of
