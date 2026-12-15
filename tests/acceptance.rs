@@ -19709,3 +19709,651 @@ fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_c
         );
     }
 }
+
+struct Probe;
+
+impl Probe {
+    const OVERFLOW: &'static str = "pub fn run() -> i32 {\n    let top = i32::MAX - 1 + mylib::value();\n    top + mylib::value()\n}\n";
+    const ASSERTED: &'static str = "pub fn run() -> i32 {\n    if cfg!(debug_assertions) { mylib::value() } else { 2 }\n}\n";
+    const FLAGGED: &'static str = "#[cfg(probe)]\npub fn run() -> i32 {\n    7\n}\n\n#[cfg(not(probe))]\npub fn run() -> i32 {\n    mylib::value()\n}\n";
+    const NAMED: &'static str = "pub fn run() -> i32 {\n    match option_env!(\"PROBE_VALUE\") {\n        Some(_) => 7,\n        None => mylib::value(),\n    }\n}\n";
+    const UNUSED: &'static str = "pub fn run() -> i32 {\n    let unused = 5;\n    mylib::value()\n}\n";
+    const TRAP: &'static str = "invalid external manifest\n";
+
+    fn native(project: &Project, settings: &[(&str, &str)]) -> Option<String> {
+        let target = project.directory.join("probe-native").display().to_string();
+        let output = project.cargo_with(
+            &["run", "--offline", "-q", "--target-dir", &target],
+            settings,
+        );
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    }
+
+    fn judged(case: &str, native: &Option<String>, reply: &Reply, wrong: &mut Vec<String>) {
+        let line = format!(
+            "PROBE {case}: native {native:?}, served {} [{}] {:?}",
+            reply.status,
+            reply.header("x-rusterpret-error"),
+            reply.body.lines().take(3).collect::<Vec<_>>()
+        );
+        println!("{line}");
+        if reply.status == 200 && native.as_deref() != Some(reply.body.as_str()) {
+            wrong.push(line);
+        }
+    }
+
+    fn prefixed(project: &Project, more: &str) {
+        let config = project.home.join("config.toml");
+        let text = fs::read_to_string(&config).expect("the configuration of the test");
+        fs::write(&config, format!("{more}{text}")).expect("the configuration of the test");
+    }
+
+    fn outside(project: &Project, value: u32) -> PathBuf {
+        let outside = project.directory.join("outside");
+        Live::put(
+            &outside.join("Cargo.toml"),
+            Local::origin("mylib/Cargo.toml").as_bytes(),
+        );
+        Live::put(
+            &outside.join("src/lib.rs"),
+            format!("pub fn value() -> i32 {{\n    {value}\n}}\n").as_bytes(),
+        );
+        outside
+    }
+
+    fn untold(case: &str, live: &Live, reply: &Reply, wrong: &mut Vec<String>) {
+        let told = format!("{}\n{}", live.told(), reply.body);
+        if told.contains("invalid external manifest") || told.contains("failed to parse") {
+            wrong.push(format!("PROBE {case}: cargo read the manifest outside\n{told}"));
+        }
+    }
+
+    fn script(project: &Project, name: &str) -> String {
+        use std::os::unix::fs::PermissionsExt;
+        let script = project.directory.join(name);
+        Live::put(
+            &script,
+            format!(
+                "#!/bin/sh\necho ran >> {:?}\nexec \"$@\"\n",
+                project.directory.join("probe-mark").display().to_string()
+            )
+            .as_bytes(),
+        );
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("the mode");
+        script.display().to_string()
+    }
+}
+
+#[test]
+fn probe_a_paths_override_in_a_configuration_of_cargo() {
+    let mut wrong = Vec::new();
+    for place in ["home", "site", "home-trap"] {
+        let project = Local::project(&format!("probe-paths-{place}"));
+        let outside = Probe::outside(&project, 7);
+        match place {
+            "site" => Live::put(
+                &project.site.join(".cargo/config.toml"),
+                b"paths = [\"../outside\"]\n",
+            ),
+            _ => Probe::prefixed(
+                &project,
+                &format!("paths = [{:?}]\n\n", outside.display().to_string()),
+            ),
+        }
+        let native = match place {
+            "home-trap" => None,
+            _ => Probe::native(&project, &[]),
+        };
+        if place == "home-trap" {
+            Live::put(&outside.join("Cargo.toml"), Probe::TRAP.as_bytes());
+        }
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        Probe::judged(&format!("paths {place}"), &native, &reply, &mut wrong);
+        if place == "home-trap" {
+            Probe::untold("paths home-trap", &live, &reply, &mut wrong);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_c_the_page_uses_a_library_cargo_gives_only_to_tests() {
+    let mut wrong = Vec::new();
+    for table in ["dev-dependencies", "build-dependencies"] {
+        let project = Local::project(&format!("probe-only-{table}"));
+        project.manifest(
+            &Local::origin("Cargo.toml").replace("[dependencies]", &format!("[{table}]")),
+        );
+        let native = Probe::native(&project, &[]);
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        Probe::judged(&format!("uses {table}"), &native, &reply, &mut wrong);
+    }
+    for table in ["dev-dependencies", "build-dependencies"] {
+        let project = Local::project(&format!("probe-moved-{table}"));
+        let native = Probe::native(&project, &[]);
+        let live = project.serve(&[], &[]);
+        let before = live.get("/");
+        Probe::judged(&format!("before the move to {table}"), &native, &before, &mut wrong);
+        project.manifest(
+            &Local::origin("Cargo.toml").replace("[dependencies]", &format!("[{table}]")),
+        );
+        let native = Probe::native(&project, &[]);
+        let after = live.get("/");
+        Probe::judged(&format!("after the move to {table}"), &native, &after, &mut wrong);
+        project.manifest(&Local::origin("Cargo.toml"));
+        Local::change(&project, 2);
+        let native = Probe::native(&project, &[]);
+        let back = live.get("/");
+        Probe::judged(&format!("back from {table} with a change"), &native, &back, &mut wrong);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_d_spellings_of_lints_that_stop_native_rust() {
+    let table = "unused_variables = \"deny\"\n";
+    let origin = Local::origin("Cargo.toml");
+    let cases: Vec<(&str, String)> = vec![
+        ("control without lints", origin.clone()),
+        ("plain table", format!("{origin}\n[lints.rust]\n{table}")),
+        ("spaced table", format!("{origin}\n[ lints . rust ]\n{table}")),
+        ("basic quoted", format!("{origin}\n[\"lints\".rust]\n{table}")),
+        ("literal quoted", format!("{origin}\n['lints'.'rust']\n{table}")),
+        ("escaped key", format!("{origin}\n[\"\\u006cints\".rust]\n{table}")),
+        (
+            "escaped dotted key on top",
+            format!("\"l\\u0069nts\".rust.unused_variables = \"deny\"\n{origin}"),
+        ),
+        (
+            "dotted key on top",
+            format!("lints.rust.unused_variables = \"deny\"\n{origin}"),
+        ),
+        (
+            "inline table on top",
+            format!("lints = {{ rust = {{ unused_variables = \"deny\" }} }}\n{origin}"),
+        ),
+        (
+            "bom and dotted key",
+            format!("\u{feff}lints.rust.unused_variables = \"deny\"\n{origin}"),
+        ),
+        (
+            "carriage returns",
+            format!("{origin}\n[lints.rust]\n{table}").replace('\n', "\r\n"),
+        ),
+        (
+            "after a string of several lines",
+            format!(
+                "{origin}\n[package.metadata]\nnote = \"\"\"\n[package]\n\\\"\"\"\n[dependencies]\n\"\"\"\n[lints.rust]\n{table}"
+            ),
+        ),
+        (
+            "after a literal string of several lines",
+            format!(
+                "{origin}\n[package.metadata]\nnote = '''\n[package]\n\"\"\"\n'''\n[lints.rust]\n{table}"
+            ),
+        ),
+        (
+            "with a comment",
+            format!("{origin}\n[lints.rust] # the lints\n{table}"),
+        ),
+        (
+            "of the workspace",
+            format!(
+                "{origin}\n[workspace]\n\n[workspace.lints.rust]\n{table}\n[lints]\nworkspace = true\n"
+            ),
+        ),
+        (
+            "of the workspace, dotted",
+            format!(
+                "{origin}\n[workspace]\nlints.rust.unused_variables = \"deny\"\n\n[lints]\nworkspace = true\n"
+            ),
+        ),
+        (
+            "of the workspace, taken with a dotted key",
+            format!(
+                "lints.workspace = true\n{origin}\n[workspace.lints.rust]\n{table}"
+            ),
+        ),
+        (
+            "of the workspace, inline",
+            format!(
+                "workspace = {{ lints = {{ rust = {{ unused_variables = \"deny\" }} }} }}\nlints = {{ workspace = true }}\n{origin}"
+            ),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (index, (case, manifest)) in cases.iter().enumerate() {
+        for owner in ["page", "library"] {
+            let project = Local::project(&format!("probe-lints-{index}-{owner}"));
+            match owner {
+                "page" => {
+                    project.manifest(manifest);
+                    Live::put(&project.site.join("index.rs"), Probe::UNUSED.as_bytes());
+                }
+                _ => {
+                    if case.contains("workspace") {
+                        continue;
+                    }
+                    let own = manifest
+                        .replace(&origin, &Local::origin("mylib/Cargo.toml"));
+                    Live::put(&project.site.join("mylib/Cargo.toml"), own.as_bytes());
+                    Live::put(
+                        &project.site.join(Local::LIBRARY),
+                        b"pub fn value() -> i32 {\n    let unused = 5;\n    1\n}\n",
+                    );
+                }
+            }
+            let native = Probe::native(&project, &[]);
+            let live = project.serve(&[], &[]);
+            let reply = live.get("/");
+            Probe::judged(&format!("lints {case} in the {owner}"), &native, &reply, &mut wrong);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_e_ways_out_of_the_served_folder_before_cargo() {
+    let mut wrong = Vec::new();
+    let cases: [(&str, &str, &str); 9] = [
+        (
+            "workspace of the page outside",
+            "Cargo.toml",
+            "\n[package]\nworkspace = \"../outside\"\n",
+        ),
+        (
+            "workspace of the library outside",
+            "mylib/Cargo.toml",
+            "\n[package]\nworkspace = \"../../outside\"\n",
+        ),
+        (
+            "dependency of the library outside",
+            "mylib/Cargo.toml",
+            "\n[dependencies]\nfar = { path = \"../../outside\" }\n",
+        ),
+        (
+            "test dependency of the library outside",
+            "mylib/Cargo.toml",
+            "\n[dev-dependencies]\nfar = { path = \"../../outside\" }\n",
+        ),
+        (
+            "target dependency of the page outside",
+            "Cargo.toml",
+            "\n[target.'cfg(unix)'.dependencies]\nfar = { path = \"../outside\" }\n",
+        ),
+        (
+            "escaped patch outside",
+            "Cargo.toml",
+            "\n[\"\\u0070atch\".crates-io]\nfar = { path = \"../outside\" }\n",
+        ),
+        (
+            "patch of a member workspace",
+            "mylib/Cargo.toml",
+            "\n[patch.crates-io]\nfar = { path = \"../../outside\" }\n",
+        ),
+        (
+            "renamed dependency of the page outside",
+            "Cargo.toml",
+            "\n[dependencies.near]\npackage = \"far\"\npath = \"../outside\"\n",
+        ),
+        (
+            "build script of the library outside",
+            "mylib/Cargo.toml",
+            "\n[package]\nbuild = \"../../outside/build.rs\"\n",
+        ),
+    ];
+    for (index, (case, file, more)) in cases.iter().enumerate() {
+        let project = Local::project(&format!("probe-out-{index}"));
+        let outside = project.directory.join("outside");
+        Live::put(&outside.join("Cargo.toml"), Probe::TRAP.as_bytes());
+        Live::put(
+            &outside.join("build.rs"),
+            format!(
+                "fn main() {{\n    std::fs::write({:?}, \"the build script ran\").unwrap();\n}}\n",
+                project.mark.display().to_string()
+            )
+            .as_bytes(),
+        );
+        let text = Local::origin(file);
+        let merged = match more.strip_prefix("\n[package]\n") {
+            Some(key) => text.replacen("[package]\n", &format!("[package]\n{key}"), 1),
+            None if more.starts_with("\n[dependencies]\n") && text.contains("[dependencies]\n") => {
+                text.replacen("[dependencies]\n", more.trim_start(), 1)
+            }
+            None => format!("{text}{more}"),
+        };
+        Live::put(&project.site.join(file), merged.as_bytes());
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        Probe::judged(case, &None, &reply, &mut wrong);
+        Probe::untold(case, &live, &reply, &mut wrong);
+        if project.mark.exists() {
+            wrong.push(format!("PROBE {case}: the build script outside ran"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_f_programs_named_in_a_configuration_of_the_project() {
+    let mut wrong = Vec::new();
+    let host = String::from_utf8(
+        Command::new("rustc")
+            .arg("-vV")
+            .output()
+            .expect("rustc")
+            .stdout,
+    )
+    .expect("text")
+    .lines()
+    .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+    .expect("the host");
+    for (index, key) in [
+        "[build]\nrustc-wrapper = WRAP\n".to_owned(),
+        "[build]\nrustc-workspace-wrapper = WRAP\n".to_owned(),
+        format!("[target.{host}]\nlinker = WRAP\n"),
+        format!("[target.{host}]\nrunner = WRAP\n"),
+        "[target.'cfg(unix)']\nrunner = WRAP\n".to_owned(),
+        "[build]\nrustdoc = WRAP\n".to_owned(),
+    ]
+    .iter()
+    .enumerate()
+    {
+        for place in ["site", "home"] {
+            let project = Local::project(&format!("probe-program-{index}-{place}"));
+            let script = Probe::script(&project, "wrap.sh");
+            let text = key.replace("WRAP", &format!("{script:?}"));
+            match place {
+                "site" => Live::put(&project.site.join(".cargo/config.toml"), text.as_bytes()),
+                _ => project.configured(&format!("\n{text}")),
+            }
+            let live = project.serve(&[], &[]);
+            let reply = live.get("/");
+            let case = format!("{} in {place}", key.replace('\n', " "));
+            Probe::judged(&case, &Some(String::from("1")), &reply, &mut wrong);
+            let ran = fs::read_to_string(project.directory.join("probe-mark")).ok();
+            println!("PROBE {case}: mark {ran:?}");
+            if ran.is_some() {
+                wrong.push(format!("PROBE {case}: the program of the configuration ran {ran:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_g_a_dependency_from_the_network_only_for_tests() {
+    let mut wrong = Vec::new();
+    for table in ["dev-dependencies", "build-dependencies", "dependencies"] {
+        for kind in ["git", "registry"] {
+            let project = Local::project(&format!("probe-net-{table}-{kind}"));
+            let watched = Watched::open();
+            let named = match kind {
+                "git" => format!(
+                    "far = {{ git = \"http://127.0.0.1:{}/far.git\" }}\n",
+                    watched.port
+                ),
+                _ => String::from("far = { version = \"1\", registry = \"probe\" }\n"),
+            };
+            if kind == "registry" {
+                project.configured(&format!(
+                    "\n[registries.probe]\nindex = \"sparse+http://127.0.0.1:{}/index/\"\n",
+                    watched.port
+                ));
+            }
+            let origin = Local::origin("Cargo.toml");
+            let manifest = match table {
+                "dependencies" => format!("{origin}{named}"),
+                _ => format!("{origin}\n[{table}]\n{named}"),
+            };
+            project.manifest(&manifest);
+            let live = project.serve(&[], &[]);
+            let reply = live.get("/");
+            let case = format!("{kind} under {table}");
+            Probe::judged(&case, &None, &reply, &mut wrong);
+            if watched.connections.try_recv().is_ok() {
+                wrong.push(format!(
+                    "PROBE {case}: the stand-in at port {} was reached\n{}",
+                    watched.port,
+                    live.told()
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_h_links_and_absolute_paths_inside_the_served_folder() {
+    let mut wrong = Vec::new();
+    for shape in ["link-inside", "absolute", "absolute-through-link", "absolute-with-dots"] {
+        let project = Local::project(&format!("probe-shape-{shape}"));
+        let site = project.site.display().to_string();
+        let alias = project.directory.join("alias");
+        let path = match shape {
+            "link-inside" => {
+                fs::create_dir_all(project.site.join("libs")).expect("a folder");
+                fs::rename(project.site.join("mylib"), project.site.join("libs/real"))
+                    .expect("the library moved");
+                std::os::unix::fs::symlink("libs/real", project.site.join("mylib"))
+                    .expect("a link inside");
+                String::from("mylib")
+            }
+            "absolute" => format!("{site}/mylib"),
+            "absolute-through-link" => {
+                std::os::unix::fs::symlink(&project.site, &alias).expect("a link to the site");
+                format!("{}/mylib", alias.display())
+            }
+            _ => format!("{site}/mylib/../mylib"),
+        };
+        project.manifest(
+            &Local::origin("Cargo.toml").replace("path = \"mylib\"", &format!("path = {path:?}")),
+        );
+        let native = Probe::native(&project, &[]);
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        Probe::judged(shape, &native, &reply, &mut wrong);
+        let library = match shape {
+            "link-inside" => project.site.join("libs/real/src/lib.rs"),
+            _ => project.site.join(Local::LIBRARY),
+        };
+        fs::write(&library, Local::library(2)).expect("the change of the library");
+        let native = Probe::native(&project, &[]);
+        let reply = live.get("/");
+        Probe::judged(&format!("{shape} after a change"), &native, &reply, &mut wrong);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_i_settings_of_cargo_that_change_the_program() {
+    let host = String::from_utf8(
+        Command::new("rustc")
+            .arg("-vV")
+            .output()
+            .expect("rustc")
+            .stdout,
+    )
+    .expect("text")
+    .lines()
+    .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+    .expect("the host");
+    let cases: Vec<(&str, &str, Vec<(&str, &str)>, String)> = vec![
+        ("control overflow", Probe::OVERFLOW, vec![], String::new()),
+        (
+            "overflow checks off in the environment",
+            Probe::OVERFLOW,
+            vec![("CARGO_PROFILE_DEV_OVERFLOW_CHECKS", "false")],
+            String::new(),
+        ),
+        (
+            "overflow checks off in the configuration",
+            Probe::OVERFLOW,
+            vec![],
+            String::from("[profile.dev]\noverflow-checks = false\n"),
+        ),
+        (
+            "debug assertions off in the environment",
+            Probe::ASSERTED,
+            vec![("CARGO_PROFILE_DEV_DEBUG_ASSERTIONS", "false")],
+            String::new(),
+        ),
+        (
+            "debug assertions off in the configuration",
+            Probe::ASSERTED,
+            vec![],
+            String::from("[profile.dev]\ndebug-assertions = false\n"),
+        ),
+        (
+            "optimised in the environment",
+            Probe::ASSERTED,
+            vec![("CARGO_PROFILE_DEV_OPT_LEVEL", "3")],
+            String::new(),
+        ),
+        (
+            "flags for a cfg of the target in the configuration",
+            Probe::FLAGGED,
+            vec![],
+            String::from("[target.'cfg(unix)']\nrustflags = [\"--cfg\", \"probe\"]\n"),
+        ),
+        (
+            "flags for a cfg of the target, as text",
+            Probe::FLAGGED,
+            vec![],
+            String::from("[target.'cfg(all())']\nrustflags = \"--cfg probe\"\n"),
+        ),
+        (
+            "flags of the host table in the configuration",
+            Probe::FLAGGED,
+            vec![],
+            format!("[target.{host}]\nrustflags = [\"--cfg\", \"probe\"]\n"),
+        ),
+        (
+            "flags of the profile in the configuration",
+            Probe::FLAGGED,
+            vec![],
+            String::from("[profile.dev]\nrustflags = [\"--cfg\", \"probe\"]\n"),
+        ),
+        (
+            "empty flags in the environment",
+            Probe::FLAGGED,
+            vec![("RUSTFLAGS", "")],
+            String::new(),
+        ),
+        (
+            "empty encoded flags in the environment",
+            Probe::FLAGGED,
+            vec![("CARGO_ENCODED_RUSTFLAGS", "")],
+            String::new(),
+        ),
+        (
+            "empty flags of the build in the environment",
+            Probe::FLAGGED,
+            vec![("CARGO_BUILD_RUSTFLAGS", "")],
+            String::new(),
+        ),
+        (
+            "empty flags in the configuration",
+            Probe::FLAGGED,
+            vec![],
+            String::from("[build]\nrustflags = []\n"),
+        ),
+        (
+            "a variable of the env table",
+            Probe::NAMED,
+            vec![],
+            String::from("[env]\nPROBE_VALUE = \"7\"\n"),
+        ),
+        (
+            "a variable of the environment of the server",
+            Probe::NAMED,
+            vec![("PROBE_VALUE", "7")],
+            String::new(),
+        ),
+        (
+            "the target of the host in the environment",
+            Probe::FLAGGED,
+            vec![("CARGO_BUILD_TARGET", host.as_str())],
+            String::new(),
+        ),
+        (
+            "the bootstrap switch with flags of a configuration",
+            Probe::FLAGGED,
+            vec![("RUSTC_BOOTSTRAP", "1")],
+            String::new(),
+        ),
+        (
+            "rustdoc flags in the environment",
+            Probe::FLAGGED,
+            vec![("RUSTDOCFLAGS", "--cfg probe")],
+            String::new(),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (index, (case, page, settings, config)) in cases.iter().enumerate() {
+        for place in ["home", "site"] {
+            if config.is_empty() && place == "site" {
+                continue;
+            }
+            let project = Local::project(&format!("probe-setting-{index}-{place}"));
+            Live::put(&project.site.join("index.rs"), page.as_bytes());
+            if !config.is_empty() {
+                match place {
+                    "site" => {
+                        Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes())
+                    }
+                    _ => project.configured(&format!("\n{config}")),
+                }
+            }
+            let native = Probe::native(&project, settings);
+            let live = project.serve(&[], settings);
+            let reply = live.get("/");
+            Probe::judged(&format!("{case} ({place})"), &native, &reply, &mut wrong);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_j_a_configuration_that_appears_while_the_server_runs() {
+    let mut wrong = Vec::new();
+    for (case, config, page) in [
+        (
+            "flags",
+            "[build]\nrustflags = [\"--cfg\", \"probe\"]\n",
+            Probe::FLAGGED,
+        ),
+        (
+            "paths",
+            "paths = [\"../outside\"]\n",
+            "pub fn run() -> i32 {\n    mylib::value()\n}\n",
+        ),
+        (
+            "overflow checks",
+            "[profile.dev]\noverflow-checks = false\n",
+            Probe::OVERFLOW,
+        ),
+    ] {
+        let project = Local::project(&format!("probe-later-{}", case.replace(' ', "-")));
+        Probe::outside(&project, 7);
+        Live::put(&project.site.join("index.rs"), page.as_bytes());
+        let native = Probe::native(&project, &[]);
+        let live = project.serve(&[], &[]);
+        let before = live.get("/");
+        Probe::judged(&format!("before {case} appear"), &native, &before, &mut wrong);
+        Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
+        let native = Probe::native(&project, &[]);
+        let after = live.get("/");
+        Probe::judged(&format!("after {case} appeared"), &native, &after, &mut wrong);
+        fs::remove_file(project.site.join(".cargo/config.toml")).expect("the configuration removed");
+        let native = Probe::native(&project, &[]);
+        let gone = live.get("/");
+        Probe::judged(&format!("after {case} went"), &native, &gone, &mut wrong);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
