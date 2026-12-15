@@ -6,6 +6,10 @@
 
 **English** · [Deutsch](docs/de/README.md) · [Español](docs/es/README.md) · [Français](docs/fr/README.md) · [Türkçe](docs/tr/README.md) · [العربية](docs/ar/README.md)
 
+<p align="center">
+  <img src="docs/demo.gif" alt="Rusterpret playground: the compiler reports a type error in the preview, line 2 is fixed, and the page shows Total: 42" width="900">
+</p>
+
 ## Use with Codex or Claude Code
 
 An assistant can write a Rust page with Rusterpret, read what the compiler says about it, correct
@@ -1106,6 +1110,8 @@ The official MCP Registry ties an entry to a crate by a line in the README of th
 the line for Rusterpret:
 
 `mcp-name: io.github.LEVOGNE/rusterpret`
+
+Rusterpret is also listed in the [Glama MCP directory](https://glama.ai/mcp/servers/LEVOGNE/rusterpret). There you can browse its tools, check its quality score and try it with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
 
 ### The HTTP API
 

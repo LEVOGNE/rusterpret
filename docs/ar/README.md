@@ -6,6 +6,10 @@
 
 [English](../../README.md) · [Deutsch](../de/README.md) · [Español](../es/README.md) · [Français](../fr/README.md) · [Türkçe](../tr/README.md) · **العربية**
 
+<p align="center">
+  <img src="../demo.gif" alt="ساحة تجربة Rusterpret: يعرض المترجم خطأ في الأنواع في المعاينة، ثم يُصحَّح السطر 2 فتعرض الصفحة Total: 42" width="900">
+</p>
+
 ## الاستخدام مع Codex أو Claude Code
 
 يستطيع مساعد أن يكتب صفحة Rust مع Rusterpret، وأن يقرأ ما يقوله المصرّف عنها، وأن يصحّحها ويشغّلها، بينما تشاهد أنت النتيجة في متصفّحك. [ثبّت Rusterpret](#التثبيت) أولا. ثم افتح طرفية في مجلد فارغ وشغّل أحد العميلين مع Rusterpret خادمَ MCP له لهذا المجلد:
@@ -685,6 +689,8 @@ $ rusterpret mcp ./site --port 8787
 وهذا هو سطر Rusterpret:
 
 ‎`mcp-name: io.github.LEVOGNE/rusterpret`‎
+
+يظهر Rusterpret أيضًا في [دليل MCP لدى Glama](https://glama.ai/mcp/servers/LEVOGNE/rusterpret). يمكنك هناك تصفح أدواته والاطلاع على تقييم جودته وتجربته عبر [MCP Inspector](https://glama.ai/mcp/inspector) قبل تثبيته.
 
 ### HTTP API
 

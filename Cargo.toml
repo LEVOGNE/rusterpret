@@ -28,5 +28,6 @@ include = [
     "/.claude-plugin",
     "!/claude-plugin/icon.png",
     "!/docs/logo.png",
+    "!/docs/demo.gif",
     "!.DS_Store",
 ]
