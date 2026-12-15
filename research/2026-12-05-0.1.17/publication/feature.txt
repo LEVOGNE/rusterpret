@@ -1,0 +1,22 @@
+=== the installed command: serve in a copy of research/2026-12-05-local-library/project
+rusterpret: preparing the dependencies of <work>/project with cargo ...
+prepared the dependencies of <work>/project in 214 ms (ready, no dependencies)
+rusterpret 0.1.17 serving <work>/project
+http://127.0.0.1:21117/
+GET /: 1
+GET / after self.start + 1 became self.start + 2 in mylib/src/lib.rs: 2
+the page is unchanged: True
+cargo run with self.start + 2: 2
+cargo run with self.start + 1: 1
+=== the installed command: mcp . --port=0 in the project, the command line of the entry, over standard input
+server: {'name': 'rusterpret', 'title': 'Rusterpret', 'version': '0.1.17'}
+about: serving <work>/project, a port the system picked: True
+run /: 200 1
+write mylib/src/lib.rs: created False
+run / after the write: 200 2
+describe: state ready, libraries [('mylib', 'mylib')]
+GET at the address of about: 2
+exit 0
+serve <project> --api=true: exit 2, usage: rusterpret [serve] [<folder> | 
+=== the installed command: a page with a function in .init_array
+GET /: 501 unsupported: line 5, column 1: a function the loader runs before main (`.init_array`), placed there by the static `START` of the page
