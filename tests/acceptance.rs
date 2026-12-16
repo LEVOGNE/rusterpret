@@ -17775,6 +17775,10 @@ impl Cold {
     }
 
     fn serve(&self) -> Live {
+        self.serve_with(&[])
+    }
+
+    fn serve_with(&self, settings: &[(&str, &str)]) -> Live {
         self.runs.set(self.runs.get() + 1);
         let scrap = self.base.join(format!("run-{}", self.runs.get()));
         fs::create_dir_all(&scrap).expect("a folder for the run");
@@ -17786,7 +17790,8 @@ impl Cold {
             .args(["--port", "0"])
             .env("HOME", &self.home)
             .env("CARGO_HOME", self.base.join("cargo-home"))
-            .env("RUSTERPRET_CACHE", &self.cache);
+            .env("RUSTERPRET_CACHE", &self.cache)
+            .envs(settings.iter().copied());
         Live::attach(command, scrap, self.site.join("index.rs"))
     }
 
@@ -17921,6 +17926,37 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
         cold.cleared();
     }
 
+    if chosen("environment") {
+        cold.emptied();
+        let script = cold.wrap.display().to_string();
+        let other = cold.base.join("other-target").display().to_string();
+        let live = cold.serve_with(&[
+            ("RUSTC_WRAPPER", script.as_str()),
+            ("RUSTC_WORKSPACE_WRAPPER", script.as_str()),
+            ("CARGO_BUILD_RUSTC_WRAPPER", script.as_str()),
+            ("CARGO_ENCODED_RUSTFLAGS", "--cfg\u{1f}probe"),
+            ("CARGO_BUILD_RUSTFLAGS", "--cfg probe"),
+            ("CARGO_PROFILE_RELEASE_DEBUG", "2"),
+            ("CARGO_PROFILE_RELEASE_TRIM_PATHS", "all"),
+            ("CARGO_BUILD_TARGET_DIR", other.as_str()),
+            ("CARGO_BUILD_JOBS", "1"),
+            ("CARGO_SOURCE_CRATES_IO_REPLACE_WITH", "nowhere"),
+            ("CARGO_UNSTABLE_PROFILE_RUSTFLAGS", "true"),
+            ("RUSTC", "/nonexistent/rustc"),
+        ]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "42"),
+            "environment: {}\n{}",
+            reply.body,
+            live.told()
+        );
+        drop(live);
+        assert_eq!(cold.library(), plain, "environment: another standard library");
+        assert!(!cold.mark.exists(), "environment: a program of the environment ran");
+    }
+
     let refused = [
         ("env", String::from("[env]\nPROBE_VALUE = \"7\"\n"), "`env`"),
         (
@@ -17957,6 +17993,14 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             "list-switch",
             String::from("[unstable]\nbuild-std = [\"core\"]\n"),
             "unstable.build-std",
+        ),
+        (
+            "own-source",
+            format!(
+                "[source.rusterpret-std]\nreplace-with = \"other\"\n\n[source.other]\ndirectory = {:?}\n",
+                mirror.display().to_string()
+            ),
+            "source.rusterpret-std",
         ),
         ("pipe", String::new(), "is not a regular file"),
         ("large", String::new(), "is larger than"),
@@ -18202,6 +18246,120 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         "the same server after the pipe was taken away\n{}",
         live.told()
     );
+}
+
+#[test]
+fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let newer = |project: &Project| {
+        fs::write(
+            project.site.join("mylib/Cargo.toml"),
+            Local::origin("mylib/Cargo.toml").replace("version = \"0.1.0\"", "version = \"0.2.0\""),
+        )
+        .expect("the new version of the library");
+    };
+    let fails = |project: &Project, case: &str| {
+        let native = project.cargo(&["run", "--offline", "-q"]);
+        assert!(!native.status.success(), "{case}: natively cargo run fails as well");
+    };
+
+    let above = Local::project("lock-workspace-above");
+    Live::put(
+        &above.directory.join("Cargo.toml"),
+        b"[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n",
+    );
+    fs::remove_file(above.site.join("Cargo.lock")).expect("the lockfile removed");
+    let live = above.serve(&[], &[]);
+    above.refused(&live, "belongs to the workspace of");
+    assert!(
+        fs::symlink_metadata(above.site.join("Cargo.lock")).is_err(),
+        "a lockfile was written for a member of a workspace above"
+    );
+    drop(live);
+
+    let linted = Local::project("lock-then-lints");
+    newer(&linted);
+    linted.manifest(&format!(
+        "{}\n[lints.rust]\nunused_variables = \"deny\"\n",
+        Local::origin("Cargo.toml")
+    ));
+    let stale = fs::read(linted.site.join("Cargo.lock")).expect("the lockfile");
+    let live = linted.serve(&[], &[]);
+    linted.refused(&live, "names `lints`");
+    linted.refused(&live, "names `lints`");
+    assert_eq!(
+        fs::read(linted.site.join("Cargo.lock")).expect("the lockfile"),
+        stale,
+        "a lockfile stays written though the project is refused"
+    );
+    drop(live);
+
+    for (case, mode) in [("read-only", 0o444), ("no-rights", 0o000)] {
+        let project = Local::project(&format!("lock-{case}"));
+        newer(&project);
+        let lock = project.site.join("Cargo.lock");
+        let before = fs::read(&lock).expect("the lockfile");
+        fs::set_permissions(&lock, fs::Permissions::from_mode(mode)).expect("the mode");
+        if fs::OpenOptions::new().write(true).open(&lock).is_ok() {
+            println!("{case}: this user writes a file without the right, left out");
+            continue;
+        }
+        fails(&project, case);
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{case}: {}",
+            reply.body
+        );
+        assert!(reply.body.contains("Permission denied"), "{case}: {}", reply.body);
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).expect("the mode");
+        assert_eq!(fs::read(&lock).expect("the lockfile"), before, "{case}: replaced");
+        let back = live.get("/");
+        assert_eq!((back.status, back.body.as_str()), (200, "1"), "{case}: {}", live.told());
+    }
+
+    let closed = Local::project("lock-folder-read-only");
+    newer(&closed);
+    let before = fs::read(closed.site.join("Cargo.lock")).expect("the lockfile");
+    fs::set_permissions(&closed.site, fs::Permissions::from_mode(0o555)).expect("the mode");
+    if fs::write(closed.site.join("probe"), b"").is_err() {
+        let live = closed.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{}",
+            reply.body
+        );
+        assert_eq!(
+            fs::read(closed.site.join("Cargo.lock")).expect("the lockfile"),
+            before
+        );
+        drop(live);
+    }
+    fs::set_permissions(&closed.site, fs::Permissions::from_mode(0o755)).expect("the mode");
+
+    for (case, options, settings) in [
+        ("plain", &[][..], &[][..]),
+        ("interface", &["--api"][..], &Project::TOKEN[..]),
+    ] {
+        let project = Local::project(&format!("lock-link-{case}"));
+        newer(&project);
+        let lock = project.site.join("Cargo.lock");
+        let real = project.site.join("real.lock");
+        fs::rename(&lock, &real).expect("the lockfile moved");
+        symlink("real.lock", &lock).expect("a link in the place of the lockfile");
+        let before = fs::read(&real).expect("the lockfile");
+        let live = project.serve(options, settings);
+        project.refused(&live, "is a link");
+        assert!(
+            fs::symlink_metadata(&lock).is_ok_and(|found| found.is_symlink()),
+            "{case}: the link was replaced"
+        );
+        assert_eq!(fs::read(&real).expect("the lockfile"), before, "{case}: written through");
+    }
 }
 
 #[test]
