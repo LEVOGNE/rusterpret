@@ -143,6 +143,71 @@ Since 0.1.19:
   protection without a test named above; the mutation that takes a folder for a missing file
   turned both of its tests red; 7 of 7 for the standard library turned red.
 
+### Measured
+
+0.1.19 against 0.1.18 as installed from crates.io, in turn, on the commit `266200d` from a worktree
+of its own, and the phases `crates` and `install` on `64273bf`, whose code is the final one; the
+tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.162
+  to 0.174 ms against 0.145 to 0.172 ms, the first request after an edit of a page of 196 lines
+  36.7 to 39.3 ms against 36.4 to 39.0 ms. The form for a case that is stored already is 0.02 ms
+  lower in all three runs.
+- **A project with a `Cargo.toml` takes as long as in 0.1.18:** a later start 304 to 307 ms, the
+  first request after a change of `Cargo.toml` 295 to 296 ms, an unchanged request 0.38 to
+  0.39 ms.
+- **The first start after the update prepares the standard library anew,** as after every update:
+  15.34 s and 15.18 s with an empty cache, beside 15.09 s and 14.94 s for 0.1.18, one start each.
+  In the fresh installation it took 14.7 to 15.1 s in three runs. That the calls of the compiler
+  now carry `-C linker=cc` and `-C codegen-units=16` shows in no line of the pages.
+- **A configuration of cargo of 400 MiB** is in the part about the files of cargo above.
+
+### Verification of 0.1.19
+
+On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm64; the tests of
+0.1.19 did not run there as a whole.
+
+- On `46f26fe`: a folder in the place of `.cargo/config.toml` and of `.cargo/config`, in the
+  served folder and in the folder above, answers 500 with the path and `Is a directory` and, once
+  removed, 200 with the native value from the same process.
+- On `1f03ad5`: with an empty cache and a configuration above the cache, a wrapper and a linker
+  answer 200 and their marker is not written, `overflow-checks` answers 200, `[env]` and `paths`
+  answer 501 with the key, and a folder answers 501 and then 200 from the same process.
+- On `64273bf`, the final code: the first start with an empty cache answers 200 with and without
+  `SDKROOT` and `DEVELOPER_DIR`, so `cc` finds the tools in the emptied environment; a wrapper in
+  the configuration and in the environment of the server leaves no marker; `[env]`, `paths`, a
+  table `source.rusterpret-std` and a folder answer 501 and afterwards 200. A missing lockfile is
+  written as cargo writes it, one without the right to write answers 500 as cargo fails, a link is
+  refused with link and target unchanged, and a member of a workspace above gets none. Of the
+  cases of the area `cold-start`, 17 and the one with the cache below the served folder passed.
+  Not run there: the cases with a foreign source and its build script, the link that leads
+  nowhere, the named pipe and the limit for a cargo that hangs.
+
+### Mistakes and what they taught in 0.1.19
+
+- **A commit that refused every first start was pushed.** The check of cargo's plan read the id
+  of a package, and cargo names the vendored packages of the toolchain by the id of crates.io.
+  `quick` passed, because its cache is warm and it never prepares the standard library; the area
+  `cold-start` showed it minutes later. Since then a change of that preparation runs `cold-start`
+  before the push, and the test plan names it as a trigger.
+- **A commit message named a green run that was red.** The run of `quick` before the commit had
+  one failure, by a test that read the log of the server before its last line was there; the
+  message carried the count of an earlier run. Since then the count in a message is read from the
+  output of the run of exactly that state. The test waits for its line now.
+- **A script changed the program and stopped before it changed the test.** Twice a run of six
+  minutes repeated a failure that was thought corrected, because the output of the script was
+  filtered away. Since then such a script changes one file or prints what it changed, and its
+  output is read whole.
+- **The sources were edited while a run used them.** A run of `quick` came back with twenty tests
+  red that had nothing to do with the change. Since then nothing is edited in the folder a run
+  builds from until it has ended.
+- **A mutation ended the run that measured it.** Without the process group of its own, the guard
+  of cargo kills the group of the server, and under a test that is the test run and the script
+  around it. The result counts as not obtained and is reported so.
+- **Replacing the version number hit a new sentence.** In five languages the sentence about the
+  run of 0.1.18 on a Mac became one about 0.1.19. The count of every version per language, against
+  the English file, found it before the commit.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18 hardens the libraries of a project of 0.1.17. Its rule: a case that is supported gives the
