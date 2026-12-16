@@ -10,6 +10,128 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.19 (2026-12-16)
+
+0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve
+bir yapılandırmanın adını verdiği kaynaklar. Kuralı 0.1.18'in kuralıdır: desteklenen bir durum
+`cargo run`'ın sonucunu verir, desteklenmeyen bir durum ise gerekçesiyle 501 verir. Bulgular,
+0.1.18'in bağımsız incelemesinden ve "Rusterpret Debugger" ajanının 2026-12-16 tarihinde bir Mac'te
+yaptığı denetimlerden gelir. 0.1.19, Linux üzerinde (`x86_64-unknown-linux-gnu`, Ubuntu 26.04),
+0.1.18'in üzerine geliştirilir ve test edilir.
+
+### `Cargo.lock`, `cargo run`'ın yazdığı gibi yazılır
+
+0.1.18'e kadar, `Cargo.lock` dosyası `Cargo.toml` ile uyuşmayan bir proje, biri cargo'yu elle
+çalıştırana kadar 500 yanıtı veriyordu, örneğin yerel bir kütüphanenin sürümü değiştikten sonra;
+lockfile'ı olmayan bir proje de 500 yanıtı veriyordu. `cargo run` her iki durumda da dosyayı yazar.
+0.1.19 aynısını yapar.
+
+- **Nasıl:** cargo, Rusterpret'in manifestlerin özel kopyasında, cargo'dan önce gelen her retten
+  sonra çevrimdışı çözümler. Yalnızca farklı olan bir sonuç yazılır, sunulan klasördeki geçici bir
+  dosya ve bir yeniden adlandırma ile.
+- **Aynı dosya:** projenin bir ikizinde `cargo run --offline`, testin bayt bayt karşılaştırdığı
+  lockfile'ı yazar; bağımlılığı olmayan bir proje, yerel bir kütüphanesi olan, kaynağı kendi
+  yerinde duran bir kütüphanesi olan ve bir dizin kaynağından bir crate'i olan proje için.
+- **Aynı sunucu yanıt verir,** yeniden başlatma olmadan. Uyan bir lockfile'a dokunulmaz.
+- **Söylenir:** günlük, dosyayı Rusterpret'in yazdığını belirtir ve `describe` onu
+  `dependencies.written` altında adlandırır.
+- **Ağ olmadan.** Lockfile, cargo home'da bulunmayan bir pakete ihtiyaç duyduğunda yanıt yüksek
+  sesli olan olarak kalır, çıkış yolu olarak `cargo generate-lockfile` ile, ve hiçbir dosya oluşmaz.
+- **Playground'da asla,** çünkü orada bir oturum için cargo çalışmaz.
+- **Bir korumanın testi yok:** cargo, lockfile'ı eskimiş saydıktan sonra olduğu gibi bırakırsa
+  hiçbir şey yazılmaz. Bu durum üretilemedi.
+
+### cargo için kendine ait bir sınır
+
+`--analysis-limit` bir isteğin beklemesini bitirir, cargo'yu değil; bu yüzden takılan bir cargo
+sunucunun sonuna kadar kalıyordu. `--cargo-limit <seconds>` bir cargo çağrısını bitirir, başka bir
+değer verilmediyse 600 sn sonra. Bekleyen istekler gerekçesiyle 503 alır, sonuç saklanmaz ve
+sonraki istek bağımlılıkları yeniden hazırlar. Standart kütüphaneyi hazırlayan cargo çağrıları da
+aynı sınırın altındadır.
+
+### Bir cargo dosyasının yerinde ne duruyor
+
+- **Her tür ayrı bir durumdur.** Eksik, bir dosya, bir klasör, özel bir dosya, 16 MiB'den büyük,
+  okunamaz, hiçbir yere götürmeyen bir bağlantı: birinden ötekine geçişi aynı sunucu izler. 0.1.18
+  bir klasörü eksik dosya sayıyordu; bu yüzden `.cargo/config.toml` yerindeki bir klasör 500 yanıtı
+  veriyor ve kaldırıldıktan sonra da 500 vermeye devam ediyordu (hata ayıklayıcı tarafından bir
+  Mac'te bulundu).
+- **cargo'nun yerel olarak başarısız olduğu şey, cargo'nun gerekçesiyle 500'dür,** sayfanın
+  `cargo run`'ı nasıl başarısız oluyorsa öyle: bir yapılandırmanın ya da `Cargo.lock`'un yerinde
+  bir klasör, bir sözdizimi hatası, okunamayan bir dosya.
+- **16 MiB'den büyük bir dosya 501 ile reddedilir** ve okunmaz. 400 MiB'lik bir yapılandırmayla
+  0.1.18'in sunucusu yaklaşık 1.258 MB kullanıyor ve her istek için 1,2 ile 1,4 sn harcıyordu;
+  0.1.19 yaklaşık 31 MB kullanır ve 1 ms'den az harcar (release derlemeleri, her biri üç çalıştırma,
+  `research/2026-12-16-0.1.19/large.txt`; çalıştırmalar sırasında makinenin başkalarından gelen
+  yükü arttı, bellek buna bağlı değildir).
+
+### Yeni retler
+
+- **Bir cargo yapılandırmasındaki `include` 501 yanıtı verir.** cargo yerel olarak adını verdiği
+  dosyaları alır. Rusterpret bunu şimdilik reddeder, çünkü cargo o dosyaları Rusterpret onlara
+  bakmadan önce okurdu: oradaki adlandırılmış bir boru cargo'yu tutuyordu. `include`'u kabul etmek
+  açık iştir.
+- **Dosya olmayan bir şey içeren bir dizin kaynağı 501 yanıtı verir:** yapılandırmanın adını
+  verdiği bir dizin kaynağındaki her paketin manifesti ve sağlama toplamları listesi, cargo onları
+  okumadan önce incelenir.
+
+### Güvenlik ve doğruluk: standart kütüphane ve kendi cargo yapılandırman
+
+Rusterpret standart kütüphaneyi sürüm başına bir kez, cargo ile, önbelleğinin klasöründe hazırlar.
+cargo, çalıştığı klasörün üstündeki bir klasörde bulunan her `.cargo/config.toml` dosyasını okur ve
+önbellek alışılmış yerindeyken bu `~/.cargo/config.toml` dosyasını da kapsar. 0.1.18'e kadar bunun
+üç etkisi vardı; yayımlanmış 0.1.18 ile gösterildi
+(`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
+
+- Orada adı verilen bir `rustc-wrapper` çalışıyordu, çalıştırmada 40 kez, ve ana makinenin bir
+  bağlayıcısı 5 kez.
+- Oradaki bir `[profile.release]` başka bir standart kütüphane derliyordu ve o önbellekte
+  kalıyordu. Böyle bir kütüphaneyle farklı yanıt veren bir sayfa 19 durumda arandı ve bulunmadı.
+- Eksik bir klasöre giden `paths`, eksik bir dosyanın `include`'u ya da dosyanın yerinde bir
+  klasör, sunucuyu dinlemeye başlamadan bitiriyordu.
+
+Projenin kendi yapılandırmasının bir etkisi yoktu ve programlar için arayüz açıkken bir program
+böyle bir dosya yazamaz: `.cargo/config.toml` için `write` ve `move` reddedilir ve `.cargo`'ya
+ulaşan bir sayfa durdurulur. Arayüz olmadan bir sayfa geliştiricinin haklarıyla yazar ve önbellek
+sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyordu.
+
+0.1.19'dan beri:
+
+- **Yapılandırma ne derse desin aynı kütüphane.** Wrapper'lar boşaltılır, ana makinenin
+  bağlayıcısı ve release profilinin on değeri çağrıyla birlikte belirlenir ve kaynağın kendine ait
+  bir adı vardır. Test, kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı
+  yapılandırmasız bir çalıştırmanın kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir
+  programı çalışmaz.
+- **Geçersiz kılınamayan şey hazırlığı reddeder,** dosya ya da anahtarla ve çıkış yoluyla:
+  `[env]`, `paths`, `[patch]`, `include`, bir `target.'cfg(..)'` tablosundaki bağlayıcı,
+  profildeki bir paket geçersiz kılması, Rusterpret'in tanımadığı bir tablo, normal dosya olmayan
+  ya da 16 MiB'den büyük bir dosya, bir klasör, bir sözdizimi hatası. Yanıt 501'dir.
+- **Sunucu yine de dinler.** Her sayfa gerekçeyle yanıt verir ve yapılandırma onarılınca sonraki
+  istek kütüphaneyi hazırlar, yeniden başlatma olmadan. Playground başlangıcında gerekçeyle ve
+  0'dan farklı bir çıkış koduyla biter.
+- **Kütüphane 0.1.19 için yeniden derlenir,** her sürümde olduğu gibi: önbelleğin klasörü sürümü
+  taşır, bu yüzden 0.1.18'in bir kütüphanesi devralınmaz.
+- **0.1.18'e göre derleyici çağrıları iki eklemeyle ayrılır,** `-C linker=cc` ve
+  `-C codegen-units=16`, 31 birimin hepsinde (oradaki `units.txt`).
+
+### 0.1.19'da henüz desteklenmeyenler
+
+- Bir cargo yapılandırmasındaki `include` ve önbellek klasörünün üstündeki bir
+  `target.'cfg(..)'` tablosundaki bağlayıcı.
+- Bir yapılandırmanın cargo'yu götürdüğü, dizin kaynağı dışındaki kaynaklar incelenmez; cargo
+  sınırı orada takılan bir cargo'yu bitirir.
+- 0.1.18'in saydıkları kalır: derleyici bayrakları, `[lints]`, `[patch]` ve `[replace]`, üyeleri
+  olan bir workspace, bir bağlantı üzerinden ulaşılan bir kütüphane.
+
+### Testler
+
+- `quick` içinde 13 yeni test ve `full`'un yeni `cold-start` alanında üç test; bu alan standart
+  kütüphaneyi kendine ait boş bir önbellekle 21 kez hazırlar (yaklaşık 6 dakika).
+- Mutasyonlar, her biri derlenip kendi testlerine karşı çalıştırıldı
+  (`research/2026-12-16-0.1.19/`): lockfile, sınır, `include`, boyut ve dizin kaynağı için 10'dan
+  9'u kırmızı oldu, onuncusu yukarıda adı geçen testsiz korumadır; bir klasörü eksik dosya sayan
+  mutasyon iki testini de kırmızı yaptı; standart kütüphane için 7'den 7'si kırmızı oldu.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18, 0.1.17'deki bir projenin kütüphanelerini sağlamlaştırır. Kuralı şudur: desteklenen bir

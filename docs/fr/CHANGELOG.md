@@ -11,6 +11,133 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.19 (2026-12-16)
+
+La 0.1.19 porte sur les fichiers que cargo lit pour un projet : le lockfile, les configurations de
+cargo et les sources qu'une configuration nomme. Sa règle est celle de la 0.1.18 : un cas pris en
+charge donne le résultat de `cargo run`, et un cas qui ne l'est pas donne 501 avec sa raison. Les
+constats viennent de la revue indépendante de la 0.1.18 et des vérifications de l'agent
+« Rusterpret Debugger » sur un Mac le 2026-12-16. La 0.1.19 est développée et testée sous Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sur la base de la 0.1.18.
+
+### `Cargo.lock` est écrit comme `cargo run` l'écrit
+
+Jusqu'à la 0.1.18, un projet dont le `Cargo.lock` ne correspondait pas à `Cargo.toml` répondait 500
+jusqu'à ce que quelqu'un lance cargo à la main, par exemple après le changement de version d'une
+bibliothèque locale, et un projet sans lockfile répondait 500 lui aussi. `cargo run` écrit le
+fichier dans les deux cas. La 0.1.19 fait de même.
+
+- **Comment :** cargo résout hors ligne dans la copie privée des manifestes que tient Rusterpret,
+  après chaque refus qui vient avant cargo. Seul un résultat qui diffère est écrit, par un fichier
+  temporaire dans le dossier servi et un renommage.
+- **Le même fichier :** dans un jumeau du projet, `cargo run --offline` écrit le lockfile que le
+  test compare octet par octet, pour un projet sans dépendances, avec une bibliothèque locale, avec
+  une bibliothèque dont la source a un emplacement à elle, et avec un crate d'une source de
+  répertoire.
+- **Le même serveur répond,** sans redémarrage. Un lockfile qui correspond n'est pas touché.
+- **C'est dit :** le journal indique que Rusterpret a écrit le fichier, et `describe` le nomme sous
+  `dependencies.written`.
+- **Sans le réseau.** Quand le lockfile demande un paquet absent du cargo home, la réponse reste
+  celle qui avertit, avec `cargo generate-lockfile` comme issue, et aucun fichier n'apparaît.
+- **Jamais dans le playground,** où aucun cargo ne tourne pour une session.
+- **Une protection n'a pas de test :** quand cargo laisse le lockfile tel quel après l'avoir dit
+  périmé, rien n'est écrit. Cet état n'a pas pu être produit.
+
+### Une limite propre à cargo
+
+`--analysis-limit` met fin à l'attente d'une requête et non à cargo, si bien qu'un cargo bloqué
+restait jusqu'à la fin du serveur. `--cargo-limit <seconds>` met fin à un appel de cargo, après
+600 s sauf réglage contraire. Les requêtes qui attendaient reçoivent 503 avec la raison, le
+résultat n'est pas gardé, et la requête suivante prépare de nouveau les dépendances. Les appels de
+cargo qui préparent la bibliothèque standard sont soumis à la même limite.
+
+### Ce qui se trouve à la place d'un fichier de cargo
+
+- **Chaque sorte est un état à part.** Absent, un fichier, un dossier, un fichier spécial, plus
+  grand que 16 MiB, illisible, un lien qui ne mène nulle part : le même serveur suit un changement
+  de l'une à l'autre. La 0.1.18 prenait un dossier pour un fichier absent, si bien qu'un dossier à
+  la place de `.cargo/config.toml` répondait 500 et continuait de répondre 500 après son retrait
+  (trouvé par le débogueur sur un Mac).
+- **Ce sur quoi cargo échoue nativement donne 500 avec la raison de cargo,** comme échoue
+  `cargo run` de la page : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur
+  de syntaxe, un fichier qu'on ne peut pas lire.
+- **Un fichier de plus de 16 MiB est refusé avec 501** et n'est pas lu. Avec une configuration de
+  400 MiB, le serveur de la 0.1.18 prenait environ 1 258 Mo et 1,2 à 1,4 s pour chaque requête ; la
+  0.1.19 prend environ 31 Mo et moins de 1 ms (builds de release, trois exécutions chacun,
+  `research/2026-12-16-0.1.19/large.txt` ; la charge de la machine due à d'autres a monté pendant
+  les exécutions, ce dont la mémoire ne dépend pas).
+
+### Nouveaux refus
+
+- **`include` dans une configuration de cargo répond 501.** Nativement, cargo prend les fichiers
+  qu'il nomme. Rusterpret le refuse pour l'instant, parce que cargo lirait ces fichiers avant que
+  Rusterpret les ait regardés : un tube nommé à cet endroit retenait cargo. Prendre `include` reste
+  à faire.
+- **Une source de répertoire contenant ce qui n'est pas un fichier répond 501 :** le manifeste et
+  la liste des sommes de contrôle de chaque paquet d'une source de répertoire que la configuration
+  nomme sont regardés avant que cargo les lise.
+
+### Sécurité et exactitude : la bibliothèque standard et votre propre configuration de cargo
+
+Rusterpret prépare la bibliothèque standard une fois par version, avec cargo, dans le dossier de
+son cache. cargo lit chaque `.cargo/config.toml` d'un dossier situé au-dessus de celui où il
+tourne, et avec le cache à son emplacement habituel c'est aussi `~/.cargo/config.toml`. Jusqu'à la
+0.1.18 cela avait trois effets, montrés avec la 0.1.18 publiée
+(`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`) :
+
+- Un `rustc-wrapper` nommé là tournait, 40 fois dans l'exécution, et un éditeur de liens de l'hôte
+  5 fois.
+- Un `[profile.release]` à cet endroit construisait une autre bibliothèque standard, qui restait
+  dans le cache. Une page qui répond autrement avec une telle bibliothèque a été cherchée dans
+  19 cas et n'a pas été trouvée.
+- `paths` vers un dossier absent, un `include` d'un fichier absent ou un dossier à la place du
+  fichier arrêtaient le serveur avant qu'il écoute.
+
+Une configuration du projet lui-même n'avait aucun effet, et avec l'interface pour programmes
+activée un programme ne peut pas en écrire une : `write` et `move` de `.cargo/config.toml` sont
+refusés, et une page qui atteint `.cargo` est arrêtée. Sans l'interface, une page écrit avec les
+droits du développeur, et avec le cache sous le dossier servi elle pouvait laisser une
+configuration au-dessus de lui.
+
+Depuis la 0.1.19 :
+
+- **La même bibliothèque quoi que dise la configuration.** Les wrappers sont vidés, l'éditeur de
+  liens de l'hôte et dix valeurs du profil de release sont fixés avec l'appel, et la source porte
+  un nom à elle. Le test prépare la bibliothèque avec chacun de ces réglages et compare chaque
+  fichier avec la bibliothèque d'une exécution sans configuration. Aucun programme d'une
+  configuration ne tourne.
+- **Ce qui ne peut pas être supplanté refuse la préparation,** avec le fichier ou la clé et
+  l'issue : `[env]`, `paths`, `[patch]`, `include`, un éditeur de liens dans une table
+  `target.'cfg(..)'`, une surcharge d'un paquet dans le profil, une table que Rusterpret ne connaît
+  pas, un fichier qui n'est pas un fichier régulier ou qui dépasse 16 MiB, un dossier, une erreur
+  de syntaxe. La réponse est 501.
+- **Le serveur écoute quand même.** Chaque page répond avec la raison, et une fois la
+  configuration réparée la requête suivante prépare la bibliothèque, sans redémarrage. Le
+  playground s'arrête à son démarrage avec la raison et un code de sortie différent de 0.
+- **La bibliothèque est reconstruite pour la 0.1.19,** comme pour chaque version : le dossier du
+  cache porte la version, une bibliothèque de la 0.1.18 n'est donc pas reprise.
+- **Par rapport à la 0.1.18, les appels du compilateur diffèrent par deux ajouts,**
+  `-C linker=cc` et `-C codegen-units=16`, dans les 31 unités (`units.txt` au même endroit).
+
+### Pas encore pris en charge dans la 0.1.19
+
+- `include` dans une configuration de cargo, et un éditeur de liens dans une table
+  `target.'cfg(..)'` au-dessus du dossier du cache.
+- Les sources autres qu'une source de répertoire vers lesquelles une configuration mène cargo ne
+  sont pas regardées ; la limite pour cargo met fin à un cargo qui s'y bloque.
+- Ce que listait la 0.1.18 reste : les flags pour le compilateur, `[lints]`, `[patch]` et
+  `[replace]`, un workspace avec des membres, une bibliothèque atteinte par un lien.
+
+### Tests
+
+- 13 nouveaux tests dans `quick` et trois dans la nouvelle zone `cold-start` de `full`, qui
+  prépare la bibliothèque standard 21 fois avec un cache vide à elle (environ 6 minutes).
+- Mutations, chacune construite et exécutée contre ses tests (`research/2026-12-16-0.1.19/`) :
+  9 sur 10 pour le lockfile, la limite, `include`, la taille et la source de répertoire sont
+  passées au rouge, la dixième est la protection sans test nommée plus haut ; la mutation qui
+  prend un dossier pour un fichier absent a fait passer ses deux tests au rouge ; 7 sur 7 pour la
+  bibliothèque standard sont passées au rouge.
+
 ## 0.1.18 (2026-12-16)
 
 La 0.1.18 renforce les bibliothèques d'un projet de la 0.1.17. Sa règle : un cas pris en charge
