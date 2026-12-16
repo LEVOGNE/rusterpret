@@ -40,6 +40,21 @@ fichier dans les deux cas. La 0.1.19 fait de même.
 - **Sans le réseau.** Quand le lockfile demande un paquet absent du cargo home, la réponse reste
   celle qui avertit, avec `cargo generate-lockfile` comme issue, et aucun fichier n'apparaît.
 - **Jamais dans le playground,** où aucun cargo ne tourne pour une session.
+- **Pas avant un refus qui garde cargo à l'intérieur.** Tout ce qui empêche cargo de lire ou
+  d'écrire hors du dossier servi ou de lancer un programme est vérifié d'abord : la sorte et la
+  taille des fichiers, les flags, `paths`, `include`, un chemin hors du dossier et un workspace
+  dans un dossier au-dessus, pour lequel cargo écrirait le lockfile là-bas et Rusterpret n'en écrit
+  aucun.
+- **Il reste quand le projet est refusé ensuite.** Un projet que Rusterpret ne sait pas encore
+  exécuter, avec un script de build ou `[lints]`, répond 501, et le lockfile est écrit quand même :
+  `cargo run` l'écrit dans ce même projet avant de construire. `describe` le nomme avec le refus.
+- **Ni à travers un lien ni contre les droits du fichier.** Un `Cargo.lock` qui est un lien répond
+  501 quand il faudrait l'écrire, là où cargo écrit à travers le lien. Un fichier sans droit
+  d'écriture, ou qu'on ne peut pas lire, répond 500, comme `cargo run` échoue à cet endroit, et
+  n'est pas remplacé.
+- **Pas de verrou du paquet.** cargo tient un verrou pendant qu'il écrit. Rusterpret compare le
+  fichier une fois de plus avant le renommage et n'écrit rien s'il a changé ; un éditeur qui
+  enregistre entre la comparaison et le renommage perd sa modification.
 - **Une protection n'a pas de test :** quand cargo laisse le lockfile tel quel après l'avoir dit
   périmé, rien n'est écrit. Cet état n'a pas pu être produit.
 
@@ -101,16 +116,19 @@ configuration au-dessus de lui.
 
 Depuis la 0.1.19 :
 
-- **La même bibliothèque quoi que dise la configuration.** Les wrappers sont vidés, l'éditeur de
-  liens de l'hôte et dix valeurs du profil de release sont fixés avec l'appel, et la source porte
-  un nom à elle. Le test prépare la bibliothèque avec chacun de ces réglages et compare chaque
+- **La même bibliothèque quoi que disent la configuration et l'environnement.** cargo tourne
+  avec un environnement vidé qui garde `PATH`, `HOME`, `TMPDIR`, `SDKROOT` et `DEVELOPER_DIR`. Les
+  wrappers sont vidés, l'éditeur de liens de l'hôte et dix valeurs du profil de release sont fixés
+  avec l'appel, et la source porte un nom à elle, qu'aucune configuration ne peut nommer. Le test prépare la bibliothèque avec chacun de ces réglages et compare chaque
   fichier avec la bibliothèque d'une exécution sans configuration. Aucun programme d'une
   configuration ne tourne.
 - **Ce qui ne peut pas être supplanté refuse la préparation,** avec le fichier ou la clé et
   l'issue : `[env]`, `paths`, `[patch]`, `include`, un éditeur de liens dans une table
   `target.'cfg(..)'`, une surcharge d'un paquet dans le profil, une table que Rusterpret ne connaît
   pas, un fichier qui n'est pas un fichier régulier ou qui dépasse 16 MiB, un dossier, une erreur
-  de syntaxe. La réponse est 501.
+  de syntaxe. La réponse est 501. Avant que rien ne soit construit, le plan de cargo est lu, et
+  un paquet de la bibliothèque standard qui viendrait d'un autre endroit que les sources de la
+  toolchain refuse lui aussi la préparation.
 - **Le serveur écoute quand même.** Chaque page répond avec la raison, et une fois la
   configuration réparée la requête suivante prépare la bibliothèque, sans redémarrage. Le
   playground s'arrête à son démarrage avec la raison et un code de sortie différent de 0.

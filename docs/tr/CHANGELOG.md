@@ -38,6 +38,20 @@ lockfile'ı olmayan bir proje de 500 yanıtı veriyordu. `cargo run` her iki dur
 - **Ağ olmadan.** Lockfile, cargo home'da bulunmayan bir pakete ihtiyaç duyduğunda yanıt yüksek
   sesli olan olarak kalır, çıkış yolu olarak `cargo generate-lockfile` ile, ve hiçbir dosya oluşmaz.
 - **Playground'da asla,** çünkü orada bir oturum için cargo çalışmaz.
+- **cargo'yu içeride tutan bir retten önce değil.** cargo'nun sunulan klasörün dışında okumasını
+  ya da yazmasını veya bir program başlatmasını engelleyen her şey önce denetlenir: dosyaların türü
+  ve boyutu, bayraklar, `paths`, `include`, klasörden dışarı giden bir yol ve üstteki bir klasördeki
+  workspace; onun için cargo lockfile'ı oraya yazardı, Rusterpret ise hiç yazmaz.
+- **Proje sonradan reddedilse de kalır.** Rusterpret'in henüz çalıştıramadığı, derleme betiği ya da
+  `[lints]` içeren bir proje 501 yanıtı verir ve lockfile yine de yazılır: `cargo run` onu tam bu
+  projede derlemeden önce yazar. `describe` onu retle birlikte adlandırır.
+- **Bir bağlantının içinden değil, dosyanın haklarına karşı da değil.** Bağlantı olan bir
+  `Cargo.lock`, yazılması gerektiğinde 501 yanıtı verir; cargo ise bağlantının içinden yazar. Yazma
+  hakkı olmayan ya da okunamayan bir dosya 500 yanıtı verir, `cargo run` orada nasıl başarısız
+  oluyorsa öyle, ve değiştirilmez.
+- **Paket kilidi yok.** cargo yazarken bir kilit tutar. Rusterpret yeniden adlandırmadan önce
+  dosyayı bir kez daha karşılaştırır ve değişmişse hiçbir şey yazmaz; karşılaştırma ile yeniden
+  adlandırma arasında kaydeden bir düzenleyici değişikliğini kaybeder.
 - **Bir korumanın testi yok:** cargo, lockfile'ı eskimiş saydıktan sonra olduğu gibi bırakırsa
   hiçbir şey yazılmaz. Bu durum üretilemedi.
 
@@ -97,15 +111,18 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
 
 0.1.19'dan beri:
 
-- **Yapılandırma ne derse desin aynı kütüphane.** Wrapper'lar boşaltılır, ana makinenin
-  bağlayıcısı ve release profilinin on değeri çağrıyla birlikte belirlenir ve kaynağın kendine ait
-  bir adı vardır. Test, kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı
+- **Yapılandırma ve ortam ne derse desin aynı kütüphane.** cargo, `PATH`, `HOME`, `TMPDIR`,
+  `SDKROOT` ve `DEVELOPER_DIR` değişkenlerini koruyan boşaltılmış bir ortamla çalışır. Wrapper'lar
+  boşaltılır, ana makinenin bağlayıcısı ve release profilinin on değeri çağrıyla birlikte
+  belirlenir ve kaynağın, hiçbir yapılandırmanın adını veremeyeceği kendine ait bir adı vardır. Test, kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı
   yapılandırmasız bir çalıştırmanın kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir
   programı çalışmaz.
 - **Geçersiz kılınamayan şey hazırlığı reddeder,** dosya ya da anahtarla ve çıkış yoluyla:
   `[env]`, `paths`, `[patch]`, `include`, bir `target.'cfg(..)'` tablosundaki bağlayıcı,
   profildeki bir paket geçersiz kılması, Rusterpret'in tanımadığı bir tablo, normal dosya olmayan
-  ya da 16 MiB'den büyük bir dosya, bir klasör, bir sözdizimi hatası. Yanıt 501'dir.
+  ya da 16 MiB'den büyük bir dosya, bir klasör, bir sözdizimi hatası. Yanıt 501'dir. Herhangi bir
+  şey derlenmeden önce cargo'nun planı okunur ve standart kütüphanenin, toolchain'in kaynakları
+  dışında bir yerden gelecek bir paketi de hazırlığı reddeder.
 - **Sunucu yine de dinler.** Her sayfa gerekçeyle yanıt verir ve yapılandırma onarılınca sonraki
   istek kütüphaneyi hazırlar, yeniden başlatma olmadan. Playground başlangıcında gerekçeyle ve
   0'dan farklı bir çıkış koduyla biter.

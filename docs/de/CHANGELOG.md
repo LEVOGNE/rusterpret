@@ -39,6 +39,22 @@ beiden Fällen. 0.1.19 tut dasselbe.
 - **Ohne das Netz.** Braucht das Lockfile ein Paket, das nicht im cargo-Home liegt, bleibt die
   Antwort die laute, mit `cargo generate-lockfile` als Ausweg, und es entsteht keine Datei.
 - **Nie im Playground,** wo für eine Sitzung kein cargo läuft.
+- **Nicht vor einer Ablehnung, die cargo im Ordner hält.** Alles, was cargo davon abhält, außerhalb
+  des bedienten Ordners zu lesen oder zu schreiben oder ein Programm zu starten, wird zuerst
+  geprüft: die Art und die Größe der Dateien, Flags, `paths`, `include`, ein Weg aus dem Ordner und
+  ein Workspace in einem Ordner darüber, für den cargo das Lockfile dort schriebe und Rusterpret
+  keines schreibt.
+- **Es bleibt, wenn das Projekt danach abgelehnt wird.** Ein Projekt, das Rusterpret noch nicht
+  ausführen kann, mit einem Build-Skript oder `[lints]`, antwortet mit 501, und das Lockfile wird
+  trotzdem geschrieben: `cargo run` schreibt es in genau diesem Projekt, bevor es baut. `describe`
+  nennt es zusammen mit der Ablehnung.
+- **Nicht durch einen Link und nicht gegen die Rechte der Datei.** Ein `Cargo.lock`, das ein Link
+  ist, antwortet mit 501, wenn es geschrieben werden müsste, wo cargo durch den Link schreibt. Eines
+  ohne Schreibrecht oder eines, das sich nicht lesen lässt, antwortet mit 500, so wie `cargo run`
+  dort scheitert, und wird nicht ersetzt.
+- **Keine Sperre des Pakets.** cargo hält eine Sperre, während es schreibt. Rusterpret vergleicht
+  die Datei vor dem Umbenennen noch einmal und schreibt nichts, wenn sie sich geändert hat; ein
+  Editor, der zwischen dem Vergleich und dem Umbenennen speichert, verliert seine Änderung.
 - **Ein Schutz hat keinen Test:** Lässt cargo das Lockfile unverändert, nachdem es dieses als
   veraltet gemeldet hat, wird nichts geschrieben. Dieser Zustand ließ sich nicht herstellen.
 
@@ -97,16 +113,19 @@ sie eine Konfiguration darüber hinterlassen.
 
 Seit 0.1.19:
 
-- **Dieselbe Bibliothek, was auch immer die Konfiguration sagt.** Die Wrapper werden geleert, der
-  Linker des Hosts und zehn Werte des Release-Profils werden mit dem Aufruf gesetzt, und die
-  Quelle hat einen eigenen Namen. Der Test bereitet die Bibliothek mit jeder solchen Einstellung
+- **Dieselbe Bibliothek, was auch immer die Konfiguration und die Umgebung sagen.** cargo läuft
+  mit einer geleerten Umgebung, die `PATH`, `HOME`, `TMPDIR`, `SDKROOT` und `DEVELOPER_DIR` behält.
+  Die Wrapper werden geleert, der Linker des Hosts und zehn Werte des Release-Profils werden mit
+  dem Aufruf gesetzt, und die Quelle hat einen eigenen Namen, den keine Konfiguration nennen darf. Der Test bereitet die Bibliothek mit jeder solchen Einstellung
   vor und vergleicht jede Datei mit der Bibliothek eines Laufs ohne Konfiguration. Kein Programm
   einer Konfiguration läuft.
 - **Was sich nicht überstimmen lässt, lehnt die Vorbereitung ab,** mit der Datei oder dem
   Schlüssel und dem Ausweg: `[env]`, `paths`, `[patch]`, `include`, ein Linker in einer Tabelle
   `target.'cfg(..)'`, eine Überschreibung eines Pakets im Profil, eine Tabelle, die Rusterpret
   nicht kennt, eine Datei, die keine reguläre Datei oder größer als 16 MiB ist, ein Ordner, ein
-  Syntaxfehler. Die Antwort ist 501.
+  Syntaxfehler. Die Antwort ist 501. Bevor etwas gebaut wird, wird cargos Plan gelesen, und ein
+  Paket der Standardbibliothek, das von einem anderen Ort als den Quellen der Toolchain käme, lehnt
+  die Vorbereitung ebenfalls ab.
 - **Der Server lauscht trotzdem.** Jede Seite antwortet mit dem Grund, und sobald die
   Konfiguration repariert ist, bereitet die nächste Anfrage die Bibliothek vor, ohne Neustart. Der
   Playground endet bei seinem Start mit dem Grund und einem Exit-Code ungleich 0.
