@@ -1628,6 +1628,12 @@ English.
   local library changed, Rusterpret writes it as `cargo run` does, without the network. When the
   lockfile needs a package that is not in the cargo home, it answers 500, names
   `cargo generate-lockfile` and writes nothing. A session of the playground never writes one.
+  What keeps cargo inside the served folder is checked before the file is written; a project that
+  is refused afterwards for something Rusterpret cannot run yet keeps the written lockfile, as
+  `cargo run` writes it there too. A `Cargo.lock` that is a link is not written through and not
+  replaced (501, where cargo writes through it), and one without the right to write is left as it
+  is (500, as natively). Rusterpret holds no lock of the package while it writes: an editor that
+  saves `Cargo.lock` in the same instant can lose its change.
 - `include` in a configuration of cargo is answered with 501, though cargo takes it natively: cargo
   would read the files it names before Rusterpret has looked at them. A configuration file or a
   `Cargo.lock` that is a named pipe or larger than 16 MiB is answered with 501 as well, and so is a
@@ -1636,7 +1642,7 @@ English.
   `.cargo/config.toml` in a folder above it, also `~/.cargo/config.toml` when the cache is at its
   usual place. Since 0.1.19 what such a configuration sets does not reach the library: a wrapper
   and a linker named there do not run, and a profile, flags, a target folder and a source that
-  replaces crates.io are overruled. What cannot be overruled refuses the preparation with 501, the
+  replaces crates.io are overruled, as are the variables of the environment of the server. What cannot be overruled refuses the preparation with 501, the
   file or the key and the reason: `[env]`, `paths`, `[patch]`, `include`, a linker in a table
   `target.'cfg(..)'`, an override of a package in `[profile.release]`, a table Rusterpret does not
   know, and a file that is a folder, a pipe, larger than 16 MiB or not valid TOML. The server

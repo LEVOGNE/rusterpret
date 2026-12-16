@@ -1650,7 +1650,18 @@ and a fixed case as well.
   --offline` writes in a twin of the project. When the lockfile needs the network the answer
   stays the loud one and no file appears. One protection has no test: when cargo leaves the
   lockfile as it is after the frozen call named it stale, nothing is written and the first
-  report stays; that state could not be produced.
+  report stays; that state could not be produced. The rule for the order has two halves
+  (coordinator, 2026-12-16, after the review of `266200d`):
+  - **Before the file is written** comes every refusal that keeps cargo from reading or writing
+    outside the served folder or from starting a program: the sort and the size of the files of
+    cargo, flags, `paths`, `include`, a way out of the folder, a workspace in a folder above
+    (asked with `cargo metadata --no-deps`), a `Cargo.lock` that is a link (501) or may not be
+    written or read (500, as natively).
+  - **After it** may come a 501 for what Rusterpret cannot run yet (`[lints]`, a build script, a
+    procedural macro). The lockfile stays, because `cargo run` writes it in that project as
+    well, and it is not taken back: that would be a second race and a state cargo never makes.
+  Rusterpret holds no lock of the package: it compares the file once more before the rename,
+  and an editor that saves in between loses its change.
 - **`--cargo-limit`** (coordinator, 2026-12-16): a call of cargo ends after 600 s unless the
   option sets another time. The requests that waited are told so, the result is not kept and the
   next request prepares again. `--analysis-limit` still ends only the wait of a request.
@@ -1687,18 +1698,25 @@ and a fixed case as well.
     `debug-assertions`, `overflow-checks`, `lto`, `panic`, `incremental`, `codegen-units`,
     `strip` and `rpath` (`CARGO_PROFILE_RELEASE_*`, set to the values a release build has by
     itself), a switch of `[unstable]` that is true or false (set to false), and the source that
-    replaces crates.io (a source of a name of its own, given with the call).
+    replaces crates.io (a source of the name `rusterpret-std`, given with the call). The
+    environment is emptied but for `PATH`, `HOME`, `TMPDIR`, `SDKROOT` and `DEVELOPER_DIR`, which
+    the linker of the host needs to be found; the preparation is offline and from the toolchain,
+    so no variable of a proxy, of rustup or of cargo is needed.
   - **Without effect on what is built:** `build.jobs`, `build.rustdoc`, `build.rustdocflags`,
     `build.incremental`, `build.dep-info-basedir`, `target.*.runner`,
     `profile.release.split-debuginfo`, profiles other than `release`, and the tables `alias`,
     `term`, `net`, `http`, `registries`, `registry`, `cargo-new`, `credential-alias`, `doc`,
-    `future-incompat-report`, `install` and `source`.
+    `future-incompat-report` and `install`, and a table of `source` under another name than
+    `rusterpret-std`.
   - **Refused,** because nothing given with the call outranks it: every other key, among them
     `[env]`, `paths`, `[patch]`, `include`, a linker in a table `target.'cfg(..)'`, an override
     of a package or `build-override` in `profile.release`, a switch of `[unstable]` with another
-    value than true or false, and a configuration file that is no regular file or larger than
+    value than true or false, a table `source.rusterpret-std`, which could lead the source of the
+    standard library elsewhere, and a configuration file that is no regular file or larger than
     16 MiB. The preparation is refused with the file or the key and the way out: take the
     setting away or set `RUSTERPRET_CACHE` to a folder with no configuration above it.
+  Before anything is built, `cargo check --unit-graph` gives cargo's plan, and a package that
+  would come from another place than the sources of the toolchain refuses the preparation.
   The server listens all the same, every page answers with the reason, and the next request
   prepares again. The playground ends at its start with the reason and an exit code other than
   0: an operator should not open a service without a standard library to visitors. The test of

@@ -37,6 +37,20 @@ lockfile answered 500 as well. `cargo run` writes the file in both cases. 0.1.19
 - **Without the network.** When the lockfile needs a package that is not in the cargo home, the
   answer stays the loud one, with `cargo generate-lockfile` as the way out, and no file appears.
 - **Never in the playground,** where no cargo runs for a session.
+- **Not before a refusal that keeps cargo inside.** Everything that keeps cargo from reading or
+  writing outside the served folder or from starting a program is checked first: the sort and the
+  size of the files, flags, `paths`, `include`, a way out of the folder, and a workspace in a
+  folder above, for which cargo would write the lockfile there and Rusterpret writes none.
+- **It stays when the project is refused afterwards.** A project Rusterpret cannot run yet, with
+  a build script or `[lints]`, answers 501, and the lockfile is written all the same: `cargo run`
+  writes it in exactly that project before it builds. `describe` names it with the refusal.
+- **Not through a link and not against the rights of the file.** A `Cargo.lock` that is a link
+  answers 501 when it would have to be written, where cargo writes through the link. One without
+  the right to write, or one that cannot be read, answers 500, as `cargo run` fails there, and is
+  not replaced.
+- **No lock of the package.** cargo holds a lock while it writes. Rusterpret compares the file
+  once more before the rename and writes nothing when it changed; an editor that saves between
+  the comparison and the rename loses its change.
 - **One protection has no test:** when cargo leaves the lockfile as it is after it called it
   stale, nothing is written. That state could not be produced.
 
@@ -92,14 +106,17 @@ and with the cache below the served folder it could leave a configuration above 
 
 Since 0.1.19:
 
-- **The same library whatever the configuration says.** The wrappers are emptied, the linker of
-  the host and ten values of the release profile are set with the call, and the source has a name
-  of its own. The test prepares the library with each such setting and compares every file with
+- **The same library whatever the configuration and the environment say.** cargo runs with an
+  emptied environment that keeps `PATH`, `HOME`, `TMPDIR`, `SDKROOT` and `DEVELOPER_DIR`. The
+  wrappers are emptied, the linker of the host and ten values of the release profile are set with
+  the call, and the source has a name of its own, which no configuration may name. The test prepares the library with each such setting and compares every file with
   the library of a run without a configuration. No program of a configuration runs.
 - **What cannot be overruled refuses the preparation,** with the file or the key and the way out:
   `[env]`, `paths`, `[patch]`, `include`, a linker in a table `target.'cfg(..)'`, an override of a
   package in the profile, a table Rusterpret does not know, a file that is no regular file or
-  larger than 16 MiB, a folder, a syntax error. The answer is 501.
+  larger than 16 MiB, a folder, a syntax error. The answer is 501. Before anything is built,
+  cargo's plan is read, and a package of the standard library that would come from another place
+  than the sources of the toolchain refuses the preparation as well.
 - **The server listens all the same.** Every page answers with the reason, and once the
   configuration is repaired the next request prepares the library, without a restart. The
   playground ends at its start with the reason and an exit code other than 0.
