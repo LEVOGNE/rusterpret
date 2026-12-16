@@ -593,8 +593,10 @@ is linked and no code of a dependency runs: the interpreter runs their MIR as it
 Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or
 `cargo fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page
 answers 500 with the message of cargo and the advice to run `cargo fetch` in the project once.
-Rusterpret never writes `Cargo.lock`, and it keeps what cargo checks in its cache folder, not in the
-`target` folder of the project.
+Since 0.1.19 Rusterpret writes `Cargo.lock` where `cargo run` would write it: when the file is
+missing or does not fit `Cargo.toml`, and only when that needs no network. The log says so and
+`describe` names the file under `dependencies.written`. Nothing else in the project is written,
+and what cargo checks stays in the cache folder, not in the `target` folder of the project.
 
 **A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
 configuration file of cargo prepares the dependencies again, and the next request waits for that, up
@@ -934,6 +936,10 @@ Five response headers make this visible:
 | File not readable | 500 | the reason |
 | Valid Rust outside the supported part | 501 | position and construct |
 | The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
+| A file of cargo that cargo itself cannot read: a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file without the right to read it | 500 | the path and cargo's reason, as `cargo run` fails |
+| A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `include` or `paths` in a configuration, a directory source with what is no file | 501 | the file or the setting and the reason |
+| A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0119). The next request prepares it again |
+| A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
 | The preparation took longer than its limit | 503 | the limit, how long the request waited for a free analysis process and how long the analysis ran, or that no analysis process became free, and how to change the limit. A stopped analysis process is replaced for the next request |
 
 A connection that never sends anything is closed without an answer. Browsers open such connections in
@@ -1318,8 +1324,8 @@ machine boots, what it costs and whether it holds is open, see
 ## Command line
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
@@ -1343,6 +1349,10 @@ usage and exit code 2.
 
 `--analysis-limit` is the time one preparation may take, the wait for a free analysis process
 included, in whole seconds from 1 to 3600. The default is 30.
+
+`--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
+the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is
+ended, the requests that waited are answered with 503, and the next request prepares again.
 
 `--lock-limit` is the time a request waits for a file lock, in whole seconds from 1 to 3600. The
 default is 30.
@@ -1608,10 +1618,25 @@ English.
   of its configuration, which `env!` and `option_env!` in a project answer with 501; while the
   interface is on a name of `[env]` is absent instead. A later version takes all three from
   cargo's own calls of the compiler.
-- When the version of a local library changes in its `Cargo.toml`, `cargo run` writes the new
-  `Cargo.lock` itself. Rusterpret never writes a lockfile: it answers 500 and says that
-  `Cargo.lock` does not fit `Cargo.toml`, until cargo has written it, and then answers without a
-  restart.
+- When `Cargo.lock` is missing or does not fit `Cargo.toml`, for example after the version of a
+  local library changed, Rusterpret writes it as `cargo run` does, without the network. When the
+  lockfile needs a package that is not in the cargo home, it answers 500, names
+  `cargo generate-lockfile` and writes nothing. A session of the playground never writes one.
+- `include` in a configuration of cargo is answered with 501, though cargo takes it natively: cargo
+  would read the files it names before Rusterpret has looked at them. A configuration file or a
+  `Cargo.lock` that is a named pipe or larger than 16 MiB is answered with 501 as well, and so is a
+  directory source whose packages hold what is no file.
+- The standard library is prepared with cargo in the cache folder, and cargo reads every
+  `.cargo/config.toml` in a folder above it, also `~/.cargo/config.toml` when the cache is at its
+  usual place. Since 0.1.19 what such a configuration sets does not reach the library: a wrapper
+  and a linker named there do not run, and a profile, flags, a target folder and a source that
+  replaces crates.io are overruled. What cannot be overruled refuses the preparation with 501, the
+  file or the key and the reason: `[env]`, `paths`, `[patch]`, `include`, a linker in a table
+  `target.'cfg(..)'`, an override of a package in `[profile.release]`, a table Rusterpret does not
+  know, and a file that is a folder, a pipe, larger than 16 MiB or not valid TOML. The server
+  listens all the same and prepares the library at the next request after the file is repaired;
+  the playground ends at its start with the reason. To keep such a setting, set `RUSTERPRET_CACHE`
+  to a folder with no configuration of cargo in a folder above it.
 - `[lints]`, `[patch]` and `[replace]` are found by the heads of the tables and the keys of the
   `Cargo.toml`, in every spelling, not by a search for the word: a dependency that is itself named
   `patch`, `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.
