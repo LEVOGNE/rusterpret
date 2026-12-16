@@ -1,0 +1,8 @@
+home profile: server alive yes, reply 200, program of the configuration ran: no, library ready 1, cache 104644 kB, flags kept [-Zalways-encode-mir --cfg miri] :: 1
+home flags: server alive yes, reply 200, program of the configuration ran: no, library ready 1, cache 103192 kB, flags kept [-Zalways-encode-mir --cfg miri] :: 1
+home env: server alive yes, reply 200, program of the configuration ran: no, library ready 1, cache 103192 kB, flags kept [-Zalways-encode-mir --cfg miri] :: 1
+head: cannot open '$TMPDIR/rv/cold/body.txt' for reading: No such file or directory
+home linker: server alive yes, reply 000, program of the configuration ran: yes, 5 times, library ready 0, cache 56272 kB, flags kept [] :: 
+home paths: server alive no, reply none, program of the configuration ran: no, library ready 0, cache 84 kB, flags kept [] :: ld/nowhere` (defined in `$TMPDIR/rv/cold/home/.cargo/config.toml`)  Caused by:   failed to read directory `$TMPDIR/rv/cold/nowhere`  Caused by:   No such file or directory (os erro
+home include: server alive no, reply none, program of the configuration ran: no, library ready 0, cache 20 kB, flags kept [] ::  `$TMPDIR/rv/cold/home/.cargo/config.toml`  Caused by:   failed to read configuration file `$TMPDIR/rv/cold/home/.cargo/extra.toml`  Caused by:   No such file or directory (os er
+home folder: server alive no, reply none, program of the configuration ran: no, library ready 0, cache 20 kB, flags kept [] :: ot prepare the standard library: cargo ended with exit status: 101 error: could not load Cargo configuration  Caused by:   failed to read configuration file `$TMPDIR/rv/cold/home/.cargo/config.toml`  Caused by:   Is a directory (os erro
