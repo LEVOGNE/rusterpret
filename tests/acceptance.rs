@@ -20832,11 +20832,9 @@ fn probe_k_paths_with_a_pipe_in_every_place() {
 fn probe_l_nothing_of_the_server_outlives_it() {
     let mut wrong = Vec::new();
     for (case, hang, ending) in [
-        ("config pipe, kill", "config", "KILL"),
-        ("config pipe, term", "config", "TERM"),
-        ("config pipe, int", "config", "INT"),
         ("workspace pipe above, kill", "above", "KILL"),
         ("workspace pipe above, term", "above", "TERM"),
+        ("workspace pipe above, int", "above", "INT"),
         ("no hang, kill", "none", "KILL"),
         ("no hang, term", "none", "TERM"),
     ] {

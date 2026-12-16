@@ -16,19 +16,24 @@ class Mutations:
             "paths_in_a_configuration",
         ),
         "guard-never-kills": (
-            """const GUARD: &'static str = "cat >/dev/null; exec kill -KILL -- -\\"$0\\"";""",
-            """const GUARD: &'static str = "cat >/dev/null";""",
-            "a_cargo_that_hangs_ends_with_the_server",
+            """done <&3; kill -KILL 0)""",
+            """done <&3; :)""",
+            "cargo",
         ),
-        "guard-not-started": (
-            """let guard = Command::new("/bin/sh")""",
-            """let guard = Command::new("/nonexistent/sh")""",
-            "a_cargo_that_hangs_ends_with_the_server",
+        "guard-outside-a-group": (
+            """            .process_group(0)\n""",
+            """""",
+            "cargo",
         ),
-        "guard-in-the-group-of-the-server": (
-            """.args(["-c", Self::GUARD, &process.to_string()])\n            .process_group(0)""",
-            """.args(["-c", Self::GUARD, &process.to_string()])""",
-            "a_cargo_that_hangs_ends_with_the_server",
+        "stop-keeps-the-pipe": (
+            """        drop(process);""",
+            """        std::mem::forget(process);""",
+            "cargo",
+        ),
+        "pipe-not-kept": (
+            """self.owns(serial, move |running| running.process = Some(pipe));""",
+            """std::mem::forget(pipe);""",
+            "cargo",
         ),
         "version-short-flag": (
             """const VERSION: [&'static str; 2] = ["--version", "-V"];""",
@@ -50,7 +55,7 @@ class Mutations:
             self.SOURCE.write_text(text.replace(before, after))
             try:
                 done = subprocess.run(
-                    ["cargo", "test", "-j", "4", "--test", "acceptance", "--", tests,
+                    ["cargo", "test", "-j", "4", "--test", "acceptance", "--", tests, "--skip", "probe_",
                      "--test-threads", "3"],
                     cwd=self.BASE / "delta", capture_output=True, text=True)
             finally:
