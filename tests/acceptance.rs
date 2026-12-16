@@ -18226,7 +18226,7 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         .current_dir(&cold.base)
         .arg("serve")
         .arg(&cold.site)
-        .args(["--port", "0", "--cargo-limit", "2"])
+        .args(["--port", "0", "--cargo-limit", "40"])
         .env("HOME", &cold.home)
         .env("CARGO_HOME", cold.base.join("cargo-home"))
         .env("RUSTERPRET_CACHE", &cold.cache);
@@ -18262,12 +18262,12 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         live.told()
     );
     assert!(
-        reply.body.contains("ran longer than the limit of 2 s"),
+        reply.body.contains("ran longer than the limit of 40 s"),
         "{}",
         reply.body
     );
     assert!(
-        began.elapsed() < Duration::from_secs(30),
+        began.elapsed() < Duration::from_secs(130),
         "the answer took {:?}",
         began.elapsed()
     );

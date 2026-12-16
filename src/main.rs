@@ -20165,8 +20165,11 @@ impl Library {
         let units = Graph::items(plan.as_ref(), "units");
         let foreign = units
             .iter()
-            .map(|unit| Graph::text(unit.get("pkg_id")))
-            .find(|id| !own.iter().any(|folder| id.contains(folder.as_str())));
+            .map(|unit| Graph::text(unit.get("target").and_then(|target| target.get("src_path"))))
+            .find(|source| {
+                !own.iter()
+                    .any(|folder| Path::new(source).starts_with(folder))
+            });
         if units.is_empty() || foreign.is_some() {
             return Err((
                 Trouble::Unsupported,
