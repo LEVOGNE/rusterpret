@@ -352,6 +352,7 @@ measured with `measure.py` itself.
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the catalogues of arithmetic and of calls, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | The start of the server, the cache folder, or what a test shares with other tests (`Cli`, `Library`, the helpers of `tests/acceptance.rs`) | `quick`, then the tests once with an empty cache folder, as a first start meets it: `target/tmp/cache` removed, then `cargo test`. `full` does this only in a copy that is new |
+| The preparation of the standard library (`Library::cargo`, `Library::configured`, `Library::build`, `Larder`) | `quick`, then `cold-start` before the push: `quick` runs with a warm cache and does not prepare the library. On 2026-12-16 a commit that refused every preparation passed `quick` and was pushed |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
 
@@ -2519,11 +2520,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     long to bind one.
   - The protection against a lockfile cargo leaves as it is has no test (see the decisions).
   - On a Mac only the cases of the debugger ran, by hand; the tests of 0.1.19 ran on Linux.
-  - `a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis_process_keeps`
-    failed once in a run of `quick` on `58f7ed0`, with a load of 5 on the machine: it counted five
-    lines of the log where it expects six, right after the sixth answer. It passed alone and in
-    the next run of `quick`. The test reads the log without waiting for the line; it was not
-    changed for 0.1.19.
+  - Two protections of 0.1.19 have no test that turns red without them: that a lockfile which
+    cannot be read is not taken for a missing one (the check of the rights catches the same case),
+    and that cargo's plan for the standard library is read before the build (the refusal of the
+    source comes first, so no test reaches a foreign package).
+  - While the preparation of the standard library fails at `--cargo-limit`, every request tries
+    it again and waits up to that limit, one after the other. It should wait `--analysis-limit`
+    at most while the preparation goes on in the background, as for the dependencies of a project.
+    Only something that hangs in Rusterpret's own preparation leads there.
 - **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
   2026-12-05 for 0.1.18 and moved on 2026-12-15. Rusterpret is `RUSTC_WRAPPER` for every unit:
   it appends its own two settings
