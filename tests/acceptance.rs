@@ -11933,11 +11933,33 @@ fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
         "{}",
         shown.body
     );
+    let stale = "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n";
+    booth.api(
+        &visitor,
+        "write",
+        &format!(
+            "{{\"file\":\"Cargo.lock\",\"content\":{}}}",
+            Wire::quoted(stale)
+        ),
+    );
+    let again = booth.show(&visitor, "/");
+    assert_eq!(again.status, 501, "{}", again.body);
+    let kept = booth.api(&visitor, "read", r#"{"file":"Cargo.lock"}"#);
+    assert_eq!(
+        kept.get("content").text(),
+        stale,
+        "a session does not write the lockfile anew, because no cargo runs for it"
+    );
     let described = booth.api(&visitor, "describe", r#"{"page":"/"}"#);
     assert_eq!(
         described.get("dependencies").get("state").text(),
         "unsupported"
     );
+    assert!(
+        described.get("dependencies").find("written").is_none(),
+        "a session names no file it wrote"
+    );
+    booth.api(&visitor, "remove", r#"{"file":"Cargo.lock"}"#);
     booth.api(&visitor, "remove", r#"{"file":"Cargo.toml"}"#);
     assert_eq!(booth.show(&visitor, "/").status, 200);
 }
