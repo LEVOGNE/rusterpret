@@ -144,7 +144,7 @@ que elige el sistema, lo que esa máquina no permitía. El código unido de la 0
 comprobación no estaba disponible. Tras su publicación, la 0.1.17 se instaló desde crates.io con
 `--locked` en el mismo MacBook, su primer cambio dio 1 y luego 3 como `cargo run`, y 217 de sus 226
 pruebas pasaron allí: cuatro fallaron porque esperaban el lado nativo de Linux, que la 0.1.18
-plantea por plataforma, y 5 se ignoraron. Después de su publicación, la 0.1.19 se instaló desde
+plantea por plataforma, y 5 se ignoraron. Después de su publicación, la 0.1.18 se instaló desde
 crates.io con `--locked` en un Mac con macOS 27.3 sobre arm64: 225 de sus pruebas pasaron allí, 3
 fallaron porque esperan el lado nativo de Linux y pasan cuando el Mac se nombra como destino, 5 se
 ignoraron y 7 se dejaron fuera. De la 0.1.19 se ejecutaron a mano casos sueltos en un Mac, sobre

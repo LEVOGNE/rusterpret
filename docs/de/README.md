@@ -148,7 +148,7 @@ Prüfrechner nicht verfügbar war. Nach seiner Veröffentlichung ließ sich 0.1.
 MacBook von crates.io mit `--locked` installieren, seine erste Änderung gab 1 und dann 3 wie
 `cargo run`, und 217 seiner 226 Tests bestanden dort: vier scheiterten, weil sie die native Seite
 von Linux erwarteten, die 0.1.18 je Plattform fasst, und 5 wurden übersprungen. Nach ihrer
-Veröffentlichung wurde 0.1.19 auf einem Mac mit macOS 27.3 auf arm64 von crates.io mit `--locked`
+Veröffentlichung wurde 0.1.18 auf einem Mac mit macOS 27.3 auf arm64 von crates.io mit `--locked`
 installiert: 225 ihrer Tests bestanden dort, 3 scheiterten, weil sie die native Seite von Linux
 erwarten, und bestehen, wenn der Mac als Ziel genannt ist, 5 wurden übersprungen und 7 ausgelassen.
 Von 0.1.19 liefen einzelne Fälle von Hand auf einem Mac, auf Commits vor ihrem endgültigen Code:

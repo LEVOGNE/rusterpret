@@ -147,7 +147,7 @@ machine de vérification n'était pas disponible. Après sa publication, la 0.1.
 depuis crates.io avec `--locked` sur le même MacBook, sa première modification a donné 1 puis 3
 comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils
 attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Après
-sa publication, la 0.1.19 a été installée depuis crates.io avec `--locked` sur un Mac sous
+sa publication, la 0.1.18 a été installée depuis crates.io avec `--locked` sur un Mac sous
 macOS 27.3 sur arm64 : 225 de ses tests y ont réussi, 3 ont échoué parce qu'ils attendent le côté
 natif de Linux et réussissent quand le Mac est nommé comme cible, 5 ont été ignorés et 7 laissés
 de côté. De la 0.1.19, des cas isolés ont tourné à la main sur un Mac, sur des commits antérieurs

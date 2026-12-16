@@ -140,7 +140,7 @@ ve 0.1.16'nın kodu yayımlanmalarından önce yalnızca Linux'ta çalıştı, �
 kullanılamıyordu. Yayımlandıktan sonra 0.1.17 aynı MacBook'ta crates.io'dan `--locked` ile kuruldu,
 ilk değişikliği `cargo run` gibi önce 1, sonra 3 verdi ve 226 testinden 217'si orada geçti: dördü
 Linux'un yerel tarafını beklediği için başarısız oldu, 0.1.18 bunu platforma göre ele alıyor, 5'i
-yok sayıldı. Yayımlanmasından sonra 0.1.19, arm64 üzerinde macOS 27.3 çalışan bir Mac'e crates.io'dan
+yok sayıldı. Yayımlanmasından sonra 0.1.18, arm64 üzerinde macOS 27.3 çalışan bir Mac'e crates.io'dan
 `--locked` ile kuruldu: testlerinden 225'i orada geçti, 3'ü Linux'un yerel tarafını beklediği için
 başarısız oldu ve Mac hedef olarak adlandırıldığında geçiyor, 5'i yok sayıldı ve 7'si dışarıda
 bırakıldı. 0.1.19'un tek tek durumları, son kodundan önceki commit'ler üzerinde bir Mac'te elle
