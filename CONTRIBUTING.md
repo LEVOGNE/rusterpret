@@ -261,7 +261,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
 | `fuzz-message` | the fuzz target `message` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/message` | nightly, full | varying, cumulative |
 | `fuzz-inputs` | the fuzz target `inputs` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/inputs` | nightly, full | varying, cumulative |
-| `cold-start` | `cargo test --test acceptance cold_start -- --ignored --test-threads 1 --nocapture`: with an empty cache folder of its own the standard library is prepared 23 times, with every setting of a configuration of cargo above the cache that is overruled, refused or that cargo fails at; about 8 minutes on the Linux machine | nightly, full | deterministic |
+| `cold-start` | `cargo test --test acceptance cold_start -- --ignored --test-threads 1 --nocapture`: with an empty cache folder of its own the standard library is prepared 29 times, with every setting of a configuration of cargo above the cache that is overruled, refused or that cargo fails at; about 9 minutes on the Linux machine | nightly, full | deterministic |
 | `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
 
 ### Profiles

@@ -51,7 +51,8 @@ un proyecto sin lockfile respondía 500 también. `cargo run` escribe el archivo
 - **Ni a través de un enlace ni contra los permisos del archivo.** Un `Cargo.lock` que es un
   enlace responde 501 cuando habría que escribirlo, donde cargo escribe a través del enlace. Uno
   sin permiso de escritura, o uno que no se puede leer, responde 500, como falla `cargo run` allí,
-  y no se sustituye.
+  y no se sustituye. Si se puede escribir se prueba como lo prueba cargo, abriéndolo para
+  escritura, y no se lee de su modo; un lockfile de otro propietario no se ejecutó.
 - **Sin bloqueo del paquete.** cargo mantiene un bloqueo mientras escribe. Rusterpret compara el
   archivo una vez más antes del cambio de nombre y no escribe nada si ha cambiado; un editor que
   guarda entre la comparación y el cambio de nombre pierde su cambio.
@@ -97,7 +98,7 @@ preparan la biblioteca estándar están bajo el mismo límite.
 Rusterpret prepara la biblioteca estándar una vez por versión, con cargo, en la carpeta de su
 caché. cargo lee cada `.cargo/config.toml` de una carpeta por encima de aquella en la que se
 ejecuta, y con la caché en su lugar habitual eso incluye `~/.cargo/config.toml`. Hasta la 0.1.18
-esto tenía tres efectos, mostrados con la 0.1.18 publicada
+esto tenía cuatro efectos, mostrados con la 0.1.18 publicada
 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
 
 - Un `rustc-wrapper` nombrado allí se ejecutaba, 40 veces en la ejecución, y un enlazador del host
@@ -106,6 +107,11 @@ esto tenía tres efectos, mostrados con la 0.1.18 publicada
   buscó en 19 casos una página que responda distinto con una biblioteca así y no se encontró.
 - `paths` a una carpeta que falta, un `include` de un archivo ausente o una carpeta en el lugar del
   archivo terminaban el servidor antes de que escuchara.
+- Un `Cargo.toml` en una carpeta por encima de la caché que nombra el proyecto auxiliar de la
+  preparación como miembro de su workspace decidía cómo se construía la biblioteca: con una
+  sustitución de un paquete en su perfil de release la página respondía 200 con otra biblioteca,
+  y cargo escribía un `Cargo.lock` en esa carpeta. Hallado por la revisión independiente de la
+  0.1.19 y mostrado con la 0.1.18 publicada.
 
 Una configuración del propio proyecto no tenía efecto, y con la interfaz para programas activa un
 programa no puede escribir una: `write` y `move` de `.cargo/config.toml` se deniegan, y una página
@@ -121,12 +127,18 @@ Desde la 0.1.19:
   llamada, y la fuente tiene un nombre propio, que ninguna configuración puede nombrar. La prueba prepara la biblioteca con cada uno de esos ajustes y compara cada
   archivo con la biblioteca de una ejecución sin configuración. No se ejecuta ningún programa de
   una configuración.
+- **Nada por encima de la caché se toma por el workspace.** El proyecto auxiliar de la
+  preparación es un workspace propio, así que cargo no busca más arriba ni escribe allí ningún
+  lockfile. La prueba compara la biblioteca y la lista de archivos por encima de la caché antes y
+  después. La copia privada de un proyecto se protege igual: cuando un workspace por encima de la
+  caché la nombra como miembro, el proyecto responde 501 y cargo no escribe nada.
 - **Lo que no se puede anular rechaza la preparación,** con el archivo o la clave y la salida:
   `[env]`, `paths`, `[patch]`, `include`, un enlazador en una tabla `target.'cfg(..)'`, una
   sustitución de un paquete en el perfil, una tabla que Rusterpret no conoce, un archivo que no es
   un archivo regular o mayor de 16 MiB, una carpeta, un error de sintaxis. La respuesta es 501.
   Antes de construir nada se lee el plan de cargo, y un paquete de la biblioteca estándar que
-  vendría de otro lugar que las fuentes de la toolchain rechaza la preparación también.
+  vendría de otro lugar que las fuentes de la toolchain rechaza la preparación también; las rutas
+  se resuelven primero, porque cargo conserva un `..` en ellas.
 - **El servidor escucha de todos modos.** Cada página responde con el motivo, y una vez reparada
   la configuración la siguiente petición prepara la biblioteca, sin reinicio. El playground termina
   al arrancar con el motivo y un código de salida distinto de 0.
@@ -141,13 +153,17 @@ Desde la 0.1.19:
   encima de la carpeta de la caché.
 - Las fuentes distintas de una fuente de directorio a las que una configuración lleva a cargo no
   se miran; el límite para cargo termina un cargo que se cuelga allí.
+- La configuración del cargo home propio de Rusterpret, debajo de la carpeta de caché, no se
+  mira antes de que se ejecute cargo: quien puede escribir allí puede sustituir también la
+  biblioteca preparada. Y cargo lee la configuración tres veces mientras se prepara la biblioteca
+  estándar, para los ajustes, el plan y la compilación; un cambio entre ellas no se nota.
 - Lo que listaba la 0.1.18 sigue: flags para el compilador, `[lints]`, `[patch]` y `[replace]`, un
   workspace con miembros, una biblioteca alcanzada a través de un enlace.
 
 ### Pruebas
 
-- 13 pruebas nuevas en `quick` y tres en la nueva área `cold-start` de `full`, que prepara la
-  biblioteca estándar 21 veces con una caché vacía propia (unos 6 minutos).
+- 14 pruebas nuevas en `quick` y cuatro en la nueva área `cold-start` de `full`, que prepara la
+  biblioteca estándar 29 veces con una caché vacía propia (unos 9 minutos).
 - Mutaciones, cada una construida y ejecutada contra sus pruebas
   (`research/2026-12-16-0.1.19/`): 9 de 10 para el lockfile, el límite, `include`, el tamaño y la
   fuente de directorio se pusieron en rojo, la décima es la protección sin prueba nombrada arriba;

@@ -1557,7 +1557,7 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 252 tests réussis, 5 ignorés : le benchmark, l'exécution d'endurance et les trois tests du démarrage à froid |
+| `cargo test` | 253 tests réussis, 6 ignorés : le benchmark, l'exécution d'endurance et les quatre tests du démarrage à froid |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
 | `uv run --no-project measure.py <results> <program of 0.1.18> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles, démarrage à froid et paquet réussis |
@@ -1738,7 +1738,10 @@ compilateur sont en anglais.
   un tube, qui dépasse 16 MiB ou qui n'est pas du TOML valide. Le serveur écoute quand même et
   prépare la bibliothèque à la requête suivante une fois le fichier réparé ; le playground
   s'arrête à son démarrage avec la raison. Pour garder un tel réglage, donnez à `RUSTERPRET_CACHE`
-  un dossier au-dessus duquel il n'y a aucune configuration de cargo.
+  un dossier au-dessus duquel il n'y a aucune configuration de cargo. Un `Cargo.toml` au-dessus du
+  cache ne décide de rien non plus : le projet auxiliaire de la préparation est un workspace à
+  lui, et un projet dont un workspace au-dessus prendrait la copie dans le cache comme membre
+  reçoit 501.
 - `[lints]`, `[patch]` et `[replace]` sont trouvés par les en-têtes des tables et les clés du
   `Cargo.toml`, sous toutes les graphies, et non par une recherche du mot : une dépendance qui
   s'appelle elle-même `patch`, `replace` ou `lints` tourne. Un `Cargo.toml` dont Rusterpret ne peut

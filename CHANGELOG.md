@@ -91,7 +91,7 @@ stand under the same limit.
 
 Rusterpret prepares the standard library once per version, with cargo, in the folder of its cache.
 cargo reads every `.cargo/config.toml` in a folder above the one it runs in, and with the cache at
-its usual place that is also `~/.cargo/config.toml`. Up to 0.1.18 this had three effects, shown
+its usual place that is also `~/.cargo/config.toml`. Up to 0.1.18 this had four effects, shown
 with the published 0.1.18 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
 
 - A `rustc-wrapper` named there ran, 40 times in the run, and a linker of the host 5 times.
@@ -151,8 +151,8 @@ Since 0.1.19:
 
 ### Tests
 
-- 13 new tests in `quick` and three in the new area `cold-start` of `full`, which prepares the
-  standard library 21 times with an empty cache of its own (about 6 minutes).
+- 14 new tests in `quick` and four in the new area `cold-start` of `full`, which prepares the
+  standard library 29 times with an empty cache of its own (about 9 minutes).
 - Mutations, each built and run against its tests (`research/2026-12-16-0.1.19/`): 9 of 10 for the
   lockfile, the limit, `include`, the size and the directory source turned red, the tenth is the
   protection without a test named above; the mutation that takes a folder for a missing file

@@ -1536,7 +1536,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
 | la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de la 0.1.13, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador. Los archivos de la página no cambiaron después de la 0.1.13 |
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
-| `cargo test` | 252 pruebas superadas, 5 ignoradas: el benchmark, la ejecución de resistencia y las tres pruebas del arranque en frío |
+| `cargo test` | 253 pruebas superadas, 6 ignoradas: el benchmark, la ejecución de resistencia y las cuatro pruebas del arranque en frío |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo dos, que se omiten a propósito: una compara código vectorial de x86_64, y otra compara los argumentos de una biblioteca local con `cargo check -v` para ese destino, para el que la toolchain del anfitrión no tiene biblioteca estándar |
 | `uv run --no-project measure.py <results> <program of 0.1.18> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos, el arranque en frío y empaquetado superados |
@@ -1711,6 +1711,9 @@ están en inglés.
   válido. El servidor escucha de todos modos y prepara la biblioteca en la siguiente petición una
   vez reparado el archivo; el playground termina al arrancar con el motivo. Para conservar un
   ajuste así, fija `RUSTERPRET_CACHE` en una carpeta sin ninguna configuración de cargo por encima.
+  Tampoco decide nada un `Cargo.toml` por encima de la caché: el proyecto auxiliar de la
+  preparación es un workspace propio, y un proyecto cuya copia en la caché tomaría como miembro un
+  workspace superior se responde con 501.
 - `[lints]`, `[patch]` y `[replace]` se encuentran por las cabeceras de las tablas y las claves del
   `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
   misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir

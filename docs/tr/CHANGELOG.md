@@ -48,7 +48,8 @@ lockfile'ı olmayan bir proje de 500 yanıtı veriyordu. `cargo run` her iki dur
 - **Bir bağlantının içinden değil, dosyanın haklarına karşı da değil.** Bağlantı olan bir
   `Cargo.lock`, yazılması gerektiğinde 501 yanıtı verir; cargo ise bağlantının içinden yazar. Yazma
   hakkı olmayan ya da okunamayan bir dosya 500 yanıtı verir, `cargo run` orada nasıl başarısız
-  oluyorsa öyle, ve değiştirilmez.
+  oluyorsa öyle, ve değiştirilmez. Yazılıp yazılamayacağı cargo'nun denediği gibi, yazmak için
+  açılarak denenir, kipinden okunmaz; başka bir sahibin lockfile'ı çalıştırılmadı.
 - **Paket kilidi yok.** cargo yazarken bir kilit tutar. Rusterpret yeniden adlandırmadan önce
   dosyayı bir kez daha karşılaştırır ve değişmişse hiçbir şey yazmaz; karşılaştırma ile yeniden
   adlandırma arasında kaydeden bir düzenleyici değişikliğini kaybeder.
@@ -94,7 +95,7 @@ aynı sınırın altındadır.
 Rusterpret standart kütüphaneyi sürüm başına bir kez, cargo ile, önbelleğinin klasöründe hazırlar.
 cargo, çalıştığı klasörün üstündeki bir klasörde bulunan her `.cargo/config.toml` dosyasını okur ve
 önbellek alışılmış yerindeyken bu `~/.cargo/config.toml` dosyasını da kapsar. 0.1.18'e kadar bunun
-üç etkisi vardı; yayımlanmış 0.1.18 ile gösterildi
+dört etkisi vardı; yayımlanmış 0.1.18 ile gösterildi
 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
 
 - Orada adı verilen bir `rustc-wrapper` çalışıyordu, çalıştırmada 40 kez, ve ana makinenin bir
@@ -103,6 +104,11 @@ cargo, çalıştığı klasörün üstündeki bir klasörde bulunan her `.cargo/
   kalıyordu. Böyle bir kütüphaneyle farklı yanıt veren bir sayfa 19 durumda arandı ve bulunmadı.
 - Eksik bir klasöre giden `paths`, eksik bir dosyanın `include`'u ya da dosyanın yerinde bir
   klasör, sunucuyu dinlemeye başlamadan bitiriyordu.
+- Önbelleğin üstündeki bir klasörde bulunan ve hazırlığın yardımcı projesini workspace'inin üyesi
+  olarak adlandıran bir `Cargo.toml`, kütüphanenin nasıl derleneceğine karar veriyordu: release
+  profilindeki bir paket geçersiz kılmasıyla sayfa başka bir kütüphaneyle 200 yanıtı veriyor ve
+  cargo o klasöre bir `Cargo.lock` yazıyordu. 0.1.19'un bağımsız incelemesi tarafından bulundu ve
+  yayımlanmış 0.1.18 ile gösterildi.
 
 Projenin kendi yapılandırmasının bir etkisi yoktu ve programlar için arayüz açıkken bir program
 böyle bir dosya yazamaz: `.cargo/config.toml` için `write` ve `move` reddedilir ve `.cargo`'ya
@@ -117,12 +123,18 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
   belirlenir ve kaynağın, hiçbir yapılandırmanın adını veremeyeceği kendine ait bir adı vardır. Test, kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı
   yapılandırmasız bir çalıştırmanın kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir
   programı çalışmaz.
+- **Önbelleğin üstündeki hiçbir şey workspace sayılmaz.** Hazırlığın yardımcı projesi kendi
+  başına bir workspace'tir; bu yüzden cargo daha yukarı bakmaz ve oraya lockfile yazmaz. Test,
+  kütüphaneyi ve önbelleğin üstündeki dosyaların listesini öncesi ve sonrasıyla karşılaştırır. Bir
+  projenin özel kopyası da aynı şekilde korunur: önbelleğin üstündeki bir workspace onu üye olarak
+  adlandırırsa proje 501 yanıtı verir ve cargo hiçbir şey yazmaz.
 - **Geçersiz kılınamayan şey hazırlığı reddeder,** dosya ya da anahtarla ve çıkış yoluyla:
   `[env]`, `paths`, `[patch]`, `include`, bir `target.'cfg(..)'` tablosundaki bağlayıcı,
   profildeki bir paket geçersiz kılması, Rusterpret'in tanımadığı bir tablo, normal dosya olmayan
   ya da 16 MiB'den büyük bir dosya, bir klasör, bir sözdizimi hatası. Yanıt 501'dir. Herhangi bir
   şey derlenmeden önce cargo'nun planı okunur ve standart kütüphanenin, toolchain'in kaynakları
-  dışında bir yerden gelecek bir paketi de hazırlığı reddeder.
+  dışında bir yerden gelecek bir paketi de hazırlığı reddeder; yollar önce çözümlenir, çünkü cargo
+  onlardaki `..` bileşenini korur.
 - **Sunucu yine de dinler.** Her sayfa gerekçeyle yanıt verir ve yapılandırma onarılınca sonraki
   istek kütüphaneyi hazırlar, yeniden başlatma olmadan. Playground başlangıcında gerekçeyle ve
   0'dan farklı bir çıkış koduyla biter.
@@ -137,13 +149,17 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
   `target.'cfg(..)'` tablosundaki bağlayıcı.
 - Bir yapılandırmanın cargo'yu götürdüğü, dizin kaynağı dışındaki kaynaklar incelenmez; cargo
   sınırı orada takılan bir cargo'yu bitirir.
+- Önbellek klasörünün altındaki, Rusterpret'in kendi cargo home'undaki yapılandırma, cargo
+  çalışmadan önce incelenmez: oraya yazabilen, hazırlanmış kütüphaneyi de değiştirebilir. Ayrıca
+  cargo, standart kütüphane hazırlanırken yapılandırmayı üç kez okur: ayarlar, plan ve derleme
+  için; aradaki bir değişiklik fark edilmez.
 - 0.1.18'in saydıkları kalır: derleyici bayrakları, `[lints]`, `[patch]` ve `[replace]`, üyeleri
   olan bir workspace, bir bağlantı üzerinden ulaşılan bir kütüphane.
 
 ### Testler
 
-- `quick` içinde 13 yeni test ve `full`'un yeni `cold-start` alanında üç test; bu alan standart
-  kütüphaneyi kendine ait boş bir önbellekle 21 kez hazırlar (yaklaşık 6 dakika).
+- `quick` içinde 14 yeni test ve `full`'un yeni `cold-start` alanında dört test; bu alan standart
+  kütüphaneyi kendine ait boş bir önbellekle 29 kez hazırlar (yaklaşık 9 dakika).
 - Mutasyonlar, her biri derlenip kendi testlerine karşı çalıştırıldı
   (`research/2026-12-16-0.1.19/`): lockfile, sınır, `include`, boyut ve dizin kaynağı için 10'dan
   9'u kırmızı oldu, onuncusu yukarıda adı geçen testsiz korumadır; bir klasörü eksik dosya sayan
