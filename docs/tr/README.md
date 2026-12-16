@@ -109,13 +109,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.18
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.19
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.18`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.19`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.18, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.19, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -140,7 +140,13 @@ ve 0.1.16'nın kodu yayımlanmalarından önce yalnızca Linux'ta çalıştı, �
 kullanılamıyordu. Yayımlandıktan sonra 0.1.17 aynı MacBook'ta crates.io'dan `--locked` ile kuruldu,
 ilk değişikliği `cargo run` gibi önce 1, sonra 3 verdi ve 226 testinden 217'si orada geçti: dördü
 Linux'un yerel tarafını beklediği için başarısız oldu, 0.1.18 bunu platforma göre ele alıyor, 5'i
-yok sayıldı. 0.1.18'in kodu yalnızca Linux'ta çalıştı. 0.0.1, Apple Silicon üzerinde macOS'te test
+yok sayıldı. Yayımlanmasından sonra 0.1.19, arm64 üzerinde macOS 27.3 çalışan bir Mac'e crates.io'dan
+`--locked` ile kuruldu: testlerinden 225'i orada geçti, 3'ü Linux'un yerel tarafını beklediği için
+başarısız oldu ve Mac hedef olarak adlandırıldığında geçiyor, 5'i yok sayıldı ve 7'si dışarıda
+bırakıldı. 0.1.19'un tek tek durumları, son kodundan önceki commit'ler üzerinde bir Mac'te elle
+çalıştırıldı: bir cargo yapılandırmasının yerinde bir klasör ve önbellek klasörünün üstündeki bir
+yapılandırmada bir wrapper, bir bağlayıcı, bir profil, `[env]` ve `paths` ile ilk başlatma.
+0.1.19'un testleri yalnızca Linux'ta çalıştı. 0.0.1, Apple Silicon üzerinde macOS'te test
 edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
@@ -157,7 +163,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.18 serving hello.rs
+rusterpret 0.1.19 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -592,7 +598,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.18 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.19 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -608,9 +614,11 @@ Hiçbir şey bağlanmaz ve bir bağımlılığın hiçbir kodu çalışmaz: yoru
 sayfanınkini çalıştırdığı gibi çalıştırır. Cargo senin cargo klasörünle çevrimdışı (`--frozen`)
 çalışır: kendi `cargo build` ya da `cargo fetch` komutunun indirdiklerini kullanır ve **Rusterpret
 hiçbir şey indirmez**. Bir kaynak eksik olduğunda sayfa, cargo'nun mesajı ve projede bir kez
-`cargo fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. Rusterpret `Cargo.lock` dosyasını asla
-yazmaz ve cargo'nun denetlediklerini projenin `target` klasöründe değil, kendi önbellek klasöründe
-tutar.
+`cargo fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. 0.1.19'dan beri Rusterpret, `Cargo.lock`
+dosyasını `cargo run`'ın yazacağı yerde yazar: dosya eksikse ya da `Cargo.toml` ile uyuşmuyorsa
+ve yalnızca bunun için ağ gerekmiyorsa. Günlük bunu belirtir ve `describe` dosyayı
+`dependencies.written` altında adlandırır. Projede başka hiçbir şey yazılmaz ve cargo'nun
+denetledikleri projenin `target` klasöründe değil, önbellek klasöründe kalır.
 
 **Bir sayfanın değişikliği yalnızca sayfayı hazırlar.** `Cargo.toml`, `Cargo.lock` ya da bir cargo
 yapılandırma dosyasının değişikliği bağımlılıkları yeniden hazırlar ve sonraki istek, bir analizin
@@ -775,7 +783,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.18 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.19 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -825,12 +833,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.18 neleri çalıştırabilir
+## 0.1.19 neleri çalıştırabilir
 
-Rusterpret 0.1.18 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.19 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.18'de desteklenenler |
+| Alan | 0.1.19'de desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -957,6 +965,10 @@ Beş yanıt başlığı bunu görünür kılar:
 | Dosya okunamıyor | 500 | nedeni |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
+| cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
+| Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `include` ya da `paths`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
+| Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bilinen sınırlara bakın. Sonraki istek onu yeniden hazırlar |
+| Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
 | Hazırlık, sınırından uzun sürdü | 503 | sınır, isteğin boş bir analiz sürecini ne kadar beklediği ve analizin ne kadar sürdüğü ya da hiçbir analiz sürecinin boşalmadığı, ve sınırın nasıl değiştirileceği. Durdurulan bir analiz süreci sonraki istek için yenisiyle değiştirilir |
 
 Hiçbir şey göndermeyen bir bağlantı yanıt verilmeden kapatılır. Tarayıcılar bu tür bağlantıları
@@ -1163,7 +1175,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.18 serving /home/you/site
+rusterpret 0.1.19 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1269,7 +1281,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.18 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.19 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1319,7 +1331,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.18 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.19 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1347,8 +1359,8 @@ denetlendi. Makinenin açılıp açılmadığı, neye mal olduğu ve dayanıp da
 ## Komut satırı
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
@@ -1372,6 +1384,10 @@ dinlemez. `--port` ile siteyi bir tarayıcıya da sunar.
 
 `--analysis-limit`, boş bir analiz sürecini bekleme süresi dâhil, tek bir hazırlığın sürebileceği
 süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'dur.
+
+`--cargo-limit`, bir cargo çağrısının sürebileceği süredir; bir projenin bağımlılıkları ve standart
+kütüphane için geçerlidir, 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer
+600'dür. Sonrasında çağrı bitirilir, bekleyen istekler 503 alır ve sonraki istek yeniden hazırlar.
 
 `--lock-limit`, bir isteğin bir dosya kilidini bekleyebileceği süredir; 1 ile 3600 arasında tam
 saniye olarak verilir. Varsayılan değer 30'dur.
@@ -1414,7 +1430,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.18: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.19: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1434,7 +1450,7 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.18'in son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.19'in son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port
 verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
@@ -1539,7 +1555,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.18 sürümünün bilinen sınırları
+## 0.1.19 sürümünün bilinen sınırları
 
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
@@ -1644,10 +1660,32 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   ayarladığı ortam, örneğin `CARGO_PKG_NAME`, ile yapılandırmasının `[env]` adları, bir projede
   `env!` ve `option_env!` bunlara 501 ile yanıt verir; arayüz açıkken `[env]` içindeki bir ad bunun
   yerine yoktur. Sonraki bir sürüm üçünü de cargo'nun derleyiciyi kendi çağırışlarından alır.
-- Yerel bir kütüphanenin sürümü kendi `Cargo.toml` dosyasında değiştiğinde `cargo run` yeni
-  `Cargo.lock` dosyasını kendisi yazar. Rusterpret hiçbir zaman kilit dosyası yazmaz: cargo onu
-  yazana kadar 500 ile yanıt verir ve `Cargo.lock` dosyasının `Cargo.toml` ile uyuşmadığını söyler,
-  ardından yeniden başlatma olmadan yanıt verir.
+- `Cargo.lock` eksikse ya da `Cargo.toml` ile uyuşmuyorsa, örneğin yerel bir kütüphanenin sürümü
+  değiştikten sonra, Rusterpret onu `cargo run` gibi, ağ olmadan yazar. Lockfile, cargo home'da
+  bulunmayan bir pakete ihtiyaç duyduğunda 500 ile yanıt verir, `cargo generate-lockfile` komutunu
+  adlandırır ve hiçbir şey yazmaz. Playground'un bir oturumu asla yazmaz. cargo'yu sunulan klasörün
+  içinde tutan şeyler dosya yazılmadan önce denetlenir; sonradan Rusterpret'in henüz
+  çalıştıramadığı bir şey yüzünden reddedilen bir proje yazılan lockfile'ı korur, çünkü `cargo run`
+  da onu orada yazar. Bağlantı olan bir `Cargo.lock`'un içinden yazılmaz ve o değiştirilmez (501;
+  cargo ise içinden yazar), yazma hakkı olmayan bir dosya da olduğu gibi bırakılır (500, yerelde
+  olduğu gibi). Rusterpret yazarken paket kilidi tutmaz: `Cargo.lock` dosyasını aynı anda kaydeden
+  bir düzenleyici değişikliğini kaybedebilir.
+- Bir cargo yapılandırmasındaki `include`, cargo onu yerel olarak kabul etse de 501 ile
+  yanıtlanır: cargo adı verilen dosyaları Rusterpret onlara bakmadan önce okurdu. Adlandırılmış bir
+  boru olan ya da 16 MiB'den büyük bir yapılandırma dosyası veya `Cargo.lock` da 501 ile
+  yanıtlanır; paketleri dosya olmayan bir şey içeren bir dizin kaynağı da öyle.
+- Standart kütüphane cargo ile önbellek klasöründe hazırlanır ve cargo, onun üstündeki bir
+  klasörde bulunan her `.cargo/config.toml` dosyasını okur; önbellek alışılmış yerindeyken
+  `~/.cargo/config.toml` dosyasını da. 0.1.19'dan beri böyle bir yapılandırmanın belirlediği şey
+  kütüphaneye ulaşmaz: orada adı verilen bir wrapper ve bir bağlayıcı çalışmaz; bir profil,
+  bayraklar, bir hedef klasörü ve crates.io'nun yerine geçen bir kaynak geçersiz kılınır, sunucunun
+  ortam değişkenleri de öyle. Geçersiz kılınamayan şey hazırlığı 501 ile, dosya ya da anahtarla ve
+  gerekçeyle reddeder: `[env]`, `paths`, `[patch]`, `include`, bir `target.'cfg(..)'`
+  tablosundaki bağlayıcı, `[profile.release]` içindeki bir paket geçersiz kılması, Rusterpret'in
+  tanımadığı bir tablo ve klasör, boru, 16 MiB'den büyük ya da geçerli TOML olmayan bir dosya.
+  Sunucu yine de dinler ve dosya onarıldıktan sonra kütüphaneyi sonraki istekte hazırlar;
+  playground başlangıcında gerekçeyle biter. Böyle bir ayarı korumak için `RUSTERPRET_CACHE`
+  değişkenini, üstünde hiçbir cargo yapılandırması bulunmayan bir klasöre ayarla.
 - `[lints]`, `[patch]` ve `[replace]`, bir kelime aramasıyla değil, her yazılışta `Cargo.toml`
   dosyasının tablo başlıkları ve anahtarlarıyla bulunur: kendisi `patch`, `replace` ya da `lints`
   adını taşıyan bir bağımlılık çalışır. Rusterpret'ın biçimini izleyemediği bir `Cargo.toml`

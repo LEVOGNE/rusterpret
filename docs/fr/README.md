@@ -113,13 +113,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.18
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.19
 ```
 
-`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.18` ;
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.19` ;
 jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
 
-Rusterpret 0.1.18 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.19 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -146,8 +146,14 @@ code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux avant leur public
 machine de vérification n'était pas disponible. Après sa publication, la 0.1.17 s'est installée
 depuis crates.io avec `--locked` sur le même MacBook, sa première modification a donné 1 puis 3
 comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils
-attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Le
-code de la 0.1.18 n'a tourné que sous Linux. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Après
+sa publication, la 0.1.19 a été installée depuis crates.io avec `--locked` sur un Mac sous
+macOS 27.3 sur arm64 : 225 de ses tests y ont réussi, 3 ont échoué parce qu'ils attendent le côté
+natif de Linux et réussissent quand le Mac est nommé comme cible, 5 ont été ignorés et 7 laissés
+de côté. De la 0.1.19, des cas isolés ont tourné à la main sur un Mac, sur des commits antérieurs
+à son code final : un dossier à la place d'une configuration de cargo, et le premier démarrage
+avec un wrapper, un éditeur de liens, un profil, `[env]` et `paths` dans une configuration
+au-dessus du dossier de cache. Les tests de la 0.1.19 n'ont tourné que sous Linux. La 0.0.1 a été testée sous macOS sur Apple Silicon.
 Windows n'est pas encore pris en charge.
 
 ## Votre première page
@@ -164,7 +170,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.18 serving hello.rs
+rusterpret 0.1.19 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -600,7 +606,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.18 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.19 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -616,8 +622,11 @@ dépendance. Rien n'est lié et aucun code d'une dépendance ne s'exécute : l'i
 MIR comme il exécute celui de la page. Cargo tourne hors ligne (`--frozen`) avec votre dossier de
 cargo : il utilise ce que votre propre `cargo build` ou `cargo fetch` a téléchargé, et **Rusterpret
 ne télécharge rien**. Quand une source manque, la page répond 500 avec le message de cargo et le
-conseil d'exécuter une fois `cargo fetch` dans le projet. Rusterpret n'écrit jamais `Cargo.lock`, et
-il garde ce que cargo vérifie dans son dossier de cache, pas dans le dossier `target` du projet.
+conseil d'exécuter une fois `cargo fetch` dans le projet. Depuis la 0.1.19, Rusterpret écrit `Cargo.lock`
+là où `cargo run` l'écrirait : quand le fichier manque ou ne correspond pas à `Cargo.toml`, et
+seulement quand cela ne demande pas le réseau. Le journal le dit et `describe` nomme le fichier
+sous `dependencies.written`. Rien d'autre n'est écrit dans le projet, et ce que cargo vérifie
+reste dans le dossier de cache, pas dans le dossier `target` du projet.
 
 **Une modification d'une page ne prépare que la page.** Une modification de `Cargo.toml`, de
 `Cargo.lock` ou d'un fichier de configuration de cargo prépare de nouveau les dépendances, et la
@@ -791,7 +800,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.18. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.19. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -845,12 +854,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.18 sait exécuter
+## Ce que la 0.1.19 sait exécuter
 
-Rusterpret 0.1.18 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.19 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.18 |
+| Domaine | Pris en charge dans la 0.1.19 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -982,6 +991,10 @@ Cinq en-têtes de réponse rendent cela visible :
 | Fichier illisible | 500 | la raison |
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
+| Un fichier de cargo que cargo lui-même ne peut pas lire : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur de syntaxe, un fichier sans droit de lecture | 500 | le chemin et la raison de cargo, comme `cargo run` échoue |
+| Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `include` ou `paths` dans une configuration, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
+| Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir les limites connues. La requête suivante la prépare de nouveau |
+| Un appel de cargo a duré plus longtemps que `--cargo-limit` | 503 | la limite. La requête suivante prépare de nouveau |
 | La préparation a duré plus longtemps que sa limite | 503 | la limite, combien de temps la requête a attendu un processus d'analyse libre et combien de temps l'analyse a duré, ou qu'aucun processus d'analyse ne s'est libéré, et comment modifier la limite. Un processus d'analyse arrêté est remplacé pour la requête suivante |
 
 Une connexion qui n'envoie jamais rien est fermée sans réponse. Les navigateurs ouvrent de telles
@@ -1194,7 +1207,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.18 serving /home/you/site
+rusterpret 0.1.19 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1305,7 +1318,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.18 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.19 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1356,7 +1369,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.18, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.19, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1385,8 +1398,8 @@ elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0113).
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 ```
 
@@ -1409,6 +1422,11 @@ Avec `--port`, il sert aussi le site à un navigateur.
 
 `--analysis-limit` est le temps que peut durer une préparation, attente d'un processus d'analyse
 libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30.
+
+`--cargo-limit` est le temps que peut durer un appel de cargo, pour les dépendances d'un projet et
+pour la bibliothèque standard, en secondes entières de 1 à 3600. La valeur par défaut est 600.
+Ensuite l'appel est arrêté, les requêtes qui attendaient reçoivent 503, et la requête suivante
+prépare de nouveau.
 
 `--lock-limit` est le temps pendant lequel une requête attend un verrou de fichier, en secondes
 entières de 1 à 3600. La valeur par défaut est 30.
@@ -1451,7 +1469,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.18 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.19 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1474,7 +1492,7 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.18, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.19, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
@@ -1579,7 +1597,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.18
+## Limites connues de la 0.1.19
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
@@ -1692,10 +1710,35 @@ compilateur sont en anglais.
   répondent par 501 dans un projet ; tant que l'interface est active, un nom de `[env]` est absent
   à la place. Une version ultérieure prend les trois dans les propres appels du compilateur par
   cargo.
-- Quand la version d'une bibliothèque locale change dans son `Cargo.toml`, `cargo run` écrit
-  lui-même le nouveau `Cargo.lock`. Rusterpret n'écrit jamais de fichier de verrouillage : il
-  répond 500 et dit que `Cargo.lock` ne correspond pas à `Cargo.toml`, jusqu'à ce que cargo l'ait
-  écrit, puis répond sans redémarrage.
+- Quand `Cargo.lock` manque ou ne correspond pas à `Cargo.toml`, par exemple après le changement
+  de version d'une bibliothèque locale, Rusterpret l'écrit comme `cargo run`, sans le réseau. Quand
+  le lockfile demande un paquet absent du cargo home, il répond 500, nomme
+  `cargo generate-lockfile` et n'écrit rien. Une session du playground n'en écrit jamais. Ce qui
+  garde cargo dans le dossier servi est vérifié avant l'écriture du fichier ; un projet refusé
+  ensuite pour quelque chose que Rusterpret ne sait pas encore exécuter garde le lockfile écrit,
+  parce que `cargo run` l'écrit là aussi. On n'écrit pas à travers un `Cargo.lock` qui est un lien
+  et on ne le remplace pas (501, là où cargo écrit à travers lui), et un fichier sans droit
+  d'écriture est laissé tel quel (500, comme nativement). Rusterpret ne tient pas de verrou du
+  paquet pendant qu'il écrit : un éditeur qui enregistre `Cargo.lock` au même instant peut perdre
+  sa modification.
+- `include` dans une configuration de cargo reçoit 501, alors que cargo le prend nativement :
+  cargo lirait les fichiers qu'il nomme avant que Rusterpret les ait regardés. Un fichier de
+  configuration ou un `Cargo.lock` qui est un tube nommé ou qui dépasse 16 MiB reçoit 501 lui
+  aussi, de même qu'une source de répertoire dont les paquets contiennent ce qui n'est pas un
+  fichier.
+- La bibliothèque standard est préparée avec cargo dans le dossier de cache, et cargo lit chaque
+  `.cargo/config.toml` d'un dossier situé au-dessus, y compris `~/.cargo/config.toml` quand le
+  cache est à son emplacement habituel. Depuis la 0.1.19, ce qu'une telle configuration fixe
+  n'atteint pas la bibliothèque : un wrapper et un éditeur de liens nommés là ne tournent pas, et
+  un profil, des flags, un dossier cible et une source qui remplace crates.io sont supplantés,
+  comme les variables de l'environnement du serveur. Ce qui ne peut pas être supplanté refuse la
+  préparation avec 501, le fichier ou la clé et la raison : `[env]`, `paths`, `[patch]`,
+  `include`, un éditeur de liens dans une table `target.'cfg(..)'`, une surcharge d'un paquet dans
+  `[profile.release]`, une table que Rusterpret ne connaît pas, et un fichier qui est un dossier,
+  un tube, qui dépasse 16 MiB ou qui n'est pas du TOML valide. Le serveur écoute quand même et
+  prépare la bibliothèque à la requête suivante une fois le fichier réparé ; le playground
+  s'arrête à son démarrage avec la raison. Pour garder un tel réglage, donnez à `RUSTERPRET_CACHE`
+  un dossier au-dessus duquel il n'y a aucune configuration de cargo.
 - `[lints]`, `[patch]` et `[replace]` sont trouvés par les en-têtes des tables et les clés du
   `Cargo.toml`, sous toutes les graphies, et non par une recherche du mot : une dépendance qui
   s'appelle elle-même `patch`, `replace` ou `lints` tourne. Un `Cargo.toml` dont Rusterpret ne peut
