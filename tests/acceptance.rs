@@ -17167,6 +17167,63 @@ fn a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_s
 }
 
 #[test]
+fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again() {
+    let project = Orphan::held("cargo-limit");
+    let orphan = Orphan::new(&project);
+    let live = orphan.serve(
+        &project,
+        &["--analysis-limit", "30", "--cargo-limit", "2"],
+        &[],
+    );
+    let started = Instant::now();
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply
+            .body
+            .contains("a call of cargo ran longer than the limit of 2 s and was ended"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(20),
+        "the request waited for the limit of the analysis, not for the one of cargo"
+    );
+    let helpers = || -> Vec<String> {
+        orphan
+            .left()
+            .into_iter()
+            .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
+            .collect()
+    };
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !helpers().is_empty() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(
+        helpers(),
+        Vec::<String>::new(),
+        "cargo outlived its limit while the server runs"
+    );
+    let ended = live
+        .told()
+        .matches("ran longer than the limit of 2 s")
+        .count();
+    let again = live.get("/");
+    assert_eq!(again.status, 503, "{}", again.body);
+    let told = live.told();
+    assert!(
+        told.matches("ran longer than the limit of 2 s").count() > ended,
+        "the next request prepared the dependencies again\n{told}"
+    );
+}
+
+#[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
     let lock = project.site.join("Cargo.lock");

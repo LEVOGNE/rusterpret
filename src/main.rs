@@ -11512,6 +11512,8 @@ struct Yard {
     built: Option<Arc<Built>>,
     running: Option<Running>,
     issued: u64,
+    expired: u64,
+    lapsed: bool,
 }
 
 struct Running {
@@ -12235,6 +12237,7 @@ struct Crates {
     home: PathBuf,
     watched: Vec<PathBuf>,
     above: Vec<PathBuf>,
+    limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
@@ -12267,6 +12270,8 @@ impl Crates {
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
+    const SETTING: &'static str = "--cargo-limit";
+    const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
@@ -12305,6 +12310,7 @@ impl Crates {
         root: Option<PathBuf>,
         library: PathBuf,
         bare: bool,
+        limit: Duration,
         journal: Arc<Journal>,
     ) -> Arc<Crates> {
         let home = Self::home();
@@ -12331,6 +12337,7 @@ impl Crates {
             home,
             watched,
             above,
+            limit,
             owned: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
@@ -12457,6 +12464,7 @@ impl Crates {
 
     fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut waited = false;
         loop {
             let Some(mark) = self.mark() else {
                 return Ok(Arc::clone(&self.plain));
@@ -12464,6 +12472,10 @@ impl Crates {
             if self.session {
                 let report = String::from(Self::PLAYGROUND);
                 return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
+            }
+            if yard.lapsed && !waited {
+                yard.lapsed = false;
+                yard.built = None;
             }
             if let Some(built) = yard.built.as_ref().filter(|built| built.mark == mark) {
                 return Ok(Arc::clone(built));
@@ -12495,6 +12507,7 @@ impl Crates {
                 .wait_timeout(yard, left)
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
+            waited = true;
         }
     }
 
@@ -12638,13 +12651,32 @@ impl Crates {
             .running
             .as_ref()
             .is_some_and(|running| running.serial == serial);
+        let expired = own && yard.expired == serial;
         let detail = match &built.trouble {
             _ if !own => String::from("discarded, because a newer state was asked for"),
+            _ if expired => format!(
+                "ended, because a call of cargo ran longer than the limit of {} s that {} sets; the next request prepares them again",
+                self.limit.as_secs(),
+                Self::SETTING
+            ),
             None if built.packages.is_empty() => String::from("ready, no dependencies"),
             None => format!("ready: {}", built.packages.join(", ")),
             Some((trouble, _)) => String::from(trouble.name()),
         };
         if own {
+            let built = match expired {
+                true => Built::failed(
+                    built.mark,
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: a call of cargo ran longer than the limit of {} s and was ended. The next request prepares the dependencies again. The limit is set with {} <seconds>.\n",
+                        self.limit.as_secs(),
+                        Self::SETTING
+                    ),
+                ),
+                false => built,
+            };
+            yard.lapsed = expired;
             yard.built = Some(Arc::new(built));
             yard.running = None;
         }
@@ -12727,7 +12759,22 @@ impl Crates {
         if let Some(pipe) = child.stdin.take() {
             self.owns(serial, move |running| running.process = Some(pipe));
         }
-        let output = child.wait_with_output();
+        let output = thread::scope(|scope| {
+            let (ended, waited) = mpsc::channel::<()>();
+            scope.spawn(move || {
+                if waited.recv_timeout(self.limit) == Err(mpsc::RecvTimeoutError::Timeout) {
+                    let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+                    if let Some(running) = yard.running.as_mut().filter(|own| own.serial == serial)
+                    {
+                        running.process = None;
+                        yard.expired = serial;
+                    }
+                }
+            });
+            let output = child.wait_with_output();
+            drop(ended);
+            output
+        });
         self.owns(serial, |running| running.process = None);
         output
     }
@@ -14818,7 +14865,13 @@ impl Fuzz {
             Server {
                 workshop: Workshop {
                     shelf: Mutex::default(),
-                    crates: Crates::new(None, PathBuf::new(), true, Arc::clone(&journal)),
+                    crates: Crates::new(
+                        None,
+                        PathBuf::new(),
+                        true,
+                        Duration::from_secs(Crates::LIMIT),
+                        Arc::clone(&journal),
+                    ),
                     workers: Workers {
                         library: PathBuf::new(),
                         patience: Duration::from_secs(1),
@@ -19546,6 +19599,7 @@ struct Options {
     port: Option<u16>,
     patience: Duration,
     lock: Duration,
+    cargo: Duration,
     api: bool,
     hosts: Vec<String>,
 }
@@ -19554,13 +19608,14 @@ struct Cli;
 
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
             port: served.then_some(Server::PORT),
             patience: Duration::from_secs(Workers::PATIENCE),
             lock: Limits::DEFAULT.lock,
+            cargo: Duration::from_secs(Crates::LIMIT),
             api: false,
             hosts: Vec::new(),
         };
@@ -19575,15 +19630,17 @@ impl Cli {
                     options.hosts.push((*host).to_owned());
                 }
                 "--port" => options.port = Some(rest.next()?.parse().ok()?),
-                name if name == Workers::SETTING || name == Limits::LOCK => {
+                name if [Workers::SETTING, Limits::LOCK, Crates::SETTING].contains(&name) => {
                     let seconds = rest
                         .next()?
                         .parse()
                         .ok()
                         .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
-                    match name == Limits::LOCK {
-                        true => options.lock = Duration::from_secs(seconds),
-                        false => options.patience = Duration::from_secs(seconds),
+                    let limit = Duration::from_secs(seconds);
+                    match name {
+                        Limits::LOCK => options.lock = limit,
+                        Crates::SETTING => options.cargo = limit,
+                        _ => options.patience = limit,
                     }
                 }
                 _ => return None,
@@ -19691,6 +19748,7 @@ impl Cli {
             site.single.is_none().then(|| site.root.clone()),
             library.clone(),
             !within.is_empty(),
+            options.cargo,
             Arc::clone(&journal),
         );
         crates.settle(options.patience);
