@@ -12394,6 +12394,36 @@ impl Crates {
         findings
     }
 
+    fn included(&self, root: &Path) -> Vec<String> {
+        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let mut findings = Vec::new();
+        for path in &self.watched {
+            let Ok(bytes) = Self::regular(path) else {
+                continue;
+            };
+            let Some(named) = Manifest::names(&bytes, &[&["include"]]).into_iter().next() else {
+                continue;
+            };
+            let inside = path.starts_with(root) || path.starts_with(&ground);
+            let place = match self.bare && !inside {
+                true => String::from("a configuration of cargo outside the served folder"),
+                false => path.display().to_string(),
+            };
+            let finding = match named == Manifest::UNREAD {
+                true => format!(
+                    "{place} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
+                ),
+                false => format!(
+                    "{place} names `include`, and a configuration that takes in other files is not supported yet: cargo would read them before Rusterpret has looked at them"
+                ),
+            };
+            if !findings.contains(&finding) {
+                findings.push(finding);
+            }
+        }
+        findings
+    }
+
     fn inputs(&self) -> Option<Inputs> {
         let root = self.root.as_ref()?;
         let named = root.join(Self::MANIFEST);
@@ -13462,7 +13492,10 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
-        let odd = self.odd(root);
+        let mut odd = self.odd(root);
+        if odd.is_empty() {
+            odd = self.included(root);
+        }
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
         }

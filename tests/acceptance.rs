@@ -17224,6 +17224,108 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
 }
 
 #[test]
+fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them() {
+    let control = Local::project("include-control");
+    Live::put(
+        &control.site.join(".cargo/config.toml"),
+        b"include = [\"extra.toml\"]\n",
+    );
+    Live::put(&control.site.join(".cargo/extra.toml"), b"[build]\n");
+    assert_eq!(
+        control.native(),
+        "1",
+        "the control: cargo itself takes the included file"
+    );
+    for (case, config, included, home) in [
+        ("inside", "include = [\"extra.toml\"]\n", "site/.cargo/extra.toml", false),
+        ("outside", "include = [\"../../extra.toml\"]\n", "extra.toml", false),
+        ("table", "[[include]]\npath = \"extra.toml\"\n", "site/.cargo/extra.toml", false),
+        ("quoted", "\"include\" = \"extra.toml\"\n", "site/.cargo/extra.toml", false),
+        ("home", "include = [\"extra.toml\"]\n", "cargo-home/extra.toml", true),
+    ] {
+        for kind in ["pipe", "file"] {
+            let project = Local::project(&format!("include-{case}-{kind}"));
+            let orphan = Orphan::new(&project);
+            match home {
+                true => {
+                    let place = project.home.join("config.toml");
+                    let kept = fs::read_to_string(&place).expect("the configuration of the test");
+                    fs::write(&place, format!("{config}{kept}")).expect("the configuration");
+                }
+                false => Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes()),
+            }
+            let named = project.directory.join(included);
+            match kind {
+                "pipe" => Orphan::pipe(&named),
+                _ => Live::put(&named, b"[build]\n"),
+            }
+            let started = Instant::now();
+            let live = orphan.serve(&project, &["--analysis-limit", "30"], &[]);
+            Flagged::refused(&live, &format!("{case} {kind}"), "names `include`");
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "{case} {kind}: cargo waited at the included file"
+            );
+            drop(live);
+            assert_eq!(
+                orphan.gone(),
+                Vec::<String>::new(),
+                "{case} {kind}: a process outlived the server"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_its_own() {
+    let shaped = |name: &str| {
+        let project = Local::project(name);
+        fs::create_dir_all(project.site.join("mylib/code")).expect("a folder");
+        fs::rename(
+            project.site.join(Local::LIBRARY),
+            project.site.join("mylib/code/own.rs"),
+        )
+        .expect("the source of the library moved");
+        let manifest = format!(
+            "{}\n[lib]\npath = \"code/own.rs\"\n",
+            Local::origin("mylib/Cargo.toml")
+        );
+        Live::put(&project.site.join("mylib/Cargo.toml"), manifest.as_bytes());
+        (project, manifest)
+    };
+    let (twin, manifest) = shaped("local-version-shaped-twin");
+    let newer = manifest.replace("version = \"0.1.0\"", "version = \"0.2.0\"");
+    Live::put(&twin.site.join("mylib/Cargo.toml"), newer.as_bytes());
+    let target = twin.directory.join("native-unlocked");
+    let native = Project::succeeded(twin.cargo(&[
+        "run",
+        "--offline",
+        "-q",
+        "--target-dir",
+        target.to_str().expect("the folder of the native program"),
+    ]));
+    let expected = fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
+
+    let (project, _) = shaped("local-version-shaped");
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!((before.status, before.body.as_str()), (200, "1"), "{}", live.told());
+    Live::put(&project.site.join("mylib/Cargo.toml"), newer.as_bytes());
+    let after = live.get("/");
+    assert_eq!(
+        (after.status, after.body.as_str()),
+        (200, native.as_str()),
+        "{}\n{}",
+        after.body,
+        live.told()
+    );
+    assert_eq!(
+        fs::read(project.site.join("Cargo.lock")).expect("the lockfile"),
+        expected
+    );
+}
+
+#[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
     let lock = project.site.join("Cargo.lock");
