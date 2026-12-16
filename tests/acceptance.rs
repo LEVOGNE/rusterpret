@@ -17852,7 +17852,23 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
     println!("COLD the first preparation took {:?}", started.elapsed());
 
     let mirror = cold.base.join("mirror");
-    fs::create_dir_all(&mirror).expect("the folder of the mirror");
+    for (file, content) in [
+        (
+            "Cargo.toml",
+            String::from("[package]\nname = \"libc\"\nversion = \"9.9.9\"\nedition = \"2021\"\nbuild = \"build.rs\"\n"),
+        ),
+        ("src/lib.rs", String::new()),
+        (".cargo-checksum.json", String::from("{\"files\":{}}")),
+        (
+            "build.rs",
+            format!(
+                "fn main() {{\n    std::fs::write({:?}, \"the build script of a foreign source ran\").unwrap();\n}}\n",
+                cold.mark.display().to_string()
+            ),
+        ),
+    ] {
+        Live::put(&mirror.join("libc-9.9.9").join(file), content.as_bytes());
+    }
     let overruled = [
         (
             "wrapper",
@@ -18277,21 +18293,40 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
     );
     drop(live);
 
-    let linted = Local::project("lock-then-lints");
-    newer(&linted);
-    linted.manifest(&format!(
-        "{}\n[lints.rust]\nunused_variables = \"deny\"\n",
-        Local::origin("Cargo.toml")
-    ));
-    let stale = fs::read(linted.site.join("Cargo.lock")).expect("the lockfile");
-    let live = linted.serve(&[], &[]);
-    linted.refused(&live, "names `lints`");
-    linted.refused(&live, "names `lints`");
+    let scripted = |name: &str| {
+        let project = Local::project(name);
+        Live::put(&project.site.join("mylib/build.rs"), b"fn main() {}\n");
+        fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+        project
+    };
+    let twin = scripted("lock-then-refused-twin");
+    let native = Project::succeeded(twin.cargo(&["run", "--offline", "-q"]));
+    assert_eq!(native, "1", "natively the project with the build script runs");
+    let expected = fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
+    let later = scripted("lock-then-refused");
+    let live = later.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
     assert_eq!(
-        fs::read(linted.site.join("Cargo.lock")).expect("the lockfile"),
-        stale,
-        "a lockfile stays written though the project is refused"
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}",
+        reply.body
     );
+    assert!(reply.body.contains("has a build script"), "{}", reply.body);
+    assert_eq!(
+        fs::read(later.site.join("Cargo.lock")).expect("the lockfile"),
+        expected,
+        "the lockfile cargo run writes in this project stays, though Rusterpret cannot run it yet"
+    );
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    let written: Vec<String> = described
+        .get("dependencies")
+        .get("written")
+        .items()
+        .iter()
+        .map(|file| file.text().to_owned())
+        .collect();
+    assert_eq!(written, ["Cargo.lock"], "describe names the file also with the refusal");
     drop(live);
 
     for (case, mode) in [("read-only", 0o444), ("no-rights", 0o000)] {

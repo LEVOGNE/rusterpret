@@ -13493,24 +13493,10 @@ impl Crates {
         }
     }
 
-    fn rebuilt(
-        &self,
-        root: &Path,
-        fresh: &Inputs,
-        stale: Option<&[u8]>,
-        mark: u64,
-        serial: u64,
-    ) -> Built {
+    fn rebuilt(&self, fresh: &Inputs, serial: u64) -> Built {
         self.owns(serial, |running| running.mark = fresh.mark);
         let mut built = self.build(fresh, serial);
-        match built.trouble {
-            Some((Trouble::Unsupported, _)) => {
-                Self::restored(root, fresh.lock.as_deref(), stale, serial);
-                self.owns(serial, |running| running.mark = mark);
-                built.mark = mark;
-            }
-            _ => built.written.push(String::from(Self::LOCK)),
-        }
+        built.written.push(String::from(Self::LOCK));
         built
     }
 
@@ -13550,29 +13536,6 @@ impl Crates {
                 Trouble::Unsupported,
                 Self::refusal(&[Graph::beside(&workspace)]),
             )),
-        }
-    }
-
-    fn restored(root: &Path, written: Option<&[u8]>, stale: Option<&[u8]>, serial: u64) {
-        let lock = root.join(Self::LOCK);
-        if Self::regular(&lock).ok().as_deref() != written {
-            return;
-        }
-        match stale {
-            None => {
-                let _ = fs::remove_file(&lock);
-            }
-            Some(stale) => {
-                let beside = root.join(format!(
-                    ".{}.rusterpret-{}-{serial}-back",
-                    Self::LOCK,
-                    std::process::id()
-                ));
-                let laid = fs::write(&beside, stale).and_then(|()| fs::rename(&beside, &lock));
-                if laid.is_err() {
-                    let _ = fs::remove_file(&beside);
-                }
-            }
         }
     }
 
@@ -13815,7 +13778,7 @@ impl Crates {
                 }
             };
             drop(copy);
-            return self.rebuilt(root, &fresh, None, mark, serial);
+            return self.rebuilt(&fresh, serial);
         };
         let seen = match self.metadata(root, &place, &manifest, serial) {
             Ok(seen) => seen,
@@ -13827,7 +13790,7 @@ impl Crates {
                     Err((trouble, report)) => return failed(trouble, report),
                 };
                 drop(copy);
-                return self.rebuilt(root, &fresh, Some(lock.as_slice()), mark, serial);
+                return self.rebuilt(&fresh, serial);
             }
             Err((trouble, report)) => return failed(trouble, report),
         };
@@ -19609,6 +19572,7 @@ impl Library {
     ];
     const TARGET: [&'static str; 2] = ["runner", "rustflags"];
     const SOURCE: &'static str = "rusterpret-std";
+    const KEPT: [&'static str; 5] = ["PATH", "HOME", "TMPDIR", "SDKROOT", "DEVELOPER_DIR"];
     const HARMLESS: [&'static str; 11] = [
         "alias",
         "term",
@@ -19890,7 +19854,7 @@ impl Library {
             .current_dir(project)
             .env_clear()
             .envs(
-                Crates::KEPT
+                Self::KEPT
                     .iter()
                     .filter_map(|kept| Some((*kept, std::env::var_os(kept)?))),
             )
