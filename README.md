@@ -1648,7 +1648,9 @@ English.
   know, and a file that is a folder, a pipe, larger than 16 MiB or not valid TOML. The server
   listens all the same and prepares the library at the next request after the file is repaired;
   the playground ends at its start with the reason. To keep such a setting, set `RUSTERPRET_CACHE`
-  to a folder with no configuration of cargo in a folder above it.
+  to a folder with no configuration of cargo in a folder above it. A `Cargo.toml` above the cache
+  has no say either: the helper project of the preparation is a workspace of its own, and a
+  project whose copy in the cache a workspace above would take as a member is answered with 501.
 - `[lints]`, `[patch]` and `[replace]` are found by the heads of the tables and the keys of the
   `Cargo.toml`, in every spelling, not by a search for the word: a dependency that is itself named
   `patch`, `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.

@@ -12362,6 +12362,13 @@ impl Crates {
                     .skip(1)
                     .map(|folder| folder.join(Self::MANIFEST)),
             );
+            above.extend(
+                library
+                    .parent()
+                    .into_iter()
+                    .flat_map(Path::ancestors)
+                    .map(|folder| folder.join(Self::MANIFEST)),
+            );
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
@@ -13436,6 +13443,23 @@ impl Crates {
                 let described = std::str::from_utf8(&output.stdout)
                     .ok()
                     .and_then(Json::parse);
+                let workspace = Graph::text(
+                    described
+                        .as_ref()
+                        .and_then(|told| told.get("workspace_root")),
+                );
+                if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
+                    let above = match self.bare {
+                        true => String::from("a folder above the cache folder"),
+                        false => workspace,
+                    };
+                    return Err((
+                        Trouble::Unsupported,
+                        Self::refusal(&[format!(
+                            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
+                        )]),
+                    ));
+                }
                 let package = Graph::items(described.as_ref(), "packages")
                     .iter()
                     .find(|package| {
@@ -13579,7 +13603,7 @@ impl Crates {
                     )]),
                 ));
             }
-            Ok(found) if found.permissions().readonly() => {
+            Ok(_) if fs::OpenOptions::new().write(true).open(&lock).is_err() => {
                 return Err((
                     Trouble::Diagnostic,
                     format!(
@@ -19601,7 +19625,7 @@ impl Library {
         "future-incompat-report",
         "install",
     ];
-    const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
+    const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[workspace]\n";
 
     const CACHE: &'static str = "RUSTERPRET_CACHE";
     const LINKS: usize = 40;
@@ -20161,16 +20185,19 @@ impl Library {
         let plan = std::str::from_utf8(&planned.stdout)
             .ok()
             .and_then(Json::parse);
-        let own = [sources.display().to_string(), project.display().to_string()];
+        let own: Vec<PathBuf> = [&sources, &project]
+            .into_iter()
+            .filter_map(|folder| fs::canonicalize(folder).ok())
+            .collect();
         let units = Graph::items(plan.as_ref(), "units");
         let foreign = units
             .iter()
             .map(|unit| Graph::text(unit.get("target").and_then(|target| target.get("src_path"))))
             .find(|source| {
-                !own.iter()
-                    .any(|folder| Path::new(source).starts_with(folder))
+                !fs::canonicalize(source)
+                    .is_ok_and(|real| own.iter().any(|folder| real.starts_with(folder)))
             });
-        if units.is_empty() || foreign.is_some() {
+        if own.len() != 2 || units.is_empty() || foreign.is_some() {
             return Err((
                 Trouble::Unsupported,
                 format!(

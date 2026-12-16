@@ -1717,7 +1717,18 @@ and a fixed case as well.
     16 MiB. The preparation is refused with the file or the key and the way out: take the
     setting away or set `RUSTERPRET_CACHE` to a folder with no configuration above it.
   Before anything is built, `cargo check --unit-graph` gives cargo's plan, and a package that
-  would come from another place than the sources of the toolchain refuses the preparation.
+  would come from another place than the sources of the toolchain refuses the preparation; the
+  source file of every unit and the two folders are resolved with `canonicalize` first, because
+  cargo keeps a `..` of a configuration in the path. The criterion of the preparation
+  (coordinator, 2026-12-17, after the review of `f4f4e5c`): it reads no file above the folder of
+  the cache with an effect on what is built, and it writes nothing outside that folder. The
+  helper project carries `[workspace]`, so the search of cargo for a workspace ends at it; before
+  that a `Cargo.toml` above the cache could take it as a member, override the profile of a
+  package and get a `Cargo.lock` written beside itself. The test compares the library and the
+  list of the files above the cache. It is not shown with a trace of the calls of the system that
+  no other file above the cache is read. Two limits stay: the configuration in Rusterpret's own
+  cargo home below the cache is not looked at beforehand, and cargo reads the configuration three
+  times, for the settings, the plan and the build, so a change between them is not noticed.
   The server listens all the same, every page answers with the reason, and the next request
   prepares again. The playground ends at its start with the reason and an exit code other than
   0: an operator should not open a service without a standard library to visitors. The test of

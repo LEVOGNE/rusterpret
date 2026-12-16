@@ -1,9 +1,7 @@
-test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... 
-test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... COLD the first preparation took 16.153133538s
-COLD the whole test took 361.368996566s
-test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ok
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 254 filtered out; finished in 383.26s
-real	6m23,298s
 test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 95.37s
-real	1m37,790s
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... COLD the first preparation took 16.256133s
+COLD the whole test took 398.416420327s
+test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... ok
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 541.23s
+real	9m3,281s

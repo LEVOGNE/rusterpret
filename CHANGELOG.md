@@ -47,7 +47,8 @@ lockfile answered 500 as well. `cargo run` writes the file in both cases. 0.1.19
 - **Not through a link and not against the rights of the file.** A `Cargo.lock` that is a link
   answers 501 when it would have to be written, where cargo writes through the link. One without
   the right to write, or one that cannot be read, answers 500, as `cargo run` fails there, and is
-  not replaced.
+  not replaced. Whether it may be written is tried as cargo tries it, by opening it for writing,
+  and not read from its mode; a lockfile of another owner was not run.
 - **No lock of the package.** cargo holds a lock while it writes. Rusterpret compares the file
   once more before the rename and writes nothing when it changed; an editor that saves between
   the comparison and the rename loses its change.
@@ -98,6 +99,10 @@ with the published 0.1.18 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
   that answers differently with such a library was looked for in 19 cases and not found.
 - `paths` to a folder that is missing, an `include` of a missing file or a folder in the place of
   the file ended the server before it listened.
+- A `Cargo.toml` in a folder above the cache that names the helper project of the preparation as
+  a member of its workspace decided how the library was built: with an override of a package in
+  its release profile the page answered 200 with another library, and cargo wrote a `Cargo.lock`
+  into that folder. Found by the independent review of 0.1.19 and shown with the published 0.1.18.
 
 A configuration of the project itself had no effect, and with the interface for programs on, a
 program cannot write one: `write` and `move` of `.cargo/config.toml` are denied, and a page that
@@ -111,12 +116,18 @@ Since 0.1.19:
   wrappers are emptied, the linker of the host and ten values of the release profile are set with
   the call, and the source has a name of its own, which no configuration may name. The test prepares the library with each such setting and compares every file with
   the library of a run without a configuration. No program of a configuration runs.
+- **Nothing above the cache is taken for the workspace.** The helper project of the preparation
+  is a workspace of its own, so cargo looks no further up and writes no lockfile there. The test
+  compares the library and the list of the files above the cache before and after. The private
+  copy of a project is protected the same way: when a workspace above the cache names it as a
+  member, the project answers 501 and cargo writes nothing.
 - **What cannot be overruled refuses the preparation,** with the file or the key and the way out:
   `[env]`, `paths`, `[patch]`, `include`, a linker in a table `target.'cfg(..)'`, an override of a
   package in the profile, a table Rusterpret does not know, a file that is no regular file or
   larger than 16 MiB, a folder, a syntax error. The answer is 501. Before anything is built,
   cargo's plan is read, and a package of the standard library that would come from another place
-  than the sources of the toolchain refuses the preparation as well.
+  than the sources of the toolchain refuses the preparation as well; the paths are resolved
+  first, because cargo keeps a `..` in them.
 - **The server listens all the same.** Every page answers with the reason, and once the
   configuration is repaired the next request prepares the library, without a restart. The
   playground ends at its start with the reason and an exit code other than 0.
@@ -131,6 +142,10 @@ Since 0.1.19:
   folder of the cache.
 - Sources other than a directory source that a configuration leads cargo to are not looked at;
   the limit for cargo ends a cargo that hangs there.
+- The configuration in Rusterpret's own cargo home below the cache folder is not looked at before
+  cargo runs: who can write there can replace the prepared library as well. And cargo reads the
+  configuration three times while the standard library is prepared, for the settings, the plan
+  and the build; a change between them is not noticed.
 - What 0.1.18 listed stays: flags for the compiler, `[lints]`, `[patch]` and `[replace]`, a
   workspace with members, a library reached through a link.
 

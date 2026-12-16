@@ -1,0 +1,17 @@
+A Cargo.toml above the cache with the helper project as a member, against the published 0.1.18
+(cargo install rusterpret@0.1.18), by hand on 2026-12-17: an empty home of its own, a page that
+returns 42, the cache at its usual place below the home.
+
+plain: reply 200 42, library 7a9979f7dca9ffe3, files in the home: . .. .cache
+ws:    reply 200 42, library 5dc23f0d78824cbe, files in the home: . .. .cache Cargo.lock Cargo.toml
+
+ws is the home with this Cargo.toml:
+[workspace]
+members = [".cache/rusterpret/*/project"]
+resolver = "3"
+
+[profile.release.package.core]
+debug-assertions = true
+overflow-checks = true
+
+The library is a hash over every file of the prepared library. cargo wrote the Cargo.lock.

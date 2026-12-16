@@ -17826,6 +17826,79 @@ impl Cold {
         (found.len(), hasher.finish())
     }
 
+    fn vendor() -> PathBuf {
+        let told = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .expect("rustc");
+        PathBuf::from(String::from_utf8_lossy(&told.stdout).trim())
+            .join("lib/rustlib/src/rust/library/vendor")
+    }
+
+    fn sum(file: &Path) -> String {
+        let told = Command::new("sha256sum")
+            .arg(file)
+            .output()
+            .expect("sha256sum");
+        String::from_utf8_lossy(&told.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .to_owned()
+    }
+
+    fn moved(&self) -> (PathBuf, PathBuf) {
+        let moved = self.base.join("moved");
+        let copied = Command::new("cp")
+            .arg("-R")
+            .arg(Self::vendor())
+            .arg(&moved)
+            .status()
+            .expect("cp runs");
+        assert!(copied.success(), "the copy of the vendored packages");
+        let libc = fs::read_dir(&moved)
+            .expect("the copy of the vendor folder")
+            .flatten()
+            .map(|entry| entry.path())
+            .find(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("libc-"))
+            })
+            .expect("libc in the vendor folder");
+        let script = libc.join("build.rs");
+        let before = Self::sum(&script);
+        let ran = self.base.join("moved-ran");
+        let text = fs::read_to_string(&script)
+            .expect("the build script")
+            .replacen(
+                "fn main() {",
+                &format!(
+                    "fn main() {{\n    let _ = std::fs::write({:?}, \"the build script of the moved source ran\");",
+                    ran.display().to_string()
+                ),
+                1,
+            );
+        fs::write(&script, text).expect("the changed build script");
+        let sums = libc.join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums");
+        assert!(
+            listed.contains(&before),
+            "the checksum of build.rs is listed"
+        );
+        fs::write(&sums, listed.replace(&before, &Self::sum(&script))).expect("the checksums");
+        (moved, ran)
+    }
+
+    fn through(moved: &Path) -> String {
+        let vendor = Self::vendor();
+        let up = "../".repeat(vendor.components().count());
+        format!(
+            "{}/{up}{}",
+            vendor.display(),
+            moved.display().to_string().trim_start_matches('/')
+        )
+    }
+
     fn host() -> String {
         let told = Command::new("rustc").arg("-vV").output().expect("rustc");
         String::from_utf8_lossy(&told.stdout)
@@ -17917,7 +17990,30 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             String::from("[unstable]\nprofile-rustflags = true\n"),
         ),
         ("dangling", String::new()),
+        (
+            "workspace-core",
+            String::from(
+                "[workspace]\nmembers = [\".cache/rusterpret/*/project\"]\nresolver = \"3\"\n\n[profile.release.package.core]\ndebug-assertions = true\noverflow-checks = true\n",
+            ),
+        ),
+        (
+            "workspace-all",
+            String::from(
+                "[workspace]\nmembers = [\".cache/rusterpret/*/project\"]\nresolver = \"3\"\n\n[profile.release.package.\"*\"]\nopt-level = 0\n\n[patch.crates-io]\nlibc = { path = \"nowhere\" }\n",
+            ),
+        ),
     ];
+    let listed = |folder: &Path| {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| !name.starts_with("run-") && name != "mark")
+            .collect();
+        names.sort();
+        names
+    };
     let only = std::env::var("RUSTERPRET_COLD_CASES").unwrap_or_default();
     let chosen = |case: &str| only.is_empty() || only.split(',').any(|named| named == case);
     for (case, text) in &overruled {
@@ -17930,8 +18026,12 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
                 fs::create_dir_all(config.parent().expect("a parent")).expect("a folder");
                 symlink("nowhere", &config).expect("a link to nothing");
             }
+            "workspace-core" | "workspace-all" => {
+                Live::put(&cold.home.join("Cargo.toml"), text.as_bytes())
+            }
             _ => Live::put(&config, text.as_bytes()),
         }
+        let before = (listed(&cold.home), listed(&cold.base));
         let live = cold.serve();
         let reply = live.get("/");
         assert_eq!(
@@ -17947,6 +18047,15 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             !cold.mark.exists(),
             "{case}: a program of the configuration ran"
         );
+        let mut after = (listed(&cold.home), listed(&cold.base));
+        after
+            .0
+            .retain(|name| name != ".cache" || before.0.contains(name));
+        assert_eq!(
+            after, before,
+            "{case}: the preparation wrote outside the folder of the cache"
+        );
+        let _ = fs::remove_file(cold.home.join("Cargo.toml"));
         cold.cleared();
     }
 
@@ -18444,6 +18553,106 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
             "{case}: written through"
         );
     }
+}
+
+#[test]
+fn a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing() {
+    let project = Local::project("workspace-above-cache");
+    let above = project.directory.join("caches");
+    Live::put(
+        &above.join("Cargo.toml"),
+        b"[workspace]\nmembers = [\"inner/cache/*/crates/*/manifests/*\"]\nresolver = \"3\"\n\n[profile.dev]\noverflow-checks = false\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "1");
+    let cache = Project::mirror(&above.join("inner"));
+    let live = project.serve(
+        &[],
+        &[(
+            "RUSTERPRET_CACHE",
+            cache.to_str().expect("the cache folder"),
+        )],
+    );
+    project.refused(&live, "for a member of its workspace");
+    assert!(
+        fs::symlink_metadata(above.join("Cargo.lock")).is_err(),
+        "cargo wrote a lockfile above the cache"
+    );
+    fs::remove_file(above.join("Cargo.toml")).expect("the manifest above the cache removed");
+    Local::change(&project, 2);
+    let back = live.get("/");
+    assert_eq!(
+        (back.status, back.body.as_str()),
+        (200, "2"),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once and copies the packages of the toolchain, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names() {
+    let cold = Cold::new("cold-start-moved");
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    drop(live);
+    let plain = cold.library();
+    let version = fs::read_dir(&cold.cache)
+        .expect("the cache")
+        .flatten()
+        .map(|entry| entry.file_name())
+        .next()
+        .expect("the folder of the version in the cache");
+    let (moved, ran) = cold.moved();
+    let above = cold.home.join(".cargo/config.toml");
+    let inside = cold.cache.join(&version).join("cargo/config.toml");
+    for (case, place, named) in [
+        ("plain", &above, moved.display().to_string()),
+        ("through-the-toolchain", &above, Cold::through(&moved)),
+        ("home-of-cargo-in-the-cache", &inside, Cold::through(&moved)),
+    ] {
+        cold.emptied();
+        let _ = fs::remove_file(&ran);
+        Live::put(
+            place,
+            format!(
+                "[source.rusterpret-std]\nreplace-with = \"moved\"\n\n[source.moved]\ndirectory = {named:?}\n"
+            )
+            .as_bytes(),
+        );
+        let live = cold.serve();
+        let reply = live.get("/");
+        assert!(
+            !ran.exists(),
+            "{case}: the build script of a folder that a configuration names ran\n{}",
+            live.told()
+        );
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "{case}: {}",
+            reply.body
+        );
+        assert_eq!(cold.library().0, 0, "{case}: a library was prepared");
+        drop(live);
+        let _ = fs::remove_file(place);
+    }
+    let live = cold.serve();
+    let back = live.get("/");
+    assert_eq!(
+        (back.status, back.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    drop(live);
+    assert_eq!(cold.library(), plain, "another standard library afterwards");
 }
 
 #[test]
