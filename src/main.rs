@@ -12272,6 +12272,7 @@ impl Crates {
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const SETTING: &'static str = "--cargo-limit";
     const LARGEST: u64 = 16 * 1024 * 1024;
+    const CHECKSUMS: &'static str = ".cargo-checksum.json";
     const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
@@ -12445,6 +12446,60 @@ impl Crates {
             };
             if !findings.contains(&finding) {
                 findings.push(finding);
+            }
+        }
+        findings
+    }
+
+    fn sourced(&self, settings: &Json, root: &Path) -> Vec<String> {
+        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let sources = settings.get("source").and_then(Json::members);
+        let mut findings = Vec::new();
+        for (_, table) in sources.unwrap_or_default() {
+            let Some(named) = table.get("directory").and_then(Json::as_text) else {
+                continue;
+            };
+            let named = Path::new(named);
+            let mut folders: Vec<PathBuf> = match named.is_absolute() {
+                true => vec![named.to_path_buf()],
+                false => self
+                    .watched
+                    .iter()
+                    .filter_map(|file| file.parent().and_then(Path::parent))
+                    .map(|base| base.join(named))
+                    .collect(),
+            };
+            folders.sort();
+            folders.dedup();
+            for folder in folders {
+                let mut read: Vec<PathBuf> = vec![folder.clone()];
+                for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                    read.push(entry.path().join(Self::MANIFEST));
+                    read.push(entry.path().join(Self::CHECKSUMS));
+                }
+                for path in read {
+                    let heavy = Self::heavy(&path);
+                    if !heavy && !Self::special(&path) {
+                        continue;
+                    }
+                    let inside = path.starts_with(root) || path.starts_with(&ground);
+                    let place = match self.bare && !inside {
+                        true => String::from("a file of a directory source of cargo"),
+                        false => path.display().to_string(),
+                    };
+                    let finding = match heavy {
+                        true => format!(
+                            "{place} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                            Self::LARGEST / (1024 * 1024)
+                        ),
+                        false => format!(
+                            "{place} is not a regular file, and cargo would wait at it or read what is no file"
+                        ),
+                    };
+                    if !findings.contains(&finding) {
+                        findings.push(finding);
+                    }
+                }
             }
         }
         findings
@@ -13541,7 +13596,10 @@ impl Crates {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let flagged = Self::flagged(&settings);
+        let mut flagged = Self::flagged(&settings);
+        if flagged.is_empty() {
+            flagged = self.sourced(&settings, root);
+        }
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));
         }

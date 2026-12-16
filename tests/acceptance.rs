@@ -17403,6 +17403,58 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
 }
 
 #[test]
+fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
+    for (case, file) in [
+        ("manifest", "strsim-0.11.1/Cargo.toml"),
+        ("checksums", "strsim-0.11.1/.cargo-checksum.json"),
+    ] {
+        for relative in [false, true] {
+            let project = Project::copied(&format!("source-{case}-{relative}"));
+            let orphan = Orphan::new(&project);
+            let vendor = project.directory.join("vendor");
+            Project::mirrored(
+                &Path::new(Project::CRATES).join("strsim-0.11.1"),
+                &vendor.join("strsim-0.11.1"),
+            );
+            let named = match relative {
+                true => String::from("vendor"),
+                false => vendor.display().to_string(),
+            };
+            Live::put(
+                &project.home.join("config.toml"),
+                format!(
+                    "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {named:?}\n"
+                )
+                .as_bytes(),
+            );
+            assert_eq!(
+                project.native(),
+                Project::copied(&format!("source-{case}-{relative}-twin")).native(),
+                "the control: cargo takes the directory source"
+            );
+            Orphan::pipe(&vendor.join(file));
+            let started = Instant::now();
+            let live = orphan.serve(&project, &["--analysis-limit", "30"], &[]);
+            Flagged::refused(
+                &live,
+                &format!("{case} {relative}"),
+                "is not a regular file",
+            );
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "{case} {relative}: cargo waited at the pipe in the directory source"
+            );
+            drop(live);
+            assert_eq!(
+                orphan.gone(),
+                Vec::<String>::new(),
+                "{case} {relative}: a process outlived the server"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
     let lock = project.site.join("Cargo.lock");
@@ -17511,7 +17563,11 @@ impl Orphan {
     fn held(name: &str) -> Project {
         let project = Project::copied(name);
         let vendor = project.directory.join("vendor");
-        Self::pipe(&vendor.join("strsim/Cargo.toml"));
+        Project::mirrored(
+            &Path::new(Project::CRATES).join("strsim-0.11.1"),
+            &vendor.join("strsim-0.11.1"),
+        );
+        Self::pipe(&vendor.join("strsim-0.11.1/src/lib.rs"));
         Live::put(
             &project.home.join("config.toml"),
             format!(
