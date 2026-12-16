@@ -11422,6 +11422,7 @@ struct Built {
     shown: Vec<Vec<String>>,
     page: Vec<String>,
     environment: Vec<String>,
+    written: Vec<String>,
     trouble: Option<(Trouble, String)>,
 }
 
@@ -11437,6 +11438,7 @@ impl Built {
             shown: Vec::new(),
             page: Vec::new(),
             environment: Vec::new(),
+            written: Vec::new(),
             trouble: None,
         }
     }
@@ -11492,6 +11494,12 @@ impl Built {
                 Json::List(self.page.iter().cloned().map(Json::Text).collect()),
             ),
         ];
+        if !self.written.is_empty() {
+            members.push((
+                String::from("written"),
+                Json::List(self.written.iter().cloned().map(Json::Text).collect()),
+            ));
+        }
         if let Some((_, report)) = &self.trouble {
             members.push((String::from("report"), Json::text(report.clone())));
         }
@@ -12258,6 +12266,7 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
+    const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
@@ -12952,7 +12961,7 @@ impl Crates {
         let has = |part: &str| message.contains(part);
         if has("cannot update the lock file") {
             (
-                "Cargo.lock does not fit Cargo.toml",
+                Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
         } else if has("not in the list of allowed features") || has("` is required") {
@@ -13143,7 +13152,7 @@ impl Crates {
         place: &Path,
         inputs: &Inputs,
         serial: u64,
-    ) -> Result<(), (Trouble, String)> {
+    ) -> Result<Scratch, (Trouble, String)> {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
             let report =
@@ -13267,9 +13276,89 @@ impl Crates {
         findings.sort();
         findings.dedup();
         match findings.is_empty() {
-            true => Ok(()),
+            true => Ok(scratch),
             false => Err((Trouble::Unsupported, Self::refusal(&findings))),
         }
+    }
+
+    fn relocked(
+        &self,
+        root: &Path,
+        place: &Path,
+        copy: &Scratch,
+        stale: &[u8],
+        serial: u64,
+    ) -> Result<Option<Inputs>, (Trouble, String)> {
+        let lock = root.join(Self::LOCK);
+        let shown = root.join(Self::MANIFEST).display().to_string();
+        let unwritten = |error: io::Error| {
+            let report = format!(
+                "rusterpret: {} does not fit Cargo.toml and cannot be written anew: {error}. {}\n",
+                Self::LOCK,
+                Self::AGAIN
+            );
+            (Trouble::Diagnostic, report)
+        };
+        copy.lay(&[(Path::new(Self::LOCK), stale)])
+            .map_err(unwritten)?;
+        let inner = fs::canonicalize(&copy.0).map_err(unwritten)?;
+        let named = inner.join(Self::MANIFEST).display().to_string();
+        let target = Library::target();
+        let asked = [
+            "metadata",
+            "--format-version",
+            "1",
+            "--offline",
+            "--filter-platform",
+            &target,
+            "--manifest-path",
+            &named,
+        ];
+        let mut output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+            let message = String::from_utf8_lossy(&output.stderr).into_owned();
+            output.stderr = message
+                .replace(&inner.display().to_string(), &ground.display().to_string())
+                .into();
+            let report = self.failure("metadata", &shown, place, "", &output);
+            return Err((Trouble::Diagnostic, report));
+        }
+        let fresh = Self::regular(&inner.join(Self::LOCK)).map_err(unwritten)?;
+        if fresh == stale {
+            return Ok(None);
+        }
+        if Self::regular(&lock).ok().as_deref() != Some(stale) {
+            return Ok(self.inputs());
+        }
+        let beside = root.join(format!(
+            ".{}.rusterpret-{}-{serial}",
+            Self::LOCK,
+            std::process::id()
+        ));
+        let laid = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&beside)
+            .and_then(|mut file| {
+                file.write_all(&fresh)?;
+                file.sync_all()
+            })
+            .and_then(|()| fs::rename(&beside, &lock));
+        if let Err(error) = laid {
+            let _ = fs::remove_file(&beside);
+            return Err(unwritten(error));
+        }
+        self.journal.note(format!(
+            "rusterpret: wrote {} anew, as cargo run does, because it did not fit Cargo.toml",
+            lock.display()
+        ));
+        Ok(self.inputs())
     }
 
     fn linted(&self, files: &[(PathBuf, Vec<u8>)], real: &Graph) -> Vec<String> {
@@ -13355,13 +13444,27 @@ impl Crates {
         {
             return failed(trouble, report);
         }
-        if let Err((trouble, report)) = self.traced(root, &place, inputs, serial) {
-            return failed(trouble, report);
-        }
-        let seen = match self.metadata(root, &place, &manifest, serial) {
-            Ok(seen) => seen,
+        let copy = match self.traced(root, &place, inputs, serial) {
+            Ok(copy) => copy,
             Err((trouble, report)) => return failed(trouble, report),
         };
+        let seen = match self.metadata(root, &place, &manifest, serial) {
+            Ok(seen) => seen,
+            Err((trouble, report)) if report.contains(Self::STALE) => {
+                let fresh = match self.relocked(root, &place, &copy, lock, serial) {
+                    Ok(Some(fresh)) if fresh.mark != mark => fresh,
+                    Ok(_) => return failed(trouble, report),
+                    Err((trouble, report)) => return failed(trouble, report),
+                };
+                drop(copy);
+                self.owns(serial, |running| running.mark = fresh.mark);
+                let mut built = self.build(&fresh, serial);
+                built.written.push(String::from(Self::LOCK));
+                return built;
+            }
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        drop(copy);
         let real = match Graph::read(&seen, root, root, self.bare) {
             Ok(real) => real,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
@@ -13625,6 +13728,7 @@ impl Crates {
             shown: shown_arguments,
             page: shown_page,
             environment,
+            written: Vec::new(),
             trouble: None,
         }
     }

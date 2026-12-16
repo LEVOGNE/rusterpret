@@ -17080,39 +17080,19 @@ fn a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest() {
 }
 
 #[test]
-fn a_new_version_of_a_local_library_names_the_lockfile_until_cargo_has_written_it_and_then_answers()
+fn a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_same_server_answers()
 {
-    let project = Local::project("local-version");
-    let live = project.serve(&[], &[]);
-    let before = live.get("/");
-    assert_eq!(
-        (before.status, before.body.as_str()),
-        (200, "1"),
-        "{}",
-        live.told()
-    );
-    let manifest = project.site.join("mylib/Cargo.toml");
-    fs::write(
-        &manifest,
-        Local::origin("mylib/Cargo.toml").replace("version = \"0.1.0\"", "version = \"0.2.0\""),
-    )
-    .expect("the new version of the library");
-    let stale = live.get("/");
-    assert_eq!(
-        (stale.status, stale.header("x-rusterpret-error")),
-        (500, "diagnostic"),
-        "{}",
-        stale.body
-    );
-    assert!(
-        stale
-            .body
-            .contains("Kind: Cargo.lock does not fit Cargo.toml. Run cargo generate-lockfile or cargo build in the folder of the project once."),
-        "{}",
-        stale.body
-    );
-    let target = project.directory.join("native-unlocked");
-    let native = Project::succeeded(project.cargo(&[
+    let newer = |project: &Project| {
+        fs::write(
+            project.site.join("mylib/Cargo.toml"),
+            Local::origin("mylib/Cargo.toml").replace("version = \"0.1.0\"", "version = \"0.2.0\""),
+        )
+        .expect("the new version of the library");
+    };
+    let twin = Local::project("local-version-twin");
+    newer(&twin);
+    let target = twin.directory.join("native-unlocked");
+    let native = Project::succeeded(twin.cargo(&[
         "run",
         "--offline",
         "-q",
@@ -17120,107 +17100,89 @@ fn a_new_version_of_a_local_library_names_the_lockfile_until_cargo_has_written_i
         target.to_str().expect("the folder of the native program"),
     ]));
     assert_eq!(native, "1", "natively cargo run writes the lockfile itself");
+    let expected = fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
+    assert_ne!(
+        expected,
+        Local::origin("Cargo.lock").into_bytes(),
+        "the control: cargo run changed the lockfile"
+    );
+
+    let project = Local::project("local-version");
+    let live = project.serve(&[], &[]);
+    let before = live.get("/");
+    assert_eq!((before.status, before.body.as_str()), (200, "1"), "{}", live.told());
+    newer(&project);
     let after = live.get("/");
     assert_eq!(
         (after.status, after.body.as_str()),
         (200, native.as_str()),
-        "after cargo wrote the lockfile, without a restart\n{}",
+        "without a restart and without a run of cargo by hand\n{}\n{}",
+        after.body,
         live.told()
     );
+    assert_eq!(
+        fs::read(project.site.join("Cargo.lock")).expect("the lockfile"),
+        expected,
+        "the lockfile is the one cargo run writes, byte for byte"
+    );
+    assert!(
+        live.told().contains("Cargo.lock anew, as cargo run does"),
+        "the log says that Rusterpret wrote the file\n{}",
+        live.told()
+    );
+    let left: Vec<String> = fs::read_dir(&project.site)
+        .expect("the served folder")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.contains("rusterpret"))
+        .collect();
+    assert_eq!(left, Vec::<String>::new(), "no temporary file stays beside Cargo.lock");
+    project.checked();
 }
 
-struct Orphan {
-    marker: PathBuf,
+#[test]
+fn a_lockfile_that_fits_is_not_touched() {
+    let project = Local::project("local-lock-untouched");
+    let lock = project.site.join("Cargo.lock");
+    let stamp = |path: &Path| {
+        let found = fs::metadata(path).expect("the lockfile");
+        (found.modified().expect("its time"), fs::read(path).expect("its bytes"))
+    };
+    let before = stamp(&lock);
+    let live = project.serve(&[], &[]);
+    let first = live.get("/");
+    assert_eq!((first.status, first.body.as_str()), (200, "1"), "{}", live.told());
+    Local::change(&project, 2);
+    let second = live.get("/");
+    assert_eq!((second.status, second.body.as_str()), (200, "2"), "{}", live.told());
+    assert_eq!(stamp(&lock), before, "the lockfile was written though it fits");
+    assert!(!live.told().contains("Cargo.lock anew"), "{}", live.told());
 }
 
-impl Orphan {
-    fn new(project: &Project) -> Orphan {
-        let marker = project.directory.join("descendants-tmp");
-        fs::create_dir_all(&marker).expect("the folder that marks the descendants");
-        Orphan { marker }
-    }
-
-    fn settings(&self) -> Vec<(&'static str, String)> {
-        vec![
-            ("TMPDIR", self.marker.display().to_string()),
-            ("RUSTERPRET_TOKEN", String::from(Live::TOKEN)),
-        ]
-    }
-
-    fn pipe(place: &Path) {
-        let _ = fs::remove_file(place);
-        if let Some(folder) = place.parent() {
-            fs::create_dir_all(folder).expect("the folder of the pipe");
-        }
-        let made = Command::new("mkfifo")
-            .arg(place)
-            .status()
-            .expect("mkfifo must run");
-        assert!(made.success(), "a named pipe at {}", place.display());
-    }
-
-    fn held(name: &str) -> Project {
-        let project = Project::copied(name);
-        let vendor = project.directory.join("vendor");
-        Self::pipe(&vendor.join("strsim/Cargo.toml"));
-        Live::put(
-            &project.home.join("config.toml"),
-            format!(
-                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
-                vendor.display().to_string()
-            )
-            .as_bytes(),
-        );
-        project
-    }
-
-    fn left(&self) -> Vec<String> {
-        let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
-        let own = std::process::id().to_string();
-        fs::read_dir("/proc")
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .filter(|name| name.bytes().all(|sign| sign.is_ascii_digit()) && *name != own)
-            .filter(|name| {
-                fs::read(format!("/proc/{name}/environ")).is_ok_and(|environ| {
-                    environ
-                        .split(|sign| *sign == 0)
-                        .any(|entry| entry == sought)
-                })
-            })
-            .map(|name| {
-                let line = fs::read(format!("/proc/{name}/cmdline")).unwrap_or_default();
-                let shown: Vec<String> = line
-                    .split(|sign| *sign == 0)
-                    .map(|part| String::from_utf8_lossy(part).into_owned())
-                    .collect();
-                format!("{name}: {}", shown.join(" "))
-            })
-            .collect()
-    }
-
-    fn gone(&self) -> Vec<String> {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        loop {
-            let left = self.left();
-            if left.is_empty() || Instant::now() > deadline {
-                return left;
-            }
-            thread::sleep(Duration::from_millis(50));
-        }
-    }
-
-    fn serve(&self, project: &Project, options: &[&str], extra: &[(&str, &str)]) -> Live {
-        let settings = self.settings();
-        let mut given: Vec<(&str, &str)> = settings
-            .iter()
-            .map(|(name, value)| (*name, value.as_str()))
-            .collect();
-        given.extend_from_slice(extra);
-        project.serve(options, &given)
-    }
+#[test]
+fn a_lockfile_that_needs_the_network_stays_as_it_is_and_the_answer_says_why() {
+    let project = Local::project("local-lock-network");
+    let lock = project.site.join("Cargo.lock");
+    let before = fs::read(&lock).expect("the lockfile");
+    let live = project.serve(&[], &[]);
+    let first = live.get("/");
+    assert_eq!((first.status, first.body.as_str()), (200, "1"), "{}", live.told());
+    project.manifest(&format!(
+        "{}rusterpret-not-in-the-vendored-source = \"=9.9.9\"\n",
+        Local::origin("Cargo.toml")
+    ));
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert_eq!(fs::read(&lock).expect("the lockfile"), before, "the lockfile changed");
+    assert!(!live.told().contains("Cargo.lock anew"), "{}", live.told());
+    project.manifest(&Local::origin("Cargo.toml"));
+    let back = live.get("/");
+    assert_eq!((back.status, back.body.as_str()), (200, "1"), "{}", live.told());
 }
 
 #[test]
