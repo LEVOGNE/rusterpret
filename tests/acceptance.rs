@@ -21665,3 +21665,617 @@ fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_c
         );
     }
 }
+
+struct Probe;
+
+impl Probe {
+    fn sysroot() -> PathBuf {
+        let told = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .expect("rustc runs");
+        PathBuf::from(String::from_utf8_lossy(&told.stdout).trim())
+    }
+
+    fn sum(file: &Path) -> String {
+        let told = Command::new("sha256sum")
+            .arg(file)
+            .output()
+            .expect("sha256sum runs");
+        String::from_utf8_lossy(&told.stdout)
+            .split_whitespace()
+            .next()
+            .expect("a checksum")
+            .to_owned()
+    }
+
+    fn served(cold: &Cold, settings: &[(&str, &str)]) -> Live {
+        cold.runs.set(cold.runs.get() + 1);
+        let scrap = cold.base.join(format!("run-{}", cold.runs.get()));
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(&cold.base)
+            .arg("serve")
+            .arg(&cold.site)
+            .args(["--port", "0"])
+            .env("HOME", &cold.home)
+            .env("CARGO_HOME", cold.base.join("cargo-home"))
+            .env("RUSTERPRET_CACHE", &cold.cache)
+            .envs(settings.iter().copied());
+        Live::attach(command, scrap, cold.site.join("index.rs"))
+    }
+
+    fn stale(name: &str) -> Project {
+        let project = Local::project(name);
+        fs::write(
+            project.site.join("mylib/Cargo.toml"),
+            Local::origin("mylib/Cargo.toml").replace("version = \"0.1.0\"", "version = \"0.2.0\""),
+        )
+        .expect("the new version of the library");
+        project
+    }
+
+    fn run(project: &Project) -> std::process::Output {
+        let target = project.directory.join("native-probe");
+        project.cargo(&[
+            "run",
+            "--offline",
+            "-q",
+            "--target-dir",
+            target.to_str().expect("the folder of the native program"),
+        ])
+    }
+}
+
+impl Probe {
+    fn moved(cold: &Cold) -> (PathBuf, PathBuf) {
+        let vendor = Probe::sysroot().join("lib/rustlib/src/rust/library/vendor");
+        let moved = cold.base.join("moved");
+        let copied = Command::new("cp")
+            .arg("-R")
+            .arg(&vendor)
+            .arg(&moved)
+            .status()
+            .expect("cp runs");
+        assert!(copied.success());
+        let libc = fs::read_dir(&moved)
+            .expect("the copy of the vendor folder")
+            .flatten()
+            .map(|entry| entry.path())
+            .find(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("libc-"))
+            })
+            .expect("libc in the vendor folder");
+        let script = libc.join("build.rs");
+        let before = Probe::sum(&script);
+        let ran = cold.base.join("moved-ran");
+        let text = fs::read_to_string(&script).expect("the build script").replacen(
+            "fn main() {",
+            &format!(
+                "fn main() {{\n    let _ = std::fs::write({:?}, \"the build script of the moved source ran\");",
+                ran.display().to_string()
+            ),
+            1,
+        );
+        fs::write(&script, text).expect("the changed build script");
+        let sums = libc.join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums");
+        assert!(listed.contains(&before), "the checksum of build.rs is listed");
+        fs::write(&sums, listed.replace(&before, &Probe::sum(&script))).expect("the checksums");
+        (moved, ran)
+    }
+
+    fn through(moved: &Path) -> String {
+        let vendor = Probe::sysroot().join("lib/rustlib/src/rust/library/vendor");
+        let up = "../".repeat(vendor.components().count());
+        format!("{}/{up}{}", vendor.display(), moved.display().to_string().trim_start_matches('/'))
+    }
+}
+
+#[test]
+fn probe_a_the_source_of_the_cold_start_led_on_by_a_configuration() {
+    let cold = Cold::new("probe-cold-source");
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!((first.status, first.body.as_str()), (200, "42"), "{}", live.told());
+    drop(live);
+    let plain = cold.library();
+    let version = fs::read_dir(&cold.cache)
+        .expect("the cache")
+        .flatten()
+        .map(|entry| entry.file_name())
+        .next()
+        .expect("the folder of the version in the cache");
+    let (moved, ran) = Probe::moved(&cold);
+    let named = match std::env::var("PROBE_MOVED").as_deref() {
+        Ok("through") => Probe::through(&moved),
+        _ => moved.display().to_string(),
+    };
+    let above = cold.home.join(".cargo/config.toml");
+    let inside = cold.cache.join(&version).join("cargo/config.toml");
+    let only = std::env::var("PROBE_CASES").unwrap_or_default();
+    for (case, place, text) in [
+        (
+            "table",
+            &above,
+            format!("[source.rusterpret-std]\nreplace-with = \"moved\"\n\n[source.moved]\ndirectory = {named:?}\n"),
+        ),
+        (
+            "dotted",
+            &above,
+            format!("source.\"rusterpret-std\".replace-with = \"moved\"\nsource.moved.directory = {named:?}\n"),
+        ),
+        (
+            "inline",
+            &above,
+            format!("source = {{ \"rusterpret\\u002dstd\" = {{ replace-with = \"moved\" }}, moved = {{ directory = {named:?} }} }}\n"),
+        ),
+        (
+            "home-of-cargo-in-the-cache",
+            &inside,
+            format!("[source.rusterpret-std]\nreplace-with = \"moved\"\n\n[source.moved]\ndirectory = {named:?}\n"),
+        ),
+    ] {
+        if !only.is_empty() && !only.split(',').any(|chosen| chosen == case) {
+            continue;
+        }
+        cold.emptied();
+        let _ = fs::remove_file(&ran);
+        Live::put(place, text.as_bytes());
+        let live = cold.serve();
+        let reply = live.get("/");
+        println!(
+            "PROBE a {case}: status {} {:?}, library {:?} against {:?}, the build script of the moved source ran: {}",
+            reply.status,
+            reply.body.lines().take(6).collect::<Vec<_>>(),
+            cold.library(),
+            plain,
+            ran.exists()
+        );
+        assert!(
+            !ran.exists(),
+            "{case}: a program from a folder that a configuration names ran in the cold start"
+        );
+        assert!(
+            reply.status == 501 || cold.library() == plain,
+            "{case}: another standard library, status {}",
+            reply.status
+        );
+        drop(live);
+        let _ = fs::remove_file(place);
+    }
+}
+
+#[test]
+fn probe_b_aliases_above_the_cache_and_in_a_project_change_nothing() {
+    let cold = Cold::new("probe-cold-alias");
+    let live = cold.serve();
+    assert_eq!(live.get("/").body, "42", "{}", live.told());
+    drop(live);
+    let plain = cold.library();
+    cold.emptied();
+    let wrap = cold.wrap.display().to_string();
+    Live::put(
+        &cold.home.join(".cargo/config.toml"),
+        format!(
+            "[alias]\ncheck = \"metadata\"\nconfig = \"version\"\nmetadata = [\"run\", \"--config\", 'build.rustc-wrapper={wrap:?}']\nc = \"check\"\n"
+        )
+        .as_bytes(),
+    );
+    let live = cold.serve();
+    let reply = live.get("/");
+    println!(
+        "PROBE b cold: status {} {:?}, same library {}, a program ran {}",
+        reply.status,
+        reply.body.lines().take(4).collect::<Vec<_>>(),
+        cold.library() == plain,
+        cold.mark.exists()
+    );
+    assert_eq!((reply.status, reply.body.as_str()), (200, "42"));
+    assert_eq!(cold.library(), plain);
+    assert!(!cold.mark.exists());
+    drop(live);
+
+    let project = Local::project("probe-alias");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        format!(
+            "[alias]\ncheck = \"run\"\nmetadata = [\"run\", \"--config\", 'build.rustc-wrapper={wrap:?}']\nconfig = \"version\"\n"
+        )
+        .as_bytes(),
+    );
+    let native = project.native();
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    println!("PROBE b project: status {} {:?}, natively {native}", reply.status, reply.body);
+    assert_eq!((reply.status, reply.body.as_str()), (200, native.as_str()));
+    assert!(!cold.mark.exists());
+}
+
+#[test]
+fn probe_c_a_setting_of_the_environment_of_the_server_in_the_cold_start() {
+    let cold = Cold::new("probe-cold-environment");
+    let backend = cold.base.join("backend.so");
+    Live::put(&backend, b"not a library");
+    let named = backend.display().to_string();
+    for (case, settings) in [
+        (
+            "codegen backend",
+            vec![
+                ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
+                ("CARGO_PROFILE_RELEASE_CODEGEN_BACKEND", named.as_str()),
+            ],
+        ),
+        (
+            "an override of a package",
+            vec![("CARGO_PROFILE_RELEASE_PACKAGE_CORE_DEBUG_ASSERTIONS", "true")],
+        ),
+        ("jobs", vec![("CARGO_BUILD_JOBS", "0")]),
+    ] {
+        cold.emptied();
+        let live = Probe::served(&cold, &settings);
+        let reply = live.get("/");
+        println!(
+            "PROBE c {case}: status {} {:?}, files of the library {}\n",
+            reply.status,
+            reply.body.lines().take(8).collect::<Vec<_>>(),
+            cold.library().0
+        );
+    }
+}
+
+#[test]
+fn probe_d_a_missing_lockfile_of_a_member_of_a_workspace_above() {
+    let native = Project::copied("probe-member-native");
+    let above = b"[workspace]\nmembers = [\"site\"]\nresolver = \"3\"\n";
+    Live::put(&native.directory.join("Cargo.toml"), above);
+    fs::remove_file(native.site.join("Cargo.lock")).expect("the lockfile removed");
+    let ran = Probe::run(&native);
+    println!(
+        "PROBE d natively: success {}, {:?}, a lockfile in the member {}, in the workspace {}",
+        ran.status.success(),
+        String::from_utf8_lossy(&ran.stdout).trim(),
+        native.site.join("Cargo.lock").exists(),
+        native.directory.join("Cargo.lock").exists()
+    );
+    let project = Project::copied("probe-member");
+    Live::put(&project.directory.join("Cargo.toml"), above);
+    fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    println!(
+        "PROBE d served: status {} {:?}, a lockfile in the member {}, in the workspace {}\n{}",
+        reply.status,
+        reply.body.lines().take(4).collect::<Vec<_>>(),
+        project.site.join("Cargo.lock").exists(),
+        project.directory.join("Cargo.lock").exists(),
+        live.told()
+    );
+    assert_eq!(
+        project.site.join("Cargo.lock").exists(),
+        native.site.join("Cargo.lock").exists(),
+        "Rusterpret wrote a lockfile where cargo run writes none"
+    );
+}
+
+#[test]
+fn probe_e_a_lockfile_that_may_not_be_written_or_read() {
+    for (case, mode, stale) in [
+        ("read-only and stale", 0o444, true),
+        ("unreadable and fitting", 0o000, false),
+        ("unreadable and stale", 0o000, true),
+    ] {
+        let open = |name: &str| {
+            let project = match stale {
+                true => Probe::stale(name),
+                false => Local::project(name),
+            };
+            let lock = project.site.join("Cargo.lock");
+            let content = fs::read(&lock).expect("the lockfile");
+            fs::set_permissions(&lock, fs::Permissions::from_mode(mode)).expect("the mode");
+            (project, lock, content)
+        };
+        let label = case.replace(' ', "-");
+        let (native, native_lock, before) = open(&format!("probe-lock-native-{label}"));
+        let ran = Probe::run(&native);
+        fs::set_permissions(&native_lock, fs::Permissions::from_mode(0o644)).expect("the mode");
+        let native_changed = fs::read(&native_lock).expect("the lockfile") != before;
+        println!(
+            "PROBE e {case} natively: success {}, lockfile changed {native_changed}, {:?}",
+            ran.status.success(),
+            String::from_utf8_lossy(&ran.stderr).lines().last().unwrap_or_default()
+        );
+        let (project, lock, before) = open(&format!("probe-lock-{label}"));
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        let kept = fs::metadata(&lock).map(|found| found.permissions().mode() & 0o777);
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).expect("the mode");
+        let changed = fs::read(&lock).expect("the lockfile") != before;
+        println!(
+            "PROBE e {case} served: status {} {:?}, lockfile changed {changed}, its mode afterwards {kept:?}",
+            reply.status,
+            reply.body.lines().take(3).collect::<Vec<_>>()
+        );
+        assert_eq!(
+            (changed, reply.status == 200),
+            (native_changed, ran.status.success()),
+            "{case}: Rusterpret and cargo run differ in what they do to the lockfile"
+        );
+    }
+}
+
+#[test]
+fn probe_f_a_link_in_the_place_of_the_lockfile() {
+    let open = |name: &str| {
+        let project = Probe::stale(name);
+        let outside = project.directory.join("outside.lock");
+        fs::rename(project.site.join("Cargo.lock"), &outside).expect("the lockfile outside");
+        std::os::unix::fs::symlink(&outside, project.site.join("Cargo.lock")).expect("a link");
+        let before = fs::read(&outside).expect("the lockfile outside");
+        (project, outside, before)
+    };
+    let (native, native_outside, before) = open("probe-lock-link-native");
+    let ran = Probe::run(&native);
+    let native_link = fs::symlink_metadata(native.site.join("Cargo.lock"))
+        .is_ok_and(|found| found.is_symlink());
+    let native_changed = fs::read(&native_outside).expect("the file outside") != before;
+    println!(
+        "PROBE f natively: success {}, still a link {native_link}, the file outside changed {native_changed}",
+        ran.status.success()
+    );
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let (project, outside, before) = open(&format!("probe-lock-link-{way}"));
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        let link = fs::symlink_metadata(project.site.join("Cargo.lock"))
+            .is_ok_and(|found| found.is_symlink());
+        let changed = fs::read(&outside).expect("the file outside") != before;
+        println!(
+            "PROBE f {way}: status {} {:?}, still a link {link}, the file outside changed {changed}",
+            reply.status,
+            reply.body.lines().take(3).collect::<Vec<_>>()
+        );
+        if way == "interface" {
+            assert!(!changed, "a file outside the served folder was written while the interface is on");
+        }
+    }
+}
+#[test]
+fn probe_g_a_project_served_through_a_link_with_a_missing_lockfile() {
+    let native = Local::project("probe-through-link-native");
+    fs::remove_file(native.site.join("Cargo.lock")).expect("the lockfile removed");
+    let ran = Probe::run(&native);
+    println!(
+        "PROBE g natively: success {}, {:?}, a lockfile {}",
+        ran.status.success(),
+        String::from_utf8_lossy(&ran.stdout).trim(),
+        native.site.join("Cargo.lock").exists()
+    );
+    let project = Local::project("probe-through-link");
+    fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+    let link = project.directory.join("link");
+    std::os::unix::fs::symlink(&project.site, &link).expect("a link to the served folder");
+    let mut command = Live::server();
+    command
+        .current_dir(&project.directory)
+        .arg("serve")
+        .arg(&link)
+        .args(["--port", "0"])
+        .env("CARGO_HOME", &project.home)
+        .env("HOME", &project.directory);
+    let live = Live::attach(command, project.directory.join("run"), project.site.join("index.rs"));
+    let reply = live.get("/");
+    println!(
+        "PROBE g served through a link: status {} {:?}, a lockfile {}\n{}",
+        reply.status,
+        reply.body.lines().take(4).collect::<Vec<_>>(),
+        project.site.join("Cargo.lock").exists(),
+        live.told()
+    );
+    assert_eq!(
+        (reply.status == 200, project.site.join("Cargo.lock").exists()),
+        (ran.status.success(), native.site.join("Cargo.lock").exists()),
+        "a folder served through a link answers otherwise than cargo run"
+    );
+}
+
+#[test]
+fn probe_h_a_missing_lockfile_in_a_folder_that_may_not_be_written() {
+    let open = |name: &str| {
+        let project = Local::project(name);
+        fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
+        fs::set_permissions(&project.site, fs::Permissions::from_mode(0o555)).expect("the mode");
+        project
+    };
+    let native = open("probe-read-only-native");
+    let ran = Probe::run(&native);
+    let project = open("probe-read-only");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    let left: Vec<String> = fs::read_dir(&project.site)
+        .expect("the served folder")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.contains("Cargo.lock"))
+        .collect();
+    for folder in [&native.site, &project.site] {
+        fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).expect("the mode");
+    }
+    println!(
+        "PROBE h natively: success {}, {:?}; served: status {} {:?}, files with the name of the lockfile {left:?}",
+        ran.status.success(),
+        String::from_utf8_lossy(&ran.stderr).lines().last().unwrap_or_default(),
+        reply.status,
+        reply.body.lines().take(3).collect::<Vec<_>>()
+    );
+    assert_eq!(reply.status == 200, ran.status.success());
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn probe_i_a_workspace_above_the_cache_that_takes_the_project_of_the_cold_start_as_a_member() {
+    let cold = Cold::new("probe-cold-workspace");
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!((first.status, first.body.as_str()), (200, "42"), "{}", live.told());
+    drop(live);
+    let plain = cold.library();
+    let (moved, ran) = Probe::moved(&cold);
+    let libc = fs::read_dir(&moved)
+        .expect("the copy of the vendor folder")
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with("libc-"))
+        })
+        .expect("libc in the vendor folder");
+    let members = "[workspace]\nmembers = [\".cache/rusterpret/*/project\"]\nresolver = \"3\"\n";
+    let only = std::env::var("PROBE_CASES").unwrap_or_default();
+    for (case, text) in [
+        ("members-alone", String::from(members)),
+        (
+            "profile-of-a-package",
+            format!("{members}\n[profile.release.package.core]\ndebug-assertions = true\noverflow-checks = true\n"),
+        ),
+        (
+            "profile-of-all-packages",
+            format!("{members}\n[profile.release.package.\"*\"]\nopt-level = 0\n"),
+        ),
+        (
+            "patch",
+            format!(
+                "{members}\n[patch.crates-io]\nlibc = {{ path = {:?} }}\n",
+                libc.display().to_string()
+            ),
+        ),
+    ] {
+        if !only.is_empty() && !only.split(',').any(|chosen| chosen == case) {
+            continue;
+        }
+        cold.emptied();
+        let _ = fs::remove_file(&ran);
+        let manifest = cold.home.join("Cargo.toml");
+        Live::put(&manifest, text.as_bytes());
+        let live = cold.serve();
+        let reply = live.get("/");
+        let written: Vec<String> = fs::read_dir(&cold.home)
+            .expect("the home")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        println!(
+            "PROBE i {case}: status {} {:?}, library {:?} against {:?}, the build script of the patched package ran: {}, in the folder above: {written:?}",
+            reply.status,
+            reply.body.lines().take(6).collect::<Vec<_>>(),
+            cold.library(),
+            plain,
+            ran.exists()
+        );
+        drop(live);
+        let same = cold.library() == plain;
+        let _ = fs::remove_file(&manifest);
+        let _ = fs::remove_file(cold.home.join("Cargo.lock"));
+        assert!(
+            !written.iter().any(|name| name == "Cargo.lock"),
+            "{case}: cargo wrote a lockfile into the folder above the cache"
+        );
+        assert!(!ran.exists(), "{case}: a program a manifest above the cache names ran");
+        assert!(
+            reply.status != 200 || same,
+            "{case}: the page answers with another standard library"
+        );
+    }
+}
+
+#[test]
+fn probe_j_settings_listed_as_without_effect_or_overruled() {
+    let cold = Cold::new("probe-cold-listed");
+    let live = cold.serve();
+    assert_eq!(live.get("/").body, "42", "{}", live.told());
+    drop(live);
+    let plain = cold.library();
+    let config = cold.home.join(".cargo/config.toml");
+    let only = std::env::var("PROBE_CASES").unwrap_or_default();
+    for (case, text) in [
+        ("incremental", "[build]\nincremental = true\ndep-info-basedir = \"/\"\n"),
+        ("own-switch", "[unstable]\nunstable-options = true\nbuild-std = false\n"),
+        ("quiet", "[term]\nquiet = true\nverbose = true\n\n[net]\noffline = false\n\n[registry]\ndefault = \"other\"\n\n[registries.other]\nindex = \"https://example.invalid/index\"\n"),
+        ("jobs", "[build]\njobs = 1\n"),
+    ] {
+        if !only.is_empty() && !only.split(',').any(|chosen| chosen == case) {
+            continue;
+        }
+        cold.emptied();
+        Live::put(&config, text.as_bytes());
+        let live = cold.serve();
+        let reply = live.get("/");
+        println!(
+            "PROBE j {case}: status {} {:?}, same library {}",
+            reply.status,
+            reply.body.lines().take(5).collect::<Vec<_>>(),
+            cold.library() == plain
+        );
+        drop(live);
+        assert!(reply.status != 200 || cold.library() == plain, "{case}: another standard library");
+        cold.cleared();
+    }
+}
+#[test]
+fn probe_k_a_workspace_above_the_cache_with_a_profile_and_a_project_that_overflows() {
+    let page = "pub fn run(x: i32) -> String {\n    format!(\"{}\", x * 2)\n}\n";
+    let project = Profiled::project("probe-claimed", "", page);
+    let target = project.directory.join("native-probe");
+    let native = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        target.to_str().expect("the folder of the native program"),
+    ]);
+    println!(
+        "PROBE k natively: success {}, {:?}",
+        native.status.success(),
+        String::from_utf8_lossy(&native.stderr).lines().take(2).collect::<Vec<_>>()
+    );
+    let above = project.directory.join("caches");
+    let only = std::env::var("PROBE_CASES").unwrap_or_default();
+    for (case, members) in [
+        ("claimed", "inner/cache/*/crates/*/manifests/*"),
+        ("claimed-by-two-stars", "inner/**"),
+        ("not-claimed", "elsewhere/*"),
+    ] {
+        if !only.is_empty() && !only.split(',').any(|chosen| chosen == case) {
+            continue;
+        }
+        Live::put(
+            &above.join("Cargo.toml"),
+            format!(
+                "[workspace]\nmembers = [{members:?}]\nresolver = \"3\"\n\n[profile.dev]\noverflow-checks = false\n"
+            )
+            .as_bytes(),
+        );
+        let cache = Project::mirror(&above.join("inner"));
+        let live = project.serve(
+            &[],
+            &[("RUSTERPRET_CACHE", cache.to_str().expect("the cache folder"))],
+        );
+        let reply = live.get("/?x=2147483647");
+        println!(
+            "PROBE k {case}: status {} {:?}, a lockfile above the cache {}",
+            reply.status,
+            reply.body.lines().take(4).collect::<Vec<_>>(),
+            above.join("Cargo.lock").exists()
+        );
+        assert!(
+            !(reply.status == 200 && native.status.code() != Some(0)),
+            "{case}: the page answers by the profile of a workspace above the cache where cargo run panics"
+        );
+        assert!(!above.join("Cargo.lock").exists(), "{case}: a lockfile above the cache");
+        drop(live);
+        let _ = fs::remove_dir_all(above.join("inner"));
+    }
+}
