@@ -1,0 +1,9 @@
+--- mcp
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: null
+--- mcp with a port
+tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifest.webmanifest
+run /double x=21: 42
+about address: http://127.0.0.1:22070/
+curl while the client is connected: 42

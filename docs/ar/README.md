@@ -931,9 +931,9 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`node tests/playground/page.mjs`‎، الذي يشغّل سكربت الصفحة مقابل playground حقيقيين اثنين وبديل عن المستند | نجح 40 فحصا |
 | صفحة الـ playground في متصفح | ليس على جهاز الاختبار العامل بنظام Linux، إذ لا متصفح فيه لذلك. فتحها الوكيل الفاحص في Chromium 158 على macOS 27.0.1 مع شيفرة 0.1.13، الإيداع ‎`aa1e014`‎: نجح 19 فحصا لزائر و2 لسجل المتصفح. ولم تتغيّر ملفات الصفحة بعد 0.1.13 |
 | جلسة في آلة افتراضية (‎`--machine`‎، ‎`--kernel`‎، ‎`--image`‎) | لم تُشغَّل. ليس لجهاز الاختبار العامل بنظام Linux وصول إلى ‎`/dev/kvm`‎. يبدأ اختبارٌ الـ playground مع بديل عن Firecracker ويفحص خطة الآلة والطريق إلى مقبسها |
-| ‎`cargo test`‎ | نجح 224 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
+| ‎`cargo test`‎ | نجح 238 اختبارا، وتُجوهل 2: المقياس وتشغيل التحمّل |
 | ‎`RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`‎، وهو يشغّل كل اختبار مع المكتبة القياسية لنظام macOS على أجهزة Apple Silicon، مفسَّرةً على Linux | نجح كل اختبار ما عدا اثنين يُستثنيان عن قصد: أحدهما يقارن شيفرة متّجهات لمعمارية x86_64، والآخر يقارن معاملات مكتبة محلية بـ ‎`cargo check -v`‎ لذلك الهدف، وليس في toolchain الجهاز المضيف مكتبة قياسية له |
-| ‎`uv run --no-project measure.py <results> <program of 0.1.16> <port> benchmarks starts pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
+| ‎`uv run --no-project measure.py <results> <program of 0.1.17> <port> benchmarks pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint وحزمة الـ fuzzing والاختبارات والفحص بالعميل المرجعي والتشغيل العشوائي العميق وثلاث دقائق من الـ fuzzing لكل من الأهداف الأربعة والتحزيم |
 
 لا يمكن تشغيل سكربت التثبيت ذي السطر الواحد ولا التثبيت من crates.io إلا بعد أن يصير أحد الإصدارات عاما. هذا الفحص هو الخطوة الأخيرة في كل إصدار، وتُسجَّل نتيجته في سجل التغييرات. أما الطريق لجهاز من دون Rust فيُشغَّل بمجلّد منزل فارغ، حتى لا يتغير شيء على جهاز الاختبار.
