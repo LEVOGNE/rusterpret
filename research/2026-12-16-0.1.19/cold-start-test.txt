@@ -1,0 +1,6 @@
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... COLD the first preparation took 17.133752801s
+COLD the whole test took 339.224544557s
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 252 filtered out; finished in 354.88s
+real	5m54,919s
+user	16m16,191s

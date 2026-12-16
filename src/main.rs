@@ -19471,7 +19471,7 @@ impl Library {
         ("panic", "unwind"),
         ("incremental", "false"),
         ("codegen-units", "16"),
-        ("strip", "none"),
+        ("strip", "debuginfo"),
         ("rpath", "false"),
     ];
     const SPARED: [&'static str; 1] = ["split-debuginfo"];
@@ -19837,16 +19837,21 @@ impl Library {
                     Crates::MISSING => continue,
                     Crates::FILE => bytes
                         .and_then(|bytes| {
-                            Manifest::names(&bytes, &[&["include"]]).into_iter().next()
+                            Manifest::names(&bytes, &[&["include"]])
+                                .into_iter()
+                                .next()
                         })
                         .map(|named| match named == Manifest::UNREAD {
                             true => "is written in a form in which this version cannot tell whether it has `include`",
                             false => "names `include`, and cargo would read other files for it",
                         }),
-                    Crates::FOLDER => Some("is a folder and no file, and cargo fails at it: Is a directory"),
-                    Crates::HEAVY => Some("is larger than the most Rusterpret reads of a file of cargo"),
-                    Crates::LINK => continue,
-                    _ => Some("is not a regular file, and cargo would wait at it or read what is no file"),
+                    Crates::HEAVY => {
+                        Some("is larger than the most Rusterpret reads of a file of cargo")
+                    }
+                    Crates::SPECIAL => Some(
+                        "is not a regular file, and cargo would wait at it or read what is no file",
+                    ),
+                    _ => None,
                 };
                 found = true;
                 if let Some(trouble) = trouble {

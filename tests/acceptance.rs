@@ -17703,6 +17703,375 @@ fn a_missing_lockfile_that_needs_the_network_is_not_written_and_the_answer_says_
     assert_eq!(left, Vec::<String>::new(), "a temporary file stays");
 }
 
+struct Cold {
+    base: PathBuf,
+    home: PathBuf,
+    cache: PathBuf,
+    site: PathBuf,
+    mark: PathBuf,
+    wrap: PathBuf,
+    runs: std::cell::Cell<u32>,
+}
+
+impl Cold {
+    const PAGE: &'static str = "pub fn run() -> i32 {\n    let total: i32 = (1..=4).map(|step| step * step).sum();\n    total + 12\n}\n";
+
+    fn new(name: &str) -> Cold {
+        use std::os::unix::fs::PermissionsExt;
+        let base = Live::directory(name);
+        let home = base.join("home");
+        let cold = Cold {
+            cache: home.join(".cache/rusterpret"),
+            site: base.join("site"),
+            mark: base.join("mark"),
+            wrap: base.join("wrap.sh"),
+            home,
+            base,
+            runs: std::cell::Cell::new(0),
+        };
+        Live::put(&cold.site.join("index.rs"), Self::PAGE.as_bytes());
+        Live::put(
+            &cold.wrap,
+            format!(
+                "#!/bin/sh\necho ran >> {:?}\nexec \"$@\"\n",
+                cold.mark.display().to_string()
+            )
+            .as_bytes(),
+        );
+        fs::set_permissions(&cold.wrap, fs::Permissions::from_mode(0o755)).expect("the mode");
+        fs::create_dir_all(&cold.home).expect("the home");
+        cold
+    }
+
+    fn emptied(&self) {
+        let _ = fs::remove_dir_all(&self.cache);
+        let _ = fs::remove_file(&self.mark);
+    }
+
+    fn cleared(&self) {
+        let place = self.home.join(".cargo");
+        match fs::symlink_metadata(place.join("config.toml")) {
+            Ok(found) if found.is_dir() => {
+                let _ = fs::remove_dir_all(place.join("config.toml"));
+            }
+            Ok(_) => {
+                let _ = fs::remove_file(place.join("config.toml"));
+            }
+            Err(_) => {}
+        }
+        let _ = fs::remove_dir_all(&place);
+    }
+
+    fn serve(&self) -> Live {
+        self.runs.set(self.runs.get() + 1);
+        let scrap = self.base.join(format!("run-{}", self.runs.get()));
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(&self.base)
+            .arg("serve")
+            .arg(&self.site)
+            .args(["--port", "0"])
+            .env("HOME", &self.home)
+            .env("CARGO_HOME", self.base.join("cargo-home"))
+            .env("RUSTERPRET_CACHE", &self.cache);
+        Live::attach(command, scrap, self.site.join("index.rs"))
+    }
+
+    fn files(folder: &Path, found: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            match path.is_dir() {
+                true => Self::files(&path, found),
+                false => found.push(path),
+            }
+        }
+    }
+
+    fn library(&self) -> (usize, u64) {
+        use std::hash::Hasher;
+        let mut found = Vec::new();
+        for entry in fs::read_dir(&self.cache).into_iter().flatten().flatten() {
+            Self::files(&entry.path().join("library"), &mut found);
+        }
+        found.sort();
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        for path in &found {
+            hasher.write(path.to_string_lossy().as_bytes());
+            hasher.write(&fs::read(path).expect("a file of the library"));
+        }
+        (found.len(), hasher.finish())
+    }
+
+    fn host() -> String {
+        let told = Command::new("rustc").arg("-vV").output().expect("rustc");
+        String::from_utf8_lossy(&told.stdout)
+            .lines()
+            .find_map(|line| line.strip_prefix("host: ").map(str::to_owned))
+            .expect("the host")
+    }
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library about twenty times, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache() {
+    use std::os::unix::fs::symlink;
+    let cold = Cold::new("cold-start");
+    let config = cold.home.join(".cargo/config.toml");
+    let wrap = format!("{:?}", cold.wrap.display().to_string());
+    let host = Cold::host();
+    let started = Instant::now();
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    drop(live);
+    let plain = cold.library();
+    assert!(plain.0 > 10, "the library has {} files", plain.0);
+    println!("COLD the first preparation took {:?}", started.elapsed());
+
+    let mirror = cold.base.join("mirror");
+    fs::create_dir_all(&mirror).expect("the folder of the mirror");
+    let overruled = [
+        (
+            "wrapper",
+            format!("[build]\nrustc-wrapper = {wrap}\nrustc-workspace-wrapper = {wrap}\n"),
+        ),
+        (
+            "profile",
+            String::from(
+                "[profile.release]\noverflow-checks = true\ndebug-assertions = true\nopt-level = 0\ndebug = true\npanic = \"abort\"\nlto = true\ncodegen-units = 1\n",
+            ),
+        ),
+        (
+            "linker",
+            format!("[target.{host}]\nlinker = {wrap}\nrunner = {wrap}\n"),
+        ),
+        (
+            "flags",
+            format!(
+                "[build]\nrustflags = [\"--cfg\", \"probe\"]\n\n[target.{host}]\nrustflags = [\"--cfg\", \"other\"]\n"
+            ),
+        ),
+        (
+            "target-dir",
+            format!(
+                "[build]\ntarget-dir = {:?}\ntarget = \"wasm32-unknown-unknown\"\n",
+                cold.base.join("other-target").display().to_string()
+            ),
+        ),
+        (
+            "source",
+            format!(
+                "[source.crates-io]\nreplace-with = \"mirror\"\n\n[source.mirror]\ndirectory = {:?}\n",
+                mirror.display().to_string()
+            ),
+        ),
+        (
+            "switch",
+            String::from("[unstable]\nprofile-rustflags = true\n"),
+        ),
+        ("dangling", String::new()),
+    ];
+    let only = std::env::var("RUSTERPRET_COLD_CASES").unwrap_or_default();
+    let chosen = |case: &str| only.is_empty() || only.split(',').any(|named| named == case);
+    for (case, text) in &overruled {
+        if !chosen(case) {
+            continue;
+        }
+        cold.emptied();
+        match *case {
+            "dangling" => {
+                fs::create_dir_all(config.parent().expect("a parent")).expect("a folder");
+                symlink("nowhere", &config).expect("a link to nothing");
+            }
+            _ => Live::put(&config, text.as_bytes()),
+        }
+        let live = cold.serve();
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "42"),
+            "{case}: {}\n{}",
+            reply.body,
+            live.told()
+        );
+        drop(live);
+        assert_eq!(cold.library(), plain, "{case}: another standard library");
+        assert!(
+            !cold.mark.exists(),
+            "{case}: a program of the configuration ran"
+        );
+        cold.cleared();
+    }
+
+    let refused = [
+        ("env", String::from("[env]\nPROBE_VALUE = \"7\"\n"), "`env`"),
+        (
+            "paths",
+            format!("paths = [{:?}]\n", mirror.display().to_string()),
+            "`paths`",
+        ),
+        (
+            "patch",
+            String::from("[patch.crates-io]\nlibc = { path = \"nowhere\" }\n"),
+            "`patch`",
+        ),
+        (
+            "include",
+            String::from("include = [\"extra.toml\"]\n"),
+            "`include`",
+        ),
+        (
+            "cfg-linker",
+            format!("[target.'cfg(unix)']\nlinker = {wrap}\n"),
+            "linker",
+        ),
+        (
+            "package-profile",
+            String::from("[profile.release.package.core]\nopt-level = 0\n"),
+            "profile.release.package",
+        ),
+        (
+            "unknown",
+            String::from("[resolver]\nincompatible-rust-versions = \"allow\"\n"),
+            "`resolver`",
+        ),
+        (
+            "list-switch",
+            String::from("[unstable]\nbuild-std = [\"core\"]\n"),
+            "unstable.build-std",
+        ),
+        ("pipe", String::new(), "is not a regular file"),
+        ("large", String::new(), "is larger than"),
+    ];
+    let failing = [("folder", "Is a directory"), ("syntax", "config.toml")];
+    for (case, text, named, status, kind) in refused
+        .iter()
+        .map(|(case, text, named)| (*case, text.clone(), *named, 501, "unsupported"))
+        .chain(
+            failing
+                .iter()
+                .map(|(case, named)| (*case, String::new(), *named, 501, "unsupported")),
+        )
+    {
+        if !chosen(case) {
+            continue;
+        }
+        cold.emptied();
+        fs::create_dir_all(config.parent().expect("a parent")).expect("a folder");
+        match case {
+            "pipe" => Orphan::pipe(&config),
+            "large" => fs::File::create(&config)
+                .and_then(|file| file.set_len(17 * 1024 * 1024))
+                .expect("a large file"),
+            "folder" => fs::create_dir(&config).expect("a folder"),
+            "syntax" => Live::put(&config, b"this is = = no toml\n"),
+            _ => Live::put(&config, text.as_bytes()),
+        }
+        let began = Instant::now();
+        let live = cold.serve();
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (status, kind),
+            "{case}: {}\n{}",
+            reply.body,
+            live.told()
+        );
+        assert!(
+            reply.body.contains(named),
+            "{case}: {named}\n{}",
+            reply.body
+        );
+        assert!(
+            began.elapsed() < Duration::from_secs(10),
+            "{case}: the refusal took {:?}",
+            began.elapsed()
+        );
+        assert_eq!(cold.library().0, 0, "{case}: a library was prepared");
+        assert!(
+            !cold.mark.exists(),
+            "{case}: a program of the configuration ran"
+        );
+        cold.cleared();
+        let mended = live.get("/");
+        assert_eq!(
+            (mended.status, mended.body.as_str()),
+            (200, "42"),
+            "{case}: the same server after the configuration was taken away\n{}",
+            live.told()
+        );
+        drop(live);
+        assert_eq!(
+            cold.library(),
+            plain,
+            "{case}: another standard library afterwards"
+        );
+    }
+    println!("COLD the whole test took {:?}", started.elapsed());
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there()
+ {
+    let cold = Cold::new("cold-start-below");
+    let wrap = format!("{:?}", cold.wrap.display().to_string());
+    Live::put(
+        &cold.site.join(".cargo/config.toml"),
+        format!("[build]\nrustc-wrapper = {wrap}\n").as_bytes(),
+    );
+    let scrap = cold.base.join("run");
+    fs::create_dir_all(&scrap).expect("a folder for the run");
+    let mut command = Live::server();
+    command
+        .current_dir(&cold.base)
+        .arg("serve")
+        .arg(&cold.site)
+        .args(["--port", "0"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_CACHE", cold.site.join(".rcache"));
+    let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    assert!(!cold.mark.exists(), "the wrapper of the configuration ran");
+}
+
+#[test]
+fn a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason() {
+    let cold = Cold::new("cold-playground");
+    Live::put(
+        &cold.home.join(".cargo/config.toml"),
+        b"[env]\nPROBE_VALUE = \"7\"\n",
+    );
+    let output = Live::server()
+        .current_dir(&cold.base)
+        .args(["playground", "--port", "0"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_CACHE", &cold.cache)
+        .output()
+        .expect("rusterpret runs");
+    let told = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(!output.status.success(), "{told}");
+    for part in ["the standard library is not prepared", "`env`"] {
+        assert!(told.contains(part), "{part}\n{told}");
+    }
+    assert_eq!(cold.library().0, 0, "a library was prepared");
+    let _ = fs::remove_dir_all(&cold.base);
+}
+
 #[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
