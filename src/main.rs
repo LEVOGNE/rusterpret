@@ -11252,6 +11252,7 @@ impl Share {
 
 struct Larder {
     cache: Option<PathBuf>,
+    limit: Duration,
     journal: Arc<Journal>,
     ready: Mutex<bool>,
 }
@@ -11263,7 +11264,7 @@ impl Larder {
             return Ok(());
         }
         if let Some(cache) = &self.cache {
-            Library::prepare(cache, &self.journal)?;
+            Library::prepare(cache, &self.journal, self.limit)?;
         }
         *ready = true;
         Ok(())
@@ -15085,6 +15086,7 @@ impl Fuzz {
                     },
                     stock: Larder {
                         cache: None,
+                        limit: Duration::from_secs(Crates::LIMIT),
                         journal: Arc::clone(&journal),
                         ready: Mutex::new(true),
                     },
@@ -18852,7 +18854,8 @@ impl Playground {
                 return code;
             }
         };
-        if let Err((_, report)) = Library::prepare(&cache, &journal) {
+        let limit = Duration::from_secs(Crates::LIMIT);
+        if let Err((_, report)) = Library::prepare(&cache, &journal, limit) {
             eprint!("{report}");
             return ExitCode::FAILURE;
         }
@@ -19733,14 +19736,18 @@ impl Library {
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, (Trouble, String)> {
+    fn prepare(
+        home: &Path,
+        journal: &Journal,
+        limit: Duration,
+    ) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
         let (folder, library, ready) = Self::places(home);
         if ready.is_file() {
             return Ok(library);
         }
-        Self::build(toolchain, &name, &folder, &library, &ready, journal)?;
+        Self::build(toolchain, &name, &folder, &library, &ready, journal, limit)?;
         Ok(library)
     }
 
@@ -19799,18 +19806,39 @@ impl Library {
         command
     }
 
-    fn ran(mut command: Command) -> io::Result<std::process::Output> {
+    fn ran(mut command: Command, limit: Duration) -> io::Result<std::process::Output> {
         let mut child = command.spawn()?;
-        let held = child.stdin.take();
-        let output = child.wait_with_output();
-        drop(held);
-        output
+        let held = Mutex::new(child.stdin.take());
+        thread::scope(|scope| {
+            let (ended, waited) = mpsc::channel::<()>();
+            let watch = scope.spawn(|| {
+                let late = waited.recv_timeout(limit) == Err(RecvTimeoutError::Timeout);
+                if late {
+                    held.lock().unwrap_or_else(PoisonError::into_inner).take();
+                }
+                late
+            });
+            let output = child.wait_with_output();
+            drop(ended);
+            match watch.join().unwrap_or(false) {
+                true => Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!(
+                        "a call of cargo ran longer than the limit of {} s and was ended. The limit is set with {} <seconds>",
+                        limit.as_secs(),
+                        Crates::SETTING
+                    ),
+                )),
+                false => output,
+            }
+        })
     }
 
     fn configured(
         toolchain: &Path,
         project: &Path,
         folder: &Path,
+        limit: Duration,
     ) -> Result<Vec<String>, (Trouble, String)> {
         let refused = |findings: Vec<String>| {
             let listed: Vec<String> = findings
@@ -19876,7 +19904,13 @@ impl Library {
                 ),
             )
         };
-        let output = Self::ran(asked).map_err(|error| failed(error.to_string()))?;
+        let output = Self::ran(asked, limit).map_err(|error| match error.kind() {
+            io::ErrorKind::TimedOut => (
+                Trouble::Compiler,
+                format!("rusterpret: cannot prepare the standard library: {error}\n"),
+            ),
+            _ => failed(error.to_string()),
+        })?;
         if !output.status.success() {
             return Err(failed(
                 String::from_utf8_lossy(&output.stderr)
@@ -19958,6 +19992,7 @@ impl Library {
         library: &Path,
         ready: &Path,
         journal: &Journal,
+        limit: Duration,
     ) -> Result<(), (Trouble, String)> {
         let failed = |error: String| {
             (
@@ -19982,7 +20017,7 @@ impl Library {
         fs::create_dir_all(project.join("src")).map_err(unwritten)?;
         fs::write(project.join("Cargo.toml"), Self::MANIFEST).map_err(unwritten)?;
         fs::write(project.join("src/lib.rs"), "").map_err(unwritten)?;
-        let switched = Self::configured(toolchain, &project, folder)?;
+        let switched = Self::configured(toolchain, &project, folder, limit)?;
         journal.note(
             "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...",
         );
@@ -20007,7 +20042,7 @@ impl Library {
                 sources.join("vendor").display().to_string()
             ))
             .args(switched.iter().flat_map(|setting| ["--config", setting]));
-        let output = Self::ran(command).map_err(unwritten)?;
+        let output = Self::ran(command, limit).map_err(unwritten)?;
         if !output.status.success() {
             return Err(failed(format!(
                 "cargo ended with {}\n{}",
@@ -20181,6 +20216,7 @@ impl Cli {
         let (_, library, _) = Library::places(&cache);
         let stock = Larder {
             cache: Some(cache),
+            limit: options.cargo,
             journal: Arc::clone(&journal),
             ready: Mutex::new(false),
         };

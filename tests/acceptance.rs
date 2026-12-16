@@ -11964,6 +11964,18 @@ fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
         described.get("dependencies").find("written").is_none(),
         "a session names no file it wrote"
     );
+    for file in [".cargo/config.toml", "sub/.cargo/config.toml"] {
+        let refused = booth.api(
+            &visitor,
+            "write",
+            &format!("{{\"file\":\"{file}\",\"content\":\"paths = []\\n\"}}"),
+        );
+        assert_eq!(
+            refused.get("error").get("kind").text(),
+            "denied",
+            "{file}: a session writes a configuration of cargo"
+        );
+    }
     booth.api(&visitor, "remove", r#"{"file":"Cargo.lock"}"#);
     booth.api(&visitor, "remove", r#"{"file":"Cargo.toml"}"#);
     assert_eq!(booth.show(&visitor, "/").status, 200);
@@ -18070,6 +18082,126 @@ fn a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason() 
     }
     assert_eq!(cold.library().0, 0, "a library was prepared");
     let _ = fs::remove_dir_all(&cold.base);
+}
+
+#[test]
+fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_its_repair_is_followed()
+ {
+    use std::os::unix::fs::PermissionsExt;
+    for (case, place) in [
+        ("syntax", "site/.cargo/config.toml"),
+        ("syntax", ".cargo/config.toml"),
+        ("unreadable", "site/.cargo/config.toml"),
+    ] {
+        let project = Local::project(&format!("config-{case}-{}", place.replace(['/', '.'], "-")));
+        let path = project.directory.join(place);
+        match case {
+            "syntax" => Live::put(&path, b"this is = = no toml\n"),
+            _ => {
+                Live::put(&path, b"[build]\n");
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).expect("the mode");
+                if fs::read(&path).is_ok() {
+                    println!("{case}: this user reads a file without rights, left out");
+                    continue;
+                }
+            }
+        }
+        let native = project.cargo(&["run", "--offline", "-q"]);
+        assert!(
+            !native.status.success(),
+            "{case} {place}: natively cargo does not take the file"
+        );
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{case} {place}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("config.toml"),
+            "{case} {place}: {}",
+            reply.body
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).expect("the mode");
+        Live::put(&path, b"[build]\n");
+        assert_eq!(project.native(), "1", "{case} {place}: natively after the repair");
+        let back = live.get("/");
+        assert_eq!(
+            (back.status, back.body.as_str()),
+            (200, "1"),
+            "{case} {place}: the same server after the repair\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again() {
+    let cold = Cold::new("cold-start-limit");
+    Live::put(&cold.home.join(".cargo/config.toml"), b"[term]\nquiet = false\n");
+    let scrap = cold.base.join("run");
+    fs::create_dir_all(&scrap).expect("a folder for the run");
+    let mut command = Live::server();
+    command
+        .current_dir(&cold.base)
+        .arg("serve")
+        .arg(&cold.site)
+        .args(["--port", "0", "--cargo-limit", "2"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_CACHE", &cold.cache);
+    let own = Command::new(Live::server().get_program())
+        .arg("--version")
+        .output()
+        .expect("rusterpret runs");
+    let version = String::from_utf8_lossy(&own.stdout)
+        .trim()
+        .trim_start_matches("rusterpret ")
+        .to_owned();
+    let toolchain = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/rust-toolchain.toml"))
+        .expect("the toolchain file");
+    let channel = toolchain
+        .lines()
+        .find_map(|line| line.strip_prefix("channel = "))
+        .expect("the channel")
+        .trim_matches('"')
+        .to_owned();
+    let folder = cold
+        .cache
+        .join(format!("{version}-2-{channel}-{}", Cold::host()));
+    let pipe = folder.join("cargo/config.toml");
+    Orphan::pipe(&pipe);
+    let began = Instant::now();
+    let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply.body.contains("ran longer than the limit of 2 s"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(30),
+        "the answer took {:?}",
+        began.elapsed()
+    );
+    fs::remove_file(&pipe).expect("the pipe removed");
+    let mended = live.get("/");
+    assert_eq!(
+        (mended.status, mended.body.as_str()),
+        (200, "42"),
+        "the same server after the pipe was taken away\n{}",
+        live.told()
+    );
 }
 
 #[test]
