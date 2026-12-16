@@ -194,7 +194,7 @@ On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm6
   tests of the guard show them.
 
 The developer's own checks on Linux, with their output in `research/2026-12-16-0.1.19/`:
-mutations of the code, each built and run against its tests, of which 9 of 10, 2 of 2, 7 of 7 and
+mutations of the code, each built and run against its tests, of which 9 of 10, 1 of 1, 7 of 7 and
 7 of 9 turned a test red. The three that stayed green are protections without a test of their
 own: a lockfile cargo leaves as it is, a lockfile that cannot be read taken for a missing one,
 which the check of the rights catches, and the reading of cargo's plan, which no test reaches
