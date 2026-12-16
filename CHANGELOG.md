@@ -182,6 +182,36 @@ On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm6
   cases of the area `cold-start`, 17 and the one with the cache below the served folder passed.
   Not run there: the cases with a foreign source and its build script, the link that leads
   nowhere, the named pipe and the limit for a cargo that hangs.
+- Also on `64273bf`: a link that leads nowhere as `~/.cargo/config.toml` answers 200 with an empty
+  and with a filled cache, as natively; `paths` and a table `source.rusterpret-std` answer 501 and
+  afterwards 200; six servers ended with SIGTERM leave nothing behind. The guard ran there under
+  the `/bin/sh` of macOS, Bash 3.2.57, with a stand-in for cargo: with `--cargo-limit 2` the
+  answer is 503 with the reason after 2.013 s while a static page answers 200, after SIGTERM and
+  SIGKILL of the server both process groups are empty after about 40 ms, and an exit code of 42
+  with 3,145,728 bytes of standard output and 4,194,304 bytes of standard error passes through
+  unchanged. Not run on macOS: a source led elsewhere with a marker in its build script, a pipe
+  that blocks, and SIGKILL with a real cargo that hangs; on Linux the area `cold-start` and the
+  tests of the guard show them.
+
+The developer's own checks on Linux, with their output in `research/2026-12-16-0.1.19/`:
+mutations of the code, each built and run against its tests, of which 9 of 10, 2 of 2, 7 of 7 and
+7 of 9 turned a test red. The three that stayed green are protections without a test of their
+own: a lockfile cargo leaves as it is, a lockfile that cannot be read taken for a missing one,
+which the check of the rights catches, and the reading of cargo's plan, which no test reaches
+because the refusal of the source comes first. One more ended the run that measured it and does
+not count. A flag for the compiler in the environment of the server leaves the standard library
+as it is and refuses a project with 501, as since 0.1.18, while a single file answers 200; the
+case `environment` of `cold-start` and the test of the flags hold that.
+
+`testctl.py full` passed on `6443d45`, on an isolated copy, with the reference client. Executed,
+all seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 252
+tests with 5 ignored (the benchmark, the endurance run and the three of the cold start), the page
+of the playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library
+of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
+1797458251 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing
+found in the budget, the cold start with 3 tests in 474 s, and the package. Taken over from an
+earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No
+schedule is set up. After that commit only documents changed.
 
 ### Mistakes and what they taught in 0.1.19
 
