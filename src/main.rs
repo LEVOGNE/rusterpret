@@ -11250,15 +11250,37 @@ impl Share {
     }
 }
 
+struct Larder {
+    cache: Option<PathBuf>,
+    journal: Arc<Journal>,
+    ready: Mutex<bool>,
+}
+
+impl Larder {
+    fn ready(&self) -> Result<(), (Trouble, String)> {
+        let mut ready = self.ready.lock().unwrap_or_else(PoisonError::into_inner);
+        if *ready {
+            return Ok(());
+        }
+        if let Some(cache) = &self.cache {
+            Library::prepare(cache, &self.journal)?;
+        }
+        *ready = true;
+        Ok(())
+    }
+}
+
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
     crates: Arc<Crates>,
+    stock: Larder,
     journal: Arc<Journal>,
 }
 
 impl Workshop {
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
+        self.stock.ready()?;
         let deadline = Instant::now() + self.workers.patience;
         let built = self.crates.current(deadline).map_err(|()| {
             let report = format!(
@@ -15061,6 +15083,11 @@ impl Fuzz {
                         freed: Condvar::new(),
                         holdings: Mutex::default(),
                     },
+                    stock: Larder {
+                        cache: None,
+                        journal: Arc::clone(&journal),
+                        ready: Mutex::new(true),
+                    },
                     journal: Arc::clone(&journal),
                 },
                 site,
@@ -18825,8 +18852,8 @@ impl Playground {
                 return code;
             }
         };
-        if let Err(message) = Library::prepare(&cache, &journal) {
-            eprintln!("rusterpret: {message}");
+        if let Err((_, report)) = Library::prepare(&cache, &journal) {
+            eprint!("{report}");
             return ExitCode::FAILURE;
         }
         let home = std::env::temp_dir().join(format!("rusterpret-playground-{port}"));
@@ -19433,6 +19460,49 @@ impl Library {
 
     const SOURCES: &'static str = "lib/rustlib/src/rust/library";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
+    const LINKER: &'static str = "cc";
+    const AWAY: &'static str = "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again.";
+    const PROFILE: [(&'static str, &'static str); 10] = [
+        ("opt-level", "3"),
+        ("debug", "false"),
+        ("debug-assertions", "false"),
+        ("overflow-checks", "false"),
+        ("lto", "false"),
+        ("panic", "unwind"),
+        ("incremental", "false"),
+        ("codegen-units", "16"),
+        ("strip", "none"),
+        ("rpath", "false"),
+    ];
+    const SPARED: [&'static str; 1] = ["split-debuginfo"];
+    const BUILD: [&'static str; 11] = [
+        "jobs",
+        "rustc",
+        "rustc-wrapper",
+        "rustc-workspace-wrapper",
+        "rustdoc",
+        "rustflags",
+        "rustdocflags",
+        "target",
+        "target-dir",
+        "incremental",
+        "dep-info-basedir",
+    ];
+    const TARGET: [&'static str; 2] = ["runner", "rustflags"];
+    const HARMLESS: [&'static str; 12] = [
+        "alias",
+        "term",
+        "net",
+        "http",
+        "registries",
+        "registry",
+        "cargo-new",
+        "credential-alias",
+        "doc",
+        "future-incompat-report",
+        "install",
+        "source",
+    ];
     const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
 
     const CACHE: &'static str = "RUSTERPRET_CACHE";
@@ -19663,26 +19733,217 @@ impl Library {
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, String> {
+    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
+        let (folder, library, ready) = Self::places(home);
+        if ready.is_file() {
+            return Ok(library);
+        }
+        Self::build(toolchain, &name, &folder, &library, &ready, journal)?;
+        Ok(library)
+    }
+
+    fn places(home: &Path) -> (PathBuf, PathBuf, PathBuf) {
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
             false => format!("-for-{target}"),
         };
         let folder = home.join(format!(
-            "{}-{}-{name}{other}",
+            "{}-{}-{}{other}",
             env!("CARGO_PKG_VERSION"),
-            Self::RECIPE
+            Self::RECIPE,
+            Self::name()
         ));
-        let (library, ready) = (folder.join("library"), folder.join("ready"));
-        if ready.is_file() {
-            return Ok(library);
+        (folder.clone(), folder.join("library"), folder.join("ready"))
+    }
+
+    fn cargo(toolchain: &Path, project: &Path, folder: &Path) -> Command {
+        let mut command = Command::new(Crates::SHELL);
+        command
+            .args(["-c", Crates::GUARD, "rusterpret-cargo"])
+            .arg(toolchain.join("bin/cargo"))
+            .current_dir(project)
+            .env("RUSTC", toolchain.join("bin/rustc"))
+            .env("RUSTFLAGS", Self::FLAGS)
+            .env("CARGO_HOME", folder.join("cargo"))
+            .env(
+                format!(
+                    "CARGO_TARGET_{}_LINKER",
+                    Self::HOST.to_uppercase().replace(['-', '.'], "_")
+                ),
+                Self::LINKER,
+            )
+            .env_remove("CARGO_ENCODED_RUSTFLAGS")
+            .env_remove("CARGO_BUILD_TARGET")
+            .env_remove("CARGO_TARGET_DIR")
+            .env_remove("CARGO_BUILD_RUSTC_WRAPPER")
+            .env_remove("CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER")
+            .process_group(0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        for emptied in Crates::EMPTIED {
+            command.env(emptied, "");
         }
-        Self::build(toolchain, &name, &folder, &library, &ready, journal)
-            .map_err(|error| format!("cannot prepare the standard library: {error}"))?;
-        Ok(library)
+        for (key, value) in Self::PROFILE {
+            command.env(
+                format!(
+                    "CARGO_PROFILE_RELEASE_{}",
+                    key.to_uppercase().replace('-', "_")
+                ),
+                value,
+            );
+        }
+        command
+    }
+
+    fn ran(mut command: Command) -> io::Result<std::process::Output> {
+        let mut child = command.spawn()?;
+        let held = child.stdin.take();
+        let output = child.wait_with_output();
+        drop(held);
+        output
+    }
+
+    fn configured(
+        toolchain: &Path,
+        project: &Path,
+        folder: &Path,
+    ) -> Result<Vec<String>, (Trouble, String)> {
+        let refused = |findings: Vec<String>| {
+            let listed: Vec<String> = findings
+                .iter()
+                .map(|finding| format!("  {finding}"))
+                .collect();
+            (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n{}\n\n{}\n",
+                    listed.join("\n"),
+                    Self::AWAY
+                ),
+            )
+        };
+        let mut found = false;
+        let mut findings = Vec::new();
+        for above in project.ancestors() {
+            for name in [".cargo/config.toml", ".cargo/config"] {
+                let path = above.join(name);
+                let mut hasher = DefaultHasher::new();
+                let (sort, bytes) = Crates::sorted(&path, &mut hasher);
+                let trouble = match sort {
+                    Crates::MISSING => continue,
+                    Crates::FILE => bytes
+                        .and_then(|bytes| {
+                            Manifest::names(&bytes, &[&["include"]]).into_iter().next()
+                        })
+                        .map(|named| match named == Manifest::UNREAD {
+                            true => "is written in a form in which this version cannot tell whether it has `include`",
+                            false => "names `include`, and cargo would read other files for it",
+                        }),
+                    Crates::FOLDER => Some("is a folder and no file, and cargo fails at it: Is a directory"),
+                    Crates::HEAVY => Some("is larger than the most Rusterpret reads of a file of cargo"),
+                    Crates::LINK => continue,
+                    _ => Some("is not a regular file, and cargo would wait at it or read what is no file"),
+                };
+                found = true;
+                if let Some(trouble) = trouble {
+                    findings.push(format!("{} {trouble}", path.display()));
+                }
+            }
+        }
+        if !findings.is_empty() {
+            return Err(refused(findings));
+        }
+        if !found {
+            return Ok(Vec::new());
+        }
+        let mut asked = Self::cargo(toolchain, project, folder);
+        asked.args(["-Zunstable-options", "config", "get", "--format", "json"]);
+        let failed = |told: String| {
+            (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the standard library is not prepared, because cargo cannot read its configuration above the folder of the cache:\n\n{told}\n\n{}\n",
+                    Self::AWAY
+                ),
+            )
+        };
+        let output = Self::ran(asked).map_err(|error| failed(error.to_string()))?;
+        if !output.status.success() {
+            return Err(failed(
+                String::from_utf8_lossy(&output.stderr)
+                    .trim_end()
+                    .to_owned(),
+            ));
+        }
+        let settings = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                failed(String::from(
+                    "cargo config get answered in a form this version cannot read",
+                ))
+            })?;
+        let mut switched = Vec::new();
+        let named = |table: &str, key: &str| {
+            format!(
+                "it sets `{table}.{key}`, which Rusterpret cannot keep from the build of the standard library"
+            )
+        };
+        for (table, value) in settings.members().unwrap_or_default() {
+            let members = value.members().unwrap_or_default();
+            match table.as_str() {
+                "build" => {
+                    for (key, _) in members {
+                        if !Self::BUILD.contains(&key.as_str()) {
+                            findings.push(named(table, key));
+                        }
+                    }
+                }
+                "target" => {
+                    for (target, table) in members {
+                        for (key, _) in table.members().unwrap_or_default() {
+                            let own = target == Self::HOST && key == "linker";
+                            if !own && !Self::TARGET.contains(&key.as_str()) {
+                                findings.push(named(&format!("target.{target}"), key));
+                            }
+                        }
+                    }
+                }
+                "profile" => {
+                    for (profile, table) in members {
+                        if profile != "release" {
+                            continue;
+                        }
+                        for (key, _) in table.members().unwrap_or_default() {
+                            let known = Self::PROFILE.iter().any(|(own, _)| own == key);
+                            if !known && !Self::SPARED.contains(&key.as_str()) {
+                                findings.push(named("profile.release", key));
+                            }
+                        }
+                    }
+                }
+                "unstable" => {
+                    for (key, value) in members {
+                        match value {
+                            Json::Flag(_) => switched.push(format!("unstable.{key}=false")),
+                            _ => findings.push(named(table, key)),
+                        }
+                    }
+                }
+                other if Self::HARMLESS.contains(&other) => {}
+                other => findings.push(format!(
+                    "it sets `{other}`, which Rusterpret cannot keep from the build of the standard library"
+                )),
+            }
+        }
+        match findings.is_empty() {
+            true => Ok(switched),
+            false => Err(refused(findings)),
+        }
     }
 
     fn build(
@@ -19692,28 +19953,37 @@ impl Library {
         library: &Path,
         ready: &Path,
         journal: &Journal,
-    ) -> io::Result<()> {
-        fs::create_dir_all(folder)?;
-        let lock = fs::File::create(folder.join("lock"))?;
-        lock.lock()?;
+    ) -> Result<(), (Trouble, String)> {
+        let failed = |error: String| {
+            (
+                Trouble::Compiler,
+                format!("rusterpret: cannot prepare the standard library: {error}\n"),
+            )
+        };
+        let unwritten = |error: io::Error| failed(error.to_string());
+        fs::create_dir_all(folder).map_err(unwritten)?;
+        let lock = fs::File::create(folder.join("lock")).map_err(unwritten)?;
+        lock.lock().map_err(unwritten)?;
         if ready.is_file() {
             return Ok(());
         }
         let sources = toolchain.join(Self::SOURCES);
         if !sources.join("Cargo.toml").is_file() {
-            return Err(io::Error::other(format!(
+            return Err(failed(format!(
                 "the sources of the standard library are missing. Install them with: rustup component add rust-src --toolchain {name}"
             )));
         }
+        let (project, target) = (folder.join("project"), folder.join("target"));
+        fs::create_dir_all(project.join("src")).map_err(unwritten)?;
+        fs::write(project.join("Cargo.toml"), Self::MANIFEST).map_err(unwritten)?;
+        fs::write(project.join("src/lib.rs"), "").map_err(unwritten)?;
+        let switched = Self::configured(toolchain, &project, folder)?;
         journal.note(
             "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...",
         );
-        let (project, target) = (folder.join("project"), folder.join("target"));
-        fs::create_dir_all(project.join("src"))?;
-        fs::write(project.join("Cargo.toml"), Self::MANIFEST)?;
-        fs::write(project.join("src/lib.rs"), "")?;
-        let output = Command::new(toolchain.join("bin/cargo"))
-            .current_dir(&project)
+        let _ = fs::remove_dir_all(&target);
+        let mut command = Self::cargo(toolchain, &project, folder);
+        command
             .args([
                 "check",
                 "--release",
@@ -19724,33 +19994,26 @@ impl Library {
             .arg(&target)
             .args([
                 "--config",
-                "source.crates-io.replace-with=\"vendored\"",
+                "source.crates-io.replace-with=\"rusterpret-std\"",
                 "--config",
             ])
             .arg(format!(
-                "source.vendored.directory={:?}",
+                "source.rusterpret-std.directory={:?}",
                 sources.join("vendor").display().to_string()
             ))
-            .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("RUSTFLAGS", Self::FLAGS)
-            .env("CARGO_HOME", folder.join("cargo"))
-            .env_remove("CARGO_ENCODED_RUSTFLAGS")
-            .env_remove("RUSTC_WRAPPER")
-            .env_remove("RUSTC_WORKSPACE_WRAPPER")
-            .env_remove("CARGO_BUILD_TARGET")
-            .env_remove("CARGO_TARGET_DIR")
-            .output()?;
+            .args(switched.iter().flat_map(|setting| ["--config", setting]));
+        let output = Self::ran(command).map_err(unwritten)?;
         if !output.status.success() {
-            return Err(io::Error::other(format!(
+            return Err(failed(format!(
                 "cargo ended with {}\n{}",
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
             )));
         }
         let files = library.join("lib/rustlib").join(Self::target()).join("lib");
-        fs::create_dir_all(&files)?;
-        Self::collect(&target, &files)?;
-        fs::write(ready, Self::FLAGS)?;
+        fs::create_dir_all(&files).map_err(unwritten)?;
+        Self::collect(&target, &files).map_err(unwritten)?;
+        fs::write(ready, Self::FLAGS).map_err(unwritten)?;
         let _ = fs::remove_dir_all(&target);
         Ok(())
     }
@@ -19910,11 +20173,20 @@ impl Cli {
                 return code;
             }
         };
-        let library = match Library::prepare(&cache, &journal) {
-            Ok(library) => library,
-            Err(message) => {
-                eprintln!("rusterpret: {message}");
-                return ExitCode::FAILURE;
+        let (_, library, _) = Library::places(&cache);
+        let stock = Larder {
+            cache: Some(cache),
+            journal: Arc::clone(&journal),
+            ready: Mutex::new(false),
+        };
+        let stocked = match stock.ready() {
+            Ok(()) => true,
+            Err((_, report)) => {
+                journal.note(report.trim_end());
+                journal.note(
+                    "rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared",
+                );
+                false
             }
         };
         let access = address
@@ -19932,12 +20204,15 @@ impl Cli {
             options.cargo,
             Arc::clone(&journal),
         );
-        crates.settle(options.patience);
+        if stocked {
+            crates.settle(options.patience);
+        }
         let server = Arc::new(Server {
             site,
             workshop: Workshop {
                 shelf: Mutex::default(),
                 crates,
+                stock,
                 workers: Workers {
                     library,
                     patience: options.patience,

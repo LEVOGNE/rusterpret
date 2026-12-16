@@ -24,6 +24,9 @@ paths) text="paths = [\"$base/nowhere\"]\n" ;;
 include) text="include = [\"extra.toml\"]\n" ;;
 profile) text="[profile.release]\noverflow-checks = true\ndebug-assertions = true\n" ;;
 folder) text="" ;;
+none) text="" ;;
+target-dir) text="[build]\ntarget-dir = \"$base/other-target\"\n" ;;
+pipe) text="" ;;
 *) text="$setting\n" ;;
 esac
 cache="$base/caches/inner"
@@ -39,6 +42,11 @@ esac
 if [ -n "$folder" ]; then
     if [ "$setting" = folder ]; then
         mkdir -p "$folder/.cargo/config.toml"
+    elif [ "$setting" = pipe ]; then
+        mkdir -p "$folder/.cargo"
+        mkfifo "$folder/.cargo/config.toml"
+    elif [ "$setting" = none ]; then
+        :
     else
         mkdir -p "$folder/.cargo"
         printf "$text" >"$folder/.cargo/config.toml"
@@ -75,7 +83,13 @@ ran=no
 ready=$(find "$cache" -name ready 2>/dev/null | wc -l)
 flags=$(find "$cache" -name ready -exec cat {} \; 2>/dev/null | head -c 120)
 size=$(du -sk "$cache" 2>/dev/null | cut -f1)
-echo "$place $setting: server alive $alive, reply $reply, program of the configuration ran: $ran, library ready $ready, cache $size kB, flags kept [$flags] :: $body"
+hash=$(find "$cache" -path '*/library/*' -type f 2>/dev/null | sort | xargs -r sha256sum | awk '{print $1}' | sha256sum | cut -c1-16)
+if [ "$alive" = yes ] && [ "${7:-}" = mend ]; then
+    rm -rf "$folder/.cargo"
+    mended=$(curl -s -o "$base/mended.txt" -w '%{http_code}' -m 180 "http://127.0.0.1:$port/")
+    hash="$hash, after the configuration was removed: $mended $(head -c 20 "$base/mended.txt"), library $(find "$cache" -path '*/library/*' -type f 2>/dev/null | sort | xargs -r sha256sum | awk '{print $1}' | sha256sum | cut -c1-16)"
+fi
+echo "$place $setting: server alive $alive, reply $reply, program of the configuration ran: $ran, library ready $ready, cache $size kB, library $hash :: $body"
 kill "$server" 2>/dev/null
 wait "$server" 2>/dev/null
 cd /
