@@ -201,7 +201,8 @@ verdict was not to publish before the case of `paths`, which 0.1.18 corrects as 
   and the guard was rewritten in the same checkout while the measurement ran. From its second run on
   it measured code no test had run, and it stopped in the phase `crates` because that guard killed
   cargo at once: a background job of a shell reads `/dev/null`, not the pipe. Nothing of that pass
-  is used. Since then nothing is edited in the checkout a measurement runs in.
+  is used. Since then a measurement runs from a worktree of its own on a fixed commit, in which
+  nothing is edited, and its note names that commit.
 - **A run nobody waited for.** The measurement was started detached, so that it would outlive the
   session. It stopped after 46 minutes, nothing woke the developer, and the work stood for 16 hours
   with a server of the stopped run still listening. Since then a long run is a background command of

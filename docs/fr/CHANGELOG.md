@@ -215,8 +215,8 @@ comme ci-dessus.
   passe, et le gardien a été réécrit dans le même checkout pendant que la mesure tournait. Dès sa
   deuxième passe elle a mesuré du code qu'aucun test n'avait exécuté, et elle s'est arrêtée dans la
   phase `crates` parce que ce gardien tuait cargo aussitôt : une tâche d'arrière-plan d'un shell lit
-  `/dev/null`, pas le tube. Rien de ce passage n'est utilisé. Depuis, rien n'est modifié dans le
-  checkout où tourne une mesure.
+  `/dev/null`, pas le tube. Rien de ce passage n'est utilisé. Depuis, une mesure tourne depuis un
+  worktree à elle sur un commit fixe, dans lequel rien n'est modifié, et sa note nomme ce commit.
 - **Une exécution que personne n'attendait.** La mesure a été lancée détachée, pour survivre à la
   session. Elle s'est arrêtée après 46 minutes, rien n'a réveillé le développeur, et le travail est
   resté à l'arrêt 16 heures, un serveur de l'exécution arrêtée écoutant encore. Depuis, une longue

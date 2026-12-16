@@ -216,7 +216,8 @@ yayımlamamaktı; 0.1.18 bu durumu yukarıdaki gibi düzeltir.
   bekçi, ölçüm sürerken aynı checkout içinde yeniden yazıldı. İkinci çalıştırmasından itibaren
   hiçbir testin çalıştırmadığı kodu ölçtü ve `crates` aşamasında durdu, çünkü o bekçi cargo'yu hemen
   öldürüyordu: bir kabuğun arka plan işi boruyu değil `/dev/null` dosyasını okur. O geçişten hiçbir
-  şey kullanılmıyor. O zamandan beri bir ölçümün çalıştığı checkout içinde hiçbir şey düzenlenmiyor.
+  şey kullanılmıyor. O zamandan beri bir ölçüm, içinde hiçbir şeyin düzenlenmediği, sabit bir commit
+  üzerindeki kendi worktree'sinden çalışır ve notu o commit'i adlandırır.
 - **Kimsenin beklemediği bir çalıştırma.** Ölçüm, oturumdan uzun yaşasın diye bağımsız başlatıldı.
   46 dakika sonra durdu, geliştiriciyi hiçbir şey uyandırmadı ve durdurulan çalıştırmanın bir
   sunucusu hâlâ dinlerken iş 16 saat durdu. O zamandan beri uzun bir çalıştırma, sonu bildirilen bir

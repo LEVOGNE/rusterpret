@@ -1596,8 +1596,9 @@ and a fixed case as well.
     The mutations are in `research/2026-12-15-0.1.18/guard/`.
   - **Long runs** (coordinator, 2026-12-16, after a measurement stood unnoticed for 16 hours):
     no run is started detached. A long run is a background command of the turn, whose end is
-    reported, and the turn does not end while it runs. Nothing is edited in the checkout a
-    measurement runs in, because the benchmark builds before each run. After a break the first
+    reported, and the turn does not end while it runs. A measurement runs from a worktree of its
+    own on a fixed commit, in which nothing is edited, because the benchmark builds before each
+    run, and its note names that commit. After a break the first
     step is to look for one's own runs and processes.
   - **`[lints]` is refused with its name** (coordinator, 2026-12-15): the same reading, for a key that begins
     with `lints` or with `workspace.lints`, in the manifest of the page's package and of every local library that is compiled,

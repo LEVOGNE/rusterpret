@@ -216,8 +216,8 @@ la 0.1.18 corrige como se indica arriba.
   ejecución, y el guardián se reescribió en el mismo checkout mientras la medición corría. Desde su
   segunda ejecución midió código que ninguna prueba había ejecutado, y se detuvo en la fase `crates`
   porque ese guardián mataba cargo de inmediato: un trabajo en segundo plano de un shell lee
-  `/dev/null`, no la tubería. No se usa nada de esa pasada. Desde entonces no se edita nada en el
-  checkout en el que corre una medición.
+  `/dev/null`, no la tubería. No se usa nada de esa pasada. Desde entonces una medición corre desde
+  un worktree propio sobre un commit fijo, en el que no se edita nada, y su nota nombra ese commit.
 - **Una ejecución que nadie esperaba.** La medición se inició separada, para que sobreviviera a la
   sesión. Se detuvo a los 46 minutos, nada despertó al desarrollador, y el trabajo estuvo parado 16
   horas con un servidor de la ejecución detenida todavía a la escucha. Desde entonces una ejecución

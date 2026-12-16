@@ -219,8 +219,8 @@ nicht vor dem Fall von `paths` zu veröffentlichen, den 0.1.18 wie oben berichti
   Lauf, und der Wächter wurde im selben Checkout umgeschrieben, während die Messung lief. Ab ihrem
   zweiten Lauf maß sie Code, den kein Test ausgeführt hatte, und sie brach in der Phase `crates` ab,
   weil dieser Wächter cargo sofort tötete: Ein Hintergrundjob einer Shell liest `/dev/null`, nicht
-  die Pipe. Nichts von diesem Durchgang wird verwendet. Seitdem wird in dem Checkout, in dem eine
-  Messung läuft, nichts geändert.
+  die Pipe. Nichts von diesem Durchgang wird verwendet. Seitdem läuft eine Messung aus einem eigenen
+  Worktree auf einem festen Commit, in dem nichts geändert wird, und ihre Notiz nennt diesen Commit.
 - **Ein Lauf, auf den niemand wartete.** Die Messung wurde losgelöst gestartet, damit sie die
   Sitzung überlebt. Sie brach nach 46 Minuten ab, nichts weckte den Entwickler, und die Arbeit stand
   16 Stunden, während ein Server des abgebrochenen Laufs noch lauschte. Seitdem ist ein langer Lauf
