@@ -20842,7 +20842,7 @@ fn probe_l_nothing_of_the_server_outlives_it() {
     ] {
         let project = Local::project(&format!("probe-l-{}", case.replace([' ', ','], "-")));
         match hang {
-            "config" => Orphan::pipe(&project.site.join(".cargo/config.toml")),
+            "config" => Orphan::pipe(&project.directory.join(".cargo/config.toml")),
             "above" => Orphan::pipe(&project.directory.join("Cargo.toml")),
             _ => {}
         }
@@ -20908,7 +20908,7 @@ fn probe_n_many_servers_with_a_hanging_cargo_end_together() {
     let mut projects = Vec::new();
     for index in 0..count {
         let project = Local::project(&format!("probe-n-{index}"));
-        Orphan::pipe(&project.site.join(".cargo/config.toml"));
+        Orphan::pipe(&project.directory.join("Cargo.toml"));
         projects.push(project);
     }
     for project in &projects {
@@ -20936,14 +20936,14 @@ fn probe_n_many_servers_with_a_hanging_cargo_end_together() {
 fn probe_o_a_hang_that_goes_away_while_the_server_runs() {
     let mut wrong = Vec::new();
     let project = Local::project("probe-o");
-    let config = project.site.join(".cargo/config.toml");
+    let config = project.directory.join("Cargo.toml");
     Orphan::pipe(&config);
     let tag = Leftover::tag("o");
     let live = Leftover::serve(&project, &tag, &["--analysis-limit", "2"], &[]);
     let first = live.get("/");
     println!("PROBE recovery first: {} [{}]", first.status, first.header("x-rusterpret-error"));
     fs::remove_file(&config).expect("the pipe removed");
-    Live::put(&config, b"[build]\n");
+    
     let deadline = Instant::now() + Duration::from_secs(90);
     let mut last = live.get("/");
     while last.status != 200 && Instant::now() < deadline {
@@ -21038,9 +21038,9 @@ fn probe_q_a_workspace_above_the_served_folder() {
 
 #[test]
 fn probe_r_the_guard_without_kill_in_the_path_of_the_server() {
-    let mut wrong = Vec::new();
+    let mut wrong: Vec<String> = Vec::new();
     let project = Local::project("probe-r");
-    Orphan::pipe(&project.site.join(".cargo/config.toml"));
+    Orphan::pipe(&project.directory.join("Cargo.toml"));
     let bin = project.directory.join("bin");
     fs::create_dir_all(&bin).expect("a folder");
     std::os::unix::fs::symlink("/usr/bin/cat", bin.join("cat")).expect("cat");
