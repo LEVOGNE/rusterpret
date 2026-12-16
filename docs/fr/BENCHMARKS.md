@@ -66,23 +66,24 @@ avec la 0.1.18, un démarrage de chacune au début des deux passages. La 0.1.19 
 | Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
 | Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,271,728 octets pour le commit `266200d` et de 2,287,280 octets pour `64273bf` |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,271,728 octets pour le commit `266200d`, de 2,287,280 octets pour `64273bf` et de 2,291,920 octets pour `e40c674` |
 | Comparé avec | `rusterpret` 0.1.18 tel qu'installé depuis crates.io, 2,211,616 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
-| Charge | deux passages de `measure.py` le 2026-12-16, avec un seuil de 2.0 au lieu de 0.9, parce qu'un processus d'un autre utilisateur a tenu un processeur tout le temps : de 21:31 à 22:18 sur `266200d`, à une charge de 1.7 à 5.2 dans les lignes de son journal, et de 22:43 à 22:51 sur `64273bf` pour les phases `crates` et `install`, à 1.3 à 6.6. Les 33 attentes ont atteint le seuil, la plus longue après 105 secondes |
+| Charge | deux passages de `measure.py` le 2026-12-16, avec un seuil de 2.0 au lieu de 0.9, parce qu'un processus d'un autre utilisateur a tenu un processeur tout le temps : de 21:31 à 22:18 sur `266200d`, à une charge de 1.7 à 5.2 dans les lignes de son journal, et de 22:43 à 22:51 sur `64273bf` pour les phases `crates` et `install`, à 1.3 à 6.6 ; et un troisième le 2026-12-17 de 00:24 à 00:26 sur `e40c674` pour la phase `crates`, à 2.0 à 3.1. Les 36 attentes ont atteint le seuil, la plus longue après 105 secondes |
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 Le benchmark et les phases `pause`, `pages`, `interface` et `playground` ont été mesurés avec
 `measure.py` du dépôt sur le commit `266200d`, depuis un worktree à lui dans lequel rien n'a été
-modifié. Les commits suivants ne changent que le chemin de cargo, si bien que les phases `crates` et
-`install` ont été mesurées sur `64273bf`, dont le code est le code final. Chaque tableau donne la
-valeur la plus basse et la plus haute de trois passes, en millisecondes sauf si une colonne dit
-autre chose, sauf le tableau de la mise en place unique, avec une valeur par passe, le tableau de la
-phase `pause`, avec 15 démarrages par ligne, et celui des 24 pages, avec une passe par version. Les
-bibliothèques préparées ont été retirées du cache de pages avant chaque passe du benchmark. Les
-phases `written`, `older_written`, `reread`, `starts`, `long` et `endurance` n'ont pas été
-exécutées. La sortie brute est dans `research/2026-12-16-0.1.19/measurement/`. Une configuration de
-cargo de 400 MiB a été mesurée à part, voir le journal des modifications.
+modifié. Les commits suivants ne changent que le chemin de cargo, si bien que la phase `install` a
+été mesurée sur `64273bf` et la phase `crates` une fois de plus sur `e40c674`, dont le code est le
+code final ; la bibliothèque standard préparée est la même sur les deux, vérifié par son hash.
+Chaque tableau donne la valeur la plus basse et la plus haute de trois passes, en millisecondes sauf
+si une colonne dit autre chose, sauf le tableau de la mise en place unique, avec une valeur par
+passe, le tableau de la phase `pause`, avec 15 démarrages par ligne, et celui des 24 pages, avec une
+passe par version. Les bibliothèques préparées ont été retirées du cache de pages avant chaque passe
+du benchmark. Les phases `written`, `older_written`, `reread`, `starts`, `long` et `endurance` n'ont
+pas été exécutées. La sortie brute est dans `research/2026-12-16-0.1.19/measurement/`. Une
+configuration de cargo de 400 MiB a été mesurée à part, voir le journal des modifications.
 
 ### Requêtes dans la 0.1.19
 
@@ -196,22 +197,22 @@ Trois passes de la phase `playground`, avec 15 sessions.
 ### Un projet avec une bibliothèque de crates.io dans la 0.1.19
 
 Le projet de la première crate, `strsim` 0.11.1 depuis une source de répertoire : trois passes de la
-phase `crates` sur `64273bf`, avec la 0.1.19 seule, chacune à côté de 1.02 à 1.03 processeurs
+phase `crates` sur `e40c674`, avec la 0.1.19 seule, chacune à côté de 1.02 à 1.04 processeurs
 d'autres processus. Les médianes se trouvent là où la section de la 0.1.18 les a : un démarrage
-ultérieur 304.31 à 307.39 ms à côté de 301.00 à 308.59 ms, la première requête après une
-modification de `Cargo.toml` 294.84 à 295.72 ms à côté de 293.55 à 298.41 ms, une requête inchangée
-0.38 à 0.39 ms à côté de 0.39 à 0.51 ms. Les deux programmes n'ont pas tourné à tour de rôle sur ce
+ultérieur 295.76 à 308.68 ms à côté de 301.00 à 308.59 ms, la première requête après une
+modification de `Cargo.toml` 296.80 à 298.35 ms à côté de 293.55 à 298.41 ms, une requête inchangée
+0.39 à 0.49 ms à côté de 0.39 à 0.51 ms. Les deux programmes n'ont pas tourné à tour de rôle sur ce
 projet.
 
 | Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
 | --- | ---: | ---: | ---: | ---: |
-| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 454.46 à 483.91 | 454.46 à 483.91 | 454.46 à 483.91 |
-| Dont la préparation des dépendances, selon le journal | 1 | 446.00 à 475.00 | 446.00 à 475.00 | 446.00 à 475.00 |
-| Les démarrages suivants sur le même projet | 4 | 304.31 à 307.39 | 306.68 à 312.14 | 306.68 à 312.14 |
-| Dont la préparation des dépendances, selon le journal | 4 | 289.00 à 296.00 | 294.00 à 297.00 | 294.00 à 297.00 |
-| Une requête inchangée | 2000 | 0.38 à 0.39 | 0.46 à 0.48 | 36.31 à 36.62 |
-| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 6.84 à 7.03 | 7.22 à 7.77 | 10.40 à 24.46 |
-| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 294.84 à 295.72 | 301.18 à 301.75 | 303.63 à 325.40 |
+| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 479.56 à 509.10 | 479.56 à 509.10 | 479.56 à 509.10 |
+| Dont la préparation des dépendances, selon le journal | 1 | 470.00 à 501.00 | 470.00 à 501.00 | 470.00 à 501.00 |
+| Les démarrages suivants sur le même projet | 4 | 295.76 à 308.68 | 297.48 à 309.51 | 297.48 à 309.51 |
+| Dont la préparation des dépendances, selon le journal | 4 | 288.00 à 294.00 | 290.00 à 299.00 | 290.00 à 299.00 |
+| Une requête inchangée | 2000 | 0.39 à 0.49 | 0.51 à 0.58 | 36.54 à 37.66 |
+| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 7.30 à 7.55 | 7.81 à 8.63 | 11.49 à 86.53 |
+| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 296.80 à 298.35 | 304.48 à 305.36 | 305.76 à 311.33 |
 
 ### Une installation neuve sous Linux dans la 0.1.19
 

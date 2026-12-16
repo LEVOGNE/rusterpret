@@ -122,12 +122,12 @@ configuration au-dessus de lui.
 
 Depuis la 0.1.19 :
 
-- **La même bibliothèque quoi que disent la configuration et l'environnement.** cargo tourne
-  avec un environnement vidé qui garde `PATH`, `HOME`, `TMPDIR`, `SDKROOT` et `DEVELOPER_DIR`. Les
-  wrappers sont vidés, l'éditeur de liens de l'hôte et dix valeurs du profil de release sont fixés
-  avec l'appel, et la source porte un nom à elle, qu'aucune configuration ne peut nommer. Le test prépare la bibliothèque avec chacun de ces réglages et compare chaque
-  fichier avec la bibliothèque d'une exécution sans configuration. Aucun programme d'une
-  configuration ne tourne.
+- **La même bibliothèque quoi que disent la configuration et l'environnement.** cargo tourne avec un
+  environnement vidé qui garde `PATH`, `HOME`, `TMPDIR`, `SDKROOT` et `DEVELOPER_DIR`. Les wrappers
+  sont vidés, l'éditeur de liens de l'hôte et dix valeurs du profil de release sont fixés avec
+  l'appel, et la source porte un nom à elle, qu'aucune configuration ne peut nommer. Le test prépare
+  la bibliothèque avec chacun de ces réglages et compare chaque fichier avec la bibliothèque d'une
+  exécution sans configuration. Aucun programme d'une configuration ne tourne.
 - **Rien au-dessus du cache n'est pris pour le workspace.** Le projet auxiliaire de la
   préparation est un workspace à lui, donc cargo ne cherche pas plus haut et n'y écrit aucun
   lockfile. Le test compare la bibliothèque et la liste des fichiers au-dessus du cache avant et
@@ -176,16 +176,17 @@ Depuis la 0.1.19 :
 ### Mesuré
 
 La 0.1.19 contre la 0.1.18 telle qu'installée depuis crates.io, à tour de rôle, sur le commit
-`266200d` depuis un worktree à lui, et les phases `crates` et `install` sur `64273bf`, dont le code
-est le code final ; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+`266200d` depuis un worktree à lui, la phase `install` sur `64273bf` et la phase `crates` une fois
+de plus sur `e40c674`, dont le code est le code final ; les tableaux sont dans
+[`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
   requête inchangée 0,162 à 0,174 ms contre 0,145 à 0,172 ms, la première requête après la
   modification d'une page de 196 lignes 36,7 à 39,3 ms contre 36,4 à 39,0 ms. Le formulaire d'un
   cas déjà enregistré est plus bas de 0,02 ms dans les trois passes.
 - **Un projet avec un `Cargo.toml` prend autant de temps que dans la 0.1.18 :** un démarrage
-  ultérieur 304 à 307 ms, la première requête après une modification de `Cargo.toml` 295 à 296 ms,
-  une requête inchangée 0,38 à 0,39 ms.
+  ultérieur 296 à 309 ms, la première requête après une modification de `Cargo.toml` 297 à 298 ms,
+  une requête inchangée 0,39 à 0,49 ms.
 - **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
   après chaque mise à jour : 15,34 s et 15,18 s avec un cache vide, à côté de 15,09 s et 14,94 s
   pour la 0.1.18, un démarrage chacune. Dans l'installation neuve il a pris 14,7 à 15,1 s en trois
@@ -206,12 +207,12 @@ arm64 ; les tests de la 0.1.19 n'y ont pas tourné dans leur ensemble.
   éditeur de liens répondent 200 et leur marqueur n'est pas écrit, `overflow-checks` répond 200,
   `[env]` et `paths` répondent 501 avec la clé, et un dossier répond 501 puis 200 depuis le même
   processus.
-- Sur `64273bf`, le code final : le premier démarrage avec un cache vide répond 200 avec et sans
-  `SDKROOT` et `DEVELOPER_DIR`, donc `cc` trouve les outils dans l'environnement vidé ; un wrapper
-  dans la configuration et dans l'environnement du serveur ne laisse aucun marqueur ; `[env]`,
-  `paths`, une table `source.rusterpret-std` et un dossier répondent 501 puis 200. Un lockfile
-  absent est écrit comme cargo l'écrit, un fichier sans droit d'écriture répond 500 comme cargo
-  échoue, un lien est refusé avec le lien et la cible inchangés, et un membre d'un workspace
+- Sur `64273bf`, le code du premier candidat : le premier démarrage avec un cache vide répond 200
+  avec et sans `SDKROOT` et `DEVELOPER_DIR`, donc `cc` trouve les outils dans l'environnement vidé ;
+  un wrapper dans la configuration et dans l'environnement du serveur ne laisse aucun marqueur ;
+  `[env]`, `paths`, une table `source.rusterpret-std` et un dossier répondent 501 puis 200. Un
+  lockfile absent est écrit comme cargo l'écrit, un fichier sans droit d'écriture répond 500 comme
+  cargo échoue, un lien est refusé avec le lien et la cible inchangés, et un membre d'un workspace
   au-dessus n'en reçoit aucun. Parmi les cas de la zone `cold-start`, 17 ont réussi ainsi que celui
   du cache sous le dossier servi. Non exécutés là-bas : les cas avec une source étrangère et son
   script de build, le lien qui ne mène nulle part, le tube nommé et la limite pour un cargo bloqué.

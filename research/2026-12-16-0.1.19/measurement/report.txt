@@ -1,8 +1,8 @@
 
-waits for a quiet machine (33 waits, threshold 2.00)
+waits for a quiet machine (36 waits, threshold 2.00)
 | waits | threshold reached | not reached | waited in all s | longest wait s |
 | ---: | ---: | ---: | ---: | ---: |
-| 33 | 33 | 0 | 575 | 105 |
+| 36 | 36 | 0 | 625 | 105 |
 
 the older program against this one, libraries dropped (3 and 3 runs)
 | measurement | samples | first median | first p95 | second median | second p95 | second max |

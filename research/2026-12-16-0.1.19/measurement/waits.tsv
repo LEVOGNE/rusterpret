@@ -32,3 +32,6 @@ time	purpose	threshold	longest wait s	waited s	load	reached
 2026-12-16 22:47:10	install-1	2.00	300	0	1.33	yes
 2026-12-16 22:48:42	install-2	2.00	300	30	1.94	yes
 2026-12-16 22:50:09	install-3	2.00	300	25	2.00	yes
+2026-12-17 00:25:26	crates-1	2.00	300	45	2.00	yes
+2026-12-17 00:25:36	crates-2	2.00	300	0	2.00	yes
+2026-12-17 00:25:52	crates-3	2.00	300	5	1.99	yes

@@ -65,23 +65,24 @@ und `pages`, in denen `measure.py` beide Programme ausführt.
 | Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,271,728 Bytes für den Commit `266200d` und von 2,287,280 Bytes für `64273bf` |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,271,728 Bytes für den Commit `266200d`, von 2,287,280 Bytes für `64273bf` und von 2,291,920 Bytes für `e40c674` |
 | Verglichen mit | `rusterpret` 0.1.18, wie es von crates.io installiert wird, 2,211,616 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
-| Last | zwei Durchgänge von `measure.py` am 2026-12-16, mit einer Schwelle von 2.0 statt 0.9, weil ein Prozess eines anderen Benutzers die ganze Zeit einen Prozessor hielt: von 21:31 bis 22:18 auf `266200d`, bei einer Last von 1.7 bis 5.2 in den Zeilen des Protokolls, und von 22:43 bis 22:51 auf `64273bf` für die Phasen `crates` und `install`, bei 1.3 bis 6.6. Alle 33 Wartezeiten erreichten die Schwelle, die längste nach 105 Sekunden |
+| Last | zwei Durchgänge von `measure.py` am 2026-12-16, mit einer Schwelle von 2.0 statt 0.9, weil ein Prozess eines anderen Benutzers die ganze Zeit einen Prozessor hielt: von 21:31 bis 22:18 auf `266200d`, bei einer Last von 1.7 bis 5.2 in den Zeilen des Protokolls, und von 22:43 bis 22:51 auf `64273bf` für die Phasen `crates` und `install`, bei 1.3 bis 6.6; und ein dritter am 2026-12-17 von 00:24 bis 00:26 auf `e40c674` für die Phase `crates`, bei 2.0 bis 3.1. Alle 36 Wartezeiten erreichten die Schwelle, die längste nach 105 Sekunden |
 | Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
 
 Der Benchmark und die Phasen `pause`, `pages`, `interface` und `playground` wurden mit `measure.py`
 des Repositorys auf dem Commit `266200d` gemessen, aus einem eigenen Worktree, in dem nichts
-geändert wurde. Die Commits danach ändern nur den Weg von cargo, deshalb wurden die Phasen `crates`
-und `install` auf `64273bf` gemessen, dessen Code der endgültige ist. Jede Tabelle nennt den
-niedrigsten und den höchsten Wert aus drei Läufen, in Millisekunden, sofern eine Spalte nichts
-anderes sagt, außer der Tabelle der einmaligen Einrichtung, mit einem Wert je Lauf, der Tabelle der
-Phase `pause`, mit 15 Starts je Zeile, und der mit 24 Seiten, mit einem Lauf je Version. Die
-vorbereiteten Bibliotheken wurden vor jedem Lauf des Benchmarks aus dem Seitencache entfernt. Die
-Phasen `written`, `older_written`, `reread`, `starts`, `long` und `endurance` wurden nicht
-ausgeführt. Die Rohausgabe liegt in `research/2026-12-16-0.1.19/measurement/`. Eine Konfiguration
-von cargo mit 400 MiB wurde getrennt gemessen, siehe Changelog.
+geändert wurde. Die Commits danach ändern nur den Weg von cargo, deshalb wurde die Phase `install`
+auf `64273bf` gemessen und die Phase `crates` noch einmal auf `e40c674`, dessen Code der endgültige
+ist; die vorbereitete Standardbibliothek ist auf beiden dieselbe, an ihrem Hash geprüft. Jede
+Tabelle nennt den niedrigsten und den höchsten Wert aus drei Läufen, in Millisekunden, sofern eine
+Spalte nichts anderes sagt, außer der Tabelle der einmaligen Einrichtung, mit einem Wert je Lauf,
+der Tabelle der Phase `pause`, mit 15 Starts je Zeile, und der mit 24 Seiten, mit einem Lauf je
+Version. Die vorbereiteten Bibliotheken wurden vor jedem Lauf des Benchmarks aus dem Seitencache
+entfernt. Die Phasen `written`, `older_written`, `reread`, `starts`, `long` und `endurance` wurden
+nicht ausgeführt. Die Rohausgabe liegt in `research/2026-12-16-0.1.19/measurement/`. Eine
+Konfiguration von cargo mit 400 MiB wurde getrennt gemessen, siehe Changelog.
 
 ### Anfragen in 0.1.19
 
@@ -195,21 +196,21 @@ Drei Läufe der Phase `playground`, mit 15 Sitzungen.
 ### Ein Projekt mit einer Bibliothek von crates.io in 0.1.19
 
 Das Projekt der ersten Crate, `strsim` 0.11.1 aus einer Verzeichnisquelle: drei Läufe der Phase
-`crates` auf `64273bf`, mit 0.1.19 allein, jeder Lauf neben 1.02 bis 1.03 Prozessoren anderer
-Prozesse. Die Mediane liegen dort, wo der Abschnitt von 0.1.18 sie hat: ein späterer Start 304.31
-bis 307.39 ms neben 301.00 bis 308.59 ms, die erste Anfrage nach einer Änderung von `Cargo.toml`
-294.84 bis 295.72 ms neben 293.55 bis 298.41 ms, eine unveränderte Anfrage 0.38 bis 0.39 ms neben
+`crates` auf `e40c674`, mit 0.1.19 allein, jeder Lauf neben 1.02 bis 1.04 Prozessoren anderer
+Prozesse. Die Mediane liegen dort, wo der Abschnitt von 0.1.18 sie hat: ein späterer Start 295.76
+bis 308.68 ms neben 301.00 bis 308.59 ms, die erste Anfrage nach einer Änderung von `Cargo.toml`
+296.80 bis 298.35 ms neben 293.55 bis 298.41 ms, eine unveränderte Anfrage 0.39 bis 0.49 ms neben
 0.39 bis 0.51 ms. Die beiden Programme liefen auf diesem Projekt nicht im Wechsel.
 
 | Messung | Messwerte pro Lauf | Median | p95 | Höchster Wert |
 | --- | ---: | ---: | ---: | ---: |
-| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 454.46 bis 483.91 | 454.46 bis 483.91 | 454.46 bis 483.91 |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 446.00 bis 475.00 | 446.00 bis 475.00 | 446.00 bis 475.00 |
-| Die späteren Starts auf demselben Projekt | 4 | 304.31 bis 307.39 | 306.68 bis 312.14 | 306.68 bis 312.14 |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 289.00 bis 296.00 | 294.00 bis 297.00 | 294.00 bis 297.00 |
-| Eine unveränderte Anfrage | 2000 | 0.38 bis 0.39 | 0.46 bis 0.48 | 36.31 bis 36.62 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 6.84 bis 7.03 | 7.22 bis 7.77 | 10.40 bis 24.46 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 294.84 bis 295.72 | 301.18 bis 301.75 | 303.63 bis 325.40 |
+| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 479.56 bis 509.10 | 479.56 bis 509.10 | 479.56 bis 509.10 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 470.00 bis 501.00 | 470.00 bis 501.00 | 470.00 bis 501.00 |
+| Die späteren Starts auf demselben Projekt | 4 | 295.76 bis 308.68 | 297.48 bis 309.51 | 297.48 bis 309.51 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 288.00 bis 294.00 | 290.00 bis 299.00 | 290.00 bis 299.00 |
+| Eine unveränderte Anfrage | 2000 | 0.39 bis 0.49 | 0.51 bis 0.58 | 36.54 bis 37.66 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 7.30 bis 7.55 | 7.81 bis 8.63 | 11.49 bis 86.53 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 296.80 bis 298.35 | 304.48 bis 305.36 | 305.76 bis 311.33 |
 
 ### Eine frische Installation unter Linux in 0.1.19
 

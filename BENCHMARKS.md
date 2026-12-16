@@ -59,22 +59,24 @@ the benchmark and the phases `pause` and `pages`, where `measure.py` runs both p
 | Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | `release` profile with cargo defaults, binary of 2,271,728 bytes for the commit `266200d` and of 2,287,280 bytes for `64273bf` |
+| Build | `release` profile with cargo defaults, binary of 2,271,728 bytes for the commit `266200d`, of 2,287,280 bytes for `64273bf` and of 2,291,920 bytes for `e40c674` |
 | Compared with | `rusterpret` 0.1.18 as installed from crates.io, 2,211,616 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
-| Load | two passes of `measure.py` on 2026-12-16, with a threshold of 2.0 instead of 0.9, because a process of another user held one processor the whole time: from 21:31 to 22:18 on `266200d`, at a load of 1.7 to 5.2 in the lines of its log, and from 22:43 to 22:51 on `64273bf` for the phases `crates` and `install`, at 1.3 to 6.6. All 33 waits reached the threshold, the longest after 105 seconds |
+| Load | two passes of `measure.py` on 2026-12-16, with a threshold of 2.0 instead of 0.9, because a process of another user held one processor the whole time: from 21:31 to 22:18 on `266200d`, at a load of 1.7 to 5.2 in the lines of its log, and from 22:43 to 22:51 on `64273bf` for the phases `crates` and `install`, at 1.3 to 6.6; and a third on 2026-12-17 from 00:24 to 00:26 on `e40c674` for the phase `crates`, at 2.0 to 3.1. All 36 waits reached the threshold, the longest after 105 seconds |
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 The benchmark and the phases `pause`, `pages`, `interface` and `playground` were measured with
 `measure.py` of the repository on the commit `266200d`, from a worktree of its own in which nothing
-was edited. The commits after it change only the way of cargo, so the phases `crates` and `install`
-were measured on `64273bf`, whose code is the final one. Every table gives the lowest and the
-highest value of three runs, in milliseconds unless a column says otherwise, except the table of the
-one-time setup, with one value per run, the table of the phase `pause`, with 15 starts per line, and
-the one with 24 pages, with one run per version. The prepared libraries were dropped from the page
-cache before every run of the benchmark. The phases `written`, `older_written`, `reread`, `starts`,
-`long` and `endurance` were not run. The raw output is in `research/2026-12-16-0.1.19/measurement/`.
-A configuration of cargo of 400 MiB was measured apart, see the changelog.
+was edited. The commits after it change only the way of cargo, so the phase `install` was measured
+on `64273bf` and the phase `crates` once more on `e40c674`, whose code is the final one; the
+prepared standard library is the same on both, checked by its hash. Every table gives the lowest and
+the highest value of three runs, in milliseconds unless a column says otherwise, except the table of
+the one-time setup, with one value per run, the table of the phase `pause`, with 15 starts per line,
+and the one with 24 pages, with one run per version. The prepared libraries were dropped from the
+page cache before every run of the benchmark. The phases `written`, `older_written`, `reread`,
+`starts`, `long` and `endurance` were not run. The raw output is in
+`research/2026-12-16-0.1.19/measurement/`. A configuration of cargo of 400 MiB was measured apart,
+see the changelog.
 
 ### Requests in 0.1.19
 
@@ -187,21 +189,21 @@ Three runs of the phase `playground`, with 15 sessions.
 ### A project with a library from crates.io in 0.1.19
 
 The project of the first crate, `strsim` 0.11.1 from a directory source: three runs of the phase
-`crates` on `64273bf`, with 0.1.19 alone, each run beside 1.02 to 1.03 processors of other
-processes. The medians lie where the section of 0.1.18 has them: a later start 304.31 to 307.39 ms
-beside 301.00 to 308.59 ms, the first request after a change of `Cargo.toml` 294.84 to 295.72 ms
-beside 293.55 to 298.41 ms, an unchanged request 0.38 to 0.39 ms beside 0.39 to 0.51 ms. The two
+`crates` on `e40c674`, with 0.1.19 alone, each run beside 1.02 to 1.04 processors of other
+processes. The medians lie where the section of 0.1.18 has them: a later start 295.76 to 308.68 ms
+beside 301.00 to 308.59 ms, the first request after a change of `Cargo.toml` 296.80 to 298.35 ms
+beside 293.55 to 298.41 ms, an unchanged request 0.39 to 0.49 ms beside 0.39 to 0.51 ms. The two
 programs were not run in turn on this project.
 
 | Measurement | Samples per run | Median | p95 | Highest |
 | --- | ---: | ---: | ---: | ---: |
-| The first start on the project, until the address is printed | 1 | 454.46 to 483.91 | 454.46 to 483.91 | 454.46 to 483.91 |
-| Of it the preparation of the dependencies, as logged | 1 | 446.00 to 475.00 | 446.00 to 475.00 | 446.00 to 475.00 |
-| The later starts on the same project | 4 | 304.31 to 307.39 | 306.68 to 312.14 | 306.68 to 312.14 |
-| Of them the preparation of the dependencies, as logged | 4 | 289.00 to 296.00 | 294.00 to 297.00 | 294.00 to 297.00 |
-| An unchanged request | 2000 | 0.38 to 0.39 | 0.46 to 0.48 | 36.31 to 36.62 |
-| Save and `GET`, the first request after a change of the page | 200 | 6.84 to 7.03 | 7.22 to 7.77 | 10.40 to 24.46 |
-| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 294.84 to 295.72 | 301.18 to 301.75 | 303.63 to 325.40 |
+| The first start on the project, until the address is printed | 1 | 479.56 to 509.10 | 479.56 to 509.10 | 479.56 to 509.10 |
+| Of it the preparation of the dependencies, as logged | 1 | 470.00 to 501.00 | 470.00 to 501.00 | 470.00 to 501.00 |
+| The later starts on the same project | 4 | 295.76 to 308.68 | 297.48 to 309.51 | 297.48 to 309.51 |
+| Of them the preparation of the dependencies, as logged | 4 | 288.00 to 294.00 | 290.00 to 299.00 | 290.00 to 299.00 |
+| An unchanged request | 2000 | 0.39 to 0.49 | 0.51 to 0.58 | 36.54 to 37.66 |
+| Save and `GET`, the first request after a change of the page | 200 | 7.30 to 7.55 | 7.81 to 8.63 | 11.49 to 86.53 |
+| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 296.80 to 298.35 | 304.48 to 305.36 | 305.76 to 311.33 |
 
 ### A fresh installation on Linux in 0.1.19
 

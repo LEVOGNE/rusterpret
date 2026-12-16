@@ -114,8 +114,9 @@ Since 0.1.19:
 - **The same library whatever the configuration and the environment say.** cargo runs with an
   emptied environment that keeps `PATH`, `HOME`, `TMPDIR`, `SDKROOT` and `DEVELOPER_DIR`. The
   wrappers are emptied, the linker of the host and ten values of the release profile are set with
-  the call, and the source has a name of its own, which no configuration may name. The test prepares the library with each such setting and compares every file with
-  the library of a run without a configuration. No program of a configuration runs.
+  the call, and the source has a name of its own, which no configuration may name. The test prepares
+  the library with each such setting and compares every file with the library of a run without a
+  configuration. No program of a configuration runs.
 - **Nothing above the cache is taken for the workspace.** The helper project of the preparation
   is a workspace of its own, so cargo looks no further up and writes no lockfile there. The test
   compares the library and the list of the files above the cache before and after. The private
@@ -161,16 +162,16 @@ Since 0.1.19:
 ### Measured
 
 0.1.19 against 0.1.18 as installed from crates.io, in turn, on the commit `266200d` from a worktree
-of its own, and the phases `crates` and `install` on `64273bf`, whose code is the final one; the
-tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+of its own, the phase `install` on `64273bf`, and the phase `crates` once more on `e40c674`, whose
+code is the final one; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.162
   to 0.174 ms against 0.145 to 0.172 ms, the first request after an edit of a page of 196 lines
   36.7 to 39.3 ms against 36.4 to 39.0 ms. The form for a case that is stored already is 0.02 ms
   lower in all three runs.
-- **A project with a `Cargo.toml` takes as long as in 0.1.18:** a later start 304 to 307 ms, the
-  first request after a change of `Cargo.toml` 295 to 296 ms, an unchanged request 0.38 to
-  0.39 ms.
+- **A project with a `Cargo.toml` takes as long as in 0.1.18:** a later start 296 to 309 ms, the
+  first request after a change of `Cargo.toml` 297 to 298 ms, an unchanged request 0.39 to
+  0.49 ms.
 - **The first start after the update prepares the standard library anew,** as after every update:
   15.34 s and 15.18 s with an empty cache, beside 15.09 s and 14.94 s for 0.1.18, one start each.
   In the fresh installation it took 14.7 to 15.1 s in three runs. That the calls of the compiler
@@ -188,15 +189,15 @@ On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm6
 - On `1f03ad5`: with an empty cache and a configuration above the cache, a wrapper and a linker
   answer 200 and their marker is not written, `overflow-checks` answers 200, `[env]` and `paths`
   answer 501 with the key, and a folder answers 501 and then 200 from the same process.
-- On `64273bf`, the final code: the first start with an empty cache answers 200 with and without
-  `SDKROOT` and `DEVELOPER_DIR`, so `cc` finds the tools in the emptied environment; a wrapper in
-  the configuration and in the environment of the server leaves no marker; `[env]`, `paths`, a
-  table `source.rusterpret-std` and a folder answer 501 and afterwards 200. A missing lockfile is
-  written as cargo writes it, one without the right to write answers 500 as cargo fails, a link is
-  refused with link and target unchanged, and a member of a workspace above gets none. Of the
-  cases of the area `cold-start`, 17 and the one with the cache below the served folder passed.
-  Not run there: the cases with a foreign source and its build script, the link that leads
-  nowhere, the named pipe and the limit for a cargo that hangs.
+- On `64273bf`, the code of the first candidate: the first start with an empty cache answers 200
+  with and without `SDKROOT` and `DEVELOPER_DIR`, so `cc` finds the tools in the emptied
+  environment; a wrapper in the configuration and in the environment of the server leaves no marker;
+  `[env]`, `paths`, a table `source.rusterpret-std` and a folder answer 501 and afterwards 200. A
+  missing lockfile is written as cargo writes it, one without the right to write answers 500 as
+  cargo fails, a link is refused with link and target unchanged, and a member of a workspace above
+  gets none. Of the cases of the area `cold-start`, 17 and the one with the cache below the served
+  folder passed. Not run there: the cases with a foreign source and its build script, the link that
+  leads nowhere, the named pipe and the limit for a cargo that hangs.
 - Also on `64273bf`: a link that leads nowhere as `~/.cargo/config.toml` answers 200 with an empty
   and with a filled cache, as natively; `paths` and a table `source.rusterpret-std` answer 501 and
   afterwards 200; six servers ended with SIGTERM leave nothing behind. The guard ran there under

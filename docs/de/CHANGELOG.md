@@ -14,9 +14,9 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 In 0.1.19 geht es um die Dateien, die cargo für ein Projekt liest: das Lockfile, die Konfigurationen
 von cargo und die Quellen, die eine Konfiguration nennt. Die Regel ist die von 0.1.18: Ein
-unterstützter Fall gibt das Ergebnis von `cargo run`, und ein nicht unterstützter gibt 501 mit seinem
-Grund. Die Befunde stammen aus der unabhängigen Prüfung von 0.1.18 und aus den Prüfungen des Agenten
-„Rusterpret Debugger“ auf einem Mac am 2026-12-16. 0.1.19 wird unter Linux
+unterstützter Fall gibt das Ergebnis von `cargo run`, und ein nicht unterstützter gibt 501 mit
+seinem Grund. Die Befunde stammen aus der unabhängigen Prüfung von 0.1.18 und aus den Prüfungen des
+Agenten „Rusterpret Debugger“ auf einem Mac am 2026-12-16. 0.1.19 wird unter Linux
 (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf Grundlage von 0.1.18.
 
 ### `Cargo.lock` wird geschrieben, wie `cargo run` es schreibt
@@ -63,10 +63,10 @@ beiden Fällen. 0.1.19 tut dasselbe.
 ### Eine eigene Frist für cargo
 
 `--analysis-limit` beendet das Warten einer Anfrage und nicht cargo, deshalb blieb ein hängendes
-cargo bis zum Ende des Servers. `--cargo-limit <seconds>` beendet einen Aufruf von cargo, nach 600 s,
-wenn nichts anderes gesetzt ist. Die wartenden Anfragen erhalten 503 mit dem Grund, das Ergebnis
-wird nicht behalten, und die nächste Anfrage bereitet die Abhängigkeiten erneut vor. Die Aufrufe
-von cargo, die die Standardbibliothek vorbereiten, stehen unter derselben Frist.
+cargo bis zum Ende des Servers. `--cargo-limit <seconds>` beendet einen Aufruf von cargo, nach
+600 s, wenn nichts anderes gesetzt ist. Die wartenden Anfragen erhalten 503 mit dem Grund, das Ergebnis
+wird nicht behalten, und die nächste Anfrage bereitet die Abhängigkeiten erneut vor. Die Aufrufe von
+cargo, die die Standardbibliothek vorbereiten, stehen unter derselben Frist.
 
 ### Was an der Stelle einer Datei von cargo steht
 
@@ -120,12 +120,12 @@ sie eine Konfiguration darüber hinterlassen.
 
 Seit 0.1.19:
 
-- **Dieselbe Bibliothek, was auch immer die Konfiguration und die Umgebung sagen.** cargo läuft
-  mit einer geleerten Umgebung, die `PATH`, `HOME`, `TMPDIR`, `SDKROOT` und `DEVELOPER_DIR` behält.
-  Die Wrapper werden geleert, der Linker des Hosts und zehn Werte des Release-Profils werden mit
-  dem Aufruf gesetzt, und die Quelle hat einen eigenen Namen, den keine Konfiguration nennen darf. Der Test bereitet die Bibliothek mit jeder solchen Einstellung
-  vor und vergleicht jede Datei mit der Bibliothek eines Laufs ohne Konfiguration. Kein Programm
-  einer Konfiguration läuft.
+- **Dieselbe Bibliothek, was auch immer die Konfiguration und die Umgebung sagen.** cargo läuft mit
+  einer geleerten Umgebung, die `PATH`, `HOME`, `TMPDIR`, `SDKROOT` und `DEVELOPER_DIR` behält. Die
+  Wrapper werden geleert, der Linker des Hosts und zehn Werte des Release-Profils werden mit dem
+  Aufruf gesetzt, und die Quelle hat einen eigenen Namen, den keine Konfiguration nennen darf. Der
+  Test bereitet die Bibliothek mit jeder solchen Einstellung vor und vergleicht jede Datei mit der
+  Bibliothek eines Laufs ohne Konfiguration. Kein Programm einer Konfiguration läuft.
 - **Nichts über dem Cache gilt als Workspace.** Das Hilfsprojekt der Vorbereitung ist ein
   eigener Workspace, cargo sucht also nicht weiter nach oben und schreibt dort kein Lockfile. Der
   Test vergleicht die Bibliothek und die Liste der Dateien über dem Cache vorher und nachher. Die
@@ -172,16 +172,16 @@ Seit 0.1.19:
 ### Gemessen
 
 0.1.19 gegen 0.1.18, wie es von crates.io installiert wird, im Wechsel, auf dem Commit `266200d` aus
-einem eigenen Worktree, und die Phasen `crates` und `install` auf `64273bf`, dessen Code der
-endgültige ist; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+einem eigenen Worktree, die Phase `install` auf `64273bf` und die Phase `crates` noch einmal auf
+`e40c674`, dessen Code der endgültige ist; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Seiten haben sich nicht verändert,** über das hinaus, worin sich die Läufe eines Programms
   unterscheiden: eine unveränderte Anfrage 0,162 bis 0,174 ms gegen 0,145 bis 0,172 ms, die erste
   Anfrage nach einer Änderung einer Seite von 196 Zeilen 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms.
   Das Formular für einen schon abgelegten Vorgang liegt in allen drei Läufen 0,02 ms niedriger.
-- **Ein Projekt mit einer `Cargo.toml` braucht so lange wie in 0.1.18:** ein späterer Start 304 bis
-  307 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 295 bis 296 ms, eine unveränderte
-  Anfrage 0,38 bis 0,39 ms.
+- **Ein Projekt mit einer `Cargo.toml` braucht so lange wie in 0.1.18:** ein späterer Start 296 bis
+  309 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 297 bis 298 ms, eine unveränderte
+  Anfrage 0,39 bis 0,49 ms.
 - **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
   Update: 15,34 s und 15,18 s mit leerem Cache, neben 15,09 s und 14,94 s für 0.1.18, je ein Start.
   In der frischen Installation dauerte er in drei Läufen 14,7 bis 15,1 s. Dass die Aufrufe des
@@ -201,16 +201,16 @@ die Tests von 0.1.19 liefen dort nicht als Ganzes.
   ein Linker mit 200, und ihr Marker wird nicht geschrieben, `overflow-checks` antwortet mit 200,
   `[env]` und `paths` antworten mit 501 und dem Schlüssel, und ein Ordner antwortet mit 501 und
   danach mit 200 aus demselben Prozess.
-- Auf `64273bf`, dem endgültigen Code: Der erste Start mit leerem Cache antwortet mit 200, mit und
-  ohne `SDKROOT` und `DEVELOPER_DIR`, `cc` findet die Werkzeuge also in der geleerten Umgebung; ein
-  Wrapper in der Konfiguration und in der Umgebung des Servers hinterlässt keinen Marker; `[env]`,
-  `paths`, eine Tabelle `source.rusterpret-std` und ein Ordner antworten mit 501 und danach mit 200.
-  Ein fehlendes Lockfile wird geschrieben, wie cargo es schreibt, eines ohne Schreibrecht antwortet
-  mit 500, so wie cargo scheitert, ein Link wird abgelehnt und Link und Ziel bleiben unverändert,
-  und ein Mitglied eines Workspace darüber bekommt keines. Von den Fällen des Bereichs `cold-start`
-  bestanden 17 und der mit dem Cache unter dem bedienten Ordner. Dort nicht gelaufen: die Fälle mit
-  einer fremden Quelle und ihrem Build-Skript, der Link, der ins Leere führt, die benannte Pipe und
-  die Frist für ein cargo, das hängt.
+- Auf `64273bf`, dem Code des ersten Kandidaten: Der erste Start mit leerem Cache antwortet mit 200,
+  mit und ohne `SDKROOT` und `DEVELOPER_DIR`, `cc` findet die Werkzeuge also in der geleerten
+  Umgebung; ein Wrapper in der Konfiguration und in der Umgebung des Servers hinterlässt keinen
+  Marker; `[env]`, `paths`, eine Tabelle `source.rusterpret-std` und ein Ordner antworten mit 501
+  und danach mit 200. Ein fehlendes Lockfile wird geschrieben, wie cargo es schreibt, eines ohne
+  Schreibrecht antwortet mit 500, so wie cargo scheitert, ein Link wird abgelehnt und Link und Ziel
+  bleiben unverändert, und ein Mitglied eines Workspace darüber bekommt keines. Von den Fällen des
+  Bereichs `cold-start` bestanden 17 und der mit dem Cache unter dem bedienten Ordner. Dort nicht
+  gelaufen: die Fälle mit einer fremden Quelle und ihrem Build-Skript, der Link, der ins Leere
+  führt, die benannte Pipe und die Frist für ein cargo, das hängt.
 - Ebenfalls auf `64273bf`: Ein Link ins Leere als `~/.cargo/config.toml` antwortet mit leerem und
   mit gefülltem Cache mit 200, wie nativ; `paths` und eine Tabelle `source.rusterpret-std` antworten
   mit 501 und danach mit 200; sechs Server, die mit SIGTERM beendet werden, hinterlassen nichts. Der

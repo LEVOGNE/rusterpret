@@ -1,5 +1,5 @@
-21:31:11 load 4.83 $TMPDIR/v0118/bin/rusterpret is version 0.1.18, started in 15.09 s
-21:31:27 load 5.20 $TMPDIR/measure-266200d/target/release/rusterpret is version 0.1.19, started in 15.34 s
+21:31:11 load 4.83 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0118/bin/rusterpret is version 0.1.18, started in 15.09 s
+21:31:27 load 5.20 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-266200d/target/release/rusterpret is version 0.1.19, started in 15.34 s
 21:31:27 load 5.20 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 2.00, now 5.20
 21:32:57 load 2.00 benchmark-older-1 attempt 1: waited 90 s, load 2.00, threshold 2.00 reached
 21:32:57 load 2.00 dropped 100 library files from the page cache
@@ -135,8 +135,8 @@
 22:18:10 load 1.99 crates-3: waited 0 s, load 1.99, threshold 2.00 reached
 22:18:10 load 1.99 start crates-3
 22:18:20 load 1.99 end crates-3, other processes used 1.02 processors on average
-22:43:33 load 5.76 $TMPDIR/v0118/bin/rusterpret is version 0.1.18, started in 14.94 s
-22:43:48 load 6.60 $TMPDIR/measure-64273bf/target/release/rusterpret is version 0.1.19, started in 15.18 s
+22:43:33 load 5.76 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0118/bin/rusterpret is version 0.1.18, started in 14.94 s
+22:43:48 load 6.60 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-64273bf/target/release/rusterpret is version 0.1.19, started in 15.18 s
 22:43:48 load 6.60 crates-1: waiting up to 300 s for a load average below 2.00, now 6.60
 22:45:33 load 1.97 crates-1: waited 105 s, load 1.97, threshold 2.00 reached
 22:45:33 load 1.97 start crates-1
@@ -171,3 +171,17 @@
 22:50:40 load 2.23 install-3: cargo install took 12.8 s
 22:51:11 load 3.04 end install-3
 22:51:11 load 3.04 install done
+00:24:26 load 3.14 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0118/bin/rusterpret is version 0.1.18, started in 14.92 s
+00:24:41 load 3.12 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-e40c674/target/release/rusterpret is version 0.1.19, started in 14.86 s
+00:24:41 load 3.12 crates-1: waiting up to 300 s for a load average below 2.00, now 3.12
+00:25:26 load 2.00 crates-1: waited 45 s, load 2.00, threshold 2.00 reached
+00:25:26 load 2.00 start crates-1
+00:25:36 load 2.00 end crates-1, other processes used 1.04 processors on average
+00:25:36 load 2.00 crates-2: waiting up to 300 s for a load average below 2.00, now 2.00
+00:25:36 load 2.00 crates-2: waited 0 s, load 2.00, threshold 2.00 reached
+00:25:36 load 2.00 start crates-2
+00:25:47 load 2.07 end crates-2, other processes used 1.02 processors on average
+00:25:47 load 2.07 crates-3: waiting up to 300 s for a load average below 2.00, now 2.07
+00:25:52 load 1.99 crates-3: waited 5 s, load 1.99, threshold 2.00 reached
+00:25:52 load 1.99 start crates-3
+00:26:02 load 1.99 end crates-3, other processes used 1.04 processors on average

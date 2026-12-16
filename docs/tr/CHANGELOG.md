@@ -119,10 +119,10 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
 
 - **Yapılandırma ve ortam ne derse desin aynı kütüphane.** cargo, `PATH`, `HOME`, `TMPDIR`,
   `SDKROOT` ve `DEVELOPER_DIR` değişkenlerini koruyan boşaltılmış bir ortamla çalışır. Wrapper'lar
-  boşaltılır, ana makinenin bağlayıcısı ve release profilinin on değeri çağrıyla birlikte
-  belirlenir ve kaynağın, hiçbir yapılandırmanın adını veremeyeceği kendine ait bir adı vardır. Test, kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı
-  yapılandırmasız bir çalıştırmanın kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir
-  programı çalışmaz.
+  boşaltılır, ana makinenin bağlayıcısı ve release profilinin on değeri çağrıyla birlikte belirlenir
+  ve kaynağın, hiçbir yapılandırmanın adını veremeyeceği kendine ait bir adı vardır. Test,
+  kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı yapılandırmasız bir çalıştırmanın
+  kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir programı çalışmaz.
 - **Önbelleğin üstündeki hiçbir şey workspace sayılmaz.** Hazırlığın yardımcı projesi kendi
   başına bir workspace'tir; bu yüzden cargo daha yukarı bakmaz ve oraya lockfile yazmaz. Test,
   kütüphaneyi ve önbelleğin üstündeki dosyaların listesini öncesi ve sonrasıyla karşılaştırır. Bir
@@ -168,16 +168,16 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
 ### Ölçülenler
 
 0.1.19, crates.io'dan kurulduğu haliyle 0.1.18'e karşı, sırayla, kendi worktree'sinden `266200d`
-commit'i üzerinde; `crates` ve `install` aşamaları ise kodu son kod olan `64273bf` üzerinde ölçüldü;
-tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+commit'i üzerinde; `install` aşaması `64273bf` üzerinde, `crates` aşaması ise bir kez daha, kodu son
+kod olan `e40c674` üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
 - **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
   değişmemiş bir istek 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
   düzenlenmesinden sonraki ilk istek 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms. Zaten kayıtlı bir
   vakanın formu üç çalıştırmanın hepsinde 0,02 ms daha düşük.
-- **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 304 ile 307 ms,
-  `Cargo.toml` değişikliğinden sonraki ilk istek 295 ile 296 ms, değişmemiş bir istek 0,38 ile
-  0,39 ms.
+- **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 296 ile 309 ms,
+  `Cargo.toml` değişikliğinden sonraki ilk istek 297 ile 298 ms, değişmemiş bir istek 0,39 ile
+  0,49 ms.
 - **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
   sonra olduğu gibi: boş önbellekle 15,34 sn ve 15,18 sn, 0.1.18 için 15,09 sn ve 14,94 sn'nin
   yanında, her biri için bir başlatma. Yeni kurulumda üç çalıştırmada 14,7 ile 15,1 sn sürdü.
@@ -197,13 +197,13 @@ macOS 27.3 ile; 0.1.19'un testleri orada bütün olarak çalışmadı.
   bir bağlayıcı 200 yanıtı verir ve işaretleri yazılmaz, `overflow-checks` 200 yanıtı verir,
   `[env]` ve `paths` anahtarla 501 yanıtı verir, bir klasör ise 501 ve ardından aynı süreçten 200
   verir.
-- Son kod olan `64273bf` üzerinde: boş önbellekle ilk başlatma `SDKROOT` ve `DEVELOPER_DIR` ile de
-  onlarsız da 200 yanıtı verir, yani `cc` araçları boşaltılmış ortamda bulur; yapılandırmadaki ve
-  sunucunun ortamındaki bir wrapper işaret bırakmaz; `[env]`, `paths`, bir
+- İlk adayın kodu olan `64273bf` üzerinde: boş önbellekle ilk başlatma `SDKROOT` ve `DEVELOPER_DIR`
+  ile de onlarsız da 200 yanıtı verir, yani `cc` araçları boşaltılmış ortamda bulur;
+  yapılandırmadaki ve sunucunun ortamındaki bir wrapper işaret bırakmaz; `[env]`, `paths`, bir
   `source.rusterpret-std` tablosu ve bir klasör 501 ve sonrasında 200 yanıtı verir. Eksik bir
-  lockfile cargo'nun yazdığı gibi yazılır, yazma hakkı olmayan bir dosya cargo'nun başarısız
-  olduğu gibi 500 yanıtı verir, bir bağlantı reddedilir ve bağlantı ile hedefi değişmeden kalır,
-  üstteki bir workspace'in üyesi ise hiçbirini almaz. `cold-start` alanının durumlarından 17'si ve
+  lockfile cargo'nun yazdığı gibi yazılır, yazma hakkı olmayan bir dosya cargo'nun başarısız olduğu
+  gibi 500 yanıtı verir, bir bağlantı reddedilir ve bağlantı ile hedefi değişmeden kalır, üstteki
+  bir workspace'in üyesi ise hiçbirini almaz. `cold-start` alanının durumlarından 17'si ve
   önbelleğin sunulan klasörün altında olduğu durum geçti. Orada çalıştırılmayanlar: yabancı bir
   kaynak ve derleme betiği içeren durumlar, hiçbir yere götürmeyen bağlantı, adlandırılmış boru ve
   takılan bir cargo için sınır.

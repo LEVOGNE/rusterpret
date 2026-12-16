@@ -121,12 +121,12 @@ encima de ella.
 
 Desde la 0.1.19:
 
-- **La misma biblioteca digan lo que digan la configuración y el entorno.** cargo se ejecuta con
-  un entorno vaciado que conserva `PATH`, `HOME`, `TMPDIR`, `SDKROOT` y `DEVELOPER_DIR`. Los
-  wrappers se vacían, el enlazador del host y diez valores del perfil de release se fijan con la
-  llamada, y la fuente tiene un nombre propio, que ninguna configuración puede nombrar. La prueba prepara la biblioteca con cada uno de esos ajustes y compara cada
-  archivo con la biblioteca de una ejecución sin configuración. No se ejecuta ningún programa de
-  una configuración.
+- **La misma biblioteca digan lo que digan la configuración y el entorno.** cargo se ejecuta con un
+  entorno vaciado que conserva `PATH`, `HOME`, `TMPDIR`, `SDKROOT` y `DEVELOPER_DIR`. Los wrappers
+  se vacían, el enlazador del host y diez valores del perfil de release se fijan con la llamada, y
+  la fuente tiene un nombre propio, que ninguna configuración puede nombrar. La prueba prepara la
+  biblioteca con cada uno de esos ajustes y compara cada archivo con la biblioteca de una ejecución
+  sin configuración. No se ejecuta ningún programa de una configuración.
 - **Nada por encima de la caché se toma por el workspace.** El proyecto auxiliar de la
   preparación es un workspace propio, así que cargo no busca más arriba ni escribe allí ningún
   lockfile. La prueba compara la biblioteca y la lista de archivos por encima de la caché antes y
@@ -173,16 +173,16 @@ Desde la 0.1.19:
 ### Medido
 
 La 0.1.19 contra la 0.1.18 tal como se instala desde crates.io, por turnos, sobre el commit
-`266200d` desde un worktree propio, y las fases `crates` e `install` sobre `64273bf`, cuyo código
-es el final; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+`266200d` desde un worktree propio, la fase `install` sobre `64273bf` y la fase `crates` una vez
+más sobre `e40c674`, cuyo código es el final; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Las páginas no cambiaron** más allá de lo que difieren las ejecuciones de un mismo programa:
   una petición sin cambios 0,162 a 0,174 ms frente a 0,145 a 0,172 ms, la primera petición tras
   editar una página de 196 líneas 36,7 a 39,3 ms frente a 36,4 a 39,0 ms. El formulario de un caso
   ya guardado está 0,02 ms más bajo en las tres ejecuciones.
-- **Un proyecto con un `Cargo.toml` tarda lo mismo que en la 0.1.18:** un arranque posterior 304 a
-  307 ms, la primera petición tras un cambio de `Cargo.toml` 295 a 296 ms, una petición sin cambios
-  0,38 a 0,39 ms.
+- **Un proyecto con un `Cargo.toml` tarda lo mismo que en la 0.1.18:** un arranque posterior 296 a
+  309 ms, la primera petición tras un cambio de `Cargo.toml` 297 a 298 ms, una petición sin cambios
+  0,39 a 0,49 ms.
 - **El primer arranque tras la actualización prepara de nuevo la biblioteca estándar,** como tras
   cada actualización: 15,34 s y 15,18 s con la caché vacía, junto a 15,09 s y 14,94 s de la 0.1.18,
   un arranque de cada una. En la instalación nueva tardó de 14,7 a 15,1 s en tres ejecuciones. Que
@@ -202,14 +202,14 @@ sobre arm64; las pruebas de la 0.1.19 no se ejecutaron allí en su conjunto.
   enlazador responden 200 y su marcador no se escribe, `overflow-checks` responde 200, `[env]` y
   `paths` responden 501 con la clave, y una carpeta responde 501 y después 200 desde el mismo
   proceso.
-- Sobre `64273bf`, el código final: el primer arranque con la caché vacía responde 200 con y sin
-  `SDKROOT` y `DEVELOPER_DIR`, así que `cc` encuentra las herramientas en el entorno vaciado; un
-  wrapper en la configuración y en el entorno del servidor no deja marcador; `[env]`, `paths`, una
-  tabla `source.rusterpret-std` y una carpeta responden 501 y después 200. Un lockfile ausente se
-  escribe como lo escribe cargo, uno sin permiso de escritura responde 500 como falla cargo, un
-  enlace se rechaza con el enlace y el destino sin cambios, y un miembro de un workspace superior
-  no recibe ninguno. De los casos del área `cold-start` pasaron 17 y el de la caché debajo de la
-  carpeta servida. No se ejecutaron allí: los casos con una fuente ajena y su script de
+- Sobre `64273bf`, el código del primer candidato: el primer arranque con la caché vacía responde
+  200 con y sin `SDKROOT` y `DEVELOPER_DIR`, así que `cc` encuentra las herramientas en el entorno
+  vaciado; un wrapper en la configuración y en el entorno del servidor no deja marcador; `[env]`,
+  `paths`, una tabla `source.rusterpret-std` y una carpeta responden 501 y después 200. Un lockfile
+  ausente se escribe como lo escribe cargo, uno sin permiso de escritura responde 500 como falla
+  cargo, un enlace se rechaza con el enlace y el destino sin cambios, y un miembro de un workspace
+  superior no recibe ninguno. De los casos del área `cold-start` pasaron 17 y el de la caché debajo
+  de la carpeta servida. No se ejecutaron allí: los casos con una fuente ajena y su script de
   compilación, el enlace que no lleva a ninguna parte, la tubería con nombre y el límite para un
   cargo que se cuelga.
 - También sobre `64273bf`: un enlace que no lleva a ninguna parte como `~/.cargo/config.toml`

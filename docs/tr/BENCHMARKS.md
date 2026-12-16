@@ -64,17 +64,18 @@ sırayla.
 | Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
 | Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Derleme | cargo varsayılanlarıyla `release` profili, `266200d` commit'i için 2,271,728 baytlık ve `64273bf` için 2,287,280 baytlık ikili dosya |
+| Derleme | cargo varsayılanlarıyla `release` profili, `266200d` commit'i için 2,271,728 baytlık, `64273bf` için 2,287,280 baytlık ve `e40c674` için 2,291,920 baytlık ikili dosya |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.18, 2,211,616 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
-| Yük | `measure.py` betiğinin 2026-12-16 tarihinde iki geçişi, 0.9 yerine 2.0 eşiğiyle, çünkü başka bir kullanıcının süreci bütün süre boyunca bir işlemciyi tuttu: `266200d` üzerinde 21:31 ile 22:18 arasında, günlüğünün satırlarında 1.7 ile 5.2 arasında yükte, ve `crates` ile `install` aşamaları için `64273bf` üzerinde 22:43 ile 22:51 arasında, 1.3 ile 6.6 arasında. 33 beklemenin hepsi eşiğe ulaştı, en uzunu 105 saniye sonra |
+| Yük | `measure.py` betiğinin 2026-12-16 tarihinde iki geçişi, 0.9 yerine 2.0 eşiğiyle, çünkü başka bir kullanıcının süreci bütün süre boyunca bir işlemciyi tuttu: `266200d` üzerinde 21:31 ile 22:18 arasında, günlüğünün satırlarında 1.7 ile 5.2 arasında yükte, ve `crates` ile `install` aşamaları için `64273bf` üzerinde 22:43 ile 22:51 arasında, 1.3 ile 6.6 arasında; üçüncü bir geçiş de 2026-12-17 tarihinde `crates` aşaması için `e40c674` üzerinde 00:24 ile 00:26 arasında, 2.0 ile 3.1 arasında. 36 beklemenin hepsi eşiğe ulaştı, en uzunu 105 saniye sonra |
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 Benchmark ile `pause`, `pages`, `interface` ve `playground` aşamaları, deponun `measure.py`
 betiğiyle `266200d` commit'i üzerinde, içinde hiçbir şeyin düzenlenmediği kendi worktree'sinden
-ölçüldü. Ondan sonraki commit'ler yalnızca cargo'nun yolunu değiştirir; bu yüzden `crates` ve
-`install` aşamaları, kodu son kod olan `64273bf` üzerinde ölçüldü. Her tablo üç çalıştırmanın en
-düşük ve en yüksek değerini verir, bir sütun başka bir şey söylemedikçe milisaniye olarak; tek
+ölçüldü. Ondan sonraki commit'ler yalnızca cargo'nun yolunu değiştirir; bu yüzden `install` aşaması
+`64273bf` üzerinde, `crates` aşaması ise bir kez daha, kodu son kod olan `e40c674` üzerinde ölçüldü;
+hazırlanan standart kütüphane ikisinde de aynıdır, hash'iyle denetlendi. Her tablo üç çalıştırmanın
+en düşük ve en yüksek değerini verir, bir sütun başka bir şey söylemedikçe milisaniye olarak; tek
 seferlik kurulum tablosu çalıştırma başına bir değer, `pause` aşamasının tablosu satır başına 15
 başlatma ve 24 sayfalı tablo sürüm başına bir çalıştırma içerir. Hazırlanmış kütüphaneler
 benchmark'ın her çalıştırmasından önce sayfa önbelleğinden çıkarıldı. `written`, `older_written`,
@@ -192,22 +193,22 @@ Bir değişiklikten sonraki ilk istek; kaydetme ve istek ayrı ayrı.
 
 ### 0.1.19'da crates.io'dan bir kütüphaneyle bir proje
 
-İlk crate'in projesi, bir dizin kaynağından `strsim` 0.11.1: `crates` aşamasının `64273bf` üzerinde,
-yalnızca 0.1.19 ile üç çalıştırması; her çalıştırma başka süreçlerin 1.02 ile 1.03 arasındaki
+İlk crate'in projesi, bir dizin kaynağından `strsim` 0.11.1: `crates` aşamasının `e40c674` üzerinde,
+yalnızca 0.1.19 ile üç çalıştırması; her çalıştırma başka süreçlerin 1.02 ile 1.04 arasındaki
 işlemcisinin yanında. Medyanlar 0.1.18 bölümündeki yerlerinde: sonraki bir başlatma 301.00 ile
-308.59 ms'nin yanında 304.31 ile 307.39 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 293.55
-ile 298.41 ms'nin yanında 294.84 ile 295.72 ms, değişmemiş bir istek 0.39 ile 0.51 ms'nin yanında
-0.38 ile 0.39 ms. İki program bu projede sırayla çalıştırılmadı.
+308.59 ms'nin yanında 295.76 ile 308.68 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 293.55
+ile 298.41 ms'nin yanında 296.80 ile 298.35 ms, değişmemiş bir istek 0.39 ile 0.51 ms'nin yanında
+0.39 ile 0.49 ms. İki program bu projede sırayla çalıştırılmadı.
 
 | Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
 | --- | ---: | ---: | ---: | ---: |
-| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 454.46 ila 483.91 | 454.46 ila 483.91 | 454.46 ila 483.91 |
-| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 446.00 ila 475.00 | 446.00 ila 475.00 | 446.00 ila 475.00 |
-| Aynı proje üzerinde sonraki başlatmalar | 4 | 304.31 ila 307.39 | 306.68 ila 312.14 | 306.68 ila 312.14 |
-| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 289.00 ila 296.00 | 294.00 ila 297.00 | 294.00 ila 297.00 |
-| Değişmemiş bir istek | 2000 | 0.38 ila 0.39 | 0.46 ila 0.48 | 36.31 ila 36.62 |
-| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 6.84 ila 7.03 | 7.22 ila 7.77 | 10.40 ila 24.46 |
-| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 294.84 ila 295.72 | 301.18 ila 301.75 | 303.63 ila 325.40 |
+| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 479.56 ila 509.10 | 479.56 ila 509.10 | 479.56 ila 509.10 |
+| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 470.00 ila 501.00 | 470.00 ila 501.00 | 470.00 ila 501.00 |
+| Aynı proje üzerinde sonraki başlatmalar | 4 | 295.76 ila 308.68 | 297.48 ila 309.51 | 297.48 ila 309.51 |
+| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 288.00 ila 294.00 | 290.00 ila 299.00 | 290.00 ila 299.00 |
+| Değişmemiş bir istek | 2000 | 0.39 ila 0.49 | 0.51 ila 0.58 | 36.54 ila 37.66 |
+| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 7.30 ila 7.55 | 7.81 ila 8.63 | 11.49 ila 86.53 |
+| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 296.80 ila 298.35 | 304.48 ila 305.36 | 305.76 ila 311.33 |
 
 ### 0.1.19'da Linux'ta sıfırdan bir kurulum
 
