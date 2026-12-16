@@ -207,6 +207,24 @@ before, the first with 501. The four ran on Linux, also with the standard librar
 interpreted, and not on a Mac: whether `+verbatim` and `-C split-debuginfo=unpacked` pass there
 is checked by the debugger after the publication.
 
+### Measured
+
+0.1.18 against 0.1.17 as installed from crates.io, in turn, on the commit `4f539ea` from a worktree
+of its own; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Pages without a project** did not change beyond what the runs of one program differ: an
+  unchanged request 0.158 to 0.189 ms against 0.159 to 0.187 ms, the first request after an edit of
+  a page of 196 lines 36.0 to 37.3 ms against 36.6 to 37.2 ms.
+- **A project with a `Cargo.toml` starts 10 to 20 ms later** and takes as much longer after a change
+  of `Cargo.toml`: a later start took 283 to 298 ms and takes 300 to 310 ms. One more call of cargo
+  names the path dependencies before anything is resolved, and a shell stands around every call.
+- **An unchanged request of a project** took 0.45 to 0.51 ms beside 0.38 ms, because the server
+  asked the system twice for every watched file that is missing. The commit `058c277` asks once. It
+  was measured only while another agent built: 0.39 to 0.42 ms beside 0.39 to 0.49 ms of 0.1.17, an
+  observation and not a comparison.
+- **The form for a case that is stored already** measured 0.03 ms more in all three runs, 0.425 to
+  0.432 ms against 0.390 to 0.411 ms. Its cause was not looked for.
+
 ### Verification of 0.1.18
 
 The independent review of the candidate `b1662c5` by another thread of the developer, which did

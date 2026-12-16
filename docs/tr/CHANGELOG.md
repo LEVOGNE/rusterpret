@@ -221,6 +221,25 @@ ilkinde 501 ile. Bu dördü Linux'ta, macOS standart kütüphanesi yorumlanarak 
 çalışmadı: `+verbatim` ve `-C split-debuginfo=unpacked` orada geçiyor mu, bunu debugger ajanı
 yayından sonra denetler.
 
+### Ölçülenler
+
+0.1.18, crates.io'dan kurulduğu haliyle 0.1.17'ye karşı, sırayla, `4f539ea` commit'i üzerinde kendi
+worktree'sinden ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Projesiz sayfalar**, bir programın çalıştırmalarının ayrıştığından öteye değişmedi: değişmemiş
+  bir istek 0.159 ila 0.187 ms, 0.1.17'de 0.158 ila 0.189 ms; 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36.6 ila 37.2 ms, 0.1.17'de 36.0 ila 37.3 ms.
+- **`Cargo.toml` dosyası olan bir proje 10 ila 20 ms daha geç başlar** ve `Cargo.toml`
+  değişikliğinden sonra da o kadar uzun sürer: sonraki bir başlatma 283 ila 298 ms sürüyordu, şimdi
+  300 ila 310 ms sürüyor. Fazladan bir cargo çağrısı, herhangi bir şey çözümlenmeden önce yol
+  bağımlılıklarını adlandırır ve her çağrının çevresinde bir kabuk durur.
+- **Bir projeye yapılan değişmemiş bir istek**, 0.38 ms yanında 0.45 ila 0.51 ms sürdü, çünkü sunucu
+  eksik olan her izlenen dosya için sisteme iki kez soruyordu. `058c277` commit'i bir kez sorar.
+  Yalnızca başka bir ajan derleme yaparken ölçüldü: 0.1.17'nin 0.39 ila 0.49 ms değerinin yanında
+  0.39 ila 0.42 ms; bu bir karşılaştırma değil, bir gözlemdir.
+- **Zaten kaydedilmiş bir vaka için form**, üç çalıştırmanın hepsinde 0.03 ms fazla ölçtü: 0.390 ila
+  0.411 ms yerine 0.425 ila 0.432 ms. Nedeni aranmadı.
+
 ### 0.1.18'in doğrulanması
 
 Kodu yazmamış olan, geliştiricinin başka bir thread'inin `b1662c5` adayı üzerindeki bağımsız

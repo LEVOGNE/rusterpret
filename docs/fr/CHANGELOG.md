@@ -222,6 +222,25 @@ quatre ont tourné sous Linux, aussi avec la bibliothèque standard de macOS int
 un Mac : si `+verbatim` et `-C split-debuginfo=unpacked` y passent, le debugger le vérifie après la
 publication.
 
+### Mesuré
+
+La 0.1.18 contre la 0.1.17 telle qu'installée depuis crates.io, à tour de rôle, sur le commit
+`4f539ea` depuis un worktree à lui ; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Les pages sans projet** n'ont pas changé au-delà de ce dont diffèrent les passes d'un programme
+  : une requête inchangée, 0.158 à 0.189 ms contre 0.159 à 0.187 ms ; la première requête après la
+  modification d'une page de 196 lignes, 36.0 à 37.3 ms contre 36.6 à 37.2 ms.
+- **Un projet avec un `Cargo.toml` démarre 10 à 20 ms plus tard** et prend autant de plus après une
+  modification de `Cargo.toml` : un démarrage ultérieur prenait 283 à 298 ms et prend 300 à 310 ms.
+  Un appel de cargo en plus nomme les dépendances de chemin avant que rien ne soit résolu, et un
+  shell entoure chaque appel.
+- **Une requête inchangée d'un projet** a pris 0.45 à 0.51 ms à côté de 0.38 ms, parce que le
+  serveur interrogeait le système deux fois pour chaque fichier surveillé qui manque. Le commit
+  `058c277` interroge une fois. Il n'a été mesuré que pendant qu'un autre agent compilait : 0.39 à
+  0.42 ms à côté des 0.39 à 0.49 ms de la 0.1.17, une observation et non une comparaison.
+- **Le formulaire pour un cas déjà enregistré** a mesuré 0.03 ms de plus dans les trois passes,
+  0.425 à 0.432 ms contre 0.390 à 0.411 ms. Sa cause n'a pas été cherchée.
+
 ### Vérification de la 0.1.18
 
 La revue indépendante du candidat `b1662c5` par un autre fil du développeur, qui n'a pas écrit le

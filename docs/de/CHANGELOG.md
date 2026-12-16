@@ -226,6 +226,25 @@ ersten mit 501. Die vier liefen unter Linux, auch mit der Standardbibliothek von
 interpretiert, und nicht auf einem Mac: Ob `+verbatim` und `-C split-debuginfo=unpacked` dort
 bestehen, prüft der Debugger nach der Veröffentlichung.
 
+### Gemessen
+
+0.1.18 gegen 0.1.17, wie es von crates.io installiert wird, im Wechsel, auf dem Commit `4f539ea` aus
+einem eigenen Worktree; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Seiten ohne Projekt** änderten sich nicht über das hinaus, worin die Läufe eines Programms
+  abweichen: eine unveränderte Anfrage 0.158 bis 0.189 ms gegen 0.159 bis 0.187 ms, die erste
+  Anfrage nach einer Änderung einer Seite von 196 Zeilen 36.0 bis 37.3 ms gegen 36.6 bis 37.2 ms.
+- **Ein Projekt mit einer `Cargo.toml` startet 10 bis 20 ms später** und braucht nach einer Änderung
+  von `Cargo.toml` ebenso viel länger: Ein späterer Start brauchte 283 bis 298 ms und braucht 300
+  bis 310 ms. Ein Aufruf von cargo mehr nennt die Pfadabhängigkeiten, bevor etwas aufgelöst wird,
+  und um jeden Aufruf steht eine Shell.
+- **Eine unveränderte Anfrage an ein Projekt** brauchte 0.45 bis 0.51 ms neben 0.38 ms, weil der
+  Server das System für jede beobachtete Datei, die fehlt, zweimal fragte. Der Commit `058c277`
+  fragt einmal. Er wurde nur gemessen, während ein anderer Agent baute: 0.39 bis 0.42 ms neben 0.39
+  bis 0.49 ms von 0.1.17, eine Beobachtung und kein Vergleich.
+- **Das Formular für einen schon gespeicherten Fall** maß in allen drei Läufen 0.03 ms mehr, 0.425
+  bis 0.432 ms gegen 0.390 bis 0.411 ms. Nach der Ursache wurde nicht gesucht.
+
 ### Überprüfung von 0.1.18
 
 Die unabhängige Prüfung des Kandidaten `b1662c5` durch einen anderen Thread des Entwicklers, der den

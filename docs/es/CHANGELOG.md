@@ -223,6 +223,25 @@ ejecutaron en Linux, también con la biblioteca estándar de macOS interpretada,
 `+verbatim` y `-C split-debuginfo=unpacked` pasan allí lo comprueba el debugger después de la
 publicación.
 
+### Medido
+
+La 0.1.18 contra la 0.1.17 tal como se instala desde crates.io, por turnos, sobre el commit
+`4f539ea` desde un worktree propio; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Las páginas sin proyecto** no cambiaron más allá de lo que difieren las ejecuciones de un
+  programa: una petición sin cambios, de 0.158 a 0.189 ms contra 0.159 a 0.187 ms; la primera
+  petición tras editar una página de 196 líneas, de 36.0 a 37.3 ms contra 36.6 a 37.2 ms.
+- **Un proyecto con un `Cargo.toml` arranca de 10 a 20 ms más tarde** y tarda otro tanto más tras un
+  cambio de `Cargo.toml`: un arranque posterior tardaba de 283 a 298 ms y tarda de 300 a 310 ms. Una
+  llamada más de cargo nombra las dependencias de ruta antes de resolver nada, y hay un shell
+  alrededor de cada llamada.
+- **Una petición sin cambios a un proyecto** tardó de 0.45 a 0.51 ms junto a 0.38 ms, porque el
+  servidor preguntaba dos veces al sistema por cada archivo vigilado que falta. El commit `058c277`
+  pregunta una vez. Solo se midió mientras otro agente compilaba: de 0.39 a 0.42 ms junto a los 0.39
+  a 0.49 ms de la 0.1.17, una observación y no una comparación.
+- **El formulario para un caso ya guardado** midió 0.03 ms más en las tres ejecuciones, de 0.425 a
+  0.432 ms contra 0.390 a 0.411 ms. No se buscó su causa.
+
 ### Verificación de la 0.1.18
 
 La revisión independiente del candidato `b1662c5` por otro hilo del desarrollador, que no escribió
