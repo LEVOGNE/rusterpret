@@ -2519,6 +2519,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     long to bind one.
   - The protection against a lockfile cargo leaves as it is has no test (see the decisions).
   - On a Mac only the cases of the debugger ran, by hand; the tests of 0.1.19 ran on Linux.
+  - `a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis_process_keeps`
+    failed once in a run of `quick` on `58f7ed0`, with a load of 5 on the machine: it counted five
+    lines of the log where it expects six, right after the sixth answer. It passed alone and in
+    the next run of `quick`. The test reads the log without waiting for the line; it was not
+    changed for 0.1.19.
 - **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
   2026-12-05 for 0.1.18 and moved on 2026-12-15. Rusterpret is `RUSTC_WRAPPER` for every unit:
   it appends its own two settings
