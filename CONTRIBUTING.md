@@ -2420,6 +2420,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   of two tests was written from the debugger's report.
 - **0.1.19: dependency updates and the cache.** First case: the lockfile after a new version of a
   local library (see the plan).
+- **0.1.19: a limit of its own for cargo** (coordinator, 2026-12-16). `--analysis-limit` ends
+  the wait of a request and not cargo, because a first preparation of large dependencies may take
+  longer and goes on for the next request. A cargo that hangs therefore stays until the next
+  state of the project or the end of the server. A separate, much longer limit for a call of
+  cargo ends it.
+- **Files cargo reads that Rusterpret does not look at.** Since 0.1.18 a `Cargo.toml`, a
+  `Cargo.lock` and a configuration file of cargo that is no regular file is refused before cargo
+  runs. Not looked at: what a configuration leads cargo to, such as the folders of a directory
+  source, where a named pipe as the `Cargo.toml` of a package holds cargo; the tests of the guard
+  use exactly that. The guard ends such a cargo with the server.
 - **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
   2026-12-05 for 0.1.18 and moved on 2026-12-15. Rusterpret is `RUSTC_WRAPPER` for every unit:
   it appends its own two settings
