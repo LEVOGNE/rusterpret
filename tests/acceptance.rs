@@ -17326,6 +17326,48 @@ fn the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_i
 }
 
 #[test]
+fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory() {
+    for (case, place) in [
+        ("configuration", "site/.cargo/config.toml"),
+        ("lockfile", "site/Cargo.lock"),
+        ("manifest-above", "Cargo.toml"),
+    ] {
+        let project = Local::project(&format!("large-{case}"));
+        let path = project.directory.join(place);
+        let kept = fs::read(&path).ok();
+        fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
+        let file = fs::File::create(&path).expect("the large file");
+        file.set_len(400 * 1024 * 1024).expect("its length");
+        drop(file);
+        let live = project.serve(&[], &[]);
+        let started = Instant::now();
+        Flagged::refused(&live, case, "is larger than 16 MiB");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{case}: the answer took as long as reading the file"
+        );
+        let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
+            .expect("the status of the server");
+        let peak: u64 = status
+            .lines()
+            .find_map(|line| line.strip_prefix("VmHWM:"))
+            .and_then(|rest| rest.split_whitespace().next())
+            .and_then(|number| number.parse().ok())
+            .expect("the peak of the memory");
+        assert!(
+            peak < 200 * 1024,
+            "{case}: the server took {peak} kB, so it read the file of 400 MiB"
+        );
+        match kept {
+            Some(bytes) => fs::write(&path, bytes).expect("the file as it was"),
+            None => fs::remove_file(&path).expect("the large file removed"),
+        }
+        let back = live.get("/");
+        assert_eq!((back.status, back.body.as_str()), (200, "1"), "{case}: {}", live.told());
+    }
+}
+
+#[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
     let lock = project.site.join("Cargo.lock");

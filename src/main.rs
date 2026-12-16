@@ -12271,6 +12271,7 @@ impl Crates {
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const SETTING: &'static str = "--cargo-limit";
+    const LARGEST: u64 = 16 * 1024 * 1024;
     const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
@@ -12361,10 +12362,25 @@ impl Crates {
         fs::metadata(path).is_ok_and(|found| !found.is_file() && !found.is_dir())
     }
 
+    fn heavy(path: &Path) -> bool {
+        fs::metadata(path).is_ok_and(|found| found.is_file() && found.len() > Self::LARGEST)
+    }
+
     fn regular(path: &Path) -> io::Result<Vec<u8>> {
-        match fs::metadata(path)?.is_file() {
-            true => fs::read(path),
-            false => Err(io::Error::other("not a regular file")),
+        let found = fs::metadata(path)?;
+        if !found.is_file() {
+            return Err(io::Error::other("not a regular file"));
+        }
+        if found.len() > Self::LARGEST {
+            return Err(io::Error::other("larger than the most that is read"));
+        }
+        let mut bytes = Vec::new();
+        fs::File::open(path)?
+            .take(Self::LARGEST + 1)
+            .read_to_end(&mut bytes)?;
+        match bytes.len() as u64 > Self::LARGEST {
+            true => Err(io::Error::other("larger than the most that is read")),
+            false => Ok(bytes),
         }
     }
 
@@ -12376,13 +12392,23 @@ impl Crates {
         read.extend(self.watched.iter().cloned());
         let mut findings = Vec::new();
         for path in read {
-            if !Self::special(&path) {
+            let heavy = Self::heavy(&path);
+            if !heavy && !Self::special(&path) {
                 continue;
             }
             let inside = path.starts_with(root) || path.starts_with(&ground);
-            let finding = match self.bare && !inside {
-                true => String::from(Self::UNREADABLE),
-                false => format!(
+            let finding = match (self.bare && !inside, heavy) {
+                (true, false) => String::from(Self::UNREADABLE),
+                (true, true) => format!(
+                    "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is larger than {} MiB, the most Rusterpret reads of such a file",
+                    Self::LARGEST / (1024 * 1024)
+                ),
+                (false, true) => format!(
+                    "{} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                    path.display(),
+                    Self::LARGEST / (1024 * 1024)
+                ),
+                (false, false) => format!(
                     "{} is not a regular file, and cargo would wait at it or read what is no file",
                     path.display()
                 ),
@@ -12429,7 +12455,7 @@ impl Crates {
         let named = root.join(Self::MANIFEST);
         let manifest = match Self::regular(&named) {
             Ok(manifest) => manifest,
-            Err(_) if Self::special(&named) => Vec::new(),
+            Err(_) if Self::special(&named) || Self::heavy(&named) => Vec::new(),
             Err(_) => return None,
         };
         let lock = Self::regular(&root.join(Self::LOCK)).ok();
@@ -12449,16 +12475,14 @@ impl Crates {
             .clone();
         for path in self.watched.iter().chain(&owned) {
             path.hash(&mut hasher);
-            match fs::metadata(path) {
-                Ok(found) if found.is_file() => match fs::read(path) {
-                    Ok(bytes) => {
-                        hasher.write_u8(1);
-                        hasher.write(&bytes);
-                    }
-                    Err(_) => hasher.write_u8(0),
-                },
-                Ok(found) if !found.is_dir() => hasher.write_u8(2),
-                _ => hasher.write_u8(0),
+            match Self::regular(path) {
+                Ok(bytes) => {
+                    hasher.write_u8(1);
+                    hasher.write(&bytes);
+                }
+                Err(_) => {
+                    hasher.write_u8(u8::from(Self::special(path)) * 2 + u8::from(Self::heavy(path)) * 4);
+                }
             }
         }
         for path in &self.above {
