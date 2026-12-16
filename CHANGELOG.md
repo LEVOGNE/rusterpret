@@ -152,6 +152,15 @@ for programs is on, a name that `[env]` of a configuration of cargo sets is abse
 `option_env!`, as 0.1.17 decided, because the refusal would tell a program what the configuration
 holds.
 
+Three things the delta review found stay open for the next version, and none of them is new. An
+`include` in a configuration of cargo leads cargo to a file Rusterpret does not look at: with a pipe
+or a device there cargo waits, the page answers 503, the server keeps answering and nothing is left
+after its end; with `/dev/zero` cargo reads without an end, and its memory was not measured. A very
+large watched file: with 400 MB as `.cargo/config.toml` the first answer was 500 after 50 s in spite
+of the limit, every further one took 2.5 s and the server grew to 1,230 MB, because it reads and
+hashes that file at every request; this was not run with 0.1.17. And the folders of a directory
+source, where a pipe as the `Cargo.toml` of a package holds cargo.
+
 ### Tests
 
 New tests, each compared with `cargo run` of the same project:
@@ -209,6 +218,17 @@ with the standard library of macOS, as the area `foreign-target` of `testctl.py 
 the other turns `-Zallow-features=` of cargo into `-Zallow-features=x`, which still allows no
 feature a manifest asks for, so nothing changes that a test could see. Its
 verdict was not to publish before the case of `paths`, which 0.1.18 corrects as above.
+
+The same thread then reviewed each correction. On `bd42a22` it read the first guard and named two
+moments in which cargo had none, and programs taken from the `PATH`. On `fbe5b2c`, with the guard as
+it is now, 17 probes held: no process left after the server was ended with KILL, TERM or INT, the
+pipe held only by the server and the shell, the exit code and 70 MB of output of cargo passed on.
+The same round found the named pipe in the place of a configuration file, which held the server
+itself. On `ce9734a`, which corrects that, nine probes held, each of six mutations of the
+corrections failed a test, and its verdict was to publish (`research/2026-12-16-0.1.18-delta/`). Not
+checked: a socket in the place of such a file, the directory source with a pipe by the review
+itself, the case above the served folder against 0.1.17, `-C split-debuginfo` and `+verbatim` on a
+Mac, and the moment between the look at a file and its reading.
 
 ### Mistakes and what they taught in 0.1.18
 

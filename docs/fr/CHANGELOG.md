@@ -160,6 +160,16 @@ donne une autre valeur : tant que l'interface pour les programmes est activée, 
 l'`[env]` d'une configuration de cargo est absent pour `option_env!`, comme l'a décidé la 0.1.17,
 parce que le refus dirait à un programme ce que contient la configuration.
 
+Trois choses trouvées par la revue du delta restent ouvertes pour la prochaine version, et aucune
+n'est nouvelle. Un `include` dans une configuration de cargo mène cargo à un fichier que Rusterpret
+ne regarde pas : avec un tube ou un périphérique à cet endroit cargo attend, la page répond 503, le
+serveur continue de répondre et rien ne reste après sa fin ; avec `/dev/zero` cargo lit sans fin, et
+sa mémoire n'a pas été mesurée. Un très gros fichier surveillé : avec 400 MB en guise de
+`.cargo/config.toml` la première réponse a été 500 après 50 s malgré la limite, chacune des
+suivantes a pris 2.5 s et le serveur a grossi jusqu'à 1,230 MB, parce qu'il lit et hache ce fichier
+à chaque requête ; cela n'a pas été exécuté avec la 0.1.17. Et les dossiers d'une source de
+répertoire, où un tube en guise de `Cargo.toml` d'un paquet retient cargo.
+
 ### Tests
 
 Nouveaux tests, chacun comparé avec `cargo run` du même projet :
@@ -224,6 +234,18 @@ il tourne avec la bibliothèque standard de macOS, comme le lance le domaine `fo
 n'autorise toujours aucune feature que demande un manifeste, si bien que rien ne change qu'un test
 pourrait voir. Son verdict était de ne pas publier avant le cas de `paths`, que la 0.1.18 corrige
 comme ci-dessus.
+
+Le même fil a ensuite revu chaque correction. Sur `bd42a22` il a lu le premier gardien et nommé deux
+instants où cargo n'en avait pas, et des programmes pris dans le `PATH`. Sur `fbe5b2c`, avec le
+gardien tel qu'il est maintenant, 17 sondes ont tenu : aucun processus n'est resté après l'arrêt du
+serveur par KILL, TERM ou INT, le tube n'était tenu que par le serveur et le shell, le code de
+sortie et 70 MB de sortie de cargo ont été transmis. Le même tour a trouvé le tube nommé à la place
+d'un fichier de configuration, qui retenait le serveur lui-même. Sur `ce9734a`, qui corrige cela,
+neuf sondes ont tenu, chacune de six mutations des corrections a fait échouer un test, et son
+verdict a été de publier (`research/2026-12-16-0.1.18-delta/`). Non vérifié : un socket à la place
+d'un tel fichier, la source de répertoire avec un tube par la revue elle-même, le cas au-dessus du
+dossier servi contre la 0.1.17, `-C split-debuginfo` et `+verbatim` sur un Mac, et l'instant entre
+le regard sur un fichier et sa lecture.
 
 ### Erreurs de la 0.1.18 et leurs enseignements
 

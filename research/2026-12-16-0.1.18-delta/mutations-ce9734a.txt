@@ -1,0 +1,18 @@
+stop-keeps-the-pipe: exit 101
+  test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one ... FAILED
+  test result: FAILED. 37 passed; 1 failed; 0 ignored; 0 measured; 220 filtered out; finished in 30.58s
+pipe-not-kept: exit 101
+  test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one ... FAILED
+  test result: FAILED. 37 passed; 1 failed; 0 ignored; 0 measured; 220 filtered out; finished in 31.18s
+odd-not-asked: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 257 filtered out; finished in 31.02s
+special-never: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 257 filtered out; finished in 1.02s
+api-names-the-path: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 257 filtered out; finished in 12.42s
+version-short-flag: exit 101
+  test the_version_is_told_by_both_flags_and_another_flag_gives_the_usage ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.02s

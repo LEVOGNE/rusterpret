@@ -159,6 +159,15 @@ vardır: programlar için arayüz açıkken, bir cargo yapılandırmasının `[e
 bir ad `option_env!` için yoktur; 0.1.17 böyle karar vermişti, çünkü ret bir programa
 yapılandırmanın ne içerdiğini söylerdi.
 
+Delta incelemesinin bulduğu üç şey bir sonraki sürüme açık kalıyor ve hiçbiri yeni değil. Bir cargo
+yapılandırmasındaki `include`, cargo'yu Rusterpret'in bakmadığı bir dosyaya götürür: orada bir kanal
+ya da aygıt varsa cargo bekler, sayfa 503 yanıtını verir, sunucu yanıt vermeyi sürdürür ve sona
+erdikten sonra geriye hiçbir şey kalmaz; `/dev/zero` ile cargo sonsuza dek okur ve belleği
+ölçülmedi. Çok büyük bir izlenen dosya: `.cargo/config.toml` olarak 400 MB ile ilk yanıt, sınıra
+rağmen 50 s sonra 500 oldu, sonraki her yanıt 2.5 s sürdü ve sunucu 1,230 MB boyutuna büyüdü, çünkü
+o dosyayı her istekte okuyup özetini çıkarır; bu, 0.1.17 ile çalıştırılmadı. Bir de bir dizin
+kaynağının klasörleri: orada bir paketin `Cargo.toml` dosyası olarak duran bir kanal cargo'yu tutar.
+
 ### Testler
 
 Her biri aynı projenin `cargo run` çalıştırmasıyla karşılaştırılan yeni testler:
@@ -224,6 +233,18 @@ mutasyonundan 9'u bir testi başarısız kıldı. Geçen ikisinden Apple'daki ad
 `-Zallow-features=x` yapar, bu da bir manifestin istediği hiçbir özelliğe hâlâ izin vermez,
 dolayısıyla bir testin görebileceği hiçbir şey değişmez. Kararı, `paths` durumundan önce
 yayımlamamaktı; 0.1.18 bu durumu yukarıdaki gibi düzeltir.
+
+Aynı thread ardından her düzeltmeyi inceledi. `bd42a22` üzerinde ilk bekçiyi okudu ve cargo'nun
+bekçisiz kaldığı iki anı ve `PATH` değişkeninden alınan programları belirtti. Bekçinin şimdiki
+haliyle `fbe5b2c` üzerinde 17 yoklama tuttu: sunucu KILL, TERM ya da INT ile sonlandırıldıktan sonra
+hiçbir süreç kalmadı, boruyu yalnızca sunucu ve kabuk tutuyordu, cargo'nun çıkış kodu ve 70 MB
+çıktısı aktarıldı. Aynı tur, bir yapılandırma dosyasının yerinde duran ve sunucunun kendisini tutan
+adlandırılmış kanalı buldu. Bunu düzelten `ce9734a` üzerinde dokuz yoklama tuttu, düzeltmelerin altı
+mutasyonunun her biri bir testi başarısız kıldı ve kararı yayımlamak oldu
+(`research/2026-12-16-0.1.18-delta/`). Denetlenmeyenler: böyle bir dosyanın yerinde bir soket,
+incelemenin kendisince bir kanallı dizin kaynağı, sunulan klasörün üstündeki durumun 0.1.17'ye karşı
+denenmesi, bir Mac'te `-C split-debuginfo` ve `+verbatim`, ve bir dosyaya bakma ile onu okuma
+arasındaki an.
 
 ### 0.1.18'deki hatalar ve öğrettikleri
 

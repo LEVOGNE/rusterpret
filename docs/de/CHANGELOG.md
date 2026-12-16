@@ -166,6 +166,16 @@ Schnittstelle für Programme eingeschaltet ist, fehlt für `option_env!` ein Nam
 Konfiguration von cargo setzt, wie 0.1.17 entschied, weil die Ablehnung einem Programm verraten
 würde, was die Konfiguration enthält.
 
+Drei Dinge, die die Delta-Prüfung fand, bleiben für die nächste Version offen, und keines davon ist
+neu. Ein `include` in einer Konfiguration von cargo führt cargo zu einer Datei, nach der Rusterpret
+nicht sieht: Mit einer Pipe oder einem Gerät dort wartet cargo, die Seite antwortet 503, der Server
+antwortet weiter, und nach seinem Ende bleibt nichts übrig; mit `/dev/zero` liest cargo ohne Ende,
+und sein Speicher wurde nicht gemessen. Eine sehr große beobachtete Datei: Mit 400 MB als
+`.cargo/config.toml` kam die erste Antwort als 500 nach 50 s trotz der Frist, jede weitere brauchte
+2.5 s, und der Server wuchs auf 1,230 MB, weil er diese Datei bei jeder Anfrage liest und hasht; mit
+0.1.17 wurde das nicht gefahren. Und die Ordner einer Verzeichnisquelle, wo eine Pipe als
+`Cargo.toml` eines Pakets cargo aufhält.
+
 ### Tests
 
 Neue Tests, jeder mit `cargo run` desselben Projekts verglichen:
@@ -228,6 +238,18 @@ macOS läuft, wie der Bereich `foreign-target` von `testctl.py full` ihn ausfüh
 macht aus `-Zallow-features=` von cargo `-Zallow-features=x`, was weiterhin kein Merkmal erlaubt,
 nach dem ein Manifest fragt, sodass sich nichts ändert, was ein Test sehen könnte. Ihr Urteil war,
 nicht vor dem Fall von `paths` zu veröffentlichen, den 0.1.18 wie oben berichtigt.
+
+Derselbe Thread prüfte danach jede Korrektur. An `bd42a22` las er den ersten Wächter und benannte
+zwei Augenblicke, in denen cargo keinen hatte, und Programme aus dem `PATH`. An `fbe5b2c`, mit dem
+Wächter in seiner jetzigen Form, hielten 17 Proben: kein Prozess blieb, nachdem der Server mit KILL,
+TERM oder INT beendet wurde, die Pipe hielten nur der Server und die Shell, Exit-Code und 70 MB
+Ausgabe von cargo wurden durchgereicht. Dieselbe Runde fand die Named Pipe an der Stelle einer
+Konfigurationsdatei, die den Server selbst aufhielt. An `ce9734a`, das dies korrigiert, hielten neun
+Proben, jede von sechs Mutationen der Korrekturen ließ einen Test scheitern, und sein Urteil
+lautete: veröffentlichen (`research/2026-12-16-0.1.18-delta/`). Nicht geprüft: ein Socket an der
+Stelle einer solchen Datei, die Verzeichnisquelle mit einer Pipe durch die Prüfung selbst, der Fall
+über dem ausgelieferten Ordner gegen 0.1.17, `-C split-debuginfo` und `+verbatim` auf einem Mac und
+der Augenblick zwischen dem Nachsehen nach einer Datei und ihrem Lesen.
 
 ### Fehler in 0.1.18 und was sie gelehrt haben
 
