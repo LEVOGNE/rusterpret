@@ -11965,13 +11965,14 @@ fn a_cargo_toml_in_a_session_of_the_playground_is_not_supported() {
         "a session names no file it wrote"
     );
     for file in [".cargo/config.toml", "sub/.cargo/config.toml"] {
-        let refused = booth.api(
-            &visitor,
-            "write",
+        let refused = booth.post(
+            "/.rusterpret/api/write",
+            &visitor.token,
             &format!("{{\"file\":\"{file}\",\"content\":\"paths = []\\n\"}}"),
         );
+        assert_eq!(refused.status, 403, "{file}: {}", refused.body);
         assert_eq!(
-            refused.get("error").get("kind").text(),
+            Parsed::parse(&refused.body).get("error").get("kind").text(),
             "denied",
             "{file}: a session writes a configuration of cargo"
         );
@@ -17855,7 +17856,9 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
     for (file, content) in [
         (
             "Cargo.toml",
-            String::from("[package]\nname = \"libc\"\nversion = \"9.9.9\"\nedition = \"2021\"\nbuild = \"build.rs\"\n"),
+            String::from(
+                "[package]\nname = \"libc\"\nversion = \"9.9.9\"\nedition = \"2021\"\nbuild = \"build.rs\"\n",
+            ),
         ),
         ("src/lib.rs", String::new()),
         (".cargo-checksum.json", String::from("{\"files\":{}}")),
@@ -17969,8 +17972,15 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             live.told()
         );
         drop(live);
-        assert_eq!(cold.library(), plain, "environment: another standard library");
-        assert!(!cold.mark.exists(), "environment: a program of the environment ran");
+        assert_eq!(
+            cold.library(),
+            plain,
+            "environment: another standard library"
+        );
+        assert!(
+            !cold.mark.exists(),
+            "environment: a program of the environment ran"
+        );
     }
 
     let refused = [
@@ -18186,7 +18196,11 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
         );
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).expect("the mode");
         Live::put(&path, b"[build]\n");
-        assert_eq!(project.native(), "1", "{case} {place}: natively after the repair");
+        assert_eq!(
+            project.native(),
+            "1",
+            "{case} {place}: natively after the repair"
+        );
         let back = live.get("/");
         assert_eq!(
             (back.status, back.body.as_str()),
@@ -18201,7 +18215,10 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
 #[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
 fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again() {
     let cold = Cold::new("cold-start-limit");
-    Live::put(&cold.home.join(".cargo/config.toml"), b"[term]\nquiet = false\n");
+    Live::put(
+        &cold.home.join(".cargo/config.toml"),
+        b"[term]\nquiet = false\n",
+    );
     let scrap = cold.base.join("run");
     fs::create_dir_all(&scrap).expect("a folder for the run");
     let mut command = Live::server();
@@ -18276,7 +18293,10 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
     };
     let fails = |project: &Project, case: &str| {
         let native = project.cargo(&["run", "--offline", "-q"]);
-        assert!(!native.status.success(), "{case}: natively cargo run fails as well");
+        assert!(
+            !native.status.success(),
+            "{case}: natively cargo run fails as well"
+        );
     };
 
     let above = Local::project("lock-workspace-above");
@@ -18301,7 +18321,10 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
     };
     let twin = scripted("lock-then-refused-twin");
     let native = Project::succeeded(twin.cargo(&["run", "--offline", "-q"]));
-    assert_eq!(native, "1", "natively the project with the build script runs");
+    assert_eq!(
+        native, "1",
+        "natively the project with the build script runs"
+    );
     let expected = fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
     let later = scripted("lock-then-refused");
     let live = later.serve(&["--api"], &Project::TOKEN);
@@ -18326,7 +18349,11 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
         .iter()
         .map(|file| file.text().to_owned())
         .collect();
-    assert_eq!(written, ["Cargo.lock"], "describe names the file also with the refusal");
+    assert_eq!(
+        written,
+        ["Cargo.lock"],
+        "describe names the file also with the refusal"
+    );
     drop(live);
 
     for (case, mode) in [("read-only", 0o444), ("no-rights", 0o000)] {
@@ -18348,11 +18375,24 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
             "{case}: {}",
             reply.body
         );
-        assert!(reply.body.contains("Permission denied"), "{case}: {}", reply.body);
+        assert!(
+            reply.body.contains("Permission denied"),
+            "{case}: {}",
+            reply.body
+        );
         fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).expect("the mode");
-        assert_eq!(fs::read(&lock).expect("the lockfile"), before, "{case}: replaced");
+        assert_eq!(
+            fs::read(&lock).expect("the lockfile"),
+            before,
+            "{case}: replaced"
+        );
         let back = live.get("/");
-        assert_eq!((back.status, back.body.as_str()), (200, "1"), "{case}: {}", live.told());
+        assert_eq!(
+            (back.status, back.body.as_str()),
+            (200, "1"),
+            "{case}: {}",
+            live.told()
+        );
     }
 
     let closed = Local::project("lock-folder-read-only");
@@ -18393,7 +18433,11 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
             fs::symlink_metadata(&lock).is_ok_and(|found| found.is_symlink()),
             "{case}: the link was replaced"
         );
-        assert_eq!(fs::read(&real).expect("the lockfile"), before, "{case}: written through");
+        assert_eq!(
+            fs::read(&real).expect("the lockfile"),
+            before,
+            "{case}: written through"
+        );
     }
 }
 

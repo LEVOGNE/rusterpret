@@ -11998,7 +11998,7 @@ impl Graph {
 
     fn beside(workspace: &str) -> String {
         format!(
-                "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
+            "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
         )
     }
 
@@ -12424,7 +12424,11 @@ impl Crates {
                 (Self::HEAVY, 0, None)
             } else {
                 match Self::bounded(path) {
-                    Ok(bytes) => (Self::FILE, 0, Some(bytes)),
+                    Ok(bytes) => (
+                        Self::FILE,
+                        i32::from(found.permissions().readonly()),
+                        Some(bytes),
+                    ),
                     Err(error) => (Self::UNREAD_FILE, code(error), None),
                 }
             }
@@ -12493,7 +12497,7 @@ impl Crates {
         findings
     }
 
-    fn included(&self, root: &Path) -> Vec<String> {
+    fn included(&self, root: &Path, unread: bool) -> Vec<String> {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let mut findings = Vec::new();
         for path in &self.watched {
@@ -12508,7 +12512,10 @@ impl Crates {
                 true => String::from("a configuration of cargo outside the served folder"),
                 false => path.display().to_string(),
             };
-            let finding = match named == Manifest::UNREAD {
+            if (named == Manifest::UNREAD) != unread {
+                continue;
+            }
+            let finding = match unread {
                 true => format!(
                     "{place} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
                 ),
@@ -12806,9 +12813,10 @@ impl Crates {
             _ => Built::plain(),
         };
         let built = match (&built.trouble, &self.root) {
-            (Some((trouble, report)), Some(root)) if self.bare => {
-                Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
-            }
+            (Some((trouble, report)), Some(root)) if self.bare => Built {
+                written: built.written.clone(),
+                ..Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
+            },
             _ => built,
         };
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
@@ -13529,7 +13537,11 @@ impl Crates {
         let described = std::str::from_utf8(&output.stdout)
             .ok()
             .and_then(Json::parse);
-        let workspace = Graph::text(described.as_ref().and_then(|told| told.get("workspace_root")));
+        let workspace = Graph::text(
+            described
+                .as_ref()
+                .and_then(|told| told.get("workspace_root")),
+        );
         match Path::new(&workspace) == root {
             true => Ok(()),
             false => Err((
@@ -13704,7 +13716,7 @@ impl Crates {
         let shown = manifest.display().to_string();
         let mut odd = self.odd(root);
         if odd.is_empty() {
-            odd = self.included(root);
+            odd = self.included(root, false);
         }
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
@@ -13734,7 +13746,10 @@ impl Crates {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let mut flagged = Self::flagged(&settings);
+        let mut flagged = self.included(root, true);
+        if flagged.is_empty() {
+            flagged = Self::flagged(&settings);
+        }
         if flagged.is_empty() {
             flagged = self.sourced(&settings, root);
         }
@@ -19892,7 +19907,8 @@ impl Library {
         let held = Mutex::new(child.stdin.take());
         thread::scope(|scope| {
             let (ended, waited) = mpsc::channel::<()>();
-            let watch = scope.spawn(|| {
+            let held = &held;
+            let watch = scope.spawn(move || {
                 let late = waited.recv_timeout(limit) == Err(RecvTimeoutError::Timeout);
                 if late {
                     held.lock().unwrap_or_else(PoisonError::into_inner).take();
