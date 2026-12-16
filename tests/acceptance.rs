@@ -17237,11 +17237,36 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
         "the control: cargo itself takes the included file"
     );
     for (case, config, included, home) in [
-        ("inside", "include = [\"extra.toml\"]\n", "site/.cargo/extra.toml", false),
-        ("outside", "include = [\"../../extra.toml\"]\n", "extra.toml", false),
-        ("table", "[[include]]\npath = \"extra.toml\"\n", "site/.cargo/extra.toml", false),
-        ("quoted", "\"include\" = \"extra.toml\"\n", "site/.cargo/extra.toml", false),
-        ("home", "include = [\"extra.toml\"]\n", "cargo-home/extra.toml", true),
+        (
+            "inside",
+            "include = [\"extra.toml\"]\n",
+            "site/.cargo/extra.toml",
+            false,
+        ),
+        (
+            "outside",
+            "include = [\"../../extra.toml\"]\n",
+            "extra.toml",
+            false,
+        ),
+        (
+            "table",
+            "[[include]]\npath = \"extra.toml\"\n",
+            "site/.cargo/extra.toml",
+            false,
+        ),
+        (
+            "quoted",
+            "\"include\" = \"extra.toml\"\n",
+            "site/.cargo/extra.toml",
+            false,
+        ),
+        (
+            "home",
+            "include = [\"extra.toml\"]\n",
+            "cargo-home/extra.toml",
+            true,
+        ),
     ] {
         for kind in ["pipe", "file"] {
             let project = Local::project(&format!("include-{case}-{kind}"));
@@ -17309,7 +17334,12 @@ fn the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_i
     let (project, _) = shaped("local-version-shaped");
     let live = project.serve(&[], &[]);
     let before = live.get("/");
-    assert_eq!((before.status, before.body.as_str()), (200, "1"), "{}", live.told());
+    assert_eq!(
+        (before.status, before.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
     Live::put(&project.site.join("mylib/Cargo.toml"), newer.as_bytes());
     let after = live.get("/");
     assert_eq!(
@@ -17363,7 +17393,12 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             None => fs::remove_file(&path).expect("the large file removed"),
         }
         let back = live.get("/");
-        assert_eq!((back.status, back.body.as_str()), (200, "1"), "{case}: {}", live.told());
+        assert_eq!(
+            (back.status, back.body.as_str()),
+            (200, "1"),
+            "{case}: {}",
+            live.told()
+        );
     }
 }
 

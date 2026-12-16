@@ -12481,7 +12481,9 @@ impl Crates {
                     hasher.write(&bytes);
                 }
                 Err(_) => {
-                    hasher.write_u8(u8::from(Self::special(path)) * 2 + u8::from(Self::heavy(path)) * 4);
+                    hasher.write_u8(
+                        u8::from(Self::special(path)) * 2 + u8::from(Self::heavy(path)) * 4,
+                    );
                 }
             }
         }
