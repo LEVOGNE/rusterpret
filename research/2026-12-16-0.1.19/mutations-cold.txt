@@ -1,0 +1,26 @@
+wrappers-not-emptied (case wrapper): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 32.02s
+profile-not-set (case profile): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: profile: another standard library
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 30.50s
+linker-not-set (case linker): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 15.86s
+env-taken (case env): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: env: 42
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 31.25s
+source-of-the-user (case source): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.59s
+package-profile-taken (case package-profile): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: package-profile: rusterpret: cannot prepare the standard library: cargo ended with exit status: 101
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 40.87s
+playground-goes-on (case none): exit 101
+  test a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.02s
