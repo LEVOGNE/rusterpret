@@ -113,10 +113,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.17
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.18
 ```
 
-Rusterpret 0.1.17 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.18` ;
+jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
+
+Rusterpret 0.1.18 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -139,9 +142,13 @@ exécutions en tant que version candidate `45d925e`, avant sa fusion avec le pla
 ainsi que 87 de ses 98 tests : l'agent a laissé de côté les mêmes sept tests, deux dans lesquels une
 page tente de contourner la limite du dossier servi, et deux qui démarrent le serveur sur un port
 choisi par le système, ce que cette machine n'autorisait pas. Le code fusionné de la 0.1.14 et le
-code de la 0.1.15, de la 0.1.16 et de la 0.1.17 n'ont tourné que sous Linux, parce que la machine de
-vérification n'était pas disponible avant leur publication. La 0.0.1 a été testée sous macOS sur
-Apple Silicon. Windows n'est pas encore pris en charge.
+code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux avant leur publication, parce que la
+machine de vérification n'était pas disponible. Après sa publication, la 0.1.17 s'est installée
+depuis crates.io avec `--locked` sur le même MacBook, sa première modification a donné 1 puis 3
+comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils
+attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Le
+code de la 0.1.18 n'a tourné que sous Linux. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+Windows n'est pas encore pris en charge.
 
 ## Votre première page
 
@@ -157,7 +164,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.17 serving hello.rs
+rusterpret 0.1.18 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -593,7 +600,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.17 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.18 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -741,23 +748,35 @@ Un test exécute un projet de deux bibliothèques, l'une de l'édition 2021 avec
 activée et désactivée, un dépassement et une panique, et compare chaque réponse. Dans chaque
 bibliothèque, la valeur temporaire d'un `if let` est libérée comme son édition le décide.
 
+Depuis la 0.1.18, une bibliothèque peut aussi être nommée par un chemin absolu sous le dossier
+servi, tant que l'interface pour les programmes est désactivée. Une bibliothèque que le projet ne
+nomme que sous `[dev-dependencies]`, ou que sous `[build-dependencies]` alors que le projet n'a pas
+de script de build, n'agit pas sur la page et est laissée de côté, comme `cargo run` la laisse de
+côté.
+
 Ce qui répond 501, pas encore pris en charge : un workspace avec des membres, une bibliothèque
-nommée par un chemin absolu, une bibliothèque atteinte par un lien à l'intérieur du dossier servi,
-une bibliothèque que ni le projet ni une autre bibliothèque locale n'utilise comme dépendance normale
-et, comme auparavant, une bibliothèque avec un script de build ou une qui est une macro procédurale,
-parce que cargo ou le compilateur exécuteraient leur code en natif. Tant que l'interface pour les
-programmes est activée, une bibliothèque sous un nom commençant par un point, ou une vers laquelle
-un lien mène hors du dossier servi, est refusée elle aussi, et un refus ne nomme aucun paquet d'une
-bibliothèque locale. Une page ou une bibliothèque qui demande avec `env!` ou `option_env!` une
-variable que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, ou sans l'interface un nom de
-`[env]` de la configuration de cargo, reçoit un 501 qui nomme la variable ; `[lints]` dans `Cargo.toml` et les rustflags d'une configuration ne sont pas encore
-appliqués, comme le disent les limites connues plus bas.
+atteinte par un lien à l'intérieur du dossier servi, une bibliothèque nommée par un chemin absolu
+tant que l'interface pour les programmes est activée et, comme auparavant, une bibliothèque avec un
+script de build ou une qui est une macro procédurale, parce que cargo ou le compilateur
+exécuteraient leur code en natif. Un chemin qui mène hors du dossier servi, directement ou par un
+lien, est refusé avant que cargo n'y ouvre quoi que ce soit. Tant que l'interface pour les
+programmes est activée, une bibliothèque sous un nom commençant par un point est refusée elle aussi,
+et un refus ne nomme aucun paquet d'une bibliothèque locale. Une page ou une bibliothèque qui
+demande avec `env!` ou `option_env!` une variable que cargo définit pour un paquet, comme
+`CARGO_PKG_NAME`, ou sans l'interface un nom de `[env]` de la configuration de cargo, reçoit un 501
+qui nomme la variable. Les flags pour le compilateur reçoivent eux aussi un 501, avec le nom du
+réglage : `build.rustflags` ou `target.<…>.rustflags` dans une configuration de cargo, `RUSTFLAGS`
+et ses parents dans l'environnement du serveur, et un `build.target` pour une autre machine. Il en
+va de même pour `[lints]` dans le `Cargo.toml` du projet ou d'une bibliothèque qu'il compile, dont
+les niveaux ne sont pas encore appliqués, et pour `[patch]` et `[replace]` dans un `Cargo.toml` ou
+une configuration de cargo, qui sont refusés avant que cargo n'ouvre l'endroit qu'ils nomment.
 
 Une bibliothèque compilée auparavant et reprise apporte ses avertissements à chaque préparation,
 dans `diagnostics` et dans le journal du serveur, comme `cargo run` les montre à chaque fois, et les
-limites des diagnostics valent pour la page et ses bibliothèques ensemble. Une bibliothèque locale
-ne peut pas activer une fonctionnalité instable avec `#![feature]` : le compilateur répond `E0725`,
-comme pour une crate de crates.io. Une page le peut, comme en natif avec la nightly épinglée.
+limites des diagnostics valent pour la page et ses bibliothèques ensemble. Depuis la 0.1.18, une
+bibliothèque locale peut activer une fonctionnalité instable avec `#![feature]`, comme le peut une
+page et comme en natif avec la nightly épinglée. Pour une crate de crates.io, le compilateur répond
+`E0725`.
 
 ## L'idée
 
@@ -772,7 +791,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.17. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.18. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -826,12 +845,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.17 sait exécuter
+## Ce que la 0.1.18 sait exécuter
 
-Rusterpret 0.1.17 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.18 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.17 |
+| Domaine | Pris en charge dans la 0.1.18 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -842,7 +861,7 @@ déclare.
 | Fichiers | sous le dossier servi : lecture, écriture, ajout en fin de fichier, positionnement, copie, création et suppression de fichiers et de dossiers, listage de dossiers, renommage, métadonnées, chemins canoniques, le dossier de travail et son changement, permissions, les dates d'un fichier, liens symboliques et physiques (un lien que la page crée, aussi comme lien physique d'un lien, ne contient pas `..` dans sa cible), `sync_all`, `File::lock` avec une limite de l'attente, avec les erreurs du système, voir [Stocker des données](#stocker-des-données). Sous macOS, ils ont été vérifiés sur un Mac avec l'exemple de stockage et les tests de la 0.1.8 à la 0.1.10, et avec 86 des 90 tests de la 0.1.11, avant et après sa publication |
 | Code unsafe | pointeurs bruts, `transmute`, unions, `Box::into_raw`, 22 fonctions de `std::arch::x86_64` pour SSE2. Le comportement indéfini n'est pas détecté |
 | Plusieurs fichiers | `mod name;` à côté de la page, dossiers de modules imbriqués (`outer.rs` avec `outer/inner.rs`, ou `tree/mod.rs`), `include_str!` |
-| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024. Refusé avec 501 : une bibliothèque locale atteinte par un lien, un workspace avec des membres, `panic = "abort"` dans le profil ; `#![feature]` dans une bibliothèque locale ou une crate donne `E0725` ; la crate `libc`, et avec elle toute crate qui l'utilise, est refusée pour son script de build |
+| Bibliothèques | les dépendances que nomment un `Cargo.toml` et un `Cargo.lock` du dossier servi, de crates.io et déjà présentes dans le dossier de cargo, sans scripts de build ni macros procédurales, voir [Une bibliothèque de crates.io](#une-bibliothèque-de-cratesio), et vos propres bibliothèques sous ce dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques). Exécuté avec `strsim` 0.11.1 et avec des bibliothèques locales des éditions 2021 et 2024. Refusé avec 501 : une bibliothèque locale atteinte par un lien, un workspace avec des membres, `panic = "abort"` dans le profil ; `[lints]` dans un `Cargo.toml`, les flags pour le compilateur, `[patch]` et `[replace]` ; `#![feature]` dans une crate de crates.io donne `E0725` ; la crate `libc`, et avec elle toute crate qui l'utilise, est refusée pour son script de build |
 | Point d'entrée | `pub fn run`, avec des paramètres de types entiers jusqu'à 64 bits, `bool`, `&str` ou `Option<&str>`, renvoyant un entier, `String`, `&'static str` ou une réponse de page, une structure avec `status`, `location` et `body`. `pub fn post` pour un formulaire, avec les mêmes règles |
 | Résultats | un entier en texte brut, du texte en HTML, une réponse de page avec son propre statut et son `Location` |
 
@@ -1175,7 +1194,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.17 serving /home/you/site
+rusterpret 0.1.18 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1286,7 +1305,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.17 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.18 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1337,7 +1356,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.17, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.18, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1432,7 +1451,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.17 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.18 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1455,7 +1474,7 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.17, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.18, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
@@ -1503,7 +1522,7 @@ interrogé ce port :
 | la même chose avec `--port <port> --host rebound.example` | `42` avec `Host: rebound.example`, 403 avec `Host: other.example` |
 | `rusterpret serve <copy of examples/site> --api`, puis `GET /about.html` avec `Host: rebound.example` | 403, et 200 avec l'adresse du serveur ; sans `--api`, 200 sous n'importe quel nom ; `--host` sans `--api` se termine par l'aide d'utilisation et le code de sortie 2 |
 | `claude plugin validate ./claude-plugin` et `claude plugin validate .` avec Claude Code 2.1.332 | `✔ Validation passed` pour les deux, et « These checks found nothing to report » pour le plugin |
-| `mcp-publisher validate server.json` du MCP Registry, version 1.8.21 | `server.json is valid` |
+| `mcp-publisher validate server.json` du MCP Registry, version 1.8.33 | `server.json is valid` |
 | la ligne de commande de l'entrée pour le MCP Registry, interrogée par l'entrée standard : `rusterpret mcp <copy of examples/site> --port 0`, et `rusterpret mcp . --port=0` dans ce dossier | les deux fois, `about` nomme le dossier et une adresse avec un port choisi par le système, et `/double?x=21` répond `42` ; `rusterpret serve <copy of examples/site> --api=true` se termine par l'aide d'utilisation et le code de sortie 2 |
 | les deux commandes de la section « Utiliser avec Codex ou Claude Code » | pas sur la machine de test Linux, où aucun des deux clients n'est connecté à un compte. Elles ont tourné sur un MacBook, comme le dit cette section |
 | ouverture de l'adresse dans un navigateur, modification du fichier, rechargement | non répété depuis la 0.0.1, parce que le navigateur de la machine de test n'a pas le droit d'ouvrir des adresses locales. Dernière exécution avec la 0.0.1 sur un Mac |
@@ -1520,9 +1539,9 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 224 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
+| `cargo test` | 238 tests réussis, 2 ignorés : le benchmark et l'exécution d'endurance |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
-| `uv run --no-project measure.py <results> <program of 0.1.16> <port> benchmarks starts pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.17> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1560,7 +1579,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.17
+## Limites connues de la 0.1.18
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
@@ -1579,11 +1598,13 @@ compilateur sont en anglais.
 - Un paramètre de `run` ou `post` d'un type entier de 128 bits, ou de type `&mut str`, met fin à la
   requête avec un 501.
 - La page d'un projet et ses bibliothèques locales sont compilées par Rusterpret, pas par cargo, et
-  deux choses que cargo donne à une crate ne les atteignent pas encore. Les `rustflags` d'une
-  configuration de cargo ne s'appliquent pas, si bien que `cfg!(fast)` après
-  `rustflags = ["--cfg", "fast"]` est faux là où `cargo run` donne vrai, et un lint qu'interdisent
-  les `[lints]` de `Cargo.toml` n'arrête pas la page, qui répond 200 là où cargo s'arrête sur le
-  lint. La prochaine version prend les deux dans les appels au compilateur que cargo fait lui-même.
+  deux choses que cargo donne à une crate ne les atteignent pas encore. Les flags pour le
+  compilateur ne sont pas appliqués : un projet dont la configuration de cargo définit `rustflags`,
+  ou dont le serveur tourne avec `RUSTFLAGS`, reçoit un 501 qui nomme le réglage, là où la 0.1.17
+  répondait 200 avec `cfg!(fast)` faux. Et les niveaux de `[lints]` ne sont pas appliqués : un
+  `Cargo.toml` avec `[lints]` reçoit un 501, là où la 0.1.17 répondait 200 pour une page que cargo
+  arrête sur le lint. Une version ultérieure prend les deux dans les appels au compilateur que
+  cargo fait lui-même.
 - Une page n'atteint que les fichiers sous le dossier servi, et, tant que l'interface pour les
   programmes est active, seulement ceux que l'interface atteint. Chaque chemin est utilisé par des
   dossiers ouverts, par les appels d'une page, par les opérations de l'interface, par la livraison
@@ -1651,10 +1672,10 @@ compilateur sont en anglais.
   qui arrive 0.2 seconde plus tard 28 ms. Les chiffres se trouvent dans
   [`BENCHMARKS.md`](BENCHMARKS.md).
 - Un projet ne peut dépendre que de crates de crates.io et de ses propres bibliothèques sous son
-  dossier, sans script de build, sans macro procédurale et sans `#![feature]`, qui leur est interdit
-  parce que Rusterpret lance cargo et compile ses propres bibliothèques avec `-Zallow-features=`.
-  Une bibliothèque locale nommée par un chemin absolu, un crate de git ou d'un autre registre et un
-  workspace avec des membres sont refusés. Cargo tourne hors ligne : ce qui n'est pas dans le
+  dossier, sans script de build et sans macro procédurale. Une crate de crates.io ne peut pas
+  activer `#![feature]`, parce que Rusterpret lance cargo avec `-Zallow-features=`. Une
+  bibliothèque locale atteinte par un lien, un crate de git ou d'un autre registre et un workspace
+  avec des membres sont refusés. Cargo tourne hors ligne : ce qui n'est pas dans le
   dossier de cargo, vous le téléchargez avec `cargo fetch`. Une préparation qui a échoué est
   conservée jusqu'à ce que `Cargo.toml`, `Cargo.lock` ou un fichier de configuration de cargo
   change, ou que le serveur démarre. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.
@@ -1664,13 +1685,21 @@ compilateur sont en anglais.
   cargo a vérifié reste dans le dossier de cache, dans un dossier par projet. Rien de cela n'a
   tourné sur un Mac.
 - Trois choses que cargo donne nativement à un paquet n'atteignent pas encore une page ni une
-  bibliothèque locale : les niveaux de `[lints]` dans `Cargo.toml`, qui ne sont pas appliqués ; les
-  rustflags d'une configuration de cargo et de l'environnement, qui sont omis en silence, si bien
-  qu'un `--cfg fast` n'y est pas défini pour une page ou une bibliothèque et que `cfg!(fast)` est
-  faux ; et l'environnement que cargo définit pour un paquet, comme `CARGO_PKG_NAME`, et les noms de
-  `[env]` de sa configuration, auxquels `env!` et `option_env!` répondent par 501 dans un projet ;
-  tant que l'interface est active, un nom de `[env]` est absent à la place. La version suivante prend
-  les trois dans les propres appels du compilateur par cargo.
+  bibliothèque locale : les niveaux de `[lints]` dans `Cargo.toml` et les rustflags d'une
+  configuration de cargo et de l'environnement, qui font chacun refuser le projet par un 501 avec
+  leur nom ; et l'environnement que cargo définit pour un paquet, comme
+  `CARGO_PKG_NAME`, et les noms de `[env]` de sa configuration, auxquels `env!` et `option_env!`
+  répondent par 501 dans un projet ; tant que l'interface est active, un nom de `[env]` est absent
+  à la place. Une version ultérieure prend les trois dans les propres appels du compilateur par
+  cargo.
+- Quand la version d'une bibliothèque locale change dans son `Cargo.toml`, `cargo run` écrit
+  lui-même le nouveau `Cargo.lock`. Rusterpret n'écrit jamais de fichier de verrouillage : il
+  répond 500 et dit que `Cargo.lock` ne correspond pas à `Cargo.toml`, jusqu'à ce que cargo l'ait
+  écrit, puis répond sans redémarrage.
+- `[lints]`, `[patch]` et `[replace]` sont trouvés par les en-têtes des tables et les clés du
+  `Cargo.toml`, sous toutes les graphies, et non par une recherche du mot : une dépendance qui
+  s'appelle elle-même `patch`, `replace` ou `lints` tourne. Un `Cargo.toml` dont Rusterpret ne peut
+  pas suivre la forme est refusé.
 - `panic = "abort"` dans un profil reçoit un 501. La page prend `overflow-checks` et
   `debug-assertions` du profil de son paquet, comme une bibliothèque locale.
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain

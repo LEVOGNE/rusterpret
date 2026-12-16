@@ -1,0 +1,9 @@
+
+running 1 test
+test a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.12s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.44s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)

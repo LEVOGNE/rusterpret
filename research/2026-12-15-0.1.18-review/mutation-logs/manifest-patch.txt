@@ -1,0 +1,98 @@
+
+running 2 tests
+test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... FAILED
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused ... FAILED
+
+failures:
+
+---- a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused stdout ----
+
+thread 'a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused' (1498863) panicked at tests/acceptance.rs:12853:9:
+rusterpret: the project asks for what this version does not prepare:
+
+  strsim 0.11.1 is taken from a folder by [patch] or [replace], and only dependencies from crates.io and local libraries named with `path` are prepared
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:45619:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-crate-patch/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-crate-patch/site in 79 ms (unsupported)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1498861-crate-patch/site
+http://127.0.0.1:45619/
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+---- a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused stdout ----
+
+thread 'a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused' (1498862) panicked at tests/acceptance.rs:17561:9:
+assertion `left == right` failed: [patch.crates-io]
+strsim = { path = "/nonexistent/strsim" }
+: rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.
+
+error: patch location `/nonexistent/strsim` does not contain packages matching `strsim`
+help: check `strsim` patch definition for `https://github.com/rust-lang/crates.io-index` in `$TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site/Cargo.toml`
+
+  left: (500, "diagnostic")
+ right: (501, "unsupported")
+the log of the server at 127.0.0.1:34821:
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 244 ms (ready, no dependencies)
+rusterpret 0.1.18 serving $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site
+http://127.0.0.1:34821/
+prepared index.rs version 1 in 603 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 116 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 243 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 124 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 266 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 119 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 237 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 138 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 234 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 139 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 247 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 134 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 236 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=455 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site with cargo ...
+prepared the dependencies of $TMPDIR/review/target/tmp/rusterpret-1498861-names-of-tables/site in 99 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused
+    a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 242 filtered out; finished in 3.67s
+
+   Compiling rusterpret v0.1.18 ($TMPDIR/review)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.08s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+error: test failed, to rerun pass `--test acceptance`

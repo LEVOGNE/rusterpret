@@ -1,0 +1,4 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-16 19:20:19	crates-1	2.00	300	300	2.26	no
+2026-12-16 19:23:50	crates-2	2.00	60	60	3.80	no
+2026-12-16 19:25:46	crates-3	2.00	60	0	2.00	yes

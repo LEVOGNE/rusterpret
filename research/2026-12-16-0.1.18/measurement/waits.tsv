@@ -1,0 +1,31 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-16 17:58:36	benchmark-older-1 attempt 1	2.00	300	0	1.95	yes
+2026-12-16 18:00:49	benchmark-older-1 attempt 2	2.00	300	15	1.93	yes
+2026-12-16 18:03:10	benchmark-older-1 attempt 3	2.00	300	25	1.95	yes
+2026-12-16 18:05:26	benchmark-1 attempt 1	2.00	300	20	1.92	yes
+2026-12-16 18:07:36	benchmark-1 attempt 2	2.00	300	15	1.96	yes
+2026-12-16 18:09:46	benchmark-1 attempt 3	2.00	300	15	1.97	yes
+2026-12-16 18:11:55	benchmark-older-2 attempt 1	2.00	300	15	1.95	yes
+2026-12-16 18:14:13	benchmark-older-2 attempt 2	2.00	300	20	1.93	yes
+2026-12-16 18:16:29	benchmark-older-2 attempt 3	2.00	300	20	1.99	yes
+2026-12-16 18:18:36	benchmark-2 attempt 1	2.00	300	10	1.95	yes
+2026-12-16 18:20:51	benchmark-2 attempt 2	2.00	300	20	1.93	yes
+2026-12-16 18:23:02	benchmark-2 attempt 3	2.00	300	15	1.97	yes
+2026-12-16 18:25:07	benchmark-older-3 attempt 1	2.00	300	10	1.97	yes
+2026-12-16 18:27:11	benchmark-older-3 attempt 2	2.00	300	10	1.96	yes
+2026-12-16 18:29:25	benchmark-older-3 attempt 3	2.00	300	20	1.94	yes
+2026-12-16 18:31:39	benchmark-3 attempt 1	2.00	300	20	1.97	yes
+2026-12-16 18:33:49	benchmark-3 attempt 2	2.00	300	15	1.98	yes
+2026-12-16 18:35:53	benchmark-3 attempt 3	2.00	300	10	1.98	yes
+2026-12-16 18:39:04	interface-1	2.00	300	0	1.72	yes
+2026-12-16 18:39:48	interface-2	2.00	300	0	1.98	yes
+2026-12-16 18:40:47	interface-3	2.00	300	15	1.92	yes
+2026-12-16 18:41:41	playground-1	2.00	300	10	1.98	yes
+2026-12-16 18:42:06	playground-2	2.00	300	10	1.96	yes
+2026-12-16 18:42:21	playground-3	2.00	300	0	1.97	yes
+2026-12-16 18:42:41	crates-1	2.00	300	5	1.96	yes
+2026-12-16 18:42:56	crates-2	2.00	300	5	1.96	yes
+2026-12-16 18:43:06	crates-3	2.00	300	0	1.96	yes
+2026-12-16 18:43:26	install-1	2.00	300	10	1.96	yes
+2026-12-16 18:45:13	install-2	2.00	300	20	1.98	yes
+2026-12-16 18:46:47	install-3	2.00	300	30	1.95	yes

@@ -10,6 +10,286 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.18 (2026-12-16)
+
+0.1.18, 0.1.17'deki bir projenin kütüphanelerini sağlamlaştırır. Kuralı şudur: desteklenen bir
+durum `cargo run`'ın sonucunu verir, desteklenmeyen bir durum ise gerekçesiyle 501 verir, hiçbir
+zaman başka bir değerle 200 vermez. Bulgular, "Rusterpret Debugger" ajanının 0.1.17 adayı üzerinde,
+Linux'ta ve bir Mac'te, 2026-12-15 tarihinde yaptığı denetimlerden gelir. 0.1.18, Linux üzerinde
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), 0.1.17'nin üzerine geliştirilir ve test edilir.
+
+### Derleyici bayrakları adlarıyla reddedilir
+
+0.1.17, bir cargo yapılandırmasının ve ortamın rustflags değerlerini tek söz etmeden dışarıda
+bırakıyordu: `[build]` altında `rustflags = ["--cfg", "fast"]` varken `cfg!(fast)` döndüren bir
+sayfa, `cargo run` `true` yazdırırken 200 ile `false` yanıtını verdi. Bu yanlış bir yanıttır.
+0.1.18 böyle bir projeyi 501 ile yanıtlar ve ayarı adlandırır; bu, sonraki bir sürüm bayrakları
+cargo'nun derleyiciyi kendi çağırışlarından alana kadar sürer.
+
+- **Reddedilenler:** bir cargo yapılandırmasında liste ya da tek metin olarak `build.rustflags` ve
+  `target.<triple>.rustflags` ya da `target.<cfg>.rustflags`; sunucunun ortamında `RUSTFLAGS`,
+  `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` ve `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`; ve
+  Rusterpret'ın hazırladığı hedeften başka bir hedefi adlandıran `build.target` ya da
+  `CARGO_BUILD_TARGET`.
+- **Yeniden başlatma olmadan.** Yapılandırma dosyası kalktığında sonraki istek yeniden yanıt verir.
+- **Bir `target.<cfg>` tablosu, `cfg` ifadesi değerlendirilmeden reddedilir.** Bayrakları bu
+  makinede geçerli olmayacak bir projeyi de reddedebilir: yanlış değil, açıkça.
+- **İki çağrı yerine bir çağrı.** Ayarlar, tüm yapılandırmayı cargo'nun birleştirdiği şekliyle
+  veren tek bir `cargo config get` çağrısından gelir. Aynı yanıt, 0.1.17'nin her biri için cargo'yu
+  bir kez çağırdığı `[env]` adlarını ve `unstable` tablosunu da verir.
+
+### Yol bağımlılıkları, cargo herhangi bir şeyi çözümlemeden önce denetlenir
+
+Sunulan klasörün dışına götüren bir bağlantı üzerinden ulaşılan bir kütüphane için 0.1.17 501 ile
+yanıt veriyordu, ancak debugger ajanının aldığı bir sistem çağrısı izi, cargo'nun dışarıdaki
+`Cargo.toml` dosyasını çoktan açtığını ve onun `src/lib.rs` dosyasına baktığını gösterdi. 0.1.18
+önce cargo'ya yalnızca manifestin özel bir kopyasının yol bağımlılıklarını sorar
+(`cargo metadata --no-deps`, bunların hiçbirini açmaz), her birinin manifestini sunulan klasörün
+altında ve hiçbir bağlantıdan geçmeden kendisi açar, onu kopyaya yerleştirir ve yeni bir yol
+çıkmayana kadar yeniden sorar. Klasörden çıkan bir yol ya da yolu üzerindeki bir bağlantı orada
+reddedilir.
+
+- **Bir izle denetlendi:** bağlantı dışarıyı gösterirken sunucunun hiçbir süreci dışarıdaki
+  klasörün altında bir dosya açmaz; geriye o klasörün tek bir `readlink` çağrısı kalır, Rusterpret
+  bununla içerideki bir bağlantıyı dışarı götüren bir bağlantıdan ayırt eder.
+- **Manifestin yerinde bir tuzak:** dışarıda geçerli olmayan bir manifest ya da onun yerinde, bir
+  okuyucuyu bekletecek adlandırılmış bir kanal (named pipe) hiçbir şeyi değiştirmez: yanıt 501'dir
+  ve cargo'nun dosya hakkındaki mesajı görünmez.
+- **Sunulan klasörün dışındaki bir workspace'i ya da üyeyi adlandıran bir manifest** 501 ile
+  reddedilir; 0.1.17 burada cargo'nun dışarıdaki dosya hakkındaki mesajıyla 500 yanıtını veriyordu.
+- **`[patch]` ve `[replace]`, cargo çözümlemeden önce reddedilir.** Bunların bir yoldan aldığı bir
+  paket, cargo'nun adlandırdığı yol bağımlılıkları arasında yer almaz ve cargo, 0.1.17 onu
+  reddetmeden önce, sunulan klasörün dışında da olsa, onun manifestini açıyordu. Artık `patch` ya da
+  `replace` adını geçiren bir `Cargo.toml` ve bunlardan birini ayarlayan bir cargo yapılandırması,
+  cargo'nun o çalıştırmasından önce 501 ile yanıtlanır. 0.1.17 bir klasörden alınan böyle her paketi
+  zaten reddediyordu; bu yüzden çalışmış hiçbir proje reddedilmez.
+- **Tabloların başlıkları ve anahtarlarla bulunur.** Rusterpret, cargo dosyayı kabul ettikten sonra,
+  tırnak içindeki adlar ve onların kaçış dizileri çözülmüş olarak, manifestin tablo başlıklarını,
+  noktalı anahtarlarını ve satır içi tablolarını izler ve en üst düzeyde bir anahtar `patch` ya da
+  `replace` ile başladığında reddeder. Kendisi `patch`, `replace` ya da `lints` adını taşıyan bir
+  bağımlılık, bir testin `cargo run` karşısında gösterdiği gibi çalışır. Biçimini izleyemediği bir
+  dosya reddedilir.
+- **Kapanmayan:** sunulan klasörün üstündeki bir klasörde bulunan bir `Cargo.toml` dosyası,
+  cargo'nun kendi workspace aramasıyla okunur. Okunamadığında yanıt, arızanın bu türünü adlandırır.
+
+### `[lints]` adıyla reddedilir
+
+Bir `Cargo.toml` içindeki `[lints]` düzeyleri Rusterpret tarafından uygulanmaz ve 0.1.17 bunu
+bilinen bir sınır olarak söylüyordu: `dead_code = "deny"` ve kimsenin çağırmadığı bir fonksiyonla
+`cargo run` hatayla durur, sayfa ise 200 ile yanıt veriyordu. 0.1.18, projenin ya da sayfa için
+derlenen yerel bir kütüphanenin `Cargo.toml` dosyası `lints` adını, `lints.workspace = true` olarak
+da, geçirdiğinde 501 ile yanıt verir ve dosyayı adlandırır. Tablo olmadan sonraki istek, yeniden
+başlatma olmadan, yeniden yanıt verir. Derlenmeyen bir kütüphane, yalnızca testler için olan bir
+kütüphane, ret getirmez. Bir cargo yapılandırmasındaki bir `[lints]` tablosunun sabitlenmiş cargo
+ile etkisi yoktur: denendiğinde uyarıyı verir, hata vermez; bu yüzden reddedilmez. Arayüz üzerinden
+ret, aynı metinle `run` işleminin 501 durumu olarak gelir.
+
+### Kendi kütüphanelerin
+
+- **Yalnızca testler ya da yalnızca bir derleme için olan bir kütüphaneye dokunulmaz.** Yalnızca
+  `[dev-dependencies]` altındaki yerel bir kütüphane 0.1.17'de 500 ile ("no matching package"),
+  build script'i olmayan bir paketin `[build-dependencies]` altındaki bir kütüphane ise 501 ile
+  yanıt veriyordu. İkisi de `cargo run` üzerinde etkili değildir ve iki proje de artık native olarak
+  olduğu gibi yanıt verir. Bir build script'i varsa 501 kalır.
+- **Yerel bir kütüphanede `#![feature]`.** Yerel bir kütüphane, bir sayfanın yapabildiği gibi ve
+  native olarak olduğu gibi, sabitlenmiş nightly'nin kararsız bir özelliğini açabilir; 0.1.17
+  `E0725` ile yanıt veriyordu. Bir test, `#![feature(specialization)]` içeren bir kütüphaneyi
+  `cargo run` karşısında çalıştırır. crates.io'dan bir crate `E0725` hatasını korur.
+- **Sunulan klasörün altında mutlak bir yolla adlandırılan bir kütüphane**, programlar için arayüz
+  kapalıyken çalışır ve onun bir değişikliği sonraki istekte yeni sonucu verir. Arayüz açıkken 501
+  ile reddedilmeye devam eder.
+- **Yerel bir kütüphanenin yeni bir sürümü.** Bir kütüphanenin `Cargo.toml` dosyasındaki sürüm
+  değiştiğinde `cargo run` yeni `Cargo.lock` dosyasını kendisi yazar; hiçbir zaman kilit dosyası
+  yazmayan Rusterpret ise 500 ile yanıt verir. Yanıt artık arızanın türünü arayüz olmadan da
+  adlandırır: `Cargo.lock`, `Cargo.toml` ile uyuşmaz; onu yazan komutla birlikte. Cargo onu
+  yazdıktan sonra sonraki istek yeniden başlatma olmadan yanıt verir. Kilit dosyasını yazmak sonraki
+  bir sürümün işidir.
+- **Bir Mac'te `pthread` ve `dl`.** macOS'in sistem kütüphanesi ikisini de taşır; bu yüzden bir
+  Apple hedefi için bunları `#[link]` ile adlandıran bir crate artık reddedilmez. `util` orada
+  reddedilmeye devam eder. Linux'ta yorumlanan macOS standart kütüphanesiyle denetlendi; debugger
+  ajanı 0.1.17'nin üç retini bir Mac'te gördü.
+
+### Güvenlik
+
+- **Bir cargo yapılandırmasındaki `paths`, cargo çalışmadan önce reddedilir.** `b1662c5` adayının
+  bağımsız denetimi, cargo klasörünün ya da projenin yapılandırmasındaki `paths = [...]` ifadesinin,
+  ret gelmeden önce ilk `cargo metadata` çağrısına sunulan klasörün dışındaki bir manifesti
+  açtırdığını buldu: orada geçerli olmayan bir manifestle yanıt cargo'nun mesajıyla birlikte 500
+  oldu, onun yerine konmuş adlandırılmış bir kanalla 74 s sonra 503 oldu ve sunucu sona erdikten
+  sonra cargo'nun bir süreci canlı kaldı. 0.1.17 ve önceki sürümler etkilenir; bu, durumla
+  gösterildi: kurulu 0.1.17'ye karşı kanal 75 s sonra 503 verdi ve geride cargo bıraktı. 0.1.18,
+  `paths` ifadesini `[patch]` ve `[replace]` gibi, cargo'nun başka herhangi bir çağrısından önce 501
+  ile ve `cargo config get` yanıtından aldığı adıyla reddeder.
+- **Cargo'nun okuduğu bir dosyanın yerindeki adlandırılmış kanal artık sunucuyu tutmuyor.**
+  İncelemenin deltası, sunulan klasörde ya da onun üstündeki bir klasörde `.cargo/config.toml`
+  olarak duran adlandırılmış bir kanalın sunucunun kendisini beklettiğini buldu: port açık, yanıt
+  yok, günlükte satır yok ve `--analysis-limit` etki etmiyordu, bir durumda 14 dakika boyunca.
+  Sunucu bu dosyaları, projenin işareti için, kendisi ve süre sınırı olmadan okuyordu. 0.1.17 ve
+  önceki sürümler etkilenir; bu, sunulan klasördeki durumla gösterildi. Artık sunucu `Cargo.toml`,
+  `Cargo.lock` ve cargo'nun yapılandırma dosyalarını yalnızca olağan dosyalarsa okur ve cargo'nun
+  her çağrısından önce sunulan klasörden köke kadar `Cargo.toml`, `.cargo/config` ve
+  `.cargo/config.toml` dosyalarına, `Cargo.lock` dosyasına ve cargo klasörüne bakar: bunlardan biri
+  kanal, aygıt ya da soket ise 501 ve nedeniyle yanıt verilir ve cargo çalışmaz. Sunulan klasörün
+  üstündeki bir `Cargo.toml` da artık sunucunun izlediklerine dahildir; böylece değişmesi projeyi
+  yeniden hazırlar. Bir test, arayüzle ve arayüzsüz, sekiz yere bir kanal koyar: saniyeler içinde
+  501, bu sırada klasörün bir dosyası teslim edilir ve kanal kalkınca sayfa yeniden başlatma olmadan
+  yine yanıt verir. Bakma ile okuma arasında bir dosya hâlâ değiştirilebilir; bu durum için
+  aşağıdaki bekçi cargo'yu sunucuyla birlikte sonlandırır.
+- **Cargo'nun hiçbir süreci sunucudan uzun yaşamaz.** Şimdiye kadar cargo'nun eski bir çağrısını
+  yalnızca projenin daha yeni bir durumu sonlandırıyordu. Artık cargo'nun her çağrısını bir bekçi
+  başlatır: `/bin/sh`, yeni bir süreç grubunun lideri olarak cargo'yu o grupta başlatır ve sunucudan
+  gelen bir boruda bekler; boru kapandığında, sunucu öldürüldüğü için de olsa, kendi grubunu
+  öldürür, başka hiçbir şeyi değil. Bekçi cargo'dan önce oradadır, hiçbir süreci bir numarayla
+  öldürmez ve yalnızca kabuğun yerleşik komutlarını kullanır; böylece sunucunun `PATH`
+  değişkenindeki hiçbir program çalışmaz. Daha yeni bir durum, eski bir çağrıyı bu boruyu kapatarak
+  sonlandırır. Testler cargo'yu, projenin üstünde bir workspace aradığı yerde adlandırılmış bir
+  kanalda tutar, arayüzle ve arayüzsüz ve `cat`, `kill`, `sleep` ve `sh` programları iz bırakacak
+  bir `PATH` ile, sunucuyu SIGKILL ile sonlandırır ve onun başlattığı hiçbir süreç bulmaz; daha yeni
+  bir durum iki değil, bir cargo'yu bekler bırakır. Bekçinin beş mutasyonundan dördü bir testi
+  başarısız kılar, cargo'nun borunun okuma ucunu devraldığı biri ise hiçbir şeyi değiştirmez.
+
+### 0.1.18'de henüz desteklenmeyenler
+
+0.1.17 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Üyeleri olan
+bir workspace, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane ve arayüz
+açıkken mutlak bir yolla adlandırılan bir kütüphane 501 ile yanıt verir. `[lints]`, derleyici
+bayrakları ve cargo'nun bir paket için ayarladığı ortam uygulanmaz ve adlarıyla 501 yanıtını verir.
+Bir projenin, `cargo run`'ın başka bir değer verdiği yerde 200 ile yanıt verdiği bilinen bir durum
+vardır: programlar için arayüz açıkken, bir cargo yapılandırmasının `[env]` tablosunun ayarladığı
+bir ad `option_env!` için yoktur; 0.1.17 böyle karar vermişti, çünkü ret bir programa
+yapılandırmanın ne içerdiğini söylerdi.
+
+Delta incelemesinin bulduğu üç şey bir sonraki sürüme açık kalıyor ve hiçbiri yeni değil. Bir cargo
+yapılandırmasındaki `include`, cargo'yu Rusterpret'in bakmadığı bir dosyaya götürür: orada bir kanal
+ya da aygıt varsa cargo bekler, sayfa 503 yanıtını verir, sunucu yanıt vermeyi sürdürür ve sona
+erdikten sonra geriye hiçbir şey kalmaz; `/dev/zero` ile cargo sonsuza dek okur ve belleği
+ölçülmedi. Çok büyük bir izlenen dosya: `.cargo/config.toml` olarak 400 MB ile ilk yanıt, sınıra
+rağmen 50 s sonra 500 oldu, sonraki her yanıt 2.5 s sürdü ve sunucu 1,230 MB boyutuna büyüdü, çünkü
+o dosyayı her istekte okuyup özetini çıkarır; bu, 0.1.17 ile çalıştırılmadı. Bir de bir dizin
+kaynağının klasörleri: orada bir paketin `Cargo.toml` dosyası olarak duran bir kanal cargo'yu tutar.
+
+### Testler
+
+Her biri aynı projenin `cargo run` çalıştırmasıyla karşılaştırılan yeni testler:
+
+- bir yapılandırmadaki bayraklar, dört yazılışta, arayüzle ve arayüz olmadan, her biri adıyla
+  reddedilen ve dosya kaldırıldıktan sonra yeniden yanıtlanan, ve başka bir makine için
+  `build.target`;
+- sunucunun ortamındaki bayraklar, dört değişkende, arayüzle ve arayüz olmadan, ve
+  `CARGO_BUILD_TARGET`;
+- dışarıdaki bir kütüphaneye bir bağlantı, geçersiz bir manifestle ve yerinde adlandırılmış bir
+  kanalla;
+- manifesti geçerli olmayan dışarıdaki bir yol bağımlılığı, arayüzle ve arayüz olmadan: 501 ve
+  yanıtta, günlükte ya da cargo'nun mesajında dosyadan tek söz yok;
+- yalnızca `[dev-dependencies]` altında bir kütüphane ve yalnızca `[build-dependencies]` altında
+  bir kütüphane;
+- `#![feature(specialization)]` içeren bir kütüphane ve `#![feature(rustc_attrs)]` içeren bir
+  kütüphane;
+- mutlak bir yolla adlandırılan, iki kez değiştirilen, arayüz açıkken reddedilen ve yol dışarı
+  götürdüğünde reddedilen bir kütüphane;
+- sürümü değişen bir kütüphane, cargo kilit dosyasını yazana kadar ve yazdıktan sonra;
+- `[lints]`, sayfanın ve bir kütüphanenin `Cargo.toml` dosyasında, lint ile duran `cargo run`
+  karşısında: HTTP üzerinden ve arayüzün `run` işlemiyle reddedilen, tablo olmadan yeniden
+  yanıtlanan ve yalnızca testler için olan bir kütüphanede reddedilmeyen;
+- iki yazılışta `[patch]`, biri adında bir kaçış dizisiyle, ve `[replace]`, her biri dışarıda
+  geçerli olmayan bir manifesti adlandıran, arayüzle ve arayüz olmadan, ve bir cargo
+  yapılandırmasında `[patch]`, yamayı alan `cargo run` karşısında;
+- `patch`, `replace` ve `lints` adlı üç yerel kütüphanesi olan, üç kelimenin anahtar sözcük olarak
+  da, birkaç satırlık bir metinde ve `[package.metadata]` altında geçtiği, `cargo run` gibi yanıt
+  veren bir proje; ve 14 yazılışta, başlık, noktalı anahtar ve satır içi tablo olarak üç tablo, her
+  biri reddedilen, üçü üyeleri olan bir workspace olarak;
+- bir sayfanın adlandırdığı `pthread`, `dl` ve `util`, Linux için ve macOS standart kütüphanesi
+  için;
+- projenin ve cargo klasörünün yapılandırmasında, her biri dışarıdaki adlandırılmış bir kanalı
+  manifest olarak adlandıran `paths`: saniyeler içinde 501 ve sunucunun bitiminden sonra cargo'nun
+  hiçbir süreci kalmaz; ayrıca projenin üstündeki bir kanalda takılan ve sunucuyla birlikte sona
+  eren bir cargo;
+- `rusterpret` ile sürümü yazdıran ve 0 ile biten `rusterpret --version` ve `-V`. 0.1.17'ye kadar
+  ikisi de kullanım yardımını yazdırıyordu.
+
+0.1.17'nin artık native tarafı da belirten, debugger ajanının yazdığı testleri: iki kez bulunan bir
+modül (`E0761`) cargo'nun çalıştırmasıyla, sayfanın paketinde cargo'nun çalıştırdığı bir build
+script'i, cargo'nun `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` ve `CARGO_PKG_VERSION` için verdiği
+değerler ve profil altında `cfg!(panic = "abort")`. Mac'teki çalıştırmadan beri iki beklenti
+platforma göre geçerlidir: `+verbatim` ile adlandırılan bir kütüphane native olarak macOS'te
+bağlanır ve Linux'ta başarısız olur, ve cargo macOS'te `-C split-debuginfo` geçirir, bu da bir
+analiz üzerinde etkili değildir. Yayımlanmış 0.1.17'nin Mac'teki ikinci çalıştırması iki beklenti
+daha ekledi: macOS'in bağlayıcısı ikinci bir `__rust_dealloc` için yalnızca uyarır ve program 11
+yazdırır, oysa Linux'ta bağlanmaz; ve cargo orada `LD_LIBRARY_PATH` yerine
+`DYLD_FALLBACK_LIBRARY_PATH` adını verir. İkisinde de Rusterpret önceden olduğu gibi yanıt verir,
+ilkinde 501 ile. Bu dördü Linux'ta, macOS standart kütüphanesi yorumlanarak da çalıştı, bir Mac'te
+çalışmadı: `+verbatim` ve `-C split-debuginfo=unpacked` orada geçiyor mu, bunu debugger ajanı
+yayından sonra denetler.
+
+### Ölçülenler
+
+0.1.18, crates.io'dan kurulduğu haliyle 0.1.17'ye karşı, sırayla, `4f539ea` commit'i üzerinde kendi
+worktree'sinden ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Projesiz sayfalar**, bir programın çalıştırmalarının ayrıştığından öteye değişmedi: değişmemiş
+  bir istek 0.159 ila 0.187 ms, 0.1.17'de 0.158 ila 0.189 ms; 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36.6 ila 37.2 ms, 0.1.17'de 36.0 ila 37.3 ms.
+- **`Cargo.toml` dosyası olan bir proje 10 ila 20 ms daha geç başlar** ve `Cargo.toml`
+  değişikliğinden sonra da o kadar uzun sürer: sonraki bir başlatma 283 ila 298 ms sürüyordu, şimdi
+  300 ila 310 ms sürüyor. Fazladan bir cargo çağrısı, herhangi bir şey çözümlenmeden önce yol
+  bağımlılıklarını adlandırır ve her çağrının çevresinde bir kabuk durur.
+- **Bir projeye yapılan değişmemiş bir istek**, 0.38 ms yanında 0.45 ila 0.51 ms sürdü, çünkü sunucu
+  eksik olan her izlenen dosya için sisteme iki kez soruyordu. `058c277` commit'i bir kez sorar.
+  Yalnızca başka bir ajan derleme yaparken ölçüldü: 0.1.17'nin 0.39 ila 0.49 ms değerinin yanında
+  0.39 ila 0.42 ms; bu bir karşılaştırma değil, bir gözlemdir.
+- **Zaten kaydedilmiş bir vaka için form**, üç çalıştırmanın hepsinde 0.03 ms fazla ölçtü: 0.390 ila
+  0.411 ms yerine 0.425 ila 0.432 ms. Nedeni aranmadı.
+
+### 0.1.18'in doğrulanması
+
+Kodu yazmamış olan, geliştiricinin başka bir thread'inin `b1662c5` adayı üzerindeki bağımsız
+denetimi (`research/2026-12-15-0.1.18-review/`): sunulan klasörün dışına çıkan yollara, profile,
+bayraklara, `[env]` tablosuna, bir yapılandırmada adlandırılan programlara, git'e ve çevrimdışı
+başka bir registry'ye ve 18 yazılışta `[lints]` tablosuna yönelik yoklamaları dayandı ve koddaki 11
+mutasyonundan 9'u bir testi başarısız kıldı. Geçen ikisinden Apple'daki adlarla ilgili olanı,
+`testctl.py full` içindeki `foreign-target` alanının çalıştırdığı gibi macOS standart kütüphanesiyle
+çalıştığında testi başarısız kılar; diğeri cargo'nun `-Zallow-features=` ayarını
+`-Zallow-features=x` yapar, bu da bir manifestin istediği hiçbir özelliğe hâlâ izin vermez,
+dolayısıyla bir testin görebileceği hiçbir şey değişmez. Kararı, `paths` durumundan önce
+yayımlamamaktı; 0.1.18 bu durumu yukarıdaki gibi düzeltir.
+
+Aynı thread ardından her düzeltmeyi inceledi. `bd42a22` üzerinde ilk bekçiyi okudu ve cargo'nun
+bekçisiz kaldığı iki anı ve `PATH` değişkeninden alınan programları belirtti. Bekçinin şimdiki
+haliyle `fbe5b2c` üzerinde 17 yoklama tuttu: sunucu KILL, TERM ya da INT ile sonlandırıldıktan sonra
+hiçbir süreç kalmadı, boruyu yalnızca sunucu ve kabuk tutuyordu, cargo'nun çıkış kodu ve 70 MB
+çıktısı aktarıldı. Aynı tur, bir yapılandırma dosyasının yerinde duran ve sunucunun kendisini tutan
+adlandırılmış kanalı buldu. Bunu düzelten `ce9734a` üzerinde dokuz yoklama tuttu, düzeltmelerin altı
+mutasyonunun her biri bir testi başarısız kıldı ve kararı yayımlamak oldu
+(`research/2026-12-16-0.1.18-delta/`). Denetlenmeyenler: böyle bir dosyanın yerinde bir soket,
+incelemenin kendisince bir kanallı dizin kaynağı, sunulan klasörün üstündeki durumun 0.1.17'ye karşı
+denenmesi, bir Mac'te `-C split-debuginfo` ve `+verbatim`, ve bir dosyaya bakma ile onu okuma
+arasındaki an.
+
+`testctl.py full`, `a4c6fd6` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılanlar, on altı alanın hepsi: programın, fuzz paketinin ve konuğun biçimi ve lint denetimi,
+2'si yok sayılan 238 test, playground'un sayfası, TypeScript SDK 1.32.2 ile denetim, eskisi gibi
+ikisi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1797446525
+tohumuyla 20,000 tur süren derin rastgele çalıştırma, dört hedefin her biri için 181 s fuzzing,
+hiçbirinde bütçe içinde bir şey bulunmadı, ve paket. Önceki bir çalıştırmadan alınan: yok.
+Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama
+yok. README'nin komutları `058c277` üzerinde çalıştı; o commit'ten sonra yalnızca belgeler değişti.
+`mcp-publisher` 1.8.33, `server.json` dosyasını geçerli saydı. MCP Registry hâlâ 0.1.16 sürümünü
+listeliyor: 0.1.17 oraya girilmedi, çünkü bunun için yapılan oturum açma onaylanmadan süresi doldu.
+
+### 0.1.18'deki hatalar ve öğrettikleri
+
+- **Altında değişen kod üzerinde bir ölçüm.** Benchmark her çalıştırmadan önce programı derler ve
+  bekçi, ölçüm sürerken aynı checkout içinde yeniden yazıldı. İkinci çalıştırmasından itibaren
+  hiçbir testin çalıştırmadığı kodu ölçtü ve `crates` aşamasında durdu, çünkü o bekçi cargo'yu hemen
+  öldürüyordu: bir kabuğun arka plan işi boruyu değil `/dev/null` dosyasını okur. O geçişten hiçbir
+  şey kullanılmıyor. O zamandan beri bir ölçüm, içinde hiçbir şeyin düzenlenmediği, sabit bir commit
+  üzerindeki kendi worktree'sinden çalışır ve notu o commit'i adlandırır.
+- **Kimsenin beklemediği bir çalıştırma.** Ölçüm, oturumdan uzun yaşasın diye bağımsız başlatıldı.
+  46 dakika sonra durdu, geliştiriciyi hiçbir şey uyandırmadı ve durdurulan çalıştırmanın bir
+  sunucusu hâlâ dinlerken iş 16 saat durdu. O zamandan beri uzun bir çalıştırma, sonu bildirilen bir
+  arka plan komutudur ve bir kesintiden sonra ilk adım kendi çalıştırmalarına ve süreçlerine
+  bakmaktır.
+
 ## 0.1.17 (2026-12-15)
 
 0.1.17, projesi kendi kütüphanelerini `path` ile adlandıran sayfaları çalıştırır; bu, sahibin

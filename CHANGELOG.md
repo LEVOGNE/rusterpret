@@ -10,6 +10,269 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.18 (2026-12-16)
+
+0.1.18 hardens the libraries of a project of 0.1.17. Its rule: a case that is supported gives the
+result of `cargo run`, and a case that is not gives 501 with its reason, never 200 with another
+value. The findings come from the checks of the agent "Rusterpret Debugger" on the candidate of
+0.1.17, on Linux and on a Mac, on 2026-12-15. 0.1.18 is developed and tested on Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.17.
+
+### Flags for the compiler are refused with their name
+
+0.1.17 left the rustflags of a configuration of cargo and of the environment out, without a word:
+with `rustflags = ["--cfg", "fast"]` under `[build]`, a page that returns `cfg!(fast)` answered
+`false` with 200, where `cargo run` prints `true`. That is a wrong answer. 0.1.18 answers such a
+project with 501 and names the setting, until a later version takes the flags from cargo's own
+calls of the compiler.
+
+- **What is refused:** `build.rustflags` and `target.<triple>.rustflags` or `target.<cfg>.rustflags`
+  in a configuration of cargo, as a list or as one text; `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`,
+  `CARGO_BUILD_RUSTFLAGS` and `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` in the environment of the server;
+  and `build.target` or `CARGO_BUILD_TARGET` that names another target than the one Rusterpret
+  prepares for.
+- **Without a restart.** When the configuration file goes, the next request answers again.
+- **A table `target.<cfg>` is refused without evaluating its `cfg`.** It may refuse a project whose
+  flags would not apply on this machine: loud, not wrong.
+- **One call instead of two.** The settings come from one `cargo config get`, which gives the whole
+  configuration as cargo merged it. The same answer gives the names of `[env]` and the table
+  `unstable`, for which 0.1.17 called cargo once each.
+
+### Path dependencies are checked before cargo resolves anything
+
+For a library reached through a link that leads outside the served folder, 0.1.17 answered 501, but
+a trace of the calls of the system by the debugger showed that cargo had already opened the
+`Cargo.toml` outside and looked at its `src/lib.rs`. 0.1.18 asks cargo first for the path
+dependencies of a private copy of the manifest alone (`cargo metadata --no-deps`, which opens none
+of them), opens the manifest of each one itself, below the served folder and through no link, lays
+it into the copy and asks again until no new path appears. A path that leaves the folder, or a
+link on its way, is refused there.
+
+- **Checked with a trace:** with the link outside, no process of the server opens a file below the
+  folder outside; what is left is one `readlink` of that folder, by which Rusterpret tells a link
+  inside from one that leads out.
+- **A trap in the place of the manifest:** a manifest outside that is not valid, or a named pipe in
+  its place, which would hold a reader, changes nothing: the answer is the 501, and the message of
+  cargo about the file does not appear.
+- **A manifest that names a workspace or a member outside the served folder** is refused with 501,
+  where 0.1.17 answered 500 with the message of cargo about the file outside.
+- **`[patch]` and `[replace]` are refused before cargo resolves.** A package they take from a path
+  is not among the path dependencies cargo names, and cargo opened its manifest, also outside the
+  served folder, before 0.1.17 refused it. Now a `Cargo.toml` that names `patch` or `replace`, and
+  a configuration of cargo that sets one of them, is answered with 501 before that run of cargo.
+  0.1.17 refused every such package from a folder already, so no project that ran is refused.
+- **Found by the heads of the tables and the keys.** Rusterpret follows the heads of the tables,
+  the dotted keys and the inline tables of the manifest, with quoted names and their escapes
+  resolved, after cargo has accepted the file, and refuses when a key begins with `patch` or
+  `replace` at the top. A dependency that is itself called `patch`, `replace` or `lints` runs, as
+  a test shows against `cargo run`. A file whose form it cannot follow is refused.
+- **Not closed:** a `Cargo.toml` in a folder above the served one is read by cargo's own search
+  for a workspace. When it cannot be read, the answer names that kind of failure.
+
+### `[lints]` is refused with its name
+
+The levels of `[lints]` in a `Cargo.toml` are not applied by Rusterpret, and 0.1.17 said so as a
+known limit: with `dead_code = "deny"` and a function nobody calls, `cargo run` stops with the
+error and the page answered 200. 0.1.18 answers 501 and names the file when the `Cargo.toml` of
+the project, or of a local library that is compiled for the page, names `lints`, also as
+`lints.workspace = true`. Without the table the next request answers again, without a restart. A
+library that is not compiled, one only for tests, brings no refusal. A table `[lints]` in a
+configuration of cargo has no effect with the pinned cargo: tried, it gives the warning and no
+error, so it is not refused. Through the interface the refusal comes as the status 501 of `run`
+with the same text.
+
+### Your own libraries
+
+- **A library only for tests or only for a build is left alone.** A local library under
+  `[dev-dependencies]` alone answered 500 in 0.1.17 ("no matching package"), and one under
+  `[build-dependencies]` of a package without a build script 501. Neither acts on `cargo run`, and
+  both projects now answer as natively. With a build script the 501 stays.
+- **`#![feature]` in a local library.** A local library can turn on an unstable feature of the
+  pinned nightly, as a page can and as natively; 0.1.17 answered `E0725`. A test runs a library
+  with `#![feature(specialization)]` against `cargo run`. A crate from crates.io keeps `E0725`.
+- **A library named by an absolute path** below the served folder runs while the interface for
+  programs is off, and a change of it gives the new result at the next request. While the
+  interface is on it stays refused with 501.
+- **A new version of a local library.** When the version in the `Cargo.toml` of a library changes,
+  `cargo run` writes the new `Cargo.lock` itself, and Rusterpret, which never writes a lockfile,
+  answers 500. The answer now names the kind of the failure also without the interface: `Cargo.lock`
+  does not fit `Cargo.toml`, with the command that writes it. After cargo wrote it, the next
+  request answers without a restart. Writing the lockfile is the work of a later version.
+- **`pthread` and `dl` on a Mac.** The system library of macOS carries both, so for an Apple target
+  a crate that names them with `#[link]` is no longer refused. `util` stays refused there. Checked
+  with the standard library of macOS interpreted on Linux; the debugger saw the three refusals of
+  0.1.17 on a Mac.
+
+### Security
+
+- **`paths` in a configuration of cargo is refused before cargo runs.** The independent review of
+  the candidate `b1662c5` found that `paths = [...]` in the configuration of the cargo home or of
+  the project let the first `cargo metadata` open a manifest outside the served folder before the
+  refusal came: with a manifest there that is not valid the answer was 500 with the message of
+  cargo, and with a named pipe in its place 503 after 74 s, and a process of cargo stayed alive
+  after the server had ended. 0.1.17 and earlier versions are affected, shown with the case: the
+  pipe against the installed 0.1.17 gave 503 after 75 s and left cargo behind. 0.1.18 refuses
+  `paths` with 501 and its name from the answer of `cargo config get`, as `[patch]` and
+  `[replace]`, before any other call of cargo.
+- **A named pipe in the place of a file cargo reads no longer holds the server.** The delta of the
+  review found that a named pipe as `.cargo/config.toml` in the served folder or in a folder above
+  it made the server itself wait: the port open, no answer, no line in the log, and
+  `--analysis-limit` did not act, in one case for 14 minutes. The server read these files itself,
+  for the mark of the project, without a limit. 0.1.17 and earlier versions are affected, shown with
+  the case in the served folder. Now the server reads `Cargo.toml`, `Cargo.lock` and the
+  configuration files of cargo only when they are regular files, and before every call of cargo it
+  looks at `Cargo.toml`, `.cargo/config` and `.cargo/config.toml` from the served folder up to the
+  root, at `Cargo.lock` and at the cargo home: one of them that is a pipe, a device or a socket is
+  answered with 501 and its reason, and cargo does not run. A `Cargo.toml` above the served folder
+  now also belongs to what the server watches, so a change of it prepares the project again. A test
+  puts a pipe in eight places, with and without the interface: 501 within seconds, a file of the
+  folder delivered meanwhile, and the page again without the pipe, without a restart. Between the
+  look and the read a file can still be swapped; for that case the guard below ends cargo with the
+  server.
+- **No process of cargo outlives the server.** Until now only a newer state of the project ended an
+  older call of cargo. Now every call of cargo is started by a guard: `/bin/sh` as the leader of a
+  new process group starts cargo in that group and waits on a pipe from the server; when the pipe
+  closes, also because the server was killed, it kills its own group and nothing else. The guard is
+  there before cargo, it kills no process by a number, and it uses only what the shell has built in,
+  so no program from the `PATH` of the server runs. A newer state ends an older call by closing that
+  pipe. Tests hold cargo at a named pipe where it looks for a workspace above the project, with and
+  without the interface and with a `PATH` whose `cat`, `kill`, `sleep` and `sh` would leave a mark,
+  end the server with SIGKILL and find no process it started; a newer state leaves one cargo
+  waiting, not two. Of five mutations of the guard four fail a test, and one, in which cargo
+  inherits the reading end of the pipe, changes nothing.
+
+### Not supported yet in 0.1.18
+
+Everything listed for 0.1.17 still applies, except what this version corrects. A workspace with
+members, a library reached through a link inside the served folder and a library named by an
+absolute path while the interface is on answer 501. `[lints]`, flags for the compiler and the
+environment cargo sets for a package are not applied and answer 501 with their name. One case is
+known in which a project answers 200 where `cargo run` gives another value: while the interface
+for programs is on, a name that `[env]` of a configuration of cargo sets is absent for
+`option_env!`, as 0.1.17 decided, because the refusal would tell a program what the configuration
+holds.
+
+Three things the delta review found stay open for the next version, and none of them is new. An
+`include` in a configuration of cargo leads cargo to a file Rusterpret does not look at: with a pipe
+or a device there cargo waits, the page answers 503, the server keeps answering and nothing is left
+after its end; with `/dev/zero` cargo reads without an end, and its memory was not measured. A very
+large watched file: with 400 MB as `.cargo/config.toml` the first answer was 500 after 50 s in spite
+of the limit, every further one took 2.5 s and the server grew to 1,230 MB, because it reads and
+hashes that file at every request; this was not run with 0.1.17. And the folders of a directory
+source, where a pipe as the `Cargo.toml` of a package holds cargo.
+
+### Tests
+
+New tests, each compared with `cargo run` of the same project:
+
+- flags in a configuration, in four spellings, with and without the interface, each refused with
+  its name and answered again after the file is removed, and `build.target` for another machine;
+- flags in the environment of the server, in four variables, with and without the interface, and
+  `CARGO_BUILD_TARGET`;
+- a link to a library outside, with an invalid manifest and with a named pipe in its place;
+- a path dependency outside whose manifest is not valid, with and without the interface: the 501,
+  and no word of the file in the answer, the log or the message of cargo;
+- a library only under `[dev-dependencies]`, and one only under `[build-dependencies]`;
+- a library with `#![feature(specialization)]` and one with `#![feature(rustc_attrs)]`;
+- a library named by an absolute path, changed twice, refused while the interface is on, and
+  refused when the path leads outside;
+- a library whose version changes, until and after cargo wrote the lockfile;
+- `[lints]` in the `Cargo.toml` of the page and of a library, against `cargo run`, which stops with
+  the lint: refused over HTTP and through `run` of the interface, answered again without the
+  table, and not refused for a library only for tests;
+- `[patch]` in two spellings, one with an escape in its name, and `[replace]`, each naming a
+  manifest outside that is not valid, with and without the interface, and `[patch]` in a
+  configuration of cargo, against `cargo run`, which takes the patch;
+- a project with three local libraries named `patch`, `replace` and `lints`, with the three words
+  also as keywords, in a text of several lines and below `[package.metadata]`, which answers as
+  `cargo run`; and the three tables in 14 spellings, as heads, dotted keys and inline tables,
+  each refused, three of them as a workspace with members;
+- `pthread`, `dl` and `util` named by a page, for Linux and for the standard library of macOS;
+- `paths` in the configuration of the project and of the cargo home, each naming a named pipe
+  outside as the manifest: 501 within seconds and no process of cargo after the end of the
+  server, and a cargo that hangs at a pipe above the project, which ends with the server;
+- `rusterpret --version` and `-V`, which print `rusterpret` and the version and end with 0. Up
+  to 0.1.17 both printed the usage.
+
+Tests of 0.1.17 that now state the native side as well, written by the debugger: a module found
+twice (`E0761`) with the run of cargo, a build script of the page's package that cargo runs, the
+values cargo gives for `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` and `CARGO_PKG_VERSION`, and
+`cfg!(panic = "abort")` under the profile. Two expectations hold per platform since the run on a
+Mac: a library named with `+verbatim` links natively on macOS and fails on Linux, and cargo passes
+`-C split-debuginfo` on macOS, which does not act on an analysis. The second run on a Mac, of the
+published 0.1.17, added two: the linker of macOS only warns of a second `__rust_dealloc`, and the
+program prints 11, where it does not link on Linux; and cargo names
+`DYLD_FALLBACK_LIBRARY_PATH` there instead of `LD_LIBRARY_PATH`. In both Rusterpret answers as
+before, the first with 501. The four ran on Linux, also with the standard library of macOS
+interpreted, and not on a Mac: whether `+verbatim` and `-C split-debuginfo=unpacked` pass there
+is checked by the debugger after the publication.
+
+### Measured
+
+0.1.18 against 0.1.17 as installed from crates.io, in turn, on the commit `4f539ea` from a worktree
+of its own; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Pages without a project** did not change beyond what the runs of one program differ: an
+  unchanged request 0.158 to 0.189 ms against 0.159 to 0.187 ms, the first request after an edit of
+  a page of 196 lines 36.0 to 37.3 ms against 36.6 to 37.2 ms.
+- **A project with a `Cargo.toml` starts 10 to 20 ms later** and takes as much longer after a change
+  of `Cargo.toml`: a later start took 283 to 298 ms and takes 300 to 310 ms. One more call of cargo
+  names the path dependencies before anything is resolved, and a shell stands around every call.
+- **An unchanged request of a project** took 0.45 to 0.51 ms beside 0.38 ms, because the server
+  asked the system twice for every watched file that is missing. The commit `058c277` asks once. It
+  was measured only while another agent built: 0.39 to 0.42 ms beside 0.39 to 0.49 ms of 0.1.17, an
+  observation and not a comparison.
+- **The form for a case that is stored already** measured 0.03 ms more in all three runs, 0.425 to
+  0.432 ms against 0.390 to 0.411 ms. Its cause was not looked for.
+
+### Verification of 0.1.18
+
+The independent review of the candidate `b1662c5` by another thread of the developer, which did
+not write the code (`research/2026-12-15-0.1.18-review/`): its probes of the ways out of the
+served folder, of the profile, the flags, `[env]`, programs named in a configuration, git and
+another registry offline and `[lints]` in 18 spellings held, and 9 of its 11 mutations of the code
+failed a test. Of the two that passed, the one of the names on Apple fails the test when it runs
+with the standard library of macOS, as the area `foreign-target` of `testctl.py full` runs it, and
+the other turns `-Zallow-features=` of cargo into `-Zallow-features=x`, which still allows no
+feature a manifest asks for, so nothing changes that a test could see. Its
+verdict was not to publish before the case of `paths`, which 0.1.18 corrects as above.
+
+The same thread then reviewed each correction. On `bd42a22` it read the first guard and named two
+moments in which cargo had none, and programs taken from the `PATH`. On `fbe5b2c`, with the guard as
+it is now, 17 probes held: no process left after the server was ended with KILL, TERM or INT, the
+pipe held only by the server and the shell, the exit code and 70 MB of output of cargo passed on.
+The same round found the named pipe in the place of a configuration file, which held the server
+itself. On `ce9734a`, which corrects that, nine probes held, each of six mutations of the
+corrections failed a test, and its verdict was to publish (`research/2026-12-16-0.1.18-delta/`). Not
+checked: a socket in the place of such a file, the directory source with a pipe by the review
+itself, the case above the served folder against 0.1.17, `-C split-debuginfo` and `+verbatim` on a
+Mac, and the moment between the look at a file and its reading.
+
+`testctl.py full` passed on `a4c6fd6`, on an isolated copy, with the reference client. Executed, all
+sixteen areas: format and lint of the program, of the fuzz package and of the guest, the 238 tests
+with 2 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
+the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
+run with the seed 1797446525 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+each nothing found in the budget, and the package. Taken over from an earlier run: nothing. Skipped:
+Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule is set up. The commands
+of the README ran on `058c277`; after that commit only documents changed. `mcp-publisher` 1.8.33
+called `server.json` valid. The MCP Registry still lists 0.1.16: 0.1.17 was not entered there,
+because the sign-in for it ran out unconfirmed.
+
+### Mistakes and what they taught in 0.1.18
+
+- **A measurement on code that changed under it.** The benchmark builds the program before each run,
+  and the guard was rewritten in the same checkout while the measurement ran. From its second run on
+  it measured code no test had run, and it stopped in the phase `crates` because that guard killed
+  cargo at once: a background job of a shell reads `/dev/null`, not the pipe. Nothing of that pass
+  is used. Since then a measurement runs from a worktree of its own on a fixed commit, in which
+  nothing is edited, and its note names that commit.
+- **A run nobody waited for.** The measurement was started detached, so that it would outlive the
+  session. It stopped after 46 minutes, nothing woke the developer, and the work stood for 16 hours
+  with a server of the stopped run still listening. Since then a long run is a background command of
+  the turn, whose end is reported, and after a break the first step is to look for one's own runs
+  and processes.
+
 ## 0.1.17 (2026-12-15)
 
 0.1.17 runs pages whose project names libraries of its own with `path`, the order of the owner of

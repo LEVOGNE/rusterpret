@@ -11,6 +11,288 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.18 (2026-12-16)
+
+La 0.1.18 refuerza las bibliotecas de un proyecto de la 0.1.17. Su regla: un caso admitido da el
+resultado de `cargo run`, y uno que no lo está da 501 con su motivo, nunca 200 con otro valor. Los
+hallazgos vienen de las comprobaciones del agente «Rusterpret Debugger» sobre el candidato de la
+0.1.17, en Linux y en un Mac, el 2026-12-15. La 0.1.18 se desarrolla y se prueba en Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.17.
+
+### Los flags para el compilador se rechazan con su nombre
+
+La 0.1.17 omitía los rustflags de una configuración de cargo y del entorno sin decir nada: con
+`rustflags = ["--cfg", "fast"]` bajo `[build]`, una página que devuelve `cfg!(fast)` respondía
+`false` con 200, donde `cargo run` imprime `true`. Es una respuesta errónea. La 0.1.18 responde a
+un proyecto así con 501 y nombra el ajuste, hasta que una versión posterior tome los flags de las
+propias llamadas de cargo al compilador.
+
+- **Qué se rechaza:** `build.rustflags` y `target.<triple>.rustflags` o `target.<cfg>.rustflags`
+  en una configuración de cargo, como lista o como un solo texto; `RUSTFLAGS`,
+  `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` y `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` en el
+  entorno del servidor; y `build.target` o `CARGO_BUILD_TARGET` que nombra otro target que aquel
+  para el que prepara Rusterpret.
+- **Sin reinicio.** Cuando el archivo de configuración desaparece, la siguiente petición vuelve a
+  responder.
+- **Una tabla `target.<cfg>` se rechaza sin evaluar su `cfg`.** Puede rechazar un proyecto cuyos
+  flags no se aplicarían en esta máquina: ruidoso, no erróneo.
+- **Una llamada en lugar de dos.** Los ajustes vienen de un solo `cargo config get`, que da toda la
+  configuración tal como cargo la ha combinado. La misma respuesta da los nombres de `[env]` y la
+  tabla `unstable`, para los que la 0.1.17 llamaba a cargo una vez cada uno.
+
+### Las dependencias de ruta se comprueban antes de que cargo resuelva nada
+
+Para una biblioteca a la que se llega por un enlace que sale de la carpeta servida, la 0.1.17
+respondía 501, pero una traza de las llamadas al sistema hecha por el debugger mostró que cargo ya
+había abierto el `Cargo.toml` de fuera y mirado su `src/lib.rs`. La 0.1.18 pregunta primero a
+cargo solo por las dependencias de ruta de una copia privada del manifiesto
+(`cargo metadata --no-deps`, que no abre ninguna de ellas), abre el manifiesto de cada una por sí
+misma, debajo de la carpeta servida y sin pasar por ningún enlace, lo coloca en la copia y vuelve a
+preguntar hasta que no aparece ninguna ruta nueva. Una ruta que sale de la carpeta, o un enlace en
+su camino, se rechaza ahí.
+
+- **Comprobado con una traza:** con el enlace hacia fuera, ningún proceso del servidor abre un
+  archivo debajo de la carpeta de fuera; lo que queda es un `readlink` de esa carpeta, con el que
+  Rusterpret distingue un enlace hacia dentro de uno que lleva fuera.
+- **Una trampa en el lugar del manifiesto:** un manifiesto de fuera que no es válido, o una tubería
+  con nombre en su lugar, que retendría a un lector, no cambia nada: la respuesta es el 501, y el
+  mensaje de cargo sobre el archivo no aparece.
+- **Un manifiesto que nombra un workspace o un miembro fuera de la carpeta servida** se rechaza con
+  501, donde la 0.1.17 respondía 500 con el mensaje de cargo sobre el archivo de fuera.
+- **`[patch]` y `[replace]` se rechazan antes de que cargo resuelva.** Un paquete que toman de una
+  ruta no está entre las dependencias de ruta que nombra cargo, y cargo abría su manifiesto, también
+  fuera de la carpeta servida, antes de que la 0.1.17 lo rechazara. Ahora un `Cargo.toml` que
+  nombra `patch` o `replace`, y una configuración de cargo que fija uno de ellos, se responde con
+  501 antes de esa ejecución de cargo. La 0.1.17 ya rechazaba todo paquete así de una carpeta, de
+  modo que no se rechaza ningún proyecto que funcionaba.
+- **Encontrado por las cabeceras de las tablas y las claves.** Rusterpret sigue las cabeceras de las
+  tablas, las claves con puntos y las tablas en línea del manifiesto, con los nombres entre comillas
+  y sus escapes resueltos, después de que cargo haya aceptado el archivo, y rechaza cuando una clave
+  empieza por `patch` o `replace` en el nivel superior. Una dependencia que se llama ella misma
+  `patch`, `replace` o `lints` funciona, como muestra una prueba frente a `cargo run`. Un archivo
+  cuya forma no puede seguir se rechaza.
+- **No cerrado:** un `Cargo.toml` en una carpeta por encima de la servida lo lee la propia búsqueda
+  de workspace de cargo. Cuando no se puede leer, la respuesta nombra ese tipo de fallo.
+
+### `[lints]` se rechaza con su nombre
+
+Rusterpret no aplica los niveles de `[lints]` de un `Cargo.toml`, y la 0.1.17 lo decía como límite
+conocido: con `dead_code = "deny"` y una función que nadie llama, `cargo run` se detiene con el
+error y la página respondía 200. La 0.1.18 responde 501 y nombra el archivo cuando el `Cargo.toml`
+del proyecto, o de una biblioteca local que se compila para la página, nombra `lints`, también como
+`lints.workspace = true`. Sin la tabla, la siguiente petición responde de nuevo, sin reinicio. Una
+biblioteca que no se compila, una solo para pruebas, no trae ningún rechazo. Una tabla `[lints]` en
+una configuración de cargo no tiene efecto con el cargo fijado: probada, da la advertencia y ningún
+error, así que no se rechaza. A través de la interfaz el rechazo llega como el estado 501 de `run`
+con el mismo texto.
+
+### Tus propias bibliotecas
+
+- **Una biblioteca solo para pruebas o solo para una compilación se deja en paz.** Una biblioteca
+  local solo bajo `[dev-dependencies]` respondía 500 en la 0.1.17 («no matching package»), y una
+  bajo `[build-dependencies]` de un paquete sin script de compilación, 501. Ninguna actúa sobre
+  `cargo run`, y ambos proyectos responden ahora como de forma nativa. Con un script de compilación
+  el 501 se mantiene.
+- **`#![feature]` en una biblioteca local.** Una biblioteca local puede activar una característica
+  inestable de la nightly fijada, como puede una página y como de forma nativa; la 0.1.17
+  respondía `E0725`. Una prueba ejecuta una biblioteca con `#![feature(specialization)]` frente a
+  `cargo run`. Un crate de crates.io conserva `E0725`.
+- **Una biblioteca nombrada con una ruta absoluta** debajo de la carpeta servida se ejecuta
+  mientras la interfaz para programas está desactivada, y un cambio en ella da el resultado nuevo en
+  la siguiente petición. Mientras la interfaz está activada, sigue rechazada con 501.
+- **Una versión nueva de una biblioteca local.** Cuando cambia la versión en el `Cargo.toml` de una
+  biblioteca, `cargo run` escribe por sí mismo el `Cargo.lock` nuevo, y Rusterpret, que nunca
+  escribe un archivo de bloqueo, responde 500. La respuesta nombra ahora el tipo de fallo también
+  sin la interfaz: `Cargo.lock` no encaja con `Cargo.toml`, con el comando que lo escribe. Después
+  de que cargo lo haya escrito, la siguiente petición responde sin reinicio. Escribir el archivo de
+  bloqueo es trabajo de una versión posterior.
+- **`pthread` y `dl` en un Mac.** La biblioteca del sistema de macOS incluye ambas, así que para un
+  target de Apple ya no se rechaza un crate que las nombra con `#[link]`. `util` sigue rechazada
+  allí. Comprobado con la biblioteca estándar de macOS interpretada en Linux; el debugger vio los
+  tres rechazos de la 0.1.17 en un Mac.
+
+### Seguridad
+
+- **`paths` en una configuración de cargo se rechaza antes de que cargo se ejecute.** La revisión
+  independiente del candidato `b1662c5` encontró que `paths = [...]` en la configuración de la
+  carpeta de cargo o del proyecto hacía que el primer `cargo metadata` abriera un manifiesto fuera
+  de la carpeta servida antes de que llegara el rechazo: con un manifiesto no válido allí la
+  respuesta era 500 con el mensaje de cargo, y con una tubería con nombre en su lugar 503 tras 74 s,
+  y un proceso de cargo seguía vivo después de que el servidor hubiera terminado. La 0.1.17 y las
+  versiones anteriores están afectadas, como muestra el caso: la tubería contra la 0.1.17 instalada
+  dio 503 tras 75 s y dejó cargo detrás. La 0.1.18 rechaza `paths` con 501 y su nombre a partir de
+  la respuesta de `cargo config get`, como `[patch]` y `[replace]`, antes de cualquier otra llamada
+  de cargo.
+- **Una tubería con nombre en el lugar de un archivo que cargo lee ya no retiene al servidor.** El
+  delta de la revisión encontró que una tubería con nombre como `.cargo/config.toml` en la carpeta
+  servida o en una carpeta por encima hacía esperar al propio servidor: el puerto abierto, ninguna
+  respuesta, ninguna línea en el registro, y `--analysis-limit` no actuaba, en un caso durante 14
+  minutos. El servidor leía esos archivos él mismo, para la marca del proyecto, sin límite. La
+  0.1.17 y las versiones anteriores están afectadas, demostrado con el caso en la carpeta servida.
+  Ahora el servidor lee `Cargo.toml`, `Cargo.lock` y los archivos de configuración de cargo solo
+  cuando son archivos regulares, y antes de cada llamada de cargo mira `Cargo.toml`, `.cargo/config`
+  y `.cargo/config.toml` desde la carpeta servida hasta la raíz, `Cargo.lock` y la carpeta de cargo:
+  si uno de ellos es una tubería, un dispositivo o un socket, se responde con 501 y su motivo, y
+  cargo no se ejecuta. Un `Cargo.toml` por encima de la carpeta servida pertenece ahora también a lo
+  que el servidor vigila, así que un cambio suyo prepara el proyecto de nuevo. Una prueba pone una
+  tubería en ocho lugares, con y sin la interfaz: 501 en segundos, un archivo de la carpeta
+  entregado mientras tanto, y la página de nuevo sin la tubería, sin reinicio. Entre la mirada y la
+  lectura un archivo aún puede cambiarse; para ese caso el guardián de abajo termina cargo con el
+  servidor.
+- **Ningún proceso de cargo sobrevive al servidor.** Hasta ahora solo un estado más nuevo del
+  proyecto terminaba una llamada anterior de cargo. Ahora un guardián inicia cada llamada de cargo:
+  `/bin/sh`, como líder de un nuevo grupo de procesos, inicia cargo en ese grupo y espera en una
+  tubería del servidor; cuando la tubería se cierra, también porque se mató el servidor, mata su
+  propio grupo y nada más. El guardián está antes que cargo, no mata ningún proceso por un número y
+  usa solo lo que el shell trae incorporado, así que no se ejecuta ningún programa del `PATH` del
+  servidor. Un estado más nuevo termina una llamada anterior cerrando esa tubería. Las pruebas
+  retienen cargo en una tubería con nombre donde busca un workspace por encima del proyecto, con y
+  sin la interfaz y con un `PATH` cuyos `cat`, `kill`, `sleep` y `sh` dejarían una marca, terminan
+  el servidor con SIGKILL y no encuentran ningún proceso que este haya iniciado; un estado más nuevo
+  deja un cargo esperando, no dos. De cinco mutaciones del guardián, cuatro hacen fallar una prueba,
+  y una, en la que cargo hereda el extremo de lectura de la tubería, no cambia nada.
+
+### Todavía no admitido en la 0.1.18
+
+Todo lo listado para la 0.1.17 sigue valiendo, salvo lo que corrige esta versión. Un workspace con
+miembros, una biblioteca a la que se llega por un enlace dentro de la carpeta servida y una
+biblioteca nombrada con una ruta absoluta mientras la interfaz está activada responden 501.
+`[lints]`, los flags para el compilador y el entorno que cargo fija para un paquete no se aplican y
+responden 501 con su nombre. Se conoce un caso en el que un proyecto responde 200 donde `cargo run`
+da otro valor: mientras la interfaz para programas está activada, un nombre que fija el `[env]` de
+una configuración de cargo está ausente para `option_env!`, como decidió la 0.1.17, porque el
+rechazo le diría a un programa lo que contiene la configuración.
+
+Tres cosas que encontró la revisión del delta quedan abiertas para la próxima versión, y ninguna es
+nueva. Un `include` en una configuración de cargo lleva a cargo a un archivo que Rusterpret no mira:
+con una tubería o un dispositivo allí cargo espera, la página responde 503, el servidor sigue
+respondiendo y no queda nada tras su final; con `/dev/zero` cargo lee sin fin, y su memoria no se
+midió. Un archivo vigilado muy grande: con 400 MB como `.cargo/config.toml` la primera respuesta fue
+500 tras 50 s a pesar del límite, cada una de las siguientes tardó 2.5 s y el servidor creció hasta
+1,230 MB, porque lee y calcula el hash de ese archivo en cada petición; esto no se ejecutó con la
+0.1.17. Y las carpetas de una fuente de directorio, donde una tubería como `Cargo.toml` de un
+paquete retiene a cargo.
+
+### Pruebas
+
+Pruebas nuevas, cada una comparada con `cargo run` del mismo proyecto:
+
+- flags en una configuración, en cuatro escrituras, con y sin la interfaz, cada uno rechazado con
+  su nombre y respondido de nuevo después de quitar el archivo, y `build.target` para otra máquina;
+- flags en el entorno del servidor, en cuatro variables, con y sin la interfaz, y
+  `CARGO_BUILD_TARGET`;
+- un enlace a una biblioteca de fuera, con un manifiesto no válido y con una tubería con nombre en
+  su lugar;
+- una dependencia de ruta de fuera cuyo manifiesto no es válido, con y sin la interfaz: el 501, y
+  ninguna palabra del archivo en la respuesta, el registro o el mensaje de cargo;
+- una biblioteca solo bajo `[dev-dependencies]`, y una solo bajo `[build-dependencies]`;
+- una biblioteca con `#![feature(specialization)]` y una con `#![feature(rustc_attrs)]`;
+- una biblioteca nombrada con una ruta absoluta, cambiada dos veces, rechazada mientras la interfaz
+  está activada, y rechazada cuando la ruta lleva fuera;
+- una biblioteca cuya versión cambia, hasta y después de que cargo escriba el archivo de bloqueo;
+- `[lints]` en el `Cargo.toml` de la página y de una biblioteca, frente a `cargo run`, que se
+  detiene con el lint: rechazado por HTTP y a través de `run` de la interfaz, respondido de nuevo
+  sin la tabla, y no rechazado para una biblioteca solo para pruebas;
+- `[patch]` en dos escrituras, una con un escape en su nombre, y `[replace]`, cada uno nombrando un
+  manifiesto de fuera que no es válido, con y sin la interfaz, y `[patch]` en una configuración de
+  cargo, frente a `cargo run`, que toma el parche;
+- un proyecto con tres bibliotecas locales llamadas `patch`, `replace` y `lints`, con las tres
+  palabras también como palabras clave, en un texto de varias líneas y bajo `[package.metadata]`,
+  que responde como `cargo run`; y las tres tablas en 14 escrituras, como cabeceras, claves con
+  puntos y tablas en línea, cada una rechazada, tres de ellas como workspace con miembros;
+- `pthread`, `dl` y `util` nombradas por una página, para Linux y para la biblioteca estándar de
+  macOS;
+- `paths` en la configuración del proyecto y de la carpeta de cargo, cada una nombrando como
+  manifiesto una tubería con nombre de fuera: 501 en pocos segundos y ningún proceso de cargo tras
+  el final del servidor, y un cargo que se queda colgado en una tubería por encima del proyecto, que
+  termina con el servidor;
+- `rusterpret --version` y `-V`, que imprimen `rusterpret` y la versión y terminan con 0. Hasta la
+  0.1.17 ambos imprimían la ayuda de uso.
+
+Pruebas de la 0.1.17 que ahora indican también el lado nativo, escritas por el debugger: un módulo
+encontrado dos veces (`E0761`) con la ejecución de cargo, un script de compilación del paquete de
+la página que cargo ejecuta, los valores que cargo da para `CARGO_PKG_NAME`,
+`CARGO_PRIMARY_PACKAGE` y `CARGO_PKG_VERSION`, y `cfg!(panic = "abort")` bajo el perfil. Dos
+expectativas valen por plataforma desde la ejecución en un Mac: una biblioteca nombrada con
+`+verbatim` enlaza de forma nativa en macOS y falla en Linux, y cargo pasa `-C split-debuginfo` en
+macOS, que no actúa sobre un análisis. La segunda ejecución en un Mac, de la 0.1.17 publicada,
+añadió dos: el enlazador de macOS solo advierte de un segundo `__rust_dealloc`, y el programa
+imprime 11, donde en Linux no enlaza; y cargo nombra allí `DYLD_FALLBACK_LIBRARY_PATH` en lugar de
+`LD_LIBRARY_PATH`. En ambas Rusterpret responde como antes, en la primera con 501. Las cuatro se
+ejecutaron en Linux, también con la biblioteca estándar de macOS interpretada, y no en un Mac: si
+`+verbatim` y `-C split-debuginfo=unpacked` pasan allí lo comprueba el debugger después de la
+publicación.
+
+### Medido
+
+La 0.1.18 contra la 0.1.17 tal como se instala desde crates.io, por turnos, sobre el commit
+`4f539ea` desde un worktree propio; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Las páginas sin proyecto** no cambiaron más allá de lo que difieren las ejecuciones de un
+  programa: una petición sin cambios, de 0.158 a 0.189 ms contra 0.159 a 0.187 ms; la primera
+  petición tras editar una página de 196 líneas, de 36.0 a 37.3 ms contra 36.6 a 37.2 ms.
+- **Un proyecto con un `Cargo.toml` arranca de 10 a 20 ms más tarde** y tarda otro tanto más tras un
+  cambio de `Cargo.toml`: un arranque posterior tardaba de 283 a 298 ms y tarda de 300 a 310 ms. Una
+  llamada más de cargo nombra las dependencias de ruta antes de resolver nada, y hay un shell
+  alrededor de cada llamada.
+- **Una petición sin cambios a un proyecto** tardó de 0.45 a 0.51 ms junto a 0.38 ms, porque el
+  servidor preguntaba dos veces al sistema por cada archivo vigilado que falta. El commit `058c277`
+  pregunta una vez. Solo se midió mientras otro agente compilaba: de 0.39 a 0.42 ms junto a los 0.39
+  a 0.49 ms de la 0.1.17, una observación y no una comparación.
+- **El formulario para un caso ya guardado** midió 0.03 ms más en las tres ejecuciones, de 0.425 a
+  0.432 ms contra 0.390 a 0.411 ms. No se buscó su causa.
+
+### Verificación de la 0.1.18
+
+La revisión independiente del candidato `b1662c5` por otro hilo del desarrollador, que no escribió
+el código (`research/2026-12-15-0.1.18-review/`): sus sondeos de las salidas de la carpeta servida,
+del perfil, de los flags, de `[env]`, de programas nombrados en una configuración, de git y de otro
+registry sin conexión y de `[lints]` en 18 escrituras resistieron, y 9 de sus 11 mutaciones del
+código hicieron fallar una prueba. De las dos que pasaron, la de los nombres en Apple hace fallar la
+prueba cuando se ejecuta con la biblioteca estándar de macOS, como la ejecuta el área
+`foreign-target` de `testctl.py full`, y la otra convierte `-Zallow-features=` de cargo en
+`-Zallow-features=x`, que sigue sin permitir ninguna feature que pida un manifiesto, de modo que no
+cambia nada que una prueba pudiera ver. Su veredicto fue no publicar antes del caso de `paths`, que
+la 0.1.18 corrige como se indica arriba.
+
+El mismo hilo revisó después cada corrección. En `bd42a22` leyó el primer guardián y señaló dos
+momentos en los que cargo no tenía ninguno, y programas tomados del `PATH`. En `fbe5b2c`, con el
+guardián como es ahora, 17 sondeos aguantaron: ningún proceso quedó después de terminar el servidor
+con KILL, TERM o INT, la tubería la tenían solo el servidor y el shell, y el código de salida y 70
+MB de salida de cargo se transmitieron. La misma ronda encontró la tubería con nombre en el lugar de
+un archivo de configuración, que retenía al propio servidor. En `ce9734a`, que lo corrige, nueve
+sondeos aguantaron, cada una de seis mutaciones de las correcciones hizo fallar una prueba, y su
+veredicto fue publicar (`research/2026-12-16-0.1.18-delta/`). No comprobado: un socket en el lugar
+de un archivo así, la fuente de directorio con una tubería por la propia revisión, el caso por
+encima de la carpeta servida contra la 0.1.17, `-C split-debuginfo` y `+verbatim` en un Mac, y el
+instante entre la mirada a un archivo y su lectura.
+
+`testctl.py full` pasó sobre `a4c6fd6`, en una copia aislada, con el cliente de referencia.
+Ejecutadas, las dieciséis áreas: formato y lint del programa, del paquete de fuzzing y del invitado,
+las 238 pruebas con 2 ignoradas, la página del playground, la comprobación con el TypeScript SDK
+1.32.2, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que se omiten dos
+como antes, la ejecución aleatoria profunda con la semilla 1797446525 a lo largo de 20,000 rondas,
+181 s de fuzzing para cada uno de los cuatro objetivos, en cada uno sin hallazgos en el presupuesto,
+y el paquete. Tomado de una ejecución anterior: nada. Omitidos: Miri y Loom, que no tienen nada que
+comprobar. Incompleto: nada. No hay ninguna programación configurada. Los comandos del README se
+ejecutaron sobre `058c277`; después de ese commit solo cambiaron documentos. `mcp-publisher` 1.8.33
+declaró válido `server.json`. El MCP Registry sigue listando la 0.1.16: la 0.1.17 no se inscribió
+allí, porque el inicio de sesión para ello caducó sin confirmar.
+
+### Errores cometidos en la 0.1.18 y lo que enseñaron
+
+- **Una medición sobre código que cambió bajo ella.** El benchmark compila el programa antes de cada
+  ejecución, y el guardián se reescribió en el mismo checkout mientras la medición corría. Desde su
+  segunda ejecución midió código que ninguna prueba había ejecutado, y se detuvo en la fase `crates`
+  porque ese guardián mataba cargo de inmediato: un trabajo en segundo plano de un shell lee
+  `/dev/null`, no la tubería. No se usa nada de esa pasada. Desde entonces una medición corre desde
+  un worktree propio sobre un commit fijo, en el que no se edita nada, y su nota nombra ese commit.
+- **Una ejecución que nadie esperaba.** La medición se inició separada, para que sobreviviera a la
+  sesión. Se detuvo a los 46 minutos, nada despertó al desarrollador, y el trabajo estuvo parado 16
+  horas con un servidor de la ejecución detenida todavía a la escucha. Desde entonces una ejecución
+  larga es un comando en segundo plano del turno, cuyo final se notifica, y tras una interrupción el
+  primer paso es buscar las ejecuciones y los procesos propios.
+
 ## 0.1.17 (2026-12-15)
 
 La 0.1.17 ejecuta páginas cuyo proyecto nombra bibliotecas propias con `path`, el encargo del

@@ -1,0 +1,134 @@
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 8036515..069b127 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -16827,16 +16827,43 @@ fn a_module_file_that_the_compiler_found_twice_and_that_is_then_removed_is_seen_
+     let page = "mod a;\n\npub fn run() -> i32 {\n    a::v() + shaped::value()\n}\n";
+     let shape = Reshape::open(
+         "local-twice-page",
+-        &[
+-            ("index.rs", page),
+-            ("a.rs", &Reshape::valued(5)),
+-            ("a/mod.rs", &Reshape::valued(6)),
+-        ],
++        &[("index.rs", page), ("a.rs", &Reshape::valued(5))],
+     );
+-    shape.walked(&[
+-        ("1: a.rs and a/mod.rs beside the page", &[], None),
+-        ("2: a/mod.rs removed", &[("a/mod.rs", None)], Some("6")),
++    assert_eq!(
++        shape.compared("a.rs before the second file").as_deref(),
++        Some("6")
++    );
++
++    shape.put("a/mod.rs", Some(&Reshape::valued(6)));
++    let target = shape.project.directory.join("native-ambiguous");
++    let native = shape.project.cargo(&[
++        "run",
++        "--locked",
++        "--offline",
++        "-q",
++        "--target-dir",
++        target.to_str().expect("native target"),
+     ]);
++    assert!(
++        !native.status.success()
++            && String::from_utf8_lossy(&native.stderr).contains("error[E0761]"),
++        "{}",
++        String::from_utf8_lossy(&native.stderr)
++    );
++    let both = shape.live.get("/");
++    assert_eq!(
++        (both.status, both.header("x-rusterpret-error")),
++        (500, "diagnostic")
++    );
++    assert!(both.body.contains("error[E0761]"), "{}", both.body);
++
++    shape.put("a/mod.rs", None);
++    assert_eq!(
++        shape
++            .compared("a.rs after the second file was removed")
++            .as_deref(),
++        Some("6")
++    );
+ }
+ 
+ #[test]
+@@ -16868,6 +16895,16 @@ fn a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_pa
+             live.told()
+         );
+     }
++    let page_script = project.site.join("build.rs");
++    Live::put(&page_script, script.as_bytes());
++    assert_eq!(project.native(), "1", "Cargo runs the page build script");
++    assert_eq!(
++        fs::read_to_string(&project.mark).as_deref().ok(),
++        Some("the build script ran")
++    );
++    fs::remove_file(page_script).expect("the page build script removed");
++    fs::remove_file(&project.mark).expect("the control marker removed");
++
+     Live::put(&project.site.join("mylib/build.rs"), script.as_bytes());
+     project.control();
+ }
+@@ -16932,24 +16969,48 @@ fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and
+     ] {
+         let project = Local::project(name);
+         let live = project.serve(options, &Project::TOKEN);
+-        for (file, content, asked) in [
++        for (file, content, asked, native) in [
+             (
+                 "index.rs",
+                 "pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_PKG_NAME\"), mylib::value())\n}\n",
+                 "CARGO_PKG_NAME",
++                "local-page 1",
++            ),
++            (
++                "index.rs",
++                "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PKG_NAME\"))\n}\n",
++                "CARGO_PKG_NAME",
++                "Some(\"local-page\")",
+             ),
+             (
+                 "index.rs",
+                 "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"CARGO_PRIMARY_PACKAGE\"))\n}\n",
+                 "CARGO_PRIMARY_PACKAGE",
++                "Some(\"1\")",
+             ),
+             (
+                 Local::LIBRARY,
+                 "pub fn value() -> i32 {\n    option_env!(\"CARGO_PKG_VERSION\").map_or(0, |version| version.len() as i32)\n}\n",
+                 "CARGO_PKG_VERSION",
++                "5",
+             ),
+         ] {
+             fs::write(project.site.join(file), content).expect("the question for the environment");
++            let target = project
++                .directory
++                .join(format!("native-{asked}-{}", content.len()));
++            assert_eq!(
++                Project::succeeded(project.cargo(&[
++                    "run",
++                    "--locked",
++                    "--offline",
++                    "-q",
++                    "--target-dir",
++                    target.to_str().expect("native target"),
++                ])),
++                native,
++                "{name} {asked}: as Cargo compiles it"
++            );
+             let reply = live.get("/");
+             assert_eq!(
+                 (reply.status, reply.header("x-rusterpret-error")),
+@@ -17121,8 +17182,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
+     let page = Profiled::project(
+         "profile-abort",
+         "panic = \"abort\"",
+-        "pub fn run(x: i32) -> i32 {\n    x\n}\n",
++        "pub fn run(_: i32) -> String {\n    cfg!(panic = \"abort\").to_string()\n}\n",
+     );
++    assert_eq!(page.native(), "true", "Cargo applies the panic profile");
+     let local = Local::project("local-abort");
+     local.manifest(&format!(
+         "{}\n[profile.dev]\npanic = \"abort\"\n",

@@ -1,0 +1,8 @@
+run by the coordinating thread on 2026-12-16 at 19:38 on server.json of a4c6fd6, with an empty home of its own,
+the program from the official release v1.8.33, its checksum compared with registry_1.8.33_checksums.txt
+
+$ mcp-publisher --version
+2026/12/16 19:38:00 mcp-publisher 1.8.33 (commit: 1a952c8e0cd30601ad516e151f5ad14dd1204a61, built: 2026-12-15T13:58:15Z)
+$ mcp-publisher validate server.json
+Validating against https://registry.modelcontextprotocol.io...
+✅ server.json is valid

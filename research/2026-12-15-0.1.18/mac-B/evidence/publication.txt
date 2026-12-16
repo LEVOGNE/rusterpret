@@ -1,0 +1,18 @@
+2026-12-15T21:17:45.240831+01:00
+$ git ls-remote --exit-code --tags https://github.com/LEVOGNE/rusterpret.git refs/tags/v0.1.17 refs/tags/v0.1.17^{}
+exit 2
+$ cargo search rusterpret --limit 1
+rusterpret = "0.1.16"    # A Rust interpreter and development server that reloads Rust code on request.
+note: to learn more about a package, run `cargo info <name>`
+exit 0
+2026-12-15T21:32:45.245824+01:00
+$$ git -C availability ls-remote --tags origin v0.1.17
+ curl -fsS --max-time 15 -A Rusterpret release verification (AZ5) https://crates.io/api/v1/crates/rusterpret
+exit 0
+exit 0
+(kein Tag ausgegeben)
+max_version = 0.1.16
+2026-12-15T21:44:56+01:00
+51665372af96294c54a82df1b1b19b73c972653b	refs/tags/v0.1.17
+rusterpret = "0.1.17"    # A Rust interpreter and development server that reloads Rust code on request.
+note: to learn more about a package, run `cargo info <name>`
