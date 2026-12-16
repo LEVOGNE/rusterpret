@@ -156,6 +156,75 @@ Depuis la 0.1.19 :
   prend un dossier pour un fichier absent a fait passer ses deux tests au rouge ; 7 sur 7 pour la
   bibliothèque standard sont passées au rouge.
 
+### Mesuré
+
+La 0.1.19 contre la 0.1.18 telle qu'installée depuis crates.io, à tour de rôle, sur le commit
+`266200d` depuis un worktree à lui, et les phases `crates` et `install` sur `64273bf`, dont le code
+est le code final ; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
+  requête inchangée 0,162 à 0,174 ms contre 0,145 à 0,172 ms, la première requête après la
+  modification d'une page de 196 lignes 36,7 à 39,3 ms contre 36,4 à 39,0 ms. Le formulaire d'un
+  cas déjà enregistré est plus bas de 0,02 ms dans les trois passes.
+- **Un projet avec un `Cargo.toml` prend autant de temps que dans la 0.1.18 :** un démarrage
+  ultérieur 304 à 307 ms, la première requête après une modification de `Cargo.toml` 295 à 296 ms,
+  une requête inchangée 0,38 à 0,39 ms.
+- **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
+  après chaque mise à jour : 15,34 s et 15,18 s avec un cache vide, à côté de 15,09 s et 14,94 s
+  pour la 0.1.18, un démarrage chacune. Dans l'installation neuve il a pris 14,7 à 15,1 s en trois
+  passes. Que les appels du compilateur portent maintenant `-C linker=cc` et
+  `-C codegen-units=16` ne se voit dans aucune ligne des pages.
+- **Une configuration de cargo de 400 MiB** se trouve plus haut, dans la partie sur les fichiers de
+  cargo.
+
+### Vérification de la 0.1.19
+
+Sur un Mac, des cas isolés ont tourné à la main, sur les commits nommés, avec macOS 27.3 sur
+arm64 ; les tests de la 0.1.19 n'y ont pas tourné dans leur ensemble.
+
+- Sur `46f26fe` : un dossier à la place de `.cargo/config.toml` et de `.cargo/config`, dans le
+  dossier servi et dans le dossier au-dessus, répond 500 avec le chemin et `Is a directory` et,
+  une fois retiré, 200 avec la valeur native depuis le même processus.
+- Sur `1f03ad5` : avec un cache vide et une configuration au-dessus du cache, un wrapper et un
+  éditeur de liens répondent 200 et leur marqueur n'est pas écrit, `overflow-checks` répond 200,
+  `[env]` et `paths` répondent 501 avec la clé, et un dossier répond 501 puis 200 depuis le même
+  processus.
+- Sur `64273bf`, le code final : le premier démarrage avec un cache vide répond 200 avec et sans
+  `SDKROOT` et `DEVELOPER_DIR`, donc `cc` trouve les outils dans l'environnement vidé ; un wrapper
+  dans la configuration et dans l'environnement du serveur ne laisse aucun marqueur ; `[env]`,
+  `paths`, une table `source.rusterpret-std` et un dossier répondent 501 puis 200. Un lockfile
+  absent est écrit comme cargo l'écrit, un fichier sans droit d'écriture répond 500 comme cargo
+  échoue, un lien est refusé avec le lien et la cible inchangés, et un membre d'un workspace
+  au-dessus n'en reçoit aucun. Parmi les cas de la zone `cold-start`, 17 ont réussi ainsi que celui
+  du cache sous le dossier servi. Non exécutés là-bas : les cas avec une source étrangère et son
+  script de build, le lien qui ne mène nulle part, le tube nommé et la limite pour un cargo bloqué.
+
+### Erreurs de la 0.1.19 et leurs enseignements
+
+- **Un commit qui refusait tout premier démarrage a été poussé.** La vérification du plan de cargo
+  lisait l'identifiant d'un paquet, et cargo nomme les paquets fournis avec la toolchain par
+  l'identifiant de crates.io. `quick` a réussi, parce que son cache est chaud et qu'il ne prépare
+  jamais la bibliothèque standard ; la zone `cold-start` l'a montré quelques minutes plus tard.
+  Depuis, une modification de cette préparation exécute `cold-start` avant le push, et le plan de
+  test la nomme comme déclencheur.
+- **Un message de commit a nommé une passe verte qui était rouge.** La passe de `quick` avant le
+  commit avait un échec, dû à un test qui lisait le journal du serveur avant que sa dernière ligne
+  y soit ; le message portait le compte d'une passe antérieure. Depuis, le compte d'un message est
+  lu dans la sortie de la passe de cet état précis. Le test attend maintenant sa ligne.
+- **Un script a modifié le programme et s'est arrêté avant de modifier le test.** Deux fois, une
+  passe de six minutes a répété un échec qu'on croyait corrigé, parce que la sortie du script
+  était filtrée. Depuis, un tel script modifie un seul fichier ou affiche ce qu'il a modifié, et
+  sa sortie est lue en entier.
+- **Les sources ont été modifiées pendant qu'une passe les utilisait.** Une passe de `quick` est
+  revenue avec vingt tests rouges qui n'avaient rien à voir avec la modification. Depuis, rien
+  n'est modifié dans le dossier d'où une passe construit tant qu'elle n'est pas finie.
+- **Une mutation a mis fin à la passe qui la mesurait.** Sans groupe de processus à lui, le
+  gardien de cargo tue le groupe du serveur, et sous un test c'est la passe de test et le script
+  autour. Le résultat compte comme non obtenu et est rapporté ainsi.
+- **Le remplacement du numéro de version a touché une phrase nouvelle.** Dans cinq langues, la
+  phrase sur la passe de la 0.1.18 sur un Mac est devenue une phrase sur la 0.1.19. Le compte de
+  chaque version par langue, contre le fichier anglais, l'a trouvé avant le commit.
+
 ## 0.1.18 (2026-12-16)
 
 La 0.1.18 renforce les bibliothèques d'un projet de la 0.1.17. Sa règle : un cas pris en charge

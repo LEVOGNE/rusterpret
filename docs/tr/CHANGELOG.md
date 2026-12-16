@@ -149,6 +149,74 @@ sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyord
   9'u kırmızı oldu, onuncusu yukarıda adı geçen testsiz korumadır; bir klasörü eksik dosya sayan
   mutasyon iki testini de kırmızı yaptı; standart kütüphane için 7'den 7'si kırmızı oldu.
 
+### Ölçülenler
+
+0.1.19, crates.io'dan kurulduğu haliyle 0.1.18'e karşı, sırayla, kendi worktree'sinden `266200d`
+commit'i üzerinde; `crates` ve `install` aşamaları ise kodu son kod olan `64273bf` üzerinde ölçüldü;
+tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
+  değişmemiş bir istek 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms. Zaten kayıtlı bir
+  vakanın formu üç çalıştırmanın hepsinde 0,02 ms daha düşük.
+- **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 304 ile 307 ms,
+  `Cargo.toml` değişikliğinden sonraki ilk istek 295 ile 296 ms, değişmemiş bir istek 0,38 ile
+  0,39 ms.
+- **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
+  sonra olduğu gibi: boş önbellekle 15,34 sn ve 15,18 sn, 0.1.18 için 15,09 sn ve 14,94 sn'nin
+  yanında, her biri için bir başlatma. Yeni kurulumda üç çalıştırmada 14,7 ile 15,1 sn sürdü.
+  Derleyici çağrılarının artık `-C linker=cc` ve `-C codegen-units=16` taşıması sayfaların hiçbir
+  satırında görünmüyor.
+- **400 MiB'lik bir cargo yapılandırması** yukarıda, cargo dosyalarıyla ilgili kısımdadır.
+
+### 0.1.19'un doğrulanması
+
+Bir Mac'te tek tek durumlar elle çalıştırıldı, adı verilen commit'ler üzerinde, arm64 üzerinde
+macOS 27.3 ile; 0.1.19'un testleri orada bütün olarak çalışmadı.
+
+- `46f26fe` üzerinde: sunulan klasörde ve üstündeki klasörde `.cargo/config.toml` ve
+  `.cargo/config` yerindeki bir klasör, yol ve `Is a directory` ile 500 yanıtı verir ve
+  kaldırıldıktan sonra aynı süreçten yerel değerle 200 verir.
+- `1f03ad5` üzerinde: boş bir önbellek ve önbelleğin üstünde bir yapılandırmayla bir wrapper ve
+  bir bağlayıcı 200 yanıtı verir ve işaretleri yazılmaz, `overflow-checks` 200 yanıtı verir,
+  `[env]` ve `paths` anahtarla 501 yanıtı verir, bir klasör ise 501 ve ardından aynı süreçten 200
+  verir.
+- Son kod olan `64273bf` üzerinde: boş önbellekle ilk başlatma `SDKROOT` ve `DEVELOPER_DIR` ile de
+  onlarsız da 200 yanıtı verir, yani `cc` araçları boşaltılmış ortamda bulur; yapılandırmadaki ve
+  sunucunun ortamındaki bir wrapper işaret bırakmaz; `[env]`, `paths`, bir
+  `source.rusterpret-std` tablosu ve bir klasör 501 ve sonrasında 200 yanıtı verir. Eksik bir
+  lockfile cargo'nun yazdığı gibi yazılır, yazma hakkı olmayan bir dosya cargo'nun başarısız
+  olduğu gibi 500 yanıtı verir, bir bağlantı reddedilir ve bağlantı ile hedefi değişmeden kalır,
+  üstteki bir workspace'in üyesi ise hiçbirini almaz. `cold-start` alanının durumlarından 17'si ve
+  önbelleğin sunulan klasörün altında olduğu durum geçti. Orada çalıştırılmayanlar: yabancı bir
+  kaynak ve derleme betiği içeren durumlar, hiçbir yere götürmeyen bağlantı, adlandırılmış boru ve
+  takılan bir cargo için sınır.
+
+### 0.1.19'daki hatalar ve öğrettikleri
+
+- **Her ilk başlatmayı reddeden bir commit gönderildi.** cargo'nun planının denetimi bir paketin
+  kimliğini okuyordu ve cargo, toolchain ile gelen paketleri crates.io kimliğiyle adlandırır.
+  `quick` geçti, çünkü önbelleği sıcaktır ve standart kütüphaneyi hiç hazırlamaz; `cold-start`
+  alanı bunu dakikalar sonra gösterdi. O zamandan beri bu hazırlıktaki bir değişiklik göndermeden
+  önce `cold-start` çalıştırır ve test planı bunu tetikleyici olarak adlandırır.
+- **Bir commit iletisi, kırmızı olan bir çalıştırmayı yeşil olarak andı.** Commit'ten önceki
+  `quick` çalıştırmasında bir başarısızlık vardı; sunucunun günlüğünü son satırı gelmeden okuyan bir
+  testten. İleti daha önceki bir çalıştırmanın sayısını taşıyordu. O zamandan beri bir iletideki
+  sayı, tam o durumun çalıştırmasının çıktısından okunur. Test artık satırını bekliyor.
+- **Bir betik programı değiştirdi ve testi değiştirmeden durdu.** Altı dakikalık bir çalıştırma,
+  düzeltildiği sanılan bir başarısızlığı iki kez tekrarladı, çünkü betiğin çıktısı süzülmüştü. O
+  zamandan beri böyle bir betik tek bir dosyayı değiştirir ya da neyi değiştirdiğini yazdırır ve
+  çıktısı bütünüyle okunur.
+- **Bir çalıştırma kullanırken kaynaklar düzenlendi.** Bir `quick` çalıştırması, değişiklikle
+  ilgisi olmayan yirmi kırmızı testle döndü. O zamandan beri bir çalıştırmanın derlediği klasörde,
+  çalıştırma bitene kadar hiçbir şey düzenlenmez.
+- **Bir mutasyon, kendisini ölçen çalıştırmayı bitirdi.** Kendi süreç grubu olmadan cargo'nun
+  bekçisi sunucunun grubunu öldürür; bir testin altında bu, test çalıştırması ve çevresindeki
+  betiktir. Sonuç elde edilmemiş sayılır ve öyle bildirilir.
+- **Sürüm numarasının değiştirilmesi yeni bir cümleye isabet etti.** Beş dilde, 0.1.18'in bir
+  Mac'teki çalıştırmasıyla ilgili cümle 0.1.19 hakkında bir cümleye dönüştü. Her sürümün dil
+  başına, İngilizce dosyaya karşı sayımı bunu commit'ten önce buldu.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18, 0.1.17'deki bir projenin kütüphanelerini sağlamlaştırır. Kuralı şudur: desteklenen bir

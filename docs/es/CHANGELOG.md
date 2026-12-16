@@ -154,6 +154,76 @@ Desde la 0.1.19:
   la mutación que toma una carpeta por un archivo ausente puso en rojo sus dos pruebas; 7 de 7
   para la biblioteca estándar se pusieron en rojo.
 
+### Medido
+
+La 0.1.19 contra la 0.1.18 tal como se instala desde crates.io, por turnos, sobre el commit
+`266200d` desde un worktree propio, y las fases `crates` e `install` sobre `64273bf`, cuyo código
+es el final; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Las páginas no cambiaron** más allá de lo que difieren las ejecuciones de un mismo programa:
+  una petición sin cambios 0,162 a 0,174 ms frente a 0,145 a 0,172 ms, la primera petición tras
+  editar una página de 196 líneas 36,7 a 39,3 ms frente a 36,4 a 39,0 ms. El formulario de un caso
+  ya guardado está 0,02 ms más bajo en las tres ejecuciones.
+- **Un proyecto con un `Cargo.toml` tarda lo mismo que en la 0.1.18:** un arranque posterior 304 a
+  307 ms, la primera petición tras un cambio de `Cargo.toml` 295 a 296 ms, una petición sin cambios
+  0,38 a 0,39 ms.
+- **El primer arranque tras la actualización prepara de nuevo la biblioteca estándar,** como tras
+  cada actualización: 15,34 s y 15,18 s con la caché vacía, junto a 15,09 s y 14,94 s de la 0.1.18,
+  un arranque de cada una. En la instalación nueva tardó de 14,7 a 15,1 s en tres ejecuciones. Que
+  las llamadas del compilador lleven ahora `-C linker=cc` y `-C codegen-units=16` no se nota en
+  ninguna línea de las páginas.
+- **Una configuración de cargo de 400 MiB** está arriba, en la parte sobre los archivos de cargo.
+
+### Verificación de la 0.1.19
+
+En un Mac se ejecutaron a mano casos sueltos, sobre los commits que se nombran, con macOS 27.3
+sobre arm64; las pruebas de la 0.1.19 no se ejecutaron allí en su conjunto.
+
+- Sobre `46f26fe`: una carpeta en el lugar de `.cargo/config.toml` y de `.cargo/config`, en la
+  carpeta servida y en la carpeta superior, responde 500 con la ruta y `Is a directory` y, una vez
+  quitada, 200 con el valor nativo desde el mismo proceso.
+- Sobre `1f03ad5`: con la caché vacía y una configuración por encima de la caché, un wrapper y un
+  enlazador responden 200 y su marcador no se escribe, `overflow-checks` responde 200, `[env]` y
+  `paths` responden 501 con la clave, y una carpeta responde 501 y después 200 desde el mismo
+  proceso.
+- Sobre `64273bf`, el código final: el primer arranque con la caché vacía responde 200 con y sin
+  `SDKROOT` y `DEVELOPER_DIR`, así que `cc` encuentra las herramientas en el entorno vaciado; un
+  wrapper en la configuración y en el entorno del servidor no deja marcador; `[env]`, `paths`, una
+  tabla `source.rusterpret-std` y una carpeta responden 501 y después 200. Un lockfile ausente se
+  escribe como lo escribe cargo, uno sin permiso de escritura responde 500 como falla cargo, un
+  enlace se rechaza con el enlace y el destino sin cambios, y un miembro de un workspace superior
+  no recibe ninguno. De los casos del área `cold-start` pasaron 17 y el de la caché debajo de la
+  carpeta servida. No se ejecutaron allí: los casos con una fuente ajena y su script de
+  compilación, el enlace que no lleva a ninguna parte, la tubería con nombre y el límite para un
+  cargo que se cuelga.
+
+### Errores cometidos en la 0.1.19 y lo que enseñaron
+
+- **Se subió un commit que rechazaba todo primer arranque.** La comprobación del plan de cargo
+  leía el identificador de un paquete, y cargo nombra los paquetes incluidos de la toolchain con
+  el identificador de crates.io. `quick` pasó, porque su caché está caliente y nunca prepara la
+  biblioteca estándar; el área `cold-start` lo mostró minutos después. Desde entonces un cambio de
+  esa preparación ejecuta `cold-start` antes de subir, y el plan de pruebas lo nombra como
+  disparador.
+- **Un mensaje de commit nombró una ejecución en verde que estaba en rojo.** La ejecución de
+  `quick` anterior al commit tuvo un fallo, de una prueba que leía el registro del servidor antes
+  de que estuviera su última línea; el mensaje llevaba la cuenta de una ejecución anterior. Desde
+  entonces la cuenta de un mensaje se lee de la salida de la ejecución de ese mismo estado. La
+  prueba espera ahora su línea.
+- **Un script cambió el programa y se detuvo antes de cambiar la prueba.** Dos veces una
+  ejecución de seis minutos repitió un fallo que se creía corregido, porque la salida del script
+  se había filtrado. Desde entonces un script así cambia un solo archivo o imprime lo que cambió,
+  y su salida se lee entera.
+- **Se editaron las fuentes mientras una ejecución las usaba.** Una ejecución de `quick` volvió
+  con veinte pruebas en rojo que no tenían nada que ver con el cambio. Desde entonces no se edita
+  nada en la carpeta desde la que compila una ejecución hasta que ha terminado.
+- **Una mutación terminó la ejecución que la medía.** Sin grupo de procesos propio, el guardián
+  de cargo mata el grupo del servidor, y bajo una prueba ese es la ejecución de pruebas y el
+  script que la rodea. El resultado cuenta como no obtenido y así se informa.
+- **Sustituir el número de versión alcanzó una frase nueva.** En cinco idiomas la frase sobre la
+  ejecución de la 0.1.18 en un Mac pasó a ser una sobre la 0.1.19. La cuenta de cada versión por
+  idioma, contra el archivo inglés, lo encontró antes del commit.
+
 ## 0.1.18 (2026-12-16)
 
 La 0.1.18 refuerza las bibliotecas de un proyecto de la 0.1.17. Su regla: un caso admitido da el

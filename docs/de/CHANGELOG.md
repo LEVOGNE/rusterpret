@@ -152,6 +152,75 @@ Seit 0.1.19:
   zehnte ist der oben genannte Schutz ohne Test; die Mutation, die einen Ordner für eine fehlende
   Datei hält, machte ihre beiden Tests rot; 7 von 7 für die Standardbibliothek wurden rot.
 
+### Gemessen
+
+0.1.19 gegen 0.1.18, wie es von crates.io installiert wird, im Wechsel, auf dem Commit `266200d` aus
+einem eigenen Worktree, und die Phasen `crates` und `install` auf `64273bf`, dessen Code der
+endgültige ist; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Seiten haben sich nicht verändert,** über das hinaus, worin sich die Läufe eines Programms
+  unterscheiden: eine unveränderte Anfrage 0,162 bis 0,174 ms gegen 0,145 bis 0,172 ms, die erste
+  Anfrage nach einer Änderung einer Seite von 196 Zeilen 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms.
+  Das Formular für einen schon abgelegten Vorgang liegt in allen drei Läufen 0,02 ms niedriger.
+- **Ein Projekt mit einer `Cargo.toml` braucht so lange wie in 0.1.18:** ein späterer Start 304 bis
+  307 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 295 bis 296 ms, eine unveränderte
+  Anfrage 0,38 bis 0,39 ms.
+- **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
+  Update: 15,34 s und 15,18 s mit leerem Cache, neben 15,09 s und 14,94 s für 0.1.18, je ein Start.
+  In der frischen Installation dauerte er in drei Läufen 14,7 bis 15,1 s. Dass die Aufrufe des
+  Compilers jetzt `-C linker=cc` und `-C codegen-units=16` tragen, zeigt sich in keiner Zeile der
+  Seiten.
+- **Eine Konfiguration von cargo mit 400 MiB** steht oben im Teil über die Dateien von cargo.
+
+### Überprüfung von 0.1.19
+
+Auf einem Mac liefen einzelne Fälle von Hand, auf den genannten Commits, mit macOS 27.3 auf arm64;
+die Tests von 0.1.19 liefen dort nicht als Ganzes.
+
+- Auf `46f26fe`: Ein Ordner an der Stelle von `.cargo/config.toml` und von `.cargo/config`, im
+  bedienten Ordner und im Ordner darüber, antwortet mit 500, dem Pfad und `Is a directory` und,
+  sobald er entfernt ist, mit 200 und dem nativen Wert aus demselben Prozess.
+- Auf `1f03ad5`: Mit leerem Cache und einer Konfiguration über dem Cache antworten ein Wrapper und
+  ein Linker mit 200, und ihr Marker wird nicht geschrieben, `overflow-checks` antwortet mit 200,
+  `[env]` und `paths` antworten mit 501 und dem Schlüssel, und ein Ordner antwortet mit 501 und
+  danach mit 200 aus demselben Prozess.
+- Auf `64273bf`, dem endgültigen Code: Der erste Start mit leerem Cache antwortet mit 200, mit und
+  ohne `SDKROOT` und `DEVELOPER_DIR`, `cc` findet die Werkzeuge also in der geleerten Umgebung; ein
+  Wrapper in der Konfiguration und in der Umgebung des Servers hinterlässt keinen Marker; `[env]`,
+  `paths`, eine Tabelle `source.rusterpret-std` und ein Ordner antworten mit 501 und danach mit 200.
+  Ein fehlendes Lockfile wird geschrieben, wie cargo es schreibt, eines ohne Schreibrecht antwortet
+  mit 500, so wie cargo scheitert, ein Link wird abgelehnt und Link und Ziel bleiben unverändert,
+  und ein Mitglied eines Workspace darüber bekommt keines. Von den Fällen des Bereichs `cold-start`
+  bestanden 17 und der mit dem Cache unter dem bedienten Ordner. Dort nicht gelaufen: die Fälle mit
+  einer fremden Quelle und ihrem Build-Skript, der Link, der ins Leere führt, die benannte Pipe und
+  die Frist für ein cargo, das hängt.
+
+### Fehler in 0.1.19 und was sie gelehrt haben
+
+- **Ein Commit, der jeden ersten Start ablehnte, wurde gepusht.** Die Prüfung von cargos Plan las
+  die Kennung eines Pakets, und cargo nennt die mitgelieferten Pakete der Toolchain mit der Kennung
+  von crates.io. `quick` bestand, weil sein Cache warm ist und es die Standardbibliothek nie
+  vorbereitet; der Bereich `cold-start` zeigte es Minuten später. Seitdem läuft bei einer Änderung
+  dieser Vorbereitung `cold-start` vor dem Push, und der Testplan nennt es als Auslöser.
+- **Eine Commit-Nachricht nannte einen grünen Lauf, der rot war.** Der Lauf von `quick` vor dem
+  Commit hatte einen Fehlschlag, durch einen Test, der das Protokoll des Servers las, bevor dessen
+  letzte Zeile da war; die Nachricht trug die Zahl eines früheren Laufs. Seitdem wird die Zahl in
+  einer Nachricht aus der Ausgabe des Laufs genau dieses Stands gelesen. Der Test wartet jetzt auf
+  seine Zeile.
+- **Ein Skript änderte das Programm und brach ab, bevor es den Test änderte.** Zweimal wiederholte
+  ein Lauf von sechs Minuten einen Fehlschlag, der als berichtigt galt, weil die Ausgabe des Skripts
+  weggefiltert war. Seitdem ändert ein solches Skript eine Datei oder gibt aus, was es geändert
+  hat, und seine Ausgabe wird ganz gelesen.
+- **Die Quellen wurden geändert, während ein Lauf sie benutzte.** Ein Lauf von `quick` kam mit
+  zwanzig roten Tests zurück, die mit der Änderung nichts zu tun hatten. Seitdem wird in dem
+  Ordner, aus dem ein Lauf baut, nichts geändert, bis er beendet ist.
+- **Eine Mutation beendete den Lauf, der sie maß.** Ohne eigene Prozessgruppe tötet der Wächter von
+  cargo die Gruppe des Servers, und unter einem Test ist das der Testlauf samt dem Skript darum.
+  Das Ergebnis gilt als nicht erhalten und wird so berichtet.
+- **Das Ersetzen der Versionsnummer traf einen neuen Satz.** In fünf Sprachen wurde aus dem Satz
+  über den Lauf von 0.1.18 auf einem Mac einer über 0.1.19. Die Zählung jeder Version je Sprache,
+  gegen die englische Datei, fand es vor dem Commit.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18 härtet die Bibliotheken eines Projekts von 0.1.17. Ihre Regel: Ein unterstützter Fall gibt
