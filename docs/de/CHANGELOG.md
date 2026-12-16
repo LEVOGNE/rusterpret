@@ -65,10 +65,12 @@ seinem Weg wird dort abgelehnt.
   eine `Cargo.toml`, die `patch` oder `replace` nennt, und eine Konfiguration von cargo, die eines
   von beiden setzt, vor diesem Lauf von cargo mit 501 beantwortet. 0.1.17 lehnte jedes solche
   Paket aus einem Ordner schon ab, daher wird kein Projekt abgelehnt, das lief.
-- **Am Namen gefunden.** Rusterpret liest dafür keine Tabellen von TOML. Es zerlegt das Manifest
-  in seine Namen und Texte, mit aufgelösten Escapes eines Textes, und sucht das Wort, nachdem
-  cargo die Datei angenommen hat. Ein Manifest, in dem das Wort anderswo als ganzer Name steht,
-  etwa eine Abhängigkeit namens `patch`, wird ebenfalls abgelehnt: laut, nicht falsch.
+- **An den Köpfen der Tabellen und den Schlüsseln gefunden.** Rusterpret folgt den Köpfen der
+  Tabellen, den gepunkteten Schlüsseln und den Inline-Tabellen des Manifests, wobei Namen in
+  Anführungszeichen und ihre Escapes aufgelöst werden, nachdem cargo die Datei angenommen hat, und
+  lehnt ab, wenn ein Schlüssel auf oberster Ebene mit `patch` oder `replace` beginnt. Eine
+  Abhängigkeit, die selbst `patch`, `replace` oder `lints` heißt, läuft, wie ein Test gegen
+  `cargo run` zeigt. Eine Datei, deren Form es nicht folgen kann, wird abgelehnt.
 - **Nicht geschlossen:** Eine `Cargo.toml` in einem Ordner über dem ausgelieferten liest cargos
   eigene Suche nach einem Workspace. Wenn sie sich nicht lesen lässt, nennt die Antwort diese Art
   des Fehlers.
@@ -112,15 +114,41 @@ daher wird sie nicht abgelehnt. Über die Schnittstelle kommt die Ablehnung als 
   dort abgelehnt. Geprüft mit der Standardbibliothek von macOS, interpretiert unter Linux; der
   Debugger sah die drei Ablehnungen von 0.1.17 auf einem Mac.
 
+### Sicherheit
+
+- **`paths` in einer Konfiguration von cargo wird abgelehnt, bevor cargo läuft.** Die unabhängige
+  Prüfung des Kandidaten `b1662c5` fand, dass `paths = [...]` in der Konfiguration des Cargo-Homes
+  oder des Projekts das erste `cargo metadata` ein Manifest außerhalb des ausgelieferten Ordners
+  öffnen ließ, bevor die Ablehnung kam: Mit einem ungültigen Manifest dort war die Antwort 500 mit
+  der Meldung von cargo, mit einer Named Pipe an seiner Stelle 503 nach 74 s, und ein Prozess von
+  cargo blieb am Leben, nachdem der Server geendet hatte. 0.1.17 und frühere Versionen sind
+  betroffen, gezeigt mit dem Fall: Die Pipe gegen das installierte 0.1.17 gab 503 nach 75 s und ließ
+  cargo zurück. 0.1.18 lehnt `paths` mit 501 und seinem Namen aus der Antwort von `cargo config get`
+  ab, wie `[patch]` und `[replace]`, vor jedem anderen Aufruf von cargo.
+- **Kein Prozess von cargo überlebt den Server.** Bisher beendete nur ein neuerer Stand des Projekts
+  einen älteren Aufruf von cargo. Jetzt startet ein Wächter jeden Aufruf von cargo: `/bin/sh`
+  startet als Führer einer neuen Prozessgruppe cargo in dieser Gruppe und wartet an einer Pipe vom
+  Server; schließt sich die Pipe, auch weil der Server getötet wurde, tötet er seine eigene Gruppe
+  und sonst nichts. Der Wächter ist vor cargo da, er tötet keinen Prozess über eine Nummer, und er
+  benutzt nur, was die Shell eingebaut hat, sodass kein Programm aus dem `PATH` des Servers läuft.
+  Ein neuerer Stand beendet einen älteren Aufruf, indem er diese Pipe schließt. Tests halten cargo
+  an einer Named Pipe fest, wo es über dem Projekt nach einem Workspace sucht, mit und ohne
+  Schnittstelle und mit einem `PATH`, dessen `cat`, `kill`, `sleep` und `sh` eine Spur hinterließen,
+  beenden den Server mit SIGKILL und finden keinen Prozess, den er gestartet hat; ein neuerer Stand
+  lässt ein cargo warten, nicht zwei. Von fünf Mutationen des Wächters lassen vier einen Test
+  scheitern, und eine, bei der cargo das Leseende der Pipe erbt, ändert nichts.
+
 ### In 0.1.18 noch nicht unterstützt
 
 Alles, was für 0.1.17 aufgeführt ist, gilt weiter, außer dem, was diese Version berichtigt. Ein
-Workspace mit Mitgliedern, eine Bibliothek, die über einen Link innerhalb des ausgelieferten
-Ordners erreicht wird, und eine Bibliothek, die ein absoluter Pfad nennt, solange die
-Schnittstelle eingeschaltet ist, antworten mit 501. `[lints]`, Flags für den Compiler und die
-Umgebung, die cargo für ein Paket setzt, werden nicht angewandt und antworten mit 501 und ihrem
-Namen. Es ist kein Fall mehr bekannt, in dem ein Projekt mit 200 antwortet, wo `cargo run` einen
-anderen Wert gibt oder anhält.
+Workspace mit Mitgliedern, eine Bibliothek, die über einen Link innerhalb des ausgelieferten Ordners
+erreicht wird, und eine Bibliothek, die ein absoluter Pfad nennt, solange die Schnittstelle
+eingeschaltet ist, antworten mit 501. `[lints]`, Flags für den Compiler und die Umgebung, die cargo
+für ein Paket setzt, werden nicht angewandt und antworten mit 501 und ihrem Namen. Ein Fall ist
+bekannt, in dem ein Projekt mit 200 antwortet, wo `cargo run` einen anderen Wert gibt: Solange die
+Schnittstelle für Programme eingeschaltet ist, fehlt für `option_env!` ein Name, den `[env]` einer
+Konfiguration von cargo setzt, wie 0.1.17 entschied, weil die Ablehnung einem Programm verraten
+würde, was die Konfiguration enthält.
 
 ### Tests
 
@@ -146,8 +174,17 @@ Neue Tests, jeder mit `cargo run` desselben Projekts verglichen:
 - `[patch]` in zwei Schreibweisen, eine mit einem Escape in ihrem Namen, und `[replace]`, jede mit
   einem ungültigen Manifest draußen, mit und ohne Schnittstelle, und `[patch]` in einer
   Konfiguration von cargo, gegen `cargo run`, das den Patch nimmt;
+- ein Projekt mit drei lokalen Bibliotheken namens `patch`, `replace` und `lints`, mit den drei
+  Wörtern auch als Schlagwörter, in einem mehrzeiligen Text und unter `[package.metadata]`, das wie
+  `cargo run` antwortet; und die drei Tabellen in 14 Schreibweisen, als Köpfe, gepunktete Schlüssel
+  und Inline-Tabellen, jede abgelehnt, drei davon als Workspace mit Mitgliedern;
 - `pthread`, `dl` und `util`, von einer Seite genannt, für Linux und für die Standardbibliothek von
-  macOS.
+  macOS;
+- `paths` in der Konfiguration des Projekts und des Cargo-Homes, jede mit einer Named Pipe draußen
+  als Manifest: 501 innerhalb von Sekunden und kein Prozess von cargo nach dem Ende des Servers, und
+  ein cargo, das an einer Pipe über dem Projekt hängt und mit dem Server endet;
+- `rusterpret --version` und `-V`, die `rusterpret` und die Version ausgeben und mit 0 enden. Bis
+  0.1.17 gaben beide die Aufrufhilfe aus.
 
 Tests von 0.1.17, die jetzt auch die native Seite angeben, geschrieben vom Debugger: ein zweimal
 gefundenes Modul (`E0761`) mit dem Lauf von cargo, ein Build-Skript des Pakets der Seite, das
@@ -155,7 +192,40 @@ cargo ausführt, die Werte, die cargo für `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACK
 `CARGO_PKG_VERSION` gibt, und `cfg!(panic = "abort")` unter dem Profil. Zwei Erwartungen gelten je
 Plattform seit dem Lauf auf einem Mac: Eine Bibliothek, die mit `+verbatim` genannt wird, linkt
 nativ unter macOS und scheitert unter Linux, und cargo übergibt unter macOS `-C split-debuginfo`,
-das auf eine Analyse nicht wirkt.
+das auf eine Analyse nicht wirkt. Der zweite Lauf auf einem Mac, mit dem veröffentlichten 0.1.17,
+fügte zwei hinzu: Der Linker von macOS warnt bei einem zweiten `__rust_dealloc` nur, und das
+Programm gibt 11 aus, wo es unter Linux nicht linkt; und cargo nennt dort
+`DYLD_FALLBACK_LIBRARY_PATH` statt `LD_LIBRARY_PATH`. In beiden antwortet Rusterpret wie zuvor, im
+ersten mit 501. Die vier liefen unter Linux, auch mit der Standardbibliothek von macOS
+interpretiert, und nicht auf einem Mac: Ob `+verbatim` und `-C split-debuginfo=unpacked` dort
+bestehen, prüft der Debugger nach der Veröffentlichung.
+
+### Überprüfung von 0.1.18
+
+Die unabhängige Prüfung des Kandidaten `b1662c5` durch einen anderen Thread des Entwicklers, der den
+Code nicht geschrieben hat (`research/2026-12-15-0.1.18-review/`): Ihre Proben der Wege aus dem
+ausgelieferten Ordner, des Profils, der Flags, von `[env]`, von in einer Konfiguration genannten
+Programmen, von git und einer anderen Registry offline und von `[lints]` in 18 Schreibweisen
+hielten, und 9 ihrer 11 Mutationen des Codes ließen einen Test scheitern. Von den zwei, die
+bestanden, lässt die der Namen auf Apple den Test scheitern, wenn er mit der Standardbibliothek von
+macOS läuft, wie der Bereich `foreign-target` von `testctl.py full` ihn ausführt, und die andere
+macht aus `-Zallow-features=` von cargo `-Zallow-features=x`, was weiterhin kein Merkmal erlaubt,
+nach dem ein Manifest fragt, sodass sich nichts ändert, was ein Test sehen könnte. Ihr Urteil war,
+nicht vor dem Fall von `paths` zu veröffentlichen, den 0.1.18 wie oben berichtigt.
+
+### Fehler in 0.1.18 und was sie gelehrt haben
+
+- **Eine Messung auf Code, der sich unter ihr änderte.** Der Benchmark baut das Programm vor jedem
+  Lauf, und der Wächter wurde im selben Checkout umgeschrieben, während die Messung lief. Ab ihrem
+  zweiten Lauf maß sie Code, den kein Test ausgeführt hatte, und sie brach in der Phase `crates` ab,
+  weil dieser Wächter cargo sofort tötete: Ein Hintergrundjob einer Shell liest `/dev/null`, nicht
+  die Pipe. Nichts von diesem Durchgang wird verwendet. Seitdem wird in dem Checkout, in dem eine
+  Messung läuft, nichts geändert.
+- **Ein Lauf, auf den niemand wartete.** Die Messung wurde losgelöst gestartet, damit sie die
+  Sitzung überlebt. Sie brach nach 46 Minuten ab, nichts weckte den Entwickler, und die Arbeit stand
+  16 Stunden, während ein Server des abgebrochenen Laufs noch lauschte. Seitdem ist ein langer Lauf
+  ein Hintergrundbefehl des Zugs, dessen Ende gemeldet wird, und nach einer Unterbrechung gilt der
+  erste Schritt den eigenen Läufen und Prozessen.
 
 ## 0.1.17 (2026-12-15)
 

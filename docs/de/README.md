@@ -1710,9 +1710,10 @@ Compilers sind englisch.
   `cargo run` die neue `Cargo.lock` selbst. Rusterpret schreibt nie eine Lock-Datei: Es antwortet
   mit 500 und sagt, dass `Cargo.lock` nicht zu `Cargo.toml` passt, bis cargo sie geschrieben hat,
   und antwortet dann ohne Neustart.
-- `[lints]`, `[patch]` und `[replace]` werden an ihren Namen gefunden, ohne die Tabellen zu lesen.
-  Eine `Cargo.toml`, in der eines der drei Wörter als Schlüssel oder als ganzer eigener Text steht,
-  etwa eine Abhängigkeit namens `patch`, wird ebenfalls abgelehnt.
+- `[lints]`, `[patch]` und `[replace]` werden an den Köpfen der Tabellen und den Schlüsseln der
+  `Cargo.toml` gefunden, in jeder Schreibweise, nicht durch eine Suche nach dem Wort: Eine
+  Abhängigkeit, die selbst `patch`, `replace` oder `lints` heißt, läuft. Eine `Cargo.toml`, deren
+  Form Rusterpret nicht folgen kann, wird abgelehnt.
 - `panic = "abort"` in einem Profil wird mit 501 beantwortet. Die Seite nimmt `overflow-checks` und
   `debug-assertions` aus dem Profil ihres Pakets, wie eine lokale Bibliothek.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain

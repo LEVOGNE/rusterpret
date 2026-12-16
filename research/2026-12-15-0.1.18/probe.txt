@@ -42,3 +42,6 @@ mac-B/   Extracts of the archive rusterpret-0.1.17-mac-B-58c0f9d.tar.gz of the d
          -C split-debuginfo=unpacked. 0.1.18 states each per platform; it ran them on Linux, also
          with RUSTERPRET_TARGET=aarch64-apple-darwin, and not on a Mac. In each case Rusterpret
          answered as the test asks: 501 for +verbatim and for __rust_dealloc.
+
+guard/   The five mutations of the guard of a call of cargo, the script that makes them and what
+         each gave, on the Linux machine.

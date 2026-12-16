@@ -109,14 +109,40 @@ ret, aynı metinle `run` işleminin 501 durumu olarak gelir.
   reddedilmeye devam eder. Linux'ta yorumlanan macOS standart kütüphanesiyle denetlendi; debugger
   ajanı 0.1.17'nin üç retini bir Mac'te gördü.
 
+### Güvenlik
+
+- **Bir cargo yapılandırmasındaki `paths`, cargo çalışmadan önce reddedilir.** `b1662c5` adayının
+  bağımsız denetimi, cargo klasörünün ya da projenin yapılandırmasındaki `paths = [...]` ifadesinin,
+  ret gelmeden önce ilk `cargo metadata` çağrısına sunulan klasörün dışındaki bir manifesti
+  açtırdığını buldu: orada geçerli olmayan bir manifestle yanıt cargo'nun mesajıyla birlikte 500
+  oldu, onun yerine konmuş adlandırılmış bir kanalla 74 s sonra 503 oldu ve sunucu sona erdikten
+  sonra cargo'nun bir süreci canlı kaldı. 0.1.17 ve önceki sürümler etkilenir; bu, durumla
+  gösterildi: kurulu 0.1.17'ye karşı kanal 75 s sonra 503 verdi ve geride cargo bıraktı. 0.1.18,
+  `paths` ifadesini `[patch]` ve `[replace]` gibi, cargo'nun başka herhangi bir çağrısından önce 501
+  ile ve `cargo config get` yanıtından aldığı adıyla reddeder.
+- **Cargo'nun hiçbir süreci sunucudan uzun yaşamaz.** Şimdiye kadar cargo'nun eski bir çağrısını
+  yalnızca projenin daha yeni bir durumu sonlandırıyordu. Artık cargo'nun her çağrısını bir bekçi
+  başlatır: `/bin/sh`, yeni bir süreç grubunun lideri olarak cargo'yu o grupta başlatır ve sunucudan
+  gelen bir boruda bekler; boru kapandığında, sunucu öldürüldüğü için de olsa, kendi grubunu
+  öldürür, başka hiçbir şeyi değil. Bekçi cargo'dan önce oradadır, hiçbir süreci bir numarayla
+  öldürmez ve yalnızca kabuğun yerleşik komutlarını kullanır; böylece sunucunun `PATH`
+  değişkenindeki hiçbir program çalışmaz. Daha yeni bir durum, eski bir çağrıyı bu boruyu kapatarak
+  sonlandırır. Testler cargo'yu, projenin üstünde bir workspace aradığı yerde adlandırılmış bir
+  kanalda tutar, arayüzle ve arayüzsüz ve `cat`, `kill`, `sleep` ve `sh` programları iz bırakacak
+  bir `PATH` ile, sunucuyu SIGKILL ile sonlandırır ve onun başlattığı hiçbir süreç bulmaz; daha yeni
+  bir durum iki değil, bir cargo'yu bekler bırakır. Bekçinin beş mutasyonundan dördü bir testi
+  başarısız kılar, cargo'nun borunun okuma ucunu devraldığı biri ise hiçbir şeyi değiştirmez.
+
 ### 0.1.18'de henüz desteklenmeyenler
 
 0.1.17 için listelenen her şey, bu sürümün düzelttikleri dışında geçerliliğini korur. Üyeleri olan
 bir workspace, sunulan klasörün içindeki bir bağlantı üzerinden ulaşılan bir kütüphane ve arayüz
 açıkken mutlak bir yolla adlandırılan bir kütüphane 501 ile yanıt verir. `[lints]`, derleyici
 bayrakları ve cargo'nun bir paket için ayarladığı ortam uygulanmaz ve adlarıyla 501 yanıtını verir.
-Bir projenin, `cargo run`'ın başka bir değer verdiği ya da durduğu yerde 200 ile yanıt verdiği
-bilinen bir durum artık yoktur.
+Bir projenin, `cargo run`'ın başka bir değer verdiği yerde 200 ile yanıt verdiği bilinen bir durum
+vardır: programlar için arayüz açıkken, bir cargo yapılandırmasının `[env]` tablosunun ayarladığı
+bir ad `option_env!` için yoktur; 0.1.17 böyle karar vermişti, çünkü ret bir programa
+yapılandırmanın ne içerdiğini söylerdi.
 
 ### Testler
 
@@ -149,7 +175,13 @@ Her biri aynı projenin `cargo run` çalıştırmasıyla karşılaştırılan ye
   veren bir proje; ve 14 yazılışta, başlık, noktalı anahtar ve satır içi tablo olarak üç tablo, her
   biri reddedilen, üçü üyeleri olan bir workspace olarak;
 - bir sayfanın adlandırdığı `pthread`, `dl` ve `util`, Linux için ve macOS standart kütüphanesi
-  için.
+  için;
+- projenin ve cargo klasörünün yapılandırmasında, her biri dışarıdaki adlandırılmış bir kanalı
+  manifest olarak adlandıran `paths`: saniyeler içinde 501 ve sunucunun bitiminden sonra cargo'nun
+  hiçbir süreci kalmaz; ayrıca projenin üstündeki bir kanalda takılan ve sunucuyla birlikte sona
+  eren bir cargo;
+- `rusterpret` ile sürümü yazdıran ve 0 ile biten `rusterpret --version` ve `-V`. 0.1.17'ye kadar
+  ikisi de kullanım yardımını yazdırıyordu.
 
 0.1.17'nin artık native tarafı da belirten, debugger ajanının yazdığı testleri: iki kez bulunan bir
 modül (`E0761`) cargo'nun çalıştırmasıyla, sayfanın paketinde cargo'nun çalıştırdığı bir build
@@ -157,7 +189,39 @@ script'i, cargo'nun `CARGO_PKG_NAME`, `CARGO_PRIMARY_PACKAGE` ve `CARGO_PKG_VERS
 değerler ve profil altında `cfg!(panic = "abort")`. Mac'teki çalıştırmadan beri iki beklenti
 platforma göre geçerlidir: `+verbatim` ile adlandırılan bir kütüphane native olarak macOS'te
 bağlanır ve Linux'ta başarısız olur, ve cargo macOS'te `-C split-debuginfo` geçirir, bu da bir
-analiz üzerinde etkili değildir.
+analiz üzerinde etkili değildir. Yayımlanmış 0.1.17'nin Mac'teki ikinci çalıştırması iki beklenti
+daha ekledi: macOS'in bağlayıcısı ikinci bir `__rust_dealloc` için yalnızca uyarır ve program 11
+yazdırır, oysa Linux'ta bağlanmaz; ve cargo orada `LD_LIBRARY_PATH` yerine
+`DYLD_FALLBACK_LIBRARY_PATH` adını verir. İkisinde de Rusterpret önceden olduğu gibi yanıt verir,
+ilkinde 501 ile. Bu dördü Linux'ta, macOS standart kütüphanesi yorumlanarak da çalıştı, bir Mac'te
+çalışmadı: `+verbatim` ve `-C split-debuginfo=unpacked` orada geçiyor mu, bunu debugger ajanı
+yayından sonra denetler.
+
+### 0.1.18'in doğrulanması
+
+Kodu yazmamış olan, geliştiricinin başka bir thread'inin `b1662c5` adayı üzerindeki bağımsız
+denetimi (`research/2026-12-15-0.1.18-review/`): sunulan klasörün dışına çıkan yollara, profile,
+bayraklara, `[env]` tablosuna, bir yapılandırmada adlandırılan programlara, git'e ve çevrimdışı
+başka bir registry'ye ve 18 yazılışta `[lints]` tablosuna yönelik yoklamaları dayandı ve koddaki 11
+mutasyonundan 9'u bir testi başarısız kıldı. Geçen ikisinden Apple'daki adlarla ilgili olanı,
+`testctl.py full` içindeki `foreign-target` alanının çalıştırdığı gibi macOS standart kütüphanesiyle
+çalıştığında testi başarısız kılar; diğeri cargo'nun `-Zallow-features=` ayarını
+`-Zallow-features=x` yapar, bu da bir manifestin istediği hiçbir özelliğe hâlâ izin vermez,
+dolayısıyla bir testin görebileceği hiçbir şey değişmez. Kararı, `paths` durumundan önce
+yayımlamamaktı; 0.1.18 bu durumu yukarıdaki gibi düzeltir.
+
+### 0.1.18'deki hatalar ve öğrettikleri
+
+- **Altında değişen kod üzerinde bir ölçüm.** Benchmark her çalıştırmadan önce programı derler ve
+  bekçi, ölçüm sürerken aynı checkout içinde yeniden yazıldı. İkinci çalıştırmasından itibaren
+  hiçbir testin çalıştırmadığı kodu ölçtü ve `crates` aşamasında durdu, çünkü o bekçi cargo'yu hemen
+  öldürüyordu: bir kabuğun arka plan işi boruyu değil `/dev/null` dosyasını okur. O geçişten hiçbir
+  şey kullanılmıyor. O zamandan beri bir ölçümün çalıştığı checkout içinde hiçbir şey düzenlenmiyor.
+- **Kimsenin beklemediği bir çalıştırma.** Ölçüm, oturumdan uzun yaşasın diye bağımsız başlatıldı.
+  46 dakika sonra durdu, geliştiriciyi hiçbir şey uyandırmadı ve durdurulan çalıştırmanın bir
+  sunucusu hâlâ dinlerken iş 16 saat durdu. O zamandan beri uzun bir çalıştırma, sonu bildirilen bir
+  arka plan komutudur ve bir kesintiden sonra ilk adım kendi çalıştırmalarına ve süreçlerine
+  bakmaktır.
 
 ## 0.1.17 (2026-12-15)
 

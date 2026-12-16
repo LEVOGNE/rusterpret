@@ -1669,9 +1669,10 @@ están en inglés.
   mismo el `Cargo.lock` nuevo. Rusterpret nunca escribe un archivo de bloqueo: responde 500 y dice
   que `Cargo.lock` no encaja con `Cargo.toml`, hasta que cargo lo ha escrito, y entonces responde
   sin reinicio.
-- `[lints]`, `[patch]` y `[replace]` se encuentran por sus nombres, sin leer las tablas. Un
-  `Cargo.toml` en el que una de las tres palabras aparece como clave o como texto entero propio,
-  como una dependencia llamada `patch`, también se rechaza.
+- `[lints]`, `[patch]` y `[replace]` se encuentran por las cabeceras de las tablas y las claves del
+  `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
+  misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir
+  se rechaza.
 - `panic = "abort"` en un perfil se responde con 501. La página toma `overflow-checks` y
   `debug-assertions` del perfil de su paquete, como una biblioteca local.
 - La instalación necesita el gestor de toolchains de Rust, de 1.0 a 1.5 GB para la toolchain fijada y

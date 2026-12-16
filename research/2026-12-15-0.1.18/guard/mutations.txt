@@ -1,0 +1,20 @@
+no-trigger: exit 101
+  test a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 237 filtered out; finished in 14.07s
+cat-from-path: exit 101
+  test a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 237 filtered out; finished in 8.44s
+input-of-a-background-job: exit 101
+  test paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 237 filtered out; finished in 0.56s
+pipe-kept-by-cargo: exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 237 filtered out; finished in 12.08s
+stop-keeps-the-pipe: exit 0
+  test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 231 filtered out; finished in 16.89s
+
+After this run the test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one was written.
+With it:
+stop-keeps-the-pipe: exit 101
+  test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one ... FAILED
+pipe-kept-by-cargo stays without a failing test: cargo then inherits the reading end of the pipe,
+which changes nothing that can be seen.

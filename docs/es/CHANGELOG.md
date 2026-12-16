@@ -65,11 +65,12 @@ su camino, se rechaza ahí.
   nombra `patch` o `replace`, y una configuración de cargo que fija uno de ellos, se responde con
   501 antes de esa ejecución de cargo. La 0.1.17 ya rechazaba todo paquete así de una carpeta, de
   modo que no se rechaza ningún proyecto que funcionaba.
-- **Encontrado por el nombre.** Rusterpret no lee para esto ninguna tabla de TOML. Descompone el
-  manifiesto en sus nombres y textos, con los escapes de un texto resueltos, y busca la palabra,
-  después de que cargo haya aceptado el archivo. Un manifiesto en el que la palabra aparece en otro
-  lugar como nombre entero, como una dependencia llamada `patch`, también se rechaza: ruidoso, no
-  erróneo.
+- **Encontrado por las cabeceras de las tablas y las claves.** Rusterpret sigue las cabeceras de las
+  tablas, las claves con puntos y las tablas en línea del manifiesto, con los nombres entre comillas
+  y sus escapes resueltos, después de que cargo haya aceptado el archivo, y rechaza cuando una clave
+  empieza por `patch` o `replace` en el nivel superior. Una dependencia que se llama ella misma
+  `patch`, `replace` o `lints` funciona, como muestra una prueba frente a `cargo run`. Un archivo
+  cuya forma no puede seguir se rechaza.
 - **No cerrado:** un `Cargo.toml` en una carpeta por encima de la servida lo lee la propia búsqueda
   de workspace de cargo. Cuando no se puede leer, la respuesta nombra ese tipo de fallo.
 
@@ -110,14 +111,41 @@ con el mismo texto.
   allí. Comprobado con la biblioteca estándar de macOS interpretada en Linux; el debugger vio los
   tres rechazos de la 0.1.17 en un Mac.
 
+### Seguridad
+
+- **`paths` en una configuración de cargo se rechaza antes de que cargo se ejecute.** La revisión
+  independiente del candidato `b1662c5` encontró que `paths = [...]` en la configuración de la
+  carpeta de cargo o del proyecto hacía que el primer `cargo metadata` abriera un manifiesto fuera
+  de la carpeta servida antes de que llegara el rechazo: con un manifiesto no válido allí la
+  respuesta era 500 con el mensaje de cargo, y con una tubería con nombre en su lugar 503 tras 74 s,
+  y un proceso de cargo seguía vivo después de que el servidor hubiera terminado. La 0.1.17 y las
+  versiones anteriores están afectadas, como muestra el caso: la tubería contra la 0.1.17 instalada
+  dio 503 tras 75 s y dejó cargo detrás. La 0.1.18 rechaza `paths` con 501 y su nombre a partir de
+  la respuesta de `cargo config get`, como `[patch]` y `[replace]`, antes de cualquier otra llamada
+  de cargo.
+- **Ningún proceso de cargo sobrevive al servidor.** Hasta ahora solo un estado más nuevo del
+  proyecto terminaba una llamada anterior de cargo. Ahora un guardián inicia cada llamada de cargo:
+  `/bin/sh`, como líder de un nuevo grupo de procesos, inicia cargo en ese grupo y espera en una
+  tubería del servidor; cuando la tubería se cierra, también porque se mató el servidor, mata su
+  propio grupo y nada más. El guardián está antes que cargo, no mata ningún proceso por un número y
+  usa solo lo que el shell trae incorporado, así que no se ejecuta ningún programa del `PATH` del
+  servidor. Un estado más nuevo termina una llamada anterior cerrando esa tubería. Las pruebas
+  retienen cargo en una tubería con nombre donde busca un workspace por encima del proyecto, con y
+  sin la interfaz y con un `PATH` cuyos `cat`, `kill`, `sleep` y `sh` dejarían una marca, terminan
+  el servidor con SIGKILL y no encuentran ningún proceso que este haya iniciado; un estado más nuevo
+  deja un cargo esperando, no dos. De cinco mutaciones del guardián, cuatro hacen fallar una prueba,
+  y una, en la que cargo hereda el extremo de lectura de la tubería, no cambia nada.
+
 ### Todavía no admitido en la 0.1.18
 
 Todo lo listado para la 0.1.17 sigue valiendo, salvo lo que corrige esta versión. Un workspace con
 miembros, una biblioteca a la que se llega por un enlace dentro de la carpeta servida y una
 biblioteca nombrada con una ruta absoluta mientras la interfaz está activada responden 501.
 `[lints]`, los flags para el compilador y el entorno que cargo fija para un paquete no se aplican y
-responden 501 con su nombre. Ya no se conoce ningún caso en el que un proyecto responda 200 donde
-`cargo run` da otro valor o se detiene.
+responden 501 con su nombre. Se conoce un caso en el que un proyecto responde 200 donde `cargo run`
+da otro valor: mientras la interfaz para programas está activada, un nombre que fija el `[env]` de
+una configuración de cargo está ausente para `option_env!`, como decidió la 0.1.17, porque el
+rechazo le diría a un programa lo que contiene la configuración.
 
 ### Pruebas
 
@@ -142,8 +170,18 @@ Pruebas nuevas, cada una comparada con `cargo run` del mismo proyecto:
 - `[patch]` en dos escrituras, una con un escape en su nombre, y `[replace]`, cada uno nombrando un
   manifiesto de fuera que no es válido, con y sin la interfaz, y `[patch]` en una configuración de
   cargo, frente a `cargo run`, que toma el parche;
+- un proyecto con tres bibliotecas locales llamadas `patch`, `replace` y `lints`, con las tres
+  palabras también como palabras clave, en un texto de varias líneas y bajo `[package.metadata]`,
+  que responde como `cargo run`; y las tres tablas en 14 escrituras, como cabeceras, claves con
+  puntos y tablas en línea, cada una rechazada, tres de ellas como workspace con miembros;
 - `pthread`, `dl` y `util` nombradas por una página, para Linux y para la biblioteca estándar de
-  macOS.
+  macOS;
+- `paths` en la configuración del proyecto y de la carpeta de cargo, cada una nombrando como
+  manifiesto una tubería con nombre de fuera: 501 en pocos segundos y ningún proceso de cargo tras
+  el final del servidor, y un cargo que se queda colgado en una tubería por encima del proyecto, que
+  termina con el servidor;
+- `rusterpret --version` y `-V`, que imprimen `rusterpret` y la versión y terminan con 0. Hasta la
+  0.1.17 ambos imprimían la ayuda de uso.
 
 Pruebas de la 0.1.17 que ahora indican también el lado nativo, escritas por el debugger: un módulo
 encontrado dos veces (`E0761`) con la ejecución de cargo, un script de compilación del paquete de
@@ -151,7 +189,40 @@ la página que cargo ejecuta, los valores que cargo da para `CARGO_PKG_NAME`,
 `CARGO_PRIMARY_PACKAGE` y `CARGO_PKG_VERSION`, y `cfg!(panic = "abort")` bajo el perfil. Dos
 expectativas valen por plataforma desde la ejecución en un Mac: una biblioteca nombrada con
 `+verbatim` enlaza de forma nativa en macOS y falla en Linux, y cargo pasa `-C split-debuginfo` en
-macOS, que no actúa sobre un análisis.
+macOS, que no actúa sobre un análisis. La segunda ejecución en un Mac, de la 0.1.17 publicada,
+añadió dos: el enlazador de macOS solo advierte de un segundo `__rust_dealloc`, y el programa
+imprime 11, donde en Linux no enlaza; y cargo nombra allí `DYLD_FALLBACK_LIBRARY_PATH` en lugar de
+`LD_LIBRARY_PATH`. En ambas Rusterpret responde como antes, en la primera con 501. Las cuatro se
+ejecutaron en Linux, también con la biblioteca estándar de macOS interpretada, y no en un Mac: si
+`+verbatim` y `-C split-debuginfo=unpacked` pasan allí lo comprueba el debugger después de la
+publicación.
+
+### Verificación de la 0.1.18
+
+La revisión independiente del candidato `b1662c5` por otro hilo del desarrollador, que no escribió
+el código (`research/2026-12-15-0.1.18-review/`): sus sondeos de las salidas de la carpeta servida,
+del perfil, de los flags, de `[env]`, de programas nombrados en una configuración, de git y de otro
+registry sin conexión y de `[lints]` en 18 escrituras resistieron, y 9 de sus 11 mutaciones del
+código hicieron fallar una prueba. De las dos que pasaron, la de los nombres en Apple hace fallar la
+prueba cuando se ejecuta con la biblioteca estándar de macOS, como la ejecuta el área
+`foreign-target` de `testctl.py full`, y la otra convierte `-Zallow-features=` de cargo en
+`-Zallow-features=x`, que sigue sin permitir ninguna feature que pida un manifiesto, de modo que no
+cambia nada que una prueba pudiera ver. Su veredicto fue no publicar antes del caso de `paths`, que
+la 0.1.18 corrige como se indica arriba.
+
+### Errores cometidos en la 0.1.18 y lo que enseñaron
+
+- **Una medición sobre código que cambió bajo ella.** El benchmark compila el programa antes de cada
+  ejecución, y el guardián se reescribió en el mismo checkout mientras la medición corría. Desde su
+  segunda ejecución midió código que ninguna prueba había ejecutado, y se detuvo en la fase `crates`
+  porque ese guardián mataba cargo de inmediato: un trabajo en segundo plano de un shell lee
+  `/dev/null`, no la tubería. No se usa nada de esa pasada. Desde entonces no se edita nada en el
+  checkout en el que corre una medición.
+- **Una ejecución que nadie esperaba.** La medición se inició separada, para que sobreviviera a la
+  sesión. Se detuvo a los 46 minutos, nada despertó al desarrollador, y el trabajo estuvo parado 16
+  horas con un servidor de la ejecución detenida todavía a la escucha. Desde entonces una ejecución
+  larga es un comando en segundo plano del turno, cuyo final se notifica, y tras una interrupción el
+  primer paso es buscar las ejecuciones y los procesos propios.
 
 ## 0.1.17 (2026-12-15)
 

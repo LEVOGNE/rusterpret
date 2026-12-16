@@ -1583,6 +1583,22 @@ and a fixed case as well.
     a workspace above decides the profiles of the project, and the refusal "belongs to the
     workspace of" comes from it, so an empty `[workspace]` in the private copy would hide what
     `cargo run` uses (asked by the coordinator, 2026-12-15).
+  - **A guard starts every call of cargo** (finding 1 of the independent review of `b1662c5` and
+    its delta, coordinator, 2026-12-16). `paths` of a configuration joins `patch` and `replace`.
+    And no process of cargo outlives the server: `/bin/sh` is the leader of a new process group,
+    starts cargo in it and waits, in a subshell with the built-in `read`, on a pipe whose writing
+    end the server holds; at its end it sends `kill -KILL 0`, to its own group. So the guard is
+    there before cargo, no process is killed by a number that could be given out again, and no
+    program of the `PATH` of the server runs. `Crates::stop` closes the pipe and calls no `kill`.
+    The first form, a guard started after cargo that killed the group of cargo by its number, had
+    both windows. The second form read the standard input in a background job, which a shell
+    gives `/dev/null`, and killed cargo at once; the pipe is therefore passed on descriptor 3.
+    The mutations are in `research/2026-12-15-0.1.18/guard/`.
+  - **Long runs** (coordinator, 2026-12-16, after a measurement stood unnoticed for 16 hours):
+    no run is started detached. A long run is a background command of the turn, whose end is
+    reported, and the turn does not end while it runs. Nothing is edited in the checkout a
+    measurement runs in, because the benchmark builds before each run. After a break the first
+    step is to look for one's own runs and processes.
   - **`[lints]` is refused with its name** (coordinator, 2026-12-15): the same reading, for a key that begins
     with `lints` or with `workspace.lints`, in the manifest of the page's package and of every local library that is compiled,
     because cargo reports the table in no output either. A table `[lints]` in a configuration is

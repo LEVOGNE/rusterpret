@@ -11509,7 +11509,7 @@ struct Yard {
 struct Running {
     serial: u64,
     mark: u64,
-    process: Option<u32>,
+    process: Option<ChildStdin>,
 }
 
 struct Inputs {
@@ -12258,7 +12258,8 @@ impl Crates {
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
-    const GUARD: &'static str = "cat >/dev/null; exec kill -KILL -- -\"$0\"";
+    const SHELL: &'static str = "/bin/sh";
+    const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
     const LINTS: [&'static [&'static str]; 2] = [&["lints"], &["workspace", "lints"]];
     const MEMBER: &'static str = "believes it's in a workspace";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
@@ -12423,16 +12424,8 @@ impl Crates {
         }
     }
 
-    fn stop(process: Option<u32>) {
-        let Some(process) = process else {
-            return;
-        };
-        let _ = Command::new("kill")
-            .args(["-KILL", "--", &format!("-{process}")])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+    fn stop(process: Option<ChildStdin>) {
+        drop(process);
     }
 
     fn settle(self: &Arc<Self>, patience: Duration) {
@@ -12609,7 +12602,10 @@ impl Crates {
         serial: u64,
     ) -> io::Result<std::process::Output> {
         let toolchain = Path::new(Library::TOOLCHAIN);
-        let mut command = Command::new(toolchain.join("bin/cargo"));
+        let mut command = Command::new(Self::SHELL);
+        command
+            .args(["-c", Self::GUARD, "rusterpret-cargo"])
+            .arg(toolchain.join("bin/cargo"));
         if self.bare {
             command.env_clear();
             for kept in Self::KEPT {
@@ -12635,7 +12631,7 @@ impl Crates {
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        let child = command
+        let mut child = command
             .current_dir(root)
             .args(flags)
             .args(
@@ -12650,30 +12646,15 @@ impl Crates {
             .env("RUST_TARGET_PATH", &untargeted)
             .env("CARGO_TARGET_DIR", place)
             .process_group(0)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()?;
-        let process = child.id();
-        let guard = Command::new("/bin/sh")
-            .args(["-c", Self::GUARD, &process.to_string()])
-            .process_group(0)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn();
-        if guard.is_err() {
-            Self::stop(Some(process));
-        }
-        if !self.owns(serial, |running| running.process = Some(process)) {
-            Self::stop(Some(process));
+        if let Some(pipe) = child.stdin.take() {
+            self.owns(serial, move |running| running.process = Some(pipe));
         }
         let output = child.wait_with_output();
         self.owns(serial, |running| running.process = None);
-        if let Ok(mut guard) = guard {
-            let _ = guard.kill();
-            let _ = guard.wait();
-        }
         output
     }
 

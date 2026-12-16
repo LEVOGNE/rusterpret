@@ -64,10 +64,12 @@ chemin qui quitte le dossier, ou un lien sur son trajet, est refusé à cet endr
   `Cargo.toml` qui nomme `patch` ou `replace`, et une configuration de cargo qui définit l'un des
   deux, reçoivent un 501 avant cette exécution de cargo. La 0.1.17 refusait déjà tout paquet de ce
   genre pris dans un dossier, donc aucun projet qui tournait n'est refusé.
-- **Trouvé par le nom.** Rusterpret ne lit pour cela aucune table de TOML. Il décompose le
-  manifeste en ses noms et ses textes, avec les échappements d'un texte résolus, et cherche le mot,
-  après que cargo a accepté le fichier. Un manifeste où le mot figure ailleurs comme nom entier,
-  par exemple une dépendance appelée `patch`, est refusé aussi : bruyant, pas faux.
+- **Trouvé par les en-têtes des tables et les clés.** Rusterpret suit les en-têtes des tables, les
+  clés pointées et les tables en ligne du manifeste, avec les noms entre guillemets et leurs
+  échappements résolus, après que cargo a accepté le fichier, et refuse quand une clé commence par
+  `patch` ou `replace` au niveau supérieur. Une dépendance qui s'appelle elle-même `patch`,
+  `replace` ou `lints` tourne, comme le montre un test face à `cargo run`. Un fichier dont il ne
+  peut pas suivre la forme est refusé.
 - **Pas fermé :** un `Cargo.toml` dans un dossier au-dessus du dossier servi est lu par la propre
   recherche de workspace de cargo. Quand il ne peut pas être lu, la réponse nomme ce type d'échec.
 
@@ -107,14 +109,40 @@ le refus arrive comme le statut 501 de `run` avec le même texte.
   refusée là. Vérifié avec la bibliothèque standard de macOS interprétée sous Linux ; le debugger a
   vu les trois refus de la 0.1.17 sur un Mac.
 
+### Sécurité
+
+- **`paths` dans une configuration de cargo est refusé avant que cargo ne tourne.** La revue
+  indépendante du candidat `b1662c5` a trouvé que `paths = [...]` dans la configuration du dossier
+  de cargo ou du projet faisait ouvrir au premier `cargo metadata` un manifeste hors du dossier
+  servi avant que le refus n'arrive : avec un manifeste non valide à cet endroit, la réponse était
+  500 avec le message de cargo, et avec un tube nommé à sa place 503 après 74 s, et un processus de
+  cargo restait en vie après la fin du serveur. La 0.1.17 et les versions antérieures sont
+  concernées, ce que montre le cas : le tube face à la 0.1.17 installée a donné 503 après 75 s et a
+  laissé cargo derrière lui. La 0.1.18 refuse `paths` par 501 avec son nom tiré de la réponse de
+  `cargo config get`, comme `[patch]` et `[replace]`, avant tout autre appel de cargo.
+- **Aucun processus de cargo ne survit au serveur.** Jusqu'ici seul un état plus récent du projet
+  arrêtait un appel plus ancien de cargo. Désormais un gardien lance chaque appel de cargo :
+  `/bin/sh`, chef d'un nouveau groupe de processus, lance cargo dans ce groupe et attend sur un tube
+  venant du serveur ; quand le tube se ferme, aussi parce que le serveur a été tué, il tue son
+  propre groupe et rien d'autre. Le gardien est là avant cargo, il ne tue aucun processus par un
+  numéro, et il n'utilise que ce que le shell a d'intégré, si bien qu'aucun programme du `PATH` du
+  serveur ne tourne. Un état plus récent arrête un appel plus ancien en fermant ce tube. Des tests
+  retiennent cargo à un tube nommé là où il cherche un workspace au-dessus du projet, avec et sans
+  l'interface et avec un `PATH` dont `cat`, `kill`, `sleep` et `sh` laisseraient une trace, arrêtent
+  le serveur par SIGKILL et ne trouvent aucun processus qu'il a lancé ; un état plus récent laisse
+  un cargo en attente, pas deux. Sur cinq mutations du gardien, quatre font échouer un test, et une,
+  où cargo hérite de l'extrémité de lecture du tube, ne change rien.
+
 ### Pas encore pris en charge dans la 0.1.18
 
 Tout ce qui est listé pour la 0.1.17 vaut toujours, sauf ce que cette version corrige. Un workspace
 avec des membres, une bibliothèque atteinte par un lien à l'intérieur du dossier servi et une
 bibliothèque nommée par un chemin absolu tant que l'interface est activée répondent 501. `[lints]`,
 les flags pour le compilateur et l'environnement que cargo définit pour un paquet ne sont pas
-appliqués et répondent 501 avec leur nom. Aucun cas n'est plus connu où un projet répond 200 là où
-`cargo run` donne une autre valeur ou s'arrête.
+appliqués et répondent 501 avec leur nom. Un cas est connu où un projet répond 200 là où `cargo run`
+donne une autre valeur : tant que l'interface pour les programmes est activée, un nom que définit
+l'`[env]` d'une configuration de cargo est absent pour `option_env!`, comme l'a décidé la 0.1.17,
+parce que le refus dirait à un programme ce que contient la configuration.
 
 ### Tests
 
@@ -142,8 +170,17 @@ Nouveaux tests, chacun comparé avec `cargo run` du même projet :
 - `[patch]` sous deux graphies, l'une avec un échappement dans son nom, et `[replace]`, chacun
   nommant un manifeste extérieur non valide, avec et sans l'interface, et `[patch]` dans une
   configuration de cargo, face à `cargo run`, qui prend le patch ;
+- un projet avec trois bibliothèques locales appelées `patch`, `replace` et `lints`, avec les trois
+  mots aussi comme mots-clés, dans un texte de plusieurs lignes et sous `[package.metadata]`, qui
+  répond comme `cargo run` ; et les trois tables sous 14 graphies, comme en-têtes, clés pointées et
+  tables en ligne, chacune refusée, trois d'entre elles comme workspace avec des membres ;
 - `pthread`, `dl` et `util` nommées par une page, pour Linux et pour la bibliothèque standard de
-  macOS.
+  macOS ;
+- `paths` dans la configuration du projet et du dossier de cargo, chacune nommant comme manifeste un
+  tube nommé extérieur : 501 en quelques secondes et aucun processus de cargo après la fin du
+  serveur, et un cargo bloqué sur un tube au-dessus du projet, qui se termine avec le serveur ;
+- `rusterpret --version` et `-V`, qui affichent `rusterpret` et la version et se terminent avec 0.
+  Jusqu'à la 0.1.17, les deux affichaient l'aide d'utilisation.
 
 Tests de la 0.1.17 qui indiquent maintenant aussi le côté natif, écrits par le debugger : un module
 trouvé deux fois (`E0761`) avec l'exécution de cargo, un script de build du paquet de la page que
@@ -151,7 +188,40 @@ cargo exécute, les valeurs que cargo donne pour `CARGO_PKG_NAME`, `CARGO_PRIMAR
 `CARGO_PKG_VERSION`, et `cfg!(panic = "abort")` sous le profil. Deux attentes valent par plateforme
 depuis l'exécution sur un Mac : une bibliothèque nommée avec `+verbatim` se lie en natif sur macOS
 et échoue sous Linux, et cargo passe `-C split-debuginfo` sur macOS, ce qui n'agit pas sur une
-analyse.
+analyse. La deuxième exécution sur un Mac, de la 0.1.17 publiée, en a ajouté deux : l'éditeur de
+liens de macOS ne fait qu'avertir d'un second `__rust_dealloc`, et le programme affiche 11, là où il
+ne se lie pas sous Linux ; et cargo y nomme `DYLD_FALLBACK_LIBRARY_PATH` au lieu de
+`LD_LIBRARY_PATH`. Dans les deux cas, Rusterpret répond comme avant, dans le premier par 501. Les
+quatre ont tourné sous Linux, aussi avec la bibliothèque standard de macOS interprétée, et pas sur
+un Mac : si `+verbatim` et `-C split-debuginfo=unpacked` y passent, le debugger le vérifie après la
+publication.
+
+### Vérification de la 0.1.18
+
+La revue indépendante du candidat `b1662c5` par un autre fil du développeur, qui n'a pas écrit le
+code (`research/2026-12-15-0.1.18-review/`) : ses sondes des chemins de sortie du dossier servi, du
+profil, des flags, de `[env]`, des programmes nommés dans une configuration, de git et d'un autre
+registre hors ligne et de `[lints]` sous 18 graphies ont tenu, et 9 de ses 11 mutations du code ont
+fait échouer un test. Des deux qui sont passées, celle des noms sur Apple fait échouer le test quand
+il tourne avec la bibliothèque standard de macOS, comme le lance le domaine `foreign-target` de
+`testctl.py full`, et l'autre change `-Zallow-features=` de cargo en `-Zallow-features=x`, qui
+n'autorise toujours aucune feature que demande un manifeste, si bien que rien ne change qu'un test
+pourrait voir. Son verdict était de ne pas publier avant le cas de `paths`, que la 0.1.18 corrige
+comme ci-dessus.
+
+### Erreurs de la 0.1.18 et leurs enseignements
+
+- **Une mesure sur du code qui changeait sous elle.** Le benchmark compile le programme avant chaque
+  passe, et le gardien a été réécrit dans le même checkout pendant que la mesure tournait. Dès sa
+  deuxième passe elle a mesuré du code qu'aucun test n'avait exécuté, et elle s'est arrêtée dans la
+  phase `crates` parce que ce gardien tuait cargo aussitôt : une tâche d'arrière-plan d'un shell lit
+  `/dev/null`, pas le tube. Rien de ce passage n'est utilisé. Depuis, rien n'est modifié dans le
+  checkout où tourne une mesure.
+- **Une exécution que personne n'attendait.** La mesure a été lancée détachée, pour survivre à la
+  session. Elle s'est arrêtée après 46 minutes, rien n'a réveillé le développeur, et le travail est
+  resté à l'arrêt 16 heures, un serveur de l'exécution arrêtée écoutant encore. Depuis, une longue
+  exécution est une commande d'arrière-plan du tour, dont la fin est signalée, et après une
+  interruption la première étape est de chercher ses propres exécutions et processus.
 
 ## 0.1.17 (2026-12-15)
 

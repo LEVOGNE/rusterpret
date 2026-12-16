@@ -1696,9 +1696,10 @@ compilateur sont en anglais.
   lui-même le nouveau `Cargo.lock`. Rusterpret n'écrit jamais de fichier de verrouillage : il
   répond 500 et dit que `Cargo.lock` ne correspond pas à `Cargo.toml`, jusqu'à ce que cargo l'ait
   écrit, puis répond sans redémarrage.
-- `[lints]`, `[patch]` et `[replace]` sont trouvés par leurs noms, sans lire les tables. Un
-  `Cargo.toml` où l'un des trois mots figure comme clé ou comme texte entier à part, par exemple
-  une dépendance appelée `patch`, est refusé aussi.
+- `[lints]`, `[patch]` et `[replace]` sont trouvés par les en-têtes des tables et les clés du
+  `Cargo.toml`, sous toutes les graphies, et non par une recherche du mot : une dépendance qui
+  s'appelle elle-même `patch`, `replace` ou `lints` tourne. Un `Cargo.toml` dont Rusterpret ne peut
+  pas suivre la forme est refusé.
 - `panic = "abort"` dans un profil reçoit un 501. La page prend `overflow-checks` et
   `debug-assertions` du profil de son paquet, comme une bibliothèque locale.
 - L'installation nécessite le gestionnaire de toolchains de Rust, 1.0 à 1.5 GB pour la toolchain

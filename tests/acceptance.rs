@@ -17129,9 +17129,24 @@ fn a_new_version_of_a_local_library_names_the_lockfile_until_cargo_has_written_i
     );
 }
 
-struct Orphan;
+struct Orphan {
+    marker: PathBuf,
+}
 
 impl Orphan {
+    fn new(project: &Project) -> Orphan {
+        let marker = project.directory.join("descendants-tmp");
+        fs::create_dir_all(&marker).expect("the folder that marks the descendants");
+        Orphan { marker }
+    }
+
+    fn settings(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("TMPDIR", self.marker.display().to_string()),
+            ("RUSTERPRET_TOKEN", String::from(Live::TOKEN)),
+        ]
+    }
+
     fn pipe(place: &Path) {
         let _ = fs::remove_file(place);
         if let Some(folder) = place.parent() {
@@ -17144,34 +17159,70 @@ impl Orphan {
         assert!(made.success(), "a named pipe at {}", place.display());
     }
 
-    fn cargos(marked: &Path) -> Vec<String> {
-        let listed = Command::new("ps")
-            .args(["-eo", "pid=,args="])
-            .output()
-            .expect("ps must run");
-        let marked = marked.display().to_string();
-        String::from_utf8_lossy(&listed.stdout)
-            .lines()
-            .filter(|line| line.contains("cargo") && line.contains(&marked))
-            .map(str::to_owned)
+    fn left(&self) -> Vec<String> {
+        let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
+        let own = std::process::id().to_string();
+        fs::read_dir("/proc")
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| name.bytes().all(|sign| sign.is_ascii_digit()) && *name != own)
+            .filter(|name| {
+                fs::read(format!("/proc/{name}/environ")).is_ok_and(|environ| {
+                    environ
+                        .split(|sign| *sign == 0)
+                        .any(|entry| entry == sought)
+                })
+            })
+            .map(|name| {
+                let line = fs::read(format!("/proc/{name}/cmdline")).unwrap_or_default();
+                let shown: Vec<String> = line
+                    .split(|sign| *sign == 0)
+                    .map(|part| String::from_utf8_lossy(part).into_owned())
+                    .collect();
+                format!("{name}: {}", shown.join(" "))
+            })
             .collect()
     }
 
-    fn gone(marked: &Path) -> Vec<String> {
+    fn gone(&self) -> Vec<String> {
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
-            let left = Self::cargos(marked);
+            let left = self.left();
             if left.is_empty() || Instant::now() > deadline {
                 return left;
             }
             thread::sleep(Duration::from_millis(50));
         }
     }
+
+    fn serve(&self, project: &Project, options: &[&str], extra: &[(&str, &str)]) -> Live {
+        let settings = self.settings();
+        let mut given: Vec<(&str, &str)> = settings
+            .iter()
+            .map(|(name, value)| (*name, value.as_str()))
+            .collect();
+        given.extend_from_slice(extra);
+        project.serve(options, &given)
+    }
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the descendants of the server are found through /proc"
+)]
 fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names() {
-    for (case, home) in [("site", false), ("home", true)] {
+    for (case, home, options) in [
+        ("site", false, &["--analysis-limit", "30"][..]),
+        ("home", true, &["--analysis-limit", "30"][..]),
+        (
+            "site-interface",
+            false,
+            &["--analysis-limit", "30", "--api"][..],
+        ),
+    ] {
         let project = Local::project(&format!("paths-{case}"));
         let outside = project.directory.join("outside-strsim");
         Orphan::pipe(&outside.join("Cargo.toml"));
@@ -17184,8 +17235,9 @@ fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_
             }
             false => Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes()),
         }
+        let orphan = Orphan::new(&project);
         let started = Instant::now();
-        let live = project.serve(&["--analysis-limit", "30"], &[]);
+        let live = orphan.serve(&project, options, &[]);
         Flagged::refused(&live, case, "the configuration of cargo sets `paths`");
         assert!(
             started.elapsed() < Duration::from_secs(20),
@@ -17193,35 +17245,110 @@ fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_
         );
         drop(live);
         assert_eq!(
-            Orphan::gone(&project.site),
+            orphan.gone(),
             Vec::<String>::new(),
-            "{case}: a process of cargo outlived the server"
+            "{case}: a process the server started outlived it"
         );
     }
 }
 
 #[test]
-fn a_cargo_that_hangs_ends_with_the_server_that_started_it() {
-    let project = Local::project("cargo-hangs");
-    Orphan::pipe(&project.directory.join("Cargo.toml"));
-    let live = project.serve(&["--analysis-limit", "2"], &[]);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (503, "compiler"),
-        "cargo waits at a pipe where it looks for a workspace above: {}",
-        reply.body
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the descendants of the server are found through /proc"
+)]
+fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie()
+{
+    let base = Live::directory("cargo-hangs-path");
+    let lying = base.join("lying-bin");
+    let ran = base.join("lying-ran");
+    for program in ["cat", "kill", "sleep", "sh"] {
+        let file = lying.join(program);
+        Live::put(
+            &file,
+            format!("#!/bin/sh\necho {program} >> '{}'\n", ran.display()).as_bytes(),
+        );
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).expect("an executable");
+    }
+    let path = format!(
+        "{}:{}",
+        lying.display(),
+        std::env::var("PATH").unwrap_or_default()
     );
+    for (case, options, extra) in [
+        ("plain", &["--analysis-limit", "2"][..], vec![]),
+        ("interface", &["--analysis-limit", "2", "--api"][..], vec![]),
+        (
+            "lying-path",
+            &["--analysis-limit", "2"][..],
+            vec![("PATH", path.as_str())],
+        ),
+    ] {
+        let project = Local::project(&format!("cargo-hangs-{case}"));
+        Orphan::pipe(&project.directory.join("Cargo.toml"));
+        let orphan = Orphan::new(&project);
+        let live = orphan.serve(&project, options, &extra);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{case}: cargo waits at a pipe where it looks for a workspace above: {}",
+            reply.body
+        );
+        assert!(
+            orphan.left().iter().any(|line| line.contains("/bin/cargo")),
+            "{case}: the control: cargo still waits while the server runs {:?}",
+            orphan.left()
+        );
+        drop(live);
+        assert_eq!(
+            orphan.gone(),
+            Vec::<String>::new(),
+            "{case}: a process the server started outlived it"
+        );
+    }
     assert!(
-        !Orphan::cargos(&project.site).is_empty(),
-        "the control: cargo still waits while the server runs"
+        fs::read_to_string(&ran).is_err(),
+        "a program from the path of the server ran: {:?}",
+        fs::read_to_string(&ran)
     );
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the descendants of the server are found through /proc"
+)]
+fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
+    let project = Local::project("cargo-replaced");
+    Orphan::pipe(&project.directory.join("Cargo.toml"));
+    let orphan = Orphan::new(&project);
+    let live = orphan.serve(&project, &["--analysis-limit", "2"], &[]);
+    let waiting = || -> Vec<String> {
+        orphan
+            .left()
+            .into_iter()
+            .filter(|line| line.contains("/bin/cargo") && !line.contains("rusterpret-cargo"))
+            .collect()
+    };
+    for round in 0..3 {
+        project.manifest(&format!("{}\n# {round}\n", Local::origin("Cargo.toml")));
+        let reply = live.get("/");
+        assert_eq!(reply.status, 503, "round {round}: {}", reply.body);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while waiting().len() != 1 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(
+            waiting().len(),
+            1,
+            "round {round}: one cargo waits, the one of the newest state: {:?}",
+            orphan.left()
+        );
+    }
     drop(live);
-    assert_eq!(
-        Orphan::gone(&project.site),
-        Vec::<String>::new(),
-        "a process of cargo outlived the server"
-    );
+    assert_eq!(orphan.gone(), Vec::<String>::new());
 }
 
 #[test]

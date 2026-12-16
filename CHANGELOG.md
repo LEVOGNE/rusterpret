@@ -114,13 +114,17 @@ with the same text.
   pipe against the installed 0.1.17 gave 503 after 75 s and left cargo behind. 0.1.18 refuses
   `paths` with 501 and its name from the answer of `cargo config get`, as `[patch]` and
   `[replace]`, before any other call of cargo.
-- **No process of cargo outlives the server.** Each call of cargo runs in a process group of its
-  own, and until now only a newer state of the project ended an older call. Now every call of
-  cargo has a guard, a shell in a group of its own that waits on a pipe from the server and ends
-  the group of cargo when that pipe closes, so also when the server is killed. When the call ends
-  normally, the server ends the guard first. A test holds cargo at a named pipe where it looks for
-  a workspace above the project, ends the server and finds no process of cargo left; without the
-  guard the same test finds one.
+- **No process of cargo outlives the server.** Until now only a newer state of the project ended an
+  older call of cargo. Now every call of cargo is started by a guard: `/bin/sh` as the leader of a
+  new process group starts cargo in that group and waits on a pipe from the server; when the pipe
+  closes, also because the server was killed, it kills its own group and nothing else. The guard is
+  there before cargo, it kills no process by a number, and it uses only what the shell has built in,
+  so no program from the `PATH` of the server runs. A newer state ends an older call by closing that
+  pipe. Tests hold cargo at a named pipe where it looks for a workspace above the project, with and
+  without the interface and with a `PATH` whose `cat`, `kill`, `sleep` and `sh` would leave a mark,
+  end the server with SIGKILL and find no process it started; a newer state leaves one cargo
+  waiting, not two. Of five mutations of the guard four fail a test, and one, in which cargo
+  inherits the reading end of the pipe, changes nothing.
 
 ### Not supported yet in 0.1.18
 
@@ -190,6 +194,19 @@ with the standard library of macOS, as the area `foreign-target` of `testctl.py 
 the other turns `-Zallow-features=` of cargo into `-Zallow-features=x`, which still allows no
 feature a manifest asks for, so nothing changes that a test could see. Its
 verdict was not to publish before the case of `paths`, which 0.1.18 corrects as above.
+
+### Mistakes and what they taught in 0.1.18
+
+- **A measurement on code that changed under it.** The benchmark builds the program before each run,
+  and the guard was rewritten in the same checkout while the measurement ran. From its second run on
+  it measured code no test had run, and it stopped in the phase `crates` because that guard killed
+  cargo at once: a background job of a shell reads `/dev/null`, not the pipe. Nothing of that pass
+  is used. Since then nothing is edited in the checkout a measurement runs in.
+- **A run nobody waited for.** The measurement was started detached, so that it would outlive the
+  session. It stopped after 46 minutes, nothing woke the developer, and the work stood for 16 hours
+  with a server of the stopped run still listening. Since then a long run is a background command of
+  the turn, whose end is reported, and after a break the first step is to look for one's own runs
+  and processes.
 
 ## 0.1.17 (2026-12-15)
 
