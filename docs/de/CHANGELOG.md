@@ -282,6 +282,21 @@ Ein Zeitplan ist nicht eingerichtet. Die Befehle der README liefen auf `058c277`
 führt weiterhin 0.1.16: 0.1.17 wurde dort nicht eingetragen, weil die Anmeldung dafür unbestätigt
 ablief.
 
+### Veröffentlichung von 0.1.18
+
+Veröffentlicht am 2026-12-16: der Commit `c22b783` mit dem Tag `v0.1.18` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und die Crate `rusterpret` 0.1.18 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux (`research/2026-12-16-0.1.18/publication/`):
+
+- Der einzeilige Installer aus der README, von GitHub geholt, installierte `rusterpret` 0.1.18 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 15.4 Sekunden, der Build 13.9 Sekunden, bei einer Last von 48 zu seinem Beginn, aus der Arbeit anderer. Der erste Start des installierten Befehls dauerte 15.2 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er eine neue `hello.rs` aus: `42`, und `48` nach der Änderung von `6 * 7` zu `6 * 8`. Der installierte Befehl hat 2,211,616 Bytes, 184 mehr als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Was in dieser Version neu ist, mit dem installierten Befehl: `rusterpret --version` und `-V` gaben `rusterpret 0.1.18` aus. Eine Kopie des Projekts der lokalen Bibliothek aus dem frischen Klon unten, deren Seite `cfg!(fast)` zurückgibt, antwortete 200 mit `false`. Mit `rustflags = ["--cfg", "fast"]` unter `[build]` ihrer Konfiguration antwortete sie 501 und nannte `build.rustflags`, wo `cargo run` desselben Projekts `true` ausgab. Mit `paths` in der Konfiguration, mit `[lints]` in `Cargo.toml` und mit einer Named Pipe als `.cargo/config.toml` antwortete sie jedes Mal 501 mit dem Grund, und nach jeder Rücknahme wieder 200 mit `false`, ohne Neustart. Nach dem Ende des Servers war kein Prozess von cargo übrig.
+- Ein Update: Dieselbe Zeile, für ein Verzeichnis ausgeführt, das `rusterpret` 0.1.17 enthielt, ersetzte es in 13.2 Sekunden durch 0.1.18, der Build 12.5 Sekunden. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab seine Adresse nach 15.0 Sekunden aus, und er lieferte `hello.rs` mit `42` aus. Der Ordner von 0.1.17 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB. Der dabei installierte Befehl hat 2,211,616 Bytes, so viele wie der in ein leeres Verzeichnis installierte. Ein erster Versuch dieser Prüfung scheiterte an ihrem eigenen Aufbau, der 0.1.17 mit der Standard-Toolchain des Rechners statt mit der festgelegten installierte.
+- Auf einem Rechner ohne Rust, nachgestellt durch ein leeres Home-Verzeichnis und eine minimale Umgebung: Dieselbe Zeile installierte rustup, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zum Standard machte, dann `rusterpret` 0.1.18. 34.9 Sekunden insgesamt, 13.0 Sekunden für den Build. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 15.9 Sekunden dauerte, und `hello.rs` antwortete `42`, dann `48`. Der dort installierte Befehl hat 2,215,112 Bytes, 3,496 mehr als der in ein leeres Verzeichnis installierte; auch dem wurde nicht nachgegangen.
+- Ein frischer Klon des Repositorys, auf `c22b783` mit dem Tag `v0.1.18`: Der installierte Befehl lieferte dessen `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` bestand im ersten Lauf, mit 238 bestandenen und 2 ignorierten, in 102.8 Sekunden. Es lief einmal.
+- Die README, die crates.io für 0.1.18 darstellt, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal. Die MCP Registry führt 0.1.16: Weder 0.1.17 noch 0.1.18 ist dort eingetragen, weil die Anmeldung mit einem Gerätecode unbestätigt ablief und das Token des Repositorys den Workflow nicht hinzufügen darf, der den Eintrag veröffentlichen würde.
+
+Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf dem Rechner nichts außerhalb der Verzeichnisse dieser Prüfung verändert.
+
 ### Fehler in 0.1.18 und was sie gelehrt haben
 
 - **Eine Messung auf Code, der sich unter ihr änderte.** Der Benchmark baut das Programm vor jedem

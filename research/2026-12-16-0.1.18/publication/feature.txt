@@ -1,0 +1,9 @@
+== rusterpret 0.1.18; -V: rusterpret 0.1.18; exit 0
+plain: 200 false
+rustflags: 501   the configuration of cargo sets build.rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with 
+cargo run with the flags: true
+paths: 501   the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet
+lints: 501   Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them
+pipe as .cargo/config.toml: 501   <work>/feature/site/.cargo/config.toml is not a regular file, and cargo would wait at 
+again: 200 false
+cargo left: 0

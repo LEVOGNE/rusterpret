@@ -279,6 +279,21 @@ ejecutaron sobre `058c277`; después de ese commit solo cambiaron documentos. `m
 declaró válido `server.json`. El MCP Registry sigue listando la 0.1.16: la 0.1.17 no se inscribió
 allí, porque el inicio de sesión para ello caducó sin confirmar.
 
+### Publicación de la 0.1.18
+
+Publicado el 2026-12-16: el commit `c22b783` con la etiqueta `v0.1.18` en el repositorio https://github.com/LEVOGNE/rusterpret, el release de esa etiqueta y la crate `rusterpret` 0.1.18 en crates.io. Todo se envió y se publicó desde la máquina Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-16-0.1.18/publication/`):
+
+- El instalador de una línea del README, obtenido de GitHub, instaló `rusterpret` 0.1.18 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. Toda la ejecución tardó 15.4 segundos, la compilación 13.9 segundos, con una carga de 48 al empezar, por el trabajo de otros. El primer arranque del comando instalado tardó 15.2 segundos hasta que se imprimió la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 2,211,616 bytes, 184 más que la compilación del checkout. No se investigó.
+- Lo nuevo de esta versión, con el comando instalado: `rusterpret --version` y `-V` imprimieron `rusterpret 0.1.18`. Una copia del proyecto de la biblioteca local del clon nuevo de abajo, cuya página devuelve `cfg!(fast)`, respondió 200 con `false`. Con `rustflags = ["--cfg", "fast"]` bajo `[build]` de su configuración respondió 501 y nombró `build.rustflags`, donde `cargo run` del mismo proyecto imprimió `true`. Con `paths` en la configuración, con `[lints]` en `Cargo.toml` y con una tubería con nombre como `.cargo/config.toml` respondió cada vez 501 con el motivo, y tras retirar cada uno de nuevo 200 con `false`, sin reinicio. Tras el final del servidor no quedó ningún proceso de cargo.
+- Una actualización: la misma línea, ejecutada para un directorio que contenía `rusterpret` 0.1.17, lo sustituyó por la 0.1.18 en 13.2 segundos, la compilación 12.5 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección a los 15.0 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.17 quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB. El comando que instaló tiene 2,211,616 bytes, tantos como el instalado en un directorio vacío. Un primer intento de esta comprobación falló por su propio montaje, que instalaba la 0.1.17 con la toolchain por defecto de la máquina en lugar de la fijada.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup, después la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup puso por defecto, y después `rusterpret` 0.1.18. 34.9 segundos en total, 13.0 segundos para la compilación. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 15.9 segundos, y `hello.rs` respondió `42`, luego `48`. El comando instalado allí tiene 2,215,112 bytes, 3,496 más que el instalado en un directorio vacío; tampoco se investigó.
+- Un clon nuevo del repositorio, en `c22b783` con la etiqueta `v0.1.18`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` pasó en su primera ejecución, con 238 superadas y 2 ignoradas, en 102.8 segundos. Se ejecutó una vez.
+- El README que crates.io muestra para la 0.1.18 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez. El MCP Registry lista la 0.1.16: ni la 0.1.17 ni la 0.1.18 están inscritas allí, porque el inicio de sesión con un código de dispositivo caducó sin confirmar y el token del repositorio no puede añadir el workflow que publicaría la entrada.
+
+Aparte del almacén propio de cargo con las crates descargadas, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
+
 ### Errores cometidos en la 0.1.18 y lo que enseñaron
 
 - **Una medición sobre código que cambió bajo ella.** El benchmark compila el programa antes de cada

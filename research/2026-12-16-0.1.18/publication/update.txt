@@ -1,0 +1,13 @@
+warning: be sure to add `<work>/inst-update/bin` to your PATH to be able to run the installed binaries
+until the address is printed: 15.074520759 s
+before: rusterpret 0.1.17 serving <work>/user-update/hello.rs -> 42
+installer exit 0: 13.204956548 s
+    Finished `release` profile [optimized] target(s) in 12.51s
+   Replacing <work>/inst-update/bin/rusterpret
+    Replaced package `rusterpret v0.1.17` with `rusterpret v0.1.18` (executable `rusterpret`)
+Rusterpret 0.1.18 is installed. Try it:
+2211616 bytes
+until the address is printed: 15.026714126 s
+after: rusterpret 0.1.18 serving <work>/user-update/hello.rs -> 42
+101M	cache-update/0.1.17-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+101M	cache-update/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

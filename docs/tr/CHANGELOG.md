@@ -276,6 +276,21 @@ yok. README'nin komutları `058c277` üzerinde çalıştı; o commit'ten sonra y
 `mcp-publisher` 1.8.33, `server.json` dosyasını geçerli saydı. MCP Registry hâlâ 0.1.16 sürümünü
 listeliyor: 0.1.17 oraya girilmedi, çünkü bunun için yapılan oturum açma onaylanmadan süresi doldu.
 
+### 0.1.18'in yayını
+
+2026-12-16 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.18` etiketli `c22b783` commit'i, o etiketin release'i ve crates.io üzerinde `rusterpret` 0.1.18 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-16-0.1.18/publication/`):
+
+- README'deki tek satırlık kurucu, GitHub'dan alınarak, `rusterpret` 0.1.18 sürümünü crates.io'dan boş bir dizine kurdu (`--root`). Toolchain makinede zaten vardı. Tüm çalıştırma 15.4 saniye, derleme 13.9 saniye sürdü; başladığında yük, başkalarının işi yüzünden 48 idi. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 15.2 saniye sürdü. Sonra yeni bir `hello.rs` sundu: `42`, ve `6 * 7` yerine `6 * 8` yazıldıktan sonra `48`. Kurulan komut 2,211,616 bayttır, checkout içindeki derlemeden 184 fazla. Bunun nedenine bakılmadı.
+- Bu sürümde yeni olanlar, kurulan komutla: `rusterpret --version` ve `-V`, `rusterpret 0.1.18` yazdırdı. Aşağıdaki yeni klondan alınan yerel kütüphane projesinin, sayfası `cfg!(fast)` döndüren bir kopyası 200 ve `false` yanıtını verdi. Yapılandırmasının `[build]` bölümünde `rustflags = ["--cfg", "fast"]` varken 501 yanıtını verdi ve `build.rustflags` adını andı; aynı projenin `cargo run` komutu ise `true` yazdırdı. Yapılandırmada `paths` ile, `Cargo.toml` içinde `[lints]` ile ve `.cargo/config.toml` olarak adlandırılmış bir kanalla her seferinde nedeniyle birlikte 501 yanıtını verdi; her biri geri alındıktan sonra da yeniden başlatma olmadan yine 200 ve `false`. Sunucu sona erdikten sonra hiçbir cargo süreci kalmadı.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.17 içeren bir dizin için çalıştırıldığında onu 13.2 saniyede 0.1.18 ile değiştirdi, derleme 12.5 saniye. Ardından ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 15.0 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.17'nin klasörü, önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB. Kurduğu komut 2,211,616 bayttır, boş bir dizine kurulanla aynı. Bu denetimin ilk denemesi kendi kurulumu yüzünden başarısız oldu: 0.1.17 sürümünü sabitlenmiş toolchain yerine makinenin varsayılan toolchain'iyle kuruyordu.
+- Rust bulunmayan bir makinede, boş bir ev diziniyle ve en küçük ortamla benzetilerek: aynı satır önce rustup'ı, sonra rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını içeren toolchain'i (1.5 GB), sonra `rusterpret` 0.1.18 sürümünü kurdu. Toplam 34.9 saniye, derleme için 13.0 saniye. O ev dizinindeki yeni bir bash, `rusterpret` komutunu buldu; ilk başlatılması 15.9 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,215,112 bayttır, boş bir dizine kurulandan 3,496 fazla; buna da bakılmadı.
+- Deponun `v0.1.18` etiketli `c22b783` üzerindeki yeni bir klonu: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmasında, 238 geçen ve 2 yok sayılan testle, 102.8 saniyede geçti. Bir kez çalıştı.
+- crates.io'nun 0.1.18 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. MCP Registry 0.1.16 sürümünü listeliyor: ne 0.1.17 ne de 0.1.18 oraya girildi, çünkü cihaz koduyla oturum açma onaylanmadan süresi doldu ve deponun belirteci, girdiyi yayımlayacak workflow'u ekleyemiyor.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
+
 ### 0.1.18'deki hatalar ve öğrettikleri
 
 - **Altında değişen kod üzerinde bir ölçüm.** Benchmark her çalıştırmadan önce programı derler ve

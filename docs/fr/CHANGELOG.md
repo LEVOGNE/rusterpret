@@ -278,6 +278,21 @@ seuls des documents ont changé. `mcp-publisher` 1.8.33 a déclaré `server.json
 Registry liste toujours la 0.1.16 : la 0.1.17 n'y a pas été inscrite, parce que la connexion pour
 cela a expiré sans confirmation.
 
+### Publication de la 0.1.18
+
+Publié le 2026-12-16 : le commit `c22b783` avec le tag `v0.1.18` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et la crate `rusterpret` 0.1.18 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite l'installation a été exécutée comme un utilisateur l'exécute, hors du checkout, sous Linux (`research/2026-12-16-0.1.18/publication/`) :
+
+- L'installeur en une ligne du README, récupéré depuis GitHub, a installé `rusterpret` 0.1.18 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'ensemble a pris 15.4 secondes, la compilation 13.9 secondes, à une charge de 48 à son début, due au travail d'autres. Le premier démarrage de la commande installée a pris 15.2 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après le remplacement de `6 * 7` par `6 * 8`. La commande installée fait 2,211,616 octets, 184 de plus que la compilation du checkout. Cela n'a pas été examiné.
+- Ce qui est nouveau dans cette version, avec la commande installée : `rusterpret --version` et `-V` ont affiché `rusterpret 0.1.18`. Une copie du projet de la bibliothèque locale du clone neuf ci-dessous, dont la page renvoie `cfg!(fast)`, a répondu 200 avec `false`. Avec `rustflags = ["--cfg", "fast"]` sous `[build]` de sa configuration elle a répondu 501 et nommé `build.rustflags`, là où `cargo run` du même projet a affiché `true`. Avec `paths` dans la configuration, avec `[lints]` dans `Cargo.toml` et avec un tube nommé en guise de `.cargo/config.toml` elle a répondu chaque fois 501 avec la raison, et après chaque retrait de nouveau 200 avec `false`, sans redémarrage. Après la fin du serveur aucun processus de cargo ne restait.
+- Une mise à jour : la même ligne, exécutée pour un répertoire qui contenait `rusterpret` 0.1.17, l'a remplacé par la 0.1.18 en 13.2 secondes, la compilation 12.5 secondes. Le premier démarrage ensuite a préparé de nouveau la bibliothèque standard et affiché son adresse après 15.0 secondes, et il a servi `hello.rs` avec `42`. Le dossier de la 0.1.17 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB. La commande ainsi installée fait 2,211,616 octets, autant que celle installée dans un répertoire vide. Un premier essai de cette vérification a échoué à cause de son propre montage, qui installait la 0.1.17 avec la toolchain par défaut de la machine au lieu de celle qui est fixée.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), que rustup a mise par défaut, puis `rusterpret` 0.1.18. 34.9 secondes au total, 13.0 secondes pour la compilation. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 15.9 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 2,215,112 octets, 3,496 de plus que celle installée dans un répertoire vide ; cela non plus n'a pas été examiné.
+- Un clone neuf du dépôt, sur `c22b783` avec le tag `v0.1.18` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` a réussi à sa première passe, avec 238 réussis et 2 ignorés, en 102.8 secondes. Il a tourné une fois.
+- Le README que crates.io affiche pour la 0.1.18 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois. Le MCP Registry liste la 0.1.16 : ni la 0.1.17 ni la 0.1.18 n'y sont inscrites, parce que la connexion par code d'appareil a expiré sans confirmation et que le jeton du dépôt ne peut pas ajouter le workflow qui publierait l'entrée.
+
+Hormis le stock propre à cargo des crates téléchargées, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
+
 ### Erreurs de la 0.1.18 et leurs enseignements
 
 - **Une mesure sur du code qui changeait sous elle.** Le benchmark compile le programme avant chaque

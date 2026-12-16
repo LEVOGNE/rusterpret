@@ -259,6 +259,21 @@ of the README ran on `058c277`; after that commit only documents changed. `mcp-p
 called `server.json` valid. The MCP Registry still lists 0.1.16: 0.1.17 was not entered there,
 because the sign-in for it ran out unconfirmed.
 
+### Publication of 0.1.18
+
+Published on 2026-12-16: the commit `c22b783` with the tag `v0.1.18` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.18 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-16-0.1.18/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.18 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 15.4 seconds, the build 13.9 seconds, at a load of 48 when it began, from the work of others. The first start of the installed command took 15.2 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 2,211,616 bytes, 184 more than the build in the checkout. That was not looked into.
+- What is new in this version, with the installed command: `rusterpret --version` and `-V` printed `rusterpret 0.1.18`. A copy of the project of the local library from the fresh clone below, its page returning `cfg!(fast)`, answered 200 with `false`. With `rustflags = ["--cfg", "fast"]` under `[build]` of its configuration it answered 501 and named `build.rustflags`, where `cargo run` of the same project printed `true`. With `paths` in the configuration, with `[lints]` in `Cargo.toml` and with a named pipe as `.cargo/config.toml` it answered 501 with the reason each time, and after each was taken back 200 with `false` again, without a restart. After the end of the server no process of cargo was left.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.17, replaced it with 0.1.18 in 13.2 seconds, the build 12.5 seconds. The first start after it prepared the standard library again and printed its address after 15.0 seconds, and it served `hello.rs` with `42`. The folder of 0.1.17 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 2,211,616 bytes, as many as the one installed into an empty directory. A first try of this check failed in its own setup, which installed 0.1.17 with the default toolchain of the machine instead of the pinned one.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.18. 34.9 seconds in total, 13.0 seconds for the build. A new bash in that home directory found `rusterpret`, whose first start took 15.9 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,215,112 bytes, 3,496 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `c22b783` with the tag `v0.1.18`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 238 passed and 2 ignored, in 102.8 seconds. It ran once.
+- The README that crates.io rendered for 0.1.18 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. The MCP Registry lists 0.1.16: neither 0.1.17 nor 0.1.18 is entered there, because the sign-in with a device code ran out unconfirmed and the token of the repository may not add the workflow that would publish the entry.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.18
 
 - **A measurement on code that changed under it.** The benchmark builds the program before each run,
