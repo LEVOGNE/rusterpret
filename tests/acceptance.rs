@@ -17159,6 +17159,21 @@ impl Orphan {
         assert!(made.success(), "a named pipe at {}", place.display());
     }
 
+    fn held(name: &str) -> Project {
+        let project = Project::copied(name);
+        let vendor = project.directory.join("vendor");
+        Self::pipe(&vendor.join("strsim/Cargo.toml"));
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
+                vendor.display().to_string()
+            )
+            .as_bytes(),
+        );
+        project
+    }
+
     fn left(&self) -> Vec<String> {
         let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
         let own = std::process::id().to_string();
@@ -17284,15 +17299,14 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
             vec![("PATH", path.as_str())],
         ),
     ] {
-        let project = Local::project(&format!("cargo-hangs-{case}"));
-        Orphan::pipe(&project.directory.join("Cargo.toml"));
+        let project = Orphan::held(&format!("cargo-hangs-{case}"));
         let orphan = Orphan::new(&project);
         let live = orphan.serve(&project, options, &extra);
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
             (503, "compiler"),
-            "{case}: cargo waits at a pipe where it looks for a workspace above: {}",
+            "{case}: cargo waits at a pipe in the directory source of its configuration: {}",
             reply.body
         );
         assert!(
@@ -17321,8 +17335,7 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
     ignore = "the descendants of the server are found through /proc"
 )]
 fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
-    let project = Local::project("cargo-replaced");
-    Orphan::pipe(&project.directory.join("Cargo.toml"));
+    let project = Orphan::held("cargo-replaced");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(&project, &["--analysis-limit", "2"], &[]);
     let waiting = || -> Vec<String> {
@@ -17333,7 +17346,7 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
             .collect()
     };
     for round in 0..3 {
-        project.manifest(&format!("{}\n# {round}\n", Local::origin("Cargo.toml")));
+        project.manifest(&format!("{}\n# {round}\n", Project::origin("Cargo.toml")));
         let reply = live.get("/");
         assert_eq!(reply.status, 503, "round {round}: {}", reply.body);
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -17349,6 +17362,88 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
     }
     drop(live);
     assert_eq!(orphan.gone(), Vec::<String>::new());
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the descendants of the server are found through /proc"
+)]
+fn a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering() {
+    for (case, place, inside) in [
+        ("configuration", "site/.cargo/config.toml", true),
+        ("configuration-old", "site/.cargo/config", true),
+        ("lockfile", "site/Cargo.lock", true),
+        ("manifest", "site/Cargo.toml", true),
+        ("library", "site/mylib/Cargo.toml", true),
+        ("configuration-above", ".cargo/config.toml", false),
+        ("manifest-above", "Cargo.toml", false),
+        ("home", "cargo-home/config", false),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("pipe-{case}-{way}"));
+            Live::put(
+                &project.site.join("static.txt"),
+                b"a file beside the page\n",
+            );
+            let pipe = project.directory.join(place);
+            let kept = fs::read(&pipe).ok();
+            let orphan = Orphan::new(&project);
+            let live = orphan.serve(&project, options, &[]);
+            let before = live.get("/");
+            assert_eq!(
+                (before.status, before.body.as_str()),
+                (200, "1"),
+                "{case} {way}: {}",
+                live.told()
+            );
+            Orphan::pipe(&pipe);
+            let started = Instant::now();
+            let reply = live.get("/");
+            assert!(
+                started.elapsed() < Duration::from_secs(10),
+                "{case} {way}: the server waited at the pipe"
+            );
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{case} {way}: {}",
+                reply.body
+            );
+            let said = match (case, inside || way == "plain") {
+                ("library", _) => "the Cargo.toml of a path dependency is not a regular file",
+                (_, true) => "is not a regular file, and cargo would wait at it",
+                (_, false) => "above the served folder or in the cargo home is not a regular file",
+            };
+            assert!(reply.body.contains(said), "{case} {way}: {}", reply.body);
+            if way == "interface" && !inside {
+                assert!(
+                    !reply.body.contains(&pipe.display().to_string()),
+                    "{case}: the answer names a path outside the served folder: {}",
+                    reply.body
+                );
+            }
+            let file = live.get("/static.txt");
+            assert_eq!(
+                (file.status, file.body.as_str()),
+                (200, "a file beside the page\n"),
+                "{case} {way}: the server delivers a file meanwhile"
+            );
+            fs::remove_file(&pipe).expect("the pipe removed");
+            if let Some(kept) = kept {
+                fs::write(&pipe, kept).expect("the file put back");
+            }
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.body.as_str()),
+                (200, "1"),
+                "{case} {way}: without the pipe, without a restart\n{}",
+                live.told()
+            );
+            drop(live);
+            assert_eq!(orphan.gone(), Vec::<String>::new(), "{case} {way}");
+        }
+    }
 }
 
 #[test]

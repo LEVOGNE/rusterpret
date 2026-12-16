@@ -123,6 +123,22 @@ con el mismo texto.
   dio 503 tras 75 s y dejó cargo detrás. La 0.1.18 rechaza `paths` con 501 y su nombre a partir de
   la respuesta de `cargo config get`, como `[patch]` y `[replace]`, antes de cualquier otra llamada
   de cargo.
+- **Una tubería con nombre en el lugar de un archivo que cargo lee ya no retiene al servidor.** El
+  delta de la revisión encontró que una tubería con nombre como `.cargo/config.toml` en la carpeta
+  servida o en una carpeta por encima hacía esperar al propio servidor: el puerto abierto, ninguna
+  respuesta, ninguna línea en el registro, y `--analysis-limit` no actuaba, en un caso durante 14
+  minutos. El servidor leía esos archivos él mismo, para la marca del proyecto, sin límite. La
+  0.1.17 y las versiones anteriores están afectadas, demostrado con el caso en la carpeta servida.
+  Ahora el servidor lee `Cargo.toml`, `Cargo.lock` y los archivos de configuración de cargo solo
+  cuando son archivos regulares, y antes de cada llamada de cargo mira `Cargo.toml`, `.cargo/config`
+  y `.cargo/config.toml` desde la carpeta servida hasta la raíz, `Cargo.lock` y la carpeta de cargo:
+  si uno de ellos es una tubería, un dispositivo o un socket, se responde con 501 y su motivo, y
+  cargo no se ejecuta. Un `Cargo.toml` por encima de la carpeta servida pertenece ahora también a lo
+  que el servidor vigila, así que un cambio suyo prepara el proyecto de nuevo. Una prueba pone una
+  tubería en ocho lugares, con y sin la interfaz: 501 en segundos, un archivo de la carpeta
+  entregado mientras tanto, y la página de nuevo sin la tubería, sin reinicio. Entre la mirada y la
+  lectura un archivo aún puede cambiarse; para ese caso el guardián de abajo termina cargo con el
+  servidor.
 - **Ningún proceso de cargo sobrevive al servidor.** Hasta ahora solo un estado más nuevo del
   proyecto terminaba una llamada anterior de cargo. Ahora un guardián inicia cada llamada de cargo:
   `/bin/sh`, como líder de un nuevo grupo de procesos, inicia cargo en ese grupo y espera en una

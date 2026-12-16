@@ -125,6 +125,22 @@ daher wird sie nicht abgelehnt. Über die Schnittstelle kommt die Ablehnung als 
   betroffen, gezeigt mit dem Fall: Die Pipe gegen das installierte 0.1.17 gab 503 nach 75 s und ließ
   cargo zurück. 0.1.18 lehnt `paths` mit 501 und seinem Namen aus der Antwort von `cargo config get`
   ab, wie `[patch]` und `[replace]`, vor jedem anderen Aufruf von cargo.
+- **Eine Named Pipe an der Stelle einer Datei, die cargo liest, hält den Server nicht mehr auf.**
+  Das Delta der Prüfung fand, dass eine Named Pipe als `.cargo/config.toml` im ausgelieferten Ordner
+  oder in einem Ordner darüber den Server selbst warten ließ: der Port offen, keine Antwort, keine
+  Zeile im Log, und `--analysis-limit` griff nicht, in einem Fall 14 Minuten lang. Der Server las
+  diese Dateien selbst, für die Marke des Projekts, ohne Frist. 0.1.17 und frühere Versionen sind
+  betroffen, belegt mit dem Fall im ausgelieferten Ordner. Jetzt liest der Server `Cargo.toml`,
+  `Cargo.lock` und die Konfigurationsdateien von cargo nur, wenn sie reguläre Dateien sind, und vor
+  jedem Aufruf von cargo sieht er nach `Cargo.toml`, `.cargo/config` und `.cargo/config.toml` vom
+  ausgelieferten Ordner bis zur Wurzel, nach `Cargo.lock` und nach dem Cargo-Home: Ist eine davon
+  eine Pipe, ein Gerät oder ein Socket, kommt 501 mit dem Grund, und cargo läuft nicht. Eine
+  `Cargo.toml` über dem ausgelieferten Ordner gehört jetzt auch zu dem, was der Server beobachtet,
+  sodass ihre Änderung das Projekt neu vorbereitet. Ein Test legt eine Pipe an acht Stellen, mit und
+  ohne Schnittstelle: 501 in Sekunden, eine Datei des Ordners wird währenddessen ausgeliefert, und
+  die Seite antwortet ohne die Pipe wieder, ohne Neustart. Zwischen dem Nachsehen und dem Lesen kann
+  eine Datei weiterhin getauscht werden; für diesen Fall beendet der Wächter unten cargo mit dem
+  Server.
 - **Kein Prozess von cargo überlebt den Server.** Bisher beendete nur ein neuerer Stand des Projekts
   einen älteren Aufruf von cargo. Jetzt startet ein Wächter jeden Aufruf von cargo: `/bin/sh`
   startet als Führer einer neuen Prozessgruppe cargo in dieser Gruppe und wartet an einer Pipe vom

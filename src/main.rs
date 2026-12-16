@@ -12226,6 +12226,7 @@ struct Crates {
     library: PathBuf,
     home: PathBuf,
     watched: Vec<PathBuf>,
+    above: Vec<PathBuf>,
     owned: Mutex<Vec<PathBuf>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
@@ -12257,6 +12258,7 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
+    const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
@@ -12297,12 +12299,18 @@ impl Crates {
         journal: Arc<Journal>,
     ) -> Arc<Crates> {
         let home = Self::home();
-        let mut watched = Vec::new();
+        let (mut watched, mut above) = (Vec::new(), Vec::new());
         if let Some(root) = &root {
             for folder in root.ancestors() {
                 watched.push(folder.join(".cargo/config.toml"));
                 watched.push(folder.join(".cargo/config"));
             }
+            above.extend(
+                root.ancestors()
+                    .skip(1)
+                    .map(|folder| folder.join(Self::MANIFEST)),
+            );
+            above.push(root.join(Self::LOCK));
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
@@ -12314,6 +12322,7 @@ impl Crates {
             library,
             home,
             watched,
+            above,
             owned: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
@@ -12333,10 +12342,52 @@ impl Crates {
             .unwrap_or_default()
     }
 
+    fn special(path: &Path) -> bool {
+        fs::metadata(path).is_ok_and(|found| !found.is_file() && !found.is_dir())
+    }
+
+    fn regular(path: &Path) -> io::Result<Vec<u8>> {
+        match fs::metadata(path)?.is_file() {
+            true => fs::read(path),
+            false => Err(io::Error::other("not a regular file")),
+        }
+    }
+
+    fn odd(&self, root: &Path) -> Vec<String> {
+        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let mut read: Vec<PathBuf> = vec![root.join(Self::LOCK)];
+        read.extend(root.ancestors().map(|folder| folder.join(Self::MANIFEST)));
+        read.extend(ground.ancestors().map(|folder| folder.join(Self::MANIFEST)));
+        read.extend(self.watched.iter().cloned());
+        let mut findings = Vec::new();
+        for path in read {
+            if !Self::special(&path) {
+                continue;
+            }
+            let inside = path.starts_with(root) || path.starts_with(&ground);
+            let finding = match self.bare && !inside {
+                true => String::from(Self::UNREADABLE),
+                false => format!(
+                    "{} is not a regular file, and cargo would wait at it or read what is no file",
+                    path.display()
+                ),
+            };
+            if !findings.contains(&finding) {
+                findings.push(finding);
+            }
+        }
+        findings
+    }
+
     fn inputs(&self) -> Option<Inputs> {
         let root = self.root.as_ref()?;
-        let manifest = fs::read(root.join(Self::MANIFEST)).ok()?;
-        let lock = fs::read(root.join(Self::LOCK)).ok();
+        let named = root.join(Self::MANIFEST);
+        let manifest = match Self::regular(&named) {
+            Ok(manifest) => manifest,
+            Err(_) if Self::special(&named) => Vec::new(),
+            Err(_) => return None,
+        };
+        let lock = Self::regular(&root.join(Self::LOCK)).ok();
         let mut hasher = DefaultHasher::new();
         hasher.write(&manifest);
         match &lock {
@@ -12353,10 +12404,21 @@ impl Crates {
             .clone();
         for path in self.watched.iter().chain(&owned) {
             path.hash(&mut hasher);
-            match fs::read(path) {
+            match Self::regular(path) {
                 Ok(bytes) => {
                     hasher.write_u8(1);
                     hasher.write(&bytes);
+                }
+                Err(_) => hasher.write_u8(u8::from(Self::special(path)) * 2),
+            }
+        }
+        for path in &self.above {
+            path.hash(&mut hasher);
+            match fs::metadata(path) {
+                Ok(found) => {
+                    hasher.write_u8(1 + u8::from(!found.is_file()));
+                    hasher.write_u64(found.len());
+                    found.modified().ok().hash(&mut hasher);
                 }
                 Err(_) => hasher.write_u8(0),
             }
@@ -13056,6 +13118,11 @@ impl Crates {
                 .and_then(|mut opened| opened.read_to_end(&mut bytes))
                 .is_ok();
         if !read {
+            if Self::special(&real) && Self::strayed(ground, &file).is_none() {
+                findings.push(String::from(
+                    "the Cargo.toml of a path dependency is not a regular file",
+                ));
+            }
             findings.extend(Self::strayed(ground, &file));
             return Ok(false);
         }
@@ -13256,6 +13323,10 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
+        let odd = self.odd(root);
+        if !odd.is_empty() {
+            return failed(Trouble::Unsupported, Self::refusal(&odd));
+        }
         let Some(lock) = &inputs.lock else {
             return failed(
                 Trouble::Diagnostic,

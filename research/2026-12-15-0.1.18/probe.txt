@@ -45,3 +45,6 @@ mac-B/   Extracts of the archive rusterpret-0.1.17-mac-B-58c0f9d.tar.gz of the d
 
 guard/   The five mutations of the guard of a call of cargo, the script that makes them and what
          each gave, on the Linux machine.
+
+pipe/    The three mutations of the check for files of cargo that are no regular files, and what
+         each gave, on the Linux machine.

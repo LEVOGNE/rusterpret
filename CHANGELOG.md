@@ -114,6 +114,21 @@ with the same text.
   pipe against the installed 0.1.17 gave 503 after 75 s and left cargo behind. 0.1.18 refuses
   `paths` with 501 and its name from the answer of `cargo config get`, as `[patch]` and
   `[replace]`, before any other call of cargo.
+- **A named pipe in the place of a file cargo reads no longer holds the server.** The delta of the
+  review found that a named pipe as `.cargo/config.toml` in the served folder or in a folder above
+  it made the server itself wait: the port open, no answer, no line in the log, and
+  `--analysis-limit` did not act, in one case for 14 minutes. The server read these files itself,
+  for the mark of the project, without a limit. 0.1.17 and earlier versions are affected, shown with
+  the case in the served folder. Now the server reads `Cargo.toml`, `Cargo.lock` and the
+  configuration files of cargo only when they are regular files, and before every call of cargo it
+  looks at `Cargo.toml`, `.cargo/config` and `.cargo/config.toml` from the served folder up to the
+  root, at `Cargo.lock` and at the cargo home: one of them that is a pipe, a device or a socket is
+  answered with 501 and its reason, and cargo does not run. A `Cargo.toml` above the served folder
+  now also belongs to what the server watches, so a change of it prepares the project again. A test
+  puts a pipe in eight places, with and without the interface: 501 within seconds, a file of the
+  folder delivered meanwhile, and the page again without the pipe, without a restart. Between the
+  look and the read a file can still be swapped; for that case the guard below ends cargo with the
+  server.
 - **No process of cargo outlives the server.** Until now only a newer state of the project ended an
   older call of cargo. Now every call of cargo is started by a guard: `/bin/sh` as the leader of a
   new process group starts cargo in that group and waits on a pipe from the server; when the pipe

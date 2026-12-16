@@ -1594,6 +1594,20 @@ and a fixed case as well.
     both windows. The second form read the standard input in a background job, which a shell
     gives `/dev/null`, and killed cargo at once; the pipe is therefore passed on descriptor 3.
     The mutations are in `research/2026-12-15-0.1.18/guard/`.
+  - **The server reads only regular files of cargo** (finding 2 of the delta review of `fbe5b2c`,
+    coordinator, 2026-12-16; present since 0.1.15). `Crates::inputs` read `Cargo.toml`,
+    `Cargo.lock` and the configuration files of cargo with `fs::read` at every request, so a
+    named pipe in such a place held the server itself, where no limit acts. One method,
+    `Crates::regular`, reads only what `metadata` calls a regular file, and `Crates::odd` runs
+    before every call of cargo over the same places and the `Cargo.toml` of every folder above:
+    what is neither a file nor a folder is refused with 501, with its path, or without it while
+    the interface is on and the place lies outside the served folder. The `Cargo.toml` above and
+    `Cargo.lock` stand in the mark by their kind, size and time, read with `metadata` alone. The
+    race between the look and the read stays; the guard is for it. Not taken over: to end a
+    cargo that waits when `--analysis-limit` runs out. A first preparation of large dependencies
+    may take longer than the limit of 30 s, goes on for the next request as decided on
+    2026-12-04, and would be started again at every request and never end; a cargo that hangs
+    ends with the next state of the project or with the server.
   - **Long runs** (coordinator, 2026-12-16, after a measurement stood unnoticed for 16 hours):
     no run is started detached. A long run is a background command of the turn, whose end is
     reported, and the turn does not end while it runs. A measurement runs from a worktree of its

@@ -120,6 +120,21 @@ ret, aynı metinle `run` işleminin 501 durumu olarak gelir.
   gösterildi: kurulu 0.1.17'ye karşı kanal 75 s sonra 503 verdi ve geride cargo bıraktı. 0.1.18,
   `paths` ifadesini `[patch]` ve `[replace]` gibi, cargo'nun başka herhangi bir çağrısından önce 501
   ile ve `cargo config get` yanıtından aldığı adıyla reddeder.
+- **Cargo'nun okuduğu bir dosyanın yerindeki adlandırılmış kanal artık sunucuyu tutmuyor.**
+  İncelemenin deltası, sunulan klasörde ya da onun üstündeki bir klasörde `.cargo/config.toml`
+  olarak duran adlandırılmış bir kanalın sunucunun kendisini beklettiğini buldu: port açık, yanıt
+  yok, günlükte satır yok ve `--analysis-limit` etki etmiyordu, bir durumda 14 dakika boyunca.
+  Sunucu bu dosyaları, projenin işareti için, kendisi ve süre sınırı olmadan okuyordu. 0.1.17 ve
+  önceki sürümler etkilenir; bu, sunulan klasördeki durumla gösterildi. Artık sunucu `Cargo.toml`,
+  `Cargo.lock` ve cargo'nun yapılandırma dosyalarını yalnızca olağan dosyalarsa okur ve cargo'nun
+  her çağrısından önce sunulan klasörden köke kadar `Cargo.toml`, `.cargo/config` ve
+  `.cargo/config.toml` dosyalarına, `Cargo.lock` dosyasına ve cargo klasörüne bakar: bunlardan biri
+  kanal, aygıt ya da soket ise 501 ve nedeniyle yanıt verilir ve cargo çalışmaz. Sunulan klasörün
+  üstündeki bir `Cargo.toml` da artık sunucunun izlediklerine dahildir; böylece değişmesi projeyi
+  yeniden hazırlar. Bir test, arayüzle ve arayüzsüz, sekiz yere bir kanal koyar: saniyeler içinde
+  501, bu sırada klasörün bir dosyası teslim edilir ve kanal kalkınca sayfa yeniden başlatma olmadan
+  yine yanıt verir. Bakma ile okuma arasında bir dosya hâlâ değiştirilebilir; bu durum için
+  aşağıdaki bekçi cargo'yu sunucuyla birlikte sonlandırır.
 - **Cargo'nun hiçbir süreci sunucudan uzun yaşamaz.** Şimdiye kadar cargo'nun eski bir çağrısını
   yalnızca projenin daha yeni bir durumu sonlandırıyordu. Artık cargo'nun her çağrısını bir bekçi
   başlatır: `/bin/sh`, yeni bir süreç grubunun lideri olarak cargo'yu o grupta başlatır ve sunucudan

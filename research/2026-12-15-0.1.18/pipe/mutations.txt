@@ -1,0 +1,12 @@
+read-without-the-check: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  configuration plain: the server waited at the pipe
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 239 filtered out; finished in 62.63s
+no-check-before-cargo: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  configuration plain: the server waited at the pipe
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 239 filtered out; finished in 30.95s
+files-above-not-in-the-mark: exit 101
+  test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... FAILED
+  left: (200, "")
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 239 filtered out; finished in 13.29s

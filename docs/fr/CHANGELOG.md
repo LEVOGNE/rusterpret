@@ -120,6 +120,22 @@ le refus arrive comme le statut 501 de `run` avec le même texte.
   concernées, ce que montre le cas : le tube face à la 0.1.17 installée a donné 503 après 75 s et a
   laissé cargo derrière lui. La 0.1.18 refuse `paths` par 501 avec son nom tiré de la réponse de
   `cargo config get`, comme `[patch]` et `[replace]`, avant tout autre appel de cargo.
+- **Un tube nommé à la place d'un fichier que cargo lit ne retient plus le serveur.** Le delta de la
+  revue a trouvé qu'un tube nommé en guise de `.cargo/config.toml` dans le dossier servi ou dans un
+  dossier au-dessus faisait attendre le serveur lui-même : le port ouvert, aucune réponse, aucune
+  ligne dans le journal, et `--analysis-limit` n'agissait pas, dans un cas pendant 14 minutes. Le
+  serveur lisait ces fichiers lui-même, pour la marque du projet, sans limite. La 0.1.17 et les
+  versions antérieures sont concernées, ce que montre le cas dans le dossier servi. Désormais le
+  serveur ne lit `Cargo.toml`, `Cargo.lock` et les fichiers de configuration de cargo que s'ils sont
+  des fichiers ordinaires, et avant chaque appel de cargo il regarde `Cargo.toml`, `.cargo/config`
+  et `.cargo/config.toml` du dossier servi jusqu'à la racine, `Cargo.lock` et le dossier de cargo :
+  si l'un d'eux est un tube, un périphérique ou un socket, la réponse est 501 avec sa raison, et
+  cargo ne tourne pas. Un `Cargo.toml` au-dessus du dossier servi fait maintenant aussi partie de ce
+  que le serveur surveille, si bien que sa modification prépare de nouveau le projet. Un test met un
+  tube à huit endroits, avec et sans l'interface : 501 en quelques secondes, un fichier du dossier
+  livré entre-temps, et la page de nouveau sans le tube, sans redémarrage. Entre le regard et la
+  lecture un fichier peut encore être échangé ; pour ce cas le gardien ci-dessous arrête cargo avec
+  le serveur.
 - **Aucun processus de cargo ne survit au serveur.** Jusqu'ici seul un état plus récent du projet
   arrêtait un appel plus ancien de cargo. Désormais un gardien lance chaque appel de cargo :
   `/bin/sh`, chef d'un nouveau groupe de processus, lance cargo dans ce groupe et attend sur un tube
