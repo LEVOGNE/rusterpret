@@ -16966,7 +16966,12 @@ fn a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis
             live.told()
         );
     }
-    let told = live.told();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut told = live.told();
+    while told.matches("prepared index.rs version").count() < 6 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(20));
+        told = live.told();
+    }
     let kept: Vec<&str> = told
         .lines()
         .filter(|line| line.starts_with("prepared index.rs version"))
