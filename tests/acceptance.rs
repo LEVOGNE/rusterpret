@@ -11806,6 +11806,11 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
         "cargo run --locked takes the lockfile Rusterpret wrote"
     );
     prepared(2);
+    assert_eq!(
+        fs::read_to_string(project.site.join("Cargo.lock")).expect("the lockfile"),
+        Project::origin("Cargo.lock"),
+        "the lockfile Rusterpret wrote is the one the project came with"
+    );
     fs::write(
         project.site.join("Cargo.lock"),
         Project::origin("Cargo.lock"),
@@ -11818,7 +11823,7 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
         "{}",
         restored.body
     );
-    prepared(3);
+    prepared(2);
     fs::remove_file(project.site.join("Cargo.toml")).expect("the manifest removed");
     fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile removed");
     let missing = live.get("/");
@@ -11832,7 +11837,7 @@ fn a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a
     fs::write(project.site.join("index.rs"), seven).expect("a page without dependencies");
     let again = live.get("/");
     assert_eq!((again.status, again.body.as_str()), (200, "7"));
-    prepared(3);
+    prepared(2);
 }
 
 #[test]
@@ -17474,6 +17479,109 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
             );
         }
     }
+}
+
+#[test]
+fn a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_removal_is_followed() {
+    for place in [
+        "site/.cargo/config.toml",
+        "site/.cargo/config",
+        ".cargo/config.toml",
+        ".cargo/config",
+        "site/Cargo.lock",
+    ] {
+        let project = Local::project(&format!("folder-{}", place.replace(['/', '.'], "-")));
+        let path = project.directory.join(place);
+        let kept = fs::read(&path).ok();
+        let _ = fs::remove_file(&path);
+        fs::create_dir_all(&path).expect("a folder in the place of the file");
+        let native = project.cargo(&["run", "--offline", "-q", "--target-dir", "native"]);
+        assert!(
+            !native.status.success(),
+            "{place}: natively cargo does not take a folder there"
+        );
+        let live = project.serve(&[], &[]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{place}: {}",
+            reply.body
+        );
+        let told = String::from_utf8_lossy(&native.stderr).into_owned();
+        for part in ["Is a directory", place.rsplit('/').next().unwrap_or(place)] {
+            assert!(told.contains(part), "{place}: natively {part}\n{told}");
+            assert!(reply.body.contains(part), "{place}: {part}\n{}", reply.body);
+        }
+        fs::remove_dir(&path).expect("the folder removed");
+        if let Some(bytes) = kept {
+            fs::write(&path, bytes).expect("the file as it was");
+        }
+        assert_eq!(project.native(), "1", "{place}: natively after the removal");
+        let back = live.get("/");
+        assert_eq!(
+            (back.status, back.body.as_str()),
+            (200, "1"),
+            "{place}: the same server after the removal\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state() {
+    use std::os::unix::fs::symlink;
+    let sorts = [
+        "missing", "file", "folder", "pipe", "dangling", "loop", "large",
+    ];
+    let project = Local::project("config-sorts");
+    let path = project.site.join(".cargo/config.toml");
+    fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
+    let set = |sort: &str| {
+        match fs::symlink_metadata(&path) {
+            Ok(found) if found.is_dir() => fs::remove_dir(&path).expect("the folder removed"),
+            Ok(_) => fs::remove_file(&path).expect("the entry removed"),
+            Err(_) => {}
+        }
+        match sort {
+            "file" => Live::put(&path, b"[build]\n"),
+            "folder" => fs::create_dir(&path).expect("a folder"),
+            "pipe" => Orphan::pipe(&path),
+            "dangling" => symlink("nowhere", &path).expect("a link to nothing"),
+            "loop" => symlink(&path, &path).expect("a link to itself"),
+            "large" => fs::File::create(&path)
+                .and_then(|file| file.set_len(17 * 1024 * 1024))
+                .expect("a large file"),
+            _ => {}
+        }
+    };
+    let live = project.serve(&[], &[]);
+    let count = || live.told().matches("preparing the dependencies of").count();
+    for from in sorts {
+        for to in sorts {
+            if from == to {
+                continue;
+            }
+            set(from);
+            let _ = live.get("/");
+            let before = count();
+            set(to);
+            let _ = live.get("/");
+            assert!(
+                count() > before,
+                "from {from} to {to}: the server took it for the same state\n{}",
+                live.told()
+            );
+        }
+    }
+    set("missing");
+    let back = live.get("/");
+    assert_eq!(
+        (back.status, back.body.as_str()),
+        (200, "1"),
+        "{}",
+        live.told()
+    );
 }
 
 #[test]

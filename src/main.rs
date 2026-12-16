@@ -11525,6 +11525,7 @@ struct Running {
 struct Inputs {
     manifest: Vec<u8>,
     lock: Option<Vec<u8>>,
+    folder: bool,
     mark: u64,
 }
 
@@ -12273,6 +12274,13 @@ impl Crates {
     const SETTING: &'static str = "--cargo-limit";
     const LARGEST: u64 = 16 * 1024 * 1024;
     const CHECKSUMS: &'static str = ".cargo-checksum.json";
+    const MISSING: u8 = 0;
+    const FILE: u8 = 1;
+    const SPECIAL: u8 = 2;
+    const FOLDER: u8 = 3;
+    const HEAVY: u8 = 4;
+    const UNREAD_FILE: u8 = 5;
+    const LINK: u8 = 6;
     const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
@@ -12375,6 +12383,43 @@ impl Crates {
         if found.len() > Self::LARGEST {
             return Err(io::Error::other("larger than the most that is read"));
         }
+        Self::bounded(path)
+    }
+
+    fn sorted(path: &Path, hasher: &mut DefaultHasher) -> (u8, Option<Vec<u8>>) {
+        let code = |error: io::Error| error.raw_os_error().unwrap_or(0);
+        let reached = |found: fs::Metadata| {
+            if found.is_dir() {
+                (Self::FOLDER, 0, None)
+            } else if !found.is_file() {
+                (Self::SPECIAL, 0, None)
+            } else if found.len() > Self::LARGEST {
+                (Self::HEAVY, 0, None)
+            } else {
+                match Self::bounded(path) {
+                    Ok(bytes) => (Self::FILE, 0, Some(bytes)),
+                    Err(error) => (Self::UNREAD_FILE, code(error), None),
+                }
+            }
+        };
+        let (sort, failure, bytes) = match fs::symlink_metadata(path) {
+            Err(error) => (Self::MISSING, code(error), None),
+            Ok(found) if found.is_symlink() => match fs::metadata(path) {
+                Ok(found) => reached(found),
+                Err(error) => (Self::LINK, code(error), None),
+            },
+            Ok(found) => reached(found),
+        };
+        hasher.write_u8(sort);
+        hasher.write_i32(failure);
+        if let Some(bytes) = &bytes {
+            hasher.write_u64(bytes.len() as u64);
+            hasher.write(bytes);
+        }
+        (sort, bytes)
+    }
+
+    fn bounded(path: &Path) -> io::Result<Vec<u8>> {
         let mut bytes = Vec::new();
         fs::File::open(path)?
             .take(Self::LARGEST + 1)
@@ -12507,22 +12552,14 @@ impl Crates {
 
     fn inputs(&self) -> Option<Inputs> {
         let root = self.root.as_ref()?;
-        let named = root.join(Self::MANIFEST);
-        let manifest = match Self::regular(&named) {
-            Ok(manifest) => manifest,
-            Err(_) if Self::special(&named) || Self::heavy(&named) => Vec::new(),
-            Err(_) => return None,
-        };
-        let lock = Self::regular(&root.join(Self::LOCK)).ok();
         let mut hasher = DefaultHasher::new();
-        hasher.write(&manifest);
-        match &lock {
-            Some(bytes) => {
-                hasher.write_u8(1);
-                hasher.write(bytes);
-            }
-            None => hasher.write_u8(0),
-        }
+        let manifest = match Self::sorted(&root.join(Self::MANIFEST), &mut hasher) {
+            (_, Some(manifest)) => manifest,
+            (Self::SPECIAL | Self::HEAVY, None) => Vec::new(),
+            (_, None) => return None,
+        };
+        let (sort, lock) = Self::sorted(&root.join(Self::LOCK), &mut hasher);
+        let folder = sort == Self::FOLDER;
         let owned = self
             .owned
             .lock()
@@ -12530,17 +12567,7 @@ impl Crates {
             .clone();
         for path in self.watched.iter().chain(&owned) {
             path.hash(&mut hasher);
-            match Self::regular(path) {
-                Ok(bytes) => {
-                    hasher.write_u8(1);
-                    hasher.write(&bytes);
-                }
-                Err(_) => {
-                    hasher.write_u8(
-                        u8::from(Self::special(path)) * 2 + u8::from(Self::heavy(path)) * 4,
-                    );
-                }
-            }
+            Self::sorted(path, &mut hasher);
         }
         for path in &self.above {
             path.hash(&mut hasher);
@@ -12565,6 +12592,7 @@ impl Crates {
         Some(Inputs {
             manifest,
             lock,
+            folder,
             mark: hasher.finish().max(1),
         })
     }
@@ -13580,11 +13608,21 @@ impl Crates {
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
         }
+        if inputs.folder {
+            return failed(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: {} is a folder and no file, so cargo cannot read it: Is a directory. {}\n",
+                    root.join(Self::LOCK).display(),
+                    Self::AGAIN
+                ),
+            );
+        }
         let Some(lock) = &inputs.lock else {
             return failed(
                 Trouble::Diagnostic,
                 format!(
-                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}. {}\n",
+                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names, and writes one anew only when it is there and does not fit Cargo.toml. Run cargo generate-lockfile or cargo build once in {}. {}\n",
                     Self::LOCK,
                     root.display(),
                     Self::AGAIN
