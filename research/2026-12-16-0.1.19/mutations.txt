@@ -1,0 +1,30 @@
+lock-always-written: exit 0
+  test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 3.36s
+lock-not-atomic-leftover: exit 101
+  test a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_same_server_answers ... FAILED
+  test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 3.30s
+lock-frozen: exit 101
+  test a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_same_server_answers ... FAILED
+  test the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_its_own ... FAILED
+  test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 243 filtered out; finished in 4.50s
+written-not-told: exit 101
+  test a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_same_server_answers ... FAILED
+  test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 243 filtered out; finished in 4.78s
+limit-never: exit 101
+  test a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 60.11s
+limit-result-kept: exit 101
+  test a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 4.69s
+include-not-asked: exit 101
+  test a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 62.07s
+largest-unbounded: exit 101
+  test a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 67.65s
+source-not-asked: exit 101
+  test a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 61.46s
+source-only-manifest: exit 101
+  test a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 63.59s
