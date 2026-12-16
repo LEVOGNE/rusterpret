@@ -12310,7 +12310,6 @@ impl Crates {
                     .skip(1)
                     .map(|folder| folder.join(Self::MANIFEST)),
             );
-            above.push(root.join(Self::LOCK));
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
@@ -12404,12 +12403,16 @@ impl Crates {
             .clone();
         for path in self.watched.iter().chain(&owned) {
             path.hash(&mut hasher);
-            match Self::regular(path) {
-                Ok(bytes) => {
-                    hasher.write_u8(1);
-                    hasher.write(&bytes);
-                }
-                Err(_) => hasher.write_u8(u8::from(Self::special(path)) * 2),
+            match fs::metadata(path) {
+                Ok(found) if found.is_file() => match fs::read(path) {
+                    Ok(bytes) => {
+                        hasher.write_u8(1);
+                        hasher.write(&bytes);
+                    }
+                    Err(_) => hasher.write_u8(0),
+                },
+                Ok(found) if !found.is_dir() => hasher.write_u8(2),
+                _ => hasher.write_u8(0),
             }
         }
         for path in &self.above {
